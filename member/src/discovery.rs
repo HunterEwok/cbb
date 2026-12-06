@@ -569,7 +569,7 @@ fn dial_loop_as<P: Peers>(node: Arc<P>, addrs: Addrs, peer: Option<DeviceId>, la
         if known.is_some_and(|p| !node.may_dial(p)) {
             if last_failure != NOT_A_DEVICE {
                 let who = known.map(ToString::to_string).unwrap_or_default();
-                node.logf(&format!("cbb: stops dialing {who}: it is no device of the group"));
+                node.logf(&cbb_core::said!("cbb: stops dialing {who}: it is no device of the group"));
                 last_failure = NOT_A_DEVICE.to_string();
             }
             node.nap(NOT_A_DEVICE_WAIT);
@@ -600,7 +600,7 @@ fn dial_loop_as<P: Peers>(node: Arc<P>, addrs: Addrs, peer: Option<DeviceId>, la
         if why != last_failure {
             if !why.is_empty() && !node.is_closed() {
                 let who = peer.as_ref().map_or_else(|| "the member".to_string(), ToString::to_string);
-                node.logf(&format!("cbb: cannot reach {who}: {why}"));
+                node.logf(&cbb_core::said!("cbb: cannot reach {who}: {why}"));
             }
             last_failure = why;
         }
@@ -670,7 +670,7 @@ pub fn listen_until<P: Peers>(
     let ln = match bound {
         Ok(ln) => ln,
         Err(e) => {
-            log(&format!(
+            log(&cbb_core::said!(
                 "cbb: cannot listen on port {port}: {e}; phones reach this device only through a computer \
                  until the port is free (-port to change it)"
             ));
@@ -692,7 +692,7 @@ pub fn listen_until<P: Peers>(
             if let Ok(local) = sock.local_addr()
                 && !node.takes_on(local, addr)
             {
-                log(&format!(
+                log(&cbb_core::said!(
                     "cbb: a connection from {} to {local}, on a network this device has not met its group on; closed",
                     addr.ip()
                 ));
@@ -716,7 +716,7 @@ pub fn listen_until<P: Peers>(
                 let res = node.accept_checked(sock, addr, &mut release, admit.as_ref());
                 release();
                 if let Err(e) = res {
-                    log(&format!("cbb: connection from {addr}: {}", e.for_log()));
+                    log(&cbb_core::said!("cbb: connection from {addr}: {}", e.for_log()));
                 }
             });
         }
@@ -847,7 +847,7 @@ pub fn start<P: Peers>(
     }
     std::thread::spawn(move || {
         if let Err(e) = browse(node, &tag, port, false, &*log) {
-            log(&format!("cbb: finding the members failed: {e}; give them with -peer"));
+            log(&cbb_core::said!("cbb: finding the members failed: {e}; give them with -peer"));
         }
     });
 }
@@ -858,7 +858,7 @@ pub fn start<P: Peers>(
 pub fn start_as_phone<P: Peers>(node: Arc<P>, tag: String, log: Arc<dyn Fn(&str) + Send + Sync>) {
     std::thread::spawn(move || {
         if let Err(e) = browse(node, &tag, None, true, &*log) {
-            log(&format!("cbb: finding the members failed: {e}"));
+            log(&cbb_core::said!("cbb: finding the members failed: {e}"));
         }
     });
 }
@@ -1061,7 +1061,7 @@ fn browse<P: Peers>(
             return Ok(());
         }
         if !said {
-            log(&format!(
+            log(&cbb_core::said!(
                 "cbb: the mDNS cache holds more than {MAX_CACHED} records, or mDNS is too busy to answer, which \
                  another device on the network causes; it starts again empty, and pauses while that lasts (said once)"
             ));
@@ -1079,7 +1079,7 @@ fn browse<P: Peers>(
             match mdns_sd::ServiceDaemon::new() {
                 Ok(d) => break d,
                 Err(e) => {
-                    log(&format!("cbb: cannot start mDNS again: {e}; trying again in 10 s"));
+                    log(&cbb_core::said!("cbb: cannot start mDNS again: {e}; trying again in 10 s"));
                     node.nap(Duration::from_secs(10));
                 }
             }
@@ -1144,9 +1144,10 @@ fn browse_with<P: Peers>(
             while let Ok(ev) = events.recv() {
                 trace(&format!("daemon: {ev:?}"));
                 if let mdns_sd::DaemonEvent::NameChange(c) = ev {
-                    n.logf(&format!(
+                    n.logf(&cbb_core::said!(
                         "cbb: mDNS renamed {} to {}: another device answers for the name",
-                        c.original, c.new_name
+                        c.original,
+                        c.new_name
                     ));
                 }
             }
@@ -1223,7 +1224,7 @@ fn browse_with<P: Peers>(
         registered = Some(info.get_fullname().to_string());
         // Each change of what is published, so that a member nobody finds
         // can be told from its log.
-        log(&format!(
+        log(&cbb_core::said!(
             "cbb: publishing this device by mDNS at {}{}",
             match at {
                 Some(a) => a.iter().map(ToString::to_string).collect::<Vec<_>>().join(", "),
@@ -1294,13 +1295,15 @@ fn browse_with<P: Peers>(
                 (window, wid, at) = (node.window_open(), node.window_id(), now);
                 published = Instant::now();
                 if let Err(e) = publish(window, &at) {
-                    log(&format!("cbb: announcing this device failed: {e}"));
+                    log(&cbb_core::said!("cbb: announcing this device failed: {e}"));
                 }
             }
         }
         let Ok(ev) = ev else {
             if events.is_disconnected() {
-                log("cbb: looking for the members by mDNS ended: the mDNS daemon stopped sending what it finds");
+                log(&cbb_core::said!(
+                    "cbb: looking for the members by mDNS ended: the mDNS daemon stopped sending what it finds"
+                ));
                 break;
             }
             continue;
@@ -1316,7 +1319,7 @@ fn browse_with<P: Peers>(
                 // again rather than taken for another group's.
                 if info.get_properties().is_empty() {
                     if id != me && untold.add(&info.fullname, Instant::now()) {
-                        log(&format!("cbb: found {id} by mDNS without its TXT record; asking for it again"));
+                        log(&cbb_core::said!("cbb: found {id} by mDNS without its TXT record; asking for it again"));
                     }
                     continue;
                 }
@@ -1344,7 +1347,7 @@ fn browse_with<P: Peers>(
                 let later = dials_later(as_phone, port.is_some(), r, &id, &me);
                 let addrs = order(dial_addrs(&info).into_iter());
                 if addrs.is_empty() {
-                    log(&format!(
+                    log(&cbb_core::said!(
                         "cbb: found {id} by mDNS with no address of a home network ({}); not dialed",
                         info.get_addresses().iter().map(|a| a.to_ip_addr().to_string()).collect::<Vec<_>>().join(", ")
                     ));
@@ -1392,7 +1395,7 @@ fn browse_with<P: Peers>(
                     }
                     None => {
                         node.found(&id, true);
-                        log(&format!("cbb: found {id} at {}", addrs[0]));
+                        log(&cbb_core::said!("cbb: found {id} at {}", addrs[0]));
                         let cur: Addrs = Arc::new(Mutex::new(Some(addrs)));
                         found.insert(id.clone(), cur.clone());
                         let node = node.clone();
@@ -1544,6 +1547,20 @@ fn order(addrs: impl Iterator<Item = SocketAddr>) -> Vec<SocketAddr> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The tests that browse and announce by mDNS on the network take turns,
+    /// across processes too (nextest runs each test in its own): one that
+    /// counts the windows announced, or times a TXT record left out, sees
+    /// none of another's.
+    #[cfg(target_os = "linux")]
+    fn mdns_turn() -> std::fs::File {
+        use std::os::fd::AsRawFd;
+        let f = std::fs::File::create(std::env::temp_dir().join("cbb-mdns-tests.lock")).unwrap();
+        // SAFETY: flock on a descriptor this function owns; it is released
+        // when the file returned is dropped.
+        assert_eq!(unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX) }, 0);
+        f
+    }
 
     /// A code alone admits only when one device waits: two would give a
     /// device that only pretends to wait a guess at the code.
@@ -1851,6 +1868,7 @@ mod tests {
     #[test]
     fn a_missing_txt_comes_when_asked() {
         use std::net::{Ipv4Addr, SocketAddrV4};
+        let _turn = mdns_turn();
         start_trace();
         let Some(ip) = if_addrs::get_if_addrs().unwrap_or_default().into_iter().find_map(|f| match f.ip() {
             IpAddr::V4(v4) if !f.is_loopback() && interfaces::allowed(&f.name) => Some(v4),
@@ -1999,6 +2017,13 @@ mod tests {
         dials: Mutex<Vec<SocketAddr>>,
         accepted: Mutex<Vec<SocketAddr>>,
         logs: Mutex<Vec<String>>,
+        /// Its own device ID in place of ...02, and that it waits to be
+        /// dialed rather than dials.
+        id: Option<DeviceId>,
+        waits: bool,
+        window: AtomicBool,
+        /// The devices found here (true) or lost (false), in order.
+        seen: Mutex<Vec<(DeviceId, bool)>>,
     }
 
     impl FakePeers {
@@ -2018,7 +2043,7 @@ mod tests {
 
     impl Peers for FakePeers {
         fn me(&self) -> DeviceId {
-            DeviceId::parse("00000000000000000000000000000002").unwrap()
+            self.id.clone().unwrap_or_else(|| DeviceId::parse("00000000000000000000000000000002").unwrap())
         }
         fn is_closed(&self) -> bool {
             self.closed.load(Ordering::SeqCst)
@@ -2068,7 +2093,7 @@ mod tests {
             self.logs.lock().unwrap().push(s.to_string());
         }
         fn can_dial(&self) -> bool {
-            true
+            !self.waits
         }
         fn may_dial(&self, _id: &DeviceId) -> bool {
             !self.not_of_the_group.load(Ordering::SeqCst)
@@ -2077,9 +2102,17 @@ mod tests {
             None
         }
         fn window_open(&self) -> bool {
-            false
+            self.window.load(Ordering::SeqCst)
         }
-        fn found(&self, _id: &DeviceId, _here: bool) {}
+        fn window_fingerprint(&self) -> String {
+            if self.window_open() { "ab".repeat(32) } else { String::new() }
+        }
+        fn window_id(&self) -> String {
+            if self.window_open() { "cd".repeat(8) } else { String::new() }
+        }
+        fn found(&self, id: &DeviceId, here: bool) {
+            self.seen.lock().unwrap().push((id.clone(), here));
+        }
         fn known(&self) -> Vec<String> {
             Vec::new()
         }
@@ -2088,6 +2121,108 @@ mod tests {
     fn logger(node: &Arc<FakePeers>) -> Arc<dyn Fn(&str) + Send + Sync> {
         let n = node.clone();
         Arc::new(move |s: &str| n.logf(s))
+    }
+
+    /// Members of one group find each other by mDNS (docs/protocol.md,
+    /// "Discovery"): each publishes itself with the group's tag, one that
+    /// does not dial with r=listen, and a pairing window with p=1; the
+    /// member that dials dials the one that waits, at its port, and a phone
+    /// dials both; a device of another group's tag is not dialed. One that
+    /// stops says goodbye, and the others no longer count it at home.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn members_find_each_other_by_mdns() {
+        let _turn = mdns_turn();
+        let Some(_) = if_addrs::get_if_addrs().unwrap_or_default().into_iter().find(|f| match f.ip() {
+            IpAddr::V4(_) => !f.is_loopback() && interfaces::allowed(&f.name),
+            _ => false,
+        }) else {
+            eprintln!("no interface for mDNS; skipped");
+            return;
+        };
+        let nanos = std::time::SystemTime::UNIX_EPOCH.elapsed().unwrap_or_default().as_nanos() as u64;
+        let id = |n: u8| DeviceId::parse(&format!("{n:02x}{:014x}{nanos:016x}", std::process::id())).unwrap();
+        let tag = format!("tag-{nanos:x}");
+
+        // A joiner with six digits finds the one home window announced
+        // (docs/protocol.md, "Pairing in 0.6"), with its ID and key's hash;
+        // none, one at another address, or two are refused. This runs
+        // before the members below open a window of their own.
+        let none = find_window(Duration::from_millis(500), None).unwrap_err().to_string();
+        assert!(none.contains("no member with an open pairing window found"), "{none}");
+        let (wid, fp) = ([0x5au8; 16], [0xa5u8; 32]);
+        let (wid_hex, fp_hex) = (cbb_core::bytes::hex(&wid), cbb_core::bytes::hex(&fp));
+        let first = announce_window(&format!("w1{nanos:x}"), 40011, &tag, &fp_hex, &wid_hex).expect("announced");
+        // A window seen only at addresses of no home network (a test
+        // network's) is not one to join.
+        let at_home = if_addrs::get_if_addrs()
+            .unwrap_or_default()
+            .into_iter()
+            .any(|f| !f.is_loopback() && interfaces::allowed(&f.name) && home_address(f.ip()));
+        let elsewhere = find_window(Duration::from_secs(2), Some("192.0.2.77:1".parse().unwrap())).unwrap_err();
+        assert!(elsewhere.to_string().contains("announces itself at that address"), "{elsewhere}");
+        if at_home {
+            let w = find_window(PAIRING_BROWSE, None).expect("the window found");
+            assert_eq!((w.id, w.fp), (wid, Some(cbb_core::format::KeyHash(fp))));
+            assert!(!w.addrs.is_empty() && w.addrs.iter().all(|a| a.port() == 40011), "{:?}", w.addrs);
+            let at = w.addrs[0];
+            assert_eq!(find_window(PAIRING_BROWSE, Some(at)).unwrap().addrs, vec![at], "the address given");
+            let second = announce_window(&format!("w2{nanos:x}"), 40012, &tag, &fp_hex, &wid_hex).expect("announced");
+            let two = find_window(PAIRING_BROWSE, None).unwrap_err().to_string();
+            assert!(two.contains("2 devices announce a pairing window"), "{two}");
+            drop(second);
+        } else {
+            let e = find_window(PAIRING_BROWSE, None).unwrap_err().to_string();
+            assert!(e.contains("no member with an open pairing window found"), "{e}");
+        }
+        drop(first);
+
+        let node = |n: u8, waits: bool| Arc::new(FakePeers { id: Some(id(n)), waits, ..Default::default() });
+        let (dialer, waiter, phone, stranger) = (node(1, false), node(2, true), node(3, false), node(4, true));
+        // Ports nobody listens on: the dials fail, and are counted.
+        let ports = [40001u16, 40002];
+        start(dialer.clone(), tag.clone(), Vec::new(), true, Some(ports[0]), logger(&dialer));
+        start(waiter.clone(), tag.clone(), Vec::new(), true, Some(ports[1]), logger(&waiter));
+        start(stranger.clone(), format!("{tag}-other"), Vec::new(), true, Some(40004), logger(&stranger));
+        start_as_phone(phone.clone(), tag.clone(), logger(&phone));
+        let dialed = |n: &FakePeers, port: u16| n.dials.lock().unwrap().iter().any(|a| a.port() == port);
+        let wait = |n: &FakePeers, what: &str, ok: &dyn Fn(&FakePeers) -> bool| {
+            let until = Instant::now() + Duration::from_secs(30);
+            while !ok(n) {
+                assert!(Instant::now() < until, "{what}: logs {:?}", n.logs.lock().unwrap());
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        wait(&waiter, "published", &|n| n.logged("cbb: publishing this device by mDNS at "));
+        // On a network whose addresses are no home network's (a test
+        // network's, say), a member is found and not dialed, and says so.
+        let away = |n: &FakePeers, who: u8| {
+            n.logged(&format!("cbb: found {} by mDNS with no address of a home network", id(who)))
+        };
+        wait(&dialer, "the waiting member dialed", &|n| dialed(n, ports[1]) || away(n, 2));
+        if dialed(&dialer, ports[1]) {
+            assert!(dialer.logged(&format!("cbb: found {} at ", id(2))), "{:?}", dialer.logs.lock().unwrap());
+            assert!(dialer.seen.lock().unwrap().contains(&(id(2), true)));
+        }
+        wait(&phone, "the phone dials both", &|n| {
+            (dialed(n, ports[0]) || away(n, 1)) && (dialed(n, ports[1]) || away(n, 2))
+        });
+        // The member that waits dials nobody; nobody dials the stranger.
+        assert!(waiter.dials.lock().unwrap().is_empty(), "{:?}", waiter.dials.lock().unwrap());
+        for n in [&dialer, &phone] {
+            assert!(!dialed(n, 40004), "the other group's device was dialed");
+        }
+        // A pairing window opens: published again with it.
+        waiter.window.store(true, Ordering::SeqCst);
+        wait(&waiter, "published with the window", &|n| n.logged("with the pairing window open"));
+        // The member that waits stops: its goodbye tells the others it is
+        // no longer at home.
+        waiter.closed.store(true, Ordering::SeqCst);
+        wait(&dialer, "the goodbye", &|n| n.seen.lock().unwrap().contains(&(id(2), false)));
+        for n in [&dialer, &waiter, &phone, &stranger] {
+            n.closed.store(true, Ordering::SeqCst);
+            n.kick();
+        }
     }
 
     /// A phone's member port (Listener) takes the connections that come to

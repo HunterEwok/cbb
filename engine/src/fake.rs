@@ -434,12 +434,9 @@ fn finish(st: &mut State, kind: Kind) {
             st.in_group = true;
             st.root_generation = 1;
         }
-        Kind::CreateGroup => {
-            st.devices.truncate(1);
-            st.devices[0].root = true;
-            st.in_group = true;
-            st.root_generation = 1;
-        }
+        // The group runs from the start (`found`): keeping the recovery
+        // sheet changes nothing more.
+        Kind::CreateGroup => {}
         Kind::ChangeRoot => {
             for d in &mut st.devices {
                 d.root = false;
@@ -452,6 +449,16 @@ fn finish(st: &mut State, kind: Kind) {
         // The fake keeps no records: what the watch signed changes nothing.
         Kind::WatchSign => {}
     }
+}
+
+/// A new group with this device as its main device, which runs from the
+/// moment the process opens, as the real engine's does (process.proto,
+/// CreateGroup).
+fn found(st: &mut State) {
+    st.devices.truncate(1);
+    st.devices[0].root = true;
+    st.in_group = true;
+    st.root_generation = 1;
 }
 
 fn step(state: Ps) -> Step {
@@ -542,7 +549,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 qr: "cbb://recovery#fake".into(),
                 modules: Vec::new(),
             });
-            (Kind::CreateGroup, vec![step(Ps::Starting(s::Starting {})), waits(sheet), step(done(me, None, 1))])
+            (Kind::CreateGroup, vec![waits(sheet), step(done(me, None, 1))])
         }
         K::ChangeRoot(_) => {
             st.in_group()?;
@@ -584,6 +591,9 @@ impl Fake {
         let (result, events) = {
             let mut st = self.lock();
             let (kind, steps) = script(&st, &kind)?;
+            if kind == Kind::CreateGroup {
+                found(&mut st);
+            }
             let mut steps = VecDeque::from(steps);
             let first = steps.pop_front().ok_or_else(|| error::bug("engine/script", "a process without steps"))?;
             st.next_process += 1;

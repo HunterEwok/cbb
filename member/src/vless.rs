@@ -227,7 +227,7 @@ fn carry(ctx: &Arc<Ctx>, tcp: &TcpStream) {
         while !queue.is_empty() {
             if let Err(e) = session.send(ctx, &mut queue) {
                 if !ctx.stop.load(Ordering::SeqCst) {
-                    (ctx.log)(&format!("cbb: the stream over VLESS: {}", e.for_log()));
+                    (ctx.log)(&cbb_core::said!("cbb: the stream over VLESS: {}", e.for_log()));
                 }
                 break 'run;
             }
@@ -622,7 +622,7 @@ impl Session {
                     && !ctx.stop.load(Ordering::SeqCst)
                     && !ended.load(Ordering::SeqCst)
                 {
-                    (ctx.log)(&format!("cbb: the way over VLESS: {}", e.for_log()));
+                    (ctx.log)(&cbb_core::said!("cbb: the way over VLESS: {}", e.for_log()));
                 }
                 ended.store(true, Ordering::SeqCst);
                 // A stream ends with its one session.
@@ -755,7 +755,7 @@ fn upload(ctx: &Arc<Ctx>) {
                 }
                 Err(e) => {
                     if !said {
-                        (ctx.log)(&format!("cbb: the way over VLESS: {}", e.for_log()));
+                        (ctx.log)(&cbb_core::said!("cbb: the way over VLESS: {}", e.for_log()));
                         said = true;
                     }
                     session = None;
@@ -785,7 +785,7 @@ fn receive(ctx: &Ctx, buf: &mut [u8], queue: &mut VecDeque<Vec<u8>>, until: Opti
             if from.ip().is_loopback()
                 && match *peer.lock().unwrap() {
                     Some(p) => p == from,
-                    None => crate::tunnel::own_udp_now(from),
+                    None => crate::tunnel::own_udp(&crate::tunnel::udp_table(), from),
                 } =>
         {
             *peer.lock().unwrap() = Some(from);

@@ -351,7 +351,7 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
                 && inner.group_key().is_some()
                 && let Err(e) = inner.offer_admin()
             {
-                (inner.log)(&format!("engine: the admin key was not offered: {} ({})", e.message, e.details));
+                (inner.log)(&cbb_core::said!("engine: the admin key was not offered: {} ({})", e.message, e.details));
             }
             joining_state(v).map(|s| (s, Waits::Nothing))
         },

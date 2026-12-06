@@ -264,7 +264,7 @@ impl Live {
                 if let Err(e) = res
                     && !self.is_closed()
                 {
-                    self.logf(&format!("cbb: a member connection through a guest tunnel: {}", e.for_log()));
+                    self.logf(&cbb_core::said!("cbb: a member connection through a guest tunnel: {}", e.for_log()));
                 }
             }
             None => {
@@ -281,7 +281,7 @@ impl Live {
                             let _ = p.sock.shutdown(Shutdown::Both);
                         }
                     }
-                    Err(e) => self.logf(&format!("cbb: a pairing through a guest tunnel: {}", e.for_log())),
+                    Err(e) => self.logf(&cbb_core::said!("cbb: a pairing through a guest tunnel: {}", e.for_log())),
                 }
             }
         }
@@ -331,11 +331,16 @@ impl Live {
                 } else {
                     e.context(cbb_core::en!("the hub does not answer through the invitation's guest tunnel; this device tries again for a day"))
                 };
-                self.logf(&format!("cbb: reaching the hub through the invitation's guest tunnel: {}", e.for_log()));
+                self.logf(&cbb_core::said!(
+                    "cbb: reaching the hub through the invitation's guest tunnel: {}",
+                    e.for_log()
+                ));
             }
         } else {
             let _ = std::fs::remove_file(&path);
-            self.logf("cbb: the hub took this device's tunnel key; the invitation's guest tunnel is closed");
+            self.logf(&cbb_core::said!(
+                "cbb: the hub took this device's tunnel key; the invitation's guest tunnel is closed"
+            ));
         }
         std::thread::sleep(Duration::from_secs(1));
         true
@@ -360,7 +365,7 @@ impl Live {
         let g = match Guest::read(msg) {
             Ok(g) => g,
             Err(e) => {
-                self.logf(&format!("cbb: ignored message guest from {}: {e}", super::id_text4(peer)));
+                self.logf(&cbb_core::said!("cbb: ignored message guest from {}: {e}", super::id_text4(peer)));
                 return;
             }
         };
@@ -374,7 +379,7 @@ impl Live {
                 let op = match self.open_for(peer, g.key, psk, expires_ms) {
                     Ok(offer) => Op::Opened { offer },
                     Err(e) => {
-                        self.logf(&format!(
+                        self.logf(&cbb_core::said!(
                             "cbb: refused an invitation of {} through this hub: {}",
                             super::id_text4(peer),
                             e.for_log()
@@ -386,7 +391,7 @@ impl Live {
             }
             Op::Admitted { device } if owned() => {
                 let d = DeviceId(device);
-                self.logf(&format!(
+                self.logf(&cbb_core::said!(
                     "cbb: {} admitted {} with an invitation through this hub",
                     super::id_text4(peer),
                     super::id_text4(&d)
@@ -447,7 +452,7 @@ impl Live {
                 l.drop_guest(&addr);
             }
         });
-        self.logf(&format!(
+        self.logf(&cbb_core::said!(
             "cbb: an invitation of {} is open through this hub for {} minutes",
             super::id_text4(from),
             left.as_secs() / 60
@@ -483,7 +488,7 @@ impl Live {
     fn pass_to_owner(&self, sock: TcpStream, from: Ipv6Addr, owner: DeviceId) {
         use cbb_core::join::guest::{Guest, MAX_DATA, Op};
         if !self.mesh.connected().contains(&owner) {
-            self.logf(&format!(
+            self.logf(&cbb_core::said!(
                 "cbb: a device used an invitation of {}, which is not connected to this hub now; it can try again later",
                 super::id_text4(&owner)
             ));
@@ -512,7 +517,7 @@ impl Live {
             };
             total = total.saturating_add(n);
             if total > MAX_PASSED {
-                self.logf("cbb: a pairing connection through a guest tunnel passed too much; closed");
+                self.logf(&cbb_core::said!("cbb: a pairing connection through a guest tunnel passed too much; closed"));
                 break;
             }
             let data = buf.get(..n).unwrap_or_default().to_vec();

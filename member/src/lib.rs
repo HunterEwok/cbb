@@ -43,6 +43,8 @@ pub mod control;
 mod copies;
 mod device;
 mod devices_cli;
+#[cfg(feature = "tunnel")]
+pub mod digestd;
 pub mod discovery;
 mod entries;
 mod epochs;
@@ -1018,7 +1020,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
             logfile::set(&sys::program_data().join("cbb").join("logs").join("service.log"))?;
             let res = service::run(cfg);
             if let Err(e) = &res {
-                service::log_line(&format!("cbb: {}", e.for_user()));
+                service::log_line(&cbb_core::said!("cbb: {}", e.for_user()));
             }
             res
         });
@@ -2197,7 +2199,7 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
         Ok(())
     })();
     if let (Err(e), true) = (&res, timer) {
-        log(&format!("cbb update: {}", e.for_user()));
+        log(&cbb_core::said!("cbb update: {}", e.for_user()));
     }
     res
 }

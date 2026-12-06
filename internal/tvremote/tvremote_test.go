@@ -6,6 +6,8 @@ package tvremote
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -88,5 +90,52 @@ func TestCleanName(t *testing.T) {
 	}
 	if s.TVs[0].Name != "Den" || s.TVs[1].Name != "192.168.1.10" {
 		t.Fatalf("kept %q and %q", s.TVs[0].Name, s.TVs[1].Name)
+	}
+}
+
+// TestCheckHostByName: a TV named by a host name is taken when the name
+// resolves to the home network, as localhost does; a name that does not
+// resolve is no TV.
+func TestCheckHostByName(t *testing.T) {
+	if h, err := CheckHost(context.Background(), " localhost:6467 "); err != nil || h != "localhost:6467" {
+		t.Errorf("localhost: %q, %v", h, err)
+	}
+	if _, err := CheckHost(context.Background(), "no-such-tv.invalid"); err == nil || !strings.Contains(err.Error(), "cannot find the TV") {
+		t.Errorf("a name that does not resolve: %v", err)
+	}
+}
+
+// TestTypeNeedsThePairing: typing on an Android TV or an Apple TV that is
+// not paired says to pair it again, and a TV of a kind cbb does not know
+// says so, all without a connection.
+func TestTypeNeedsThePairing(t *testing.T) {
+	ctx := context.Background()
+	if err := Type(ctx, TV{Kind: AndroidTV, Host: "192.168.1.5"}, nil, "hi"); err == nil || !strings.Contains(err.Error(), "pair it again") {
+		t.Errorf("an Android TV with no pairing: %v", err)
+	}
+	if err := Type(ctx, TV{Kind: AppleTV, Host: "192.168.1.6"}, nil, "hi"); err == nil {
+		t.Error("an Apple TV with no pairing typed")
+	}
+	if err := Type(ctx, TV{Kind: "toaster", Host: "192.168.1.7"}, nil, "hi"); err == nil || !strings.Contains(err.Error(), `"toaster" is unknown`) {
+		t.Errorf("an unknown kind: %v", err)
+	}
+}
+
+// TestLoadRefusesWhatItCannotRead: a TV list that is not JSON, or a state
+// folder that is a file, is an error, not an empty list.
+func TestLoadRefusesWhatItCannotRead(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, stateFile), []byte("not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), stateFile) {
+		t.Errorf("not JSON: %v", err)
+	}
+	file := filepath.Join(dir, "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(file); err == nil {
+		t.Error("a folder that is a file read as no TVs")
 	}
 }

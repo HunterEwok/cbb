@@ -581,6 +581,79 @@ fn the_management_key_ciphers_are_the_standard_ones() {
     assert_eq!(aes, [0xdd, 0xa9, 0x7c, 0xa4, 0x86, 0x4c, 0xdf, 0xe0, 0x6e, 0xaf, 0x70, 0xa0, 0xec, 0x0d, 0x71, 0x91]);
     assert_eq!(cipher(ALG_AES192, &key, &aes, false).unwrap(), plain);
     assert!(cipher(ALG_3DES, &key[..16], &plain[..8], true).is_none());
+    // FIPS 197, appendix C.1 (AES-128) and C.3 (AES-256).
+    let k128: Vec<u8> = (0..16).collect();
+    let aes = cipher(ALG_AES128, &k128, &plain, true).unwrap();
+    assert_eq!(aes, [0x69, 0xc4, 0xe0, 0xd8, 0x6a, 0x7b, 0x04, 0x30, 0xd8, 0xcd, 0xb7, 0x80, 0x70, 0xb4, 0xc5, 0x5a]);
+    let k256: Vec<u8> = (0..32).collect();
+    let aes = cipher(ALG_AES256, &k256, &plain, true).unwrap();
+    assert_eq!(aes, [0x8e, 0xa2, 0xb7, 0xca, 0x51, 0x67, 0x45, 0xbf, 0xea, 0xfc, 0x49, 0x90, 0x4b, 0x49, 0x60, 0x89]);
+    assert_eq!(cipher(ALG_AES256, &k256, &aes, false).unwrap(), plain);
+    assert!(cipher(0x07, &k128, &plain, true).is_none(), "no cipher of that number");
+}
+
+/// A card that gives the answers it was given, in order.
+struct Script(std::collections::VecDeque<Vec<u8>>);
+
+impl Card for Script {
+    fn transmit(&mut self, _: &[u8]) -> Result<Vec<u8>> {
+        Ok(self.0.pop_front().unwrap_or_else(|| sw(0x6d00)))
+    }
+}
+
+fn script(answers: Vec<Vec<u8>>) -> Script {
+    Script(answers.into())
+}
+
+/// What the card says of its keys and objects, read as Yubico's PIV
+/// extensions give it: tags a later firmware adds are passed over; a status
+/// word a command does not expect, or a value that does not parse, is
+/// refused with what it was.
+#[test]
+fn metadata_and_objects_are_read_as_the_card_gives_them() {
+    let e = |r: Result<()>| r.unwrap_err().to_string();
+    let m = metadata(&mut script(vec![ok([tlv(0x01, &[ALG_P256]), tlv(0x06, &[9])].concat())]), 0x95).unwrap();
+    assert_eq!(m.unwrap().algorithm, ALG_P256, "a tag it does not know is passed over");
+    assert!(e(metadata(&mut script(vec![sw(0x6a80)]), 0x95).map(|_| ())).contains("status 6a80"));
+    assert!(e(metadata(&mut script(vec![ok(vec![0x01, 5])]), 0x95).map(|_| ())).contains("metadata does not parse"));
+
+    assert!(e(get_data(&mut script(vec![sw(0x6982)]), &PRINTED).map(|_| ())).contains("PIN first"));
+    assert!(e(get_data(&mut script(vec![sw(0x6a80)]), &PRINTED).map(|_| ())).contains("status 6a80"));
+    assert!(e(get_data(&mut script(vec![ok(vec![1, 2])]), &PRINTED).map(|_| ())).contains("does not parse"));
+    assert!(e(protected_key(&mut script(vec![sw(0x6a82)])).map(|_| ())).contains("protected management key"));
+
+    // ADMIN DATA with a tag it does not know, and one that does not parse.
+    let changed = |admin: Vec<u8>| {
+        let meta = ok(tlv(0x01, &[ALG_AES192]));
+        management(&mut script(vec![meta, ok(tlv(0x53, &admin))]))
+    };
+    assert!(matches!(changed(tlv(0x80, &tlv(0x83, &[1]))).unwrap(), Management::Changed(ALG_AES192)));
+    assert!(e(changed(vec![0x80, 5]).map(|_| ())).contains("admin data does not parse"));
+    assert!(e(changed(tlv(0x80, &[0x81, 5])).map(|_| ())).contains("admin data does not parse"));
+    assert!(e(management(&mut script(vec![sw(0x6a88)])).map(|_| ())).contains("no management key"));
+}
+
+/// Mutual authentication with the management key (Yubico's PIV
+/// extensions, GENERAL AUTHENTICATE on 9B): a kind it does not know, a
+/// card that refuses, a witness of the wrong size or that does not parse,
+/// and an answer that does not parse are refused; a card that turns the
+/// key down is a wrong key, not an error.
+#[test]
+fn the_management_key_authentication_refuses_what_is_not_as_said() {
+    let key = super::super::factory_management_key();
+    let auth = |answers: Vec<Vec<u8>>, alg: u8| authenticate(&mut script(answers), alg, &key);
+    assert!(auth(vec![], 0x07).unwrap_err().to_string().contains("unknown kind"));
+    assert!(auth(vec![sw(0x6a80)], ALG_AES192).unwrap_err().to_string().contains("status 6a80"));
+    assert!(auth(vec![ok(vec![1])], ALG_AES192).unwrap_err().to_string().contains("challenge does not parse"));
+    let short = ok(tlv(0x7c, &tlv(0x80, &[0; 8])));
+    assert!(auth(vec![short], ALG_AES192).unwrap_err().to_string().contains("challenge does not parse"));
+    let witness = || ok(tlv(0x7c, &tlv(0x80, &[0; 16])));
+    assert!(!auth(vec![witness(), sw(0x6982)], ALG_AES192).unwrap(), "turned down");
+    assert!(auth(vec![witness(), sw(0x6f00)], ALG_AES192).unwrap_err().to_string().contains("status 6f00"));
+    assert!(auth(vec![witness(), ok(vec![1])], ALG_AES192).unwrap_err().to_string().contains("does not parse"));
+    assert!(!auth(vec![witness(), ok(tlv(0x7c, &tlv(0x82, &[0; 16])))], ALG_AES192).unwrap(), "another key's");
+    let wrong_size = authenticate(&mut script(vec![witness()]), ALG_AES192, &key[..16]);
+    assert!(!wrong_size.unwrap(), "a key of another size opens nothing");
 }
 
 #[test]

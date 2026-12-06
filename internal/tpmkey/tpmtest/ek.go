@@ -27,43 +27,59 @@ import (
 // CA certificates, the bundle a verifier needs.
 func ProvisionEK(t testing.TB) []*x509.Certificate {
 	t.Helper()
-	addr := os.Getenv("CBB_TPM_SIMULATOR")
-	var host string
-	var port int
-	if _, err := fmt.Sscanf(addr, "127.0.0.1:%d", &port); err != nil {
-		t.Fatalf("CBB_TPM_SIMULATOR=%q: %v", addr, err)
-	}
-	host = "127.0.0.1"
-	tpm, err := tcp.Open(tcp.Config{CommandAddress: addr, PlatformAddress: fmt.Sprintf("%s:%d", host, port+1)})
+	roots, err := Provision(os.Getenv("CBB_TPM_SIMULATOR"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	return roots
+}
+
+// Provision is ProvisionEK for the swtpm at addr ("127.0.0.1:port"), for a
+// program that is not a test (tools/devtpm).
+func Provision(addr string) ([]*x509.Certificate, error) {
+	var port int
+	if _, err := fmt.Sscanf(addr, "127.0.0.1:%d", &port); err != nil {
+		return nil, fmt.Errorf("CBB_TPM_SIMULATOR=%q: %w", addr, err)
+	}
+	tpm, err := tcp.Open(tcp.Config{CommandAddress: addr, PlatformAddress: fmt.Sprintf("127.0.0.1:%d", port+1)})
+	if err != nil {
+		return nil, err
 	}
 	defer func() { _ = tpm.Close() }()
 	ek, err := tpm2.CreatePrimary{PrimaryHandle: tpm2.TPMRHEndorsement, InPublic: tpm2.New2B(tpm2.ECCEKTemplate)}.Execute(tpm)
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	defer func() { _, _ = tpm2.FlushContext{FlushHandle: ek.ObjectHandle}.Execute(tpm) }()
 	pub, err := ek.OutPublic.Contents()
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	ekKey, err := tpm2.Pub(*pub)
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 
-	root, rootKey := ca(t, "Test TPM Maker Root", nil, nil)
-	inter, interKey := ca(t, "Test TPM Maker Intermediate", root, rootKey)
-	// The TPM's maker, model and version, as TCG's EK profile puts them.
-	san, err := asn1.Marshal([]asn1.RawValue{{Class: asn1.ClassContextSpecific, Tag: 4, IsCompound: true,
-		Bytes: mustMarshal(t, pkix.Name{ExtraNames: []pkix.AttributeTypeAndValue{
-			{Type: asn1.ObjectIdentifier{2, 23, 133, 2, 1}, Value: "id:54455354"},
-			{Type: asn1.ObjectIdentifier{2, 23, 133, 2, 2}, Value: "swtpm"},
-			{Type: asn1.ObjectIdentifier{2, 23, 133, 2, 3}, Value: "id:00010000"},
-		}}.ToRDNSequence())}})
+	root, rootKey, err := newCA("Test TPM Maker Root", nil, nil)
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
+	}
+	inter, interKey, err := newCA("Test TPM Maker Intermediate", root, rootKey)
+	if err != nil {
+		return nil, err
+	}
+	// The TPM's maker, model and version, as TCG's EK profile puts them.
+	name, err := asn1.Marshal(pkix.Name{ExtraNames: []pkix.AttributeTypeAndValue{
+		{Type: asn1.ObjectIdentifier{2, 23, 133, 2, 1}, Value: "id:54455354"},
+		{Type: asn1.ObjectIdentifier{2, 23, 133, 2, 2}, Value: "swtpm"},
+		{Type: asn1.ObjectIdentifier{2, 23, 133, 2, 3}, Value: "id:00010000"},
+	}}.ToRDNSequence())
+	if err != nil {
+		return nil, err
+	}
+	san, err := asn1.Marshal([]asn1.RawValue{{Class: asn1.ClassContextSpecific, Tag: 4, IsCompound: true, Bytes: name}})
+	if err != nil {
+		return nil, err
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber:    big.NewInt(3),
@@ -74,7 +90,7 @@ func ProvisionEK(t testing.TB) []*x509.Certificate {
 	}
 	cert, err := x509.CreateCertificate(rand.Reader, tmpl, inter, ekKey, interKey)
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 
 	index := tpm2.TPMHandle(0x01c0000a)
@@ -88,32 +104,26 @@ func ProvisionEK(t testing.TB) []*x509.Certificate {
 			DataSize: uint16(len(cert)), //nolint:gosec // G115: a test certificate far below 64 KiB
 		}),
 	}).Execute(tpm); err != nil {
-		t.Fatal(err)
+		return nil, err
+	}
+	nv, err := tpm2.NVReadPublic{NVIndex: index}.Execute(tpm)
+	if err != nil {
+		return nil, err
 	}
 	for off := 0; off < len(cert); off += 512 {
 		end := min(off+512, len(cert))
-		if _, err := (tpm2.NVWrite{AuthHandle: tpm2.TPMRHOwner, NVIndex: tpm2.NamedHandle{Handle: index, Name: nvName(t, tpm, index)},
+		if _, err := (tpm2.NVWrite{AuthHandle: tpm2.TPMRHOwner, NVIndex: tpm2.NamedHandle{Handle: index, Name: nv.NVName},
 			Data: tpm2.TPM2BMaxNVBuffer{Buffer: cert[off:end]}, Offset: uint16(off)}).Execute(tpm); err != nil {
-			t.Fatal(err)
+			return nil, err
 		}
 	}
-	return []*x509.Certificate{root, inter}
+	return []*x509.Certificate{root, inter}, nil
 }
 
-func nvName(t testing.TB, tpm interface {
-	Send([]byte) ([]byte, error)
-}, index tpm2.TPMHandle) tpm2.TPM2BName {
-	rsp, err := tpm2.NVReadPublic{NVIndex: index}.Execute(tpm)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return rsp.NVName
-}
-
-func ca(t testing.TB, name string, parent *x509.Certificate, parentKey *ecdsa.PrivateKey) (*x509.Certificate, *ecdsa.PrivateKey) {
+func newCA(name string, parent *x509.Certificate, parentKey *ecdsa.PrivateKey) (*x509.Certificate, *ecdsa.PrivateKey, error) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
-		t.Fatal(err)
+		return nil, nil, err
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber:          big.NewInt(time.Now().UnixNano()),
@@ -129,26 +139,21 @@ func ca(t testing.TB, name string, parent *x509.Certificate, parentKey *ecdsa.Pr
 	}
 	der, err := x509.CreateCertificate(rand.Reader, tmpl, parent, &key.PublicKey, parentKey)
 	if err != nil {
-		t.Fatal(err)
+		return nil, nil, err
 	}
 	c, err := x509.ParseCertificate(der)
 	if err != nil {
-		t.Fatal(err)
+		return nil, nil, err
 	}
-	return c, key
-}
-
-func mustMarshal(t testing.TB, v any) []byte {
-	b, err := asn1.Marshal(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return b
+	return c, key, nil
 }
 
 // OtherRoots returns the CA of a maker that certified nothing here.
 func OtherRoots(t testing.TB) []*x509.Certificate {
-	root, _ := ca(t, "Another TPM Maker", nil, nil)
+	root, _, err := newCA("Another TPM Maker", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return []*x509.Certificate{root}
 }
 

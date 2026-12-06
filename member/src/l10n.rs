@@ -70,6 +70,12 @@ pub fn pick(vars: &[Option<String>]) -> &'static str {
     "en"
 }
 
+/// The language of the texts: a catalog's code, or "en".
+#[cfg(feature = "tunnel")]
+pub fn language() -> &'static str {
+    lang()
+}
+
 /// The user's language, read once.
 fn lang() -> &'static str {
     // Tests compare the English texts, whatever the developer's locale.
@@ -247,6 +253,30 @@ fn translate_into(l: &str, msg: &str, depth: u8) -> String {
     fill(t, &refs)
 }
 
+/// The English template (cbb_core::en!) msg was made from, the one with
+/// the most words of its own, if any: a text of the sources, never msg's
+/// own words (bugs::anonymous takes a bug report's details through it).
+pub fn template_of(msg: &str) -> Option<&'static str> {
+    // Every catalog holds every text of the sources (catalogs_are_complete).
+    let (_, table) = tables().iter().next()?;
+    template_among(table.keys().map(String::as_str), msg)
+}
+
+/// The one of templates msg was made from, the one with the most words of
+/// its own, if any.
+pub fn template_among<'a>(templates: impl Iterator<Item = &'a str>, msg: &str) -> Option<&'a str> {
+    templates
+        .filter_map(|k| {
+            if k == msg {
+                return Some((k.len(), k));
+            }
+            let args = if k.contains('{') { matches(k, msg)? } else { return None };
+            Some((k.len().saturating_sub(2 * args.len()), k))
+        })
+        .max_by_key(|(own, _)| *own)
+        .map(|(_, k)| k)
+}
+
 /// The values a template's `{}` and `{N}` take in msg, by their place, if
 /// msg is made from it: each value runs to the first place where the
 /// template's next words follow, and the last one to its end.
@@ -421,6 +451,16 @@ mod tests {
         assert_eq!(matches("cannot read {}: {}", "cannot read /a: b: c"), Some(vec!["/a".into(), "b: c".into()]));
         assert_eq!(matches("{1} before {0}", "b before a"), Some(vec!["a".into(), "b".into()]));
         assert_eq!(matches("cannot read {}", "cannot write /a"), None);
+        // {{ and }} are the braces themselves, as in format!.
+        assert_eq!(matches("{{{}}} is set", "{x} is set"), Some(vec!["x".into()]));
+        // Two places side by side cannot be told apart, and a place takes
+        // at least one character.
+        assert_eq!(matches("{}{}", "ab"), None);
+        assert_eq!(matches("cannot read {}: {}", "cannot read : b"), None);
+        // With no places the message is the template, all of it.
+        assert_eq!(matches("no key", "no key"), Some(Vec::new()));
+        assert_eq!(matches("no key", "no key here"), None);
+        assert_eq!(matches("{x} here", "a here"), None, "a place is {{}} or {{N}}");
         let ru = &tables()["ru"];
         let (k, t) = ru
             .iter()

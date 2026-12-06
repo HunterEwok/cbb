@@ -55,11 +55,11 @@ struct Asking: Equatable, Sendable {
 /// run off it, and its events come back to it in order.
 @MainActor
 final class LiveGroup: GroupController {
-    /// Something in the engine broke (its `engine_bug` event): what broke
-    /// and the engine's recent log lines, oldest first, for the bug report
+    /// Something in the engine broke (its `engine_bug` event): what broke,
+    /// for the bug report, which takes the engine's own recent lines
     /// (docs/core-api.md, "Bug reports"); the engine starts the member again
     /// by itself.
-    var onPanic: ((String, [String]) -> Void)?
+    var onPanic: ((String) -> Void)?
     enum Failure: Error, Equatable {
         case unreachable, noNetwork, timedOut, notAdmin, notRoot, noWindow, twoWindows, needsRoot, noGroup, rootLeaves([String]), hubUnreachable
         /// The device a command or a fetch needs is not connected, nor is a
@@ -284,19 +284,16 @@ final class LiveGroup: GroupController {
     /// What the phone does for the engine (Engine.Host): it signs with the
     /// member key, and with the root or admin key only while an action the
     /// person asked for holds it unlocked; it passes the engine's events
-    /// on in order, keeps its last log lines, and carries APDUs to the
-    /// YubiKey of a card step.
+    /// on in order, logs its lines, and carries APDUs to the YubiKey of a
+    /// card step.
     final class PhoneHost: Engine.Host, @unchecked Sendable {
         private let lock = NSLock()
         private var member: SecKeySigner?
         private var unlocked: [UUID: SecKeySigner] = [:]
         private var card: SmartCard?
-        private var lines: [String] = []
         private let yield: AsyncStream<ApiEvent>.Continuation
         /// The engine's events, in the order it sent them.
         let events: AsyncStream<ApiEvent>
-        /// How many of the engine's log lines the bug report keeps.
-        static let logLines = 200
 
         init() {
             let (s, c) = AsyncStream<ApiEvent>.makeStream()
@@ -322,9 +319,6 @@ final class LiveGroup: GroupController {
             return try body()
         }
 
-        /// The engine's last log lines, oldest first.
-        var recent: [String] { lock.withLock { lines } }
-
         func sign(key: Data, digest: Data) throws -> Data {
             let (m, keys) = lock.withLock { (member, Array(unlocked.values)) }
             if let m, LiveGroup.point(m.publicKeyDER) == key { return try m.signature(digest: digest) }
@@ -339,10 +333,6 @@ final class LiveGroup: GroupController {
 
         func log(_ line: String) {
             syncLog.notice("engine: \(line, privacy: .public)")
-            lock.withLock {
-                lines.append(line)
-                if lines.count > Self.logLines { lines.removeFirst(lines.count - Self.logLines) }
-            }
         }
 
         func transmit(_ apdu: Data, cap _: Int) -> Data? {
@@ -568,7 +558,7 @@ final class LiveGroup: GroupController {
         case let .engineBug(b)?:
             // The member broke; the engine starts it again by itself.
             syncLog.error("the engine broke: \(b.code, privacy: .public): \(b.details, privacy: .public)")
-            onPanic?(b.details.isEmpty ? b.message : b.details, host.recent)
+            onPanic?(b.details.isEmpty ? b.message : b.details)
         default:
             break
         }

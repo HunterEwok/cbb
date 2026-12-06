@@ -233,11 +233,11 @@ impl Inner {
         let input = json!({
             "kind": r.kind, "name": e.code, "message": e.message, "details": e.details,
             "app": if r.app.is_empty() { c.os.clone() } else { r.app }, "version": c.version, "build": r.build,
-            "os": c.os, "os_version": c.os_version, "model": r.model, "arch": r.arch, "log": r.log, "names": r.names,
+            "os": c.os, "os_version": c.os_version, "model": r.model, "arch": r.arch, "log": cbb_core::bug::recent(), "names": r.names,
         });
         match self.bugs.report(input) {
             Ok(()) => self.bugs.start(&self.device_names(), &*self.log),
-            Err(err) => (self.log)(&format!("engine: a bug report not kept: {}", err.for_log())),
+            Err(err) => (self.log)(&cbb_core::said!("engine: a bug report not kept: {}", err.for_log())),
         }
     }
 
@@ -286,7 +286,7 @@ impl Inner {
             return;
         }
         if let Err(e) = self.start_member() {
-            (self.log)(&format!("engine: the member did not start again: {}: {}", e.code, e.details));
+            (self.log)(&cbb_core::said!("engine: the member did not start again: {}: {}", e.code, e.details));
         }
     }
 

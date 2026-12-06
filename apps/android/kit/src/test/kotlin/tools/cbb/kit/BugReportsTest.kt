@@ -18,7 +18,7 @@ class BugReportsTest {
             BugReports.Input(
                 kind = "panic", name = "app/panic", message = "Something in CBB broke.",
                 details = "panic: boom at LiveGroup.kt:1 for Pixel",
-                log = listOf("dialed 192.168.0.2:8764 for Pixel"), names = listOf("Pixel"),
+                names = listOf("Pixel"),
             ),
         )
         // The builds carry the robot's key: the person is asked, and the

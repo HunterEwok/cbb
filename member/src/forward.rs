@@ -261,7 +261,7 @@ fn run(cfg: &Config, report: &Mutex<Report>, stop: &AtomicBool, log: &Arc<dyn Fn
             return;
         }
         let msg = err.for_log();
-        log(&format!("cbb: the hub's registration with the forwarder: {msg}"));
+        log(&cbb_core::said!("cbb: the hub's registration with the forwarder: {msg}"));
         if let Ok(mut r) = report.lock() {
             // A failure leaves where the forwarder last saw the hub.
             *r = Report { error: Some(msg), seen: r.seen.take(), ..Report::default() };
@@ -401,7 +401,7 @@ fn once(
     if let Ok(mut r) = report.lock() {
         *r = Report { registered: true, vless: vless.clone(), ..Report::default() };
     }
-    log("cbb: the hub registered with the forwarder with the group's hubs' credential");
+    log(&cbb_core::said!("cbb: the hub registered with the forwarder with the group's hubs' credential"));
 
     // Hellos until the connection breaks: every second until the forwarder
     // saw one, then every HELLO_EVERY; between them, its answers.
@@ -636,6 +636,22 @@ mod tests {
     /// answer, then the project's, the entry points' that are good, else
     /// the one built in; none for a forwarder that is not the project's
     /// and has not answered.
+    /// A registration's report shows in a log without the VLESS way, which
+    /// carries the group's user ID.
+    #[test]
+    fn a_report_hides_its_vless_way() {
+        let r = Report {
+            registered: true,
+            seen: Some("203.0.113.7:51820".into()),
+            vless: Some(serde_json::json!({ "id": "a secret user ID" })),
+            error: None,
+        };
+        let text = format!("{r:?}");
+        assert!(text.contains("registered: true") && text.contains("203.0.113.7:51820"), "{text}");
+        assert!(text.contains("<hidden>") && !text.contains("a secret user ID"), "{text}");
+        assert!(format!("{:?}", Report::default()).contains("vless: None"));
+    }
+
     #[test]
     fn ways_in_over_vless() {
         let at: std::net::IpAddr = "192.0.2.7".parse().unwrap();

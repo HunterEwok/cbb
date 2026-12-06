@@ -69,7 +69,6 @@ QString Bugs::file(const QJsonObject &input)
             out[i] = a.str(v.at(i).toString());
         return out;
     };
-    b.log = list("log", &b.log_count);
     b.names = list("names", &b.names_count);
     Api::Response answer(cbb_api_v1_Response_fields);
     Failure failure;

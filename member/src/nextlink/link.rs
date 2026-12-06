@@ -305,20 +305,20 @@ impl<W: Write> Link<W> {
             match f.kind {
                 frame::HELLO => {
                     if !self.hello {
-                        (self.log)(&format!("the Next's driver: {}", String::from_utf8_lossy(&f.data)));
+                        (self.log)(&cbb_core::said!("the Next's driver: {}", String::from_utf8_lossy(&f.data)));
                     }
                     self.hello = true;
                 }
                 frame::ACK if f.data.len() == 2 => self.acked = u16::from_le_bytes([f.data[0], f.data[1]]),
                 frame::FROM_ESP => {
                     if self.trace {
-                        (self.log)(&format!("esp< {}", f.data.escape_ascii()));
+                        (self.log)(&cbb_core::said!("esp< {}", f.data.escape_ascii()));
                     }
                     self.esp.input(&f.data)
                 }
                 frame::TIME => match msdos_time(&f.data) {
                     Some(local) => self.clock = Some(local - self.zone),
-                    None => (self.log)("the Next's clock gave no valid time"),
+                    None => (self.log)(&cbb_core::said!("the Next's clock gave no valid time")),
                 },
                 frame::QUIT => self.quit = true,
                 frame::CBB_OUT => self.cbb_bytes(&f.data),
@@ -359,7 +359,7 @@ impl<W: Write> Link<W> {
             }
             match command_args(&line) {
                 Some(args) => {
-                    (self.log)(&format!("runs cbb {}", args.join(" ")));
+                    (self.log)(&cbb_core::said!("runs cbb {}", args.join(" ")));
                     self.start = Some(args);
                     self.command = true;
                 }
@@ -386,7 +386,7 @@ impl<W: Write> Link<W> {
         let top = if self.udp.is_some() { UDP_ID as usize } else { self.conns.len() };
         let free = self.conns[..top].iter().rposition(Option::is_none);
         let (Some(id), true) = (free, self.esp.ready()) else {
-            (self.log)("no connection of the ESP is free, or the ESP is not ready");
+            (self.log)(&cbb_core::said!("no connection of the ESP is free, or the ESP is not ready"));
             stream.shutdown(Shutdown::Both).ok();
             return;
         };
@@ -438,7 +438,7 @@ impl<W: Write> Link<W> {
                 u.state = UdpState::Down;
                 u.queue.clear();
                 let (host, port) = u.target.clone();
-                (self.log)(&format!("cannot reach {host}:{port} over UDP: {why}"));
+                (self.log)(&cbb_core::said!("cannot reach {host}:{port} over UDP: {why}"));
             }
             Event::Closed(UDP_ID) if u.state != UdpState::Down => u.state = UdpState::Down,
             Event::Reset => {
@@ -462,7 +462,7 @@ impl<W: Write> Link<W> {
     fn inbound(&mut self, id: u8) {
         let to = self.serve_to.and_then(|p| TcpStream::connect(("127.0.0.1", p)).ok());
         if !to.is_some_and(|s| self.add(id, s, true)) {
-            (self.log)("the member does not listen for the ESP's connection");
+            (self.log)(&cbb_core::said!("the member does not listen for the ESP's connection"));
             self.esp.close(id);
         }
     }
@@ -478,7 +478,7 @@ impl<W: Write> Link<W> {
             let since = *self.busy_since.get_or_insert(now);
             let limit = if self.esp.dialing() { DIAL_TIMEOUT } else { ESP_TIMEOUT };
             if now.duration_since(since) > limit {
-                (self.log)("the ESP did not answer; starting it again");
+                (self.log)(&cbb_core::said!("the ESP did not answer; starting it again"));
                 self.esp.timeout();
                 self.busy_since = None;
             }
@@ -490,7 +490,7 @@ impl<W: Write> Link<W> {
                 continue;
             }
             match ev {
-                Event::Ready => (self.log)("the ESP is ready"),
+                Event::Ready => (self.log)(&cbb_core::said!("the ESP is ready")),
                 Event::Connected(id) if self.conns[id as usize].is_none() => self.inbound(id),
                 Event::Connected(id) => {
                     if let Some(c) = self.conns[id as usize].as_mut() {
@@ -522,20 +522,20 @@ impl<W: Write> Link<W> {
                             .is_some_and(|t| now.duration_since(t) < AWAY_ANSWER);
                         self.dial_wait = next_dial_wait(self.dial_wait, away);
                         self.dial_after = Some(now + self.dial_wait);
-                        (self.log)(&format!(
+                        (self.log)(&cbb_core::said!(
                             "cannot reach {}:{}: {why}; trying again in {}s",
                             self.target.0,
                             self.target.1,
                             self.dial_wait.as_secs()
                         ));
                     } else {
-                        (self.log)(&format!("the ESP's connection {id} broke off: {why}"));
+                        (self.log)(&cbb_core::said!("the ESP's connection {id} broke off: {why}"));
                     }
                     self.drop_conn(id);
                 }
                 Event::Closed(id) => self.drop_conn(id),
                 Event::Reset => {
-                    (self.log)("the ESP restarted");
+                    (self.log)(&cbb_core::said!("the ESP restarted"));
                     for id in 0..esp::LINKS {
                         self.drop_conn(id);
                     }
@@ -546,7 +546,7 @@ impl<W: Write> Link<W> {
         let bytes = self.esp.take_output();
         if !bytes.is_empty() {
             if self.trace {
-                (self.log)(&format!("esp> {}", bytes.escape_ascii()));
+                (self.log)(&cbb_core::said!("esp> {}", bytes.escape_ascii()));
             }
             self.wire.extend(frame::encode(frame::TO_ESP, &bytes));
         }
@@ -603,7 +603,7 @@ impl<W: Write> Link<W> {
             self.quit = true;
         }
         self.sent = self.sent.wrapping_add(head.len() as u16);
-        (self.log)(&format!("sent the Next an image of {} bytes", bytes.len()));
+        (self.log)(&cbb_core::said!("sent the Next an image of {} bytes", bytes.len()));
     }
 
     /// Whether a command of `.cbb`'s runs.
@@ -743,9 +743,12 @@ fn set_clock(secs: i64, log: &mut dyn FnMut(&str)) {
         unsafe { libc::clock_settime(libc::CLOCK_REALTIME, &ts) == 0 }
     };
     if set {
-        log(&format!("set the clock from the Next's: {}", crate::global_cli::utc_date(secs.saturating_mul(1000))));
+        log(&cbb_core::said!(
+            "set the clock from the Next's: {}",
+            crate::global_cli::utc_date(secs.saturating_mul(1000))
+        ));
     } else {
-        log(&format!("cannot set the clock: {}", std::io::Error::last_os_error()));
+        log(&cbb_core::said!("cannot set the clock: {}", std::io::Error::last_os_error()));
     }
 }
 
@@ -1068,9 +1071,9 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
             // And again a while later: a service that stopped starts again.
             service_at = Some(now + SERVICE_CHECK);
             match start_service(g, port, udp_port, log_path.as_deref()) {
-                Ok(true) => (link.log)("started the service"),
+                Ok(true) => (link.log)(&cbb_core::said!("started the service")),
                 Ok(false) => {}
-                Err(e) => (link.log)(&format!("cannot start the service: {}", e.for_user())),
+                Err(e) => (link.log)(&cbb_core::said!("cannot start the service: {}", e.for_user())),
             }
             if let Some((on, enter)) = paste.take() {
                 let (g, log) = (g.clone(), tx.clone());

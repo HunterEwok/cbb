@@ -283,9 +283,6 @@ export class Member {
   // app shows it.
   onPanic: (details: string) => void = () => {};
 
-  // The engine's recent log lines, oldest first, for a bug report.
-  recentLog: string[] = [];
-
   private engine: Engine | null = null;
   private opening: boolean = false;
   private deviceKey: Uint8Array = new Uint8Array(0);
@@ -1285,10 +1282,6 @@ export class Member {
 
   private logged(line: string): void {
     Errors.log(`engine: ${line}`);
-    this.recentLog.push(line);
-    if (this.recentLog.length > 300) {
-      this.recentLog.shift();
-    }
   }
 
   // The engine's event, on the main thread (the module's threadsafe function).

@@ -118,11 +118,19 @@ fn a_new_device_creates_a_group_after_saving_its_sheet() {
     assert_eq!((h.core.as_str(), h.place.as_str(), h.api), ("fake", "fake", API));
     assert_eq!(app.code(Op::ClipSend(api::ClipSend { text: "x".into(), secret: false })), "group/none");
 
+    // The group runs from the start, and the recovery sheet comes first
+    // (process.proto, CreateGroup).
     let p = app.open(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup { name: "Home".into() }));
-    assert!(matches!(p.state.as_ref().unwrap().state, Some(Ps::Starting(_))));
-    let s = app.next(&p.process, 1);
-    let Some(Ps::ShowRecovery(sheet)) = s.state else { panic!("{s:?}") };
+    let s = p.state.clone().unwrap();
+    let Some(Ps::ShowRecovery(sheet)) = &s.state else { panic!("{s:?}") };
     assert_eq!(sheet.text.len(), 4);
+    let h = app.hello();
+    assert!(h.in_group);
+    assert_eq!(h.role, role(Role::Root));
+    let again = app.call(Op::ProcessOpen(api::ProcessOpen {
+        kind: Some(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup { name: "Home".into() })),
+    }));
+    assert_eq!(again.unwrap_err().code, "group/already");
     // The sheet waits for the person: next does not move it on.
     assert_eq!(app.next(&p.process, s.version).version, s.version);
     let wrong = app.answer(&p.process, api::process_answer::Answer::Confirm(true)).unwrap_err();

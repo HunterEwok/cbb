@@ -287,7 +287,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** How many engines this process opened, for the tests' messages; guarded by lock. */
     private var engineCount = 0
 
-    /** The engine's last log lines, for the tests' messages and the bug report; guarded by itself. */
+    /** The engine's last log lines, for the tests' messages; guarded by itself. */
     private val engineLog = ArrayDeque<String>()
     private var browser: NsdBrowser? = null
     private var found: Set<FoundMember> = emptySet()
@@ -746,7 +746,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             e.engine_bug != null -> {
                 val b = e.engine_bug!!
                 Log.e(TAG, "the engine broke: ${b.code}: ${b.details}")
-                onPanic?.invoke(b.details.ifEmpty { b.message }, synchronized(engineLog) { engineLog.toList() })
+                onPanic?.invoke(b.details.ifEmpty { b.message })
             }
             e.engine_log != null -> Unit
         }
@@ -2058,8 +2058,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** Called on the events' thread when records arrived that change the group, for the notifications. */
     @Volatile var onRecords: (() -> Unit)? = null
 
-    /** Something in the engine broke: what broke and its log lines, oldest first, for the bug report; the engine starts the member again by itself. */
-    @Volatile var onPanic: ((details: String, log: List<String>) -> Unit)? = null
+    /** Something in the engine broke: what broke, for the bug report, which takes the engine's own recent lines; the engine starts the member again by itself. */
+    @Volatile var onPanic: ((details: String) -> Unit)? = null
 
     companion object {
         private const val TAG = "cbb"
@@ -2077,7 +2077,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         /** How often the phone reads the push face and renewals the member keeps. */
         private const val PUSH_POLL_MS = 15_000L
 
-        /** How many of the engine's log lines the tests' messages and the bug report keep. */
+        /** How many of the engine's log lines the tests' messages keep. */
         private const val ENGINE_LOG_LINES = 200
         private const val TRACE_LINES = 60
 

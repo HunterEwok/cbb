@@ -69,7 +69,7 @@ impl Away {
         }
         match next.save(&self.dir) {
             Ok(()) => *st = next,
-            Err(e) => (self.log)(&format!("cbb: saving the tunnel state: {}", e.for_log())),
+            Err(e) => (self.log)(&cbb_core::said!("cbb: saving the tunnel state: {}", e.for_log())),
         }
     }
 
@@ -273,7 +273,7 @@ impl Away {
             }
         }
         if let Err(e) = next.save(&self.dir) {
-            (self.log)(&format!("cbb: saving the tunnel state: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: saving the tunnel state: {}", e.for_log()));
             return false;
         }
         *st = next;
@@ -300,7 +300,7 @@ impl Away {
             return false;
         }
         if let Err(e) = next.save(&self.dir) {
-            (self.log)(&format!("cbb: saving the tunnel state: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: saving the tunnel state: {}", e.for_log()));
             return false;
         }
         *st = next;
@@ -409,7 +409,7 @@ impl Away {
         next.save(&self.dir)?;
         *st = next;
         drop(cur);
-        (self.log)("cbb: this device is no hub of the group any more");
+        (self.log)(&cbb_core::said!("cbb: this device is no hub of the group any more"));
         Ok(())
     }
 

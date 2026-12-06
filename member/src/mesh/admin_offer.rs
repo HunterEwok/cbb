@@ -116,7 +116,7 @@ impl Mesh {
         if let Some(f) = f
             && self.send_to(root, f)
         {
-            self.logf(&format!("cbb: offered the group's root {} a new admin key", hex(&root.0[..4])));
+            self.logf(&cbb_core::said!("cbb: offered the group's root {} a new admin key", hex(&root.0[..4])));
         }
     }
 
@@ -156,17 +156,20 @@ impl Mesh {
         let (key, pop) = match read(msg) {
             Ok(r) => r,
             Err(why) => {
-                self.logf(&format!("ignored an admin key offered by {}: {why}", hex(&peer.0[..4])));
+                self.logf(&cbb_core::said!("ignored an admin key offered by {}: {why}", hex(&peer.0[..4])));
                 return;
             }
         };
         let taken_back = self.set.lock().unwrap().admin_key_taken_back(&st, &key.hash());
         if let Some(why) = refusal(&st, peer, &key, taken_back) {
-            self.logf(&format!("ignored an admin key offered by {}: {why}", hex(&peer.0[..4])));
+            self.logf(&cbb_core::said!("ignored an admin key offered by {}: {why}", hex(&peer.0[..4])));
             return;
         }
         if !cbb_core::join::verify_admin_offer(&key, &st.group, peer, &pop) {
-            self.logf(&format!("ignored an admin key offered by {}: its proof does not hold", hex(&peer.0[..4])));
+            self.logf(&cbb_core::said!(
+                "ignored an admin key offered by {}: its proof does not hold",
+                hex(&peer.0[..4])
+            ));
             return;
         }
         let id = crate::roster::id_text(peer);
@@ -174,11 +177,11 @@ impl Mesh {
             return;
         }
         if let Err(e) = crate::offered::keep(&self.dir, &id, key.public()) {
-            self.logf(&format!("cbb: {}", e.for_log()));
+            self.logf(&cbb_core::said!("cbb: {}", e.for_log()));
             return;
         }
         let name = st.device(peer).map(|d| d.name.clone()).unwrap_or_default();
-        self.logf(&format!("cbb: {name} ({id}) offered a new admin key: it can be made an admin"));
+        self.logf(&cbb_core::said!("cbb: {name} ({id}) offered a new admin key: it can be made an admin"));
         // The views list what this device may do again.
         let set = self.set.lock().unwrap();
         if let Some(f) = &*self.on_set.read().unwrap() {

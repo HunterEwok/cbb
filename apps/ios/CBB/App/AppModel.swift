@@ -606,7 +606,7 @@ final class AppModel: ObservableObject {
         isAdmin = group.isAdmin
         loadTiles()
         if let live = group as? LiveGroup {
-            live.onPanic = { [weak self] details, log in self?.broke(kind: "panic", name: "panic", details: details, log: log) }
+            live.onPanic = { [weak self] details in self?.broke(kind: "panic", name: "panic", details: details) }
             live.onReceived = { [weak self] r in self?.received = r }
             // Reports that waited for the network go now, and one that
             // waits for the person's answer is asked about.
@@ -627,7 +627,7 @@ final class AppModel: ObservableObject {
     /// Something broke: in debug mode `message` shows it whole; in release
     /// mode the core's report is offered (asked, sent by itself when the
     /// user allowed always, or not made again).
-    func broke(kind: String, name: String, details: String, log lines: [String]) {
+    func broke(kind: String, name: String, details: String) {
         log.error("\(kind, privacy: .public): \(details, privacy: .public)")
         let summary = String(localized: "Something in CBB broke. It started again.", bundle: .app)
         var i = BugReports.Input(kind: kind, name: name, message: "Something in CBB broke, and it started again.", details: details)
@@ -638,7 +638,6 @@ final class AppModel: ObservableObject {
         #else
         i.arch = "x86_64"
         #endif
-        i.log = lines
         i.names = devices.map(\.name)
         let bugs = self.bugs
         Task.detached {

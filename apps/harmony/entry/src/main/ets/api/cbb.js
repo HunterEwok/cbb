@@ -7736,7 +7736,6 @@ return EngineStatusResult;
 v1.EngineBugReport = (function() {
 
 function EngineBugReport(properties) {
-this.log = [];
 this.names = [];
 if (properties)
 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
@@ -7749,7 +7748,6 @@ EngineBugReport.prototype.error = null;
 EngineBugReport.prototype.build = "";
 EngineBugReport.prototype.model = "";
 EngineBugReport.prototype.arch = "";
-EngineBugReport.prototype.log = $util.emptyArray;
 EngineBugReport.prototype.app = "";
 EngineBugReport.prototype.names = $util.emptyArray;
 
@@ -7774,9 +7772,6 @@ if (message.model != null && Object.hasOwnProperty.call(message, "model"))
 writer.uint32(34).string(message.model);
 if (message.arch != null && Object.hasOwnProperty.call(message, "arch"))
 writer.uint32(42).string(message.arch);
-if (message.log != null && message.log.length)
-for (let i = 0; i < message.log.length; ++i)
-writer.uint32(50).string(message.log[i]);
 if (message.app != null && Object.hasOwnProperty.call(message, "app"))
 writer.uint32(58).string(message.app);
 if (message.names != null && message.names.length)
@@ -7826,12 +7821,6 @@ break;
 }
 case 5: {
 message.arch = reader.string();
-break;
-}
-case 6: {
-if (!(message.log && message.log.length))
-message.log = [];
-message.log.push(reader.string());
 break;
 }
 case 7: {

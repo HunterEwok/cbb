@@ -940,9 +940,6 @@ pub struct EngineBugReport {
     pub model: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub arch: ::prost::alloc::string::String,
-    /// The app's recent log lines, oldest first.
-    #[prost(string, repeated, tag = "6")]
-    pub log: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Which app: "ios", "android", "aurora", "harmonyos", "mac" or "tray".
     #[prost(string, tag = "7")]
     pub app: ::prost::alloc::string::String,

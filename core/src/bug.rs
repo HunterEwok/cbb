@@ -23,10 +23,10 @@ use crate::error::Error;
 /// Where the apps send a report.
 pub const URL: &str = "https://bug.cbb.tools/";
 
-/// The robot's public key for sealed messages (crate::seal), whose secret
-/// stays off the internet-facing server (`cbb-bug keygen`; the maintainer's
-/// copy is docs/maintainers/maintaining.md, "Bug reports"). Empty, nothing
-/// is sent (`build` refuses).
+/// The robot's public key for sealed messages (crate::seal), made with
+/// `cbb-bug keygen`, whose secret the collector holds (docs/maintainers/
+/// maintaining.md, "Bug reports" and "The collector"). Empty, nothing is
+/// sent (`build` refuses).
 pub const ROBOT_KEY_B64: &str = "+xwu0vBnncsIilJ8LgtThVFdVIAJ9UmmV8E50/k5zwUA5NFsKVmsPhfOnQtgiKRBMXWJ+EaMSOUiNwEKi7ipP6FYcrawbYWHALdlnlZdJUq5SFEmMLdVmiWc+wa5WCk8CGQtCAGfgIMMhCyg6ugvNzwwr+W07vCr1nEwx9qeEUBVYoRjyLAUtjCJzQcR9Ep470MsswqF1qRZj/pMRxxceSSzXVpTdMA0SrwyxMi9a9E1C3FgI4gZIiIglqqK8wIZD8p3nolYaHIQjaxIfoAPMEefBDeoFFCOvYCv7AmtiXSep/QN7ogoKHB2A1Sda6hVDrChODUMWYM37Tdm6/bARGGgiToo+JZLmZd01plcHLwfUeclMKyhSnKjkDB+GzXDzQmiCUyp5/u3m6cpa+qFrCJ+zfByOtdtL+LKz+Rfbji6iFldQQQYm+pcgmOExVya2kmweCdYCHu3HghNYUwLBiuMgTybweGhO+JjR6ZCsEU6nIqGmoFi2ce8h+HDiRayqmAolPN7ftqfAThAwgdhd5yoMZuXhtOSHhBZpqeDbVOorCsf3OQPXGIqLzlATuyKYDAocglqC4COJXwPWDPKeQJPL2iEJcepWttRqJdAFHEub8ZjblnBY2a50herVDQGbmZO8GmSh8wpWkCsX4WdrebBqUAryACw9/pcsmXJHta48GIN9wycvMJtcNVSIypmE2g0qKsibeiTeBeLzLMZmnkLdQwFm2gWuDaXsru+KWmYKUmdIxGOhWCpzLqXfFkv3xMKuceXcTSYwPsufTeBFocjm8ghwKqgr0OVAtxrEsdaadElBPeGcpx7lKsFPQaYxzaAN8av+fuZxEp0BbyhkeIgckxzZPujtOA46pS7I6tvHfUkjgpOXkdPFZaj6aEovqw4FcommOC4hDOx3weIHOd1tFoR+NqtC/s3qYdwQrcUnHFWtCEp/pM87lprv4Yq12YJj1wuT2rKhuOytrqffXgZl0eay6cPbrdaiuGuNTxAuSma6Oeue4mF3tKn7HGnEdy3GRgaqCyLQee8tHmcW3qE5rUBXPdr1jF9cmGD1JSVeeN3vTKDutCFddiMdokYLzWxOACZNDYChAevo3RxBgG8Fns8UNqKd+K86GfP3nCtoemtpWcmYIwqzkQ50Zi4QQBbCvx8+KyGMhg5LwljpwVgoAA6jaCDXet84jCziQrCldVeCESvgxJNGsuII8Ya6ycXyOVES7G3NOBywzTJZDZfnWWUpCUak6koqqEkpxunFaBomtAkvwxL1OoBncInDAwgqFYZRGoYv4a8xVsdefxKXnFAtJQpTBkGMHaqiGQwnSXFYCkQJoEL1WBBG3g4K4y/huMLf1aBWctgYbpGZ3VYvFYKWgDMloRxnJgwfDwiRSeNaRuA0kaYrFVXKYsEthBAUSa7IlKJ2nswmzhGbnW2AVPM0dmYxHo4e4l9B6RMS7qR9KAIanYg/saBvnxqOlpcwDNfgYmA/yeITDTGjPSXQmg/e9lAsihZPDk4nMoh9eQB29oAtmQ0KHABjrlJobtdS6oxlXcCeUm1QtyKQi0rqKpQtnVo70zKm70q875U1PyQLmo4emd8b5FWevGNQaDxeBX5KKzGcSEmKSitHQ==";
 
 /// The associated data every report is sealed with, so that a report is
@@ -137,6 +137,62 @@ fn cut(s: &str, max: usize) -> String {
         end = end.saturating_sub(1);
     }
     s.get(..end).unwrap_or_default().to_string()
+}
+
+/// The template of a log line as a report keeps it: the literal of
+/// said!, each `{...}` replaced by `<...>` and `{{` and `}}` read as
+/// braces, at most MAX_LINE bytes.
+pub fn template(s: &'static str) -> String {
+    let mut out = String::new();
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '{' if chars.peek() == Some(&'{') => {
+                chars.next();
+                out.push('{');
+            }
+            '}' if chars.peek() == Some(&'}') => {
+                chars.next();
+                out.push('}');
+            }
+            '{' => {
+                for c in chars.by_ref() {
+                    if c == '}' {
+                        break;
+                    }
+                }
+                out.push_str("<...>");
+            }
+            c => out.push(c),
+        }
+    }
+    cut(&out, MAX_LINE)
+}
+
+/// The templates of the lines logged last, oldest first, for a report:
+/// only said!'s literals reach them, so no value a line was given can.
+#[cfg(feature = "std")]
+static RECENT: std::sync::Mutex<alloc::collections::VecDeque<String>> =
+    std::sync::Mutex::new(alloc::collections::VecDeque::new());
+
+/// Keeps the template of a line said! makes, the newest of MAX_LINES.
+/// It takes only a literal (`&'static str`): text made at run time cannot
+/// reach a report.
+#[cfg(feature = "std")]
+pub fn remember(s: &'static str) {
+    // try_lock: a panic hook reads them, and a line logged meanwhile may go.
+    if let Ok(mut r) = RECENT.try_lock() {
+        if r.len() >= MAX_LINES {
+            r.pop_front();
+        }
+        r.push_back(template(s));
+    }
+}
+
+/// The templates of the lines logged last, oldest first.
+#[cfg(feature = "std")]
+pub fn recent() -> Vec<String> {
+    RECENT.try_lock().map(|r| r.iter().cloned().collect()).unwrap_or_default()
 }
 
 /// A character that a word of the filter is made of.
@@ -820,6 +876,33 @@ mod tests {
     /// What must never leave the device does not, in any field or line:
     /// clipboard texts are never logged, and the filter catches what a
     /// line might still carry.
+    #[test]
+    fn a_template_keeps_the_words_and_no_value() {
+        assert_eq!(template("cbb: cannot reach {who}: {why}"), "cbb: cannot reach <...>: <...>");
+        assert_eq!(template("request {}: {:?} ({kind:>4})"), "request <...>: <...> (<...>)");
+        assert_eq!(template("a {{literal}} brace"), "a {literal} brace");
+        assert_eq!(template("no values"), "no values");
+        assert_eq!(template("an open {brace"), "an open <...>");
+        let long: &'static str = alloc::boxed::Box::leak("x".repeat(MAX_LINE * 2).into_boxed_str());
+        assert_eq!(template(long).len(), MAX_LINE);
+    }
+
+    /// said! gives the whole line and keeps only its template, the newest
+    /// MAX_LINES of them.
+    #[cfg(feature = "std")]
+    #[test]
+    fn said_keeps_the_template_only() {
+        let line = crate::said!("dialed {} for {name}", "10.0.0.2:8764", name = "Kitchen");
+        assert_eq!(line, "dialed 10.0.0.2:8764 for Kitchen");
+        let r = recent();
+        assert!(r.iter().any(|l| l == "dialed <...> for <...>"), "{r:?}");
+        assert!(!r.iter().any(|l| l.contains("Kitchen") || l.contains("10.0.0.2")), "{r:?}");
+        for _ in 0..MAX_LINES + 5 {
+            remember("again {}");
+        }
+        assert!(recent().len() <= MAX_LINES);
+    }
+
     #[test]
     fn nothing_private_leaves() {
         let mut i = input();

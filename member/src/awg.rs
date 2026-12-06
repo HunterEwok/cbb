@@ -538,6 +538,16 @@ mod tests {
     /// The two ends of a link: each one's AmneziaWG of the other's
     /// handshake reads back as the WireGuard message, with a mac1 its own
     /// key makes.
+    /// The settings show in a log without their header protection key.
+    #[test]
+    fn settings_show_without_their_key() {
+        let mut o = settings();
+        o.header_key = Some([0x5a; 32]);
+        let text = format!("{o:?}");
+        assert!(text.contains("jc: 3") && text.contains("header_key: Some("), "{text}");
+        assert!(!text.contains("90, 90") && !text.contains("0x5a"), "{text}");
+    }
+
     #[test]
     fn random_settings_check_and_read_back() {
         for _ in 0..50 {

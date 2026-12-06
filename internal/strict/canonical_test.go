@@ -5,6 +5,7 @@ package strict
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 )
 
@@ -88,4 +89,37 @@ func FuzzCanonical(f *testing.F) {
 			t.Fatalf("CheckCanonical(%q) and Canonicalize %q disagree", b, c)
 		}
 	})
+}
+
+// TestCheckCanonicalSaysWhy: each refusal names what the canonical form
+// writes otherwise (docs/protocol.md, Conventions, "Signed bodies").
+func TestCheckCanonicalSaysWhy(t *testing.T) {
+	for in, want := range map[string]string{
+		`{"a":[1 ,2]}`:        "whitespace in an array",
+		`{"a":[1, 2]}`:        "where a value starts",
+		`{"a":1 ,"b":2}`:      "whitespace in an object",
+		`{"b":1,"a":2}`:       "the member a is out of order",
+		`{"a":"\/"}`:          "an escape the canonical form writes otherwise",
+		`{"a":"\u001F"}`:      "an escape the canonical form writes otherwise",
+		`{"a":1} `:            "more after its object",
+		`{"a":{"c":1,"b":2}}`: "the member b is out of order",
+	} {
+		err := CheckCanonical([]byte(in))
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", in, err, want)
+		}
+	}
+}
+
+// TestCanonicalWalkerEndsEarly: the walker after Check never reads past
+// the end of what it is given, even of a body Check would refuse as cut
+// short; it says the body ends early.
+func TestCanonicalWalkerEndsEarly(t *testing.T) {
+	for _, in := range []string{``, `{"a":`, `{"a":1`, `[1`, `[1,`, `"ab`, `"a\`, `"a\u00`, `{"a"`} {
+		c := canonChecker{b: []byte(in)}
+		err := c.value()
+		if err == nil || !strings.Contains(err.Error(), "ends early") && !strings.Contains(err.Error(), "after a member name") {
+			t.Errorf("%q: %v", in, err)
+		}
+	}
 }

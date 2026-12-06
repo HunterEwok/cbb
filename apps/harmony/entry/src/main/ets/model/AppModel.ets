@@ -609,8 +609,10 @@ export class AppModel {
     if (!this.member.running) {
       return undefined;
     }
-    if (recovery['card'] === undefined || this.changing.length === 0) {
-      const p = this.changing.length > 0 ? this.changing : await this.openChange();
+    // The sheet opens a new change once; the list asked again, with other
+    // devices left out, goes to the change under way, past its sheet.
+    if (this.changing.length === 0) {
+      const p = await this.openChange();
       if (p === undefined) {
         return undefined;
       }
@@ -890,7 +892,7 @@ export class AppModel {
     this.show(Errors.shown(new Failure(t('bug_broke_restarted'), details)));
     this.bugs.file({
       kind: 'panic', error: { code: 'panic', message: 'Something in CBB broke, and it started again.', details: details },
-      model: deviceInfo.productModel, arch: deviceInfo.abiList, log: this.member.recentLog,
+      model: deviceInfo.productModel, arch: deviceInfo.abiList,
       names: this.member.devices.map((d: Device) => d.name)
     }, !Errors.showDetails());
   }

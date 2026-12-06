@@ -10,6 +10,7 @@ import (
 	"errors"
 	"net"
 	"os"
+	"strings"
 	"testing"
 
 	"golang.org/x/sys/unix"
@@ -256,5 +257,41 @@ func TestCompositorGone(t *testing.T) {
 	_ = f.c.Close()
 	if err := d.Dispatch(); err == nil {
 		t.Error("Dispatch after the compositor closed returned no error")
+	}
+}
+
+// TestArgsEdges checks the wire forms of the core protocol's arguments
+// that carry nothing: a string of length 0 is a null string, a file
+// descriptor that did not come is an error, and a protocol error names
+// its code, object and message.
+func TestArgsEdges(t *testing.T) {
+	a := &Args{b: make([]byte, 4)}
+	if s := a.String(); s != "" || a.Err != nil {
+		t.Errorf("a null string: %q, %v", s, a.Err)
+	}
+	a = &Args{d: &Display{}}
+	if fd := a.FD(); fd != -1 || a.Err == nil {
+		t.Errorf("no descriptor: %d, %v", fd, a.Err)
+	}
+	if fd := a.FD(); fd != -1 {
+		t.Errorf("after an error: %d", fd)
+	}
+	e := &Error{Object: 3, Code: 1, Message: "invalid method"}
+	if got := e.Error(); got != "wayland: protocol error 1 on object 3: invalid method" {
+		t.Errorf("Error: %q", got)
+	}
+}
+
+// TestConnectNeedsARuntimeDir checks that a display name that is not a
+// path is looked for only in XDG_RUNTIME_DIR, wayland-0 when unnamed.
+func TestConnectNeedsARuntimeDir(t *testing.T) {
+	t.Setenv("WAYLAND_DISPLAY", "")
+	t.Setenv("XDG_RUNTIME_DIR", "")
+	if _, err := Connect(); err == nil || !strings.Contains(err.Error(), "XDG_RUNTIME_DIR is not set") {
+		t.Errorf("no runtime folder: %v", err)
+	}
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	if _, err := Connect(); err == nil || !strings.Contains(err.Error(), "wayland-0") {
+		t.Errorf("no compositor: %v", err)
 	}
 }

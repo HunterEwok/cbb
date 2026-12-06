@@ -90,10 +90,31 @@ fn dirs(name: &str, hubs: &[&str]) -> (PathBuf, PathBuf) {
     dirs_with(name, hubs, body::ROLE_MEMBER, false)
 }
 
+/// two_dirs, with a the device that holds the group's root key, and b's
+/// keys as own_b makes them in its directory: its member key in hardware,
+/// say.
+#[cfg(unix)]
+pub(crate) fn two_dirs_own_b(name: &str, own_b: &dyn Fn(&Path) -> Own) -> (PathBuf, PathBuf) {
+    dirs_owned(name, &[], body::ROLE_MEMBER, false, own_b, true)
+}
+
 /// dirs, with b's role b_role, and b frozen in a's records when frozen.
 fn dirs_with(name: &str, hubs: &[&str], b_role: u64, frozen: bool) -> (PathBuf, PathBuf) {
+    dirs_owned(name, hubs, b_role, frozen, &own, false)
+}
+
+/// dirs_with, with b's keys as own_b makes them, and a holding the root
+/// key when a_root.
+fn dirs_owned(
+    name: &str,
+    hubs: &[&str],
+    b_role: u64,
+    frozen: bool,
+    own_b: &dyn Fn(&Path) -> Own,
+    a_root: bool,
+) -> (PathBuf, PathBuf) {
     let (da, db) = (temp(&format!("{name}-a")), temp(&format!("{name}-b")));
-    let (oa, ob) = (own(&da), own(&db));
+    let (oa, ob) = (own(&da), own_b(&db));
     let root = root();
     let (k1, k2) = pq::recovery_keys(&[1; 32]).unwrap();
     let k1 = SigningKey::from(&k1).verifying_key().to_sec1_point(false).as_bytes().to_vec();
@@ -111,6 +132,7 @@ fn dirs_with(name: &str, hubs: &[&str], b_role: u64, frozen: bool) -> (PathBuf, 
         if role == body::ROLE_MEMBER {
             d.caps = body::CAP_DIALS | body::CAP_HUB;
         }
+        d.holds_root = a_root && name == "a";
         if hubs.contains(&name) {
             d.rights |= body::RIGHT_HUB;
         }

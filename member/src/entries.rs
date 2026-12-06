@@ -91,13 +91,13 @@ impl Entries {
                 {
                     Ok(v) => match e.check(&v, now_ms, &Seen::default()) {
                         Ok(h) => *e.held.lock().unwrap() = Some(h),
-                        Err(err) => log(&format!("cbb: the entry points kept in {FILE}: {}", err.for_log())),
+                        Err(err) => log(&cbb_core::said!("cbb: the entry points kept in {FILE}: {}", err.for_log())),
                     },
-                    Err(err) => log(&format!("cbb: the entry points kept in {FILE}: {}", err.for_log())),
+                    Err(err) => log(&cbb_core::said!("cbb: the entry points kept in {FILE}: {}", err.for_log())),
                 }
             }
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-            Err(err) => log(&format!("cbb: cannot read {}: {err}", e.path.display())),
+            Err(err) => log(&cbb_core::said!("cbb: cannot read {}: {err}", e.path.display())),
         }
         e
     }
@@ -270,6 +270,11 @@ mod tests {
         assert!(e.current(now).is_some());
         // The vectors list no push service: none is pinned.
         assert!(e.push_keys("cbb.tools:8767", now).is_empty());
+        // Nor a relay: no key and no endpoint for one, while the list
+        // lives or after it.
+        assert!(e.relay_keys("cbb.tools:8765", now).is_empty());
+        assert!(e.relay_endpoints("cbb.tools:8765", now).is_empty());
+        assert!(e.relay_endpoints("cbb.tools:8765", i64::MAX).is_empty());
         // It is kept across a restart, and not used once it has expired.
         let again = Entries::open(&dir, roots(&v), now, &log);
         assert_eq!(again.order(now), (3, 5));

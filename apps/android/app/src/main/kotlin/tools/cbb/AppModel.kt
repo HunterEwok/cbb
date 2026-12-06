@@ -94,7 +94,7 @@ class AppModel(private val app: Context) {
 
     init {
         loadTiles()
-        group.onPanic = { details, log -> broke("panic", "panic", details, log) }
+        group.onPanic = { details -> broke("panic", "panic", details) }
         // Reports that waited for the network go now, and one that waits for
         // the person's answer is asked about.
         Thread({
@@ -1399,7 +1399,7 @@ class AppModel(private val app: Context) {
      * release mode the core's report is offered (asked, sent by itself
      * when the user allowed always, or not made again).
      */
-    private fun broke(kind: String, name: String, details: String, log: List<String>) {
+    private fun broke(kind: String, name: String, details: String) {
         Log.e(TAG, "$kind: $details")
         Thread({
             val offer = runCatching {
@@ -1409,7 +1409,7 @@ class AppModel(private val app: Context) {
                         message = "Something in CBB broke, and it started again.",
                         details = details,
                         model = Build.MODEL.orEmpty(), arch = Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
-                        log = log, names = group.devices.map { it.name },
+                        names = group.devices.map { it.name },
                     ),
                 )
             }.onFailure { Log.w(TAG, "building a bug report", it) }.getOrNull()

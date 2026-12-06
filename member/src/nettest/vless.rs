@@ -385,7 +385,10 @@ impl Uploads for EchoUploads {
 
 impl Download for EchoDownload {
     fn next(&mut self) -> Result<Option<Vec<u8>>> {
-        match self.0.lock().unwrap().pop_front() {
+        // The lock is let go before the wait: held through it, the upload
+        // that would fill the queue waited for it, often for seconds.
+        let next = self.0.lock().unwrap().pop_front();
+        match next {
             Some(b) => Ok(Some(b)),
             None => {
                 std::thread::sleep(Duration::from_millis(5));

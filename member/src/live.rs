@@ -263,7 +263,7 @@ impl Live {
         });
         live.settle(&live.mesh.state());
         if let Err(e) = live.mesh.rotate() {
-            live.logf(&format!("cbb: {}", e.for_log()));
+            live.logf(&cbb_core::said!("cbb: {}", e.for_log()));
         }
         let w = Arc::downgrade(&live);
         live.mesh.on_copy(Box::new(move |a| {
@@ -352,7 +352,7 @@ impl Live {
             None
         };
         if let Err(e) = self.mesh.offer_admin(offer.as_deref(), st) {
-            self.logf(&format!("cbb: cannot offer the root this device's admin key: {}", e.for_log()));
+            self.logf(&cbb_core::said!("cbb: cannot offer the root this device's admin key: {}", e.for_log()));
         }
     }
 
@@ -396,7 +396,7 @@ impl Live {
             && state.device(&c.origin).is_none()
             && self.board.forget(&c.id)
         {
-            self.logf(&format!(
+            self.logf(&cbb_core::said!(
                 "cbb: the group's last copy no longer counts and is dropped: {} is no device of the group",
                 id_text(&c.origin)
             ));
@@ -413,7 +413,10 @@ impl Live {
             Verdict::Write => {}
             Verdict::Mode | Verdict::Held | Verdict::Unread => return,
             v => {
-                self.logf(&format!("cbb: a copy from {} stays out of the clipboard: {v:?}", id_text(&a.origin)));
+                self.logf(&cbb_core::said!(
+                    "cbb: a copy from {} stays out of the clipboard: {v:?}",
+                    id_text(&a.origin)
+                ));
                 return;
             }
         }
@@ -458,7 +461,7 @@ impl Live {
                 let Some(l) = w.upgrade() else { return };
                 match l.mesh.fetch(&b, &from, l.mesh.away_limit()) {
                     Ok(()) => return,
-                    Err(e) => l.logf(&format!("cbb: fetching a copy for the hub's clients: {}", e.for_log())),
+                    Err(e) => l.logf(&cbb_core::said!("cbb: fetching a copy for the hub's clients: {}", e.for_log())),
                 }
                 drop(l);
                 std::thread::sleep(Duration::from_secs(2));

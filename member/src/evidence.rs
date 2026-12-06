@@ -132,12 +132,8 @@ pub(crate) fn b64_value(b: &[u8]) -> Value {
     serde_json::to_value(W(b)).unwrap_or_default()
 }
 
-pub(crate) fn call(op: &str, req: &impl Serialize) -> Result<Vec<u8>> {
-    call_by(crate::helper::shared(), op, req)
-}
-
-/// [`call`] through the helper given, none when there is no helper.
-fn call_by(helper: Option<Arc<crate::helper::Helper>>, op: &str, req: &impl Serialize) -> Result<Vec<u8>> {
+/// Asks helper, none when there is no helper, to do op with req.
+pub(crate) fn call_by(helper: Option<Arc<crate::helper::Helper>>, op: &str, req: &impl Serialize) -> Result<Vec<u8>> {
     let helper = helper.ok_or_else(|| Error::msg(cbb_core::en!("attestations need cbb-helper beside cbb")))?;
     let payload = serde_json::to_vec(req).context(cbb_core::en!("cannot encode an attestation request"))?;
     Ok(helper.call(Header { op: op.into(), ..Default::default() }, payload, HELPER_TIME)?.payload)
@@ -180,15 +176,14 @@ impl Attestations {
         self.revoked.lock().unwrap().clone()
     }
 
-    /// Fetches the mirror's list and takes it when it checks out and is
-    /// not older than the kept one; whether it changed, for the caller to
-    /// check the peers' evidence again.
-    pub fn fetch_status_with(&self, log: &dyn Fn(&str)) -> Result<bool> {
-        self.fetch_status_by(crate::helper::shared(), log)
-    }
-
-    /// [`Attestations::fetch_status_with`] through the helper given.
-    fn fetch_status_by(&self, helper: Option<Arc<crate::helper::Helper>>, log: &dyn Fn(&str)) -> Result<bool> {
+    /// Fetches the mirror's list through helper and takes it when it
+    /// checks out and is not older than the kept one; whether it changed,
+    /// for the caller to check the peers' evidence again.
+    pub(crate) fn fetch_status_by(
+        &self,
+        helper: Option<Arc<crate::helper::Helper>>,
+        log: &dyn Fn(&str),
+    ) -> Result<bool> {
         #[derive(Deserialize)]
         struct Files {
             keys: File,
@@ -232,7 +227,7 @@ impl Attestations {
         let data = serde_json::to_vec(&Kept { keys, status, seen }).context(cbb_core::en!("cannot encode the list"))?;
         write_atomic(&path, &data, 0o600)?;
         *self.revoked.lock().unwrap() = st.android_revoked;
-        log(&format!(
+        log(&cbb_core::said!(
             "cbb: took the revocation list of Android attestations of {}, {n} certificates",
             crate::global_cli::utc_date(st.time_ms)
         ));

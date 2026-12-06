@@ -214,7 +214,7 @@ pub fn command(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) 
         libc::signal(libc::SIGINT, on_signal as *const () as libc::sighandler_t);
         libc::signal(libc::SIGPIPE, libc::SIG_IGN);
     }
-    log(&format!("cbb-push: listening on TCP port {}; its key's pin: {pin}", service.addr().port()));
+    log(&cbb_core::said!("cbb-push: listening on TCP port {}; its key's pin: {pin}", service.addr().port()));
     let debug = std::env::var("CBB_DEBUG").is_ok_and(|v| v == "1");
     let mut counted = Instant::now();
     while !STOP.load(Ordering::SeqCst) {
@@ -223,11 +223,11 @@ pub fn command(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) 
             counted = Instant::now();
             // Counts only: nothing about a group, a token or an address.
             let (tags, tokens, sent) = service.stats();
-            log(&format!("cbb-push: {tags} groups, {tokens} tokens, {sent} sent"));
+            log(&cbb_core::said!("cbb-push: {tags} groups, {tokens} tokens, {sent} sent"));
         }
     }
     service.stop();
-    log("cbb-push: stopped; the bindings are written");
+    log(&cbb_core::said!("cbb-push: stopped; the bindings are written"));
     0
 }
 

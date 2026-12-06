@@ -2,8 +2,9 @@
 # Copyright (C) 2026 HunterEwok
 
 # cbb-bug on cbb.tools: takes the apps' sealed bug reports from nginx
-# (nginx-bug.conf) on a loopback port and keeps them in its state folder,
-# which the robot reads. It cannot open a report and logs no address.
+# (nginx-bug.conf) on a loopback port and keeps them in its state folder.
+# It cannot open a report and logs no address; cbb-digest takes them sealed
+# from its feed on another loopback port.
 [Unit]
 Description=CBB bug reports
 Documentation=https://github.com/HunterEwok/cbb/blob/main/docs/core-api.md#bug-reports
@@ -12,7 +13,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/cbb-bug -listen 127.0.0.1:8791 -dir /var/lib/cbb-bug
+ExecStart=/usr/local/bin/cbb-bug -listen 127.0.0.1:8791 -dir /var/lib/cbb-bug -feed 127.0.0.1:8792
 DynamicUser=yes
 StateDirectory=cbb-bug
 StateDirectoryMode=0750

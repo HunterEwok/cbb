@@ -210,18 +210,15 @@ App::App(QObject *parent)
         // In release mode the app asks to send a report (Bugs); in debug
         // mode the error shows whole and nothing is asked.
         if (!Errors::showDetails()) {
-            QJsonArray names, log;
+            QJsonArray names;
             for (const QVariant &d : m_node.devices())
                 names.append(d.toMap().value(QStringLiteral("name")).toString());
-            for (const QString &l : m_node.recentLog())
-                log.append(l);
             m_bugs.file(QJsonObject{{QStringLiteral("kind"), QStringLiteral("panic")},
                                     {QStringLiteral("name"), QStringLiteral("panic")},
                                     {QStringLiteral("message"), QStringLiteral("Something in CBB broke, and it started again.")},
                                     {QStringLiteral("details"), details},
                                     {QStringLiteral("model"), QSysInfo::prettyProductName()},
                                     {QStringLiteral("arch"), QSysInfo::currentCpuArchitecture()},
-                                    {QStringLiteral("log"), log},
                                     {QStringLiteral("names"), names}});
         }
     });

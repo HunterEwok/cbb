@@ -250,6 +250,28 @@ mod tests {
             Order::Unmute,
             Order::Device { name: "open".into(), args: Some(vec![0xa1, 0x01, 0x02]) },
         ];
+        // The names of docs/format.md, section 6, by type.
+        let names: Vec<&str> = all.iter().map(|o| o.name()).collect();
+        assert_eq!(
+            names,
+            [
+                "mode",
+                "mode",
+                "hub",
+                "hub",
+                "paste",
+                "paste",
+                "paste",
+                "paste-off",
+                "action",
+                "actions-off",
+                "away-off",
+                "mute",
+                "mute",
+                "unmute",
+                "device"
+            ]
+        );
         for o in all {
             let b = o.orders().unwrap();
             let back = Order::read(o.kind(), b.as_deref()).unwrap();
@@ -263,5 +285,24 @@ mod tests {
         assert!(Order::Mute(Some(0)).orders().is_err());
         assert!(Order::Paste { way: Way::Type, enter: false, what: What::Media([1; 16]) }.orders().is_err());
         assert!(Order::read(99, None).is_err());
+    }
+
+    /// Orders that do not read as their type's are refused: bytes that are
+    /// no CBOR, a type that needs orders without them, a hub pair or a
+    /// forwarder list of the wrong shape, and a paste of no known kind.
+    #[test]
+    fn orders_that_do_not_read_are_refused() {
+        let map = |f: Vec<(u16, Value<'_>)>| Value::Map(f).encode();
+        let bad = |kind: u64, b: Option<&[u8]>| Order::read(kind, b).unwrap_err().to_string();
+        assert!(bad(COMMAND_MODE, Some(&[0xff])).contains("do not read"));
+        assert!(bad(COMMAND_HUB, None).contains("do not read"));
+        assert!(bad(COMMAND_ACTION, None).contains("do not read"));
+        assert!(bad(COMMAND_HUB, Some(&map(vec![(10, Value::Uint(1))]))).contains("do not read"));
+        assert!(bad(COMMAND_HUB, Some(&map(vec![(11, Value::Uint(1))]))).contains("do not read"));
+        let short = map(vec![(10, Value::Array(vec![Value::Text("h:1"), Value::Bytes(&[1; 3])]))]);
+        assert!(bad(COMMAND_HUB, Some(&short)).contains("do not read"), "a key hash of 3 bytes");
+        assert!(bad(COMMAND_PASTE, Some(&map(vec![(12, Value::Uint(4))]))).contains("do not read"));
+        assert!(bad(COMMAND_PASTE, Some(&map(vec![(12, Value::Uint(1))]))).contains("do not read"), "no text");
+        assert!(bad(COMMAND_DEVICE, Some(&map(vec![(11, Value::Bytes(&[1]))]))).contains("do not read"), "no name");
     }
 }

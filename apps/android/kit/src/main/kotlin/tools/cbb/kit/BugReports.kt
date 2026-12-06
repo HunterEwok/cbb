@@ -35,8 +35,8 @@ class BugReports(
 
     /**
      * The break the app tells: [kind] `panic` or `error`, the error's [name]
-     * (its code), message and details, the build and device, CBB's [log]
-     * (oldest first) and [names] that must not leave the device.
+     * (its code), message and details, the build and device and [names]
+     * that must not leave the device; the engine adds its own recent lines.
      */
     class Input(
         val kind: String,
@@ -46,7 +46,6 @@ class BugReports(
         val build: String = "",
         val model: String = "",
         val arch: String = "",
-        val log: List<String> = emptyList(),
         val names: List<String> = emptyList(),
     )
 
@@ -64,7 +63,6 @@ class BugReports(
             build = i.build,
             model = i.model,
             arch = i.arch,
-            log = i.log,
             app = "android",
             names = i.names,
         )

@@ -163,7 +163,7 @@ fn serve_checked(
         };
         let err = cbb_engine::error::refused("api/client", "Only CBB's own programs may talk to the service.")
             .details(why.clone());
-        log(&format!("request {id}: api/client (REFUSED): {}\n  details: {why}", err.message));
+        log(&cbb_core::said!("request {id}: api/client (REFUSED): {}\n  details: {why}", err.message));
         let answer = api::Response { id, result: Some(R::Error(err)) };
         let _ = write_frame(&mut out, &answer.encode_to_vec());
         return;
@@ -175,7 +175,7 @@ fn serve_checked(
             Ok(Some(f)) => f,
             Ok(None) => return,
             Err(e) => {
-                (svc.log)(&format!("cbb: api: a frame that does not read: {e}"));
+                (svc.log)(&cbb_core::said!("cbb: api: a frame that does not read: {e}"));
                 return;
             }
         };
@@ -554,7 +554,7 @@ impl cbb_engine::Engine for Conn {
                         "kind": r.kind, "name": e.code, "message": e.message, "details": e.details,
                         "app": if r.app.is_empty() { "cbb".to_string() } else { r.app },
                         "version": super::VERSION, "build": r.build, "os": std::env::consts::OS,
-                        "model": r.model, "arch": r.arch, "log": r.log, "names": r.names,
+                        "model": r.model, "arch": r.arch, "log": cbb_core::bug::recent(), "names": r.names,
                     }))
                     .map_err(|e| service_error(&e, K::Failed))?;
                 // A report the person allowed always goes now, one the core
@@ -663,7 +663,7 @@ impl Conn {
         }
         let op = h.op.clone();
         self.svc.request(&Message::new(h, payload)).map_err(|e| {
-            (self.svc.log)(&format!("cbb: api: {op}: {}", e.for_log()));
+            (self.svc.log)(&cbb_core::said!("cbb: api: {op}: {}", e.for_log()));
             // A device that refused a command with a word of the catalogue:
             // the app says what to turn on there.
             match e.find::<crate::commands::Refuse>() {
@@ -1356,7 +1356,7 @@ fn start_stream(svc: &Arc<Service>, owner: Owner, first: Ps, m: Message) -> (Str
                 _ => svc.live_join(&m, &mut ans_w),
             };
             if let Err(e) = res {
-                (svc.log)(&format!("cbb: api: {op}: {}", e.for_log()));
+                (svc.log)(&cbb_core::said!("cbb: api: {op}: {}", e.for_log()));
                 let _ = control::write(&mut ans_w, &control::failure(&e));
             }
         });
