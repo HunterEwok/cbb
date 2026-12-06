@@ -2124,6 +2124,40 @@ mod tests {
         let nanos = std::time::SystemTime::UNIX_EPOCH.elapsed().unwrap_or_default().as_nanos() as u64;
         let id = |n: u8| DeviceId::parse(&format!("{n:02x}{:014x}{nanos:016x}", std::process::id())).unwrap();
         let tag = format!("tag-{nanos:x}");
+
+        // A joiner with six digits finds the one home window announced
+        // (docs/protocol.md, "Pairing in 0.6"), with its ID and key's hash;
+        // none, one at another address, or two are refused. This runs
+        // before the members below open a window of their own.
+        let none = find_window(Duration::from_millis(500), None).unwrap_err().to_string();
+        assert!(none.contains("no member with an open pairing window found"), "{none}");
+        let (wid, fp) = ([0x5au8; 16], [0xa5u8; 32]);
+        let (wid_hex, fp_hex) = (cbb_core::bytes::hex(&wid), cbb_core::bytes::hex(&fp));
+        let first = announce_window(&format!("w1{nanos:x}"), 40011, &tag, &fp_hex, &wid_hex).expect("announced");
+        // A window seen only at addresses of no home network (a test
+        // network's) is not one to join.
+        let at_home = if_addrs::get_if_addrs()
+            .unwrap_or_default()
+            .into_iter()
+            .any(|f| !f.is_loopback() && interfaces::allowed(&f.name) && home_address(f.ip()));
+        let elsewhere = find_window(Duration::from_secs(2), Some("192.0.2.77:1".parse().unwrap())).unwrap_err();
+        assert!(elsewhere.to_string().contains("announces itself at that address"), "{elsewhere}");
+        if at_home {
+            let w = find_window(PAIRING_BROWSE, None).expect("the window found");
+            assert_eq!((w.id, w.fp), (wid, Some(cbb_core::format::KeyHash(fp))));
+            assert!(!w.addrs.is_empty() && w.addrs.iter().all(|a| a.port() == 40011), "{:?}", w.addrs);
+            let at = w.addrs[0];
+            assert_eq!(find_window(PAIRING_BROWSE, Some(at)).unwrap().addrs, vec![at], "the address given");
+            let second = announce_window(&format!("w2{nanos:x}"), 40012, &tag, &fp_hex, &wid_hex).expect("announced");
+            let two = find_window(PAIRING_BROWSE, None).unwrap_err().to_string();
+            assert!(two.contains("2 devices announce a pairing window"), "{two}");
+            drop(second);
+        } else {
+            let e = find_window(PAIRING_BROWSE, None).unwrap_err().to_string();
+            assert!(e.contains("no member with an open pairing window found"), "{e}");
+        }
+        drop(first);
+
         let node = |n: u8, waits: bool| Arc::new(FakePeers { id: Some(id(n)), waits, ..Default::default() });
         let (dialer, waiter, phone, stranger) = (node(1, false), node(2, true), node(3, false), node(4, true));
         // Ports nobody listens on: the dials fail, and are counted.

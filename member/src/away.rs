@@ -334,6 +334,73 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// A hub with a forwarder offers VLESS (docs/protocol.md, section 11,
+    /// "VLESS"): its offer waits for the forwarder's VLESS settings, then
+    /// carries them (field 4); a VLESS user ID another group registered is
+    /// replaced; a forwarder that registers the hub without VLESS takes
+    /// VLESS out of the offer.
+    #[test]
+    fn a_hubs_offer_follows_its_forwarders_vless() {
+        let dir = std::env::temp_dir().join(format!("cbb-away-vless-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let me = DeviceId::parse(&"d".repeat(32)).unwrap();
+        let logged = Arc::new(Mutex::new(Vec::<String>::new()));
+        let l = logged.clone();
+        let away = Away::new(dir.clone(), "g".into(), me, Arc::new(move |s: &str| l.lock().unwrap().push(s.into())));
+        let said = |what: &str| logged.lock().unwrap().iter().any(|l| l.contains(what));
+        let h = crate::control::Header {
+            forwarder: "192.0.2.9:8764".into(),
+            forwarder_key: "default".into(),
+            consent: true,
+            ..Default::default()
+        };
+        away.make_hub(&h).unwrap();
+        let confirm = [5u8; 32];
+        assert!(away.offer_encoding(&confirm).is_none(), "the offer waits for the forwarder's VLESS settings");
+        let id = || {
+            let st = away.st.lock().unwrap();
+            st.as_ref().unwrap().forwarder.as_ref().unwrap().vless_id.clone()
+        };
+        let first = id();
+        assert!(cbb_core::vless::parse_id(&first).is_ok(), "{first:?}");
+        let vless = serde_json::json!({
+            "id": first, "endpoint": "192.0.2.9:443", "server_name": "fw.example", "path": "/cbb"
+        });
+        let report = |vless: Option<serde_json::Value>, registered: bool, error: Option<&str>| crate::forward::Report {
+            registered,
+            vless,
+            error: error.map(str::to_string),
+            ..Default::default()
+        };
+        assert!(away.hub_learned(&report(Some(vless.clone()), true, None)));
+        assert!(said("come over VLESS to its forwarder"));
+        assert!(!away.hub_learned(&report(Some(vless.clone()), true, None)), "the same settings again");
+        assert!(!away.hub_learned(&report(None, false, None)), "not registered: nothing changes");
+        let offer = away.offer_encoding(&confirm).unwrap();
+        let v = cbb_core::format::cbor::decode(&offer).unwrap();
+        let way = v.get(4).expect("the VLESS way");
+        assert_eq!(way.get(2).and_then(|p| p.as_uint()), Some(443));
+        assert!(matches!(way.get(3), Some(cbb_core::format::cbor::Value::Text("fw.example"))));
+        assert!(matches!(way.get(4), Some(cbb_core::format::cbor::Value::Text("/cbb"))));
+        assert!(matches!(v.get(8), Some(cbb_core::format::cbor::Value::Bytes(b)) if *b == confirm));
+
+        // Another group's ID: a new one, and only for that error.
+        assert!(!away.hub_vless_taken(&report(None, false, Some("the forwarder is busy"))));
+        assert!(away.hub_vless_taken(&report(None, false, Some(crate::forward::VLESS_ID_TAKEN))));
+        assert_ne!(id(), first, "a new VLESS user ID");
+        assert!(said("the hub takes a new one"));
+
+        // Registered without VLESS: the offer goes on without it.
+        assert!(away.hub_learned(&report(None, true, None)));
+        assert!(said("over UDP alone"));
+        assert!(id().is_empty());
+        let offer = away.offer_encoding(&confirm).unwrap();
+        assert!(cbb_core::format::cbor::decode(&offer).unwrap().get(4).is_none());
+        assert!(!away.hub_vless_taken(&report(None, false, Some(crate::forward::VLESS_ID_TAKEN))), "no ID to replace");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     /// The tunnel state a service starts with: its own group's; one made in
     /// no group takes this group; another group's is removed; a damaged one
     /// leaves sync away from home off and says why. Turning it off forgets
