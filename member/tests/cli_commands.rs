@@ -207,8 +207,9 @@ fn terminal() -> (std::fs::File, std::fs::File) {
     let (mut typing, mut reading) = (0, 0);
     // SAFETY: openpty writes the two descriptors it opens; the names and
     // settings may be null.
-    let rc =
-        unsafe { libc::openpty(&mut typing, &mut reading, std::ptr::null_mut(), std::ptr::null(), std::ptr::null()) };
+    let rc = unsafe {
+        libc::openpty(&mut typing, &mut reading, std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut())
+    };
     assert_eq!(rc, 0, "openpty: {}", std::io::Error::last_os_error());
     // SAFETY: both descriptors are new and owned by nothing else.
     unsafe { (std::fs::File::from_raw_fd(typing), std::fs::File::from_raw_fd(reading)) }
@@ -3895,7 +3896,7 @@ fn paste_helper_for_tmux() {
         eprintln!("no tmux here");
         return;
     }
-    let dir = tempdir("paste-helper-tmux");
+    let dir = tempdir("ph");
     let sock = dir.join("t.sock").display().to_string();
     let tmux = |args: &[&str]| Command::new("tmux").args(["-S", &sock, "-f", "/dev/null"]).args(args).status().unwrap();
     assert!(tmux(&["new-session", "-d", "-x", "80", "-y", "24", "cat > /dev/null"]).success());
@@ -3936,7 +3937,7 @@ fn paste_helper_for_tmux() {
         std::fs::read_to_string(&log).is_ok_and(|l| l.contains("cbb: pasting as the "))
     });
     assert!(started, "the helper did not start");
-    let second = dir.join("second");
+    let second = dir.join("2");
     std::fs::create_dir_all(&second).unwrap();
     let env2: Vec<(&str, &str)> = env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
     let r = run_with(&second, &["paste-helper", "tmux"], "", handler(|_| vec![]), &env2);
