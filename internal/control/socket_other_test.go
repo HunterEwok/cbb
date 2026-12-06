@@ -14,13 +14,14 @@ import (
 )
 
 // The service's socket is in the runtime directory systemd makes for it
-// on Linux, and in /var/run where there is no /run (FreeBSD, OpenWrt).
+// on Linux, and in /var/run where there is no /run (FreeBSD, OpenWrt); a
+// rootless install keeps it in the user's runtime directory.
 func TestDefaultSocket(t *testing.T) {
-	if rootless.Is() {
-		t.Skip("a rootless install keeps its socket in the user's runtime directory")
-	}
 	want := "/var/run/cbb/control.sock"
-	if runtime.GOOS == "linux" && !openwrt.Is() {
+	switch {
+	case rootless.Is():
+		want = rootless.Socket()
+	case runtime.GOOS == "linux" && !openwrt.Is():
 		want = "/run/cbb/control.sock"
 	}
 	if got := defaultSocket(); got != want {
