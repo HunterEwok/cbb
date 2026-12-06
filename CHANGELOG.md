@@ -97,6 +97,9 @@ All notable changes to cbb are documented in this file. The format follows
   with `cbb_core::said!`, which keeps only its literal for the report, and `tools/repocheck`
   refuses a `format!` handed to a log. The apps no longer send their own lines
   (`EngineBugReport.log` is reserved); the engine adds its own.
+- A bug report's error message and details go as templates too: each line the template of the
+  sources it was made from, with a cause's type and a panic's place in the code and thread, and
+  `<...>` for every value and for a line no template makes.
 - The privacy page opens with what the project's servers can see, and the bug report receiver's
   row lists what a report holds and that opened reports may go to an AI service that does not
   train on them, for a summary.

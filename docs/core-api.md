@@ -659,6 +659,17 @@ report; `tools/repocheck` refuses a `format!` passed to a log. The engines add t
 (`cbb_core::bug::recent`) to every report, the service's panic hook as well; an app sends none
 of its own. `cannot reach {who}: {why}` goes out as `cannot reach <...>: <...>`.
 
+### The error's text
+
+An error's or a panic's message and details are text made at run time, so they go the same way
+(`bugs::anonymous`, `member/src/bugs.rs`): each line becomes the template of the sources it was
+made from (the English catalog's keys, the `en!` texts) with each value as `<...>`, or `<...>`
+when no template makes it. A cause that `Error::details` writes as `message (Type: Debug)` keeps
+its type when it is a path of the code, such as `std::io::error::Error`, and drops the rest. A
+panic's line keeps its place in the code (`at file.rs:line:column`) and its thread's name, and its
+message only as one of Rust's own panic templates (``called `Result::unwrap()` on an `Err` value:
+<...>``) or a template of the sources. **Technical details** shows the text as it goes.
+
 ### Filtering and sealing
 
 `bug_report` builds a JSON report capped at 160 KiB (`MAX_REPORT`), keeping up to 300 log lines
@@ -678,8 +689,8 @@ sealing, the filter scrubs every field and log line:
   `called Result::unwrap() on an Err value`) and replace custom panic messages with `"a panic"`,
   while preserving file, line, column, and thread name.
 
-The filter is a second layer: the log lines are templates already, but the details of an error
-are its text. Programs pass all known device names in `input.names`. Clipboard text never enters
+The filter is a second layer: the log lines and an error's text reach it as templates already.
+Programs pass all known device names in `input.names`. Clipboard text never enters
 logs.
 
 The filtered report is sealed to `cbb_core::bug::ROBOT_KEY_B64` using `crate::seal` (HPKE with
