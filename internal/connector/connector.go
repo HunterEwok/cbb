@@ -113,6 +113,24 @@ func WithKeysGrant(ctx context.Context, grant string) context.Context {
 	return context.WithValue(ctx, keysGrant{}, grant)
 }
 
+type enterAllowed struct{}
+
+// WithEnterAllowed returns ctx for an inject whose session user allowed
+// Enter, so that a paste which did not go in may be typed out line by line.
+func WithEnterAllowed(ctx context.Context, yes bool) context.Context {
+	if !yes {
+		return ctx
+	}
+	return context.WithValue(ctx, enterAllowed{}, true)
+}
+
+// EnterAllowed reports whether the inject that ctx carries out may press
+// Return, as typed lines do.
+func EnterAllowed(ctx context.Context) bool {
+	yes, _ := ctx.Value(enterAllowed{}).(bool)
+	return yes
+}
+
 type noLockCheck struct{}
 
 // WithoutLockCheck returns ctx for an inject whose device lets a target
@@ -533,21 +551,22 @@ var ownDir = actions.OwnDir
 // and with typing a line break, which presses Return, only when the user
 // allowed Enter; pasting where nothing tells whether the session is locked
 // only when the user allowed that too. It returns whether the lock check
-// may be skipped.
-func consented(m *control.Message, typed bool) (noLockCheck bool, err error) {
+// may be skipped, and whether Enter is allowed, without which a paste that
+// did not go in is not typed out when it has lines (PutIn).
+func consented(m *control.Message, typed bool) (noLockCheck, enter bool, err error) {
 	dir, err := ownDir()
 	if err != nil {
-		return false, &Refusal{Reason: "this session cannot find its user's settings: " + err.Error()}
+		return false, false, &Refusal{Reason: "this session cannot find its user's settings: " + err.Error()}
 	}
 	c, err := actions.OwnPasteConsent(dir)
 	if err != nil {
-		return false, &Refusal{Reason: "this session cannot read its user's consent to remote paste: " + err.Error()}
+		return false, false, &Refusal{Reason: "this session cannot read its user's consent to remote paste: " + err.Error()}
 	}
 	lineBreak := typed && m.Method == "type" && bytes.ContainsAny(m.Payload, "\r\n")
 	if (m.Enter || lineBreak) && !c.Enter {
-		return false, &Refusal{Reason: "this session presses Enter only when its user allowed it as this user (cbb paste-receive on -enter)", Why: WhyEnterOff}
+		return false, false, &Refusal{Reason: "this session presses Enter only when its user allowed it as this user (cbb paste-receive on -enter)", Why: WhyEnterOff}
 	}
-	return m.NoLockCheck && c.NoLockCheck, nil
+	return m.NoLockCheck && c.NoLockCheck, c.Enter, nil
 }
 
 // injected carries out an inject and makes its answer. A refusal's reason
@@ -558,9 +577,9 @@ func injected(ctx context.Context, tgt Target, m *control.Message, logf func(str
 		ans.Error, ans.Refused = "this watcher does not paste", true
 		return ans
 	}
-	noLock, err := consented(m, true)
+	noLock, enter, err := consented(m, true)
 	if err == nil {
-		err = tgt.Inject(WithoutLockCheck(WithKeysGrant(ctx, m.Keys), noLock), string(m.Payload), m.Method, m.Enter, m.Kind == control.KindSecret)
+		err = tgt.Inject(WithEnterAllowed(WithoutLockCheck(WithKeysGrant(ctx, m.Keys), noLock), enter), string(m.Payload), m.Method, m.Enter, m.Kind == control.KindSecret)
 	}
 	var r *Refusal
 	switch {
@@ -584,7 +603,7 @@ func injectedMedia(ctx context.Context, socket string, b Board, tgt Target, cp *
 		ans.Error, ans.Refused = "this paste target pastes only text, not images or files", true
 		return ans
 	}
-	noLock, err := consented(m, false)
+	noLock, _, err := consented(m, false)
 	if r := (*Refusal)(nil); errors.As(err, &r) {
 		ans.Error, ans.Refused, ans.Why = r.Reason, true, r.Why
 		return ans

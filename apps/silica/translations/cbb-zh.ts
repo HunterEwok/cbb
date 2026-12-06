@@ -737,10 +737,6 @@
         <translation>此 CBB 版本已损坏。</translation>
     </message>
     <message>
-        <source>This invitation is for another kind of device. Ask for one for this phone.</source>
-        <translation>此邀请适用于其他类型的设备。请索要适用于此手机的邀请。</translation>
-    </message>
-    <message>
         <source>This is not a CBB invitation.</source>
         <translation>这不是 CBB 邀请。</translation>
     </message>
@@ -1415,16 +1411,16 @@
 <context>
     <name>PastePage</name>
     <message>
-        <source>A paste suits most apps; typing suits those that take no paste, and only up to 4 KB. Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.</source>
-        <translation>粘贴适合大多数应用；输入适合不接受粘贴的应用，且最多 4 KB。回车会在终端中执行命令，所以只有电脑的用户允许时才会接受。机密不会在电脑的日志或剪贴板中留下痕迹。</translation>
-    </message>
-    <message>
         <source>A picture or files go to the group as a copy, and the computer pastes them where its focus is, as Ctrl+V would: into a chat, a document or a folder. Enter, if on, sends them in a chat.</source>
         <translation>图片或文件作为一份副本发送到群组，电脑会像按 Ctrl+V 一样把它们粘贴到焦点所在处：聊天、文档或文件夹中。如果开启了回车，会在聊天中发送它们。</translation>
     </message>
     <message>
         <source>A secret</source>
         <translation>机密</translation>
+    </message>
+    <message>
+        <source>Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.</source>
+        <translation>回车会在终端中执行命令，所以只有电脑的用户允许时才会接受。机密不会在电脑的日志或剪贴板中留下痕迹。</translation>
     </message>
     <message>
         <source>It goes where %1's keyboard focus is, once its user turned remote paste on there. Left empty, Paste sends what the clipboard holds.</source>
@@ -1449,10 +1445,6 @@
     <message>
         <source>Text</source>
         <translation>文本</translation>
-    </message>
-    <message>
-        <source>Type it key by key</source>
-        <translation>逐键输入</translation>
     </message>
 </context>
 <context>

@@ -47,7 +47,7 @@ struct SettingsView: View {
             if shows(.notifications) {
                 NotificationSettings()
                 if part == .notifications { NotificationKinds() }
-                if model.devices.contains(where: { $0.isSelf && $0.isRoot }), WatchLink.shared.watchApp {
+                if model.phase == .home, WatchLink.shared.watchApp {
                     watchSection
                 }
             }
@@ -476,15 +476,29 @@ extension SettingsView {
     /// device's.
     @ViewBuilder var watchSection: some View {
         let watches = model.devices.filter { $0.role == "watch" }
+        let root = model.devices.contains { $0.isSelf && $0.isRoot }
         Section {
             ForEach(watches) { w in
                 Text(verbatim: w.name)
             }
-            if watches.isEmpty {
+            if root, watches.isEmpty {
                 Button { Task { await model.addWatch() } } label: { Text("Add Apple Watch") }
+            }
+            if model.isAdmin, model.group.keyHasPassword {
+                Toggle(isOn: Binding(get: { model.group.watchActsNear }, set: { on in Task { await model.watchApproves(on) } })) {
+                    Text("Approve with Apple Watch")
+                }
             }
         } header: {
             Text("Apple Watch")
+        } footer: {
+            if model.isAdmin, LiveGroup.secureEnclave {
+                if model.group.keyHasPassword {
+                    Text("Near this iPhone, your Apple Watch approves on your wrist what this iPhone may do in the group, even while this iPhone is locked. Turning it on asks for Face ID once.")
+                } else {
+                    Text("This iPhone's key was made before and opens only with Face ID. Your watch can approve once the key is made again.")
+                }
+            }
         }
         .listRowBackground(palette.surface)
     }

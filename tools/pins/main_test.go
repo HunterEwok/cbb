@@ -99,9 +99,9 @@ func TestModuleLag(t *testing.T) {
 			t.Errorf("latest %s: behind %v (lag %d), want %v", c.latest.Version, behind, lag, c.behind)
 		}
 	}
-	// amneziawg-go: the pin is a commit after its newest tag.
-	awg := modInfo{"v0.2.20-0.20260724121833-457d920a1a7d", day(7, 24)}
-	if behind, _ := lagging(awg, modInfo{"v0.2.19", day(6, 17)}, day(11, 5), 30); behind {
+	// amneziawg-go: a pin newer than the newest tag is not behind.
+	awg := modInfo{"v3.1.20261116", day(11, 16)}
+	if behind, _ := lagging(awg, modInfo{"v3.1.20260828", day(8, 28)}, day(12, 5), 30); behind {
 		t.Error("a pin newer than the newest tag is behind")
 	}
 	if got := escapeModule("github.com/BurntSushi/toml"); got != "github.com/!burnt!sushi/toml" {
@@ -113,13 +113,13 @@ func TestModuleLag(t *testing.T) {
 func TestCopiesPins(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "README.md")
-	text := "copied from\nv0.2.20-0.20260724121833-457d920a1a7d (module checksum\n" +
+	text := "copied from\nv3.1.20261116 (module checksum\n" +
 		"github.com/gballet/go-libpcsclite at v0.0.0-20250918194357-1ec6f2e601c6. The BSD\n" +
 		"[`rsc.io/cmd/mote`](https://pkg.go.dev/rsc.io/cmd/mote) v0.1.3\n"
 	if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"v0.2.20-0.20260724121833-457d920a1a7d", "v0.0.0-20250918194357-1ec6f2e601c6", "v0.1.3"}
+	want := []string{"v3.1.20261116", "v0.0.0-20250918194357-1ec6f2e601c6", "v0.1.3"}
 	for i, m := range modulePins[1:] {
 		f, err := scanAny(m.re, []string{p})
 		if err != nil || len(f) != 1 || f[want[i]] == nil {

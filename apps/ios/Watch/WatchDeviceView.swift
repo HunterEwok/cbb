@@ -3,8 +3,10 @@
 import SwiftUI
 
 /// A device's card on the watch, which every device opens: what it is, its
-/// role, and, while the watch is an admin, what the watch may do to it,
-/// which it signs with its own key (D-140). Each asks for a tap first.
+/// role, and what the watch may do to it: near its phone, what the phone
+/// may, which the phone signs with its own key that the watch opens
+/// (D-145); otherwise, while the watch is an admin, what it signs with its
+/// own key (D-140). Each asks for a tap first.
 struct WatchDeviceView: View {
     let id: String
     @EnvironmentObject private var model: WatchModel
@@ -50,7 +52,7 @@ struct WatchDeviceView: View {
             }
             .font(.caption)
         }
-        let can = model.isAdmin ? (d.can ?? []).filter(WatchState.watchActions.contains) : []
+        let can = model.actions(d)
         if !can.isEmpty {
             Section {
                 ForEach(can, id: \.self) { a in button(a) }
@@ -78,7 +80,7 @@ struct WatchDeviceView: View {
     }
 
     /// The actions that take something away, in red.
-    private static let destructive: Set<String> = ["freeze", "remove"]
+    private static let destructive: Set<String> = ["freeze", "remove", "take_admin", "stop_hub"]
 
     private func button(_ action: String) -> some View {
         Button(role: Self.destructive.contains(action) ? .destructive : nil) {
@@ -92,6 +94,10 @@ struct WatchDeviceView: View {
     private func title(_ action: String) -> Text {
         switch action {
         case "make_hub": Text("Make it a hub")
+        case "stop_hub": Text("Stop being a hub")
+        case "make_admin": Text("Make it an admin")
+        case "take_admin": Text("Remove admin rights")
+        case "thaw": Text("Unfreeze")
         case "mute": Text("Mute")
         case "unmute": Text("Unmute")
         case "freeze": Text("Freeze this admin")
@@ -105,6 +111,10 @@ struct WatchDeviceView: View {
         let name = device?.name ?? ""
         return switch a {
         case "make_hub": String(localized: "Make \(name) a hub?")
+        case "stop_hub": String(localized: "Stop \(name) being a hub?")
+        case "make_admin": String(localized: "Make \(name) an admin?")
+        case "take_admin": String(localized: "Remove admin rights from \(name)?")
+        case "thaw": String(localized: "Unfreeze \(name)?")
         case "mute": String(localized: "Mute \(name)?")
         case "unmute": String(localized: "Unmute \(name)?")
         case "freeze": String(localized: "Freeze \(name)? It stays an admin in name, but nothing it signs counts until the main device unfreezes it.")

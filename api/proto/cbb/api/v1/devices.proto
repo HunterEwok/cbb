@@ -75,6 +75,11 @@ message Device {
   // "take_admin", "freeze" and "thaw"; a name this version does not know
   // is left out by a screen.
   repeated string actions = 30;
+  // Online only over a link of this app's own that wakes the device's app
+  // now (host.near), not through the group: an iPhone's own watch, a
+  // watch's own iPhone; online is set with it. A device found only by a
+  // push is not online.
+  bool near = 31;
 }
 
 enum DeviceKind {
@@ -201,14 +206,22 @@ message DevicesWhyResult {
   repeated Why why = 1;
 }
 
-// devices.add_watch: add a watch that shows the group (core 0.6, the main
-// device only).
+// devices.add_watch: add a watch (core 0.6, the main device or an admin).
 message DevicesAddWatch {
   // The watch's key, SubjectPublicKeyInfo.
   bytes key = 1;
   string name = 2;
   // "watchos", "wearos" or "harmonyos".
   string os = 3;
+  // A watch already in the group whose admin key the root took back: its
+  // device ID. The key becomes that watch's new offer, which "Make admin"
+  // names, and the watch keeps its place (D-144).
+  bytes watch = 4;
+  // The member key the watch made for its own network (D-146),
+  // SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
+  // member key nobody keeps, and the watch reaches the group only through
+  // its phone.
+  bytes member = 5;
 }
 
 message DevicesAddWatchResult {

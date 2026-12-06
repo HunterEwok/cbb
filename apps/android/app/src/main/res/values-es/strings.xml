@@ -189,7 +189,6 @@
     <string name="invitation_join">Unirse con una invitación</string>
     <string name="invitation_joined">Este teléfono está en el grupo. Fuera de casa se sincroniza a través del hub del grupo.</string>
     <string name="invitation_not_one">Esto no es una invitación de CBB.</string>
-    <string name="invitation_not_phone">Esta invitación es para otro tipo de dispositivo. Pide una para este teléfono.</string>
     <string name="invitation_open_file">Abrir un archivo</string>
     <string name="invitation_read">Leer</string>
     <string name="invitation_scan_hint">Apunta la cámara al código QR de la invitación.</string>
@@ -350,7 +349,7 @@
     <string name="paste_empty_clipboard">Si se deja vacío, va el portapapeles del teléfono.</string>
     <string name="paste_enter">Pulsar Intro después</string>
     <string name="paste_hint">Pega el texto del código QR de cbb pair.</string>
-    <string name="paste_note">Pegar sirve para la mayoría de las apps; escribir sirve para las que no aceptan pegar, y solo hasta 4 KB. Intro ejecuta una orden en una terminal, así que el ordenador lo acepta solo si su usuario lo permitió. Un secreto no deja rastro en el registro ni en el portapapeles del ordenador.</string>
+    <string name="paste_note">Intro ejecuta una orden en una terminal, así que el ordenador lo acepta solo si su usuario lo permitió. Un secreto no deja rastro en el registro ni en el portapapeles del ordenador.</string>
     <string name="paste_on_body">Va adonde esté el foco del teclado de %1$s, una vez que su usuario haya activado allí el pegado remoto.</string>
     <string name="paste_on_it">Pegar en él…</string>
     <string name="paste_on_title">Pegar en %1$s</string>
@@ -358,7 +357,6 @@
     <string name="paste_pick_note">Una imagen o archivos van al grupo como una copia, y el ordenador los pega donde tiene el foco, como lo haría Ctrl+V: en un chat, un documento o una carpeta. Intro, si está activado, los envía en un chat.</string>
     <string name="paste_secret">Un secreto</string>
     <string name="paste_text">Texto</string>
-    <string name="paste_type">Escribirlo tecla a tecla</string>
     <string name="pasted">Pegado.</string>
     <string name="pause_eight">Durante 8 horas</string>
     <string name="pause_ever">Hasta que lo active</string>

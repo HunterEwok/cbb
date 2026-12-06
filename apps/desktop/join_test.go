@@ -98,7 +98,7 @@ func TestInviteAndWindowFail(t *testing.T) {
 		t.Errorf("invite: the window says %q", d.message)
 	}
 	d.message = ""
-	d.OpenWindow(true)
+	d.OpenWindow()
 	if d.message != "No hub can take a guest now." {
 		t.Errorf("pairing window: the window says %q", d.message)
 	}
@@ -123,7 +123,7 @@ func TestNoTemporaryFolder(t *testing.T) {
 	d.settings.Details = &off
 	for name, do := range map[string]func(){
 		"invite":         d.Invite,
-		"pairing window": func() { d.OpenWindow(false) },
+		"pairing window": func() { d.OpenWindow() },
 		"join":           func() { d.JoinInvite("cbb://join#x") },
 	} {
 		d.message = ""

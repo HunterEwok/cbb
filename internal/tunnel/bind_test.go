@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/amnezia-vpn/amneziawg-go/conn"
+	"github.com/amnezia-vpn/amneziawg-go/v3/conn"
 )
 
 // scriptedBind returns the receive results it is given, in turn.

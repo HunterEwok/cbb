@@ -7,6 +7,28 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- **Sync without iPhone** on the Apple Watch, off by default: while its iPhone is out of reach the
+  watch runs the engine itself on its own Wi-Fi or cellular network, its XHTTP through URLSession,
+  and goes back through the iPhone once it is in reach (D-146).
+- An Apple Watch makes a member key of its own in its Secure Enclave when its iPhone adds it, for
+  its own network, and the group knows the watch by it (`DevicesAddWatch.member`, D-146).
+- Online means one thing on every device: reached now, through the group or over a link of
+  the app's own that wakes the other app, never only by a push. The app API's `host.near` names
+  such devices and `Device.near` marks them; an iPhone and its Apple Watch show each other online
+  while WatchConnectivity reaches them.
+- A watch's remote invitation carries the hub's way through its forwarder over VLESS, beside the
+  guest path, and a device whose app carries VLESS and no other way to the internet joins by it;
+  an admin's invitation through a hub gets the way in the hub's answer (D-146).
+- The member's way over VLESS can go through the app's own web instead of its TLS
+  (`cbb_member_set_web`), for an Apple Watch, whose apps reach the internet only through
+  URLSession: the same XHTTP requests, the site found by its name on the offer's port (D-146).
+- An Apple Watch approves on the wrist what its iPhone may do in the group, the main device's
+  actions too, while the iPhone is near, even locked in a pocket: the iPhone's root and admin keys
+  open by a password that the iPhone keeps behind Face ID and the watch keeps a copy of
+  (Settings, Apple Watch, **Approve with Apple Watch**) (D-145).
+- The root makes an Apple Watch an admin again after taking its rights back: the watch makes a
+  new key in its Secure Enclave when asked and keeps its place, so it no longer has to be added
+  again (D-144).
 - cbb.tools is watched from inside by Monit (`site/deploy/monit-cbb.conf`): load, memory, disk,
   failed or stopped services and timers, old status files, bursts of traffic, certificates and
   ports. Its alerts, and those of the `monitor` workflow, go to the maintainer's Telegram chat in
@@ -107,6 +129,25 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- Invitations and pairing windows no longer name a kind of device: every device joins as a plain
+  member and offers its admin key, and the main device makes it an admin later. **Admit it as an
+  admin** in the apps, `cbb pair -admin` and `cbb invite -phone` are gone; `cbb invite` writes
+  the file and prints the QR code for any device. Every admin can now do the same, whatever keeps
+  its key: admit, remove and freeze devices and other admins, unfreeze and choose hubs; a watch
+  gets the rights of any device. The `admin` capability is gone, and `hub` says that the build
+  runs as an always-on service (D-148).
+- GotaTun, the WireGuard of `cbb` and the phones' core, now comes from a branch of a fork,
+  pinned to its commit: 0.10.3 with two changes that let it build for watchOS (its clock, and
+  `constant_time_eq` 0.6.2 for the 32-bit pointer watches), the first step of an Apple Watch's
+  own network (D-146). The clock change is sent to GotaTun; the fork goes once a release
+  carries both.
+- The tunnel's amneziawg-go is AmneziaWG 3.1 (v3.1.20261116, was a commit of July), with
+  upstream's fixes since; its timer fix replaces ours, and the listen port without IPv6 stays
+  our change.
+- Remote paste chooses the way itself: the phones lost their **Type it key by key** switch, and
+  a computer pastes, then types the text (up to 4 KB) where the focused field did not take the
+  paste (macOS, Windows), types at once into a remote desktop or virtual machine window, and
+  types a secret only when its paste fails; typed line breaks still need Enter allowed.
 - A bug report's log lines are the templates of the lines logged last, without the values put
   into them (`cannot reach <...>: <...>`): every line of the service and the engines is made
   with `cbb_core::said!`, which keeps only its literal for the report, and `tools/repocheck`

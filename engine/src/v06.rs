@@ -75,8 +75,8 @@ pub fn core_error(e: &Value, kind: Kind) -> api::Error {
 pub fn read_invite(r: &api::ProcessReadInvite) -> Result<api::ProcessReadInviteResult, api::Error> {
     let req = serde_json::json!({ "abi": 1, "op": "read_invite", "args": { "text": r.invite } });
     let v = json_answer(&cbb_core::api::call(req.to_string().as_bytes()), Kind::Refused)?;
-    if let Some(i) = v.get("invitation") {
-        return Ok(api::ProcessReadInviteResult { phone: i.at("phone").as_bool().unwrap_or(false) });
+    if v.get("invitation").is_some() {
+        return Ok(api::ProcessReadInviteResult {});
     }
     let refused = v.at("refused");
     Err(error::refused(

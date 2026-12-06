@@ -31,10 +31,6 @@ export async function readInvitation(member: Member, text: string): Promise<Invi
   const r = await member.req({ processReadInvite: { invite: out.text } }, 'invite: read');
   if (r.ok === undefined) {
     out.error = Errors.shown(r.failure as Failure);
-    return out;
-  }
-  if (r.ok.processReadInvite?.phone !== true) {
-    out.error = Errors.shown(new Failure(t('error_invite_not_phone'), 'invite: the invitation is not a phone\'s'));
   }
   return out;
 }
@@ -73,7 +69,7 @@ export class Invite {
       return;
     }
     this.state = 'opening';
-    const opened = await member.openProcess({ invite: { expiresS: seconds, phone: false } }, 'invite',
+    const opened = await member.openProcess({ invite: { expiresS: seconds } }, 'invite',
       (s: cbb.api.v1.ProcessState) => this.step(s));
     if (opened.ok === undefined) {
       this.fail(opened.failure as Failure);

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 8a4822a1fdc4 -->
+<!-- source: 13adde42744e -->
 # Fuera de casa
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red doméstica. En esta página configuras un ordenador de casa como **hub**, activas la sincronización fuera de casa en tus demás dispositivos, configuras opcionalmente un **reenviador** o un **relé ciego** e invitas dispositivos que no están en casa.
@@ -137,7 +137,7 @@ Cuando la sincronización fuera de casa ya funciona a través de un hub, puedes 
 ### Invitar y admitir un dispositivo
 
 1. En el dispositivo principal o en un administrador, crea una invitación:
-   - **En una terminal en un ordenador administrador:** Ejecuta `sudo cbb invite` para un ordenador (crea `cbb.cbbinvite`), o `sudo cbb invite -phone` para un teléfono (muestra un código QR). Mantén el comando en marcha hasta que el nuevo dispositivo se una.
+   - **En una terminal en un ordenador administrador:** Ejecuta `sudo cbb invite`. Crea `cbb.cbbinvite` para un ordenador e imprime un código QR para un teléfono; cualquier dispositivo se une con ella. Mantén el comando en marcha hasta que el nuevo dispositivo se una.
    - **En una app de teléfono o escritorio:** Toca **+** en **Inicio** (o elige **Añadir un dispositivo > ¿El dispositivo está lejos? Envía una invitación** en una app de escritorio) y sigue las indicaciones.
 2. Envía el archivo de invitación, el texto (`cbb://join#...`) o el código QR al nuevo dispositivo por un canal de confianza. Cualquiera que tenga una invitación sin usar puede pedir unirse, aunque tú sigues aprobando la admisión comprobando las huellas de clave.
 3. En el nuevo dispositivo, usa la invitación:

@@ -169,7 +169,7 @@ public:
     // typed, with Enter after it if asked; a paste command signed as
     // manage's, and managed("paste", device, ok) tells when the device
     // took it or why not.
-    Q_INVOKABLE void paste(const QString &device, const QString &text, bool typing, bool enter, bool secret);
+    Q_INVOKABLE void paste(const QString &device, const QString &text, bool enter, bool secret);
     // Images or files (paths or file URLs) go to the group as a copy, then
     // a paste command of kind media names it; the device pastes them with
     // its paste keys.

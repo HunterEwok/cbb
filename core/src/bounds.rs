@@ -1171,6 +1171,7 @@ pub const EXEMPT: &[(&str, &str)] = &[
     ("ROLE_", "an enumerated role"),
     ("RIGHT_", "a right's bit"),
     ("CAP_", "a capability's bit"),
+    ("CAPS_ALL", "every capability's bit"),
     ("POWER_", "a power's bit"),
     ("COMMAND_", "a command's bit"),
     ("STORE_", "an enumerated store"),

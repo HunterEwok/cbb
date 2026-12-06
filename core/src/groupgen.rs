@@ -299,7 +299,7 @@ fn build_with(spec: Spec, remove_holder: bool) -> Group {
     let removed_count = (admins * spec.removals).min(devices.saturating_sub(late + admins));
     let by_root = devices.saturating_sub(late + admins + removed_count);
 
-    let (powers, commands) = AdminKind::Phone.grants();
+    let (powers, commands) = admin_grants();
     let mut admin_keys = Vec::new();
     for i in 0..admins {
         let a = key(spec.seed, &format!("admin {i}"));

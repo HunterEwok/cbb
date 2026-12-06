@@ -38,6 +38,15 @@ message HostPause {}
 
 message HostResume {}
 
+// host.near: the devices this app reaches now over a link of its own that
+// wakes their app, beside the group's connections (on Apple's devices
+// WatchConnectivity between an iPhone and its watch); each call replaces
+// the last list. devices.list shows them online and near ("Online" in
+// docs/api.md).
+message HostNear {
+  repeated bytes devices = 1;
+}
+
 // host.wait: wait until a device connects (background refresh).
 message HostWait {
   uint32 timeout_ms = 1;

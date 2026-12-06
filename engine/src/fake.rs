@@ -114,6 +114,8 @@ struct State {
     next_device: u8,
     /// The bug report that waits for the person's answer.
     bug: Option<api::EngineBugResult>,
+    /// The devices the app's own link reaches now (host.near).
+    near: Vec<Vec<u8>>,
 }
 
 impl State {
@@ -162,12 +164,16 @@ impl State {
     }
 
     fn device(&self, d: &Dev) -> api::Device {
+        // Offline in the group but reached by the app's own link: online
+        // and near, as the engine on the core says.
+        let near = !d.online && d.id != self.me().id && self.near.contains(&d.id);
         api::Device {
             id: d.id.clone(),
             name: d.name.clone(),
             kind: d.kind as i32,
             os: d.os.clone(),
-            online: d.online,
+            online: d.online || near,
+            near,
             last_seen_ms: if d.online { NOW_MS } else { NOW_MS - 3_600_000 },
             root: d.root,
             admin: d.admin,
@@ -307,6 +313,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         next_copy: 0,
         next_device: 10,
         bug: None,
+        near: Vec::new(),
     })
 }
 
@@ -897,8 +904,8 @@ impl Fake {
         let mut st = self.lock();
         Ok(match op {
             Op::DevicesList(l) => {
-                let devices = st.devices.iter().filter(|d| l.offline || d.online || d.id == st.me().id);
-                R::DevicesList(api::DevicesListResult { devices: devices.map(|d| st.device(d)).collect() })
+                let devices = st.devices.iter().map(|d| st.device(d)).filter(|d| l.offline || d.online || d.self_);
+                R::DevicesList(api::DevicesListResult { devices: devices.collect() })
             }
             Op::DevicesView(_) => {
                 let others: Vec<&Dev> = st.devices.iter().filter(|d| d.id != st.me().id).collect();
@@ -1041,13 +1048,22 @@ impl Engine for Fake {
             Op::ProcessAnswer(a) => self.answer(a),
             Op::ProcessNext(n) => self.next(n),
             Op::ProcessClose(c) => self.close(c),
-            // An invitation of the fake is any text of cbb://join#, a
-            // phone's when it says so.
+            // An invitation of the fake is any text of cbb://join#.
             Op::ProcessReadInvite(r) => match r.invite.strip_prefix("cbb://join#") {
-                Some(rest) => Ok(R::ProcessReadInvite(api::ProcessReadInviteResult { phone: rest.contains("phone") })),
+                Some(_) => Ok(R::ProcessReadInvite(api::ProcessReadInviteResult {})),
                 None => Err(error::refused("join/not_invite", "This is not an invitation of CBB.")),
             },
             Op::HostPause(_) | Op::HostResume(_) | Op::HostFound(_) | Op::HostLost(_) | Op::HostGroupKey(_) => {
+                Ok(R::Done(api::Done {}))
+            }
+            Op::HostNear(n) => {
+                let mut st = self.lock();
+                let changed = st.near != n.devices;
+                st.near = n.devices;
+                let event = (changed && st.in_group)
+                    .then(|| api::Event { event: Some(event::Event::GroupChanged(st.snapshot())) });
+                drop(st);
+                self.emit(event.into_iter().collect());
                 Ok(R::Done(api::Done {}))
             }
             Op::HostListen(l) => {

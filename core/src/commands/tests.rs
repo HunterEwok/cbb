@@ -32,7 +32,7 @@ impl World {
         let mut g = G::new();
         g.device("phone", ROLE_PHONE, RIGHT_READ | RIGHT_SEND, |_| {});
         let laptop = g.device("laptop", ROLE_MEMBER, RIGHT_READ | RIGHT_SEND, |_| {});
-        g.admin("desk", "desk admin", AdminKind::Computer);
+        g.admin("desk", "desk admin");
         g.admin_with("watch", "watch admin", crate::testkit::LIMITED);
         let (laptop_store, st) = store("laptop", &g.gid);
         let seal = (st.body().epoch, st.body().seal.public().to_vec());

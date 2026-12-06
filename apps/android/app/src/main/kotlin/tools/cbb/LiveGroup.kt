@@ -1005,12 +1005,13 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * What a remote invitation's text is, before the person joins by it:
-     * true for one made for a phone. Text that is no invitation throws
-     * Engine.Failure with the code join/not_invite.
+     * Checks a remote invitation's text before the person joins by it: text
+     * that is no invitation throws Engine.Failure with the code
+     * join/not_invite. Any device joins by an invitation.
      */
-    fun readInvite(text: String): Boolean =
-        call(Request(process_read_invite = ProcessReadInvite(invite = text))).process_read_invite?.phone == true
+    fun readInvite(text: String) {
+        call(Request(process_read_invite = ProcessReadInvite(invite = text)))
+    }
 
     // Inviting from afar
 

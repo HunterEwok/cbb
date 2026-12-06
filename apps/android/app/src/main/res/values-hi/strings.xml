@@ -189,7 +189,6 @@
     <string name="invitation_join">निमंत्रण से जुड़ें</string>
     <string name="invitation_joined">यह फ़ोन समूह में है। घर से बाहर यह समूह के हब के ज़रिए सिंक करता है।</string>
     <string name="invitation_not_one">यह CBB निमंत्रण नहीं है।</string>
-    <string name="invitation_not_phone">यह निमंत्रण किसी दूसरी तरह के डिवाइस के लिए है। इस फ़ोन के लिए निमंत्रण माँगें।</string>
     <string name="invitation_open_file">फ़ाइल खोलें</string>
     <string name="invitation_read">पढ़ें</string>
     <string name="invitation_scan_hint">कैमरे को निमंत्रण के QR कोड की ओर करें।</string>
@@ -350,7 +349,7 @@
     <string name="paste_empty_clipboard">खाली छोड़ने पर, फ़ोन का क्लिपबोर्ड जाता है।</string>
     <string name="paste_enter">उसके बाद Enter दबाएँ</string>
     <string name="paste_hint">cbb pair के QR कोड का टेक्स्ट पेस्ट करें।</string>
-    <string name="paste_note">पेस्ट ज़्यादातर ऐप के लिए ठीक है; टाइप करना उन ऐप के लिए जो पेस्ट नहीं लेते, और केवल 4 KB तक। Enter टर्मिनल में कमांड चला देता है, इसलिए कंप्यूटर इसे तभी लेता है जब उसके उपयोगकर्ता ने अनुमति दी हो। सीक्रेट कंप्यूटर के लॉग या क्लिपबोर्ड में कोई निशान नहीं छोड़ता।</string>
+    <string name="paste_note">Enter टर्मिनल में कमांड चला देता है, इसलिए कंप्यूटर इसे तभी लेता है जब उसके उपयोगकर्ता ने अनुमति दी हो। सीक्रेट कंप्यूटर के लॉग या क्लिपबोर्ड में कोई निशान नहीं छोड़ता।</string>
     <string name="paste_on_body">यह वहाँ जाता है जहाँ %1$s का कीबोर्ड फ़ोकस है, जब उसके उपयोगकर्ता ने वहाँ रिमोट पेस्ट चालू किया हो।</string>
     <string name="paste_on_it">उस पर पेस्ट करें…</string>
     <string name="paste_on_title">%1$s पर पेस्ट करें</string>
@@ -358,7 +357,6 @@
     <string name="paste_pick_note">तस्वीर या फ़ाइलें समूह में एक कॉपी के रूप में जाती हैं, और कंप्यूटर उन्हें वहाँ पेस्ट करता है जहाँ उसका फ़ोकस है, जैसे Ctrl+V करता: किसी चैट, दस्तावेज़ या फ़ोल्डर में। Enter, अगर चालू है, तो उन्हें चैट में भेज देता है।</string>
     <string name="paste_secret">एक सीक्रेट</string>
     <string name="paste_text">टेक्स्ट</string>
-    <string name="paste_type">इसे एक-एक कुंजी से टाइप करें</string>
     <string name="pasted">पेस्ट किया गया।</string>
     <string name="pause_eight">8 घंटे के लिए</string>
     <string name="pause_ever">जब तक मैं चालू न करूँ</string>

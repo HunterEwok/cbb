@@ -304,6 +304,19 @@ public class Device(
   )
   public val form: String = "",
   actions: List<String> = emptyList(),
+  /**
+   * Online only over a link of this app's own that wakes the device's app
+   * now (host.near), not through the group: an iPhone's own watch, a
+   * watch's own iPhone; online is set with it. A device found only by a
+   * push is not online.
+   */
+  @field:WireField(
+    tag = 31,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 30,
+  )
+  public val near: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Device, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -373,6 +386,7 @@ public class Device(
     if (caps != other.caps) return false
     if (form != other.form) return false
     if (actions != other.actions) return false
+    if (near != other.near) return false
     return true
   }
 
@@ -410,6 +424,7 @@ public class Device(
       result = result * 37 + caps.hashCode()
       result = result * 37 + form.hashCode()
       result = result * 37 + actions.hashCode()
+      result = result * 37 + near.hashCode()
       super.hashCode = result
     }
     return result
@@ -447,6 +462,7 @@ public class Device(
     if (caps.isNotEmpty()) result += """caps=${sanitize(caps)}"""
     result += """form=${sanitize(form)}"""
     if (actions.isNotEmpty()) result += """actions=${sanitize(actions)}"""
+    result += """near=$near"""
     return result.joinToString(prefix = "Device{", separator = ", ", postfix = "}")
   }
 
@@ -481,8 +497,9 @@ public class Device(
     caps: List<String> = this.caps,
     form: String = this.form,
     actions: List<String> = this.actions,
+    near: Boolean = this.near,
     unknownFields: ByteString = this.unknownFields,
-  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, frozen, relay, hub_rank, rights, standing, key, self, unlisted, leaving, offers_admin, through_hub, rootless, may_hub, forward_only, mode, mac, caps, form, actions, unknownFields)
+  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, frozen, relay, hub_rank, rights, standing, key, self, unlisted, leaving, offers_admin, through_hub, rootless, may_hub, forward_only, mode, mac, caps, form, actions, near, unknownFields)
 
   public companion object {
     @JvmField
@@ -582,6 +599,9 @@ public class Device(
           size += ProtoAdapter.STRING.encodedSizeWithTag(29, value.form)
         }
         size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(30, value.actions)
+        if (value.near != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(31, value.near)
+        }
         return size
       }
 
@@ -672,11 +692,17 @@ public class Device(
           ProtoAdapter.STRING.encodeWithTag(writer, 29, value.form)
         }
         ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 30, value.actions)
+        if (value.near != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 31, value.near)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Device) {
         writer.writeBytes(value.unknownFields)
+        if (value.near != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 31, value.near)
+        }
         ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 30, value.actions)
         if (value.form != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 29, value.form)
@@ -796,10 +822,11 @@ public class Device(
         val caps = mutableListOf<String>()
         var form: String = ""
         val actions = mutableListOf<String>()
+        var near: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              4, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23, 24, 25 -> {
+              4, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23, 24, 25, 31 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -844,6 +871,7 @@ public class Device(
             28 -> caps.add(ProtoAdapter.STRING.decode(reader))
             29 -> form = ProtoAdapter.STRING.decode(reader)
             30 -> actions.add(ProtoAdapter.STRING.decode(reader))
+            31 -> near = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -878,6 +906,7 @@ public class Device(
           caps = caps,
           form = form,
           actions = actions,
+          near = near,
           unknownFields = unknownFields
         )
       }

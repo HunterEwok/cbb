@@ -15,6 +15,10 @@ struct WatchState: Codable, Equatable {
         /// What this watch may do to it with its own key, by the actions'
         /// names (watchActions): only while the watch is an admin (D-140).
         var can: [String]?
+        /// What the phone does to it with its own rights when this watch
+        /// asks, of nearActions (D-145): only while the watch keeps the
+        /// password of the phone's root or admin key.
+        var near: [String]?
         /// The quick actions it has on, while it is connected.
         var actions: [String]?
         /// The name of the phone's collection it is in; nil in none.
@@ -38,6 +42,13 @@ struct WatchState: Codable, Equatable {
     /// the engine's process watch_sign for each; the engine refuses what
     /// the watch's rights do not allow.
     static let watchActions: Set<String> = ["make_hub", "mute", "unmute", "freeze", "remove"]
+
+    /// What the phone does with its own key for its watch (D-145):
+    /// every action of its card that needs no typing, so the watch does
+    /// what its phone may, the main device's actions too.
+    static let nearActions: Set<String> = [
+        "make_hub", "stop_hub", "make_admin", "take_admin", "freeze", "thaw", "mute", "unmute", "remove",
+    ]
 
     /// The devices as the watch lists them: those in no collection, then
     /// each of the phone's collections in its order (docs/apps.md,
@@ -79,6 +90,9 @@ struct WatchState: Codable, Equatable {
     var theme = Tokens.themes[0].name
 
     static let key = "state"
+    /// The watch's own context for its phone: its device ID in the group,
+    /// none before the root added it.
+    static let deviceKey = "device"
     /// The message that turns the phone's sync away from home on or off.
     static let awayKey = "away"
     /// The message that turns the phone's sync on or off.
@@ -90,6 +104,11 @@ struct WatchState: Codable, Equatable {
     static let certifyKey = "certify", requestKey = "request", refusedKey = "refused"
     /// The root's answer once the watch is in the group: an Admission.
     static let admittedKey = "admitted"
+    /// The root phone's ask, with the watch's device ID, that a watch whose
+    /// admin key the root took back make a new one under the same ID
+    /// (D-144); the watch answers as to certifyKey, and refuses an ID that
+    /// is not its own.
+    static let renewKey = "renew"
     /// Why a watch makes no key: no passcode or no wrist detection, or no
     /// Secure Enclave.
     static let notProtected = "not-protected", noSecureEnclave = "no-secure-enclave"
@@ -101,6 +120,11 @@ struct WatchState: Codable, Equatable {
         var name: String
         /// Its SubjectPublicKeyInfo, DER.
         var key: Data
+        /// The member key the watch made for its own network (D-146),
+        /// SubjectPublicKeyInfo, DER: the group knows the watch by it, so
+        /// the root's answer names the device ID it makes, not device. Nil
+        /// from a watch app before it, and when renewing.
+        var member: Data?
     }
 
     /// The watch's ask that its phone run one of watchActions with the
@@ -111,6 +135,36 @@ struct WatchState: Codable, Equatable {
     /// phone answers as to signKey, with the next Need while the action
     /// needs more.
     static let signatureKey = "signature"
+    /// The watch's ask, a Near, that its phone run one of nearActions with
+    /// the phone's own key, opened by the password the watch keeps (D-145):
+    /// the phone answers with doneKey or refusedKey, why not.
+    static let nearKey = "near"
+
+    struct Near: Codable, Equatable {
+        /// One of nearActions.
+        var action: String
+        var device: String
+        /// Higher than any the phone took from this watch before: the
+        /// phone refuses an ask it saw, or an older one.
+        var counter: UInt64
+        /// The password of the phone's root or admin key, which opens it
+        /// for this action alone.
+        var password: Data
+    }
+
+    /// The phone's ask, a Password, that the watch keep the password of the
+    /// phone's root or admin key (D-145); the watch answers with
+    /// passwordKey, true, or refusedKey. forgetKey, true, asks the watch to
+    /// forget it.
+    static let passwordKey = "password", forgetKey = "forget"
+
+    struct Password: Codable, Equatable {
+        /// The group's ID: the watch forgets the password when the phone is
+        /// in no group or in another one.
+        var group: String
+        var password: Data
+    }
+
     static let needKey = "need", doneKey = "done"
 
     struct Sign: Codable, Equatable {
@@ -139,6 +193,9 @@ struct WatchState: Codable, Equatable {
     struct Admission: Codable, Equatable {
         var device: String
         var group: String
+        /// The KeyRequest's device this answers, when the group knows the
+        /// watch by another ID, its member key's.
+        var request: String?
     }
 
     var data: [String: Any] {

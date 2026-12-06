@@ -1238,11 +1238,19 @@ impl Link {
         // With VLESS, the hub's addresses are tried over UDP only when its
         // tunnel is hidden with AmneziaWG, and VLESS after them, or first
         // when it reached the hub the last time.
+        // A host whose web carries VLESS has no other way to the internet
+        // (D-146): the hub's own addresses are out of its reach.
+        let host_web = crate::vless::host_web();
+        if host_web && hub.vless.is_none() {
+            return Err(Error::msg(cbb_core::en!(
+                "the group's hub has no way through a forwarder over VLESS, the only one this device has"
+            )));
+        }
         let vless = match &hub.vless {
             Some(v) => Some(crate::vless::Client::start(v, log.clone())?),
             None => None,
         };
-        let vless_only = vless.is_some() && hub.obfuscation.is_none();
+        let vless_only = vless.is_some() && (hub.obfuscation.is_none() || host_web);
         let mut endpoints = if vless_only { Vec::new() } else { hub.endpoints.clone() };
         // In tests, CBB_TEST_DEAD_UDP stands for a network that lets no UDP
         // through: the hub's addresses become one that never answers.
@@ -1901,8 +1909,6 @@ pub(crate) fn own_udp(table: &str, from: SocketAddr) -> bool {
 pub(crate) mod tests {
     use super::*;
 
-    /// A datagram's sender counts as this user's only by a socket of this
-    /// user at its port, bound to its address or to every address.
     /// The keys a hub holds and those toward a hub show in a log as how
     /// many there are, never the keys.
     #[test]
@@ -1914,6 +1920,8 @@ pub(crate) mod tests {
         assert_eq!(format!("{toward:?}"), "Toward { sent: 1, .. }");
     }
 
+    /// A datagram's sender counts as this user's only by a socket of this
+    /// user at its port, bound to its address or to every address.
     #[test]
     fn a_udp_sender_is_this_users_by_the_table() {
         let me = sys::euid();

@@ -239,15 +239,18 @@ fn the_pairing_window_is_a_process() {
     let base = std::env::temp_dir().join(format!("cbb-svc-api-pair-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&base).unwrap();
-    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    let me = crate::founding::Me {
+        name: "desk",
+        os: 1,
+        caps: cbb_core::records::body::CAP_DIALS | cbb_core::records::body::CAP_HUB,
+    };
     crate::founding::found_with(&base, &me, uptime::wall_ms() as u64, &|| None).unwrap();
     let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
     let a = Service::new(&config(&base, Vec::new()), log, false);
     let la = a.start_live(&config(&base, Vec::new())).unwrap();
     let mut root = App::new(&a, true);
     // The pairing window as a process: its code, then let go.
-    // On the root the window may make the phone that joins an admin.
-    let add = api::process_open::AddDevice { admin: true, ..Default::default() };
+    let add = api::process_open::AddDevice::default();
     let open = Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::AddDevice(add)) });
     let R::ProcessOpen(p) = root.ok(open) else { panic!() };
     let mut version = p.state.unwrap().version;
@@ -553,13 +556,14 @@ fn operations_run_as_the_json_tables_requests() {
     let (h, _) = request(join(Code::Invite("cbb:invite".into()), true));
     assert_eq!((h["invite"].as_str(), h["consent"].as_bool()), (Some("cbb:invite"), Some(true)));
     assert_eq!(refusal(open(Pk::Join(po::Join::default()))).code, "api/args");
-    let (h, _) = request(open(Pk::Invite(po::Invite { expires_s: 600, hub: dev.clone(), phone: true })));
+    let (h, _) = request(open(Pk::Invite(po::Invite { expires_s: 600, hub: dev.clone() })));
     assert_eq!(
-        (h["op"].as_str(), h["kind"].as_str(), h["device"].as_str()),
-        (Some("invite"), Some("phone"), Some(hexdev.as_str()))
+        (h["op"].as_str(), h["expires"].as_u64(), h["device"].as_str()),
+        (Some("invite"), Some(600), Some(hexdev.as_str()))
     );
+    // An invitation names no kind of device (D-148).
     let (h, _) = request(open(Pk::Invite(po::Invite::default())));
-    assert_eq!(h["kind"].as_str(), Some("computer"));
+    assert!(h.get("kind").is_none(), "{h}");
     assert!(request_of(&open(Pk::AdmitRequest(Default::default()))).unwrap().is_none());
     assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None })).code, "api/args");
     // A new group: `new`, with no fields.

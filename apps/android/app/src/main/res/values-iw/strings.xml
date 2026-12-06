@@ -189,7 +189,6 @@
     <string name="invitation_join">הצטרפות בהזמנה</string>
     <string name="invitation_joined">הטלפון בקבוצה. מחוץ לבית הוא מסתנכרן דרך הרכזת של הקבוצה.</string>
     <string name="invitation_not_one">זו לא הזמנה של CBB.</string>
-    <string name="invitation_not_phone">ההזמנה הזו מיועדת לסוג אחר של מכשיר. בקשו הזמנה לטלפון הזה.</string>
     <string name="invitation_open_file">פתיחת קובץ</string>
     <string name="invitation_read">קריאה</string>
     <string name="invitation_scan_hint">כוונו את המצלמה לקוד ה-QR של ההזמנה.</string>
@@ -350,7 +349,7 @@
     <string name="paste_empty_clipboard">אם נשאר ריק, נשלח הלוח של הטלפון.</string>
     <string name="paste_enter">ללחוץ Enter אחריו</string>
     <string name="paste_hint">הדביקו את הטקסט של קוד ה-QR של cbb pair.</string>
-    <string name="paste_note">הדבקה מתאימה לרוב האפליקציות; הקלדה מתאימה לאלה שלא מקבלות הדבקה, ורק עד 4 KB. ‏Enter מריץ פקודה במסוף, ולכן המחשב מקבל אותו רק אם המשתמש שלו התיר זאת. סוד לא משאיר עקבות ביומן או בלוח של המחשב.</string>
+    <string name="paste_note">‏Enter מריץ פקודה במסוף, ולכן המחשב מקבל אותו רק אם המשתמש שלו התיר זאת. סוד לא משאיר עקבות ביומן או בלוח של המחשב.</string>
     <string name="paste_on_body">זה נכנס למקום שבו נמצא מיקוד המקלדת של %1$s, אחרי שהמשתמש שלו הפעיל שם הדבקה מרחוק.</string>
     <string name="paste_on_it">הדבקה בו…</string>
     <string name="paste_on_title">הדבקה ב-%1$s</string>
@@ -358,7 +357,6 @@
     <string name="paste_pick_note">התמונה או הקבצים נשלחים לקבוצה כהעתקה, והמחשב מדביק אותם במקום שבו נמצא המיקוד, כמו Ctrl+V: בצ׳אט, במסמך או בתיקייה. Enter, אם הוא מופעל, שולח אותם בצ׳אט.</string>
     <string name="paste_secret">סוד</string>
     <string name="paste_text">טקסט</string>
-    <string name="paste_type">הקלדה מקש אחר מקש</string>
     <string name="pasted">הודבק.</string>
     <string name="pause_eight">למשך 8 שעות</string>
     <string name="pause_ever">עד שאפעיל</string>

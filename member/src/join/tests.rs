@@ -63,13 +63,15 @@ fn group(root: &K, laptop: &K) -> RecordSet {
 
 fn invitation() -> Invitation {
     Invitation::new(
-        vec![Path { kind: PathKind::Home, endpoints: vec![], hub_key: None, guest: None, obfuscation: None }],
-        Profile {
-            role: body::ROLE_MEMBER,
-            rights: body::RIGHT_READ | body::RIGHT_SEND,
-            home_only: false,
-            guarded: false,
-        },
+        vec![Path {
+            kind: PathKind::Home,
+            endpoints: vec![],
+            hub_key: None,
+            guest: None,
+            obfuscation: None,
+            vless: None,
+        }],
+        Profile { rights: body::RIGHT_READ | body::RIGHT_SEND, home_only: false, guarded: false },
     )
 }
 

@@ -45,6 +45,16 @@ typedef struct _cbb_api_v1_HostResume {
     char dummy_field;
 } cbb_api_v1_HostResume;
 
+/* host.near: the devices this app reaches now over a link of its own that
+ wakes their app, beside the group's connections (on Apple's devices
+ WatchConnectivity between an iPhone and its watch); each call replaces
+ the last list. devices.list shows them online and near ("Online" in
+ docs/api.md). */
+typedef struct _cbb_api_v1_HostNear {
+    pb_size_t devices_count;
+    pb_bytes_array_t **devices;
+} cbb_api_v1_HostNear;
+
 /* host.wait: wait until a device connects (background refresh). */
 typedef struct _cbb_api_v1_HostWait {
     uint32_t timeout_ms;
@@ -522,6 +532,7 @@ extern "C" {
 #define cbb_api_v1_HostListenResult_init_default {0}
 #define cbb_api_v1_HostPause_init_default        {0}
 #define cbb_api_v1_HostResume_init_default       {0}
+#define cbb_api_v1_HostNear_init_default         {0, NULL}
 #define cbb_api_v1_HostWait_init_default         {0}
 #define cbb_api_v1_HostWaitResult_init_default   {0}
 #define cbb_api_v1_HostNewDeviceKey_init_default {0}
@@ -592,6 +603,7 @@ extern "C" {
 #define cbb_api_v1_HostListenResult_init_zero    {0}
 #define cbb_api_v1_HostPause_init_zero           {0}
 #define cbb_api_v1_HostResume_init_zero          {0}
+#define cbb_api_v1_HostNear_init_zero            {0, NULL}
 #define cbb_api_v1_HostWait_init_zero            {0}
 #define cbb_api_v1_HostWaitResult_init_zero      {0}
 #define cbb_api_v1_HostNewDeviceKey_init_zero    {0}
@@ -664,6 +676,7 @@ extern "C" {
 #define cbb_api_v1_HostLost_key_tag              1
 #define cbb_api_v1_HostListen_port_tag           1
 #define cbb_api_v1_HostListenResult_port_tag     1
+#define cbb_api_v1_HostNear_devices_tag          1
 #define cbb_api_v1_HostWait_timeout_ms_tag       1
 #define cbb_api_v1_HostWaitResult_connected_tag  1
 #define cbb_api_v1_HostNewDeviceKeyResult_pkcs8_tag 1
@@ -846,6 +859,11 @@ X(a, STATIC,   SINGULAR, UINT32,   port,              1)
 
 #define cbb_api_v1_HostResume_CALLBACK NULL
 #define cbb_api_v1_HostResume_DEFAULT NULL
+
+#define cbb_api_v1_HostNear_FIELDLIST(X, a) \
+X(a, POINTER,  REPEATED, BYTES,    devices,           1)
+#define cbb_api_v1_HostNear_CALLBACK NULL
+#define cbb_api_v1_HostNear_DEFAULT NULL
 
 #define cbb_api_v1_HostWait_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   timeout_ms,        1)
@@ -1282,6 +1300,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostListen_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostListenResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPause_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostResume_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostNear_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostWait_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostWaitResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostNewDeviceKey_msg;
@@ -1354,6 +1373,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 #define cbb_api_v1_HostListenResult_fields &cbb_api_v1_HostListenResult_msg
 #define cbb_api_v1_HostPause_fields &cbb_api_v1_HostPause_msg
 #define cbb_api_v1_HostResume_fields &cbb_api_v1_HostResume_msg
+#define cbb_api_v1_HostNear_fields &cbb_api_v1_HostNear_msg
 #define cbb_api_v1_HostWait_fields &cbb_api_v1_HostWait_msg
 #define cbb_api_v1_HostWaitResult_fields &cbb_api_v1_HostWaitResult_msg
 #define cbb_api_v1_HostNewDeviceKey_fields &cbb_api_v1_HostNewDeviceKey_msg
@@ -1422,6 +1442,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 /* Maximum encoded size of messages (where known) */
 /* cbb_api_v1_HostFound_size depends on runtime parameters */
 /* cbb_api_v1_HostLost_size depends on runtime parameters */
+/* cbb_api_v1_HostNear_size depends on runtime parameters */
 /* cbb_api_v1_HostNewDeviceKeyResult_size depends on runtime parameters */
 /* cbb_api_v1_HostGroupKey_size depends on runtime parameters */
 /* cbb_api_v1_HostSignDigest_size depends on runtime parameters */

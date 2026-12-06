@@ -94,7 +94,9 @@ pub(super) type Guests = std::sync::Mutex<()>;
 /// What an invitation's guest path gives of the hub, and the pairing
 /// connections of its guest.
 pub struct Opened {
-    pub path: Path,
+    /// The invitation's paths: the guest path, and for a watch the bypass
+    /// path through the hub's forwarder over VLESS when it has one.
+    pub paths: Vec<Path>,
     pub pairs: mpsc::Receiver<Pair>,
 }
 
@@ -106,10 +108,8 @@ impl Live {
     /// not serve as a hub.
     pub fn open_guest(self: &Arc<Self>, key: [u8; 32], public: [u8; 32], psk: [u8; 32]) -> Result<Opened> {
         let (tx, rx) = mpsc::sync_channel(1);
-        let (hub_key, endpoints, obfuscation) = self.let_in(public, psk, Some(tx), None)?;
-        let path =
-            Path { kind: PathKind::Guest, endpoints, hub_key: Some(hub_key), guest: Some((key, psk)), obfuscation };
-        Ok(Opened { path, pairs: rx })
+        let way = self.let_in(public, psk, Some(tx), None)?;
+        Ok(Opened { paths: paths_of(way, key, psk), pairs: rx })
     }
 
     /// Lets a guest into the hub's tunnel, its pairing connections going to
@@ -123,7 +123,7 @@ impl Live {
         psk: [u8; 32],
         pairs: Option<mpsc::SyncSender<Pair>>,
         owner: Option<DeviceId>,
-    ) -> Result<([u8; 32], Vec<String>, Option<cbb_core::msg::Obfuscation>)> {
+    ) -> Result<crate::away::GuestWay> {
         let away = self.away().ok_or_else(|| Error::msg(NOT_SERVING))?;
         if !away.is_hub_now() {
             return Err(Error::msg(NOT_SERVING));
@@ -431,7 +431,7 @@ impl Live {
         if expires_ms <= now || expires_ms > most {
             return Err(Error::msg(cbb_core::en!("an invitation is valid for 24h0m0s at most")));
         }
-        let (hub_key, endpoints, obfuscation) = self.let_in(key, psk, None, Some(*from))?;
+        let way = self.let_in(key, psk, None, Some(*from))?;
         // The guest goes at its expiry unless its device was admitted.
         let (w, addr) = (Arc::downgrade(self), hub::guest_addr(&key));
         let left = Duration::from_millis(expires_ms - now);
@@ -457,9 +457,9 @@ impl Live {
             super::id_text4(from),
             left.as_secs() / 60
         ));
-        let hk = cbb_core::format::Key::new(cbb_core::format::Alg::X25519, &hub_key);
-        let mut m = vec![(1, hk.to_value()), (2, Value::Array(endpoints.iter().map(|e| Value::Text(e)).collect()))];
-        let obf = match &obfuscation {
+        let hk = cbb_core::format::Key::new(cbb_core::format::Alg::X25519, &way.key);
+        let mut m = vec![(1, hk.to_value()), (2, Value::Array(way.endpoints.iter().map(|e| Value::Text(e)).collect()))];
+        let obf = match &way.obfuscation {
             Some(o) => Some(
                 cbb_core::format::cbor::decode(o.encoding())
                     .map_err(|_| Error::msg(cbb_core::en!("the obfuscation settings do not decode")))?,
@@ -468,6 +468,13 @@ impl Live {
         };
         if let Some(o) = obf {
             m.push((3, o));
+        }
+        // The way through the forwarder over VLESS, as in the hub's offer
+        // to its members: the way, and the forwarder's endpoint with the
+        // hub's key there; the admin puts it in a watch's invitation.
+        if let Some((fw, vless)) = &way.bypass {
+            m.push((4, vless.value()));
+            m.push((9, Value::Array(vec![Value::Map(vec![(1, Value::Text(fw)), (2, hk.to_value())])])));
         }
         let v = Value::Map(m);
         cbb_core::msg::read_map(&cbb_core::msg::tables::OFFER, &v)
@@ -540,18 +547,12 @@ pub struct Opening {
 }
 
 impl Live {
-    /// Opens a remote invitation of 0.6 for a device of `role` (a computer,
-    /// ROLE_MEMBER, or a phone): on this hub unless another is named, or
-    /// this device serves as none, and then through a hub (docs/protocol.md,
-    /// section 12). `expires` is how long it lasts, an hour when None, a
+    /// Opens a remote invitation of 0.6, for any device (D-148): on this
+    /// hub unless another is named, or this device serves as none, and then
+    /// through a hub (docs/protocol.md, section 12). `expires` is how long it lasts, an hour when None, a
     /// day at most. The service's `cbb invite` and a phone's app run its
     /// window on what this gives, and end it with [`Live::invitation_ended`].
-    pub fn open_invitation(
-        self: &Arc<Self>,
-        named: Option<DeviceId>,
-        role: u64,
-        expires: Option<Duration>,
-    ) -> Result<Opening> {
+    pub fn open_invitation(self: &Arc<Self>, named: Option<DeviceId>, expires: Option<Duration>) -> Result<Opening> {
         use cbb_core::join::invitation::{Open, Profile};
         use cbb_core::records::body::{RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND};
         let here = match named {
@@ -562,12 +563,8 @@ impl Live {
         if lifetime > crate::inviter::MAX_LIFETIME {
             return Err(Error::msg(cbb_core::en!("an invitation is valid for 24h0m0s at most")));
         }
-        let profile = Profile {
-            role,
-            rights: RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | RIGHT_HUB,
-            home_only: false,
-            guarded: false,
-        };
+        let profile =
+            Profile { rights: RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | RIGHT_HUB, home_only: false, guarded: false };
         let now = || crate::uptime::wall_ms().max(0).unsigned_abs();
         let expires_ms = now().saturating_add(u64::try_from(lifetime.as_millis()).unwrap_or(u64::MAX));
         let mut invitation = Invitation::new(Vec::new(), profile);
@@ -575,10 +572,11 @@ impl Live {
         let (opened, through) = if here {
             (self.open_guest(keys.key, keys.public, keys.psk)?, None)
         } else {
-            let (o, hub) = self.open_through(named, (keys.key, keys.public, keys.psk), expires_ms, invitation.id)?;
+            let keys = (keys.key, keys.public, keys.psk);
+            let (o, hub) = self.open_through(named, keys, expires_ms, invitation.id)?;
             (o, Some(hub))
         };
-        invitation.paths = vec![opened.path];
+        invitation.paths = opened.paths;
         let open = Open {
             invitation,
             name: String::new(),
@@ -604,16 +602,56 @@ impl Live {
     }
 }
 
+/// The paths of an invitation to the hub that gave way: its guest path,
+/// with the guest's keys, and its way through its forwarder over VLESS,
+/// when it has one (D-146): the way of a guest whose host carries VLESS
+/// and no other way to the internet, as an Apple Watch. An invitation
+/// names no kind of device (D-148), so every invitation carries both.
+#[cfg(feature = "tunnel")]
+pub(crate) fn paths_of(way: crate::away::GuestWay, key: [u8; 32], psk: [u8; 32]) -> Vec<Path> {
+    let mut paths = vec![Path {
+        kind: PathKind::Guest,
+        endpoints: way.endpoints,
+        hub_key: Some(way.key),
+        guest: Some((key, psk)),
+        obfuscation: way.obfuscation.clone(),
+        vless: None,
+    }];
+    if let Some((endpoint, vless)) = way.bypass {
+        paths.push(Path {
+            kind: PathKind::Bypass,
+            endpoints: vec![endpoint],
+            hub_key: Some(way.key),
+            guest: Some((key, psk)),
+            obfuscation: way.obfuscation,
+            vless: Some(vless),
+        });
+    }
+    paths
+}
+
 /// Why an invitation is refused on a device that does not serve as a hub.
 pub const NOT_SERVING: &str = cbb_core::en!(
     "invitations come from a hub of the group, and this device is none; make it one with cbb global hub, or invite on a hub"
 );
 
-/// The guest path of an invitation, which a device joins by.
+/// The guest path of an invitation, which a device joins by: its way
+/// through the hub's forwarder over VLESS on a host whose web carries VLESS
+/// and no other way to the internet (D-146), and on another device when the
+/// invitation has no other.
 pub fn guest_path(inv: &Invitation) -> Result<&Path> {
-    inv.paths
-        .iter()
-        .find(|p| p.kind == PathKind::Guest)
+    let guest = inv.paths.iter().find(|p| p.kind == PathKind::Guest);
+    let bypass = inv.paths.iter().find(|p| p.kind == PathKind::Bypass && p.vless.is_some() && p.guest.is_some());
+    #[cfg(feature = "tunnel")]
+    if crate::vless::host_web() {
+        return bypass.ok_or_else(|| {
+            Error::msg(cbb_core::en!(
+                "the invitation has no way through the hub's forwarder over VLESS, the only one this device has; ask for a new one"
+            ))
+        });
+    }
+    guest
+        .or(bypass)
         .ok_or_else(|| Error::msg(cbb_core::en!("the invitation has no way in through a hub; ask for a new one")))
 }
 
@@ -641,6 +679,10 @@ pub fn guest_link(inv: &Invitation, log: Arc<dyn Fn(&str) + Send + Sync>) -> Res
         }
         None => None,
     };
+    let vless = match (&p.vless, endpoints.first()) {
+        (Some(w), Some(at)) => Some(crate::away::vless_json(*at, &w.value())?),
+        _ => None,
+    };
     let st = crate::tunnel::State::with_key(&key)?;
     let hub = crate::tunnel::Hub {
         device: String::new(),
@@ -648,6 +690,7 @@ pub fn guest_link(inv: &Invitation, log: Arc<dyn Fn(&str) + Send + Sync>) -> Res
         psk: psk.to_vec(),
         endpoints,
         obfuscation,
+        vless,
         ..Default::default()
     };
     let own = hub::guest_addr(&crate::tunnel::key32(&crate::tunnel::public_of(&key))?);

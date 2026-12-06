@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 
 use crate::format::{Alg, Rule, Value, cbor};
 use crate::records::Key;
-use crate::records::body::{CAP_ADMIN, CAP_DIALS, CAP_HUB, ROLE_LEAF, ROLE_MEMBER, ROLE_PHONE};
+use crate::records::body::{CAPS_ALL, ROLE_LEAF};
 
 /// A field outside its row.
 pub const RULE_NAME: Rule = Rule::field("pair/info/name");
@@ -125,7 +125,8 @@ impl Info {
         if !(1..=ROLE_LEAF).contains(&role) {
             return Err(RULE_ROLE);
         }
-        if caps & !(CAP_ADMIN | CAP_DIALS | CAP_HUB) != 0 || (caps != 0 && role != ROLE_MEMBER) {
+        // A light device (leaf) declares nothing: it keeps only its grant.
+        if caps & !CAPS_ALL != 0 || (caps != 0 && role == ROLE_LEAF) {
             return Err(RULE_CAPS);
         }
         let admin = match v.get(5) {
@@ -142,9 +143,9 @@ impl Info {
             None => None,
             Some(p) => Some(p.as_bytes().filter(|p| p.len() == 64).ok_or(RULE_ADMIN)?.to_vec()),
         };
-        // An admin key comes with its proof, and only from a phone or a
-        // member that says it is an admin.
-        if admin.is_some() != admin_pop.is_some() || (admin.is_some() && role != ROLE_PHONE && caps & CAP_ADMIN == 0) {
+        // An admin key comes with its proof, from any device but a light
+        // one (D-148): offering it says the device can hold one.
+        if admin.is_some() != admin_pop.is_some() || (admin.is_some() && role == ROLE_LEAF) {
             return Err(RULE_ADMIN);
         }
         let keys = v.get(7).map(Value::encode);

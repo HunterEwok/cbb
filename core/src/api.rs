@@ -422,8 +422,8 @@ struct InviteArgs {
 
 /// `read_invite`: a remote invitation's text (`cbb://join#`,
 /// docs/protocol.md, section 12) read and checked before the user agrees
-/// to join: `{"invitation": {"phone"}}`, true when it is a phone's, or
-/// `{"refused": {"reason", "message"}}` with its stable reason and a
+/// to join: `{"invitation": {}}` (an invitation names no kind of device:
+/// every device joins with it as a plain member, D-148), or `{"refused": {"reason", "message"}}` with its stable reason and a
 /// sentence for the user. The invitation carries no expiry: the hub
 /// refuses it once its time is over.
 fn read_invite(a: InviteArgs) -> Result<Vec<u8>, Refusal> {
@@ -432,7 +432,7 @@ fn read_invite(a: InviteArgs) -> Result<Vec<u8>, Refusal> {
         |reason: &str, message: &str| serde_json::json!({ "refused": { "reason": reason, "message": message } });
     Ok(json(match Invitation::parse(&a.text) {
         Ok(inv) if inv.paths.iter().any(|p| p.kind == PathKind::Guest) => {
-            serde_json::json!({ "invitation": { "phone": inv.profile.role == crate::records::body::ROLE_PHONE } })
+            serde_json::json!({ "invitation": {} })
         }
         Ok(_) => refused("invite/guest", "the invitation has no way in through a hub; ask for a new one"),
         Err(r) => refused(r.name(), "this is not an invitation of CBB"),
@@ -564,23 +564,28 @@ mod tests {
     #[test]
     fn reads_invitations() {
         use crate::join::invitation::{Invitation, Path, PathKind, Profile};
-        use crate::records::body::{RIGHT_READ, RIGHT_SEND, ROLE_MEMBER, ROLE_PHONE};
+        use crate::records::body::{RIGHT_READ, RIGHT_SEND};
         let guest = Path {
             kind: PathKind::Guest,
             endpoints: alloc::vec!["203.0.113.9:8764".into()],
             hub_key: Some([7; 32]),
             guest: Some(([8; 32], [9; 32])),
             obfuscation: None,
+            vless: None,
         };
-        let home = Path { kind: PathKind::Home, endpoints: Vec::new(), hub_key: None, guest: None, obfuscation: None };
-        let profile = |role| Profile { role, rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false };
-        let phone = Invitation::new(alloc::vec![guest.clone()], profile(ROLE_PHONE));
-        let got = ask("read_invite", serde_json::json!({"text": phone.text()}));
-        assert_eq!(got["ok"]["invitation"], serde_json::json!({"phone": true}));
-        let computer = Invitation::new(alloc::vec![guest], profile(ROLE_MEMBER));
-        let got = ask("read_invite", serde_json::json!({"text": format!("  {}\n", computer.text())}));
-        assert_eq!(got["ok"]["invitation"], serde_json::json!({"phone": false}));
-        let at_home = Invitation::new(alloc::vec![home], profile(ROLE_MEMBER));
+        let home = Path {
+            kind: PathKind::Home,
+            endpoints: Vec::new(),
+            hub_key: None,
+            guest: None,
+            obfuscation: None,
+            vless: None,
+        };
+        let profile = Profile { rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false };
+        let away = Invitation::new(alloc::vec![guest], profile);
+        let got = ask("read_invite", serde_json::json!({"text": format!("  {}\n", away.text())}));
+        assert_eq!(got["ok"]["invitation"], serde_json::json!({}));
+        let at_home = Invitation::new(alloc::vec![home], profile);
         let got = ask("read_invite", serde_json::json!({"text": at_home.text()}));
         assert_eq!(got["ok"]["refused"]["reason"], "invite/guest");
         for (text, reason) in [

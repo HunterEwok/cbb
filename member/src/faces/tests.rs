@@ -276,7 +276,11 @@ fn the_hubs_listed_are_the_hub_order_without_the_frozen() {
         (k(4), "c", body::ROLE_MEMBER),
         (k(7), "p", body::ROLE_PHONE),
     ] {
-        let d = Device::new(Key::es256(key.public()), name, role);
+        let mut d = Device::new(Key::es256(key.public()), name, role);
+        // A computer's build serves as a hub, a phone's never (D-148).
+        if role == body::ROLE_MEMBER {
+            d.caps = body::CAP_DIALS | body::CAP_HUB;
+        }
         let st = set.state();
         set.write_record(&st, &root, Kind::device(d), now - 1000).unwrap();
     }
