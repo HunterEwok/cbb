@@ -1120,6 +1120,45 @@ mod tests {
         assert!(needs_admin(&h("mode", "desk")));
     }
 
+    /// A refusal's word of the catalogue goes with its failure, so that
+    /// the caller says in its language what to turn on.
+    #[test]
+    fn a_refusals_word_goes_with_its_failure() {
+        let f = failure(&crate::commands::refuse_as(cbb_core::wire::why::PASTE_OFF, "paste is off"));
+        assert_eq!((f.header.error.as_str(), f.header.why.as_str()), ("paste is off", cbb_core::wire::why::PASTE_OFF));
+        assert_eq!(failure(&crate::commands::refuse("no")).header.why, "");
+        assert_eq!(failure(&Error::msg("broke")).header.why, "");
+    }
+
+    /// A bug report is answered only by the user at the screen.
+    #[test]
+    fn the_bug_reports_answers_ask_for_consent() {
+        assert!(is_consent_op("bug_allow") && is_consent_op("bug_cancel"));
+        assert!(!is_consent_op("bug") && !is_consent_op("copy") && !is_consent_op(""));
+    }
+
+    /// The admin socket sits beside the control socket (in a folder of its
+    /// own on Windows).
+    #[test]
+    fn the_admin_socket_is_beside_the_control_socket() {
+        let a = admin_socket(std::path::Path::new("/run/cbb/control.sock"));
+        if cfg!(windows) {
+            assert_eq!(a, std::path::Path::new("/run/cbb/admin/admin.sock"));
+        } else {
+            assert_eq!(a, std::path::Path::new("/run/cbb/admin.sock"));
+        }
+    }
+
+    /// A connection whose first byte was read to tell the two protocols
+    /// apart reads as if it had not been.
+    #[test]
+    fn the_first_byte_read_comes_back() {
+        let mut out = Vec::new();
+        write(&mut out, &Message::new(Header { op: "status".into(), ..Default::default() }, b"ab".to_vec())).unwrap();
+        let m = Reader::after(out[0], &out[1..]).read().unwrap().unwrap();
+        assert_eq!((m.header.op.as_str(), m.payload.as_slice()), ("status", &b"ab"[..]));
+    }
+
     #[test]
     fn this_devices_own_requests() {
         assert!(is_own_device_op("mute") && is_own_device_op("unmute"));

@@ -101,6 +101,33 @@ func TestLimits(t *testing.T) {
 	if err := Write(&bytes.Buffer{}, &Message{Header: Header{Op: strings.Repeat("x", maxHeader)}}); err == nil {
 		t.Error("wrote a header over the limit")
 	}
+	// At the limits themselves a message goes and comes back whole.
+	short, err := marshalEnvelope(Header{Op: "x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	full := Header{Op: strings.Repeat("x", maxHeader-len(short)+1)}
+	if line, _ := marshalEnvelope(full); len(line) != maxHeader {
+		t.Fatalf("the header at the limit is %d bytes, not %d", len(line), maxHeader)
+	}
+	for name, m := range map[string]*Message{
+		"a payload at the limit": {Header: Header{Op: OpCopy}, Payload: bytes.Repeat([]byte("y"), maxPayload)},
+		"a header at the limit":  {Header: full},
+	} {
+		var buf bytes.Buffer
+		if err := Write(&buf, m); err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		got, err := NewReader(&buf).Read()
+		if err != nil {
+			t.Errorf("%s: read back: %v", name, err)
+			continue
+		}
+		if got.Op != m.Op || !bytes.Equal(got.Payload, m.Payload) {
+			t.Errorf("%s: read back another message", name)
+		}
+	}
 	// Each input fails only for the reason it is named after: the long
 	// header is valid JSON, and the long payload is all there.
 	for name, input := range map[string]string{
