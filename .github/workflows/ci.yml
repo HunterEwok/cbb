@@ -3150,9 +3150,11 @@ jobs:
           rustup component add llvm-tools-preview
           chmod 755 "$RUNNER_TEMP"/rust-tests/tools/* "$RUNNER_TEMP"/rust-tests/tools/testhooks/cbb-helper
           echo "$RUNNER_TEMP/rust-tests/tools" >>"$GITHUB_PATH"
-          echo CBB_TPM_REQUIRED=1 >>"$GITHUB_ENV"
-          echo "CBB_DEVTPM=$RUNNER_TEMP/rust-tests/tools/devtpm" >>"$GITHUB_ENV"
-          echo "CBB_TEST_HELPER=$RUNNER_TEMP/rust-tests/tools/testhooks/cbb-helper" >>"$GITHUB_ENV"
+          {
+            echo CBB_TPM_REQUIRED=1
+            echo "CBB_DEVTPM=$RUNNER_TEMP/rust-tests/tools/devtpm"
+            echo "CBB_TEST_HELPER=$RUNNER_TEMP/rust-tests/tools/testhooks/cbb-helper"
+          } >>"$GITHUB_ENV"
       - name: this part of the workspace's tests (the interop vectors in testdata/interop too), with coverage
         env:
           CBB_FULL_SIZE: "1" # the records' tests at real size too

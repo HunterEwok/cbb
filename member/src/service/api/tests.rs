@@ -1540,6 +1540,8 @@ fn a_watcher_takes_the_writes_and_reports_its_clipboard() {
     served.join().unwrap();
     assert!(said("which it does not send"));
     assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("hello"));
+    // The group stops before its files go: it may still be writing them.
+    la.close();
     std::fs::remove_dir_all(&base).unwrap();
 }
 
