@@ -3066,13 +3066,6 @@ review = 2027-06-01
 [[exception]]
 kind = "mobsf"
 file = "apps/android/app"
-what = "binary lib/*/libgotatun.so stack_canary"
-reason = "gotatun, the WireGuard library in Rust beside the core: no stack protector on stable Rust, as the core."
-review = 2027-06-01
-
-[[exception]]
-kind = "mobsf"
-file = "apps/android/app"
 what = "binary lib/*/libjnidispatch.so stack_canary"
 reason = "JNA's own native dispatch library, prebuilt in its AAR, through which the kit calls the core; JNA builds it without a stack protector. Watched for JNA updates by Dependabot."
 review = 2027-03-01

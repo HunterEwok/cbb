@@ -21,6 +21,6 @@ Changes, so that it builds for watchOS (an Apple Watch's own network, D-146):
 - `Cargo.toml`: the library builds as an `rlib` only, not also as a `cdylib`
   and a `staticlib`: `cbb` links it as a Rust crate, and a `cdylib` warns on the
   static Linux builds (`x86_64-unknown-linux-musl`), whose clippy fails on a
-  warning.
+  warning, and left a `libgotatun.so` nobody loads in the Android app.
 
 Drop the copy once a GotaTun release carries the first two.
