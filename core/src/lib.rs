@@ -133,8 +133,17 @@ pub mod seal;
 pub mod secret;
 pub mod setfile;
 pub mod sheet;
-#[cfg(test)]
-mod sim;
+#[cfg(any(test, feature = "sim"))]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::unreachable,
+    reason = "the simulator is test code: a broken promise there is a failed run"
+)]
+pub mod sim;
 pub mod slhdsa;
 pub mod store;
 pub mod strict;
@@ -146,7 +155,16 @@ pub mod third_party {
     #[allow(clippy::indexing_slicing, clippy::arithmetic_side_effects, clippy::unwrap_used, clippy::expect_used)]
     pub mod cpace;
 }
-#[cfg(test)]
+#[cfg(any(test, feature = "sim"))]
+#[cfg_attr(not(test), allow(dead_code, reason = "the simulator uses a part of the tests' kit"))]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    reason = "the tests' kit: a failure there is the test's fault"
+)]
 mod testkit;
 #[cfg(feature = "tls")]
 pub mod tls;

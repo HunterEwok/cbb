@@ -336,6 +336,9 @@ func check(name string, data []byte, listed map[string]bool) []string {
 	if bytes.IndexByte(data, 0) >= 0 {
 		return nil // a binary file
 	}
+	if strings.HasPrefix(name, "core/fuzz/kept/") {
+		return nil // a fuzz target's input: bytes, whatever text they happen to spell
+	}
 	var problems []string
 	for i, line := range strings.Split(string(data), "\n") {
 		if isTranslation(name) {

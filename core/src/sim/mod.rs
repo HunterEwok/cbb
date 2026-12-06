@@ -72,24 +72,125 @@ const MAX_WAITING: usize = 256;
 const QUIET_ROUNDS: usize = 40;
 
 /// splitmix64: small, and the same everywhere.
-struct Rng(u64);
+fn splitmix(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
+/// FNV-1a of bytes, mixed with a number: where a schedule's spare draws
+/// start.
+fn mix(bytes: &[u8], n: u64) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325u64 ^ n;
+    for b in bytes {
+        h = (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3);
+    }
+    h
+}
+
+/// The bytes of a schedule's head (`Plan`), before the steps.
+pub const HEAD: usize = 32;
+/// The bytes of each step of a schedule.
+pub const STEP: usize = 8;
+/// The steps a schedule runs at least: those its bytes hold, and past
+/// them draws from the whole input (`Rng::step`).
+pub const MIN_STEPS: usize = 300;
+/// The most steps a schedule runs.
+pub const MAX_STEPS: usize = 400;
+
+/// Where a run's draws come from: the seeded generator, as the seeds
+/// always ran, or a schedule of bytes (the fuzzer's input).
+///
+/// A schedule is a head of `HEAD` bytes (`Plan`) and then `STEP` bytes
+/// for each step: every draw of step k takes its byte from step k's own
+/// bytes, one byte for a choice among up to 256 (two for a wider range),
+/// so a changed byte changes one decision of one step and leaves the
+/// others where they were. Draws past a step's bytes, and those that make
+/// content rather than decide (keys, a copy's K), come from a generator
+/// seeded by that step's bytes; for a step past the input's end, and after
+/// the steps, by the whole input.
+enum Rng {
+    Seed(u64),
+    Bytes { data: Vec<u8>, at: usize, end: usize, spare: u64 },
+}
 
 impl Rng {
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        z ^ (z >> 31)
+    fn bytes_of(data: &[u8]) -> Rng {
+        Rng::Bytes { data: data.to_vec(), at: 0, end: 0, spare: mix(data, 0) }
     }
+
+    /// Step step (from 1) begins: its draws read its own bytes.
+    fn step(&mut self, step: usize) {
+        if let Rng::Bytes { data, at, end, spare } = self {
+            let from = (HEAD + (step - 1) * STEP).min(data.len());
+            let to = (from + STEP).min(data.len());
+            (*at, *end) = (from, to);
+            // A step past the input's end draws from the whole input, so a
+            // short input is a whole run, as a seed is.
+            *spare = if from < to { mix(&data[from..to], step as u64) } else { mix(data, step as u64) };
+        }
+    }
+
+    /// The steps are over: what follows draws from the whole schedule.
+    fn settle(&mut self) {
+        if let Rng::Bytes { data, at, end, spare } = self {
+            (*at, *end) = (0, 0);
+            *spare = mix(data, u64::MAX);
+        }
+    }
+
+    fn next(&mut self) -> u64 {
+        match self {
+            Rng::Seed(s) => splitmix(s),
+            Rng::Bytes { spare, .. } => splitmix(spare),
+        }
+    }
+
+    /// One decision's byte (a schedule only).
+    fn byte(&mut self) -> u8 {
+        match self {
+            Rng::Seed(s) => splitmix(s) as u8,
+            Rng::Bytes { data, at, end, spare } => {
+                if *at < *end {
+                    *at += 1;
+                    data[*at - 1]
+                } else {
+                    splitmix(spare) as u8
+                }
+            }
+        }
+    }
+
+    /// Two bytes as a fraction of 65536 (a schedule only).
+    fn wide(&mut self) -> u64 {
+        u64::from(self.byte()) << 8 | u64::from(self.byte())
+    }
+
     fn below(&mut self, n: usize) -> usize {
-        if n == 0 { 0 } else { (self.next() % n as u64) as usize }
+        match self {
+            // A seed draws for one choice too, as it always did.
+            Rng::Seed(_) if n == 0 => 0,
+            Rng::Seed(_) => (self.next() % n as u64) as usize,
+            Rng::Bytes { .. } if n <= 1 => 0,
+            Rng::Bytes { .. } if n <= 256 => usize::from(self.byte()) % n,
+            Rng::Bytes { .. } => ((self.wide() * n as u64) >> 16) as usize,
+        }
     }
     fn range(&mut self, lo: u64, hi: u64) -> u64 {
-        lo + self.next() % (hi - lo + 1)
+        let span = hi - lo + 1;
+        match self {
+            Rng::Seed(_) => lo + self.next() % span,
+            Rng::Bytes { .. } if span <= 256 => lo + u64::from(self.byte()) % span,
+            Rng::Bytes { .. } => lo + ((u128::from(self.wide()) * u128::from(span)) >> 16) as u64,
+        }
     }
     fn chance(&mut self, num: u64, den: u64) -> bool {
-        self.next() % den < num
+        match self {
+            Rng::Seed(_) => self.next() % den < num,
+            Rng::Bytes { .. } => u64::from(self.byte()) * den < num * 256,
+        }
     }
     fn bytes<const N: usize>(&mut self) -> [u8; N] {
         let mut b = [0u8; N];
@@ -101,6 +202,155 @@ impl Rng {
     }
     fn pick<T: Copy>(&mut self, v: &[T]) -> Option<T> {
         if v.is_empty() { None } else { Some(v[self.below(v.len())]) }
+    }
+}
+
+/// What a run turns on: the environment's switches for a seed, the
+/// schedule's head for bytes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Mode {
+    /// Small rooms (`small_seed`), with these rooms.
+    small: Option<(u64, u64, u64)>,
+    /// SIM_CAP=1: a small-room group stays within its rooms.
+    cap: bool,
+    /// SIM_ROOT_LOST=1.
+    root_lost: bool,
+    /// SIM_ROOT_DEVIATES=1.
+    deviates: bool,
+    /// SIM_ADMIN_TWIN=1.
+    admin_twin: bool,
+    /// Root twins, unless SIM_TWINS=0.
+    twins: bool,
+    /// SIM_WHOLE=1.
+    whole: bool,
+    /// SIM_REAL=1.
+    real: bool,
+}
+
+impl Mode {
+    /// A seed's mode, from the environment as it always was.
+    fn of_seed(seed: u64) -> Mode {
+        Mode {
+            small: small_seed(seed).then(small_rooms),
+            cap: env("SIM_CAP") == Some(1),
+            root_lost: env("SIM_ROOT_LOST") == Some(1),
+            deviates: env("SIM_ROOT_DEVIATES") == Some(1),
+            admin_twin: env("SIM_ADMIN_TWIN") == Some(1),
+            twins: env("SIM_TWINS") != Some(0),
+            whole: env("SIM_WHOLE") == Some(1),
+            real: env("SIM_REAL") == Some(1),
+        }
+    }
+}
+
+/// The kinds of outside action, by the first roll of `World::act` that
+/// picks each: a schedule weighs these, a seed rolls 0 to 99.
+const ACTS: [usize; 16] = [0, 12, 16, 18, 20, 22, 24, 26, 27, 28, 29, 30, 31, 32, 42, 43];
+/// The names of `ACTS`, for the coverage table.
+pub const ACT_NAMES: [&str; 16] = [
+    "copy",
+    "admit",
+    "remove",
+    "freeze",
+    "thaw",
+    "make an admin",
+    "checkpoint",
+    "change the root",
+    "two changes at one seq",
+    "days off",
+    "power loss",
+    "root twin",
+    "away over checkpoints",
+    "checkpoint while away",
+    "root lost",
+    "admin flood",
+];
+/// The kinds of network fault, by the first roll of `World::fault`.
+const FAULTS: [usize; 8] = [0, 35, 75, 80, 83, 87, 90, 95];
+/// The names of `FAULTS`.
+pub const FAULT_NAMES: [&str; 8] = ["session", "deliver", "drop", "split", "heal", "crash", "restart", "clock skew"];
+
+/// A schedule's head (`HEAD` bytes, zeros past the input's end): the
+/// group's size, what the run turns on and the share of each kind of
+/// action and fault, so that every run has its own mix (swarm testing:
+/// a kind left out lets the others go further).
+///
+/// - byte 0: members, 3 to 12; byte 1: how many the root admits first;
+/// - byte 2: switches: small rooms, SIM_CAP, a root lost, a deviating root,
+///   an admin twin, no root twins, whole sessions, the records model's
+///   rooms (14, 8, 5) for small rooms in place of 56, 12, 2 (unless bytes 30
+///   and 31 choose them);
+/// - byte 3: the share of steps that act (n of 256), the rest fault;
+/// - bytes 4 to 19: each kind of `ACTS`, bytes 20 to 27: each of `FAULTS`:
+///   under 128 never, else weight 1 to 8 by the low three bits;
+/// - byte 28: how often a save is cut between its two files (`World::save`),
+///   n of 1024 saves;
+/// - byte 29: the share (n of 256) of clock skews set at the edge of a
+///   reader's allowance for an origin's clock (`copies::fresh::ALLOWANCE_MS`)
+///   rather than anywhere within two minutes;
+/// - bytes 30 and 31: with small rooms, the set's room (6 to 64 units), a
+///   root's ceiling (2 to 17) and an admin key's (1 to 8); both 0 keeps
+///   the two sets of byte 2.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Plan {
+    members: usize,
+    first: usize,
+    mode: Mode,
+    act: u8,
+    acts: [u8; 16],
+    faults: [u8; 8],
+    torn: u8,
+    edge: u8,
+}
+
+impl Plan {
+    fn of(data: &[u8]) -> Plan {
+        let mut h = [0u8; HEAD];
+        let n = data.len().min(HEAD);
+        h[..n].copy_from_slice(&data[..n]);
+        let members = 3 + usize::from(h[0]) % 10;
+        let bit = |i: u8| h[2] >> i & 1 == 1;
+        let weight = |b: u8| if b < 128 { 0 } else { 1 + (b & 7) };
+        Plan {
+            members,
+            first: 1 + usize::from(h[1]) % (members - 1),
+            mode: Mode {
+                small: bit(0).then_some(match (h[30], h[31]) {
+                    (0, 0) if bit(7) => (14, 8, 5),
+                    (0, 0) => (56, 12, 2),
+                    (a, b) => (6 + u64::from(a) % 59, 2 + u64::from(b & 15), 1 + u64::from(b >> 4) % 8),
+                }),
+                cap: bit(1),
+                root_lost: bit(2),
+                deviates: bit(3),
+                admin_twin: bit(4),
+                twins: !bit(5),
+                whole: bit(6),
+                real: false,
+            },
+            act: h[3],
+            acts: core::array::from_fn(|i| weight(h[4 + i])),
+            faults: core::array::from_fn(|i| weight(h[20 + i])),
+            torn: h[28],
+            edge: h[29],
+        }
+    }
+
+    /// One kind from weights by one byte, as the first roll of its range;
+    /// 100 (nothing) when every weight is 0.
+    fn roll(rng: &mut Rng, weights: &[u8], firsts: &[usize]) -> usize {
+        let total: u32 = weights.iter().map(|w| u32::from(*w)).sum();
+        if total == 0 {
+            return 100;
+        }
+        let mut x = u32::from(rng.byte()) * total / 256;
+        for (w, first) in weights.iter().zip(firsts) {
+            if x < u32::from(*w) {
+                return *first;
+            }
+            x -= u32::from(*w);
+        }
+        100
     }
 }
 
@@ -142,6 +392,9 @@ struct Member {
     offset: i64,
     live: Mem,
     saved: Saved,
+    /// A save was cut between its two files: the process is going down,
+    /// writes nothing more, and the step ends with its crash.
+    dying: bool,
 }
 
 #[derive(Clone)]
@@ -182,6 +435,9 @@ type Check = Result<(), String>;
 struct World {
     seed: u64,
     rng: Rng,
+    mode: Mode,
+    /// A schedule's shares of actions and faults; None for a seed.
+    plan: Option<Plan>,
     step: usize,
     time: u64,
     gid: GroupId,
@@ -201,6 +457,12 @@ struct World {
     /// Copies each member showed as new.
     shown: BTreeSet<(usize, DeviceId, [u8; 16])>,
     freezes: Vec<RecordId>,
+    /// The freezes of an admin key, and how many of them were thawed: a
+    /// thaw that lifts a freeze for the key's records is a rule of its own.
+    admin_freezes: BTreeSet<RecordId>,
+    admin_thaws: usize,
+    /// Saves are whole while set (`twin`).
+    whole_saves: bool,
     forks: Vec<(RecordId, RecordId)>,
     /// Every change of root written, by its seq.
     heads: Vec<(u64, RecordId)>,
@@ -222,7 +484,7 @@ struct World {
     /// A member kept off while the root checkpoints, and how many
     /// checkpoints it still waits for (small-room seeds only).
     away: Option<(usize, u32)>,
-    /// The seed runs with small rooms (`small_seed`).
+    /// The run has small rooms (`Mode::small`).
     small: bool,
     /// Members that came back after the checkpoints they were away for.
     came_back: usize,
@@ -362,13 +624,33 @@ fn recovery_pair(name: &str) -> crate::records::Recovery {
 }
 
 impl World {
+    #[cfg(test)]
     fn new(seed: u64) -> World {
-        let mut rng = Rng(seed ^ 0x5157_0000_c0de);
+        World::seeded(seed, Mode::of_seed(seed))
+    }
+
+    fn seeded(seed: u64, mode: Mode) -> World {
+        World::with(seed, Rng::Seed(seed ^ 0x5157_0000_c0de), mode, None)
+    }
+
+    /// The world of a schedule of bytes (`Rng`, `Plan`).
+    fn of_bytes(data: &[u8]) -> World {
+        let plan = Plan::of(data);
+        World::with(0, Rng::bytes_of(data), plan.mode, Some(plan))
+    }
+
+    fn with(seed: u64, mut rng: Rng, mode: Mode, plan: Option<Plan>) -> World {
         // With SIM_CAP=1 a small-room group stays within its rooms: at most
         // 6 devices, whose device records (one unit each) the root signs
         // with a checkpoint and one more record inside its ceiling of 8,
         // and with up to 3 admin keys' records inside the room of 14.
-        let n = if small_seed(seed) && env("SIM_CAP") == Some(1) { 3 + rng.below(4) } else { 3 + rng.below(10) };
+        let capped = mode.small.is_some() && mode.cap;
+        let n = match &plan {
+            Some(p) if capped => 3 + (p.members - 3) % 4,
+            Some(p) => p.members,
+            None if capped => 3 + rng.below(4),
+            None => 3 + rng.below(10),
+        };
         let root_name = format!("sim{seed}/root");
         let recovery_name = format!("sim{seed}/recovery");
         let root = k(&root_name);
@@ -395,11 +677,13 @@ impl World {
                 last: Timestamp::default(),
             };
             let saved = Saved { mem: mem.clone(), records: Vec::new(), lists: Vec::new() };
-            members.push(Member { key, id, store, on: true, back_at: None, offset: 0, live: mem, saved });
+            members.push(Member { key, id, store, on: true, back_at: None, offset: 0, live: mem, saved, dying: false });
         }
         let mut w = World {
             seed,
             rng,
+            mode,
+            plan,
             step: 0,
             time: T0,
             gid,
@@ -412,6 +696,9 @@ impl World {
             sealed_at: BTreeMap::new(),
             shown: BTreeSet::new(),
             freezes: Vec::new(),
+            admin_freezes: BTreeSet::new(),
+            admin_thaws: 0,
+            whole_saves: false,
             forks: Vec::new(),
             heads: Vec::new(),
             lost: Vec::new(),
@@ -425,7 +712,7 @@ impl World {
             days_off: 0,
             copies_made: 0,
             away: None,
-            small: small_seed(seed),
+            small: mode.small.is_some(),
             came_back: 0,
             aside_seen: false,
             gone: None,
@@ -444,11 +731,14 @@ impl World {
         d.holds_root = true;
         w.sign(0, &root_name, Kind::device(d));
         w.admitted[0] = true;
-        let first = 1 + w.rng.below(n - 1);
+        let first = match &w.plan {
+            Some(p) => 1 + (p.first - 1) % (n - 1),
+            None => 1 + w.rng.below(n - 1),
+        };
         for t in 1..=first {
             w.admit_by(0, &root_name, t);
         }
-        if real_seed() {
+        if w.mode.real {
             w.prefill();
         }
         w.note(format!("{n} members, {} admitted", first + 1));
@@ -569,10 +859,62 @@ impl World {
     }
 
     fn save(&mut self, i: usize) {
+        if self.members[i].dying {
+            return;
+        }
+        // A member writes its records (with the statements and the heads
+        // it signs at) and its store of copies as two files, each whole
+        // (member/src/set.rs, sealed.rs); it writes the marks of the copies
+        // it showed before it shows one, and its keys live in the system's
+        // key store from the moment they are made. A schedule may cut a
+        // save between the two files, in either order.
+        // Not while the group is made (step 0): only in the run.
+        let torn = if self.step == 0 || self.whole_saves { 0 } else { self.plan.as_ref().map_or(0, |p| p.torn) };
+        let cut = torn > 0 && u32::from(self.rng.byte()) * 4 + u32::from(self.rng.byte() & 3) < u32::from(torn);
+        let records_first = cut && self.rng.byte() & 1 == 0;
         let m = &mut self.members[i];
-        let records = m.live.set.in_dependency_order().into_iter().map(Record::envelope).collect();
-        let lists = m.live.set.lists().map(<[u8]>::to_vec).collect();
-        m.saved = Saved { mem: m.live.clone(), records, lists };
+        let records: Vec<Vec<u8>> = m.live.set.in_dependency_order().into_iter().map(Record::envelope).collect();
+        let lists: Vec<Vec<u8>> = m.live.set.lists().map(<[u8]>::to_vec).collect();
+        if !cut {
+            m.saved = Saved { mem: m.live.clone(), records, lists };
+            return;
+        }
+        let (live, old) = (&m.live, &m.saved.mem);
+        let (rec, copies) = if records_first { (live, old) } else { (old, live) };
+        let mem = Mem {
+            set: rec.set.clone(),
+            state: rec.state.clone(),
+            heads: rec.heads.clone(),
+            keys: live.keys.clone(),
+            statements: rec.statements.clone(),
+            marks: live.marks.clone(),
+            copies: copies.copies.clone(),
+            waiting: copies.waiting.clone(),
+            kept: copies.kept.clone(),
+            last: live.last,
+        };
+        // Records the member signed since its last whole save and did not
+        // write are lost with it, as a power cut after signing loses them
+        // (`power_loss`): nobody may hold one.
+        let own: Vec<KeyHash> = live.keys.iter().map(|n| k(n).hash).collect();
+        let lost: Vec<RecordId> = if records_first {
+            Vec::new()
+        } else {
+            live.set
+                .ids()
+                .filter(|id| !old.set.contains(id))
+                .filter(|id| live.set.get(id).is_some_and(|r| own.contains(&r.body().signer)))
+                .copied()
+                .collect()
+        };
+        let (records, lists) =
+            if records_first { (records, lists) } else { (m.saved.records.clone(), m.saved.lists.clone()) };
+        m.saved = Saved { mem, records, lists };
+        m.dying = true;
+        TORN.fetch_add(1, Ordering::Relaxed);
+        self.lost.extend(lost);
+        let first = if records_first { "its records, not its copies" } else { "its copies, not its records" };
+        self.note(format!("m{i} loses power after writing {first}"));
     }
 
     /// Signs a record with the key named key_name on member i, takes it
@@ -684,6 +1026,14 @@ impl World {
     /// which reaches another member. The group halts until a change of
     /// root by the recovery key.
     fn twin(&mut self) -> Check {
+        // The twin's model needs both records stored: no cut saves in it.
+        self.whole_saves = true;
+        let r = self.twin_both();
+        self.whole_saves = false;
+        r
+    }
+
+    fn twin_both(&mut self) -> Check {
         let Some((i, key)) = self.signer(true) else { return Ok(()) };
         // The second reaches a member of the group that knows the root key
         // (another refuses it, and it is lost): not one a removal named.
@@ -919,13 +1269,23 @@ impl World {
                 let seen = SeenCopy::of(&c, &content, DAY, DAY);
                 let state = m.live.state.clone();
                 let marks = &mut self.members[j].live.marks;
+                // A copy signed more than the allowance ahead of the
+                // reader's clock is from the future (copies::fresh::ahead);
+                // one within it is not.
+                let ahead = u64::try_from(c.time.wall)
+                    .is_ok_and(|wall| wall > now.saturating_add(crate::copies::fresh::ALLOWANCE_MS));
                 match marks.judge(&seen, Some(now), &state) {
+                    Fresh::New { .. } if ahead => {
+                        return Err(format!("m{j} showed a copy signed past the allowance ahead of its clock"));
+                    }
                     Fresh::New { .. } => {
                         marks.wrote(&c.origin, c.time);
                         fx.push(Effect::Shown(c.origin, c.id));
                     }
-                    Fresh::Ahead => return Err(format!("m{j} took a copy for one from the future")),
-                    Fresh::Behind | Fresh::SeenSecret => {}
+                    Fresh::Ahead if !ahead => {
+                        return Err(format!("m{j} took a copy within the allowance for one from the future"));
+                    }
+                    Fresh::Ahead | Fresh::Behind | Fresh::SeenSecret => {}
                 }
             }
             Ok(Opened::Reseal { .. }) => {
@@ -1120,7 +1480,7 @@ impl World {
     /// with SIM_WHOLE=1.
     fn session(&self, a: usize, b: usize) -> Vec<Says> {
         let mut off = self.offer(a, b);
-        if whole_sync() {
+        if self.mode.whole {
             return alloc::vec![Says::Sync(off)];
         }
         off.records.clear();
@@ -1215,7 +1575,10 @@ impl World {
     }
 
     fn act(&mut self) -> Check {
-        let roll = self.rng.below(100);
+        let roll = match &self.plan {
+            Some(p) => Plan::roll(&mut self.rng, &p.acts.clone(), &ACTS),
+            None => self.rng.below(100),
+        };
         match roll {
             0..=11 => {
                 let g = self.in_group();
@@ -1245,7 +1608,7 @@ impl World {
                         self.removed.insert(h);
                         self.note(format!("m{by} removes m{t}"));
                         self.after_save(by)?;
-                        if env("SIM_ADMIN_TWIN") == Some(1)
+                        if self.mode.admin_twin
                             && self.root_key(by).as_deref() != Some(key.as_str())
                             && self.admin_twin.is_none()
                         {
@@ -1260,8 +1623,13 @@ impl World {
                 {
                     let h = self.members[t].key.hash;
                     let seen = self.seen(by);
+                    let admin =
+                        self.members[by].live.state.device(&self.members[t].id).is_some_and(|d| d.admin.is_some());
                     if let Some(r) = self.sign(by, &key, Kind::Freeze(Removal { keys: alloc::vec![h], seen })) {
                         self.freezes.push(r.id());
+                        if admin {
+                            self.admin_freezes.insert(r.id());
+                        }
                         self.note(format!("m{by} freezes m{t}"));
                         self.after_save(by)?;
                     }
@@ -1275,6 +1643,7 @@ impl World {
                         let seen = self.seen(by);
                         if self.sign(by, &key, Kind::Thaw { ids: alloc::vec![f], seen }).is_some() {
                             self.freezes.retain(|x| *x != f);
+                            self.admin_thaws += usize::from(self.admin_freezes.contains(&f));
                             self.note(format!("m{by} thaws"));
                             self.after_save(by)?;
                         }
@@ -1286,16 +1655,14 @@ impl World {
             26 if self.changes < MAX_CHANGES => self.change_root(false, false)?,
             27 if self.changes < MAX_CHANGES && self.rng.chance(1, 3) => self.change_root(true, false)?,
             29 => self.power_loss(),
-            30 if twins_on() && self.twins == 0 && self.changes < MAX_CHANGES && self.rng.chance(1, 4) => {
+            30 if self.mode.twins && self.twins == 0 && self.changes < MAX_CHANGES && self.rng.chance(1, 4) => {
                 self.twin()?
             }
             // A member away over two or three checkpoints, so that it
             // comes back to a checkpoint that may not be whole for it yet.
             31 if self.small && self.away.is_none() => self.go_away(),
             43..=50 if self.small => self.flood()?,
-            42 if env("SIM_ROOT_LOST") == Some(1) && self.gone.is_none() && self.rng.chance(1, 2) => {
-                self.root_lost()?
-            }
+            42 if self.mode.root_lost && self.gone.is_none() && self.rng.chance(1, 2) => self.root_lost()?,
             32..=41 if self.away.is_some() => self.checkpoint()?,
             28 if self.days_off < MAX_DAYS_OFF => {
                 let on = self.on_members();
@@ -1479,7 +1846,7 @@ impl World {
     /// (past the root's ceiling when that is much), half a free choice of
     /// the held records.
     fn deviating_checkpoint(&mut self, by: usize, key: &str) -> Option<Kind> {
-        if env("SIM_ROOT_DEVIATES") != Some(1) || !self.rng.chance(1, 3) {
+        if !self.mode.deviates || !self.rng.chance(1, 3) {
             return None;
         }
         self.deviated = true;
@@ -1815,7 +2182,7 @@ impl World {
                     self.note(format!("m{w} refuses a change over a change it does not apply"));
                     continue;
                 }
-                Err(e) if format!("{e:?}").contains("leave out devices that count") => {
+                Err(e) if format!("{e:?}").contains(crate::records::set::CHANGE_TOO_BIG) => {
                     // Expected only where the live devices' admissions
                     // alone pass what a change carries.
                     let (units, n) = self.live_admissions(w, &st, &remove);
@@ -1891,7 +2258,11 @@ impl World {
 
     fn fault(&mut self) -> Check {
         let n = self.members.len();
-        match self.rng.below(100) {
+        let roll = match &self.plan {
+            Some(p) => Plan::roll(&mut self.rng, &p.faults.clone(), &FAULTS),
+            None => self.rng.below(100),
+        };
+        match roll {
             0..=34 => {
                 let on = self.on_members();
                 if let (Some(a), Some(b)) = (self.rng.pick(&on), self.rng.pick(&on))
@@ -1951,11 +2322,27 @@ impl World {
                     self.note(format!("m{i} restarts"));
                 }
             }
-            _ => {
+            // A seed's roll that no arm above takes moves a clock, as it
+            // always did; a schedule's only when it chose the skew.
+            _ if self.plan.is_none() || (95..=99).contains(&roll) => {
                 let i = self.rng.below(n);
-                let skew = self.rng.range(0, 2 * SKEW_MS) as i64 - SKEW_MS as i64;
+                let edge = self.plan.as_ref().map_or(0, |p| p.edge);
+                let skew = if edge > 0 && self.rng.byte() < edge {
+                    // At the allowance, a millisecond or two seconds either
+                    // side, or well past it, ahead or behind.
+                    const NEAR: [i64; 6] = [-2_000, -1, 0, 1, 2_000, 30_000];
+                    let near = NEAR[self.rng.below(NEAR.len())];
+                    let at = crate::copies::fresh::ALLOWANCE_MS as i64 + near;
+                    let skew = if self.rng.byte() & 1 == 0 { at } else { -at };
+                    EDGE_SKEWS.fetch_add(1, Ordering::Relaxed);
+                    self.note(format!("m{i}'s clock moves {skew} ms, at the edge of the allowance"));
+                    skew
+                } else {
+                    self.rng.range(0, 2 * SKEW_MS) as i64 - SKEW_MS as i64
+                };
                 self.members[i].offset = skew;
             }
+            _ => {}
         }
         Ok(())
     }
@@ -1963,6 +2350,7 @@ impl World {
     fn run(&mut self, steps: usize) -> Check {
         while self.step < steps {
             self.step += 1;
+            self.rng.step(self.step);
             self.time += self.rng.range(SECOND, 30 * SECOND);
             for i in 0..self.members.len() {
                 if self.members[i].back_at.is_some_and(|s| s <= self.step) {
@@ -1970,8 +2358,27 @@ impl World {
                     self.note(format!("m{i} is back"));
                 }
             }
-            if self.rng.chance(1, 4) { self.act()? } else { self.fault()? }
+            let act = match &self.plan {
+                Some(p) => self.rng.byte() < p.act,
+                None => self.rng.chance(1, 4),
+            };
+            if act {
+                self.act()?
+            } else {
+                self.fault()?
+            }
+            for i in 0..self.members.len() {
+                if self.members[i].dying {
+                    self.members[i].dying = false;
+                    self.crash(i);
+                }
+            }
         }
+        // Cut saves belong to the run; the quiet phase writes whole.
+        if let Some(p) = &mut self.plan {
+            p.torn = 0;
+        }
+        self.rng.settle();
         Ok(())
     }
 
@@ -1985,6 +2392,13 @@ impl World {
                 self.restart(i)?;
             }
             self.members[i].offset = 0;
+        }
+        // A clock set past the allowance left copies stamped ahead of the
+        // others (a member's clock never runs back): time passes until the
+        // last of them is within the allowance, as it would once the
+        // clocks were right. Seeds never move a clock that far.
+        if self.plan.as_ref().is_some_and(|p| p.edge > 0) {
+            self.time += 2 * crate::copies::fresh::ALLOWANCE_MS;
         }
         let print = |w: &World| -> Vec<([u8; 32], usize, usize, usize, usize)> {
             w.members
@@ -2406,34 +2820,175 @@ impl World {
 }
 
 /// One seed's run: Ok, or what failed with the last events.
-fn run(seed: u64, steps: usize) -> Result<(), String> {
-    let _rooms = small_seed(seed).then(small_rooms);
-    let mut w = World::new(seed);
-    let r = w.run(steps).and_then(|()| w.finish());
-    // A split after a deviating checkpoint is the stated limit N-1 when
-    // the waiting checkpoints keep more than one ROOM aside.
-    let r = r.map_err(|e| {
-        if w.admin_twin.is_some() {
-            return format!("admin twin (expected until the core's fix): {e}");
-        }
-        if !w.deviated {
-            return e;
-        }
-        let n1 = (0..w.members.len()).any(|i| w.past_one_room(i));
-        if n1 { format!("N-1: {e}") } else { format!("finding with a deviating root: {e}") }
-    });
-    SMALL_RUNS.fetch_add(usize::from(w.small), Ordering::Relaxed);
-    CAME_BACK.fetch_add(w.came_back, Ordering::Relaxed);
-    ASIDE_SEEN.fetch_add(usize::from(w.aside_seen), Ordering::Relaxed);
-    r.map_err(|e| format!("{e}\n  at step {} of {steps}; last events:\n{}", w.step, w.log.join("\n")))
+pub fn run_seed(seed: u64, steps: usize) -> Result<(), String> {
+    run_case(seed, steps, Mode::of_seed(seed))
 }
 
+/// A seed's run in mode.
+fn run_case(seed: u64, steps: usize, mode: Mode) -> Result<(), String> {
+    let _rooms = rooms(&mode);
+    let mut w = World::seeded(seed, mode);
+    let r = w.run(steps).and_then(|()| w.finish());
+    w.conclude(r, steps)
+}
+
+/// What a failure's text starts with when the simulator expects it: the
+/// stated limit N-1 of a deviating root, and an admin key's twin after its
+/// removal, open in the core (`World::conclude`).
+pub const KNOWN: [&str; 2] = ["N-1: ", "admin twin (expected until the core's fix): "];
+
+/// What a run of a schedule ended with.
+pub struct Outcome {
+    /// What failed, with the last events; None when every check held.
+    pub failure: Option<String>,
+    /// The failure is one the simulator expects (`KNOWN`).
+    pub known: bool,
+    /// The kinds of group state the run reached (`World::facts`), as
+    /// numbers below `FACTS`: a guided search keeps an input that reaches
+    /// a new one even when it runs no new code.
+    pub facts: BTreeSet<u32>,
+}
+
+/// The numbers `Outcome::facts` stays below.
+pub const FACTS: u32 = 4096;
+
+/// Runs the schedule data (`Rng`, `Plan`): `MIN_STEPS`, or the steps its
+/// bytes hold up to `MAX_STEPS`, then the checks once the group is quiet.
+pub fn run_bytes(data: &[u8]) -> Outcome {
+    let plan = Plan::of(data);
+    let steps = (data.len().saturating_sub(HEAD) / STEP).clamp(MIN_STEPS, MAX_STEPS);
+    let _rooms = rooms(&plan.mode);
+    // A schedule signs K2 with the stand-in (records::pq::stand_in): the
+    // simulation is about the group's rules, and SLH-DSA took most of a
+    // run. Seeds keep the real signer, so a seed replays as it always did.
+    let _pq = crate::records::pq::stand_in::on();
+    let before = COUNTERS.map(|c| c.load(Ordering::Relaxed));
+    let mut w = World::of_bytes(data);
+    let r = w.run(steps).and_then(|()| w.finish());
+    let r = w.conclude(r, steps);
+    let mut facts = w.facts();
+    for (n, (c, b)) in COUNTERS.iter().zip(before).enumerate() {
+        let d = c.load(Ordering::Relaxed).saturating_sub(b);
+        facts.insert(fact(64 + n as u32, d));
+    }
+    let known = r.as_ref().err().is_some_and(|e| KNOWN.iter().any(|k| e.starts_with(k)));
+    Outcome { failure: r.err(), known, facts }
+}
+
+/// The fuzz target's run (core/fuzz, target sim): panics on a failure the
+/// simulator does not expect, with the failure and how to replay it.
+pub fn fuzz(data: &[u8]) -> BTreeSet<u32> {
+    let out = run_bytes(data);
+    if let Some(e) = &out.failure
+        && !out.known
+    {
+        panic!("sim schedule failed: {e}\nreplay: SIM_BYTES=<the input> cargo test -p cbb-core --lib sim::");
+    }
+    out.facts
+}
+
+/// The fact what, at value v bucketed by powers of two (0, 1, 2, 3-4,
+/// 5-8, ... up to 15 buckets), as one number below `FACTS`.
+fn fact(what: u32, v: usize) -> u32 {
+    let bucket = (usize::BITS - v.leading_zeros()).min(15);
+    (what * 16 + bucket) % FACTS
+}
+
+impl World {
+    /// The kinds of group state the run reached: each member's view
+    /// (roots, devices by state, admins, checkpoints, changes, conflicts,
+    /// a stop) and the world's own (forks, twins, members away, root lost),
+    /// each bucketed (`fact`).
+    fn facts(&self) -> BTreeSet<u32> {
+        let mut f = BTreeSet::new();
+        let world = [
+            self.members.len(),
+            self.admitted.iter().filter(|a| **a).count(),
+            self.removed.len(),
+            self.freezes.len(),
+            self.forks.len(),
+            self.heads.len(),
+            self.lost.len(),
+            self.twins,
+            self.changes,
+            self.admins,
+            self.days_off as usize,
+            self.copies_made,
+            self.came_back,
+            usize::from(self.aside_seen),
+            usize::from(self.gone.is_some()),
+            usize::from(self.deviated),
+            self.flood.as_ref().map_or(0, |(_, _, s)| usize::from(*s)),
+            self.not_kept.len(),
+            usize::from(self.admin_twin.is_some()),
+            self.shown.len(),
+            self.admin_freezes.len(),
+            self.admin_thaws,
+        ];
+        for (n, v) in world.into_iter().enumerate() {
+            f.insert(fact(n as u32, v));
+        }
+        for m in &self.members {
+            let st = &m.live.state;
+            let view = [
+                st.roots.len(),
+                st.devices.len(),
+                st.devices.iter().filter(|d| d.frozen).count(),
+                st.devices.iter().filter(|d| d.frozen && d.admin.is_some()).count(),
+                st.devices.iter().filter(|d| d.admin.is_some()).count(),
+                st.devices.iter().filter(|d| !d.by_root).count(),
+                st.revoked.len(),
+                st.changes.len(),
+                st.conflicts.len(),
+                st.ignored.len(),
+                st.checkpoints.len(),
+                st.newer.len(),
+                st.counting.len(),
+                usize::from(stopped(st)),
+                usize::from(root_forked(st)),
+                usize::from(st.list_missing.is_some()),
+                usize::from(st.device(&m.id).is_none()),
+                m.live.waiting.len(),
+                m.live.copies.len(),
+                self.aside(self.members.iter().position(|x| x.id == m.id).unwrap_or(0)).len(),
+            ];
+            for (n, v) in view.into_iter().enumerate() {
+                f.insert(fact(22 + n as u32, v));
+            }
+        }
+        f
+    }
+
+    /// The end of a run: a failure named for what the simulator knows of
+    /// it, the run's counters, and the last events.
+    fn conclude(&mut self, r: Check, steps: usize) -> Result<(), String> {
+        let w = self;
+        // A split after a deviating checkpoint is the stated limit N-1 when
+        // the waiting checkpoints keep more than one ROOM aside.
+        let r = r.map_err(|e| {
+            if w.admin_twin.is_some() {
+                return format!("admin twin (expected until the core's fix): {e}");
+            }
+            if !w.deviated {
+                return e;
+            }
+            let n1 = (0..w.members.len()).any(|i| w.past_one_room(i));
+            if n1 { format!("N-1: {e}") } else { format!("finding with a deviating root: {e}") }
+        });
+        SMALL_RUNS.fetch_add(usize::from(w.small), Ordering::Relaxed);
+        CAME_BACK.fetch_add(w.came_back, Ordering::Relaxed);
+        ASIDE_SEEN.fetch_add(usize::from(w.aside_seen), Ordering::Relaxed);
+        r.map_err(|e| format!("{e}\n  at step {} of {steps}; last events:\n{}", w.step, w.log.join("\n")))
+    }
+}
+
+#[cfg(test)]
 /// The fewest steps of seed's run that still fail, by halving and then
 /// stepping down: a run is the prefix of a longer one.
 fn shrink(seed: u64, steps: usize) -> usize {
     let mut best = steps;
     let mut n = steps / 2;
-    while n > 0 && run(seed, n).is_err() {
+    while n > 0 && run_seed(seed, n).is_err() {
         best = n;
         n /= 2;
     }
@@ -2441,15 +2996,9 @@ fn shrink(seed: u64, steps: usize) -> usize {
     let mut hi = best;
     while lo + 1 < hi {
         let mid = (lo + hi) / 2;
-        if run(seed, mid).is_err() { hi = mid } else { lo = mid }
+        if run_seed(seed, mid).is_err() { hi = mid } else { lo = mid }
     }
     hi
-}
-
-/// SIM_WHOLE=1: every session hands whole sets at once, as the first
-/// simulator did, so that its seeds replay.
-fn whole_sync() -> bool {
-    env("SIM_WHOLE") == Some(1)
 }
 
 static FORKS_TWICE: AtomicUsize = AtomicUsize::new(0);
@@ -2462,6 +3011,10 @@ static ASIDE_SEEN: AtomicUsize = AtomicUsize::new(0);
 static EVIDENCE_LOST: AtomicUsize = AtomicUsize::new(0);
 static ROOT_POWER: AtomicUsize = AtomicUsize::new(0);
 static CUT_SHAPE: AtomicUsize = AtomicUsize::new(0);
+/// Saves cut between a member's two files.
+static TORN: AtomicUsize = AtomicUsize::new(0);
+/// Clocks moved to the edge of the allowance.
+static EDGE_SKEWS: AtomicUsize = AtomicUsize::new(0);
 static NOT_KEPT: AtomicUsize = AtomicUsize::new(0);
 static CP_REFUSED: AtomicUsize = AtomicUsize::new(0);
 /// Settled checks without a root's view to compare with (the sets ranked).
@@ -2513,7 +3066,7 @@ fn refused_why(e: &str) -> &'static AtomicUsize {
     }
 }
 
-const COUNTERS: [&AtomicUsize; 27] = [
+const COUNTERS: [&AtomicUsize; 29] = [
     &REAL_UNITS,
     &CHANGE_TOO_BIG_REMOVALS,
     &CHANGE_TOO_BIG,
@@ -2541,6 +3094,41 @@ const COUNTERS: [&AtomicUsize; 27] = [
     &EVIDENCE_LOST,
     &ROOT_POWER,
     &CUT_SHAPE,
+    &TORN,
+    &EDGE_SKEWS,
+];
+
+/// The names of `COUNTERS`, in their order, for the coverage table.
+pub const COUNTER_NAMES: [&str; 29] = [
+    "real_units",
+    "change_too_big_removals",
+    "change_too_big",
+    "recovery_fork_live",
+    "refused_first",
+    "admin_twins",
+    "refused_ceiling",
+    "refused_no_room",
+    "refused_group_full",
+    "refused_stopped",
+    "refused_two_histories",
+    "refused_other",
+    "left_out",
+    "refused",
+    "unknown_pruned",
+    "ranked",
+    "not_kept",
+    "cp_refused",
+    "forks_twice",
+    "forks_split",
+    "aside_runs",
+    "small_runs",
+    "came_back",
+    "aside_seen",
+    "evidence_lost",
+    "root_power",
+    "cut_shape",
+    "torn_saves",
+    "edge_skews",
 ];
 
 /// Root twins (two writers with one key) are made unless SIM_TWINS=0.
@@ -2554,34 +3142,199 @@ fn small_seed(seed: u64) -> bool {
     k != 0 && seed % k == k - 1
 }
 
-fn small_rooms() -> crate::records::keep::small::Small {
+fn small_rooms() -> (u64, u64, u64) {
     let v: Vec<u64> = std::env::var("SIM_ROOMS")
         .ok()
         .map(|s| s.split([',', '.', '/']).filter_map(|x| x.trim().parse().ok()).collect())
         .unwrap_or_default();
-    let (room, root, admin) = match v[..] {
+    match v[..] {
         [a, b, c] => (a, b, c),
         _ => (56, 12, 2),
-    };
-    crate::records::keep::small::Small::new(room, root, admin)
+    }
 }
 
-/// With SIM_REAL=1 every seed starts at the real sizes (`World::prefill`).
-fn real_seed() -> bool {
-    env("SIM_REAL") == Some(1)
-}
-
-fn twins_on() -> bool {
-    env("SIM_TWINS") != Some(0)
+/// The small rooms of mode on this thread while the guard lives.
+fn rooms(mode: &Mode) -> Option<crate::records::keep::small::Small> {
+    mode.small.map(|(room, root, admin)| crate::records::keep::small::Small::new(room, root, admin))
 }
 
 fn env(name: &str) -> Option<u64> {
     std::env::var(name).ok().and_then(|v| v.parse().ok())
 }
 
+/// The seeds that once found a failure, each with the steps and the mode it
+/// failed in (`kept_mode`), run on every pull request beside the kept
+/// schedules (`KEPT_DIR`): docs/testing.md, "The simulation".
+#[cfg(test)]
+const KEPT_SEEDS: &[(u64, usize, &str)] = &[
+    (4, 300, ""),
+    (8, 300, ""),
+    (47, 300, ""),
+    (61, 300, ""),
+    (89, 40, ""),
+    (153, 300, "small:14,8,5"),
+    (162, 300, ""),
+    (168, 300, ""),
+    (216, 300, ""),
+    (238, 300, ""),
+    (242, 300, ""),
+    (257, 300, ""),
+    (307, 300, ""),
+    (329, 300, ""),
+    (368, 300, ""),
+    (623, 300, ""),
+    (695, 300, ""),
+    (766, 300, ""),
+    (777, 300, ""),
+    (843, 300, ""),
+    (1321, 401, "whole"),
+    (1326, 500, "whole"),
+    (1460, 300, ""),
+    (5262, 300, ""),
+    (44004, 300, ""),
+    (64969, 300, ""),
+];
+
+/// The kept schedules: the inputs of the guided search that reached new
+/// code or new group state, minimised (docs/testing.md).
+#[cfg(test)]
+const KEPT_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/fuzz/kept/sim");
+
+/// A kept seed's mode: the defaults of a seed with no switches set, and
+/// the flags "small:ROOM,ROOT,ADMIN" (small rooms whatever the seed),
+/// "cap", "root-lost", "deviates", "admin-twin", "no-twins", "whole".
+#[cfg(test)]
+fn kept_mode(seed: u64, flags: &str) -> Mode {
+    let mut m = Mode {
+        small: (seed % 4 == 3).then_some((56, 12, 2)),
+        cap: false,
+        root_lost: false,
+        deviates: false,
+        admin_twin: false,
+        twins: true,
+        whole: false,
+        real: false,
+    };
+    for f in flags.split_whitespace() {
+        match f.split_once(':') {
+            Some(("small", r)) => {
+                let v: Vec<u64> = r.split(',').map(|x| x.parse().unwrap()).collect();
+                m.small = Some((v[0], v[1], v[2]));
+            }
+            _ => match f {
+                "cap" => m.cap = true,
+                "root-lost" => m.root_lost = true,
+                "deviates" => m.deviates = true,
+                "admin-twin" => m.admin_twin = true,
+                "no-twins" => m.twins = false,
+                "whole" => m.whole = true,
+                _ => panic!("unknown flag {f} of a kept seed"),
+            },
+        }
+    }
+    m
+}
+
+/// The schedules under path: the file, or every file of the folder.
+#[cfg(test)]
+fn schedules(path: &str) -> Vec<(String, Vec<u8>)> {
+    let p = std::path::Path::new(path);
+    if !p.exists() {
+        return Vec::new();
+    }
+    let mut files: Vec<std::path::PathBuf> = if p.is_dir() {
+        std::fs::read_dir(p).unwrap().map(|e| e.unwrap().path()).filter(|f| f.is_file()).collect()
+    } else {
+        alloc::vec![p.to_path_buf()]
+    };
+    files.sort();
+    files
+        .into_iter()
+        .filter(|f| !f.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.')))
+        .map(|f| (f.display().to_string(), std::fs::read(&f).unwrap()))
+        .collect()
+}
+
+/// The most bytes the kept schedules take together, and the most files.
+#[cfg(test)]
+const KEPT_BYTES: usize = 512 * 1024;
+#[cfg(test)]
+const KEPT_FILES: usize = 500;
+
+#[test]
+fn kept_schedules_stay_small() {
+    let kept = schedules(KEPT_DIR);
+    let bytes: usize = kept.iter().map(|(_, d)| d.len()).sum();
+    assert!(kept.len() <= KEPT_FILES, "{} kept schedules, more than {KEPT_FILES}", kept.len());
+    assert!(bytes <= KEPT_BYTES, "the kept schedules take {bytes} bytes, more than {KEPT_BYTES}");
+}
+
+/// Every kept seed and kept schedule (in parallel, one thread each per
+/// core), or with `SIM_BYTES` the schedules of that file or folder.
+#[cfg(test)]
+fn kept_failures(bytes: Option<&str>) -> Vec<String> {
+    let mut jobs: Vec<alloc::boxed::Box<dyn FnOnce() -> Option<String> + Send>> = Vec::new();
+    if bytes.is_none() {
+        for (seed, steps, flags) in KEPT_SEEDS {
+            let (seed, steps, flags) = (*seed, *steps, *flags);
+            jobs.push(alloc::boxed::Box::new(move || {
+                run_case(seed, steps, kept_mode(seed, flags))
+                    .err()
+                    .map(|e| format!("kept seed {seed} ({steps} steps, \"{flags}\") failed: {e}"))
+            }));
+        }
+    }
+    // cargo runs the test in core/: a path from the repository's top works
+    // as well as one from core/ or an absolute one.
+    let bytes = bytes.map(|b| {
+        let top = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(b);
+        if std::path::Path::new(b).exists() || !top.exists() {
+            std::string::String::from(b)
+        } else {
+            top.to_string_lossy().into_owned()
+        }
+    });
+    if let Some(b) = &bytes {
+        assert!(std::path::Path::new(b).exists(), "SIM_BYTES names {b}, which is not there");
+    }
+    for (name, data) in schedules(bytes.as_deref().unwrap_or(KEPT_DIR)) {
+        jobs.push(alloc::boxed::Box::new(move || {
+            let out = run_bytes(&data);
+            out.failure.filter(|_| !out.known).map(|e| format!("schedule {name} failed: {e}"))
+        }));
+    }
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let jobs = std::sync::Mutex::new(jobs);
+    let failed = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for _ in 0..threads {
+            s.spawn(|| {
+                loop {
+                    let Some(job) = jobs.lock().unwrap().pop() else { break };
+                    if let Some(e) = job() {
+                        failed.lock().unwrap().push(e);
+                    }
+                }
+            });
+        }
+    });
+    let mut failed = failed.into_inner().unwrap();
+    failed.sort();
+    failed
+}
+
 #[test]
 fn groups_under_faults_agree() {
     let steps = env("SIM_STEPS").unwrap_or(300) as usize;
+    let given = ["SIM_SEED", "SIM_SEEDS", "SIM_FIRST"].iter().any(|v| std::env::var(v).is_ok());
+    let bytes = std::env::var("SIM_BYTES").ok();
+    if !given {
+        // The kept seeds and schedules, or the schedules SIM_BYTES names.
+        let failed = kept_failures(bytes.as_deref());
+        print_counters(KEPT_SEEDS.len());
+        assert!(failed.is_empty(), "{}", failed.join("\n\n"));
+        return;
+    }
     let seeds: Vec<u64> = match env("SIM_SEED") {
         Some(s) => alloc::vec![s],
         None => {
@@ -2594,10 +3347,10 @@ fn groups_under_faults_agree() {
     let mut failed = Vec::new();
     let n = seeds.len();
     for seed in seeds {
-        if let Err(e) = run(seed, steps) {
+        if let Err(e) = run_seed(seed, steps) {
             let counted = COUNTERS.map(|c| c.load(Ordering::Relaxed));
             let small = shrink(seed, steps);
-            let e = run(seed, small).err().unwrap_or(e);
+            let e = run_seed(seed, small).err().unwrap_or(e);
             for (c, v) in COUNTERS.into_iter().zip(counted) {
                 c.store(v, Ordering::Relaxed);
             }
@@ -2609,6 +3362,13 @@ fn groups_under_faults_agree() {
             }
         }
     }
+    print_counters(n);
+    assert!(failed.is_empty(), "{}", failed.join("\n\n"));
+}
+
+/// Prints the rare events' counters after n runs.
+#[cfg(test)]
+fn print_counters(n: usize) {
     std::eprintln!(
         "sim: {n} seeds; recovery forks: {} by the key used twice, {} by a split network; {} settled with records aside; {} with small rooms, {} members back after the checkpoints they were away for, {} runs kept a record aside on the way; {} runs where a root's twin lived only on removed devices; {} runs where a deviating root's checkpoint left nobody in; {} runs where an admin signed past its own room and later again beside a fresh member; {} records their writer's own set did not keep; {} checkpoints the core's writer refused; {} settled checks without a root's view; {} removed members a checkpoint made unknown that still count themselves in; {} ordinary records the core's writer refused; {} members a change of root's list left out that still count themselves in",
         FORKS_TWICE.load(Ordering::Relaxed),
@@ -2641,7 +3401,15 @@ fn groups_under_faults_agree() {
         CHANGE_TOO_BIG_REMOVALS.load(Ordering::Relaxed),
         REAL_UNITS.load(Ordering::Relaxed)
     );
-    assert!(failed.is_empty(), "{}", failed.join("\n\n"));
+    std::eprintln!(
+        "sim counters: {}",
+        COUNTER_NAMES
+            .iter()
+            .zip(COUNTERS)
+            .map(|(name, c)| format!("{name}={}", c.load(Ordering::Relaxed)))
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
 }
 
 #[test]
@@ -2653,6 +3421,27 @@ fn a_seed_replays_exactly() {
         (w.log.clone(), digests, w.shown.clone())
     };
     assert_eq!(trace(7), trace(7));
+}
+
+#[test]
+fn a_schedule_replays_exactly() {
+    // Any bytes make a schedule; the same bytes, the same run.
+    let data: Vec<u8> = (0..HEAD + 120 * STEP).map(|i| (i * 131 % 251) as u8 | 0x80).collect();
+    let trace = |data: &[u8], steps: usize| {
+        let plan = Plan::of(data);
+        let _rooms = rooms(&plan.mode);
+        let mut w = World::of_bytes(data);
+        w.run(steps).unwrap();
+        let digests: Vec<[u8; 32]> = w.members.iter().map(|m| m.live.set.digest()).collect();
+        (w.log.clone(), digests, w.shown.clone())
+    };
+    let first = trace(&data, 120);
+    assert_eq!(first, trace(&data, 120));
+    assert!(first.0.len() > 20, "the schedule did little: {:?}", first.0);
+    // A byte of step 60 changed: the 59 steps before it run as they did.
+    let mut other = data.clone();
+    other[HEAD + 59 * STEP + 3] ^= 0x55;
+    assert_eq!(trace(&data, 59), trace(&other, 59));
 }
 
 #[test]

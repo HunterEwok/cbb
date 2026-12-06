@@ -38,6 +38,17 @@ All notable changes to cbb are documented in this file. The format follows
 - `tools/devtpm` gives `cbb` a TPM for development and tests on a machine without one (swtpm
   and `cbb-helper` built with the test hooks), and the Rust tests now keep keys in it and prove
   a member key in a TPM to the group's root through the real helper.
+- The group simulator is guided by coverage: a run is either a seed, as before, or a schedule of
+  bytes whose head chooses the group's size, its modes and the share of each kind of action and
+  fault; libFuzzer searches the schedules (core/fuzz, target `sim`) and keeps those that reach
+  new code of the core or a new kind of group state. Pull requests run the kept schedules and
+  every seed that ever failed in place of 16 seeds, the nightly job searches for an hour and a half in
+  place of 1,000 seeds and says whether the search was enough, and `tools/sim/measure.sh` and
+  `go run ./tools/simcov rules` measure what the runs reach (docs/testing.md, "The simulation";
+  the generated docs/simulation-rules.md). `repocheck` reads the kept schedules as bytes.
+  A schedule also cuts saves between a member's records and its copies, moves clocks to the edge
+  of the five-minute allowance, sizes small rooms from its bytes, and signs the recovery key's
+  SLH-DSA half with a stand-in (never in a release), which makes a run about three times faster.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
 - A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
@@ -277,6 +288,10 @@ All notable changes to cbb are documented in this file. The format follows
   one, and any admin, a phone included, may be frozen, in every app (D-148); the Android, HarmonyOS,
   Aurora and tray apps show these actions from the device list as the Apple apps do, and the freeze
   texts say that an admin unfreezes.
+- Windows: a read on the control socket could miss the close of the other end and wait for
+  ever, so the clipboard helper stayed on a service that had restarted, a `cbb` command could
+  hang on a service that stopped, and the service kept a session of a client that was gone.
+  Reads on both sides, in the Go clients and in `cbb`, now look again every second.
 - `cbb` says again what to turn on when a device refuses a command with a word of the
   catalogue (remote paste off, Enter not allowed, locked, busy): the service's answer lost the
   word on the control socket, so only the device's own message showed.
@@ -286,6 +301,9 @@ All notable changes to cbb are documented in this file. The format follows
   recovery sheet comes first, so the HarmonyOS app makes a group on it too.
 - HarmonyOS: ticking a device in the "who stays" list of a change of the main device shows the
   list again, instead of failing and ending the change.
+- The group simulator knows the writer's refusal of a change of root that does not fit the new
+  root's room again; since the refusal's text changed in 0.6 it took that refusal for a failure,
+  and the nightly simulation failed on it.
 - The Bluetooth keyboard of `cbb-helper` on Linux no longer stops the helper when it closes after
   the system bus connection has ended.
 - A remote paste of images or files ends its permission to press keys when the desktop answers,

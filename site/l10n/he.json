@@ -439,5 +439,7 @@
   "Face, fingerprint or PIN: to unlock the phone's security chip before it signs a change to your group. The phone checks it; the app never sees it.": "פנים, טביעת אצבע או PIN: כדי לפתוח את שבב האבטחה של הטלפון לפני שהוא חותם על שינוי בקבוצה שלכם. הטלפון בודק אותם; האפליקציה אף פעם לא רואה אותם.",
   "Bluetooth: to make the phone a keyboard for a TV or computer you pair it with, and on HarmonyOS to reach your watch.": "Bluetooth: כדי שהטלפון ישמש מקלדת לטלוויזיה או למחשב שצימדתם אליו, וב-HarmonyOS כדי להגיע לשעון שלכם.",
   "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "התראות ופעולה ברקע: כדי להציג מה קורה בקבוצה שלכם ולהמשיך לסנכרן כשהאפליקציה סגורה.",
-  "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "הדפסה, ב-HarmonyOS: כדי להדפיס את כרטיס השחזור כשתבקשו."
+  "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "הדפסה, ב-HarmonyOS: כדי להדפיס את כרטיס השחזור כשתבקשו.",
+  "The record rules against the simulation": "כללי הרשומות מול הסימולציה",
+  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "נוצר אוטומטית: כל כלל רשומות בפרוטוקול וכל סירוב, האם המקרים השמורים של הסימולציה מגיעים לקוד שלו, ואיזה מקרה מגיע ראשון."
 }
