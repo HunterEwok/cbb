@@ -1196,7 +1196,9 @@ Every widening of what the group exposes is the user's own choice, made in turn:
    where each device keeps its keys.
 4. **Remote invitations**, possible only once sync away from home is on at the hub.
 
-Each step can be turned off again, which forgets its keys. The documentation and the apps
+Each step can be turned off again. Sync away from home turned off keeps its keys and the
+hubs' offers, so that the device still learns its hubs at home and reaches them as soon as
+it is turned on again; it only goes through no hub. The documentation and the apps
 explain each step where it is turned on, in the same words.
 
 #### Rules

@@ -35,7 +35,7 @@ impl Away {
             return Err(Error::msg(cbb_core::en!("a bad port {}", h.port)));
         }
         let mut cur = self.st.lock().unwrap();
-        if cur.is_none() && !h.consent {
+        if cur.as_ref().is_none_or(|s| s.paused) && !h.consent {
             return Err(Error::msg(cbb_core::en!(
                 "sync away from home is off here; turn it on first: cbb global on, or cbb global hub -away-on"
             )));
@@ -94,6 +94,7 @@ impl Away {
             (true, None) => Some(crate::awg::Obfuscation::random()?.to_value()),
         };
         st.is_hub = true;
+        st.paused = false;
         st.retired = false;
         st.endpoints = endpoints;
         st.listen_port = port;

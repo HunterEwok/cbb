@@ -543,12 +543,20 @@ func TestFFIPhoneAway(t *testing.T) {
 		return c != nil && c["text"] == "to the phone, away"
 	})
 
-	// Off: the keys are gone, and so is the connection through the tunnel.
+	// Off: the connection through the tunnel is gone; the keys and the
+	// hub's offer stay, so that the phone knows its hub when it is turned
+	// on again (docs/protocol.md, section 11).
 	if a := call("away", map[string]any{"on": false})["away"]; a != nil {
 		t.Fatalf("still on after turning it off: %v", a)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "tunnel.json")); !os.IsNotExist(err) {
+	var kept struct {
+		Paused bool              `json:"paused"`
+		Hubs   []json.RawMessage `json:"hubs"`
+	}
+	if raw, err := os.ReadFile(filepath.Join(dir, "tunnel.json")); err != nil {
 		t.Errorf("tunnel.json after turning it off: %v", err)
+	} else if err := json.Unmarshal(raw, &kept); err != nil || !kept.Paused || len(kept.Hubs) != 1 {
+		t.Errorf("tunnel.json after turning it off: %v %s", err, raw)
 	}
 	waitFor(t, "the phone syncs at home only", func() bool { return peers() == 0 })
 }

@@ -94,7 +94,7 @@ it on when you need it, or sync only at home.
 fn usage_text() -> String {
     tr!("cbb global                     show sync away from home
        cbb global on                  turn it on here
-       cbb global off [-yes]          turn it off here and forget its keys
+       cbb global off [-yes]          turn it off here; it keeps its keys
        cbb global off -on DEVICE      on an admin: turn it off on another device, whose own user
                                       turns it on again
        cbb global hub [-away-on] [-keep] [-port N] [-firewall ask|yes|no] [-obfuscate|-no-obfuscate] [-forwarder default|address:port -forwarder-key KEY] [-vless|-no-vless] [address:port...]

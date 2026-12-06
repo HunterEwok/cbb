@@ -130,6 +130,14 @@ pub struct State {
     /// The user agreed to sync away from home with the keys in files.
     #[serde(default, skip_serializing_if = "is_false")]
     pub keys_in_file: bool,
+    /// Sync away from home, turned on once with the user's consent, is off
+    /// here again, but the device keeps its keys and the hubs' offers: it
+    /// still sends `tunnel` to the hubs it meets and keeps what they offer,
+    /// so that it knows its hubs and reaches them as soon as its user turns
+    /// sync away from home on again; it only does not go through them
+    /// (docs/protocol.md, section 11).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub paused: bool,
     /// Where the hub registers for the clients that cannot reach it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forwarder: Option<Forwarder>,
@@ -595,6 +603,7 @@ impl State {
             listen_port: 0,
             members: Vec::new(),
             keys_in_file: false,
+            paused: false,
             forwarder: None,
             relay: None,
             obfuscation: None,
@@ -1990,7 +1999,11 @@ pub(crate) mod tests {
         let said = Arc::new(Mutex::new(Vec::<String>::new()));
         let s = said.clone();
         let link = Link::start(&st, &hub, &me, Arc::new(move |l: &str| s.lock().unwrap().push(l.into()))).unwrap();
-        assert!(said.lock().unwrap().iter().any(|l| l.contains("over UDP are tried alone")), "{:?}", said.lock().unwrap());
+        assert!(
+            said.lock().unwrap().iter().any(|l| l.contains("over UDP are tried alone")),
+            "{:?}",
+            said.lock().unwrap()
+        );
         drop(link);
         let alone = Hub { endpoints: vec![], ..hub };
         assert!(Link::start(&st, &alone, &me, Arc::new(|_: &str| {})).is_err());

@@ -347,8 +347,9 @@ fn not_connected(f: &Facts) -> Reason {
         // A serving hub waits for the others to come.
         Reason::new("hub_waiting", Level::Stop)
     } else if a.hub_device.is_empty() && f.hub_named {
-        // A hub gives its offer only on a member connection at home, with
-        // sync away from home on here (docs/protocol.md, section 11).
+        // A hub gives its offer only on a member connection at home, or
+        // through the group's relay or an invitation's guest tunnel
+        // (docs/protocol.md, section 11).
         Reason::new("hub_not_met", Level::Stop)
     } else if a.hub_device.is_empty() {
         Reason::new("no_hub", Level::Stop)

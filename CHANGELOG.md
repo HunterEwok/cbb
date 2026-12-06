@@ -153,6 +153,10 @@ All notable changes to cbb are documented in this file. The format follows
 - A hub serves plain WireGuard unless its user turns AmneziaWG or VLESS on (`cbb global hub
   -obfuscate`, `-vless`, or **Strict networks** in the Mac and tray apps), and making it a hub
   again, from a phone or another computer too, keeps what was chosen: before, every hub request
+  without the off switches turned both back on (D-149).
+- Turning **Everywhere** (`cbb global off`) off keeps the tunnel keys and the hubs' offers: the
+  device goes on learning its hubs at home and reaches them at once when it is turned on again,
+  even a computer made a hub meanwhile; it only goes through no hub while off (D-150).
   without the off switches turned both back on.
 
 - The decisions are one page each in `docs/decisions/`, with the register in its README: a new
@@ -305,6 +309,9 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The device lists show a hub as the hub itself last said, with **Everywhere** on or off, so a
+  phone no longer offers only "Stop being a hub" for a computer that stopped, nor misses an admin
+  computer that became one; a device that hears a hub stop forgets its offer (D-150).
 - The iPhone, iPad, Mac, Windows and Android reach a hub over VLESS again: the way over VLESS
   looked only for Linux's CA files, which the phones and Windows do not have, and its failure
   stopped the tunnel's tries over UDP as well. It now checks the site's certificate with the

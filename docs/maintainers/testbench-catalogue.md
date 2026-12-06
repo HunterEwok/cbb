@@ -321,7 +321,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| W1 | `cbb global on` with its warnings (consent for keys in files); `off` forgets the keys and asks first on a device that reaches the hub only through the tunnel; `-yes` [P11, P22] | real | |
+| W1 | `cbb global on` with its warnings (consent for keys in files); `off` keeps the keys and the hubs' offers but goes through no hub, and asks first on a device that reaches the hub only through the tunnel; `-yes` [P11, P22] | real | |
 | W2 | The system's limit: the systemd drop-in, the Windows rule `cbb-home-only`, the program's own limit on macOS; `cbb global allow` after the hub's addresses change; `cbb global` and `cbb status` say when the limit lags | real | |
 | W3 | Fail closed: the service reaches only the home network and the group's servers; with the tunnel broken nothing goes elsewhere [S9] | real, fleet | |
 | W4 | `cbb global hub` with addresses, `-port`, `-firewall ask/yes/no` (closing the port when stopped), AmneziaWG and VLESS by default and `-no-obfuscate`, `-no-vless`, `-forwarder -forwarder-key`; hostnames resolved once; the router as hub through its init script | real, fleet | |

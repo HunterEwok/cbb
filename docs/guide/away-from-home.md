@@ -275,7 +275,7 @@ to confirm), because away devices stop syncing until another hub is configured.
   terminal), or turn **Everywhere** off in the desktop app.
 - **On a phone:** Turn **Everywhere** off on **Home**.
 
-**Result:** The device forgets its tunnel keys and stops syncing away from home. On Linux and
-Windows, `cbb global off` also removes the group's servers from the system outbound network rule.
-Because new tunnel keys are exchanged with the hub on your home network, a device that turns
-syncing away from home off while away resumes away syncing only after it reconnects at home.
+**Result:** The device stops syncing away from home. It keeps its tunnel keys and goes on
+learning the group's hubs on your home network, so when you turn **Everywhere** on again it
+syncs away from home at once, even if a computer became a hub meanwhile. On Linux and Windows,
+`cbb global off` also removes the group's servers from the system outbound network rule.

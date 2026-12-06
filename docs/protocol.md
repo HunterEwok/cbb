@@ -525,7 +525,7 @@ would grant more, change the mode, or change what the person compares or approve
 | 13 | `get` | a range of a blob: its SHA-256, offset and length (0 cancels) | 4 |
 | 14 | `missing` | as `get`: "I do not hold it" | 4 |
 | 15 | `tunnel` | to a hub only: the device's tunnel key | 11 |
-| 16 | `hubs` | hub to hub | 11 |
+| 16 | `hubs` | a hub to the other members | 11 |
 | 17 | `guest` | an admin and a hub, about an invitation's guest | 12 |
 | 18 | `reach` | the device IDs a member is connected to | 4 |
 | 19 | `evidence` | an attestation of a key | 17 |
@@ -1912,10 +1912,14 @@ tunnel" below). `cbb` runs GotaTun's WireGuard and smoltcp's TCP in its process
   tunnel secret sits in a file (every one but a Linux computer with a TPM, which seals it,
   section 17) MUST ask for the user's consent first (`consent` in the request). The device
   keeps this section's state in `tunnel.json` next to the group's records (mode 0600); a
-  device that moves to another group turns sync away from home off and deletes it.
+  device that moves to another group turns sync away from home off and deletes it. Turned off
+  again, sync away from home keeps the keys and the hubs' offers (`paused` in `tunnel.json`):
+  the device goes on sending `tunnel` and keeping offers, so that it knows its hubs and
+  reaches them as soon as its user turns it on again, but goes through no hub and reports
+  sync away from home as off.
 - A device sends no key in its hello. On each member connection with a device that may be its
-  hub (the records give it an admin key or the root's hubs record names it), while sync away
-  from home is on, it sends `tunnel` (t 15): field 2 its WireGuard key toward that hub,
+  hub (the records give it an admin key or the root's hubs record names it), while it holds
+  its tunnel keys (sync away from home on, or turned off again), it sends `tunnel` (t 15): field 2 its WireGuard key toward that hub,
   derived from its tunnel secret and the hub's ID, field 3 the confirmation tag of the
   pre-shared key both ends export from that connection's TLS (`hubkey`). It keeps, per hub,
   the last 8 keys it sent, the one the hub confirmed and the one of its last handshake
@@ -2031,7 +2035,12 @@ names it after the devices of its hubs record (`writers::name_hub`), then sends 
 - A hub that serves sends `hubs` (t 16) with field 3 (serving, 1) to each connected device
   that may be a hub, after the hello and when it starts serving, and field 2 (stopped, 1)
   when it stops being a hub; exactly one of the two, else the message is refused
-  (`hubkey::read_hubs`, `hubs/shape`). Fields 4 and 5 are not used: hubs pass neither offers
+  (`hubkey::read_hubs`, `hubs/shape`). It sends the devices that may not be hubs the same,
+  serving after the hello while it is a hub, serving or standing by, and when it starts
+  serving, and stopped when it stops being a hub, but not when it moves: their device lists
+  show a device as a hub as it last said so, else as they hold its offer or the root's hubs
+  record names it (`control::Device::hub`), and one that hears `stopped` forgets that hub's
+  offer. Fields 4 and 5 are not used: hubs pass neither offers
   nor clients.
 - A hub stands by, with no tunnel, while a hub above it in the order is connected and said
   it serves, and serves again a minute after it lost the last such hub
@@ -2081,8 +2090,8 @@ hub" on another device's page).
 2. The hub sends each client connected to it an offer that says it `moved`, so that the
    client takes the next hub in the order whose offer it holds, and drops its hub settings;
    its tunnel stops.
-3. It sends `hubs` with `stopped` to its connected peers that may be hubs, so that a hub
-   below it that stood by serves.
+3. It sends `hubs` with `stopped` to its connected peers, so that a hub below it that stood
+   by serves, and the others forget its offer.
 
 The receiver of the command answers `done` first and then stops. A device that was away and
 not connected keeps the stopped hub's offer until it meets a hub again; it tries the hubs in

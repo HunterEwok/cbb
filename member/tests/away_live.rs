@@ -76,7 +76,8 @@ fn away(st: &Value) -> &Value {
 /// started again with no address of the hub, it reaches the hub through the
 /// tunnel, and copies go both ways there; through a local UDP port that
 /// leads to the hub (-tunnel-via) too. The root turns sync away from home
-/// off there (away-off through the tunnel), which takes its keys; its own
+/// off there (away-off through the tunnel), which ends the way through the
+/// tunnel but keeps its keys and the hub's offer; its own
 /// user turning it off again changes nothing. The only hub refuses to stop
 /// without the user's word, then stops, and its tunnel state says it is
 /// none.
@@ -88,7 +89,7 @@ fn a_member_syncs_through_its_hub_away_from_home() {
     let root_id = g[0].device();
     g[0].ok(
         true,
-        json!({"op": "away", "name": "hub", "consent": true, "addrs": [format!("127.0.0.1:{port}")], "port": port}),
+        json!({"op": "away", "name": "hub", "consent": true, "obfuscate_on": true, "addrs": [format!("127.0.0.1:{port}")], "port": port}),
     );
     g[0].wait("the root is a hub", |st| away(st)["hub"] == true);
     g[1].ok(true, json!({"op": "away", "name": "on", "consent": true}));
@@ -119,19 +120,36 @@ fn a_member_syncs_through_its_hub_away_from_home() {
     g[1].wait("the member reaches the hub through the local UDP port", through);
     assert!(relay.passed.load(Ordering::SeqCst) > 0, "no packet went through the local UDP port");
 
-    // Off, from the root, through the tunnel: the keys are gone, and so is
-    // the connection through the tunnel.
+    // Off, from the root, through the tunnel: the connection through the
+    // tunnel is gone; the keys and the hub's offer stay, so that it knows
+    // its hub when it is turned on again.
     g[0].ok(true, json!({"op": "away", "name": "off", "device": "small"}));
     g[1].wait("the member syncs at home only", |st| {
         away(st).is_null() && st["peers"].as_array().is_none_or(Vec::is_empty)
     });
-    assert!(!g[1].state().join("tunnel.json").exists(), "tunnel.json after the away-off command");
+    let tunnel: Value = serde_json::from_slice(&std::fs::read(g[1].state().join("tunnel.json")).unwrap()).unwrap();
+    assert!(
+        tunnel["paused"] == true && tunnel["hubs"][0].is_object(),
+        "tunnel.json after the away-off command: {tunnel}"
+    );
     g[1].ok(true, json!({"op": "away", "name": "off"}));
 
-    // The only hub stops only with the user's word.
+    // The only hub stops only with the user's word. The member, at home
+    // with it, hears that it stopped: it forgets its offer, and its cards
+    // show it as no hub, though the root's hubs record still names it.
+    let root_addr = g[0].addr();
+    g[1].restart(&["-peer", &root_addr], &[]);
+    g[1].wait("the member meets the hub at home", |st| st["peers"].as_array().is_some_and(|p| p.len() == 1));
+    assert!(away(&g[1].status()).is_null(), "off shows as off");
+    assert_eq!(g[1].find("root").unwrap()["hub"], true);
     has(&g[0].err(true, json!({"op": "away", "name": "hub-off"})), "no other hub");
     g[0].ok(true, json!({"op": "away", "name": "hub-off", "force": true}));
     g[0].wait("the root is no hub", |st| away(st)["hub"] != true);
+    wait_for(
+        "the member forgets the hub's offer",
+        || (kept(&g[1].state()).is_empty() && g[1].find("root").unwrap()["hub"] != true).then_some(()),
+        || g[1].log(),
+    );
     let raw = std::fs::read_to_string(g[0].state().join("tunnel.json")).unwrap_or_default();
     assert!(!raw.contains("\"is_hub\": true"), "tunnel.json after hub off: {raw}");
 }

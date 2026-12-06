@@ -421,8 +421,15 @@ impl Away {
         Some((f.endpoint.to_string(), super::serve::pin_bytes(&f.pin).ok()?))
     }
 
-    /// Whether sync away from home is on here.
+    /// Whether sync away from home is on here: the device goes through
+    /// its hubs.
     pub fn is_on(&self) -> bool {
+        self.st.lock().unwrap().as_ref().is_some_and(|s| !s.paused)
+    }
+
+    /// Whether the device has its tunnel keys, with sync away from home on
+    /// or off: it asks the hubs it meets for their offers then.
+    pub fn has_keys(&self) -> bool {
         self.st.lock().unwrap().is_some()
     }
 
