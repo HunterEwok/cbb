@@ -10,7 +10,7 @@
     <string name="ask_action">Запустить %1$s на %2$s?</string>
     <string name="ask_actions_off">Выключить все быстрые действия на %1$s?</string>
     <string name="ask_away_off">Выключить синхронизацию вне дома на %1$s?</string>
-    <string name="ask_freeze">Заморозить %1$s? Он формально останется администратором, но ничего из подписанного им не будет действовать, пока главное устройство его не разморозит.</string>
+    <string name="ask_freeze">Заморозить %1$s? Он формально останется администратором, но ничего из подписанного им не будет действовать, пока администратор его не разморозит.</string>
     <string name="ask_paste_off">Выключить удалённую вставку на %1$s?</string>
     <string name="ask_remove">Удалить %1$s из группы?</string>
     <string name="away">Везде</string>

@@ -570,6 +570,12 @@ func (w *window) admin(t *testing.T) {
 		t.Errorf("remove ran %q", r)
 	}
 
+	// A frozen admin is unfrozen here, an admin frozen, as the list says.
+	w.eval(`$click('.tile[data-id="win"]')`, nil)
+	w.wait(`$q('[data-action="unfreeze"]') && !$q('[data-action="freeze"]')`)
+	w.eval(`$click('.tile[data-id="iphone"]')`, nil)
+	w.wait(`$q('[data-action="freeze"]') && !$q('[data-action="unfreeze"]')`)
+
 	// Making a computer an admin warns that its key is a file.
 	w.eval(`$click('.tile[data-id="srv"]')`, nil)
 	w.wait(`$q('[data-action="admin"]')`)
@@ -1153,9 +1159,35 @@ func newFakeService(t *testing.T) *fakeService {
 			{ID: "next", Name: "ZX Next", Role: "member", Form: "retro", Listed: true},
 			{ID: "box", Name: "Box", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "other", Listed: true},
 		}}
+	for i := range s.devices {
+		s.devices[i].Actions = rootActions(s.devices[i])
+	}
 	s.start()
 	t.Cleanup(s.stop)
 	return s
+}
+
+// rootActions is what the service's list lets this computer, the root, do
+// to d (roster::actions in the member), with every device that is no admin
+// offering its admin key.
+func rootActions(d control.Device) []string {
+	if d.Self {
+		return []string{"rename", "mute"}
+	}
+	a := []string{"rename", "remove", "mute"}
+	switch {
+	case d.Admin:
+		a = append(a, "take_admin")
+	case !d.Frozen:
+		a = append(a, "make_admin")
+	}
+	switch {
+	case d.Frozen:
+		a = append(a, "thaw")
+	case d.Admin:
+		a = append(a, "freeze")
+	}
+	return a
 }
 
 // online counts the devices online, this one with them.

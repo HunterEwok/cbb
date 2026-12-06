@@ -129,6 +129,8 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The guide for a lost or stolen device says that any admin removes, freezes and unfreezes another
+  admin, and that a freeze, unlike a removal, can be undone (D-148).
 - Invitations and pairing windows no longer name a kind of device: every device joins as a plain
   member and offers its admin key, and the main device makes it an admin later. **Admit it as an
   admin** in the apps, `cbb pair -admin` and `cbb invite -phone` are gone; `cbb invite` writes
@@ -271,6 +273,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- Any admin, not only the main device, is offered Remove on another admin and Unfreeze on a frozen
+  one, and any admin, a phone included, may be frozen, in every app (D-148); the Android, HarmonyOS,
+  Aurora and tray apps show these actions from the device list as the Apple apps do, and the freeze
+  texts say that an admin unfreezes.
 - `cbb` says again what to turn on when a device refuses a command with a word of the
   catalogue (remote paste off, Enter not allowed, locked, busy): the service's answer lost the
   word on the control socket, so only the device's own message showed.

@@ -5751,48 +5751,48 @@
         }
       }
     },
-    "For a stolen admin computer: it changes nothing more and the others refuse it until the main device unfreezes or removes it.": {
+    "For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لحاسوب مشرف مسروق: لا يغيّر شيئًا بعد ذلك ويرفضه الآخرون حتى يلغي الجهاز الرئيسي تجميده أو يزيله."
+            "value": "لمشرف مسروق: لا يغيّر شيئًا بعد ذلك ويرفضه الآخرون حتى يلغي مشرفٌ تجميده أو يزيله."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para un ordenador de administrador robado: ya no cambia nada y los demás lo rechazan hasta que el dispositivo principal lo descongele o lo quite."
+            "value": "Para un administrador robado: ya no cambia nada y los demás lo rechazan hasta que un administrador lo descongele o lo quite."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "למחשב מנהל שנגנב: הוא לא משנה עוד דבר והאחרים דוחים אותו עד שהמכשיר הראשי יפשיר או יסיר אותו."
+            "value": "למנהל שנגנב: הוא לא משנה עוד דבר והאחרים דוחים אותו עד שמנהל יפשיר או יסיר אותו."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "चोरी हुए एडमिन कंप्यूटर के लिए: वह आगे कुछ नहीं बदलता और बाकी उसे तब तक ठुकराते हैं जब तक मुख्य डिवाइस उसे अनफ़्रीज़ न करे या हटा न दे।"
+            "value": "चोरी हुए एडमिन के लिए: वह आगे कुछ नहीं बदलता और बाकी उसे तब तक ठुकराते हैं जब तक कोई एडमिन उसे अनफ़्रीज़ न करे या हटा न दे।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Для украденного компьютера-администратора: он больше ничего не меняет, и остальные отказываются с ним работать, пока главное устройство не разморозит или не удалит его."
+            "value": "Для украденного администратора: он больше ничего не меняет, и остальные отказываются с ним работать, пока администратор не разморозит или не удалит его."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kwa kompyuta ya msimamizi iliyoibiwa: haibadilishi chochote tena na vingine huikataa hadi kifaa kikuu kiiyeyushe au kiiondoe."
+            "value": "Kwa msimamizi aliyeibiwa: haibadilishi chochote tena na vingine humkataa hadi msimamizi amyeyushe au amwondoe."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用于被盗的管理员电脑：它不能再更改任何内容，其他设备会拒绝它，直到主设备解冻或移除它。"
+            "value": "用于被盗的管理员：它不能再更改任何内容，其他设备会拒绝它，直到某位管理员解冻或移除它。"
           }
         }
       }
@@ -6763,48 +6763,48 @@
         }
       }
     },
-    "It is frozen: the main device unfreezes it first.": {
+    "It is frozen: an admin unfreezes it first.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إنه مجمّد: يجب أن يلغي الجهاز الرئيسي تجميده أولًا."
+            "value": "إنه مجمّد: يجب أن يلغي مشرفٌ تجميده أولًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Está congelado: primero el dispositivo principal lo descongela."
+            "value": "Está congelado: primero un administrador lo descongela."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוא מוקפא: המכשיר הראשי צריך להפשיר אותו קודם."
+            "value": "הוא מוקפא: מנהל צריך להפשיר אותו קודם."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह फ़्रीज़ है: पहले मुख्य डिवाइस इसे अनफ़्रीज़ करे।"
+            "value": "यह फ़्रीज़ है: पहले कोई एडमिन इसे अनफ़्रीज़ करे।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Он заморожен: сначала главное устройство должно его разморозить."
+            "value": "Он заморожен: сначала администратор должен его разморозить."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kimegandishwa: kifaa kikuu kikiyeyushe kwanza."
+            "value": "Kimegandishwa: msimamizi akiyeyushe kwanza."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "它已被冻结：需要主设备先解冻它。"
+            "value": "它已被冻结：需要某位管理员先解冻它。"
           }
         }
       }

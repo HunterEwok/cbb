@@ -64,7 +64,7 @@
     {"name": "confirm", "value": "Confirm"},
     {"name": "create_group_main_hint", "value": "The device that makes the group holds its main key: best one that is always with you, such as your phone."},
     {"name": "device_freeze", "value": "Freeze"},
-    {"name": "device_freeze_confirm", "value": "For a stolen admin computer: it changes nothing more and the others refuse it until the main device unfreezes or removes it."},
+    {"name": "device_freeze_confirm", "value": "For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it."},
     {"name": "device_gone", "value": "The device is not in the group any more."},
     {"name": "device_id", "value": "Device ID"},
     {"name": "device_in_group", "value": "In the group"},

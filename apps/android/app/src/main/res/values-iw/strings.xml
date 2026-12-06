@@ -170,7 +170,7 @@
     <string name="files_sent">נשלח למחשבים, שמביאים אותו עכשיו מהטלפון הזה.</string>
     <string name="filter_online">מחובר</string>
     <string name="freeze">הקפאה</string>
-    <string name="freeze_body">למחשב מנהל שנגנב: הוא לא משנה עוד דבר והאחרים דוחים אותו עד שהמכשיר הראשי יפשיר או יסיר אותו.</string>
+    <string name="freeze_body">למנהל שנגנב: הוא לא משנה עוד דבר והאחרים דוחים אותו עד שמנהל יפשיר או יסיר אותו.</string>
     <string name="freeze_title">להקפיא את %1$s?</string>
     <string name="frozen">מוקפא</string>
     <string name="frozen_done">הוקפא.</string>

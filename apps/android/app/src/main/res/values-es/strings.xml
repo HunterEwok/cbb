@@ -170,7 +170,7 @@
     <string name="files_sent">Enviado a los ordenadores, que lo obtienen ahora de este teléfono.</string>
     <string name="filter_online">En línea</string>
     <string name="freeze">Congelar</string>
-    <string name="freeze_body">Para un ordenador de administrador robado: ya no cambia nada y los demás lo rechazan hasta que el dispositivo principal lo descongele o lo quite.</string>
+    <string name="freeze_body">Para un administrador robado: ya no cambia nada y los demás lo rechazan hasta que un administrador lo descongele o lo quite.</string>
     <string name="freeze_title">¿Congelar %1$s?</string>
     <string name="frozen">congelado</string>
     <string name="frozen_done">Congelado.</string>

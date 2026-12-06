@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 3475f09f1379 -->
+<!-- source: a59f6ac366a2 -->
 # Si se pierde o roban un dispositivo
 
 Para cualquiera cuyo teléfono, ordenador u otro dispositivo del grupo se haya perdido o haya sido robado. En esta página quitas el dispositivo perdido, congelas un ordenador administrador robado, mueves el grupo a un nuevo dispositivo principal si has perdido el dispositivo principal y desactivas funciones remotas en tus demás dispositivos.
@@ -8,12 +8,12 @@ Quita un dispositivo desaparecido en cuanto notes que falta. Tus demás disposit
 
 ## 1. Quita el dispositivo perdido
 
-Quitar un dispositivo difunde un registro de eliminación firmado para que todos los demás dispositivos rechacen sus conexiones y dejen de sellar copias para él. Solo el **dispositivo principal** (llamado *root* en las herramientas de línea de comandos) o un **teléfono administrador** pueden quitar a otro administrador; un ordenador administrador solo quita miembros ordinarios.
+Quitar un dispositivo difunde un registro de eliminación firmado para que todos los demás dispositivos rechacen sus conexiones y dejen de sellar copias para él. El **dispositivo principal** (llamado *root* en las herramientas de línea de comandos) o cualquier administrador puede quitar cualquier otro dispositivo, incluido un administrador; nadie puede quitar el dispositivo principal. Los derechos de administrador concedidos antes de la versión 0.7 no quitan ni descongelan administradores: hazlo en el dispositivo principal.
 
-- **En el dispositivo principal o en un teléfono administrador:**
+- **En un teléfono (dispositivo principal o administrador):**
   1. Abre **CBB** y toca el dispositivo perdido en **Inicio**.
   2. Toca **Quitar** y confirma con tu cara, huella, código o (en Aurora OS) tu PIN de administrador.
-- **En el dispositivo principal o en un ordenador administrador (terminal):**
+- **En un ordenador (dispositivo principal o administrador, terminal):**
 
   ```sh
   sudo cbb remove NAME
@@ -26,17 +26,19 @@ Quitar un dispositivo difunde un registro de eliminación firmado para que todos
 
 ## 2. Si era un ordenador administrador: congélalo primero
 
-Un ordenador administrador puede firmar cambios del grupo y enviar órdenes. Si un ordenador administrador puede estar en manos de otra persona y no tienes a mano el dispositivo principal ni un teléfono administrador para quitarlo, congélalo primero desde cualquier dispositivo administrador.
+Un ordenador administrador puede firmar cambios del grupo y enviar órdenes. Si un ordenador administrador puede estar en manos de otra persona, congélalo enseguida desde cualquier dispositivo administrador. La congelación lo detiene de inmediato y se puede deshacer si el ordenador aparece; una eliminación no se puede deshacer.
 
 1. Ejecuta en cualquier dispositivo administrador:
    - **Terminal:** `sudo cbb freeze NAME`
    - **App del teléfono o de escritorio:** Abre el ordenador administrador en **Inicio**, selecciona **Congelar** y confirma.
 
-   **Resultado:** Nada de lo que firme el administrador congelado cuenta a partir de ese momento, y todos los demás dispositivos rechazan sus conexiones. Un administrador congelado no puede congelar al dispositivo principal ni a un teléfono administrador.
+   **Resultado:** Nada de lo que firme el administrador congelado cuenta a partir de ese momento, y todos los demás dispositivos rechazan sus conexiones. Nadie puede congelar el dispositivo principal.
 
-2. En cuanto tengas el dispositivo principal o un teléfono administrador, quita el ordenador congelado (paso 1).
+2. Decide en el dispositivo principal o en cualquier otro dispositivo administrador:
+   - **Si el ordenador se ha perdido para siempre:** quítalo (paso 1).
+   - **Si lo has recuperado:** ejecuta `sudo cbb unfreeze NAME` o elige **Descongelar** en la app.
 
-Si dos ordenadores administradores se congelan entre sí antes de enterarse de la congelación del otro, ambos permanecen congelados hasta que el dispositivo principal decida: ejecuta `sudo cbb unfreeze NAME` o `sudo cbb remove NAME` en el ordenador principal, o elige **Descongelar** o **Quitar** en el teléfono principal.
+Si dos ordenadores administradores se congelan entre sí antes de enterarse de la congelación del otro, ambos permanecen congelados hasta que el dispositivo principal u otro administrador los descongele o los quite.
 
 ## 3. Si era el dispositivo principal: mueve el grupo
 
