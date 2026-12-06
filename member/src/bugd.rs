@@ -7,7 +7,8 @@
 //! It checks that a body is a sealed report, keeps it in a folder of the
 //! day and the break, and answers `{"fixed_in"}` from `fixed.json` (the
 //! fingerprints the robot knows a fixing version for). It cannot read a
-//! report: the robot opens them elsewhere with its secret.
+//! report: cbb-digest (src/digestd) takes them sealed from its feed on
+//! another loopback port and opens them with the robot's secret.
 //!
 //! The robot's safeguards: a body larger than twice the largest report an
 //! app builds is refused; past `PER_BREAK` reports of one break and
@@ -57,6 +58,10 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 const LINGER: Duration = Duration::from_secs(2);
 /// The most bytes of the request line and headers.
 const MAX_HEAD: usize = 8 * 1024;
+/// The most reports the feed gives in one answer.
+pub const FEED_MAX: usize = 500;
+/// The bytes of posts past which the feed's answer stops.
+pub const FEED_BYTES: usize = 8 << 20;
 
 /// What the receiver counts within a day.
 #[derive(Default)]
@@ -254,6 +259,65 @@ impl Receiver {
         answer
     }
 
+    /// The sealed reports kept at or after since_ms, oldest first, at most
+    /// FEED_MAX of them or FEED_BYTES of posts: `{"reports": [{"id",
+    /// "at_ms", "post"}], "more"}`, for cbb-digest, which holds the
+    /// robot's secret. They are as sealed as the apps posted them.
+    pub fn feed(&self, since_ms: i64) -> Answer {
+        let mut found: Vec<(i64, String, PathBuf)> = Vec::new();
+        for day in std::fs::read_dir(&self.dir).into_iter().flatten().flatten() {
+            let d = day.file_name().to_string_lossy().into_owned();
+            // A day's folder before since's day holds nothing as new.
+            if !day_folder(&d) || d < bug::day(since_ms.max(1)) {
+                continue;
+            }
+            for brk in std::fs::read_dir(day.path()).into_iter().flatten().flatten() {
+                let b = brk.file_name().to_string_lossy().into_owned();
+                for f in std::fs::read_dir(brk.path()).into_iter().flatten().flatten() {
+                    let name = f.file_name().to_string_lossy().into_owned();
+                    let Some(ms) = name
+                        .strip_suffix(".json")
+                        .and_then(|n| n.split_once('-'))
+                        .and_then(|(_, ms)| ms.parse::<i64>().ok())
+                    else {
+                        continue;
+                    };
+                    if ms >= since_ms {
+                        found.push((ms, format!("{d}/{b}/{name}"), f.path()));
+                    }
+                }
+            }
+        }
+        found.sort();
+        let (mut reports, mut bytes, mut more) = (Vec::new(), 0usize, false);
+        for (ms, id, path) in found {
+            if reports.len() >= FEED_MAX || bytes >= FEED_BYTES {
+                more = true;
+                break;
+            }
+            let Ok(post) = std::fs::read_to_string(&path) else { continue };
+            bytes += post.len();
+            reports.push(serde_json::json!({ "id": id, "at_ms": ms, "post": post }));
+        }
+        Answer { status: 200, body: serde_json::json!({ "reports": reports, "more": more }).to_string() }
+    }
+
+    /// Serves one connection of the feed: `GET /reports?since=MS`.
+    fn serve_feed(&self, stream: TcpStream) -> Result<()> {
+        stream.set_read_timeout(Some(TIMEOUT)).context("a connection")?;
+        stream.set_write_timeout(Some(TIMEOUT)).context("a connection")?;
+        let mut r = BufReader::new(stream.try_clone().context("a connection")?);
+        let answer = match read_request_up_to(&mut r, 0) {
+            Ok(q) if q.method == "GET" => match q.path.strip_prefix("/reports?since=").map(str::parse::<i64>) {
+                Some(Ok(since)) => self.feed(since),
+                _ => Answer::error(404, "ask for /reports?since=MS"),
+            },
+            Ok(_) => Answer::error(405, "get the reports"),
+            Err(_) => Answer::error(400, "the request does not read"),
+        };
+        write_answer(&stream, &answer)
+    }
+
     /// Serves one connection: one request, then it closes.
     fn serve_one(&self, stream: TcpStream) -> Result<()> {
         stream.set_read_timeout(Some(TIMEOUT)).context("a connection")?;
@@ -279,14 +343,31 @@ impl Receiver {
     }
 }
 
-/// Reads a request's method and body: the head at most MAX_HEAD bytes, the
-/// body as long as its Content-Length and at most MAX_BODY.
 /// Whether s is a source as nginx names it: an address or a prefix.
 fn source_ok(s: &str) -> bool {
     s.len() <= MAX_SOURCE && s.bytes().all(|b| b.is_ascii_hexdigit() || b == b'.' || b == b':')
 }
 
+/// A request as the receivers read it: one per connection.
+#[derive(Default, Debug)]
+pub(crate) struct Request {
+    pub method: String,
+    pub path: String,
+    pub body: Vec<u8>,
+    pub from: Source,
+    /// The token of an `Authorization: Bearer` header, if any.
+    pub bearer: String,
+}
+
+/// Reads a request's method, body and source, the body at most MAX_BODY.
 fn read_request(r: &mut impl BufRead) -> Result<(String, Vec<u8>, Source)> {
+    let q = read_request_up_to(r, MAX_BODY)?;
+    Ok((q.method, q.body, q.from))
+}
+
+/// Reads a request: the head at most MAX_HEAD bytes, the body as long as
+/// its Content-Length and at most max_body.
+pub(crate) fn read_request_up_to(r: &mut impl BufRead, max_body: usize) -> Result<Request> {
     let mut head = 0usize;
     let mut line = String::new();
     let mut next = |r: &mut dyn BufRead, line: &mut String| -> Result<()> {
@@ -299,9 +380,12 @@ fn read_request(r: &mut impl BufRead) -> Result<(String, Vec<u8>, Source)> {
         Ok(())
     };
     next(r, &mut line)?;
-    let method = line.split(' ').next().unwrap_or_default().to_string();
+    let mut words = line.split(' ');
+    let method = words.next().unwrap_or_default().to_string();
+    let path = words.next().unwrap_or_default().to_string();
     let mut len: Option<usize> = None;
     let mut from = Source::default();
+    let mut bearer = String::new();
     loop {
         next(r, &mut line)?;
         let l = line.trim_end();
@@ -315,24 +399,28 @@ fn read_request(r: &mut impl BufRead) -> Result<(String, Vec<u8>, Source)> {
                 from.narrow = v.trim().to_string();
             } else if k.trim().eq_ignore_ascii_case("x-cbb-source-wide") && source_ok(v.trim()) {
                 from.wide = v.trim().to_string();
+            } else if k.trim().eq_ignore_ascii_case("authorization") {
+                bearer = v.trim().strip_prefix("Bearer ").unwrap_or_default().trim().to_string();
             } else if k.trim().eq_ignore_ascii_case("transfer-encoding") {
                 return Err(Error::msg("a request without a content length"));
             }
         }
     }
     let len = len.unwrap_or(0);
-    if len > MAX_BODY {
+    if len > max_body {
         return Err(Error::msg("the request is too large"));
     }
     let mut body = vec![0; len];
     r.read_exact(&mut body).context("the request is cut short")?;
-    Ok((method, body, from))
+    Ok(Request { method, path, body, from, bearer })
 }
 
-fn write_answer(mut w: impl Write, a: &Answer) -> Result<()> {
+pub(crate) fn write_answer(mut w: impl Write, a: &Answer) -> Result<()> {
     let reason = match a.status {
         200 => "OK",
         400 => "Bad Request",
+        401 => "Unauthorized",
+        404 => "Not Found",
         405 => "Method Not Allowed",
         413 => "Payload Too Large",
         _ => "Service Unavailable",
@@ -349,11 +437,23 @@ fn write_answer(mut w: impl Write, a: &Answer) -> Result<()> {
     Ok(())
 }
 
-/// Serves on listen until the process ends.
-pub fn serve(listen: SocketAddr, dir: &Path) -> Result<()> {
+/// Serves on listen until the process ends, and the feed of the sealed
+/// reports on feed, if any.
+pub fn serve(listen: SocketAddr, dir: &Path, feed: Option<SocketAddr>) -> Result<()> {
     let rx = Arc::new(Receiver::new(dir)?);
     let ln = TcpListener::bind(listen).context(format!("cannot listen on {listen}"))?;
     eprintln!("cbb-bug: taking reports on {listen} into {}", dir.display());
+    if let Some(feed) = feed {
+        let fl = TcpListener::bind(feed).context(format!("cannot listen on {feed}"))?;
+        eprintln!("cbb-bug: giving the sealed reports on {feed}");
+        let rx = rx.clone();
+        // One at a time: cbb-digest asks now and then.
+        std::thread::spawn(move || {
+            for s in fl.incoming().flatten() {
+                let _ = rx.serve_feed(s);
+            }
+        });
+    }
     let busy = Arc::new(AtomicUsize::new(0));
     for s in ln.incoming() {
         let Ok(s) = s else { continue };
@@ -372,8 +472,8 @@ pub fn serve(listen: SocketAddr, dir: &Path) -> Result<()> {
 }
 
 /// Makes the robot's key: writes the secret to `secret` (readable by its
-/// owner only, never on the server) and returns the public key in base64,
-/// for `cbb_core::bug::ROBOT_KEY_B64`.
+/// owner only; the collector gets it as a systemd credential) and returns
+/// the public key in base64, for `cbb_core::bug::ROBOT_KEY_B64`.
 pub fn keygen(secret: &Path) -> Result<String> {
     use base64::Engine as _;
     if secret.exists() {
@@ -425,10 +525,10 @@ pub fn read(secret: &Path, paths: &[PathBuf], out: &mut impl Write, err: &mut im
 }
 
 /// cbb-bug's command line: `cbb-bug [-listen ADDRESS:PORT] [-dir FOLDER]
-/// [-not-loopback]` serves, on a loopback address unless `-not-loopback`
+/// [-feed ADDRESS:PORT] [-not-loopback]` serves, and gives the sealed
+/// reports to cbb-digest on the loopback address of `-feed`; on a loopback address unless `-not-loopback`
 /// allows another (nginx in front gives the source of each report); `cbb-bug keygen SECRET` makes the robot's key and
-/// `cbb-bug read SECRET FOLDER...` opens the reports, both on the robot's
-/// own computer.
+/// `cbb-bug read SECRET FOLDER...` opens the reports by hand.
 pub fn command(args: &[String], err: &mut impl Write) -> i32 {
     match args.first().map(String::as_str) {
         Some("keygen") if args.len() == 2 => {
@@ -462,6 +562,7 @@ pub fn command(args: &[String], err: &mut impl Write) -> i32 {
     let mut listen: SocketAddr = ([127, 0, 0, 1], 8791).into();
     let mut dir = PathBuf::from("/var/lib/cbb-bug");
     let mut not_loopback = false;
+    let mut feed: Option<SocketAddr> = None;
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let flag = a.trim_start_matches('-');
@@ -479,9 +580,18 @@ pub fn command(args: &[String], err: &mut impl Write) -> i32 {
                 }
             },
             ("dir", Some(v)) => dir = PathBuf::from(v),
+            ("feed", Some(v)) => match v.parse::<SocketAddr>() {
+                Ok(l) if l.ip().is_loopback() => feed = Some(l),
+                _ => {
+                    let _ = writeln!(err, "cbb-bug: -feed takes a loopback address:port, not {v}");
+                    return 2;
+                }
+            },
             _ => {
-                let _ =
-                    writeln!(err, "usage: cbb-bug [-listen 127.0.0.1:8791] [-dir /var/lib/cbb-bug] [-not-loopback]");
+                let _ = writeln!(
+                    err,
+                    "usage: cbb-bug [-listen 127.0.0.1:8791] [-dir /var/lib/cbb-bug] [-feed 127.0.0.1:8792] [-not-loopback]"
+                );
                 return 2;
             }
         }
@@ -493,7 +603,7 @@ pub fn command(args: &[String], err: &mut impl Write) -> i32 {
         );
         return 2;
     }
-    match serve(listen, &dir) {
+    match serve(listen, &dir, feed) {
         Ok(()) => 0,
         Err(e) => {
             let _ = writeln!(err, "cbb-bug: {e:#}");

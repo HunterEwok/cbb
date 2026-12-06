@@ -98,7 +98,7 @@ impl relay::Events for Events {
             if let Err(e) = l.mesh.dial_away(SocketAddr::from(([127, 0, 0, 1], port)), Some(id))
                 && !l.is_closed()
             {
-                l.logf(&format!(
+                l.logf(&cbb_core::said!(
                     "cbb: sync away from home: a connection through the relay to {}: {}",
                     super::id_text(&id),
                     e.for_log()
@@ -121,10 +121,10 @@ impl relay::Events for Events {
         let mut cur = self.report.lock().unwrap();
         match &r.error {
             Some(e) if cur.error.as_ref() != Some(e) => {
-                l.logf(&format!("cbb: sync away from home: the relay at {}: {e}", self.endpoint));
+                l.logf(&cbb_core::said!("cbb: sync away from home: the relay at {}: {e}", self.endpoint));
             }
             None if r.connected && !cur.connected => {
-                l.logf(&format!("cbb: sync away from home: connected to the relay at {}", self.endpoint));
+                l.logf(&cbb_core::said!("cbb: sync away from home: connected to the relay at {}", self.endpoint));
             }
             _ => {}
         }
@@ -215,7 +215,10 @@ impl Live {
                         if let Err(e) = l.accept_checked(sock, from, &mut || {}, Some(&admit))
                             && !l.is_closed()
                         {
-                            l.logf(&format!("cbb: sync away from home: a call through the relay: {}", e.for_log()));
+                            l.logf(&cbb_core::said!(
+                                "cbb: sync away from home: a call through the relay: {}",
+                                e.for_log()
+                            ));
                         }
                     });
                 }
@@ -270,7 +273,7 @@ impl Live {
                 *m.credentials.lock().unwrap() = Some(Arc::new(c));
                 m.shown = Some(made);
             }
-            Err(e) => self.logf(&format!("cbb: sync away from home: the relay's credentials: {}", e.for_log())),
+            Err(e) => self.logf(&cbb_core::said!("cbb: sync away from home: the relay's credentials: {}", e.for_log())),
         }
     }
 }
@@ -308,9 +311,11 @@ impl Live {
         let (l, ip, running) = (self.clone(), m.addr.ip(), r.running.clone());
         std::thread::spawn(move || {
             match crate::update::fetch_lists_at(ip, l.mesh.dir()).and_then(|set| l.mesh.put_entries(&set)) {
-                Ok(true) => l.logf("cbb: sync away from home: took newer signed lists from the relay's server"),
+                Ok(true) => l.logf(&cbb_core::said!(
+                    "cbb: sync away from home: took newer signed lists from the relay's server"
+                )),
                 Ok(false) => {}
-                Err(e) => l.logf(&format!(
+                Err(e) => l.logf(&cbb_core::said!(
                     "cbb: sync away from home: fetching the signed lists for the relay: {}",
                     e.for_log()
                 )),
@@ -360,10 +365,13 @@ pub(super) fn meet(w: &Weak<Live>) {
                 m = l.meeting.lock().unwrap();
                 match started {
                     Ok(started) => {
-                        l.logf(&format!("cbb: sync away from home: meeting the group at the relay {}", at.endpoint));
+                        l.logf(&cbb_core::said!(
+                            "cbb: sync away from home: meeting the group at the relay {}",
+                            at.endpoint
+                        ));
                         *m = Some(started);
                     }
-                    Err(e) => l.logf(&format!("cbb: sync away from home: {}", e.for_log())),
+                    Err(e) => l.logf(&cbb_core::said!("cbb: sync away from home: {}", e.for_log())),
                 }
             }
             if let Some(cur) = m.as_mut() {

@@ -284,7 +284,11 @@ fn add_device(inner: &Arc<Inner>, a: api::process_open::AddDevice) -> Result<(St
                 && v.at("state").as_str() == Some("done")
                 && let Err(e) = inner.manage("make_admin", json!({ "device": text(v.at("device")) }), Kind::Refused)
             {
-                (inner.log)(&format!("engine: the device that joined is no admin: {} ({})", e.message, e.details));
+                (inner.log)(&cbb_core::said!(
+                    "engine: the device that joined is no admin: {} ({})",
+                    e.message,
+                    e.details
+                ));
             }
             Some(match v.at("state").as_str()? {
                 "open" => (code.clone(), Waits::Nothing),
@@ -362,7 +366,7 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
                 && inner.group_key().is_some()
                 && let Err(e) = inner.offer_admin()
             {
-                (inner.log)(&format!("engine: the admin key was not offered: {} ({})", e.message, e.details));
+                (inner.log)(&cbb_core::said!("engine: the admin key was not offered: {} ({})", e.message, e.details));
             }
             joining_state(v).map(|s| (s, Waits::Nothing))
         },

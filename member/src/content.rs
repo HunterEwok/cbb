@@ -78,7 +78,7 @@ fn hex(b: &[u8]) -> String {
 pub fn empty(state_dir: &Path, log: &dyn Fn(&str)) {
     match fs::remove_dir_all(state_dir.join(DIR)) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            log(&format!("cbb: emptying the cache of the copies' images and files: {e}"))
+            log(&cbb_core::said!("cbb: emptying the cache of the copies' images and files: {e}"))
         }
         _ => {}
     }

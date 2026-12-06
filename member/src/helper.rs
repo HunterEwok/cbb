@@ -218,7 +218,7 @@ impl Helper {
                 return Ok(());
             }
             let status = r.child.wait().map(|s| s.to_string()).unwrap_or_else(|e| e.to_string());
-            (self.log)(&format!("cbb: {PROGRAM} stopped ({status})"));
+            (self.log)(&cbb_core::said!("cbb: {PROGRAM} stopped ({status})"));
             st.running = None;
         }
         if st.started.is_some_and(|t| t.elapsed() < RESTART_AFTER) {
@@ -270,7 +270,7 @@ impl Helper {
                 crate::service::VERSION
             )));
         }
-        (self.log)(&format!("cbb: {PROGRAM} runs: {} ({})", hello.version, hello.ops.join(", ")));
+        (self.log)(&cbb_core::said!("cbb: {PROGRAM} runs: {} ({})", hello.version, hello.ops.join(", ")));
         if let Some(r) = st.running.as_mut() {
             r.hello = hello;
         }
@@ -292,7 +292,7 @@ impl Helper {
             // Logged here too: a helper that died as cbb wrote to it ends
             // here, not in ensure.
             let status = child.wait().map(|s| s.to_string()).unwrap_or_else(|e| e.to_string());
-            (self.log)(&format!("cbb: {PROGRAM} stopped ({status})"));
+            (self.log)(&cbb_core::said!("cbb: {PROGRAM} stopped ({status})"));
         }
     }
 }
@@ -385,12 +385,14 @@ fn read_answers(stdout: std::process::ChildStdout, waiting: Waiting, log: Arc<dy
                     Some(tx) => {
                         let _ = tx.send(m);
                     }
-                    None => log(&format!("cbb: {PROGRAM} answered seq {}, which nothing waits for", m.header.seq)),
+                    None => {
+                        log(&cbb_core::said!("cbb: {PROGRAM} answered seq {}, which nothing waits for", m.header.seq))
+                    }
                 }
             }
             Ok(None) => break,
             Err(e) => {
-                log(&format!("cbb: the channel to {PROGRAM} broke: {}", e.for_log()));
+                log(&cbb_core::said!("cbb: the channel to {PROGRAM} broke: {}", e.for_log()));
                 break;
             }
         }

@@ -70,6 +70,12 @@ pub fn pick(vars: &[Option<String>]) -> &'static str {
     "en"
 }
 
+/// The language of the texts: a catalog's code, or "en".
+#[cfg(feature = "tunnel")]
+pub fn language() -> &'static str {
+    lang()
+}
+
 /// The user's language, read once.
 fn lang() -> &'static str {
     // Tests compare the English texts, whatever the developer's locale.
@@ -245,6 +251,30 @@ fn translate_into(l: &str, msg: &str, depth: u8) -> String {
         .collect();
     let refs: Vec<&dyn Display> = args.iter().map(|a| a as &dyn Display).collect();
     fill(t, &refs)
+}
+
+/// The English template (cbb_core::en!) msg was made from, the one with
+/// the most words of its own, if any: a text of the sources, never msg's
+/// own words (bugs::anonymous takes a bug report's details through it).
+pub fn template_of(msg: &str) -> Option<&'static str> {
+    // Every catalog holds every text of the sources (catalogs_are_complete).
+    let (_, table) = tables().iter().next()?;
+    template_among(table.keys().map(String::as_str), msg)
+}
+
+/// The one of templates msg was made from, the one with the most words of
+/// its own, if any.
+pub fn template_among<'a>(templates: impl Iterator<Item = &'a str>, msg: &str) -> Option<&'a str> {
+    templates
+        .filter_map(|k| {
+            if k == msg {
+                return Some((k.len(), k));
+            }
+            let args = if k.contains('{') { matches(k, msg)? } else { return None };
+            Some((k.len().saturating_sub(2 * args.len()), k))
+        })
+        .max_by_key(|(own, _)| *own)
+        .map(|(_, k)| k)
 }
 
 /// The values a template's `{}` and `{N}` take in msg, by their place, if

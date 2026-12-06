@@ -16,7 +16,6 @@
 //! app posts nothing itself: a report to send waits in the state's queue,
 //! which the app takes (`outbox`), posts and answers (`sent`).
 
-use std::collections::VecDeque;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -31,25 +30,6 @@ use crate::error::{Context, Error, Result};
 const PANIC_FILE: &str = "panic.json";
 /// The core's bug report state.
 const STATE_FILE: &str = "bug.json";
-/// The log lines kept for a report.
-const LINES: usize = cbb_core::bug::MAX_LINES;
-
-static RECENT: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
-
-/// Keeps a line of the service's log for a report.
-pub fn remember(line: &str) {
-    if let Ok(mut r) = RECENT.try_lock() {
-        if r.len() >= LINES {
-            r.pop_front();
-        }
-        let mut end = cbb_core::bug::MAX_LINE.min(line.len());
-        while !line.is_char_boundary(end) {
-            end -= 1;
-        }
-        r.push_back(line[..end].to_string());
-    }
-}
-
 /// What broke and where, as the ffi's guard says it.
 fn describe(info: &std::panic::PanicHookInfo<'_>) -> String {
     let p = info.payload();
@@ -71,11 +51,83 @@ pub fn install(dir: &Path) {
     let earlier = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let details = describe(info);
-        let log: Vec<String> = RECENT.try_lock().map(|r| r.iter().cloned().collect()).unwrap_or_default();
+        let log = cbb_core::bug::recent();
         let body = json!({ "details": details, "log": log, "at_ms": crate::uptime::wall_ms() });
         write_panic(&dir, &body);
         earlier(info);
     }));
+}
+
+/// The messages of Rust's own panics, which a panic line keeps as
+/// templates: their values (a length, an error's text) go as `<...>`.
+const STD_PANICS: &[&str] = &[
+    "called `Result::unwrap()` on an `Err` value: {}",
+    "called `Option::unwrap()` on a `None` value",
+    "index out of bounds: the len is {} but the index is {}",
+    "attempt to {} with overflow",
+    "attempt to divide by zero",
+    "byte index {} is not a char boundary; {}",
+    "already borrowed: {}",
+    "already mutably borrowed: {}",
+    "internal error: entered unreachable code",
+    "not yet implemented",
+];
+
+/// An error's or a panic's text as a bug report takes it: each line the
+/// template of the sources it was made from (cbb_core::en!), each value as
+/// `<...>`, the type of a cause the line names, and a panic's place in the
+/// code and thread; a line no template makes is `<...>`. Nothing of the
+/// text itself goes: only words of the code.
+pub fn anonymous(text: &str) -> String {
+    let shape = |m: &str| {
+        crate::l10n::template_of(m)
+            .or_else(|| crate::l10n::template_among(STD_PANICS.iter().copied(), m))
+            .map_or_else(|| "<...>".to_string(), cbb_core::bug::template)
+    };
+    let line = |l: &str| -> String {
+        if let Some(p) = panic_line(l) {
+            return format!("panic: {}{}{}", shape(p.what), p.at, p.thread);
+        }
+        // `message (Type: Debug)`, as Error::details writes a cause: the
+        // type stays when it is a path of the code.
+        for (at, _) in l.match_indices(" (") {
+            let rest = &l[at + 2..];
+            if let Some((ty, _)) = rest.split_once(": ")
+                && ty.contains("::")
+                && ty.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | ':' | '<' | '>' | ','))
+            {
+                return format!("{} ({ty})", shape(&l[..at]));
+            }
+        }
+        shape(l)
+    };
+    text.lines().filter(|l| !l.trim().is_empty()).map(line).collect::<Vec<_>>().join("\n")
+}
+
+/// A panic's line as describe writes it, cut into its message, its place
+/// in the code (` at file:line:column`) and its thread (` in thread name`).
+struct PanicLine<'a> {
+    what: &'a str,
+    at: &'a str,
+    thread: &'a str,
+}
+
+fn panic_line(l: &str) -> Option<PanicLine<'_>> {
+    let rest = l.strip_prefix("panic: ")?;
+    let (rest, thread) = match rest.rfind(" in thread ") {
+        Some(i) => rest.split_at(i),
+        None => (rest, ""),
+    };
+    let i = rest.rfind(" at ")?;
+    let (what, at) = rest.split_at(i);
+    // file:line:column, a path of the sources with two numbers after it.
+    let mut parts = at[4..].rsplitn(3, ':');
+    let numbers = parts.next()?.parse::<u32>().is_ok() && parts.next()?.parse::<u32>().is_ok();
+    let file = parts.next()?;
+    let source = file.ends_with(".rs") && !file.contains(char::is_whitespace);
+    // A thread's name is the code's own, as words and dashes.
+    let named = thread.chars().all(|c| c.is_ascii_alphanumeric() || " -_:".contains(c));
+    (numbers && source && named).then_some(PanicLine { what, at, thread })
 }
 
 /// Writes panic.json in dir whole or not at all (write_atomic takes no lock,
@@ -195,6 +247,12 @@ impl Bugs {
         all.sort();
         all.dedup();
         input["names"] = json!(all);
+        // An error's or a panic's message and details are its text, which
+        // may hold what was put into it: only their templates go.
+        for key in ["message", "details"] {
+            let text = input.get(key).and_then(Value::as_str).unwrap_or_default();
+            input[key] = json!(anonymous(text));
+        }
         input["now_ms"] = json!(crate::uptime::wall_ms());
         Self::core("bug_report", json!({ "input": input, "state": self.state() })).map(Some)
     }
@@ -252,13 +310,15 @@ impl Bugs {
                     self.send_offer(&o);
                 }
                 Some("skip") => {
-                    log("cbb: the service broke and started again; this break was reported for this version before");
+                    log(&cbb_core::said!(
+                        "cbb: the service broke and started again; this break was reported for this version before"
+                    ));
                     let _ = std::fs::remove_file(self.dir.join(PANIC_FILE));
                 }
-                _ => log("cbb: the service broke and started again; the app asks to send a report"),
+                _ => log(&cbb_core::said!("cbb: the service broke and started again; the app asks to send a report")),
             },
             Ok(None) => {}
-            Err(e) => log(&format!("cbb: no bug report: {}", e.for_log())),
+            Err(e) => log(&cbb_core::said!("cbb: no bug report: {}", e.for_log())),
         }
         if !self.posts {
             return;
@@ -405,8 +465,8 @@ mod tests {
     use super::*;
 
     /// The tests that keep log lines or set the panic hook run one at a
-    /// time: RECENT and the hook are the process's, and cargo test runs the
-    /// tests of a binary on threads side by side.
+    /// time: the recent lines and the hook are the process's, and cargo
+    /// test runs the tests of a binary on threads side by side.
     static SERIAL: Mutex<()> = Mutex::new(());
 
     fn serial() -> std::sync::MutexGuard<'static, ()> {
@@ -484,8 +544,6 @@ mod tests {
         std::fs::write(dir.join(PANIC_FILE), r#"{"details":"panic: again"}"#).unwrap();
         b.cancel();
         assert!(!b.waiting());
-        remember("a line");
-        assert!(RECENT.lock().unwrap().iter().any(|l| l == "a line"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -496,30 +554,60 @@ mod tests {
         dir
     }
 
+    /// The service's lines reach a report as their templates, cut at a
+    /// character, the last of them only.
     #[test]
     fn remember_keeps_the_last_lines_cut_at_a_character() {
         let _serial = serial();
-        let long = "\u{e9}".repeat(cbb_core::bug::MAX_LINE);
-        remember(&long);
-        {
-            let r = RECENT.lock().unwrap();
-            let kept = r.iter().find(|l| l.starts_with('\u{e9}')).unwrap();
-            assert!(kept.len() <= cbb_core::bug::MAX_LINE && kept.chars().all(|c| c == '\u{e9}'));
+        let line = cbb_core::said!("\u{e9}{}", "\u{e9}".repeat(cbb_core::bug::MAX_LINE));
+        assert!(line.len() > cbb_core::bug::MAX_LINE);
+        let r = cbb_core::bug::recent();
+        let kept = r.iter().rfind(|l| l.starts_with('\u{e9}')).unwrap();
+        assert_eq!(kept, "\u{e9}<...>");
+        for i in 0..cbb_core::bug::MAX_LINES + 3 {
+            let _ = cbb_core::said!("line {i}");
         }
-        for i in 0..LINES + 3 {
-            remember(&format!("line {i}"));
-        }
-        let r = RECENT.lock().unwrap();
-        assert!(r.len() <= LINES);
-        assert!(r.iter().any(|l| l == &format!("line {}", LINES + 2)));
-        assert!(!r.iter().any(|l| l == "line 0"));
+        let r = cbb_core::bug::recent();
+        assert!(r.len() <= cbb_core::bug::MAX_LINES);
+        assert!(r.iter().all(|l| l == "line <...>" || !l.starts_with("line ")), "{r:?}");
+    }
+
+    /// An error's text goes as the templates it was made from and the
+    /// types of its causes, never its own words.
+    #[test]
+    fn an_error_goes_as_its_templates() {
+        let details = "The hub Kitchen does not answer.\n\
+                       cannot read /Users/zoe/tax-return.pdf (std::io::error::Error: Os { code: 2, kind: NotFound })\n\
+                       Kitchen said no (Kitchen: 1)";
+        let got = anonymous(details);
+        assert_eq!(got, "The hub <...> does not answer.\ncannot read <...> (std::io::error::Error)\n<...>");
+        assert!(!got.contains("Kitchen") && !got.contains("tax") && !got.contains("zoe"), "{got}");
+        assert_eq!(anonymous(""), "");
+    }
+
+    /// A panic's line keeps its place in the code and its thread, and its
+    /// message only as Rust's or the sources' template.
+    #[test]
+    fn a_panic_goes_as_its_place_and_template() {
+        let at = " at member/src/bugs.rs:12:5 in thread clip-watch";
+        let unwrap = format!("panic: called `Result::unwrap()` on an `Err` value: \"/Users/zoe/a.txt\"{at}");
+        assert_eq!(anonymous(&unwrap), format!("panic: called `Result::unwrap()` on an `Err` value: <...>{at}"));
+        let own = format!("panic: zoe's secret{at}");
+        assert_eq!(anonymous(&own), format!("panic: <...>{at}"));
+        let bounds = "panic: index out of bounds: the len is 3 but the index is 7 at core/src/a.rs:1:2";
+        assert_eq!(
+            anonymous(bounds),
+            "panic: index out of bounds: the len is <...> but the index is <...> at core/src/a.rs:1:2"
+        );
+        // Not a place of the code: the whole line is a value.
+        assert_eq!(anonymous("panic: x at zoe's house"), "<...>");
     }
 
     #[test]
     fn the_hook_writes_what_broke_and_where() {
         let _serial = serial();
         let dir = fresh("hook");
-        remember("before the panic");
+        let _ = cbb_core::said!("before the panic {}", "a value");
         install(&dir);
         let r = std::thread::Builder::new()
             .name("breaker".into())
@@ -532,7 +620,8 @@ mod tests {
         let details = v["details"].as_str().unwrap();
         assert!(details.starts_with("panic: the test breaks at "), "{details}");
         assert!(details.ends_with(" in thread breaker"), "{details}");
-        assert!(v["log"].as_array().unwrap().iter().any(|l| l == "before the panic"), "{v}");
+        assert!(v["log"].as_array().unwrap().iter().any(|l| l == "before the panic <...>"), "{v}");
+        assert!(!v.to_string().contains("a value"), "{v}");
         let b = Bugs::new(&dir);
         assert!(b.waiting());
         assert_eq!(b.pending().unwrap()["details"], details);
@@ -629,17 +718,17 @@ mod tests {
     }
 
     /// The recent lines stay within their bounds however many come: a
-    /// service up for months keeps at most LINES lines of MAX_LINE bytes.
+    /// service up for months keeps at most MAX_LINES lines of MAX_LINE bytes,
+    /// none with a value.
     #[test]
     fn the_recent_lines_stay_bounded() {
         let _serial = serial();
         let long = "\u{2}\u{436}\"".repeat(cbb_core::bug::MAX_LINE);
-        for i in 0..LINES * 4 {
-            remember(&format!("{i} {long}"));
+        for i in 0..cbb_core::bug::MAX_LINES * 4 {
+            let _ = cbb_core::said!("{i} {long}");
         }
-        let r = RECENT.lock().unwrap();
-        assert!(r.len() <= LINES, "{} lines", r.len());
-        assert!(r.iter().all(|l| l.len() <= cbb_core::bug::MAX_LINE));
-        assert!(r.iter().map(String::len).sum::<usize>() <= LINES * cbb_core::bug::MAX_LINE);
+        let r = cbb_core::bug::recent();
+        assert!(r.len() <= cbb_core::bug::MAX_LINES, "{} lines", r.len());
+        assert!(r.iter().all(|l| l.len() <= cbb_core::bug::MAX_LINE && !l.contains('\u{436}')));
     }
 }

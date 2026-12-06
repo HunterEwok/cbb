@@ -628,7 +628,7 @@ impl Inner {
         if let Some(j) = st.journal.as_mut()
             && let Err(e) = j.append(c)
         {
-            (self.cfg.log)(&format!("cbb-push: cannot keep a binding: {e}"));
+            (self.cfg.log)(&cbb_core::said!("cbb-push: cannot keep a binding: {e}"));
             return Err(());
         }
         Ok(())
@@ -899,21 +899,21 @@ impl Inner {
         };
         if let Err(e) = crate::files::write_atomic(path, &bytes, 0o600) {
             self.lock().dirty = true;
-            (self.cfg.log)(&format!("cbb-push: cannot keep the bindings: {e}"));
+            (self.cfg.log)(&cbb_core::said!("cbb-push: cannot keep the bindings: {e}"));
             return;
         }
         let mut st = self.lock();
         let tail = match st.journal.as_ref().map(|j| j.since(at)) {
             Some(Ok(t)) => t,
             Some(Err(e)) => {
-                (self.cfg.log)(&format!("cbb-push: cannot read the journal: {e}"));
+                (self.cfg.log)(&cbb_core::said!("cbb-push: cannot read the journal: {e}"));
                 return;
             }
             None => Vec::new(),
         };
         match saved::Journal::start(path, &tail) {
             Ok(j) => st.journal = Some(j),
-            Err(e) => (self.cfg.log)(&format!("cbb-push: cannot start the journal: {e}")),
+            Err(e) => (self.cfg.log)(&cbb_core::said!("cbb-push: cannot start the journal: {e}")),
         }
     }
 

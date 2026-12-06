@@ -683,7 +683,7 @@ impl Mesh {
         let newer = r.take(v, now).map_err(|e| e.context(cbb_core::en!("the release does not check out")))?;
         if newer {
             if let Some(v) = r.version(now).filter(|v| crate::releases::offered(v)) {
-                self.logf(&format!("CBB {v} is available; cbb update installs it"));
+                self.logf(&cbb_core::said!("CBB {v} is available; cbb update installs it"));
             }
             let hello = self.hello_frame(&self.set.lock().unwrap());
             self.broadcast(&hello, None);
@@ -852,7 +852,7 @@ impl Mesh {
                     }
                 }
             }
-            Err(e) => self.logf(&format!("cbb: the server credentials: {}", e.for_log())),
+            Err(e) => self.logf(&cbb_core::said!("cbb: the server credentials: {}", e.for_log())),
         }
         self.push_faces.look(self, state);
     }
@@ -1040,7 +1040,7 @@ impl Mesh {
         let own = self.own().hash();
         for c in self.conns.lock().unwrap().values() {
             if let Standing::Refused(why) = standing(&state, &own, &c.point) {
-                self.logf(&format!("ended the connection with {}: {why}", hex(&c.peer.0[..4])));
+                self.logf(&cbb_core::said!("ended the connection with {}: {why}", hex(&c.peer.0[..4])));
                 c.close();
             }
         }
@@ -1119,7 +1119,7 @@ impl Mesh {
         match taken {
             Some(Ok(true)) => {
                 if t == m::T_ENTRIES {
-                    self.logf(&format!("cbb: took newer entry points from {}", hex(&conn.peer.0)));
+                    self.logf(&cbb_core::said!("cbb: took newer entry points from {}", hex(&conn.peer.0)));
                 }
                 // Newer here: passed on to the others with a new hello.
                 let hello = self.hello_frame(&self.set.lock().unwrap());
@@ -1130,9 +1130,11 @@ impl Mesh {
                     self.refresh_faces(&self.state());
                 }
             }
-            Some(Err(e)) => {
-                self.logf(&format!("the {what} from {} were not taken: {}", hex(&conn.peer.0[..4]), e.for_log()))
-            }
+            Some(Err(e)) => self.logf(&cbb_core::said!(
+                "the {what} from {} were not taken: {}",
+                hex(&conn.peer.0[..4]),
+                e.for_log()
+            )),
             Some(Ok(false)) | None => {}
         }
         Ok(())
@@ -1241,7 +1243,9 @@ impl Mesh {
                 }
             }
             Ok(false) => {}
-            Err(e) => self.logf(&format!("cbb: sending the copy made before a reader was known: {}", e.for_log())),
+            Err(e) => {
+                self.logf(&cbb_core::said!("cbb: sending the copy made before a reader was known: {}", e.for_log()))
+            }
         }
     }
 
@@ -1586,7 +1590,7 @@ impl Mesh {
         }
         // Each connection with the address it went to or came from.
         if let Ok(addr) = sock.peer_addr() {
-            self.logf(&format!("connected to {} at {addr}", hex(&peer.0)));
+            self.logf(&cbb_core::said!("connected to {} at {addr}", hex(&peer.0)));
         }
         let writer = {
             let conn = conn.clone();
@@ -1671,7 +1675,7 @@ impl Mesh {
         self.push.left(&peer);
         drop(conn);
         let _ = writer.join();
-        self.logf(&format!("the connection with {} ended: {}", hex(&peer.0[..4]), end.details()));
+        self.logf(&cbb_core::said!("the connection with {} ended: {}", hex(&peer.0[..4]), end.details()));
         Ok(peer)
     }
 
@@ -1735,7 +1739,7 @@ impl Mesh {
             fw.gone.insert(peer);
         });
         let _ = writer.join();
-        self.logf(&format!("the records' exchange with {} ended: {}", hex(&peer.0[..4]), end.details()));
+        self.logf(&cbb_core::said!("the records' exchange with {} ended: {}", hex(&peer.0[..4]), end.details()));
         Ok(peer)
     }
 
@@ -1812,7 +1816,7 @@ impl Mesh {
             self.push_events(&set);
             self.hello_frame(&set)
         };
-        self.logf(&format!("took the intro of {}", hex(&conn.peer.0[..4])));
+        self.logf(&cbb_core::said!("took the intro of {}", hex(&conn.peer.0[..4])));
         self.broadcast(&hello, None);
         self.take_held_hubs();
         self.reseal_for_new_readers();
@@ -1845,7 +1849,7 @@ impl Mesh {
             if let Some(f) = self.resealed(&id, &d)
                 && self.send_to(&d, f)
             {
-                self.logf(&format!("sealed the current copy again to {}, a reader since", hex(&d.0[..4])));
+                self.logf(&cbb_core::said!("sealed the current copy again to {}, a reader since", hex(&d.0[..4])));
             }
         }
     }
@@ -1866,7 +1870,7 @@ impl Mesh {
             ids.into_iter().filter_map(|p| held.remove(&p).map(|m| (p, m))).collect()
         };
         for (peer, says) in ready {
-            self.logf(&format!("took the held message 16 from {}", hex(&peer.0[..4])));
+            self.logf(&cbb_core::said!("took the held message 16 from {}", hex(&peer.0[..4])));
             if let Some(f) = &*self.on_other.read().unwrap() {
                 f(&peer, cbb_core::msg::tables::T_HUBS, &cbb_core::hubkey::hubs_message(says));
             }
@@ -1914,21 +1918,21 @@ impl Mesh {
             Some(t @ cbb_core::msg::tables::T_TUNNEL)
                 if !self.state().device(&conn.peer).is_some_and(|d| !d.frozen) =>
             {
-                self.logf(&format!(
+                self.logf(&cbb_core::said!(
                     "ignored message {t} from {}: it is no current member of the group",
                     hex(&conn.peer.0[..4])
                 ));
                 Ok(())
             }
             Some(t @ cbb_core::msg::tables::T_HUBS) if !self.may_be_hub(&conn.peer) => {
-                self.logf(&format!(
+                self.logf(&cbb_core::said!(
                     "held message {t} from {}: the records do not make it a hub of the group yet",
                     hex(&conn.peer.0[..4])
                 ));
                 let says = match cbb_core::hubkey::read_hubs(msg) {
                     Ok(says) => says,
                     Err(e) => {
-                        self.logf(&format!("ignored message {t} from {}: {e}", hex(&conn.peer.0[..4])));
+                        self.logf(&cbb_core::said!("ignored message {t} from {}: {e}", hex(&conn.peer.0[..4])));
                         return Ok(());
                     }
                 };
@@ -1989,7 +1993,7 @@ impl Mesh {
             self.reseal_for_new_readers();
         }
         if let Some((theirs, ours)) = out.stuck {
-            self.logf(&format!(
+            self.logf(&cbb_core::said!(
                 "the records' exchange passed its rounds: the peer's digest {}, ours {}",
                 hex(&theirs),
                 hex(&ours)
@@ -2053,7 +2057,7 @@ impl Mesh {
         let taken = match taken {
             Ok(t) => t,
             Err(e) => {
-                self.logf(&format!("a copy from {} was not taken: {}", hex(&conn.peer.0[..4]), e.for_log()));
+                self.logf(&cbb_core::said!("a copy from {} was not taken: {}", hex(&conn.peer.0[..4]), e.for_log()));
                 return Ok(());
             }
         };
@@ -2099,7 +2103,10 @@ impl Mesh {
         // the bound the reader keeps itself.
         let asked = self.kept.lock().unwrap().get(&id).map(|k| k.resealed.get(&conn.peer).copied().unwrap_or(0));
         if asked.is_some_and(|n| n >= copies::MAX_RESEALS) {
-            self.logf(&format!("cbb: a copy was not sealed again for {}: asked too often", hex(&conn.peer.0[..4])));
+            self.logf(&cbb_core::said!(
+                "cbb: a copy was not sealed again for {}: asked too often",
+                hex(&conn.peer.0[..4])
+            ));
             return Ok(());
         }
         if let Some(f) = self.resealed(&id, &conn.peer) {
@@ -2132,7 +2139,7 @@ impl Mesh {
         match made {
             Ok(f) => Some(f),
             Err(e) => {
-                self.logf(&format!("cbb: {}", e.for_log()));
+                self.logf(&cbb_core::said!("cbb: {}", e.for_log()));
                 None
             }
         }
@@ -2167,7 +2174,7 @@ impl Mesh {
             }
             Err(r) => {
                 if let Some(e) = &r.fault {
-                    self.logf(&format!("a command was not kept: {}", e.for_log()));
+                    self.logf(&cbb_core::said!("a command was not kept: {}", e.for_log()));
                 }
                 if let Some(f) = r.answer {
                     let _ = conn.tx.try_send(f);

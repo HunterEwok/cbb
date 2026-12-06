@@ -261,7 +261,7 @@ fn run(cfg: &Config, report: &Mutex<Report>, stop: &AtomicBool, log: &Arc<dyn Fn
             return;
         }
         let msg = err.for_log();
-        log(&format!("cbb: the hub's registration with the forwarder: {msg}"));
+        log(&cbb_core::said!("cbb: the hub's registration with the forwarder: {msg}"));
         if let Ok(mut r) = report.lock() {
             // A failure leaves where the forwarder last saw the hub.
             *r = Report { error: Some(msg), seen: r.seen.take(), ..Report::default() };
@@ -401,7 +401,7 @@ fn once(
     if let Ok(mut r) = report.lock() {
         *r = Report { registered: true, vless: vless.clone(), ..Report::default() };
     }
-    log("cbb: the hub registered with the forwarder with the group's hubs' credential");
+    log(&cbb_core::said!("cbb: the hub registered with the forwarder with the group's hubs' credential"));
 
     // Hellos until the connection breaks: every second until the forwarder
     // saw one, then every HELLO_EVERY; between them, its answers.

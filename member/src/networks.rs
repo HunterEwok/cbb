@@ -125,7 +125,7 @@ impl Networks {
             Ok(b) => match serde_json::from_slice::<File>(&b) {
                 Ok(f) if f.key.len() >= 16 => n.inner.lock().unwrap().file = f,
                 _ => {
-                    (n.log)(&format!(
+                    (n.log)(&cbb_core::said!(
                         "cbb: {FILE} cannot be read; this device takes the networks it is on now as known"
                     ));
                     learn_all(&n);
@@ -136,7 +136,7 @@ impl Networks {
                     learn_all(&n);
                 }
             }
-            Err(e) => (n.log)(&format!("cbb: reading {FILE}: {e}")),
+            Err(e) => (n.log)(&cbb_core::said!("cbb: reading {FILE}: {e}")),
         }
         n
     }
@@ -295,7 +295,7 @@ impl Networks {
             .map_err(|e| e.to_string())
             .and_then(|b| crate::files::write_atomic(&self.path, &b, 0o600).map_err(|e| e.message().to_string()));
         if let Err(e) = res {
-            (self.log)(&format!("cbb: saving the known networks: {e}"));
+            (self.log)(&cbb_core::said!("cbb: saving the known networks: {e}"));
         }
     }
 }

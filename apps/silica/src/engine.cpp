@@ -198,8 +198,7 @@ struct Engine::Host
 {
     std::atomic<Engine *> engine{nullptr};
     QByteArray deviceKey, groupKey;
-    QMutex mutex; // over the keys and the log
-    QStringList log;
+    QMutex mutex; // over the keys
 };
 
 Engine::Engine(QObject *parent) : QObject(parent) {}
@@ -362,12 +361,6 @@ QByteArray Engine::groupKey() const
     return m_host->groupKey;
 }
 
-QStringList Engine::recentLog() const
-{
-    QMutexLocker lock(&m_host->mutex);
-    return m_host->log;
-}
-
 int32_t Engine::sign(void *ctx, const uint8_t *key, size_t keyLen, const uint8_t *digest, uint8_t *sig, size_t *sigLen)
 {
     auto *h = static_cast<Host *>(ctx);
@@ -408,17 +401,11 @@ void Engine::onEvent(void *ctx, const uint8_t *bytes, size_t len)
     QMetaObject::invokeMethod(e, "arrived", Qt::QueuedConnection, Q_ARG(QByteArray, b));
 }
 
-void Engine::onLog(void *ctx, const uint8_t *bytes, size_t len)
+void Engine::onLog(void *, const uint8_t *bytes, size_t len)
 {
-    auto *h = static_cast<Host *>(ctx);
     if (!bytes)
         return;
-    const QString line = QString::fromUtf8(reinterpret_cast<const char *>(bytes), int(len));
-    Errors::log(QStringLiteral("engine: ") + line);
-    QMutexLocker lock(&h->mutex);
-    h->log.append(line);
-    if (h->log.size() > 300)
-        h->log.removeFirst();
+    Errors::log(QStringLiteral("engine: ") + QString::fromUtf8(reinterpret_cast<const char *>(bytes), int(len)));
 }
 
 int32_t Engine::transmit(void *, const uint8_t *, size_t, uint8_t *, size_t, size_t *)

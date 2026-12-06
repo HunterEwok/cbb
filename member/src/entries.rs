@@ -91,13 +91,13 @@ impl Entries {
                 {
                     Ok(v) => match e.check(&v, now_ms, &Seen::default()) {
                         Ok(h) => *e.held.lock().unwrap() = Some(h),
-                        Err(err) => log(&format!("cbb: the entry points kept in {FILE}: {}", err.for_log())),
+                        Err(err) => log(&cbb_core::said!("cbb: the entry points kept in {FILE}: {}", err.for_log())),
                     },
-                    Err(err) => log(&format!("cbb: the entry points kept in {FILE}: {}", err.for_log())),
+                    Err(err) => log(&cbb_core::said!("cbb: the entry points kept in {FILE}: {}", err.for_log())),
                 }
             }
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-            Err(err) => log(&format!("cbb: cannot read {}: {err}", e.path.display())),
+            Err(err) => log(&cbb_core::said!("cbb: cannot read {}: {err}", e.path.display())),
         }
         e
     }

@@ -50,7 +50,9 @@ quick actions remain disabled on every device until that device's own user enabl
 | TCP `443` | Web server in front of a forwarder with VLESS | Internet | VLESS over XHTTP disguised as HTTPS. |
 | TCP `3276` | Forwarder with VLESS (`-vless-listen`) | Loopback only | Plain HTTP handoff from the front-end web server for VLESS over XHTTP. |
 | TCP `8767` | Push service (`cbb-push`) | Internet | Sealed wake-up push relay for closed phone apps (`packaging/linux/cbb-push.service`). |
-| TCP `8791` | Bug report collector (`cbb-bug`) | Loopback only | Sealed bug report intake behind nginx (`packaging/linux/cbb-bug.service`). |
+| TCP `8791` | Bug report receiver (`cbb-bug`) | Loopback only | Sealed bug report intake behind nginx (`packaging/linux/cbb-bug.service`). |
+| TCP `8792` | Bug report receiver's feed (`cbb-bug -feed`) | Loopback only | The sealed reports, for the collector. |
+| TCP `8793` | Collector (`cbb-digest`) | Loopback only | The maintainer's machines' runs behind nginx (`packaging/linux/cbb-digest.service`). |
 | TCP `6466`, `6467` | Android TV / Google TV | Home computer (outbound) | Remote control (`6466`) and pairing (`6467`) for [`cbb remote`](cli.md). |
 | TCP `49153` | Apple TV | Home computer (outbound) | Companion protocol pairing and remote control for [`cbb remote`](cli.md). |
 | TCP `8060` | Roku | Home computer (outbound) | External Control Protocol (plain HTTP) for [`cbb remote`](cli.md). |

@@ -24,6 +24,13 @@ name = "cbb-bug"
 path = "src/bug_main.rs"
 required-features = ["tunnel"]
 
+# The collector on cbb.tools: runs, crash reports and mails, and the
+# maintainer's mails of them (src/digestd).
+[[bin]]
+name = "cbb-digest"
+path = "src/digest_main.rs"
+required-features = ["tunnel"]
+
 # The blind relay, a service of its own (src/relayd).
 [[bin]]
 name = "cbb-relay"

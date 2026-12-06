@@ -304,7 +304,7 @@ pub fn run(
                 Err(e) => return e,
             };
             if let Some((theirs, ours)) = out.stuck {
-                log(&format!(
+                log(&cbb_core::said!(
                     "the records' exchange passed its {MAX_ROUNDS} rounds: the peer's digest {}, ours {}",
                     hex(&theirs),
                     hex(&ours)

@@ -107,8 +107,6 @@ public:
     // The names of the devices connected now.
     QStringList peers() const { return m_peers; }
     QVariantList devices() const { return m_devices; }
-    // The engine's recent log lines, oldest first, for a bug report.
-    QStringList recentLog() const { return m_engine ? m_engine->recentLog() : QStringList(); }
     QVariantList why() const { return m_why; }
     QVariantMap groupState() const { return m_groupState; }
     bool removed() const { return m_removed; }

@@ -258,9 +258,6 @@ public nonisolated struct Cbb_Api_V1_EngineBugReport: Sendable {
 
   public var arch: String = String()
 
-  /// The app's recent log lines, oldest first.
-  public var log: [String] = []
-
   /// Which app: "ios", "android", "aurora", "harmonyos", "mac" or "tray".
   public var app: String = String()
 
@@ -853,7 +850,7 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
 
 nonisolated extension Cbb_Api_V1_EngineBugReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EngineBugReport"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}error\0\u{1}build\0\u{1}model\0\u{1}arch\0\u{1}log\0\u{1}app\0\u{1}names\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}error\0\u{1}build\0\u{1}model\0\u{1}arch\0\u{2}\u{2}app\0\u{1}names\0\u{b}log\0\u{c}\u{6}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -866,7 +863,6 @@ nonisolated extension Cbb_Api_V1_EngineBugReport: SwiftProtobuf.Message, SwiftPr
       case 3: try { try decoder.decodeSingularStringField(value: &self.build) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.model) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.arch) }()
-      case 6: try { try decoder.decodeRepeatedStringField(value: &self.log) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.app) }()
       case 8: try { try decoder.decodeRepeatedStringField(value: &self.names) }()
       default: break
@@ -894,9 +890,6 @@ nonisolated extension Cbb_Api_V1_EngineBugReport: SwiftProtobuf.Message, SwiftPr
     if !self.arch.isEmpty {
       try visitor.visitSingularStringField(value: self.arch, fieldNumber: 5)
     }
-    if !self.log.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.log, fieldNumber: 6)
-    }
     if !self.app.isEmpty {
       try visitor.visitSingularStringField(value: self.app, fieldNumber: 7)
     }
@@ -912,7 +905,6 @@ nonisolated extension Cbb_Api_V1_EngineBugReport: SwiftProtobuf.Message, SwiftPr
     if lhs.build != rhs.build {return false}
     if lhs.model != rhs.model {return false}
     if lhs.arch != rhs.arch {return false}
-    if lhs.log != rhs.log {return false}
     if lhs.app != rhs.app {return false}
     if lhs.names != rhs.names {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
