@@ -115,7 +115,7 @@ fn write_local(path: &Path, key: &[u8; 32], app: Option<&[u8; 32]>) -> Result<()
             let sealed = match crate::keys::seal(key) {
                 Ok(s) => s,
                 Err(e) => {
-                    crate::service::log_line(&format!("cbb: the local key stays in a file: {}", e.for_log()));
+                    crate::service::log_line(&cbb_core::said!("cbb: the local key stays in a file: {}", e.for_log()));
                     None
                 }
             }

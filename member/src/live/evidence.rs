@@ -307,7 +307,7 @@ impl Live {
                 if let Some(l) = w.upgrade()
                     && let Err(e) = l.evidence_from(&peer, &msg)
                 {
-                    l.logf(&format!("cbb: the attestation from {}: {}", id_text4(&peer), e.for_log()));
+                    l.logf(&cbb_core::said!("cbb: the attestation from {}: {}", id_text4(&peer), e.for_log()));
                 }
             });
         }));
@@ -340,10 +340,12 @@ impl Live {
                     *a.own.lock().unwrap() = vec![w];
                     self.send_own_evidence(None);
                 }
-                None => self.logf("cbb: the TPM's attestation of the member key does not fit the format"),
+                None => {
+                    self.logf(&cbb_core::said!("cbb: the TPM's attestation of the member key does not fit the format"))
+                }
             },
             Ok(_) => {}
-            Err(err) => self.logf(&format!("cbb: the TPM's attestation of the member key: {}", err.for_log())),
+            Err(err) => self.logf(&cbb_core::said!("cbb: the TPM's attestation of the member key: {}", err.for_log())),
         }
     }
 
@@ -459,7 +461,7 @@ impl Live {
 
     fn log_recorded(&self, (d, store, proof): &(cbb_core::records::eval::DeviceState, u64, u64), why: &str) {
         let why = if why.is_empty() { String::new() } else { format!(": {why}") };
-        self.logf(&format!(
+        self.logf(&cbb_core::said!(
             "cbb: the attestation of {} ({}) shows its keys {}{}{why}",
             d.name,
             id_text4(&d.id),
@@ -529,7 +531,7 @@ impl Live {
             match self.check_here(&peer, &msg, signer, &a.list.revoked()) {
                 Ok(true) => signed += 1,
                 Ok(false) => {}
-                Err(e) => self.logf(&format!("cbb: the attestation from {}: {}", id_text4(&peer), e.for_log())),
+                Err(e) => self.logf(&cbb_core::said!("cbb: the attestation from {}: {}", id_text4(&peer), e.for_log())),
             }
             a.checked.lock().unwrap().insert(peer);
         }
@@ -603,7 +605,7 @@ fn status_loop(w: &Weak<Live>) {
                             a.last.lock().unwrap().iter().map(|(k, v)| (*k, v.clone())).collect();
                         for (peer, msg) in again {
                             if let Err(e) = l.evidence_from(&peer, &msg) {
-                                l.logf(&format!(
+                                l.logf(&cbb_core::said!(
                                     "cbb: checking the attestation of {} again: {}",
                                     id_text4(&peer),
                                     e.for_log()
@@ -612,9 +614,10 @@ fn status_loop(w: &Weak<Live>) {
                         }
                     }
                     Ok(false) => {}
-                    Err(e) => {
-                        l.logf(&format!("cbb: fetching the revocation list of Android attestations: {}", e.for_log()))
-                    }
+                    Err(e) => l.logf(&cbb_core::said!(
+                        "cbb: fetching the revocation list of Android attestations: {}",
+                        e.for_log()
+                    )),
                 }
             }
         }

@@ -199,7 +199,7 @@ impl Me {
     fn hello(&self, live: &Live) {
         self.set_hello(live);
         if let Err(e) = live.mesh.changed() {
-            (self.log)(&format!("cbb: the new hello did not go: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: the new hello did not go: {}", e.for_log()));
         }
     }
 
@@ -347,10 +347,10 @@ impl Phone {
             )));
         }
         if let Err(e) = cbb_member::sync::load(&dir, &live.board) {
-            log(&format!("cbb: sync on or off: {}; sync is on", e.for_log()));
+            log(&cbb_core::said!("cbb: sync on or off: {}; sync is on", e.for_log()));
         }
         if let Err(e) = cbb_member::mute::load(&dir, &live.board) {
-            log(&format!("cbb: the mute: {}; not muted", e.for_log()));
+            log(&cbb_core::said!("cbb: the mute: {}; not muted", e.for_log()));
         }
         // The signed entry points, whose keys.json names the push service
         // the phone's face is for.
@@ -1118,7 +1118,7 @@ impl Phone {
             && mesh.periods().0
             && let Err(e) = mesh.refresh_faces_by(key)
         {
-            (self.log)(&format!("cbb: renewing the group's server credentials: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: renewing the group's server credentials: {}", e.for_log()));
         }
     }
 
@@ -1407,7 +1407,7 @@ impl Phone {
         let me = self.live.mesh.device();
         let how = writers::Change { drop_hubs: a.drop_hubs, over_waiting: a.over_waiting };
         let w = self.live.mesh.write_by(key, |set, k| writers::recover_with(set, &k1, &k2, k, &me, &out, how, now))?;
-        (self.log)("cbb: this phone is the group's root now, by the group's recovery key");
+        (self.log)(&cbb_core::said!("cbb: this phone is the group's root now, by the group's recovery key"));
         Ok(json!({ "seq": w.record.body().seq }))
     }
 
@@ -1461,7 +1461,7 @@ fn carry_out(live: &Live, me: &Me, dir: &Path, ev: &Events, t: &cbb_member::comm
             cbb_member::mute::save(dir, &live.board, &by_id)?;
             me.hello(live);
             let for_ms = if until == 0 { 0 } else { until.saturating_sub(now).max(1) };
-            log(&format!("cbb: {who} muted this phone"));
+            log(&cbb_core::said!("cbb: {who} muted this phone"));
             ev.send(&Event::Mute { muted: true, for_ms, by: &by_id });
             Ok(())
         }
@@ -1469,7 +1469,7 @@ fn carry_out(live: &Live, me: &Me, dir: &Path, ev: &Events, t: &cbb_member::comm
             live.board.unmute();
             cbb_member::mute::save(dir, &live.board, &by_id)?;
             me.hello(live);
-            log(&format!("cbb: {who} ended this phone's mute"));
+            log(&cbb_core::said!("cbb: {who} ended this phone's mute"));
             ev.send(&Event::Mute { muted: false, for_ms: 0, by: &by_id });
             Ok(())
         }
@@ -1477,7 +1477,7 @@ fn carry_out(live: &Live, me: &Me, dir: &Path, ev: &Events, t: &cbb_member::comm
             let on = m == cbb_core::clip::Mode::Shared;
             cbb_member::sync::set(dir, &live.board, on, 0)?;
             me.hello(live);
-            log(&format!("cbb: {who} turned sync {} on this phone", if on { "on" } else { "off" }));
+            log(&cbb_core::said!("cbb: {who} turned sync {} on this phone", if on { "on" } else { "off" }));
             ev.send(&Event::Sync { off: !on, by: &by_id });
             Ok(())
         }
@@ -1567,7 +1567,7 @@ fn watch_records(live: &Arc<Live>, dir: &Path, ev: Events, log: Arc<dyn Fn(&str)
         let held = live.mesh.set();
         let set = lock(&held);
         if let Err(e) = note_root(dir, &set.state()) {
-            log(&format!("cbb: the group's root as seen: {}", e.for_log()));
+            log(&cbb_core::said!("cbb: the group's root as seen: {}", e.for_log()));
         }
         let mut ids = Vec::new();
         new_notices(&mut ids, &cbb_member::notices::of(&set, &me, wall_ms_u64()));
@@ -1601,7 +1601,7 @@ fn watch_records(live: &Arc<Live>, dir: &Path, ev: Events, log: Arc<dyn Fn(&str)
         match note_root(&dir, &st) {
             Ok(Some(c)) => queue(&Event::RootChanged { from: &c.from, to: &c.to, seq: c.seq }),
             Ok(None) => {}
-            Err(e) => log(&format!("cbb: the group's root as seen: {}", e.for_log())),
+            Err(e) => log(&cbb_core::said!("cbb: the group's root as seen: {}", e.for_log())),
         }
         let now = cbb_member::notices::of(set, &me, wall_ms_u64());
         for n in new_notices(&mut lock(&shown), &now) {

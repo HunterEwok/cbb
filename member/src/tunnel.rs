@@ -1549,7 +1549,7 @@ impl Pump {
         if let Err(e) = self.udp.send_to(data, ep)
             && !self.said
         {
-            (self.log)(&format!("cbb: sending to the hub at {ep}: {e}"));
+            (self.log)(&cbb_core::said!("cbb: sending to the hub at {ep}: {e}"));
             self.said = true;
         }
     }
@@ -1595,7 +1595,7 @@ impl Pump {
         if was.is_ipv4() != ep.is_ipv4() {
             match udp_for(&ep) {
                 Ok(s) => self.udp = s,
-                Err(e) => (self.log)(&format!("cbb: {}", e.for_log())),
+                Err(e) => (self.log)(&cbb_core::said!("cbb: {}", e.for_log())),
             }
         }
         if let Some(p) = self.tunn.format_handshake_initiation(true) {

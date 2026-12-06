@@ -94,8 +94,10 @@ message EngineBugReport {
   string build = 3;
   string model = 4;
   string arch = 5;
-  // The app's recent log lines, oldest first.
-  repeated string log = 6;
+  // The engine's own recent lines go with the report, never the app's
+  // (docs/core-api.md, "Bug reports").
+  reserved 6;
+  reserved "log";
   // Which app: "ios", "android", "aurora", "harmonyos", "mac" or "tray".
   string app = 7;
   // Names that must not leave the device, besides the group's devices the

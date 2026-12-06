@@ -358,13 +358,16 @@ fn the_host_operations_without_a_group_answer() {
             details: "panic: boom at CBB/App/X.swift:3".into(),
             ..Default::default()
         }),
-        log: vec!["one".into(), "two".into()],
         ..Default::default()
     };
+    // The report takes the engine's recent lines, each without its values.
+    let _ = cbb_core::said!("engine: dialed {} for {}", "192.168.0.2:8764", "Kitchen");
     // The builds carry the robot's key, so the person is asked.
     let R::EngineBug(b) = c.ok(Op::EngineBugReport(report)) else { panic!() };
     assert_eq!(b.action, "ask", "{b:?}");
     assert!(b.report.contains("\"app\": \"ios\""), "{}", b.report);
+    assert!(b.report.contains("engine: dialed <...> for <...>"), "{}", b.report);
+    assert!(!b.report.contains("Kitchen") && !b.report.contains("192.168"), "{}", b.report);
     let R::EngineStatus(st) = c.ok(Op::EngineStatus(Default::default())) else { panic!() };
     assert!(st.bug);
     assert!(matches!(c.ok(Op::EngineBugAnswer(api::EngineBugAnswer { allow: true, always: true })), R::Done(_)));

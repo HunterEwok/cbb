@@ -157,6 +157,7 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 		problems = append(problems, checkGoneWord(f.name, f.data)...)
 		problems = append(problems, checkWorkNotes(f.name, f.data)...)
 		problems = append(problems, checkClock(f.name, f.data)...)
+		problems = append(problems, checkLogLines(f.name, f.data)...)
 	}
 	problems = append(problems, checkCommands(contents)...)
 	problems = append(problems, checkFlags(contents)...)

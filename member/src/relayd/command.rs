@@ -169,16 +169,16 @@ pub fn command(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) 
         Some(files) => {
             let fit = limits.fit_files(files);
             if fit.streams < limits.with_defaults().streams {
-                log(&format!(
+                log(&cbb_core::said!(
                     "cbb relay: {files} open files allowed, too few for {} tunnel connections: it holds {} (raise LimitNOFILE)",
                     limits.with_defaults().streams,
                     fit.streams
                 ));
             } else {
-                log(&format!("cbb relay: {files} open files allowed, {} tunnel connections", fit.streams));
+                log(&cbb_core::said!("cbb relay: {files} open files allowed, {} tunnel connections", fit.streams));
             }
             if fit.files() > files {
-                log(&format!(
+                log(&cbb_core::said!(
                     "cbb relay: {files} open files allowed, fewer than the {} it needs at least",
                     fit.files()
                 ));
@@ -206,7 +206,7 @@ pub fn command(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) 
         Ok(r) => r,
         Err(e) => return fail(stderr, e),
     };
-    log(&format!(
+    log(&cbb_core::said!(
         "cbb relay: listening on UDP and TCP port {} for {serving}; its key, for cbb global relay -key: {pin}",
         relay.addr().port()
     ));
@@ -230,7 +230,7 @@ pub fn command(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) 
         if every.is_some() || debug && ticks.is_multiple_of(60) {
             // Counts only: the relay logs nothing about a device.
             let (g, m) = relay.stats();
-            log(&format!("cbb relay: {g} groups, {m} devices"));
+            log(&cbb_core::said!("cbb relay: {g} groups, {m} devices"));
         }
     }
     0

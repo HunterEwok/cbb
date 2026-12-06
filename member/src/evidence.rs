@@ -227,7 +227,7 @@ impl Attestations {
         let data = serde_json::to_vec(&Kept { keys, status, seen }).context(cbb_core::en!("cannot encode the list"))?;
         write_atomic(&path, &data, 0o600)?;
         *self.revoked.lock().unwrap() = st.android_revoked;
-        log(&format!(
+        log(&cbb_core::said!(
             "cbb: took the revocation list of Android attestations of {}, {n} certificates",
             crate::global_cli::utc_date(st.time_ms)
         ));

@@ -71,13 +71,13 @@ impl Releases {
                 {
                     Ok(v) => match r.check(&v, now_ms, &Seen::default()) {
                         Ok(h) => *r.held.lock().unwrap() = Some(h),
-                        Err(err) => log(&format!("cbb: the release kept in {FILE}: {}", err.for_log())),
+                        Err(err) => log(&cbb_core::said!("cbb: the release kept in {FILE}: {}", err.for_log())),
                     },
-                    Err(err) => log(&format!("cbb: the release kept in {FILE}: {}", err.for_log())),
+                    Err(err) => log(&cbb_core::said!("cbb: the release kept in {FILE}: {}", err.for_log())),
                 }
             }
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-            Err(err) => log(&format!("cbb: cannot read {}: {err}", dir.join(FILE).display())),
+            Err(err) => log(&cbb_core::said!("cbb: cannot read {}: {err}", dir.join(FILE).display())),
         }
         r
     }

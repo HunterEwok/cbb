@@ -23,8 +23,8 @@ public final class BugReports: @unchecked Sendable {
     }
 
     /// The break the app tells: `kind` panic or error, the error's `name`
-    /// (its code), message and details, the build and device, CBB's `log`
-    /// (oldest first) and `names` that must not leave the device.
+    /// (its code), message and details, the build and device and `names`
+    /// that must not leave the device; the engine adds its own recent lines.
     public struct Input: Sendable {
         public var kind: String
         public var name: String
@@ -33,7 +33,6 @@ public final class BugReports: @unchecked Sendable {
         public var build = ""
         public var model = ""
         public var arch = ""
-        public var log: [String] = []
         public var names: [String] = []
 
         public init(kind: String, name: String, message: String, details: String) {
@@ -62,7 +61,7 @@ public final class BugReports: @unchecked Sendable {
         var r = Cbb_Api_V1_EngineBugReport()
         r.kind = i.kind
         r.error = Engine.Failure(code: i.name, message: i.message, details: i.details).error
-        (r.build, r.model, r.arch, r.log, r.names, r.app) = (i.build, i.model, i.arch, i.log, i.names, "ios")
+        (r.build, r.model, r.arch, r.names, r.app) = (i.build, i.model, i.arch, i.names, "ios")
         return try Self.offer(engine().ask(.engineBugReport(r), "engine.bug_report", Self.pick))
     }
 

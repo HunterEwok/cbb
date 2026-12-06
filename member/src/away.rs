@@ -72,22 +72,24 @@ impl Away {
                 match st.save(&dir) {
                     Ok(()) => Some(st),
                     Err(e) => {
-                        log(&format!("cbb: sync away from home is off: {}", e.for_log()));
+                        log(&cbb_core::said!("cbb: sync away from home is off: {}", e.for_log()));
                         None
                     }
                 }
             }
             Ok(Some(_)) => {
                 match State::remove(&dir) {
-                    Ok(()) => log("cbb: sync away from home is off, since this device is in another group now"),
-                    Err(e) => log(&format!("cbb: sync away from home is off: {}", e.for_log())),
+                    Ok(()) => log(&cbb_core::said!(
+                        "cbb: sync away from home is off, since this device is in another group now"
+                    )),
+                    Err(e) => log(&cbb_core::said!("cbb: sync away from home is off: {}", e.for_log())),
                 }
                 None
             }
             Ok(None) => None,
             Err(e) => {
                 // Fails closed: off, and cbb global says why.
-                log(&format!("cbb: sync away from home is off: {}", e.for_log()));
+                log(&cbb_core::said!("cbb: sync away from home is off: {}", e.for_log()));
                 error = Some((e.message().to_string(), e.details()));
                 None
             }
@@ -134,7 +136,7 @@ impl Away {
             let mut next = State::new(&self.group)?;
             next.save(&self.dir)?;
             *st = Some(next);
-            (self.log)("cbb: sync away from home is on");
+            (self.log)(&cbb_core::said!("cbb: sync away from home is on"));
         }
         *self.error.lock().unwrap() = None;
         let st = st.as_ref().unwrap();
@@ -146,7 +148,7 @@ impl Away {
         let mut st = self.st.lock().unwrap();
         State::remove(&self.dir)?;
         if st.take().is_some() {
-            (self.log)("cbb: sync away from home is off");
+            (self.log)(&cbb_core::said!("cbb: sync away from home is off"));
         }
         *self.error.lock().unwrap() = None;
         Ok(())
@@ -167,7 +169,7 @@ impl Away {
             Ok(o) => o,
             Err(e) => {
                 let e = Error::with(cbb_core::en!("the hub's offer does not decode"), e);
-                (self.log)(&format!("cbb: ignored a tunnel offer from {from}: {}", e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: ignored a tunnel offer from {from}: {}", e.for_log()));
                 *self.error.lock().unwrap() = Some((e.message().to_string(), e.details()));
                 return None;
             }
@@ -178,7 +180,7 @@ impl Away {
                 Ok(id) if id == self.me => return None,
                 Ok(id) if may_host(id.as_str()) => id,
                 _ => {
-                    (self.log)(&format!(
+                    (self.log)(&cbb_core::said!(
                         "cbb: ignored the tunnel offer from {from}: it names {h} as a hub, which is not the group's root or an admin"
                     ));
                     return None;
@@ -188,7 +190,7 @@ impl Away {
         let hub = match tunnel::hub_from_offer(&hub_id, &offer) {
             Ok(h) => h,
             Err(e) => {
-                (self.log)(&format!("cbb: ignored a tunnel offer from {from}: {}", e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: ignored a tunnel offer from {from}: {}", e.for_log()));
                 *self.error.lock().unwrap() = Some((e.message().to_string(), e.details()));
                 return None;
             }
@@ -212,13 +214,13 @@ impl Away {
         next.hubs.retain(|h| h.device != hub_id.as_str());
         next.hubs.push(hub);
         if let Err(e) = next.save(&self.dir) {
-            (self.log)(&format!("cbb: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: {}", e.for_log()));
             return None;
         }
         if forgot {
-            (self.log)(&format!("cbb: {from} is no hub any more; the group's hub is {hub_id}"));
+            (self.log)(&cbb_core::said!("cbb: {from} is no hub any more; the group's hub is {hub_id}"));
         } else if !known {
-            (self.log)(&format!("cbb: {hub_id} is one of the group's hubs for sync away from home"));
+            (self.log)(&cbb_core::said!("cbb: {hub_id} is one of the group's hubs for sync away from home"));
         }
         *cur = next;
         if keeps_link { None } else { Some(hub_id) }
@@ -244,7 +246,7 @@ impl Away {
     fn fail(&self, e: &Error) {
         let mut cur = self.error.lock().unwrap();
         if cur.as_ref().is_none_or(|(m, _)| m != e.message()) {
-            (self.log)(&format!("cbb: away from home: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: away from home: {}", e.for_log()));
         }
         *cur = Some((e.message().to_string(), e.details()));
     }

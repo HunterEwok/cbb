@@ -892,7 +892,7 @@ export class AppModel {
     this.show(Errors.shown(new Failure(t('bug_broke_restarted'), details)));
     this.bugs.file({
       kind: 'panic', error: { code: 'panic', message: 'Something in CBB broke, and it started again.', details: details },
-      model: deviceInfo.productModel, arch: deviceInfo.abiList, log: this.member.recentLog,
+      model: deviceInfo.productModel, arch: deviceInfo.abiList,
       names: this.member.devices.map((d: Device) => d.name)
     }, !Errors.showDetails());
   }

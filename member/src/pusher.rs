@@ -466,7 +466,7 @@ impl Inner {
                 match Client::connect(f.addr, f.pin, f.key, &refs) {
                     Ok(c) => Some(c),
                     Err(e) => {
-                        (self.log)(&format!("push: {e}"));
+                        (self.log)(&cbb_core::said!("push: {e}"));
                         None
                     }
                 }

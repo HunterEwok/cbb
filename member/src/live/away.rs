@@ -184,7 +184,9 @@ impl Live {
                 }
             }
             Ok(None) => {}
-            Err(e) => self.logf(&format!("cbb: the tunnel's key toward hub {}: {}", id_text4(peer), e.for_log())),
+            Err(e) => {
+                self.logf(&cbb_core::said!("cbb: the tunnel's key toward hub {}: {}", id_text4(peer), e.for_log()))
+            }
         }
     }
 
@@ -208,7 +210,7 @@ impl Live {
             Ok(Some(tag)) => tag,
             Ok(None) => return,
             Err(e) => {
-                self.logf(&format!("cbb: the tunnel key of {}: {}", id_text4(peer), e.for_log()));
+                self.logf(&cbb_core::said!("cbb: the tunnel key of {}: {}", id_text4(peer), e.for_log()));
                 return;
             }
         };
@@ -220,7 +222,7 @@ impl Live {
                     self.guest_offered(peer);
                 }
             }
-            Err(e) => self.logf(&format!("cbb: the hub's offer: {}", e.for_log())),
+            Err(e) => self.logf(&cbb_core::said!("cbb: the hub's offer: {}", e.for_log())),
         }
     }
 
@@ -251,7 +253,7 @@ impl Live {
                     (ladder.above, ladder.lost) = (false, None);
                 }
             }
-            Err(e) => self.logf(&format!("cbb: ignored message hubs from {}: {e}", id_text4(peer))),
+            Err(e) => self.logf(&cbb_core::said!("cbb: ignored message hubs from {}: {e}", id_text4(peer))),
         }
     }
 
@@ -338,7 +340,7 @@ impl Live {
                     && l.mesh.connected().contains(&to)
                     && l.ladder.lock().unwrap().serving.contains(&to)
                 {
-                    l.logf(&format!("cbb: {} serves now; this hub hands its clients over", id_text4(&to)));
+                    l.logf(&cbb_core::said!("cbb: {} serves now; this hub hands its clients over", id_text4(&to)));
                     serving = Some(Instant::now());
                 }
                 let done = match serving {
@@ -349,12 +351,15 @@ impl Live {
                     continue;
                 }
                 if serving.is_none() {
-                    l.logf(&format!("cbb: {} did not say it serves; this hub stops all the same", id_text4(&to)));
+                    l.logf(&cbb_core::said!(
+                        "cbb: {} did not say it serves; this hub stops all the same",
+                        id_text4(&to)
+                    ));
                 }
                 l.handoff.lock().unwrap().take();
                 match l.stop_being_hub() {
-                    Ok(()) => l.logf(&format!("cbb: the hub moved to {}", id_text4(&to))),
-                    Err(e) => l.logf(&format!("cbb: the hub's move: {}", e.for_log())),
+                    Ok(()) => l.logf(&cbb_core::said!("cbb: the hub moved to {}", id_text4(&to))),
+                    Err(e) => l.logf(&cbb_core::said!("cbb: the hub's move: {}", e.for_log())),
                 }
                 return;
             }
@@ -382,7 +387,7 @@ impl Live {
         let mut peers = away.held_peers(&|id| st.device(id).is_some_and(|d| !d.frozen));
         peers.extend(self.guest_peers());
         if let Err(e) = hub.set_peers_at(peers, self.own_tunnel_addr()) {
-            self.logf(&format!("cbb: the hub could not take its clients: {}", e.for_log()));
+            self.logf(&cbb_core::said!("cbb: the hub could not take its clients: {}", e.for_log()));
         }
     }
 
@@ -394,7 +399,10 @@ impl Live {
     fn offered(&self, peer: &DeviceId, msg: &[u8]) {
         let Some(away) = self.away.get() else { return };
         if !self.mesh.may_be_hub(peer) {
-            self.logf(&format!("cbb: ignored an offer from {}: it may not be a hub of the group", id_text4(peer)));
+            self.logf(&cbb_core::said!(
+                "cbb: ignored an offer from {}: it may not be a hub of the group",
+                id_text4(peer)
+            ));
             return;
         }
         let Ok((_, v, _)) = cbb_core::msg::read_noted(msg) else { return };
@@ -406,11 +414,10 @@ impl Live {
             std::thread::spawn(move || mesh.disconnect(&peer));
         }
         match away.take_offer(peer, offer) {
-            Ok(true) => {
-                self.logf(&format!("cbb: {} is one of the group's hubs for sync away from home", id_text4(peer)))
-            }
+            Ok(true) => self
+                .logf(&cbb_core::said!("cbb: {} is one of the group's hubs for sync away from home", id_text4(peer))),
             Ok(false) => {}
-            Err(e) => self.logf(&format!("cbb: ignored the offer of hub {}: {}", id_text4(peer), e.for_log())),
+            Err(e) => self.logf(&cbb_core::said!("cbb: ignored the offer of hub {}: {}", id_text4(peer), e.for_log())),
         }
     }
 }
@@ -588,7 +595,7 @@ fn serve_hub(w: &Weak<Live>) {
         let changed = settings.is_some() && l.hub.lock().unwrap().as_ref().is_some_and(|r| r.started != started(&away));
         if changed {
             l.hub.lock().unwrap().take();
-            l.logf("cbb: the hub starts again with its new settings");
+            l.logf(&cbb_core::said!("cbb: the hub starts again with its new settings"));
         }
         let running = l.hub.lock().unwrap().as_ref().map(|r| (r.hub.clone(), r.report.clone()));
         match (settings, running) {
@@ -596,11 +603,11 @@ fn serve_hub(w: &Weak<Live>) {
                 l.hub.lock().unwrap().take();
                 away.hub_stopped();
                 if is_hub {
-                    l.logf("cbb: the hub stands by, since a hub above it serves");
+                    l.logf(&cbb_core::said!("cbb: the hub stands by, since a hub above it serves"));
                 } else {
                     l.note_own_forwarder(&away);
                     l.hubs_say(None, cbb_core::hubkey::HubSays::Stopped);
-                    l.logf("cbb: the hub stopped");
+                    l.logf(&cbb_core::said!("cbb: the hub stopped"));
                 }
             }
             (Some(_), None) if away.rotate_live(&l.hub_period(&away)).1 => {
@@ -642,7 +649,7 @@ fn serve_hub(w: &Weak<Live>) {
                 }
                 for (key, psk) in h.take_handshakes() {
                     if let Err(e) = away.hub_handshaked(&key, &psk) {
-                        l.logf(&format!("cbb: {}", e.for_log()));
+                        l.logf(&cbb_core::said!("cbb: {}", e.for_log()));
                     }
                 }
                 // The forwarder's VLESS settings change the offer: the
@@ -747,7 +754,7 @@ impl Live {
         }
         let servers = away.own_forwarder().map(|(address, pin)| crate::faces::Server { pin, address });
         if let Err(e) = self.mesh.set_hub_forwarders(self.me, servers.into_iter().collect()) {
-            self.logf(&format!("cbb: the hub's forwarder: {}", e.for_log()));
+            self.logf(&cbb_core::said!("cbb: the hub's forwarder: {}", e.for_log()));
         }
     }
 
@@ -820,7 +827,7 @@ impl Live {
                 std::thread::spawn(move || l.serve_guest(sock, from));
             }
         });
-        self.logf(&format!("cbb: the hub serves on UDP port {}", hub.udp_port()));
+        self.logf(&cbb_core::said!("cbb: the hub serves on UDP port {}", hub.udp_port()));
         let pins = away.hub_forwarder_pins().unwrap_or_default();
         let w = Arc::downgrade(self);
         let credential: crate::forward::CredentialFn =

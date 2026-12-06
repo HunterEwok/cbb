@@ -262,9 +262,10 @@ the reports that wait to go again ([Bug reports](core-api.md#bug-reports) for th
 itself). The same operations serve every app:
 
 - `engine.bug_report` files a break the app tells (`EngineBugReport`: `kind` `panic` or `error`,
-  the error, the build and device, the log, oldest first, and `names` the app shows, which never
-  leave the device). The engine adds its own version, system and device names, builds, filters
-  and seals the report, and answers `EngineBugResult`: the report as **Technical details** shows
+  the error, the build and device, and `names` the app shows, which never leave the device). The
+  engine adds its own version, system and device names and its own recent lines, each the
+  template of a line without its values ([Bug reports](core-api.md#bug-reports)), builds,
+  filters and seals the report, and answers `EngineBugResult`: the report as **Technical details** shows
   it, what the app does (`ask`, `send` or `skip`), whether the dialog offers **Always allow**, and
   the version that fixes this break.
 - `engine.bug` gives the report that waits for the person's answer, empty when none does;

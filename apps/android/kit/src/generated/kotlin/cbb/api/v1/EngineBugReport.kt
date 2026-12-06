@@ -86,7 +86,6 @@ public class EngineBugReport(
     schemaIndex = 4,
   )
   public val arch: String = "",
-  log: List<String> = emptyList(),
   /**
    * Which app: "ios", "android", "aurora", "harmonyos", "mac" or "tray".
    */
@@ -94,23 +93,12 @@ public class EngineBugReport(
     tag = 7,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 6,
+    schemaIndex = 5,
   )
   public val app: String = "",
   names: List<String> = emptyList(),
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<EngineBugReport, Nothing>(ADAPTER, unknownFields) {
-  /**
-   * The app's recent log lines, oldest first.
-   */
-  @field:WireField(
-    tag = 6,
-    adapter = "com.squareup.wire.ProtoAdapter#STRING",
-    label = WireField.Label.REPEATED,
-    schemaIndex = 5,
-  )
-  public val log: List<String> = immutableCopyOf("log", log)
-
   /**
    * Names that must not leave the device, besides the group's devices the
    * engine knows itself: those the app shows.
@@ -119,7 +107,7 @@ public class EngineBugReport(
     tag = 8,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.REPEATED,
-    schemaIndex = 7,
+    schemaIndex = 6,
   )
   public val names: List<String> = immutableCopyOf("names", names)
 
@@ -138,7 +126,6 @@ public class EngineBugReport(
     if (build != other.build) return false
     if (model != other.model) return false
     if (arch != other.arch) return false
-    if (log != other.log) return false
     if (app != other.app) return false
     if (names != other.names) return false
     return true
@@ -153,7 +140,6 @@ public class EngineBugReport(
       result = result * 37 + build.hashCode()
       result = result * 37 + model.hashCode()
       result = result * 37 + arch.hashCode()
-      result = result * 37 + log.hashCode()
       result = result * 37 + app.hashCode()
       result = result * 37 + names.hashCode()
       super.hashCode = result
@@ -168,7 +154,6 @@ public class EngineBugReport(
     result += """build=${sanitize(build)}"""
     result += """model=${sanitize(model)}"""
     result += """arch=${sanitize(arch)}"""
-    if (log.isNotEmpty()) result += """log=${sanitize(log)}"""
     result += """app=${sanitize(app)}"""
     if (names.isNotEmpty()) result += """names=${sanitize(names)}"""
     return result.joinToString(prefix = "EngineBugReport{", separator = ", ", postfix = "}")
@@ -180,11 +165,10 @@ public class EngineBugReport(
     build: String = this.build,
     model: String = this.model,
     arch: String = this.arch,
-    log: List<String> = this.log,
     app: String = this.app,
     names: List<String> = this.names,
     unknownFields: ByteString = this.unknownFields,
-  ): EngineBugReport = EngineBugReport(kind, error, build, model, arch, log, app, names, unknownFields)
+  ): EngineBugReport = EngineBugReport(kind, error, build, model, arch, app, names, unknownFields)
 
   public companion object {
     @JvmField
@@ -213,7 +197,6 @@ public class EngineBugReport(
         if (value.arch != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(5, value.arch)
         }
-        size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(6, value.log)
         if (value.app != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(7, value.app)
         }
@@ -237,7 +220,6 @@ public class EngineBugReport(
         if (value.arch != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 5, value.arch)
         }
-        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 6, value.log)
         if (value.app != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 7, value.app)
         }
@@ -251,7 +233,6 @@ public class EngineBugReport(
         if (value.app != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 7, value.app)
         }
-        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 6, value.log)
         if (value.arch != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 5, value.arch)
         }
@@ -275,7 +256,6 @@ public class EngineBugReport(
         var build: String = ""
         var model: String = ""
         var arch: String = ""
-        val log = mutableListOf<String>()
         var app: String = ""
         val names = mutableListOf<String>()
         val unknownFields = reader.forEachTag { tag ->
@@ -285,7 +265,6 @@ public class EngineBugReport(
             3 -> build = ProtoAdapter.STRING.decode(reader)
             4 -> model = ProtoAdapter.STRING.decode(reader)
             5 -> arch = ProtoAdapter.STRING.decode(reader)
-            6 -> log.add(ProtoAdapter.STRING.decode(reader))
             7 -> app = ProtoAdapter.STRING.decode(reader)
             8 -> names.add(ProtoAdapter.STRING.decode(reader))
             else -> reader.readUnknownField(tag)
@@ -297,7 +276,6 @@ public class EngineBugReport(
           build = build,
           model = model,
           arch = arch,
-          log = log,
           app = app,
           names = names,
           unknownFields = unknownFields
