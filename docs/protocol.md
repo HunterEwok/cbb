@@ -467,7 +467,8 @@ where the key stands (`peer::Standing`):
 - when the group is halted here nobody is a member, and a peer connects only to give and take
   the recovery key's records;
 - a key that a held record of a forked root admits gets that fork's proof and gives only what
-  completes it, and then the connection ends;
+  completes it, and the change of root that ends the fork (the recovery key's records, the
+  new root's records and the change's list), and then the connection ends;
 - every other key is refused, and a connection open when the records come to refuse its peer
   is closed.
 
@@ -1797,7 +1798,9 @@ one device the oldest and the newest, where the newest counts and names no admin
 left out name the same key and no admin key; a resolve whose every target it leaves out goes
 too. The state is the same before and after, and what it leaves out sits below a head and is
 refused when offered again. These are the writer's choices: a member counts any checkpoint that
-keeps more. The root's writer stops its ordinary records where they would leave no room for
+keeps more. A member counts a checkpoint once it holds every record the checkpoint keeps; the
+records its heads name need not be held, so a root's last record that went down with its device
+holds nobody back. The root's writer stops its ordinary records where they would leave no room for
 its next checkpoint (a margin of a twenty-fourth of its ceiling below that is for removals,
 freezes, resolves and take-backs), and writes that checkpoint first before a removal, freeze or resolve
 where one more would leave none. An admin key whose admission the rooms

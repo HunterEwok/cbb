@@ -282,6 +282,17 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A device that a fork of the root key had stopped now takes the change of root that ends the
+  fork from any peer: the peer gave the new root's records without the change's list, so the
+  device stayed stopped for good. This held for `cbb` and the phone apps alike.
+- A change of root's list that arrives after its records, alone, now counts as a change: the
+  device saved it and told its peers only when records came too, so the new root could reach
+  some devices late or not at all. `set_add` says `changed` for it too.
+- Group simulator: a root lost for good no longer syncs in the quiet phase; the checks no longer
+  expect a device lost for good to learn its removal, count heads a set keeps aside as a fork it
+  holds, or refuse a checkpoint that counts without the record its head names (as the core has
+  it); and the stated limits of a root that writes wrong checkpoints are expected
+  ([threat model](docs/threat-model.md), "A faulty root").
 - Windows: a read on the control socket could miss the close of the other end and wait for
   ever, so the clipboard helper stayed on a service that had restarted, a `cbb` command could
   hang on a service that stopped, and the service kept a session of a client that was gone.

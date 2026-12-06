@@ -73,11 +73,21 @@ pub fn take(set: &mut RecordSet, offer: &Offer) -> Took {
 }
 
 /// Takes from a peer that gets the root's pair only
-/// (`peer::Standing::ForkProof`): each record through `insert_proof`,
-/// which keeps what makes or completes a pair of the current root.
+/// (`peer::Standing::ForkProof`), as the member's exchange does: each
+/// record through `insert_proof`, which keeps what makes or completes a
+/// pair of the current root and the change of root that ends it, and the
+/// lists through `insert_list`, which takes only a list a held recovery
+/// record names; records, lists, records.
 pub fn take_proof(set: &mut RecordSet, offer: &Offer) -> usize {
     let before = set.len();
-    for r in offer.records.iter().filter_map(|e| Record::decode(e).ok()) {
+    let records: Vec<Record> = offer.records.iter().filter_map(|e| Record::decode(e).ok()).collect();
+    for r in &records {
+        let _ = set.insert_proof(r.clone());
+    }
+    for l in &offer.lists {
+        let _ = set.insert_list(l);
+    }
+    for r in records {
         let _ = set.insert_proof(r);
     }
     set.len().saturating_sub(before)

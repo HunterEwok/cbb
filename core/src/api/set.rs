@@ -272,13 +272,13 @@ fn add(a: AddArgs) -> core::result::Result<Vec<u8>, Refusal> {
         }
     }
     let lists: Vec<Vec<u8>> = a.lists.iter().map(|l| unb64(l)).collect::<core::result::Result<_, _>>()?;
-    let before = set.digest();
+    let before = set.version();
     // Round after round, as a record may wait for a list or another record.
     let mut stored = Vec::new();
     let rounds = records.len().saturating_add(lists.len()).saturating_add(2);
     let mut last_refused = Vec::new();
     for _ in 0..rounds {
-        let d = set.digest();
+        let d = set.version();
         for l in &lists {
             let _ = set.insert_list(l);
         }
@@ -290,7 +290,7 @@ fn add(a: AddArgs) -> core::result::Result<Vec<u8>, Refusal> {
                 Err(e) => last_refused.push((r.id(), e)),
             }
         }
-        if set.digest() == d {
+        if set.version() == d {
             break;
         }
     }
@@ -305,7 +305,7 @@ fn add(a: AddArgs) -> core::result::Result<Vec<u8>, Refusal> {
     }
     let st = set.state();
     let mut m = view(&set, &st);
-    m.insert("changed".into(), Value::Bool(set.digest() != before || !stored.is_empty()));
+    m.insert("changed".into(), Value::Bool(set.version() != before || !stored.is_empty()));
     m.insert("stored".into(), Value::Array(stored));
     m.insert("refused".into(), Value::Array(refused));
     m.insert("set".into(), a.set.save(&set)?);
@@ -1239,5 +1239,41 @@ mod tests {
             "new_root": public(&new_root), "device": device(&key(9), "p", json!({})), "time_ms": 10}),
         );
         assert_eq!(err["error"]["name"], "request");
+    }
+
+    /// A change of root's list that comes alone after its records completes
+    /// the change: that is a change of the set, though the digest, the
+    /// records' alone, stays where the list keeps every record.
+    #[test]
+    fn a_list_alone_is_a_change() {
+        let root = key(1);
+        let g = group(None);
+        let (w, _) = signed(
+            "set_write",
+            json!({"set": g["set"], "signer": public(&root),
+            "record": device(&key(2), "desktop", json!({})), "time_ms": 1}),
+            &[&root],
+        );
+        let (w, _) = signed(
+            "set_write",
+            json!({"set": w["set"], "signer": public(&root),
+            "record": device(&key(3), "laptop", json!({})), "time_ms": 2}),
+            &[&root],
+        );
+        let new_root = key(8);
+        let new_phone = device(&key(9), "new phone", json!({"role": "phone", "holds_root": true}));
+        let (c, _) = signed(
+            "set_change",
+            json!({"set": w["set"], "recovery_secret": enc(&SECRET),
+            "new_root": public(&new_root), "device": new_phone, "leave_out": [], "time_ms": 10}),
+            &[&new_root],
+        );
+        let recs = ok("set_records", json!({"set": c["set"]}));
+        let first = ok("set_add", json!({"set": g["set"], "records": recs["records"]}));
+        assert_ne!(first["roots"], c["roots"]);
+        let then = ok("set_add", json!({"set": first["set"], "lists": recs["lists"]}));
+        assert_eq!(then["roots"], c["roots"]);
+        assert_eq!(then["digest"], first["digest"]);
+        assert_eq!(then["changed"], true);
     }
 }

@@ -633,6 +633,20 @@ impl RecordSet {
         super::digest(self.records.keys().chain(self.early.keys()))
     }
 
+    /// What the set holds, records and lists, for the device itself to
+    /// tell that a take changed it: it changes with the digest and with
+    /// every list taken. A list that comes after its change of root's
+    /// record changes the state and not the digest, which two members
+    /// compare and which therefore stays the records' alone. Never sent.
+    pub fn version(&self) -> [u8; 32] {
+        let mut m = Vec::with_capacity(32usize.saturating_mul(self.lists.len().saturating_add(1)));
+        m.extend_from_slice(&self.digest());
+        for h in self.lists.keys() {
+            m.extend_from_slice(h);
+        }
+        crate::bytes::sha256(&m)
+    }
+
     /// The lists the set holds, as their bytes, which a sender sends
     /// with the records that name them.
     pub fn lists(&self) -> impl Iterator<Item = &[u8]> {

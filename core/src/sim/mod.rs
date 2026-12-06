@@ -496,6 +496,9 @@ struct World {
     gone: Option<(usize, RecordId, usize)>,
     /// The root wrote a checkpoint with a free keep (SIM_ROOT_DEVIATES).
     deviated: bool,
+    /// The records that counted where a deviating checkpoint was written
+    /// and that it left out: what the core's writer would have kept.
+    deviant_dropped: BTreeSet<RecordId>,
     /// An admin's records past its room (small-room seeds): the admin
     /// member and its key, and the stage: 1 flooded, 2 more records of that
     /// key and a fresh member after it.
@@ -717,6 +720,7 @@ impl World {
             aside_seen: false,
             gone: None,
             deviated: false,
+            deviant_dropped: BTreeSet::new(),
             flood: None,
             not_kept: BTreeSet::new(),
             admission: BTreeMap::new(),
@@ -1453,7 +1457,10 @@ impl World {
     fn after_save(&mut self, i: usize) -> Check {
         let m = &self.members[i].live;
         for (a, b) in &self.forks {
-            if m.set.contains(a) && m.set.contains(b) && !stopped(&m.state) {
+            // Heads kept aside, for a root whose change waits, decide
+            // nothing yet: once the change applies, the pair stops it.
+            let aside = m.set.aside().any(|x| x == a || x == b);
+            if m.set.contains(a) && m.set.contains(b) && !aside && !stopped(&m.state) {
                 return Err(format!("m{i} holds both heads of a fork and is not halted"));
             }
         }
@@ -1863,6 +1870,10 @@ impl World {
             keep = all.into_iter().filter(|_| self.rng.chance(1, 2)).collect();
         }
         keep.sort();
+        let live = &self.members[by].live;
+        let dropped: Vec<RecordId> =
+            live.state.counting.iter().filter(|id| keep.binary_search(id).is_err()).copied().collect();
+        self.deviant_dropped.extend(dropped);
         let heads = self.members[by]
             .live
             .heads
@@ -1941,7 +1952,17 @@ impl World {
                 continue;
             }
             if m.state.counting.contains(&c) {
-                return Err(format!("m{i} counts a checkpoint whose named record was lost with the root"));
+                // A checkpoint counts once every record of its keep is held;
+                // the record a head names need not be (docs/protocol.md,
+                // "Checkpoints"), so the lost record may stay lost.
+                let keep = match m.set.get(&c).map(|r| &r.body().kind) {
+                    Some(Kind::Checkpoint { keep, .. }) => keep.clone(),
+                    _ => Vec::new(),
+                };
+                if keep.iter().any(|id| !m.set.contains(id)) {
+                    return Err(format!("m{i} counts a checkpoint whose kept record was lost with the root"));
+                }
+                continue;
             }
             let state = m.state.clone();
             for _ in 0..=crate::records::set::MISSING_ROUNDS {
@@ -1957,6 +1978,25 @@ impl World {
             }
         }
         Ok(())
+    }
+
+    /// Whether a deviating root's checkpoint left nobody in at the newest
+    /// root: a member that holds the current root key of the longest chain
+    /// of changes counts no admitted member, itself included.
+    fn root_left_nobody(&self) -> bool {
+        let longest = self.members.iter().map(|m| m.live.state.chain().len()).max().unwrap_or(0);
+        self.deviated
+            && (0..self.members.len()).any(|i| {
+                let m = &self.members[i];
+                let st = &m.live.state;
+                self.admitted[i]
+                    && !self.is_gone(i)
+                    && !st.halted()
+                    && st.chain().len() == longest
+                    && st.roots.last().is_some_and(|r| m.live.keys.iter().any(|n| k(n).hash == *r))
+                    && (0..self.members.len())
+                        .all(|j| !self.admitted[j] || st.device_by_key(&self.members[j].key.hash).is_none())
+            })
     }
 
     /// Whether what the waiting checkpoints of the current root keep
@@ -2405,7 +2445,7 @@ impl World {
                 .iter()
                 .map(|m| {
                     (
-                        m.live.set.digest(),
+                        m.live.set.version(),
                         m.live.copies.len(),
                         m.live.waiting.len(),
                         m.live.statements.len(),
@@ -2423,7 +2463,8 @@ impl World {
             }
             for a in 0..n {
                 for b in 0..n {
-                    if a != b {
+                    // A root lost for good stays off: it talks to nobody.
+                    if a != b && self.members[a].on {
                         for says in self.session(a, b) {
                             self.deliver(Msg { from: a, to: b, says }, false)?;
                         }
@@ -2585,6 +2626,15 @@ impl World {
                     return Err(format!("m{i} is not halted on the group's fork"));
                 }
             } else if self.members[*i].live.set.digest() != digest {
+                if self.root_left_nobody() {
+                    // The stated limit of a deviating root: its checkpoint
+                    // left nobody in, itself included, and with it the
+                    // records its change of root's first checkpoint names;
+                    // the others cannot follow it (docs/threat-model.md).
+                    return Err(format!(
+                        "{LIMIT}m{i} holds other records than the group: the root's checkpoint left nobody in"
+                    ));
+                }
                 return Err(format!("m{i} holds other records than the group after the network went quiet"));
             } else if self.aside(*i) != self.aside(at) {
                 return Err(format!("m{i} keeps other records aside than m{at} after the network went quiet"));
@@ -2594,6 +2644,12 @@ impl World {
             ASIDE_RUNS.fetch_add(1, Ordering::Relaxed);
         }
         for (i, m) in self.members.iter().enumerate() {
+            // A root lost for good never learns anything, even a removal of
+            // its key that a member that never heard of the loss admitted
+            // again.
+            if self.is_gone(i) {
+                continue;
+            }
             if !state.halted() && state.revoked.contains(&m.key.hash) && !m.live.state.revoked.contains(&m.key.hash) {
                 return Err(format!("removed m{i} never learned its removal"));
             }
@@ -2636,7 +2692,15 @@ impl World {
                 && self.heads.is_empty()
             {
                 // Kept when signed, never removed, and later dropped from
-                // the root's own set by its rooms filling up.
+                // the root's own set by its rooms filling up; or by a
+                // deviating root's checkpoint, the stated limit: a device
+                // dropped without a removal is a stranger to the others,
+                // who give it nothing (docs/threat-model.md).
+                if self.admission.get(&i).is_some_and(|r| self.deviant_dropped.contains(r)) {
+                    return Err(format!(
+                        "{LIMIT}m{i}, whose admission a deviating root's checkpoint dropped, never learned it is out"
+                    ));
+                }
                 return Err(format!("m{i}, whose admission the rooms later dropped, never learned it is out"));
             } else if unknown && !self.heads.is_empty() {
                 // Kept by its writer, never removed, and a change of root
@@ -2833,9 +2897,16 @@ fn run_case(seed: u64, steps: usize, mode: Mode) -> Result<(), String> {
 }
 
 /// What a failure's text starts with when the simulator expects it: the
-/// stated limit N-1 of a deviating root, and an admin key's twin after its
-/// removal, open in the core (`World::conclude`).
-pub const KNOWN: [&str; 2] = ["N-1: ", "admin twin (expected until the core's fix): "];
+/// stated limit N-1 of a deviating root, its other stated limits
+/// ([`LIMIT`]), and an admin key's twin after its removal, open in the core
+/// (`World::conclude`).
+pub const KNOWN: [&str; 3] = ["N-1: ", LIMIT, "admin twin (expected until the core's fix): "];
+
+/// The start of a failure that is a stated limit of a deviating root other
+/// than N-1 (docs/threat-model.md, "A faulty root"): a device its
+/// checkpoint dropped without a removal never learns it is out, and a
+/// checkpoint that leaves nobody in leaves the others behind.
+pub const LIMIT: &str = "deviating root limit: ";
 
 /// What a run of a schedule ended with.
 pub struct Outcome {
@@ -2969,7 +3040,7 @@ impl World {
             if w.admin_twin.is_some() {
                 return format!("admin twin (expected until the core's fix): {e}");
             }
-            if !w.deviated {
+            if !w.deviated || e.starts_with(LIMIT) {
                 return e;
             }
             let n1 = (0..w.members.len()).any(|i| w.past_one_room(i));
