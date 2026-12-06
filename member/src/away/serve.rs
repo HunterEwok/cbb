@@ -64,22 +64,31 @@ impl Away {
         if endpoints.is_empty() && fw.is_none() {
             return Err(Error::msg(cbb_core::en!("the hub needs an address away from home or a forwarder")));
         }
-        // A hub offers AmneziaWG and, with a forwarder, VLESS unless the
-        // request turns them off. VLESS comes with AmneziaWG: the clients
-        // try it over UDP first, and inside VLESS it hides WireGuard's sizes
-        // (docs/protocol.md, section 11, "VLESS").
-        let vless = fw.is_some() && !h.vless_off;
-        if vless && h.obfuscate_off {
+        // A hub serves plain WireGuard; AmneziaWG and VLESS, for strict
+        // networks, go on only when the request asks for them, and a hub
+        // set again keeps what it had where the request says nothing of
+        // them, so that another device's hub command leaves them as this
+        // hub's user or the root chose. VLESS carries AmneziaWG: the
+        // clients try it over UDP first, and inside VLESS it hides
+        // WireGuard's sizes (docs/protocol.md, section 11, "VLESS").
+        if (h.obfuscate_on && h.obfuscate_off) || (h.vless_on && h.vless_off) {
+            return Err(Error::msg(cbb_core::en!("a hub request turns AmneziaWG or VLESS both on and off")));
+        }
+        if h.vless_on && h.obfuscate_off {
             return Err(Error::msg(cbb_core::en!(
                 "VLESS carries AmneziaWG, so plain WireGuard goes with no VLESS at the forwarder: add -no-vless"
             )));
         }
+        let had_obfuscation = st.is_hub && st.obfuscation.is_some();
+        let had_vless = st.is_hub && st.forwarder.as_ref().is_some_and(|f| !f.vless_id.is_empty());
+        let obfuscate = !h.obfuscate_off && (h.obfuscate_on || h.vless_on || had_obfuscation);
+        let vless = fw.is_some() && obfuscate && !h.vless_off && (h.vless_on || had_vless);
         if let Some(f) = fw.as_mut() {
             vless_for(f, vless, st.forwarder.as_ref());
         }
         // Kept as they are when the hub is set again, so its clients'
         // offers stay good.
-        let obfuscation = match (!h.obfuscate_off, st.obfuscation.take()) {
+        let obfuscation = match (obfuscate, st.obfuscation.take()) {
             (false, _) => None,
             (true, Some(o)) => Some(o),
             (true, None) => Some(crate::awg::Obfuscation::random()?.to_value()),

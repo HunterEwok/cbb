@@ -337,8 +337,48 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    /// A hub with a forwarder offers VLESS (docs/protocol.md, section 11,
-    /// "VLESS"): its offer waits for the forwarder's VLESS settings, then
+    /// A hub serves plain WireGuard unless asked for AmneziaWG or VLESS;
+    /// set again with no switch, as another device's hub command sets it,
+    /// it keeps what it had; a switch off turns it off, and VLESS goes off
+    /// with AmneziaWG.
+    #[test]
+    fn a_hub_hides_its_tunnel_only_when_asked_and_keeps_it() {
+        let dir = std::env::temp_dir().join(format!("cbb-away-strict-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let me = DeviceId::parse(&"e".repeat(32)).unwrap();
+        let away = Away::new(dir.clone(), "g".into(), me, Arc::new(|_: &str| {}));
+        let base = crate::control::Header {
+            forwarder: "192.0.2.9:8764".into(),
+            forwarder_key: "default".into(),
+            consent: true,
+            ..Default::default()
+        };
+        let hidden = || {
+            let st = away.st.lock().unwrap();
+            let st = st.as_ref().unwrap();
+            (st.obfuscation.is_some(), st.forwarder.as_ref().is_some_and(|f| !f.vless_id.is_empty()))
+        };
+        away.make_hub(&base).unwrap();
+        assert_eq!(hidden(), (false, false), "a hub set with no switch serves plain WireGuard");
+        away.make_hub(&crate::control::Header { vless_on: true, ..base.clone() }).unwrap();
+        assert_eq!(hidden(), (true, true), "VLESS comes with AmneziaWG");
+        let obf = away.st.lock().unwrap().as_ref().unwrap().obfuscation.clone();
+        away.make_hub(&base).unwrap();
+        assert_eq!(hidden(), (true, true), "set again with no switch, it keeps both");
+        assert_eq!(away.st.lock().unwrap().as_ref().unwrap().obfuscation, obf, "and the same settings");
+        away.make_hub(&crate::control::Header { vless_off: true, ..base.clone() }).unwrap();
+        assert_eq!(hidden(), (true, false), "VLESS off keeps AmneziaWG");
+        away.make_hub(&crate::control::Header { vless_on: true, ..base.clone() }).unwrap();
+        away.make_hub(&crate::control::Header { obfuscate_off: true, ..base.clone() }).unwrap();
+        assert_eq!(hidden(), (false, false), "AmneziaWG off takes VLESS with it");
+        assert!(away.make_hub(&crate::control::Header { obfuscate_off: true, vless_on: true, ..base.clone() }).is_err());
+        assert!(away.make_hub(&crate::control::Header { obfuscate_on: true, obfuscate_off: true, ..base }).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A hub with a forwarder offers VLESS when asked (docs/protocol.md,
+    /// section 11, "VLESS"): its offer waits for the forwarder's VLESS settings, then
     /// carries them (field 4); a VLESS user ID another group registered is
     /// replaced; a forwarder that registers the hub without VLESS takes
     /// VLESS out of the offer.
@@ -356,6 +396,7 @@ mod tests {
             forwarder: "192.0.2.9:8764".into(),
             forwarder_key: "default".into(),
             consent: true,
+            vless_on: true,
             ..Default::default()
         };
         away.make_hub(&h).unwrap();

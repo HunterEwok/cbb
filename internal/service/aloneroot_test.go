@@ -699,6 +699,11 @@ func TestAloneHubForwarder(t *testing.T) {
 	rust := startAlone(t, bin, dir, "-no-mdns", "-no-listen", "-peer", desk.addr(), "-peer", laptop.addr())
 	adminOn(t, cli, desk, "rust")
 	forwardHub(t, cli, desk, rust, "rust", f.Addr().String(), forward.Pin(cert.Leaf))
+	// A hub serves plain WireGuard; its own switch turns VLESS on, and
+	// the root's hub command keeps it.
+	if _, err := rust.do(t, control.Header{Op: control.OpAway, Name: "hub", Keep: true, VLESSOn: true}, ""); err != nil {
+		t.Fatal(err)
+	}
 	waitFor(t, "the Rust hub registers with the forwarder", func() bool {
 		a := rust.status(t).Away
 		return a != nil && a.Forwarder != nil && a.Forwarder.Registered && a.Forwarder.Seen != ""

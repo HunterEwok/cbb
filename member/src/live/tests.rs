@@ -184,6 +184,7 @@ fn a_device_reaches_its_hub_of_0_6_through_the_tunnel() {
         addrs: vec![format!("127.0.0.1:{port}")],
         port: i64::from(port),
         consent: true,
+        obfuscate_on: true,
         ..Default::default()
     };
     hub_away.make_hub(&h).unwrap();
@@ -495,6 +496,7 @@ fn a_hub_of_0_6_registers_with_its_forwarder() {
         forwarder: f.addr.to_string(),
         forwarder_key: base64::engine::general_purpose::STANDARD.encode(f.pin),
         consent: true,
+        vless_on: true,
         ..Default::default()
     };
     away.make_hub(&h).unwrap();
@@ -527,6 +529,7 @@ fn a_hub_of_0_6_registers_with_its_forwarder() {
     let h = crate::control::Header {
         forwarder: no.addr.to_string(),
         forwarder_key: base64::engine::general_purpose::STANDARD.encode(no.pin),
+        vless_on: false,
         vless_off: true,
         ..h
     };

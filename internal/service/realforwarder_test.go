@@ -49,7 +49,7 @@ func TestAwayThroughRealForwarder(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Forwarder: endpoint, ForwarderKey: pin}, ""); err != nil {
+	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Forwarder: endpoint, ForwarderKey: pin, VLESSOn: true}, ""); err != nil {
 		t.Fatal(err)
 	}
 	waitUpTo(t, 90*time.Second, "the hub registers with the real forwarder", func() bool {

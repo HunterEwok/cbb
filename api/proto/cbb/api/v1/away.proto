@@ -86,6 +86,10 @@ message AwayServe {
   string forwarder = 5;
   // Base64 pin or "default".
   string forwarder_key = 6;
+  // A hub serves plain WireGuard; obfuscate_on turns AmneziaWG on, for
+  // networks that block VPNs, and vless_on VLESS at its forwarder as well,
+  // for networks that let only the web through. A hub set again keeps what
+  // it had where the request says neither on nor off.
   bool obfuscate_off = 7;
   bool vless_off = 8;
   bool keep = 9;
@@ -95,6 +99,8 @@ message AwayServe {
   // Another computer that is no admin becomes a hub that only passes the
   // copies on and reads none of them.
   bool forward_only = 12;
+  bool obfuscate_on = 13;
+  bool vless_on = 14;
 }
 
 // network.home: the networks this computer is on now are home.

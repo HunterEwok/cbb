@@ -339,8 +339,9 @@ func (d *Desk) StopHub(id string) {
 	d.admin(args, false, "It is no hub any more.")
 }
 
-// SetHub sets how this hub's tunnel hides (plain, obfuscate for
-// AmneziaWG, vless, which a hub with a forwarder offers by default) and,
+// SetHub sets how this hub's tunnel hides (plain WireGuard, as a hub
+// serves by default, obfuscate for AmneziaWG, vless for VLESS at its
+// forwarder over AmneziaWG) and,
 // when fwd is given, its forwarder ("default" for the project's), keeping
 // its addresses and port: cbb global hub -keep.
 func (d *Desk) SetHub(tunnel, fwd, key string) {
@@ -349,7 +350,9 @@ func (d *Desk) SetHub(tunnel, fwd, key string) {
 	case "plain":
 		args = append(args, "-no-obfuscate", "-no-vless")
 	case "obfuscate":
-		args = append(args, "-no-vless")
+		args = append(args, "-obfuscate", "-no-vless")
+	case "vless":
+		args = append(args, "-vless")
 	}
 	if fwd != "" {
 		args = append(args, "-forwarder", fwd)

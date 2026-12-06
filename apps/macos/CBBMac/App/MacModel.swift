@@ -518,8 +518,9 @@ final class MacModel: ObservableObject {
         return a.vless ? .vless : a.obfuscated ? .obfuscate : .plain
     }
 
-    /// Sets how this hub's tunnel hides (VLESS, which a hub with a
-    /// forwarder offers by default, AmneziaWG alone or plain WireGuard) and,
+    /// Sets how this hub's tunnel hides (plain WireGuard, as a hub serves
+    /// by default, AmneziaWG alone, or VLESS at its forwarder over
+    /// AmneziaWG) and,
     /// with forwarder, its forwarder ("default" for the project's), keeping
     /// its addresses and port.
     func setHub(_ tunnel: HubTunnel, forwarder: String? = nil, key: String? = nil) async {
@@ -527,8 +528,8 @@ final class MacModel: ObservableObject {
         (s.on, s.keep, s.consent) = (true, true, true)
         switch tunnel {
         case .plain: (s.obfuscateOff, s.vlessOff) = (true, true)
-        case .obfuscate: s.vlessOff = true
-        case .vless: break
+        case .obfuscate: (s.obfuscateOn, s.vlessOff) = (true, true)
+        case .vless: s.vlessOn = true
         }
         if let forwarder, !forwarder.isEmpty {
             s.forwarder = forwarder

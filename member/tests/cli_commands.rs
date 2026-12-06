@@ -2209,6 +2209,29 @@ fn global_commands() {
                 ..Case::default()
             },
             Case {
+                name: "hub with the strict networks' switches",
+                args: &["global", "hub", "-firewall", "no", "-keep", "-obfuscate", "-vless"],
+                sent: Some((
+                    "away",
+                    Some(|s| {
+                        s.s("name") == "hub"
+                            && s.b("keep")
+                            && s.b("obfuscate_on")
+                            && s.b("vless_on")
+                            && !s.b("obfuscate_off")
+                            && !s.b("vless_off")
+                    }),
+                )),
+                ..Case::default()
+            },
+            Case {
+                name: "another device's hub takes no strict networks' switch",
+                args: &["global", "hub", "-on", "mac", "-vless"],
+                code: 2,
+                stderr: "its own settings stay its own",
+                ..Case::default()
+            },
+            Case {
                 name: "hub keeps its settings",
                 args: &["global", "hub", "-firewall", "no", "-keep", "-no-obfuscate"],
                 sent: Some((

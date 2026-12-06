@@ -1544,7 +1544,7 @@ func TestAloneMemberAwayXHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Forwarder: f.Addr().String(),
-		ForwarderKey: forward.Pin(cert.Leaf)}, ""); err != nil {
+		ForwarderKey: forward.Pin(cert.Leaf), VLESSOn: true}, ""); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, "the hub registers with the forwarder", func() bool {

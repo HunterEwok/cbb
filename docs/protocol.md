@@ -2118,8 +2118,9 @@ in `member/src/away/serve.rs`, called from `serve_hub` in `member/src/live/away.
 
 ### Obfuscation
 
-A hub speaks AmneziaWG instead of plain WireGuard unless the user turned it off (`cbb global
-hub -no-obfuscate -no-vless`). Its offer carries the settings in field 3 (table
+A hub speaks plain WireGuard unless the user turned AmneziaWG on (`cbb global hub -obfuscate`,
+or `-vless`, which brings it); a hub set again with neither on nor off, also by another
+device's `hub` command (section 15), keeps what it had. Its offer carries the settings in field 3 (table
 `obfuscation`); every client sets them on its end before the hub as its peer:
 
 | Field | Name | Meaning |
@@ -2158,8 +2159,8 @@ and keeps it with its key; it learns the rest from the forwarder's answer when i
 | 3 | `host` | the site whose name the TLS handshake carries and its certificate must carry; required in 0.6 |
 | 4 | `path` | the path the web server passes, a slash and 8 to 64 of `A-Z a-z 0-9 - _`, then the group's own part, made from the user ID (section 13, "VLESS"); required in 0.6 |
 
-- A hub at a forwarder asks for VLESS unless the user turned it off (`cbb global hub
-  -no-vless`). A hub that sets VLESS speaks AmneziaWG as well ("Obfuscation" above): its offer
+- A hub at a forwarder asks for VLESS when the user turned it on (`cbb global hub -vless`),
+  and keeps it, set again, until the user turns it off (`-no-vless`, or `-no-obfuscate`). A hub that sets VLESS speaks AmneziaWG as well ("Obfuscation" above): its offer
   carries `obfuscation` beside `vless`. Inside VLESS it hides WireGuard's fixed sizes from
   what the TLS records show, and over UDP it lets a client try the faster way first.
 - Until the hub has the forwarder's answer it MUST NOT send an offer with `vless`. When the

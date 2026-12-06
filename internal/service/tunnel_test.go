@@ -336,7 +336,7 @@ func TestHubKeyRotation(t *testing.T) {
 		}
 	}
 	port := freeUDP(t)
-	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: port, Addrs: []string{fmt.Sprintf("127.0.0.1:%d", port)}}, ""); err != nil {
+	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: port, Addrs: []string{fmt.Sprintf("127.0.0.1:%d", port)}, ObfuscateOn: true}, ""); err != nil {
 		t.Fatal(err)
 	}
 	piID := pi.status(t).Device
@@ -400,9 +400,10 @@ func TestHubKeyRotation(t *testing.T) {
 	waitFor(t, "the pi has it", func() bool { return pi.paste(t) == "after the new period" })
 }
 
-// TestAwayObfuscated makes the pi an obfuscated hub: the deck gets its
-// AmneziaWG settings with the offer at home and syncs with it away, and
-// setting the hub again keeps the settings.
+// TestAwayObfuscated makes the pi a hub that serves plain WireGuard by
+// default and an obfuscated one when asked: the deck gets its AmneziaWG
+// settings with the offer at home and syncs with it away, and setting the
+// hub again, with no switch, keeps the settings.
 func TestAwayObfuscated(t *testing.T) {
 	t.Setenv("CBB_DEBUG", "1")
 	var h hub
@@ -419,6 +420,14 @@ func TestAwayObfuscated(t *testing.T) {
 	hubAt := control.Header{Op: control.OpAway, Name: "hub", Port: port, Addrs: []string{fmt.Sprintf("127.0.0.1:%d", port)}}
 	m, err := pi.do(t, hubAt, "")
 	if err != nil {
+		t.Fatal(err)
+	}
+	if a := m.Status.Away; a == nil || !a.Hub || a.Obfuscated {
+		t.Fatalf("a hub set with no switch serves plain WireGuard: %+v", a)
+	}
+	on := hubAt
+	on.ObfuscateOn = true
+	if m, err = pi.do(t, on, ""); err != nil {
 		t.Fatal(err)
 	}
 	if a := m.Status.Away; a == nil || !a.Hub || !a.Obfuscated {
@@ -478,33 +487,33 @@ func TestAwayObfuscated(t *testing.T) {
 
 // TestAwayThroughForwarder makes the pi a hub that only a forwarder
 // reaches, as behind carrier-grade NAT, and checks that the deck syncs with
-// it through the forwarder: with plain WireGuard, with AmneziaWG, and with
-// VLESS as a hub offers by default.
+// it through the forwarder: with plain WireGuard, as a hub serves by
+// default, with AmneziaWG, and with VLESS.
 func TestAwayThroughForwarder(t *testing.T) {
 	t.Run("plain", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{obfuscateOff: true, vlessOff: true})
+		testAwayThroughForwarder(t, awayWay{})
 	})
 	t.Run("obfuscated", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{vlessOff: true, obfuscated: true})
+		testAwayThroughForwarder(t, awayWay{obfuscateOn: true, obfuscated: true})
 	})
 	// VLESS comes with AmneziaWG, which goes first over UDP.
 	t.Run("vless", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{vless: "xhttp", obfuscated: true, overVLESS: true})
+		testAwayThroughForwarder(t, awayWay{vlessOn: true, vless: "xhttp", obfuscated: true, overVLESS: true})
 	})
 	// A forwarder without VLESS registers a hub that asked for it, which
 	// then offers AmneziaWG over UDP alone.
 	t.Run("a forwarder without VLESS", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{obfuscated: true})
+		testAwayThroughForwarder(t, awayWay{vlessOn: true, obfuscated: true})
 	})
 	// Where no UDP passes, the deck, whose hub hides its tunnel with
 	// AmneziaWG and tries UDP first, falls back to VLESS.
 	t.Run("vless without UDP", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{vless: "xhttp", obfuscated: true, overVLESS: true}, "CBB_TEST_DEAD_UDP="+deadUDP(t))
+		testAwayThroughForwarder(t, awayWay{vlessOn: true, vless: "xhttp", obfuscated: true, overVLESS: true}, "CBB_TEST_DEAD_UDP="+deadUDP(t))
 	})
-	// A hub set with no switch at all, at a forwarder behind a web server,
-	// is reached over XHTTP where no UDP passes.
-	t.Run("a default hub over XHTTP without UDP", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{vless: "xhttp", obfuscated: true, overVLESS: true}, "CBB_TEST_DEAD_UDP="+deadUDP(t))
+	// A hub set with no switch at all, at a forwarder that takes VLESS,
+	// serves plain WireGuard: strict networks are its user's choice.
+	t.Run("a default hub at a forwarder with VLESS", func(t *testing.T) {
+		testAwayThroughForwarder(t, awayWay{vless: "xhttp"})
 	})
 	// The hub moves to a new key, AmneziaWG settings and VLESS user ID with
 	// the period while the deck is off; the deck, which got the next ones
@@ -525,13 +534,13 @@ func deadUDP(t *testing.T) string {
 }
 
 // awayWay is how testAwayThroughForwarder's hub hides its tunnel: its
-// off-switches, the forwarder's VLESS ("" or "xhttp"), and what
-// the deck's offer then says.
+// switches, the forwarder's VLESS ("" or "xhttp"), and what the deck's
+// offer then says.
 type awayWay struct {
-	obfuscateOff, vlessOff bool
-	vless                  string
-	obfuscated, overVLESS  bool
-	rotate                 bool // the hub serves a new period while the deck is off
+	obfuscateOn, vlessOn  bool
+	vless                 string
+	obfuscated, overVLESS bool
+	rotate                bool // the hub serves a new period while the deck is off
 }
 
 // testAwayThroughForwarder runs the deck, with deckEnv, away from home
@@ -604,7 +613,7 @@ func testAwayThroughForwarder(t *testing.T, way awayWay, deckEnv ...string) {
 		t.Error("a forwarder with a bad key")
 	}
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Forwarder: f.Addr().String(), ForwarderKey: forward.Pin(cert.Leaf),
-		ObfuscateOff: way.obfuscateOff, VLESSOff: way.vlessOff}, ""); err != nil {
+		ObfuscateOn: way.obfuscateOn, VLESSOn: way.vlessOn}, ""); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, "the hub registers with the forwarder", func() bool {
@@ -744,7 +753,7 @@ func TestHubVLESSIDTaken(t *testing.T) {
 		if _, err := s.do(t, control.Header{Op: control.OpAway, Name: "on", Consent: true}, ""); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Forwarder: f.Addr().String(), ForwarderKey: forward.Pin(cert.Leaf)}, ""); err != nil {
+		if _, err := s.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Forwarder: f.Addr().String(), ForwarderKey: forward.Pin(cert.Leaf), VLESSOn: true}, ""); err != nil {
 			t.Fatal(err)
 		}
 		var id string

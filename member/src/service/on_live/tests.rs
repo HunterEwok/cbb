@@ -538,6 +538,7 @@ fn a_computer_joins_from_afar_with_an_invitation() {
         addrs: vec![format!("127.0.0.1:{hub_port}")],
         port: i64::from(hub_port),
         consent: true,
+        obfuscate_on: true,
         ..Default::default()
     };
     la.away().unwrap().make_hub(&h).unwrap();

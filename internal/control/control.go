@@ -197,8 +197,10 @@ type Header struct {
 	Relay        string   `json:"relay,omitempty"` // away relay: the relay's address, with its key in RelayKey
 	RelayKey     string   `json:"relay_key,omitempty"`
 	Relays       []string `json:"relays,omitempty"`        // away relay: the relays after the first, each "address pin", which only the root of a group of 0.6 takes
-	ObfuscateOff bool     `json:"obfuscate_off,omitempty"` // away hub: plain WireGuard, without the AmneziaWG a hub offers by default
-	VLESSOff     bool     `json:"vless_off,omitempty"`     // away hub: no VLESS at the forwarder, which a hub with one asks for by default
+	ObfuscateOn  bool     `json:"obfuscate_on,omitempty"`  // away hub: AmneziaWG on; a hub serves plain WireGuard unless asked, and one set again keeps what it had
+	ObfuscateOff bool     `json:"obfuscate_off,omitempty"` // away hub: plain WireGuard, AmneziaWG and VLESS off
+	VLESSOn      bool     `json:"vless_on,omitempty"`      // away hub: VLESS at the forwarder on, AmneziaWG with it
+	VLESSOff     bool     `json:"vless_off,omitempty"`     // away hub: no VLESS at the forwarder
 	Keep         bool     `json:"keep,omitempty"`          // away hub: keep the hub's addresses, port and forwarder where the message gives none
 	ForwardOnly  bool     `json:"forward_only,omitempty"`  // away hub with a device: make it a hub that only passes copies on, reading none
 	Consent      bool     `json:"consent,omitempty"`       // away on, join with an invitation, admin of a device with file keys: the user agreed to what the warning says; answer: yes

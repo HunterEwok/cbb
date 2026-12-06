@@ -1547,9 +1547,10 @@ relay, or a hub.
 #### Blocked networks
 
 1. **AmneziaWG**, WireGuard with randomised message headers, junk and imitation packets
-   before the handshake and padded messages. Same keys and cryptography; a hub speaks it
-   unless the user switches it off (`cbb global hub -no-obfuscate -no-vless`, or the hub's
-   setting in the apps, which `cbb global hub -keep` keeps on the computers). `cbb` and the
+   before the handshake and padded messages. Same keys and cryptography; a hub speaks plain
+   WireGuard unless the user switches AmneziaWG on (`cbb global hub -obfuscate`, or the hub's
+   setting in the apps); setting the hub again, also by another device's hub command, keeps
+   what it had. `cbb` and the
    phones' tunnel always wrap GotaTun's messages in AmneziaWG (`member/src/awg.rs`); without
    settings it is plain WireGuard on the wire.
    - The hub makes the group's settings at random and keeps them for a period of the

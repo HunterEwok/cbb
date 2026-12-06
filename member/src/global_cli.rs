@@ -97,13 +97,14 @@ fn usage_text() -> String {
        cbb global off [-yes]          turn it off here and forget its keys
        cbb global off -on DEVICE      on an admin: turn it off on another device, whose own user
                                       turns it on again
-       cbb global hub [-away-on] [-keep] [-port N] [-firewall ask|yes|no] [-no-obfuscate] [-forwarder default|address:port -forwarder-key KEY] [-no-vless] [address:port...]
+       cbb global hub [-away-on] [-keep] [-port N] [-firewall ask|yes|no] [-obfuscate|-no-obfuscate] [-forwarder default|address:port -forwarder-key KEY] [-vless|-no-vless] [address:port...]
                                       make this device the group's hub, reached at these addresses
                                       or through the forwarder (without addresses, the project's at
-                                      {}); it hides WireGuard with AmneziaWG and lets
-                                      its clients reach the forwarder over VLESS, for networks that
-                                      block WireGuard: -no-vless turns VLESS off, -no-obfuscate with it
-                                      plain WireGuard; -away-on turns sync away from home on here first
+                                      {}); it serves plain WireGuard: for networks that block
+                                      WireGuard, -obfuscate hides it with AmneziaWG and -vless lets
+                                      its clients reach the forwarder over VLESS too; -no-obfuscate and
+                                      -no-vless turn them off; 
+                                      -away-on turns sync away from home on here first
        cbb global hub -on DEVICE [-forward-only] [-forwarder default|address:port -forwarder-key KEY] [address:port...]
                                       on an admin: make DEVICE, an admin computer with sync away from
                                       home on, a hub of the group as well, reached through the forwarder
@@ -386,7 +387,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
         "hub" => {
             let f = Flags::parse(
                 rest,
-                &["no-obfuscate", "no-vless", "forward-only", "away-on", "keep"],
+                &["obfuscate", "no-obfuscate", "vless", "no-vless", "forward-only", "away-on", "keep"],
                 &["port", "firewall", "forwarder", "forwarder-key", "on"],
             )?;
             let port: i64 = match f.get("port") {
@@ -406,7 +407,8 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
             if !on.is_empty() && keep {
                 return Err(usage_plain(tr!("-keep changes this hub's own settings; -on makes another device a hub")));
             }
-            if !on.is_empty() && (port != 0 || f.on("no-obfuscate") || f.on("no-vless") || away_on || firewall != "ask")
+            let strict = ["obfuscate", "no-obfuscate", "vless", "no-vless"].iter().any(|n| f.on(n));
+            if !on.is_empty() && (port != 0 || strict || away_on || firewall != "ask")
             {
                 return Err(usage_plain(tr!(
                     "-on takes only -forwarder, -forwarder-key and the new hub's addresses; its own settings stay its own"
@@ -448,7 +450,8 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                 fwd = resolve_addr_port(&fwd)?;
             }
             (h.port, h.addrs, h.forwarder, h.forwarder_key) = (port, f.rest.clone(), fwd, fwd_key);
-            (h.obfuscate_off, h.vless_off, h.keep) = (f.on("no-obfuscate"), f.on("no-vless"), keep);
+            (h.obfuscate_on, h.obfuscate_off) = (f.on("obfuscate"), f.on("no-obfuscate"));
+            (h.vless_on, h.vless_off, h.keep) = (f.on("vless"), f.on("no-vless"), keep);
             if !on.is_empty() {
                 (h.device, h.forward_only) = (on, f.on("forward-only"));
             }

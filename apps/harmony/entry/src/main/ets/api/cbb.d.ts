@@ -153,6 +153,8 @@ export namespace cbb {
                 consent?: (boolean|null);
                 force?: (boolean|null);
                 forwardOnly?: (boolean|null);
+                obfuscateOn?: (boolean|null);
+                vlessOn?: (boolean|null);
             }
 
             class AwayServe implements IAwayServe {
@@ -169,6 +171,8 @@ export namespace cbb {
                 public consent: boolean;
                 public force: boolean;
                 public forwardOnly: boolean;
+                public obfuscateOn: boolean;
+                public vlessOn: boolean;
                 public static create(properties?: cbb.api.v1.IAwayServe): cbb.api.v1.AwayServe;
                 public static encode(message: cbb.api.v1.IAwayServe, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.AwayServe;

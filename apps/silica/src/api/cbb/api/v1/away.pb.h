@@ -99,6 +99,10 @@ typedef struct _cbb_api_v1_AwayServe {
     char *forwarder;
     /* Base64 pin or "default". */
     char *forwarder_key;
+    /* A hub serves plain WireGuard; obfuscate_on turns AmneziaWG on, for
+ networks that block VPNs, and vless_on VLESS at its forwarder as well,
+ for networks that let only the web through. A hub set again keeps what
+ it had where the request says neither on nor off. */
     bool obfuscate_off;
     bool vless_off;
     bool keep;
@@ -108,6 +112,8 @@ typedef struct _cbb_api_v1_AwayServe {
     /* Another computer that is no admin becomes a hub that only passes the
  copies on and reads none of them. */
     bool forward_only;
+    bool obfuscate_on;
+    bool vless_on;
 } cbb_api_v1_AwayServe;
 
 /* network.home: the networks this computer is on now are home. */
@@ -128,7 +134,7 @@ extern "C" {
 #define cbb_api_v1_AwayRelays_init_default       {0, NULL, 0}
 #define cbb_api_v1_AwayRelaysResult_init_default {0, NULL}
 #define cbb_api_v1_AwayHubs_init_default         {0, NULL}
-#define cbb_api_v1_AwayServe_init_default        {NULL, 0, 0, NULL, 0, NULL, NULL, 0, 0, 0, 0, 0, 0}
+#define cbb_api_v1_AwayServe_init_default        {NULL, 0, 0, NULL, 0, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, 0}
 #define cbb_api_v1_NetworkHome_init_default      {0}
 #define cbb_api_v1_Away_init_zero                {0, false, cbb_api_v1_DeviceRef_init_zero, 0, false, cbb_api_v1_DeviceRef_init_zero, false, cbb_api_v1_Endpoint_init_zero, false, cbb_api_v1_Endpoint_init_zero, 0, NULL, NULL, 0, 0, 0, 0, 0}
 #define cbb_api_v1_Endpoint_init_zero            {NULL, 0, 0, 0, 0, 0, NULL, NULL, 0}
@@ -137,7 +143,7 @@ extern "C" {
 #define cbb_api_v1_AwayRelays_init_zero          {0, NULL, 0}
 #define cbb_api_v1_AwayRelaysResult_init_zero    {0, NULL}
 #define cbb_api_v1_AwayHubs_init_zero            {0, NULL}
-#define cbb_api_v1_AwayServe_init_zero           {NULL, 0, 0, NULL, 0, NULL, NULL, 0, 0, 0, 0, 0, 0}
+#define cbb_api_v1_AwayServe_init_zero           {NULL, 0, 0, NULL, 0, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, 0}
 #define cbb_api_v1_NetworkHome_init_zero         {0}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -182,6 +188,8 @@ extern "C" {
 #define cbb_api_v1_AwayServe_consent_tag         10
 #define cbb_api_v1_AwayServe_force_tag           11
 #define cbb_api_v1_AwayServe_forward_only_tag    12
+#define cbb_api_v1_AwayServe_obfuscate_on_tag    13
+#define cbb_api_v1_AwayServe_vless_on_tag        14
 
 /* Struct field encoding specification for nanopb */
 #define cbb_api_v1_Away_FIELDLIST(X, a) \
@@ -258,7 +266,9 @@ X(a, STATIC,   SINGULAR, BOOL,     vless_off,         8) \
 X(a, STATIC,   SINGULAR, BOOL,     keep,              9) \
 X(a, STATIC,   SINGULAR, BOOL,     consent,          10) \
 X(a, STATIC,   SINGULAR, BOOL,     force,            11) \
-X(a, STATIC,   SINGULAR, BOOL,     forward_only,     12)
+X(a, STATIC,   SINGULAR, BOOL,     forward_only,     12) \
+X(a, STATIC,   SINGULAR, BOOL,     obfuscate_on,     13) \
+X(a, STATIC,   SINGULAR, BOOL,     vless_on,         14)
 #define cbb_api_v1_AwayServe_CALLBACK NULL
 #define cbb_api_v1_AwayServe_DEFAULT NULL
 

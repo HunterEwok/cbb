@@ -630,7 +630,7 @@ func (w *window) admin(t *testing.T) {
 	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("next time they meet this hub at home")`)
 	w.eval(`$click("#confirm-ok")`, nil)
 	w.wait(`$q("#message").textContent === "The hub's settings are saved."`)
-	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no", "-no-vless"}}) {
+	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no", "-obfuscate", "-no-vless"}}) {
 		t.Errorf("the disguise ran %q", r)
 	}
 	w.wait(`$q('[data-action="forwarder"]') && !$q('[data-action="forwarder"]').disabled`)
@@ -654,7 +654,7 @@ func (w *window) admin(t *testing.T) {
 	// The message is still the one of the switch above, so wait for the run.
 	w.eval(`$settled()`, nil)
 	r = ran()
-	if !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no"}}) {
+	if !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no", "-vless"}}) {
 		t.Errorf("VLESS on ran %q", r)
 	}
 

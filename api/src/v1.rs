@@ -285,6 +285,10 @@ pub struct AwayServe {
     /// Base64 pin or "default".
     #[prost(string, tag = "6")]
     pub forwarder_key: ::prost::alloc::string::String,
+    /// A hub serves plain WireGuard; obfuscate_on turns AmneziaWG on, for
+    /// networks that block VPNs, and vless_on VLESS at its forwarder as well,
+    /// for networks that let only the web through. A hub set again keeps what
+    /// it had where the request says neither on nor off.
     #[prost(bool, tag = "7")]
     pub obfuscate_off: bool,
     #[prost(bool, tag = "8")]
@@ -300,6 +304,10 @@ pub struct AwayServe {
     /// copies on and reads none of them.
     #[prost(bool, tag = "12")]
     pub forward_only: bool,
+    #[prost(bool, tag = "13")]
+    pub obfuscate_on: bool,
+    #[prost(bool, tag = "14")]
+    pub vless_on: bool,
 }
 /// network.home: the networks this computer is on now are home.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]

@@ -372,8 +372,8 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         Op::AwayServe(a) => {
             let mut args = json!({
                 "name": if a.on { "hub" } else { "hub-off" }, "addrs": a.addrs, "port": a.port,
-                "forwarder": a.forwarder, "forwarder_key": a.forwarder_key, "obfuscate_off": a.obfuscate_off,
-                "vless_off": a.vless_off, "keep": a.keep, "consent": a.consent, "force": a.force,
+                "forwarder": a.forwarder, "forwarder_key": a.forwarder_key, "obfuscate_on": a.obfuscate_on,
+                "obfuscate_off": a.obfuscate_off, "vless_on": a.vless_on, "vless_off": a.vless_off, "keep": a.keep, "consent": a.consent, "force": a.force,
                 "forward_only": a.forward_only,
             });
             if !a.device.is_empty() {

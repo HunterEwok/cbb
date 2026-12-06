@@ -150,6 +150,10 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- A hub serves plain WireGuard unless its user turns AmneziaWG or VLESS on (`cbb global hub
+  -obfuscate`, `-vless`, or **Strict networks** in the Mac and tray apps), and making it a hub
+  again, from a phone or another computer too, keeps what was chosen: before, every hub request
+  without the off switches turned both back on.
 
 - The decisions are one page each in `docs/decisions/`, with the register in its README: a new
   decision says why and links to the text it shaped, and `repocheck` checks each page against

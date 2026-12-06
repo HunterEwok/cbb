@@ -170,12 +170,19 @@ pub struct Header {
     /// 0.6 takes (cbb global relay with several).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub relays: Vec<String>,
-    /// away hub: plain WireGuard, without AmneziaWG, which a hub offers by
-    /// default; it goes with vless_off where there is a forwarder.
+    /// away hub: AmneziaWG on, for networks that block VPNs. A hub
+    /// serves plain WireGuard unless asked; one set again keeps what it
+    /// had where the request says neither this nor obfuscate_off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub obfuscate_on: bool,
+    /// away hub: plain WireGuard, AmneziaWG off; VLESS goes off with it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub obfuscate_off: bool,
-    /// away hub: no VLESS at the forwarder, which a hub with one asks for
-    /// by default.
+    /// away hub: VLESS at the forwarder on, for networks that let only the
+    /// web through; it carries AmneziaWG, which goes on with it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub vless_on: bool,
+    /// away hub: no VLESS at the forwarder.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub vless_off: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -273,7 +280,9 @@ impl core::fmt::Debug for Header {
             .field("forwarder_key", &self.forwarder_key)
             .field("relay", &self.relay)
             .field("relay_key", &self.relay_key)
+            .field("obfuscate_on", &self.obfuscate_on)
             .field("obfuscate_off", &self.obfuscate_off)
+            .field("vless_on", &self.vless_on)
             .field("vless_off", &self.vless_off)
             .field("keep", &self.keep)
             .field("force", &self.force)

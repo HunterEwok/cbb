@@ -743,6 +743,8 @@ AwayServe.prototype.keep = false;
 AwayServe.prototype.consent = false;
 AwayServe.prototype.force = false;
 AwayServe.prototype.forwardOnly = false;
+AwayServe.prototype.obfuscateOn = false;
+AwayServe.prototype.vlessOn = false;
 
 AwayServe.create = function create(properties) {
 return new AwayServe(properties);
@@ -780,6 +782,10 @@ if (message.force != null && Object.hasOwnProperty.call(message, "force"))
 writer.uint32(88).bool(message.force);
 if (message.forwardOnly != null && Object.hasOwnProperty.call(message, "forwardOnly"))
 writer.uint32(96).bool(message.forwardOnly);
+if (message.obfuscateOn != null && Object.hasOwnProperty.call(message, "obfuscateOn"))
+writer.uint32(104).bool(message.obfuscateOn);
+if (message.vlessOn != null && Object.hasOwnProperty.call(message, "vlessOn"))
+writer.uint32(112).bool(message.vlessOn);
 return writer;
 };
 
@@ -854,6 +860,14 @@ break;
 }
 case 12: {
 message.forwardOnly = reader.bool();
+break;
+}
+case 13: {
+message.obfuscateOn = reader.bool();
+break;
+}
+case 14: {
+message.vlessOn = reader.bool();
 break;
 }
 default:
