@@ -71,6 +71,17 @@ pub fn window_of(code: &str, at: Option<SocketAddr>) -> Result<(Vec<SocketAddr>,
     Ok((w.addrs, invitation, w.fp))
 }
 
+/// This computer's own code (D-154; docs/protocol.md, section 7), with
+/// its member key, made in dir if it has none yet, and name: shown for a
+/// device with a camera to scan, which opens a window for this key alone.
+pub fn own_code(dir: &Path, name: &str) -> Result<cbb_core::join::invitation::JoinerLink> {
+    std::fs::create_dir_all(dir).map_err(|e| Error::with(cbb_core::en!("cannot make {}", dir.display()), e))?;
+    Ok(cbb_core::join::invitation::JoinerLink::new(crate::own::Own::load(dir)?.hash(), name))
+}
+
+/// How long a computer shows its own code and waits for its window.
+pub const OWN_CODE_WAIT: Duration = Duration::from_secs(600);
+
 /// Joins the group of the member at addr, at home, by its window's
 /// invitation (`Invitation::typed` from the window's ID and six digits):
 /// `fp`, when known (the window's QR code or its mDNS announcement), is

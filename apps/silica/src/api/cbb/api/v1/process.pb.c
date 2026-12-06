@@ -15,6 +15,9 @@ PB_BIND(cbb_api_v1_ProcessOpen_AddDevice, cbb_api_v1_ProcessOpen_AddDevice, AUTO
 PB_BIND(cbb_api_v1_ProcessOpen_Join, cbb_api_v1_ProcessOpen_Join, AUTO)
 
 
+PB_BIND(cbb_api_v1_ProcessOpen_Join_OwnCode, cbb_api_v1_ProcessOpen_Join_OwnCode, AUTO)
+
+
 PB_BIND(cbb_api_v1_ProcessOpen_Invite, cbb_api_v1_ProcessOpen_Invite, AUTO)
 
 

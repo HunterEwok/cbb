@@ -170,6 +170,27 @@
     </form>
   </dialog>
 
+  <dialog id="join-dialog">
+    <form method="dialog">
+      <h2 data-t>Join a group</h2>
+      <p id="join-wait" class="dim" data-t>Allow cbb to run as the administrator; this computer's code shows next.</p>
+      <div id="join-code" hidden>
+        <img id="join-qr" alt="" data-t-title="This computer's code">
+        <p data-t>On a phone of the group, tap Add a device and scan this code.</p>
+        <details>
+          <summary class="dim small" data-t>The code's text</summary>
+          <code id="join-text" class="mono"></code>
+        </details>
+      </div>
+      <p class="dim" data-t>Joining through a computer? Open a pairing window there and type its six digits or paste its link here.</p>
+      <input id="join-digits" class="field mono" autocomplete="off" spellcheck="false" data-t-title="Six digits or the window's link">
+      <menu>
+        <button value="cancel" class="glass" data-t>Cancel</button>
+        <button value="ok" class="accent" id="join-ok" data-t>Join</button>
+      </menu>
+    </form>
+  </dialog>
+
   <dialog id="join-invite-dialog">
     <form method="dialog">
       <h2 data-t>Join with an invitation</h2>

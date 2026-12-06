@@ -992,7 +992,7 @@
  "the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "לקבוצה אין רכזת אחרת, ולכן המכשירים שלה מחוץ לבית יפסיקו להסתנכרן עד שמכשיר יהיה שוב רכזת; העבירו את הרכזת למחשב אחר במקום זאת (cbb global move DEVICE), או עצרו אותה בכל זאת עם -yes",
  "to join a group, open a pairing window with cbb pair on a device of the group, then run cbb pair -code here and type the six digits it shows (or scan its QR code with a phone)": "כדי להצטרף לקבוצה, פתחו חלון צימוד עם cbb pair במכשיר של הקבוצה, אחר כך הריצו כאן cbb pair -code והקלידו את שש הספרות שהוא מציג (או סרקו את קוד ה־QR שלו בטלפון)",
  "this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6": "ההזמנה הזו מגיעה מקבוצה שנוצרה לפני 0.6, שמכשיר מצטרף אליה רק בבית עם cbb pair; בקשו הזמנה מקבוצה של 0.6",
- "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
+ "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
  "no address to dial": "אין כתובת להתחברות",
  "cannot write the fingerprint for the app": "לא ניתן לכתוב את טביעת האצבע עבור האפליקציה",
  "cannot open {}": "לא ניתן לפתוח את {}",
@@ -1770,5 +1770,11 @@
  "the key level is proven or hardware": "רמת המפתחות היא proven או hardware",
  "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <שם או מזהה מכשיר>; cbb status מציג רשימה שלהם",
  "cbb: remote paste will not press Enter in this session: {}": "cbb: הדבקה מרחוק לא תלחץ על Enter בהפעלה זו: {}",
- "cannot sign the word that this device leaves: {}": "לא ניתן לחתום על ההודעה שמכשיר זה עוזב את הקבוצה: {}"
+ "cannot sign the word that this device leaves: {}": "לא ניתן לחתום על ההודעה שמכשיר זה עוזב את הקבוצה: {}",
+ "Scan this code with the Add a device screen of a phone in the group:": "סרקו את הקוד הזה במסך „הוספת מכשיר” בטלפון שבקבוצה:",
+ "Waiting for the phone; press Ctrl+C to give up. Joining through a computer: cbb pair -code here.": "ממתינים לטלפון; הקישו Ctrl+C כדי לוותר. להצטרפות דרך מחשב: cbb pair -code כאן.",
+ "joining was cancelled": "ההצטרפות בוטלה",
+ "no device scanned this device's code in time; show the code again, or type the digits of a pairing window": "אף מכשיר לא סרק את הקוד של מכשיר זה בזמן; הציגו את הקוד שוב, או הקלידו את הספרות של חלון צימוד",
+ "the join by this device's code ended: its cbb pair ended": "ההצטרפות בקוד של מכשיר זה הסתיימה: ה-cbb pair שלה הסתיים",
+ "cannot write the code for the app": "לא ניתן לכתוב את הקוד עבור היישום"
 }

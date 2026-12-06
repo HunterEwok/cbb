@@ -992,7 +992,7 @@
  "the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "у группы нет другого хаба, поэтому устройства вне дома перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом; вместо этого перенесите хаб на другой компьютер (cbb global move DEVICE) или остановите его всё равно с -yes",
  "to join a group, open a pairing window with cbb pair on a device of the group, then run cbb pair -code here and type the six digits it shows (or scan its QR code with a phone)": "чтобы вступить в группу, откройте окно сопряжения командой cbb pair на устройстве группы, затем выполните здесь cbb pair -code и введите шесть показанных цифр (или отсканируйте QR-код телефоном)",
  "this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6": "это приглашение от группы, созданной до версии 0.6, в неё можно вступить только дома через cbb pair; запросите приглашение от группы версии 0.6",
- "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
+ "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
  "no address to dial": "нет адреса для подключения",
  "cannot write the fingerprint for the app": "не удалось записать отпечаток для приложения",
  "cannot open {}": "не удалось открыть {}",
@@ -1770,5 +1770,11 @@
  "the key level is proven or hardware": "уровень ключа: proven или hardware",
  "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <имя или ID устройства>; их список показывает cbb status",
  "cbb: remote paste will not press Enter in this session: {}": "cbb: удалённая вставка не будет нажимать Enter в этом сеансе: {}",
- "cannot sign the word that this device leaves: {}": "не удалось подписать сообщение о выходе этого устройства из группы: {}"
+ "cannot sign the word that this device leaves: {}": "не удалось подписать сообщение о выходе этого устройства из группы: {}",
+ "Scan this code with the Add a device screen of a phone in the group:": "Отсканируйте этот код на экране «Добавить устройство» телефона из группы:",
+ "Waiting for the phone; press Ctrl+C to give up. Joining through a computer: cbb pair -code here.": "Ждём телефон; нажмите Ctrl+C, чтобы отменить. Чтобы вступить через компьютер, выполните здесь cbb pair -code.",
+ "joining was cancelled": "вступление отменено",
+ "no device scanned this device's code in time; show the code again, or type the digits of a pairing window": "ни одно устройство не отсканировало код этого устройства вовремя; покажите код ещё раз или введите цифры окна сопряжения",
+ "the join by this device's code ended: its cbb pair ended": "вступление по коду этого устройства прервано: его cbb pair завершилась",
+ "cannot write the code for the app": "не удалось записать код для приложения"
 }

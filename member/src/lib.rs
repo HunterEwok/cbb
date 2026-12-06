@@ -601,7 +601,7 @@ pub(crate) const OLD_INVITATION: &str = cbb_core::en!(
 
 /// cbb pair's usage in no group.
 fn pair_use() -> &'static str {
-    tr!("cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]")
+    tr!("cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]")
 }
 
 /// Joins a group: by a pairing window's six digits (-code) or by a remote
@@ -638,18 +638,19 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
                 }
             },
             Some("invite") => invite = Some(next()?),
-            // The desktop app's file for a join by invitation, which shows
-            // the fingerprint while cbb waits.
-            Some("app") if args.iter().any(|a| flag(a) == Some("invite")) => app = Some(next()?),
-            // The QR code a computer showed for a phone to dial it (D-119).
-            Some("app" | "port" | "addr") => return Err(Error::msg(join_by_window())),
+            // The desktop app's file: for a join by invitation, which shows
+            // the fingerprint while cbb waits, or by this computer's own
+            // code, which the app shows (D-154).
+            Some("app") => app = Some(next()?),
+            // A computer that waited for a phone to dial it (D-119).
+            Some("port" | "addr") => return Err(Error::msg(join_by_window())),
             _ => return Err(cli::usage(pair_use())),
         }
         i += 2;
     }
     // The code comes from standard input, never from the command line, and
     // an invitation brings its own way in.
-    if invite.is_some() && code_addr.is_some() {
+    if (invite.is_some() || app.is_some()) && code_addr.is_some() {
         return Err(cli::usage(pair_use()));
     }
     // As Go's joinWithCode: the service joins, by the window that mDNS finds
@@ -721,9 +722,72 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
         // An invitation of a group made before 0.6, which joins only at home.
         return Err(Error::msg(OLD_INVITATION));
     }
+    // cbb pair alone (D-154): this computer shows its own code for a
+    // phone to scan, and dials the window the phone opens for it; through
+    // the service, which keeps the keys the code names.
+    if invite.is_none() && code_addr.is_none() && service_answers(g) {
+        return join_by_own_code(g, app.as_deref(), given_name, given_caps);
+    }
     // A device in no group waits for no group to dial it on 0.6 (D-119):
     // it dials a pairing window by its six digits.
     Err(Error::msg(join_by_window()))
+}
+
+/// cbb pair in no group (D-154): shows this computer's own code as a QR
+/// code and its text, waits while a phone of the group scans it and opens
+/// a window for this computer's key, and joins by that window. Ctrl+C
+/// gives up; cbb pair -code takes the digits of a window instead. With app
+/// (cbb pair -app FILE, the desktop app's), the code also goes as one line
+/// of JSON into the file, `{code}`, rewritten with done once the computer
+/// joined; removing the file gives up.
+fn join_by_own_code(
+    g: &Global,
+    app: Option<&str>,
+    given_name: Option<String>,
+    given_caps: Option<Vec<String>>,
+) -> Result<()> {
+    let out = app.map(open_app_file).transpose()?;
+    let write = |out: &Option<std::fs::File>, line: serde_json::Value| -> Result<()> {
+        let Some(mut f) = out.as_ref() else { return Ok(()) };
+        f.set_len(0)
+            .and_then(|_| std::io::Seek::rewind(&mut f))
+            .and_then(|_| f.write_all(format!("{line}\n").as_bytes()))
+            .and_then(|_| f.sync_all())
+            .context(tr!("cannot write the code for the app"))
+    };
+    if let Some(app) = app {
+        watch_app_file(app.to_string());
+    }
+    let h = control::Header {
+        op: "join".into(),
+        kind: service::on_live::OWN_CODE.into(),
+        name: given_name.unwrap_or_default(),
+        caps: given_caps,
+        ..Default::default()
+    };
+    let (_w, mut r, mut m) = admit_cli::stream(g, h)?;
+    let mut code = String::new();
+    loop {
+        if m.header.kind == service::on_live::OWN_CODE && !m.header.invite.is_empty() {
+            code = m.header.invite.clone();
+            write(&out, serde_json::json!({ "code": code }))?;
+            println!("{}", tr!("Scan this code with the Add a device screen of a phone in the group:"));
+            print!("{}", qr(&m.header.invite));
+            println!("{}", m.header.invite);
+            println!(
+                "{}",
+                tr!("Waiting for the phone; press Ctrl+C to give up. Joining through a computer: cbb pair -code here.")
+            );
+            std::io::stdout().flush().ok();
+        }
+        if m.header.done {
+            write(&out, serde_json::json!({ "code": code, "done": true }))?;
+            println!("{}", tr!("Joined the group."));
+            session_allows_all();
+            return Ok(());
+        }
+        m = check(admit_cli::next(&mut r)?)?;
+    }
 }
 
 /// Joins a group of 0.6 by a remote invitation (cbb pair -invite): through

@@ -141,7 +141,11 @@ fn window(r: &Phone) -> (String, api::process_state::ShowCode) {
     let R::HostListen(l) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
     assert_ne!(l.port, 0);
     let (p, st) = r
-        .open(Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0 }))
+        .open(Open::AddDevice(api::process_open::AddDevice {
+            addrs: vec!["127.0.0.1".into()],
+            expires_s: 0,
+            ..Default::default()
+        }))
         .unwrap();
     let Some(Ps::ShowCode(code)) = st.state else { panic!("no code: {st:?}") };
     (p, code)
@@ -259,7 +263,11 @@ fn a_dialer_that_sends_nothing_keeps_no_one_out() {
 fn a_window_needs_the_member_port_open() {
     let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("noport");
-    let add = Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0 });
+    let add = Open::AddDevice(api::process_open::AddDevice {
+        addrs: vec!["127.0.0.1".into()],
+        expires_s: 0,
+        ..Default::default()
+    });
     assert!(r.open(add).is_err());
 }
 
@@ -797,7 +805,11 @@ fn a_phone_that_offers_its_admin_key_as_it_joins_is_a_member_until_the_root_make
     let (r, _) = root("later-root");
     let R::HostListen(_) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
     let (w, st) = r
-        .open(Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0 }))
+        .open(Open::AddDevice(api::process_open::AddDevice {
+            addrs: vec!["127.0.0.1".into()],
+            expires_s: 0,
+            ..Default::default()
+        }))
         .unwrap();
     let Some(Ps::ShowCode(code)) = st.state else { panic!("no code: {st:?}") };
     // The app hands its admin key over before it joins: the joiner offers it.
@@ -816,4 +828,42 @@ fn a_phone_that_offers_its_admin_key_as_it_joins_is_a_member_until_the_root_make
     r.until_true("the root keeps the offer", offers);
     r.c().ok(Op::AdminsMake(api::AdminsMake { device: bid.clone() }));
     b.until_true("the phone an admin", |b| b.c().hello().role == Role::Admin as i32);
+}
+
+/// A phone that joins by its own code (D-154) shows cbb://joiner?…, and a
+/// phone of the group that scanned it opens a window for that key alone:
+/// no digits and no QR code, announced under the id the code gives.
+#[test]
+fn a_joiners_own_code_opens_a_window_for_it() {
+    let _calm = crate::guard::no_panics_on_purpose();
+    let (r, _) = root("own-code");
+    let b = Phone::new("own-code-tablet", "Tablet", false);
+    let own = Open::Join(api::process_open::Join {
+        code: Some(api::process_open::join::Code::OwnCode(api::process_open::join::OwnCode {})),
+        ..Default::default()
+    });
+    let (j, st) = b.open(own).unwrap();
+    let Some(Ps::ShowCode(shown)) = st.state else { panic!("no own code: {st:?}") };
+    assert!(shown.qr.starts_with("cbb://joiner?"), "{}", shown.qr);
+    assert!(!shown.modules.is_empty() && shown.digits.is_empty());
+    let link = cbb_core::join::invitation::JoinerLink::parse(&shown.qr).expect("the code reads back");
+    assert_eq!(link.name, "Tablet");
+
+    let R::HostListen(_) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
+    let add = |joiner: &str| {
+        r.open(Open::AddDevice(api::process_open::AddDevice {
+            addrs: vec!["127.0.0.1".into()],
+            joiner: joiner.into(),
+            ..Default::default()
+        }))
+    };
+    assert!(add("cbb://pair?x").is_err(), "a window's code is no joiner's code");
+    let (w, st) = add(&shown.qr).unwrap();
+    let Some(Ps::ShowCode(code)) = st.state else { panic!("no window: {st:?}") };
+    assert!(code.qr.is_empty() && code.digits.is_empty() && code.modules.is_empty(), "{code:?}");
+    let a = code.announce.expect("the phone announces the window itself");
+    assert_eq!(a.window, cbb_core::bytes::hex(&link.id()));
+    r.c().ok(Op::ProcessClose(api::ProcessClose { process: w }));
+    b.c().ok(Op::ProcessClose(api::ProcessClose { process: j }));
+    assert!(!b.has_set());
 }

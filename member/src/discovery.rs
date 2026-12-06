@@ -247,6 +247,41 @@ pub fn find_window(wait: Duration, at: Option<SocketAddr>) -> crate::error::Resu
     }
 }
 
+/// The home window that this device's own code opened (D-154), found by
+/// its ID among the announcements: browsed in rounds of
+/// [`PAIRING_BROWSE`] until the window announces itself, `stop` says to
+/// give up, or `wait` passed. The ID comes from the code's secret, so no
+/// other window has it.
+pub fn find_window_by_id(id: [u8; 16], wait: Duration, stop: &dyn Fn() -> bool) -> crate::error::Result<Window> {
+    use crate::error::Error;
+    let until = std::time::Instant::now() + wait;
+    loop {
+        if stop() {
+            return Err(Error::msg(cbb_core::en!("joining was cancelled")));
+        }
+        if let Some(w) = window_by_id(id)? {
+            return Ok(w);
+        }
+        if std::time::Instant::now() >= until {
+            return Err(Error::msg(cbb_core::en!(
+                "no device scanned this device's code in time; show the code again, or type the digits of a pairing window"
+            )));
+        }
+    }
+}
+
+/// One round of [`find_window_by_id`]: the window with that ID, if one
+/// announced itself within [`PAIRING_BROWSE`].
+pub fn window_by_id(id: [u8; 16]) -> crate::error::Result<Option<Window>> {
+    use cbb_core::join::invitation::hex_bytes;
+    let open = browse_txt(PAIRING_BROWSE, |info| {
+        let i = info.get_property_val_str("i").and_then(hex_bytes::<16>)?;
+        let fp = info.get_property_val_str("f").and_then(hex_bytes::<32>).map(cbb_core::format::KeyHash);
+        (i == id && info.get_property_val_str("p") == Some("1")).then_some(fp)
+    })?;
+    Ok(open.into_iter().next().map(|(_, (addrs, fp))| Window { addrs, id, fp }))
+}
+
 /// Browses for up to wait for the members whose TXT pick takes, then a
 /// moment more for the others; by instance name, their addresses and what
 /// pick made of them.

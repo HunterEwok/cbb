@@ -19952,6 +19952,7 @@ this[keys[i]] = properties[keys[i]];
 
 AddDevice.prototype.expiresS = 0;
 AddDevice.prototype.addrs = $util.emptyArray;
+AddDevice.prototype.joiner = "";
 
 AddDevice.create = function create(properties) {
 return new AddDevice(properties);
@@ -19969,6 +19970,8 @@ writer.uint32(8).uint32(message.expiresS);
 if (message.addrs != null && message.addrs.length)
 for (let i = 0; i < message.addrs.length; ++i)
 writer.uint32(18).string(message.addrs[i]);
+if (message.joiner != null && Object.hasOwnProperty.call(message, "joiner"))
+writer.uint32(34).string(message.joiner);
 return writer;
 };
 
@@ -20003,6 +20006,10 @@ case 2: {
 if (!(message.addrs && message.addrs.length))
 message.addrs = [];
 message.addrs.push(reader.string());
+break;
+}
+case 4: {
+message.joiner = reader.string();
 break;
 }
 default:
@@ -20040,13 +20047,14 @@ this[keys[i]] = properties[keys[i]];
 Join.prototype.qr = null;
 Join.prototype.digits = null;
 Join.prototype.invite = null;
+Join.prototype.ownCode = null;
 Join.prototype.name = "";
 Join.prototype.consent = false;
 
 let $oneOfFields;
 
 Object.defineProperty(Join.prototype, "code", {
-get: $util.oneOfGetter($oneOfFields = ["qr", "digits", "invite"]),
+get: $util.oneOfGetter($oneOfFields = ["qr", "digits", "invite", "ownCode"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -20071,6 +20079,8 @@ if (message.name != null && Object.hasOwnProperty.call(message, "name"))
 writer.uint32(34).string(message.name);
 if (message.consent != null && Object.hasOwnProperty.call(message, "consent"))
 writer.uint32(40).bool(message.consent);
+if (message.ownCode != null && Object.hasOwnProperty.call(message, "ownCode"))
+$root.cbb.api.v1.ProcessOpen.Join.OwnCode.encode(message.ownCode, writer.uint32(50).fork(), q + 1).ldelim();
 return writer;
 };
 
@@ -20109,6 +20119,10 @@ case 3: {
 message.invite = reader.string();
 break;
 }
+case 6: {
+message.ownCode = $root.cbb.api.v1.ProcessOpen.Join.OwnCode.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
 case 4: {
 message.name = reader.string();
 break;
@@ -20136,6 +20150,75 @@ typeUrlPrefix = "type.googleapis.com";
 }
 return typeUrlPrefix + "/cbb.api.v1.ProcessOpen.Join";
 };
+
+Join.OwnCode = (function() {
+
+function OwnCode(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+OwnCode.create = function create(properties) {
+return new OwnCode(properties);
+};
+
+OwnCode.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+return writer;
+};
+
+OwnCode.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ProcessOpen.Join.OwnCode();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+OwnCode.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ProcessOpen.Join.OwnCode";
+};
+
+return OwnCode;
+})();
 
 return Join;
 })();

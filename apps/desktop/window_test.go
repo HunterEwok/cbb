@@ -791,26 +791,74 @@ func (w *window) joinGroup(t *testing.T) {
 	w.eval(`$clickText("#join-notice menu button", "Cancel")`, nil)
 	w.wait(`!$q("#join-notice").open && !$q("#confirm").open`)
 
-	// Cancelled: nothing runs, and the window says nothing.
+	// The join window shows this computer's own code (D-154), which cbb
+	// pair -app writes into the window's file while it waits for a phone.
+	ownRelease := make(chan bool)
+	adminRun = func(args []string, in string, _ bool) error {
+		ran <- run{args, in}
+		if len(args) != 3 || args[1] != "-app" {
+			return nil
+		}
+		code := `{"code":"cbb://joiner?s=` + strings.Repeat("ab", 32) + `&fp=` + strings.Repeat("cd", 32) + `&n=desk"}`
+		if err := os.WriteFile(args[2], []byte(code+"\n"), 0o600); err != nil {
+			return err
+		}
+		for {
+			select {
+			case ok := <-ownRelease:
+				if ok {
+					return nil
+				}
+				return errors.New("cbb: cancelled")
+			case <-time.After(50 * time.Millisecond):
+				if _, err := os.Stat(args[2]); err != nil {
+					return errors.New("cbb: cancelled")
+				}
+			}
+		}
+	}
+
+	// Cancelled: the code is given up, and the window says nothing.
 	w.eval(`$click("#join")`, nil)
 	w.wait(`$q("#join-notice").open`)
 	w.eval(`$clickText("#join-notice menu button", "Continue")`, nil)
-	w.wait(`$q("#confirm").open && !$q("#confirm-input").hidden && $q("#confirm-text").textContent.includes("six digits")`)
-	w.eval(`$clickText("#confirm menu button", "Cancel")`, nil)
-	w.wait(`!$q("#confirm").open && $q("#message").textContent === ""`)
+	if r := <-ran; len(r.args) != 3 || r.args[0] != "pair" || r.args[1] != "-app" || r.in != "" {
+		t.Errorf("the join by this computer's code ran %q with %q", r.args, r.in)
+	}
+	w.wait(`$q("#join-dialog").open && !$q("#join-code").hidden && $q("#join-qr").src.startsWith("data:image/png") && $q("#join-text").textContent.startsWith("cbb://joiner?") && $q("#join-ok").disabled`)
+	w.eval(`$clickText("#join-dialog menu button", "Cancel")`, nil)
+	w.wait(`!$q("#join-dialog").open && $q("#message").textContent === ""`)
 	select {
 	case r := <-ran:
 		t.Errorf("a cancelled join ran %q", r.args)
 	default:
 	}
 
-	// Joined: the digits go on standard input, never the command line.
-	// Don't show again keeps the notice away from then on.
+	// Joined by the code: a phone of the group scanned it. The join given
+	// up is still ending: the window waits for it.
+	w.wait(`!$q("#join").disabled`)
+	w.eval(`$click("#join")`, nil)
+	w.wait(`$q("#join-notice").open`)
+	w.eval(`$clickText("#join-notice menu button", "Continue")`, nil)
+	<-ran
+	w.wait(`$q("#join-dialog").open && !$q("#join-code").hidden`)
+	ownRelease <- true
+	w.wait(`!$q("#join-dialog").open && $q("#message").textContent === "Joined the group."`)
+
+	// Joined by digits: the code is given up first, then the digits go on
+	// standard input, never the command line. Don't show again keeps the
+	// notice away from then on.
+	w.wait(`!$q("#join").disabled`)
 	w.eval(`$click("#join")`, nil)
 	w.wait(`$q("#join-notice").open`)
 	w.eval(`$click("#join-notice-hide"); $clickText("#join-notice menu button", "Continue"); true`, nil)
-	w.wait(`$q("#confirm").open`)
-	w.eval(`$q("#confirm-input").value = " 123 456 "; $click("#confirm-ok"); true`, nil)
+	<-ran
+	w.wait(`$q("#join-dialog").open`)
+	w.eval(`$type("#join-digits", "12345")`, nil)
+	w.wait(`$q("#join-ok").disabled`)
+	w.eval(`$type("#join-digits", " 123 456 ")`, nil)
+	w.wait(`!$q("#join-ok").disabled`)
+	w.eval(`$click("#join-ok")`, nil)
 	w.wait(`$q("#message").textContent === "Joined the group."`)
 	if r := <-ran; !reflect.DeepEqual(r.args, []string{"pair", "-code"}) || r.in != "123 456\n" {
 		t.Errorf("join ran %q with %q", r.args, r.in)

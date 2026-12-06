@@ -2566,6 +2566,11 @@ pub mod process_open {
         /// opens the port first (host.listen).
         #[prost(string, repeated, tag = "2")]
         pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+        /// The code a joining device shows, which this device scanned
+        /// (cbb://joiner?…, D-154): the window takes that device's key alone,
+        /// and show_code then carries no code of its own.
+        #[prost(string, tag = "4")]
+        pub joiner: ::prost::alloc::string::String,
     }
     /// Join a group from this device.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2575,11 +2580,13 @@ pub mod process_open {
         /// The person agreed to reach a server outside home (an invitation).
         #[prost(bool, tag = "5")]
         pub consent: bool,
-        #[prost(oneof = "join::Code", tags = "1, 2, 3")]
+        #[prost(oneof = "join::Code", tags = "1, 2, 3, 6")]
         pub code: ::core::option::Option<join::Code>,
     }
     /// Nested message and enum types in `Join`.
     pub mod join {
+        #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+        pub struct OwnCode {}
         #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
         pub enum Code {
             #[prost(string, tag = "1")]
@@ -2588,6 +2595,11 @@ pub mod process_open {
             Digits(::prost::alloc::string::String),
             #[prost(string, tag = "3")]
             Invite(::prost::alloc::string::String),
+            /// Show this device's own code (D-154): show_code carries it in qr
+            /// with its modules, for a device with a camera to scan; the device
+            /// then dials the window that one opens for it.
+            #[prost(message, tag = "6")]
+            OwnCode(OwnCode),
         }
     }
     /// Invite a device from afar through a hub.

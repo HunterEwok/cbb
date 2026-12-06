@@ -867,6 +867,156 @@ impl WindowLink {
     }
 }
 
+/// The start of a joiner's own code (D-154).
+pub const JOINER_PREFIX: &str = "cbb://joiner?";
+/// The longest text a reader of a joiner's code takes.
+pub const MAX_JOINER_TEXT: usize = 512;
+/// The longest name a joiner's code carries, in bytes, as the Info's.
+pub const MAX_JOINER_NAME: usize = 128;
+/// The label of the window ID a joiner's code gives.
+pub const JOINER_ID_LABEL: &[u8] = b"cbb pair joiner id v1\0";
+/// The label of the secret a joiner's code gives.
+pub const JOINER_SECRET_LABEL: &[u8] = b"cbb pair joiner secret v1\0";
+
+/// What the code a joining device shows carries (D-154; docs/protocol.md,
+/// section 7): `cbb://joiner?s=<secret hex>&fp=<key hash hex>&n=<name>`.
+/// The device that admits it scans it and opens a home window whose ID
+/// and secret come from `s` ([`JoinerLink::invitation`]) and that takes
+/// only the key whose hash is `fp` ([`Open::allowed_key`]); the joiner
+/// finds that window by its ID in the mDNS announcements and dials it, as
+/// a joiner always does. Nothing in the code is a password a passer-by
+/// could use: a device with another key is refused before the secret is
+/// tried.
+#[derive(Clone, PartialEq, Eq)]
+pub struct JoinerLink {
+    /// 32 random bytes, never all zero.
+    pub secret: [u8; SECRET],
+    /// The key hash of the joiner's TLS key (its member key).
+    pub fp: KeyHash,
+    /// The device's name, for the admitting person to see.
+    pub name: String,
+}
+
+impl core::fmt::Debug for JoinerLink {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("JoinerLink")
+            .field("secret", &crate::secret::Redacted(self.secret.len()))
+            .field("fp", &self.fp)
+            .field("name", &self.name)
+            .finish()
+    }
+}
+
+impl Drop for JoinerLink {
+    fn drop(&mut self) {
+        self.secret.zeroize();
+    }
+}
+
+impl JoinerLink {
+    /// A new code for the device whose TLS key hashes to fp, its secret
+    /// drawn here; a longer name is cut at a character boundary.
+    pub fn new(fp: KeyHash, name: &str) -> JoinerLink {
+        let end = (0..=name.len().min(MAX_JOINER_NAME)).rev().find(|&i| name.is_char_boundary(i)).unwrap_or(0);
+        JoinerLink {
+            secret: not_zero(crate::bytes::random_bytes),
+            fp,
+            name: name.get(..end).unwrap_or_default().to_string(),
+        }
+    }
+
+    /// The code's text, for the QR code.
+    pub fn text(&self) -> String {
+        let mut t = alloc::format!(
+            "{JOINER_PREFIX}s={}&fp={}&n=",
+            crate::bytes::hex(&self.secret),
+            crate::bytes::hex(&self.fp.0)
+        );
+        for b in self.name.bytes() {
+            if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+                t.push(char::from(b));
+            } else {
+                t.push_str(&alloc::format!("%{b:02X}"));
+            }
+        }
+        t
+    }
+
+    /// Reads a joiner's code: a secret that is not all zero, the key hash
+    /// and a name of 1 to [`MAX_JOINER_NAME`] bytes, each once. None for
+    /// anything else; a key this version does not know is skipped.
+    pub fn parse(text: &str) -> Option<JoinerLink> {
+        if text.len() > MAX_JOINER_TEXT {
+            return None;
+        }
+        let t = text.trim();
+        let start = t.get(..JOINER_PREFIX.len()).filter(|p| p.eq_ignore_ascii_case(JOINER_PREFIX))?;
+        let query = &t[start.len()..];
+        let (mut secret, mut fp, mut name) = (None, None, None);
+        for item in query.split('&') {
+            let (k, v) = item.split_once('=')?;
+            match k {
+                "s" if secret.is_none() => secret = Some(hex_bytes::<SECRET>(v).filter(|s| s != &[0; SECRET])?),
+                "fp" if fp.is_none() => fp = Some(KeyHash(hex_bytes(v)?)),
+                "n" if name.is_none() => {
+                    name = Some(unescape(v).filter(|n| !n.is_empty() && n.len() <= MAX_JOINER_NAME)?);
+                }
+                "s" | "fp" | "n" => return None,
+                _ => {}
+            }
+        }
+        Some(JoinerLink { secret: secret?, fp: fp?, name: name? })
+    }
+
+    /// The ID of the window the code opens: the first 16 bytes of
+    /// SHA-256(`cbb pair joiner id v1` 0x00 ‖ secret), never all zero.
+    pub fn id(&self) -> [u8; 16] {
+        let h = crate::format::sha256(&[JOINER_ID_LABEL, &self.secret]);
+        let mut id = [0u8; 16];
+        id.copy_from_slice(&h[..16]);
+        if id == [0; 16] {
+            id[15] = 1;
+        }
+        id
+    }
+
+    /// The window's invitation, on both sides: its ID ([`JoinerLink::id`]),
+    /// its secret SHA-256(`cbb pair joiner secret v1` 0x00 ‖ secret), the
+    /// home path and the home profile.
+    pub fn invitation(&self) -> Invitation {
+        let home = Path {
+            kind: PathKind::Home,
+            endpoints: Vec::new(),
+            hub_key: None,
+            guest: None,
+            obfuscation: None,
+            vless: None,
+        };
+        Invitation {
+            id: self.id(),
+            secret: crate::format::sha256(&[JOINER_SECRET_LABEL, &self.secret]),
+            paths: alloc::vec![home],
+            profile: Profile::home(),
+        }
+    }
+
+    /// The window the admitting device keeps open for the code, from
+    /// now_ms until until_ms: it takes only the joiner's key.
+    pub fn open(&self, now_ms: u64, until_ms: u64) -> Open {
+        Open {
+            invitation: self.invitation(),
+            name: self.name.clone(),
+            created_ms: now_ms,
+            expires_ms: until_ms,
+            used: false,
+            failures: 0,
+            allowed_key: Some(self.fp),
+            attempt: None,
+            next_attempt: 0,
+        }
+    }
+}
+
 /// The %XX escapes of a QR code's value decoded; None for a bad escape or
 /// text that is not UTF-8.
 fn unescape(s: &str) -> Option<String> {

@@ -249,10 +249,15 @@ fn add_device(inner: &Arc<Inner>, a: api::process_open::AddDevice) -> Result<(St
     let m = inner.member()?;
     let key = inner.group_key().ok_or_else(error::not_admin)?;
     let expires = if a.expires_s == 0 { 300 } else { a.expires_s.min(3600) };
-    let req = json!({ "public": key_b64(key), "addrs": a.addrs, "expires": expires, "mdns": inner.cfg.mdns });
+    let req = json!({
+        "public": key_b64(key), "addrs": a.addrs, "expires": expires, "mdns": inner.cfg.mdns, "joiner": a.joiner,
+    });
     let (w, ans) = m.window(req.to_string().as_bytes(), sign_with, key as *const KeyCtx as usize);
     let first = json_answer(&ans, Kind::Refused)?;
     let w = w.ok_or_else(|| error::bug("engine/window", "no window and no error"))?;
+    // A window for a joining device's own code (a.joiner, D-154) shows no
+    // digits and no QR code: the phone scanned that device, which finds the
+    // window by its announcement and dials it.
     let code = Ps::ShowCode(s::ShowCode {
         qr: text(first.at("qr")),
         digits: text(first.at("digits")),
@@ -310,6 +315,9 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
     match j.code.ok_or_else(|| refused("api/args", "Give the code to join with."))? {
         Code::Qr(q) => put(&mut req, "qr", json!(q)),
         Code::Digits(d) => put(&mut req, "digits", json!(d)),
+        // The phone shows its own code for a computer of the group to scan,
+        // then finds that computer's window and dials it (D-154).
+        Code::OwnCode(_) => put(&mut req, "show", json!(true)),
         Code::Invite(i) => {
             if !j.consent {
                 return Err(refused("join/consent", "Agree to reach a server outside home first."));
@@ -359,9 +367,18 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
     Ok((name, st))
 }
 
+/// How long the joiner shows its own code (src/joiner.rs, SHOW).
+const SHOW_OWN_CODE_MS: u64 = 600_000;
+
 /// A state of the joiner (src/joiner.rs).
 fn joining_state(v: &Value) -> Option<Ps> {
     Some(match v.at("state").as_str()? {
+        "showing" => Ps::ShowCode(s::ShowCode {
+            qr: text(v.at("qr")),
+            modules: modules(v.at("modules")),
+            expires_ms: wall_ms().saturating_add(SHOW_OWN_CODE_MS),
+            ..Default::default()
+        }),
         "dialing" => match v.at("fingerprint").as_str().filter(|f| !f.is_empty()) {
             Some(f) => Ps::ShowFingerprint(s::ShowFingerprint { fingerprint: f.into() }),
             None => Ps::Connecting(s::Connecting { name: String::new() }),

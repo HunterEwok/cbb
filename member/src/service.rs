@@ -1577,7 +1577,7 @@ impl Service {
             && (m.header.invite.is_empty() || m.header.invite.trim().starts_with(cbb_core::join::invitation::PREFIX))
             && !m.header.listen
         {
-            if let Err(e) = self.live_join(&m, &mut out) {
+            if let Err(e) = self.live_join_read(&m, r, &mut out) {
                 (self.log)(&cbb_core::said!("cbb: join: {}", e.for_log()));
                 let _ = control::write(&mut out, &control::failure(&e));
             }

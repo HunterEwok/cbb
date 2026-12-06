@@ -78,6 +78,11 @@ type Desk struct {
 	// "" when none; joinCancelled whether the window gave it up.
 	joinPath      string
 	joinCancelled bool
+	// ownPath is the file of a join by this computer's own code under way
+	// (join.go, D-154), "" when none; ownCancelled whether the window gave
+	// it up.
+	ownPath      string
+	ownCancelled bool
 
 	// ask is what the window asks for next, once it reads it (TakeAsk):
 	// the tray's Settings, or the question before sync away from home.

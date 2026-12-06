@@ -992,7 +992,7 @@
  "the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "kikundi hakina kitovu kingine, kwa hiyo vifaa vyake vilivyo mbali na nyumbani vitaacha kusawazisha hadi kifaa kiwe kitovu tena; badala yake hamishia kitovu kwenye kompyuta nyingine (cbb global move DEVICE), au kisimamishe hata hivyo kwa -yes",
  "to join a group, open a pairing window with cbb pair on a device of the group, then run cbb pair -code here and type the six digits it shows (or scan its QR code with a phone)": "ili kujiunga na kikundi, fungua dirisha la kuoanisha kwa cbb pair kwenye kifaa cha kikundi, kisha endesha cbb pair -code hapa na uandike tarakimu sita zinazoonyeshwa (au changanua msimbo wake wa QR kwa simu)",
  "this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6": "mwaliko huu unatoka kwa kikundi kilichoundwa kabla ya 0.6, ambacho kifaa hujiunga nacho nyumbani tu kwa cbb pair; omba mwaliko wa kikundi cha 0.6",
- "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
+ "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
  "no address to dial": "hakuna anwani ya kupiga",
  "cannot write the fingerprint for the app": "haiwezi kuandika alama kwa ajili ya programu",
  "cannot open {}": "haiwezi kufungua {}",
@@ -1770,5 +1770,11 @@
  "the key level is proven or hardware": "kiwango cha funguo ni proven au hardware",
  "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <jina au kitambulisho cha kifaa>; cbb status huviorodhesha",
  "cbb: remote paste will not press Enter in this session: {}": "cbb: kubandika kwa mbali hakutabonyeza Enter katika kipindi hiki: {}",
- "cannot sign the word that this device leaves: {}": "haiwezekani kusaini tangazo kwamba kifaa hiki kinaondoka kwenye kikundi: {}"
+ "cannot sign the word that this device leaves: {}": "haiwezekani kusaini tangazo kwamba kifaa hiki kinaondoka kwenye kikundi: {}",
+ "Scan this code with the Add a device screen of a phone in the group:": "Changanua msimbo huu kwa skrini ya Ongeza kifaa ya simu iliyo kwenye kikundi:",
+ "Waiting for the phone; press Ctrl+C to give up. Joining through a computer: cbb pair -code here.": "Inasubiri simu; bonyeza Ctrl+C kuacha. Kujiunga kupitia kompyuta: cbb pair -code hapa.",
+ "joining was cancelled": "kujiunga kumeghairiwa",
+ "no device scanned this device's code in time; show the code again, or type the digits of a pairing window": "hakuna kifaa kilichochanganua msimbo wa kifaa hiki kwa wakati; onyesha msimbo tena, au andika tarakimu za dirisha la kuoanisha",
+ "the join by this device's code ended: its cbb pair ended": "kujiunga kwa msimbo wa kifaa hiki kumeisha: cbb pair yake imeisha",
+ "cannot write the code for the app": "haiwezekani kuandika msimbo kwa ajili ya programu"
 }

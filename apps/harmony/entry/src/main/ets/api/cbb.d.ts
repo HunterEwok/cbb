@@ -3850,12 +3850,14 @@ export namespace cbb {
                 interface IAddDevice {
                     expiresS?: (number|null);
                     addrs?: (string[]|null);
+                    joiner?: (string|null);
                 }
 
                 class AddDevice implements IAddDevice {
                     constructor(properties?: cbb.api.v1.ProcessOpen.IAddDevice);
                     public expiresS: number;
                     public addrs: string[];
+                    public joiner: string;
                     public static create(properties?: cbb.api.v1.ProcessOpen.IAddDevice): cbb.api.v1.ProcessOpen.AddDevice;
                     public static encode(message: cbb.api.v1.ProcessOpen.IAddDevice, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.AddDevice;
@@ -3866,6 +3868,7 @@ export namespace cbb {
                     qr?: (string|null);
                     digits?: (string|null);
                     invite?: (string|null);
+                    ownCode?: (cbb.api.v1.ProcessOpen.Join.IOwnCode|null);
                     name?: (string|null);
                     consent?: (boolean|null);
                 }
@@ -3875,13 +3878,28 @@ export namespace cbb {
                     public qr?: (string|null);
                     public digits?: (string|null);
                     public invite?: (string|null);
+                    public ownCode?: (cbb.api.v1.ProcessOpen.Join.IOwnCode|null);
                     public name: string;
                     public consent: boolean;
-                    public code?: ("qr"|"digits"|"invite");
+                    public code?: ("qr"|"digits"|"invite"|"ownCode");
                     public static create(properties?: cbb.api.v1.ProcessOpen.IJoin): cbb.api.v1.ProcessOpen.Join;
                     public static encode(message: cbb.api.v1.ProcessOpen.IJoin, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.Join;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                namespace Join {
+
+                    interface IOwnCode {
+                    }
+
+                    class OwnCode implements IOwnCode {
+                        constructor(properties?: cbb.api.v1.ProcessOpen.Join.IOwnCode);
+                        public static create(properties?: cbb.api.v1.ProcessOpen.Join.IOwnCode): cbb.api.v1.ProcessOpen.Join.OwnCode;
+                        public static encode(message: cbb.api.v1.ProcessOpen.Join.IOwnCode, writer?: $protobuf.Writer): $protobuf.Writer;
+                        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.Join.OwnCode;
+                        public static getTypeUrl(typeUrlPrefix?: string): string;
+                    }
                 }
 
                 interface IInvite {

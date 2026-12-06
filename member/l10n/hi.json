@@ -992,7 +992,7 @@
  "the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "समूह का कोई दूसरा हब नहीं है, इसलिए किसी डिवाइस के फिर से हब बनने तक घर से बाहर के इसके डिवाइस सिंक करना बंद कर देंगे; इसके बजाय हब को किसी दूसरे कंप्यूटर पर ले जाएँ (cbb global move DEVICE), या फिर भी -yes से इसे रोकें",
  "to join a group, open a pairing window with cbb pair on a device of the group, then run cbb pair -code here and type the six digits it shows (or scan its QR code with a phone)": "किसी समूह से जुड़ने के लिए, समूह के किसी डिवाइस पर cbb pair से पेयरिंग विंडो खोलें, फिर यहाँ cbb pair -code चलाएँ और उसमें दिखे छह अंक टाइप करें (या फ़ोन से उसका QR कोड स्कैन करें)",
  "this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6": "यह निमंत्रण 0.6 से पहले बने समूह का है, जिससे कोई डिवाइस केवल घर पर cbb pair से जुड़ता है; 0.6 के समूह का निमंत्रण माँगें",
- "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
+ "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
  "no address to dial": "कनेक्ट करने के लिए कोई पता नहीं",
  "cannot write the fingerprint for the app": "ऐप के लिए फ़िंगरप्रिंट नहीं लिख सकते",
  "cannot open {}": "{} नहीं खोल सकते",
@@ -1770,5 +1770,11 @@
  "the key level is proven or hardware": "कुंजी स्तर proven या hardware है",
  "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <नाम या डिवाइस ID>; cbb status उनकी सूची दिखाता है",
  "cbb: remote paste will not press Enter in this session: {}": "cbb: रिमोट पेस्ट इस सत्र में Enter नहीं दबाएगा: {}",
- "cannot sign the word that this device leaves: {}": "इस डिवाइस के समूह छोड़ने की सूचना पर हस्ताक्षर नहीं हो सका: {}"
+ "cannot sign the word that this device leaves: {}": "इस डिवाइस के समूह छोड़ने की सूचना पर हस्ताक्षर नहीं हो सका: {}",
+ "Scan this code with the Add a device screen of a phone in the group:": "समूह के किसी फ़ोन की «डिवाइस जोड़ें» स्क्रीन से यह कोड स्कैन करें:",
+ "Waiting for the phone; press Ctrl+C to give up. Joining through a computer: cbb pair -code here.": "फ़ोन की प्रतीक्षा है; रद्द करने के लिए Ctrl+C दबाएँ। कंप्यूटर के ज़रिए जुड़ने के लिए: यहाँ cbb pair -code चलाएँ।",
+ "joining was cancelled": "जुड़ना रद्द किया गया",
+ "no device scanned this device's code in time; show the code again, or type the digits of a pairing window": "किसी डिवाइस ने समय पर इस डिवाइस का कोड स्कैन नहीं किया; कोड फिर से दिखाएँ, या पेयरिंग विंडो के अंक टाइप करें",
+ "the join by this device's code ended: its cbb pair ended": "इस डिवाइस के कोड से जुड़ना समाप्त हुआ: उसका cbb pair समाप्त हो गया",
+ "cannot write the code for the app": "ऐप के लिए कोड नहीं लिखा जा सका"
 }

@@ -35,7 +35,7 @@ use cbb_core::format::{KeyHash, frame};
 use cbb_core::identity::ExternalKey;
 use cbb_core::join::PairError;
 use cbb_core::join::info::Info;
-use cbb_core::join::invitation::{Invitation, JoinerAttempts, WINDOW_PREFIX, WindowLink, home_secret};
+use cbb_core::join::invitation::{Invitation, JoinerAttempts, JoinerLink, WINDOW_PREFIX, WindowLink, home_secret};
 use cbb_core::join::session::{Joined, JoinerSession, error_frame};
 use cbb_core::join::welcome::Joining as WelcomeJoining;
 use cbb_core::records::Key;
@@ -80,15 +80,28 @@ struct NewArgs {
     /// takes its word for its first record. Empty says nothing.
     #[serde(default)]
     store: String,
+    /// Show this phone's own code (D-154) for a device with a camera to
+    /// scan: the answer gives its text and modules, and the phone then
+    /// finds the window that device opens for it and dials it.
+    #[serde(default)]
+    show: bool,
 }
 
 #[derive(Clone, Serialize)]
 struct StateAnswer {
     version: u64,
-    /// dialing (finding the window, dialing it and proving its digits),
-    /// done (in the group: group, device, and name, the member that let
-    /// the phone in) or failed (error).
+    /// showing (the phone's own code is shown: qr and modules; it waits for
+    /// a device to scan it and open its window), dialing (finding the
+    /// window, dialing it and proving its digits), done (in the group:
+    /// group, device, and name, the member that let the phone in) or
+    /// failed (error).
     state: &'static str,
+    /// While showing: the phone's own code, cbb://joiner?…, and its QR
+    /// code's modules, a row of '1' and '0' each.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    qr: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    modules: Vec<String>,
     #[serde(skip_serializing_if = "String::is_empty")]
     group: String,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -184,7 +197,10 @@ impl Joiner {
             _ => return Err(Error::msg("the admin key needs both its public key and its callback")),
         };
         let invite = a.invite.trim().to_string();
-        let code = if !invite.is_empty() {
+        let shown = a.show.then(|| JoinerLink::new(Key::es256(a.public.clone()).hash(), &a.name));
+        let code = if shown.is_some() {
+            Err(String::new())
+        } else if !invite.is_empty() {
             // A text that is no invitation fails here, as wrong digits do,
             // not on the joiner's thread.
             Invitation::parse(&invite).map_err(|r| Error::msg(format!("this is not an invitation: {r}")))?;
@@ -210,10 +226,20 @@ impl Joiner {
             cbb_core::bytes::b64::encode(&Key::es256(a.public.clone()).hash().0)
         };
         let key: Arc<dyn ExternalKey> = Arc::new(AppKey { public: a.public, sign, ctx });
+        let (qr, modules) = match &shown {
+            Some(l) => {
+                let t = l.text();
+                let m = crate::join::modules(&t)?;
+                (t, m)
+            }
+            None => (String::new(), Vec::new()),
+        };
         let shared = Arc::new(Shared {
             st: Mutex::new(StateAnswer {
                 version: 1,
-                state: "dialing",
+                state: if shown.is_some() { "showing" } else { "dialing" },
+                qr,
+                modules,
                 group: String::new(),
                 device: String::new(),
                 name: String::new(),
@@ -245,7 +271,9 @@ impl Joiner {
                     let _ = cbb_member::joined::away_on_start(&dir);
                     Ok(())
                 };
-                let got = if invite.is_empty() {
+                let got = if let Some(link) = &shown {
+                    shown_found(link, &sh).and_then(|t| run(t, key, admin, info, &sh, &Opts::HOME, &keep))
+                } else if invite.is_empty() {
                     code.or_else(|digits| find(&digits)).and_then(|t| run(t, key, admin, info, &sh, &Opts::HOME, &keep))
                 } else {
                     by_invite(&invite, &dir, key, admin, info, &sh, &keep)
@@ -293,6 +321,21 @@ impl Drop for Joiner {
 
 /// How long a phone without a camera browses for an open window.
 const BROWSE: Duration = Duration::from_secs(10);
+/// How long a phone shows its own code and waits for its window.
+const SHOW: Duration = Duration::from_secs(600);
+
+/// The window a device opened for this phone's own code (D-154), found
+/// by its ID while the app shows the code; the state turns to dialing
+/// then.
+fn shown_found(link: &JoinerLink, sh: &Shared) -> Result<Target> {
+    let w = cbb_member::discovery::find_window_by_id(link.id(), SHOW, &|| sh.cancelled.load(Ordering::SeqCst))?;
+    sh.set(|s| {
+        s.state = "dialing";
+        s.qr.clear();
+        s.modules.clear();
+    });
+    Ok(Target { addrs: w.addrs, invitation: link.invitation(), fp: w.fp })
+}
 
 /// The one home window open on the network, found by mDNS, whose digits
 /// the person typed.

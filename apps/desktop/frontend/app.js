@@ -1525,12 +1525,64 @@ async function joinNotice() {
   return true;
 }
 
-// Joining a group: the six digits of a pairing window open on a device
-// of the group, which cbb pair -code takes as the administrator (join.go).
+// Joining a group (D-154): this computer shows its own code, which a
+// phone of the group scans with Add a device (JoinOwnCode, cbb pair -app
+// as the administrator, join.go); or the six digits or the link of a
+// pairing window open on another computer, which cbb pair -code takes
+// (JoinGroup) once the code is given up.
+let joinTail = Promise.resolve();
 async function joinGroup() {
+  // A join given up a moment ago is still ending: this one waits for it.
+  await joinTail;
   if (!(await joinNotice())) return;
-  const code = await ask(t("Join a group"), t("On a device of the group, open a pairing window: tap + there. Then type the six digits it shows."), t("Join"), "");
-  if (code?.trim()) await act("JoinGroup", code.trim());
+  const dlg = $("join-dialog");
+  const field = $("join-digits");
+  field.value = "";
+  field.placeholder = t("Six digits or the window's link");
+  $("join-wait").hidden = false;
+  $("join-code").hidden = true;
+  const sync = () => {
+    const v = field.value.trim();
+    $("join-ok").disabled = !(/^\d{3}\s?\d{3}$/.test(v) || v.startsWith("cbb://pair?"));
+  };
+  field.oninput = sync;
+  sync();
+  let running = true;
+  const ended = act("JoinOwnCode").finally(() => {
+    running = false;
+    if (dlg.open) dlg.close("done");
+  });
+  joinTail = ended;
+  // Closed by the person: the code is given up at once, before the
+  // digits, if any, go to cbb pair -code.
+  let shut;
+  const shutting = new Promise((r) => { shut = r; });
+  dlg.onclose = () => {
+    if (dlg.open) return;
+    shut();
+    if (running) call("CancelOwnCode").catch((e) => console.error("CancelOwnCode", e));
+  };
+  dlg.returnValue = "";
+  dlg.showModal();
+  while (running && dlg.open) {
+    let o;
+    try {
+      o = await call("OwnCodeState");
+    } catch (e) {
+      console.error("OwnCodeState", e);
+    }
+    if (o?.image) {
+      $("join-wait").hidden = true;
+      $("join-code").hidden = false;
+      $("join-qr").src = o.image;
+      $("join-text").textContent = o.text;
+    }
+    await Promise.race([ended, shutting, new Promise((r) => setTimeout(r, 500))]);
+  }
+  const typed = dlg.returnValue === "ok" ? field.value.trim() : "";
+  field.value = "";
+  await ended;
+  if (typed) await act("JoinGroup", typed);
 }
 
 // Joining a group far away with an invitation (join.go): its text, which

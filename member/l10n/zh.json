@@ -992,7 +992,7 @@
  "the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "群组没有其他中心节点，因此离家设备将停止同步，直到有设备再次成为中心节点；请改为将中心节点移至另一台电脑（cbb global move DEVICE），或使用 -yes 强制停止",
  "to join a group, open a pairing window with cbb pair on a device of the group, then run cbb pair -code here and type the six digits it shows (or scan its QR code with a phone)": "要加入群组，请先在群组的某台设备上运行 cbb pair 开启配对窗口，然后在此处运行 cbb pair -code 并输入显示的六位数字（或用手机扫描其 QR 码）",
  "this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6": "此邀请来自 0.6 之前创建的群组，设备只能在家中通过 cbb pair 加入；请请求 0.6 群组的邀请",
- "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
+ "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
  "no address to dial": "没有可连接的地址",
  "cannot write the fingerprint for the app": "无法为应用写入指纹",
  "cannot open {}": "无法打开 {}",
@@ -1770,5 +1770,11 @@
  "the key level is proven or hardware": "密钥级别为 proven 或 hardware",
  "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <名称或设备 ID>；cbb status 会列出它们",
  "cbb: remote paste will not press Enter in this session: {}": "cbb：远程粘贴不会在此会话中按回车键：{}",
- "cannot sign the word that this device leaves: {}": "无法签署此设备退出群组的声明：{}"
+ "cannot sign the word that this device leaves: {}": "无法签署此设备退出群组的声明：{}",
+ "Scan this code with the Add a device screen of a phone in the group:": "请用群组中某部手机的“添加设备”界面扫描此代码：",
+ "Waiting for the phone; press Ctrl+C to give up. Joining through a computer: cbb pair -code here.": "正在等待手机；按 Ctrl+C 放弃。要通过电脑加入，请在此运行 cbb pair -code。",
+ "joining was cancelled": "已取消加入",
+ "no device scanned this device's code in time; show the code again, or type the digits of a pairing window": "没有设备及时扫描此设备的代码；请再次显示代码，或输入配对窗口的数字",
+ "the join by this device's code ended: its cbb pair ended": "通过此设备代码的加入已结束：其 cbb pair 已结束",
+ "cannot write the code for the app": "无法为应用写入代码"
 }

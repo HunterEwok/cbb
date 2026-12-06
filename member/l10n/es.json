@@ -992,7 +992,7 @@
  "the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "el grupo no tiene otro hub, así que sus dispositivos fuera de casa dejarán de sincronizar hasta que algún dispositivo vuelva a ser hub; mueve el hub a otro ordenador en su lugar (cbb global move DEVICE) o detenlo igualmente con -yes",
  "to join a group, open a pairing window with cbb pair on a device of the group, then run cbb pair -code here and type the six digits it shows (or scan its QR code with a phone)": "para unirte a un grupo, abre una ventana de emparejamiento con cbb pair en un dispositivo del grupo, luego ejecuta cbb pair -code aquí y escribe los seis dígitos que muestra (o escanea su código QR con un teléfono)",
  "this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6": "esta invitación viene de un grupo creado antes de 0.6, al que un dispositivo solo se une en casa con cbb pair; pide una invitación de un grupo de 0.6",
- "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
+ "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]": "cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]",
  "no address to dial": "no hay dirección a la que conectarse",
  "cannot write the fingerprint for the app": "no se puede escribir la huella para la aplicación",
  "cannot open {}": "no se puede abrir {}",
@@ -1770,5 +1770,11 @@
  "the key level is proven or hardware": "el nivel de claves es proven o hardware",
  "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <nombre o ID de dispositivo>; cbb status los lista",
  "cbb: remote paste will not press Enter in this session: {}": "cbb: el pegado remoto no pulsará Intro en esta sesión: {}",
- "cannot sign the word that this device leaves: {}": "no se puede firmar el aviso de que este dispositivo sale del grupo: {}"
+ "cannot sign the word that this device leaves: {}": "no se puede firmar el aviso de que este dispositivo sale del grupo: {}",
+ "Scan this code with the Add a device screen of a phone in the group:": "Escanea este código con la pantalla Añadir un dispositivo de un teléfono del grupo:",
+ "Waiting for the phone; press Ctrl+C to give up. Joining through a computer: cbb pair -code here.": "Esperando al teléfono; pulsa Ctrl+C para cancelar. Para unirte a través de un ordenador: cbb pair -code aquí.",
+ "joining was cancelled": "se canceló la unión",
+ "no device scanned this device's code in time; show the code again, or type the digits of a pairing window": "ningún dispositivo escaneó a tiempo el código de este dispositivo; muestra el código de nuevo o escribe los dígitos de una ventana de emparejamiento",
+ "the join by this device's code ended: its cbb pair ended": "la unión con el código de este dispositivo terminó: su cbb pair terminó",
+ "cannot write the code for the app": "no se puede escribir el código para la aplicación"
 }

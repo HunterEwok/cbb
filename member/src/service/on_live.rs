@@ -1339,15 +1339,89 @@ impl Service {
     /// found by mDNS (at `address` when given), or the window's QR code
     /// text, which names its addresses, ID and member key. Answers done;
     /// the service starts in the group it kept.
+    /// A join by this computer's own code (D-154): the code goes to the
+    /// client in a partial answer (`invite`), for it to show as a QR code;
+    /// then the window a device with a camera opens for it is looked for by
+    /// its ID until it announces itself, the client hangs up (`hung`, or a
+    /// keepalive partial that cannot be written), or
+    /// `joining::OWN_CODE_WAIT` passed.
+    /// Gives the window to dial.
+    fn own_code_window(
+        &self,
+        name: &str,
+        hung: Option<&AtomicBool>,
+        out: &mut impl std::io::Write,
+    ) -> Result<(Vec<std::net::SocketAddr>, cbb_core::join::invitation::Invitation, Option<cbb_core::format::KeyHash>)>
+    {
+        let link = crate::joining::own_code(&self.state_dir, name)?;
+        control::write(
+            out,
+            &control::partial(Header { kind: OWN_CODE.into(), invite: link.text(), ..Default::default() }),
+        )?;
+        (self.log)("cbb: showing this device's own code: waiting for a device with a camera to scan it");
+        let until = crate::uptime::now().saturating_add(crate::joining::OWN_CODE_WAIT);
+        loop {
+            if let Some(w) = crate::discovery::window_by_id(link.id())? {
+                return Ok((w.addrs, link.invitation(), w.fp));
+            }
+            if hung.is_some_and(|h| h.load(Ordering::SeqCst))
+                || control::write(out, &control::partial(Header::default())).is_err()
+            {
+                return Err(Error::msg(cbb_core::en!("the join by this device's code ended: its cbb pair ended")));
+            }
+            if crate::uptime::now() >= until {
+                return Err(Error::msg(cbb_core::en!(
+                    "no device scanned this device's code in time; show the code again, or type the digits of a pairing window"
+                )));
+            }
+        }
+    }
+
     pub(super) fn live_join(&self, m: &Message, out: &mut impl std::io::Write) -> Result<()> {
+        self.live_join_until(m, None, out)
+    }
+
+    /// live_join, with the request's reader for a join by this device's own
+    /// code, whose end says the client gave up (Ctrl+C, or the app's
+    /// process.close).
+    pub(super) fn live_join_read(
+        &self,
+        m: &Message,
+        mut r: control::Reader<impl std::io::Read + Send + 'static>,
+        out: &mut impl std::io::Write,
+    ) -> Result<()> {
+        if m.header.kind != OWN_CODE {
+            return self.live_join(m, out);
+        }
+        let hung = Arc::new(AtomicBool::new(false));
+        {
+            let hung = hung.clone();
+            std::thread::spawn(move || {
+                while let Ok(Some(_)) = r.read() {}
+                hung.store(true, Ordering::SeqCst);
+            });
+        }
+        self.live_join_until(m, Some(hung), out)
+    }
+
+    fn live_join_until(&self, m: &Message, hung: Option<Arc<AtomicBool>>, out: &mut impl std::io::Write) -> Result<()> {
         let h = &m.header;
         if in_group(&self.state_dir) {
             return Err(Error::msg(cbb_core::en!("this device is already in a group")));
         }
-        let _one = self
-            .creating
-            .try_lock()
-            .map_err(|_| Error::msg(cbb_core::en!("a join or a pairing is already running here")))?;
+        // A join by digits or a link right after the client gave up showing
+        // this device's own code waits for that wait to see the hang-up
+        // (`own_code_window`), a round of mDNS at most.
+        let until = crate::uptime::now().saturating_add(std::time::Duration::from_secs(10));
+        let _one = loop {
+            match self.creating.try_lock() {
+                Ok(g) => break g,
+                Err(_) if h.kind != OWN_CODE && crate::uptime::now() < until => {
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                }
+                Err(_) => return Err(Error::msg(cbb_core::en!("a join or a pairing is already running here"))),
+            }
+        };
         // cbb pair's -name and -caps, when it gave them, else the service's.
         let name = if h.name.is_empty() { self.name.clone() } else { h.name.clone() };
         let caps = match &h.caps {
@@ -1379,8 +1453,12 @@ impl Service {
             (self.log)(&cbb_core::said!("cbb: joined a group of 0.6 with an invitation as {name}"));
             return control::write(out, &control::reply(Header { done: true, ..Default::default() }, Vec::new()));
         }
-        let at = if h.address.is_empty() { None } else { Some(crate::resolve(&h.address)?) };
-        let (addrs, invitation, fp) = crate::joining::window_of(&h.code, at)?;
+        let (addrs, invitation, fp) = if h.kind == OWN_CODE {
+            self.own_code_window(&name, hung.as_deref(), out)?
+        } else {
+            let at = if h.address.is_empty() { None } else { Some(crate::resolve(&h.address)?) };
+            crate::joining::window_of(&h.code, at)?
+        };
         let mut last = Error::msg(cbb_core::en!("no address to dial"));
         for a in addrs {
             match crate::joining::at_home(&self.state_dir, a, &me, invitation.clone(), fp) {
@@ -1474,6 +1552,10 @@ fn writes(h: &Header, other: bool) -> bool {
         _ => false,
     }
 }
+
+/// The kind of a join by this computer's own code, in the request and in
+/// the partial answer that carries the code (D-154).
+pub const OWN_CODE: &str = "own_code";
 
 /// What cbb pair -qr answers on the records of 0.6: a device that waits
 /// for the group to dial it is gone (D-119).
