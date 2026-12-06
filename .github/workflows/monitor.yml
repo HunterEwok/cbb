@@ -2,18 +2,22 @@
 # Watches the project's servers from outside (docs/maintainers/maintaining.md,
 # "Watching cbb.tools"): the websites and their certificates, the
 # forwarder's and the relay's ports, the expiry of the signed files
-# that devices fetch, and the server's traffic of the last 24 hours. A
-# failed run mails the maintainer, as GitHub does for a scheduled
-# workflow; nothing is written anywhere.
+# that devices fetch, and the server's traffic of the last 24 hours. When
+# the result changes, and once a day while it fails, it sends an alert to
+# the maintainer's Telegram chat with site/deploy/cbb-alert.sh (secrets
+# CBB_ALERT_TOKEN and CBB_ALERT_CHAT, variable CBB_ALERT_LANG); a failed
+# run also mails the maintainer, as GitHub does for a scheduled workflow.
 name: monitor
 
 on:
   schedule:
-    - cron: "23 */6 * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
+  # The result of the run before, so that only a change is sent.
+  actions: read
 
 jobs:
   monitor:
@@ -28,8 +32,38 @@ jobs:
           go-version-file: go.mod
           cache: false
       - name: the servers
-        # Until the first signed release (v0.6.0) the signed files are not
-        # served yet; from then on add -require-files. The traffic budget is
-        # half of what the server's plan allows in 24 hours before it is
-        # slowed (docs/relay-budget.md, "Money and traffic").
-        run: go run ./tools/monitor -ports cbb.tools:8764,cbb.tools:8765 -traffic https://cbb.tools/status/traffic.json -traffic-budget 1TB
+        id: servers
+        # The traffic budget is half of what the server's plan allows in 24
+        # hours before it is slowed (docs/relay-budget.md, "Money and
+        # traffic").
+        shell: bash
+        run: go run ./tools/monitor -require-files -ports cbb.tools:8764,cbb.tools:8765,cbb.tools:8767 -traffic https://cbb.tools/status/traffic.json -traffic-budget 1TB 2>&1 | tee "$RUNNER_TEMP/monitor.txt"
+      - name: an alert when the result changes
+        if: always() && steps.servers.outcome != 'skipped'
+        env:
+          CBB_ALERT_TOKEN: ${{ secrets.CBB_ALERT_TOKEN }}
+          CBB_ALERT_CHAT: ${{ secrets.CBB_ALERT_CHAT }}
+          CBB_ALERT_LANG: ${{ vars.CBB_ALERT_LANG }}
+          CBB_ALERT_L10N: site/deploy/l10n
+          CBB_ALERT_ENV: /dev/null
+          OUTCOME: ${{ steps.servers.outcome }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The last finished run before this one; with none, as if it passed.
+          before=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/monitor.yml/runs?status=completed&per_page=1" --jq '.workflow_runs[0].conclusion // "success"')
+          if [ "$OUTCOME" = success ]; then
+            [ "$before" = failure ] || exit 0
+            title=monitor.up
+          elif [ "$before" != failure ]; then
+            title=monitor.down
+          elif [ "$(date -u +%H)" = 08 ]; then
+            title=monitor.still
+          else
+            exit 0
+          fi
+          out=$RUNNER_TEMP/monitor.txt
+          if grep -q '^FAIL' "$out"; then
+            grep '^FAIL' "$out" | sed 's/^FAIL  //'
+          else
+            tail -n 5 "$out"
+          fi | sh site/deploy/cbb-alert.sh -title "$title"

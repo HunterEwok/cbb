@@ -1,0 +1,12 @@
+down	Сбой
+up	Снова в норме
+monitor.down	Проверка cbb.tools снаружи не прошла
+monitor.still	Проверка cbb.tools снаружи всё ещё не проходит
+monitor.up	Проверка cbb.tools снаружи снова проходит
+service.cbb-system	нагрузка, память и подкачка
+service.cbb-disk	диск
+service.cbb-units	службы cbb
+service.cbb-traffic-file	счётчик трафика
+service.cbb-attest-file	зеркало списка отзыва
+service.cbb.tools	сайт, форвардер, ретранслятор и push
+service.dl.cbb.tools	зеркало релизов

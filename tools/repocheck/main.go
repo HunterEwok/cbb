@@ -12,6 +12,7 @@
 //     the HarmonyOS app's resources/<language>/element/string.json, the
 //     command line's
 //     member/l10n/<language>.json, the installers' packaging/l10n/<language>.tsv,
+//     the server alerts' site/deploy/l10n/<language>.tsv,
 //     the localized keys of a .desktop file, such as Comment[ru]=,
 //     the website's site/l10n/<language>.json, the apps' termbase
 //     apps/l10n/terms.json and the Vale rules made from it,
@@ -286,6 +287,10 @@ var appsTranslation = regexp.MustCompile(`^apps/l10n/[a-z]{2,3}\.json$`)
 // (cmd/cbb-helper/l10n.go).
 var cliTranslation = regexp.MustCompile(`^(member|cmd/cbb-helper)/l10n/[a-z]{2,3}\.json$`)
 
+// alertTranslation matches the texts of a language other than English of
+// the alerts about cbb.tools (site/deploy/cbb-alert.sh).
+var alertTranslation = regexp.MustCompile(`^site/deploy/l10n/[a-z]{2,3}\.tsv$`)
+
 // termRules are the Vale rules tools/strings makes from the apps' termbase,
 // apps/l10n/terms.json, which names each language's words in that language.
 var termRules = regexp.MustCompile(`^tools/strings/vale/styles/[a-z]{2,3}/Terms\.yml$`)
@@ -315,7 +320,7 @@ func isTranslation(name string) bool {
 	if m := harmonyStoreTranslation.FindStringSubmatch(name); m != nil && m[1] != "en" {
 		return true
 	}
-	return strings.HasSuffix(name, ".xcstrings") || androidTranslation.MatchString(name) || desktopTranslation.MatchString(name) || siteTranslation.MatchString(name) || docTranslation.MatchString(name) || silicaTranslation.MatchString(name) || (appsTranslation.MatchString(name) && name != "apps/l10n/en.json") || harmonyTranslation.MatchString(name) || cliTranslation.MatchString(name) || installerTranslation.MatchString(name) || name == "apps/l10n/terms.json" || termRules.MatchString(name)
+	return strings.HasSuffix(name, ".xcstrings") || androidTranslation.MatchString(name) || desktopTranslation.MatchString(name) || siteTranslation.MatchString(name) || docTranslation.MatchString(name) || silicaTranslation.MatchString(name) || (appsTranslation.MatchString(name) && name != "apps/l10n/en.json") || harmonyTranslation.MatchString(name) || cliTranslation.MatchString(name) || installerTranslation.MatchString(name) || (alertTranslation.MatchString(name) && name != "site/deploy/l10n/en.tsv") || name == "apps/l10n/terms.json" || termRules.MatchString(name)
 }
 
 // check returns the rule violations in one file; listed holds the paths of
