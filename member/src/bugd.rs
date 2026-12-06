@@ -979,4 +979,173 @@ mod tests {
             ask(feed, b"GET /reports?since=0 HTTP/1.1\r\nContent-Length: 5\r\n\r\nabcde").starts_with("HTTP/1.1 400 ")
         );
     }
+
+    /// A fresh folder for one test, gone when the test ends.
+    struct Fresh(PathBuf);
+    impl Fresh {
+        fn new(name: &str) -> Fresh {
+            let d = std::env::temp_dir().join(format!("cbb-bugd-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&d);
+            std::fs::create_dir_all(&d).unwrap();
+            Fresh(d)
+        }
+    }
+    impl Drop for Fresh {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// A day's folder is YYYY-MM-DD and nothing else; the bytes of a
+    /// folder are those of every file under it.
+    #[test]
+    fn days_folders_and_their_bytes() {
+        assert!(day_folder("2025-11-09"));
+        for not in ["2025-11-9", "2025/11/09", "2025-1109x", "20251109ab", "abcd-ef-gh", "fixed.json", ""] {
+            assert!(!day_folder(not), "{not}");
+        }
+        let t = Fresh::new("bytes");
+        std::fs::create_dir_all(t.0.join("a/b")).unwrap();
+        std::fs::write(t.0.join("a/x"), b"abc").unwrap();
+        std::fs::write(t.0.join("a/b/y"), b"defgh").unwrap();
+        assert_eq!(bytes(&t.0), 8);
+    }
+
+    /// The day KEEP_DAYS back is kept still; only older days go.
+    #[test]
+    fn the_oldest_day_kept_stays() {
+        let t = Fresh::new("oldest");
+        let day = 1_762_646_400_000;
+        let oldest = t.0.join(bug::day(day - KEEP_DAYS * 86_400_000));
+        let older = t.0.join(bug::day(day - (KEEP_DAYS + 1) * 86_400_000));
+        for d in [&oldest, &older] {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        Receiver::new(&t.0).unwrap().new_day(&bug::day(day), day);
+        assert!(oldest.exists() && !older.exists());
+    }
+
+    /// The limits are inclusive: a body of MAX_BODY is read (and refused
+    /// only as no report), and a report that fills MAX_TOTAL exactly is
+    /// kept. Each kept report counts once in the day, its bytes too, and a
+    /// source's wide share only when it names one apart from its narrow.
+    #[test]
+    fn the_days_counts_and_limits() {
+        let t = Fresh::new("counts");
+        let rx = Receiver::new(&t.0).unwrap();
+        let day = 1_762_646_400_000;
+        assert_eq!(rx.take(&vec![b' '; MAX_BODY], day).status, 400);
+        let a = post("0123456789abcdef", "0.6.0");
+        let b = post("1123456789abcdef", "0.6.0");
+        let narrow = Source { narrow: "198.51.100.7".into(), wide: String::new() };
+        let same = Source { narrow: "198.51.100.8".into(), wide: "198.51.100.8".into() };
+        assert_eq!(rx.take_from(&a, day, &narrow).status, 200);
+        assert_eq!(rx.take_from(&b, day, &same).status, 200);
+        {
+            let d = rx.day.lock().unwrap();
+            assert_eq!((d.all, d.total), (2, (a.len() + b.len()) as u64));
+            assert!(d.sources.keys().all(|k| k.starts_with("n ")), "{:?}", d.sources.keys());
+        }
+        rx.day.lock().unwrap().total = MAX_TOTAL - a.len() as u64;
+        assert_eq!(rx.take(&post("2123456789abcdef", "0.6.0"), day).status, 200, "up to MAX_TOTAL itself");
+        assert_eq!(rx.take(&post("3123456789abcdef", "0.6.0"), day).status, 503);
+    }
+
+    /// The feed gives the reports from since on, its day's folder too, and
+    /// nothing from a folder that is not a day's; at most FEED_MAX reports
+    /// or FEED_BYTES of posts in one answer, then more.
+    #[test]
+    fn the_feed_gives_days_folders_and_stops_at_its_limits() {
+        let t = Fresh::new("feed");
+        let rx = Receiver::new(&t.0).unwrap();
+        let since = 1_762_646_400_000 + 3_600_000;
+        let put = |folder: &str, name: &str, body: &[u8]| {
+            let d = t.0.join(folder).join("0123456789abcdef-0.6.0");
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join(name), body).unwrap();
+        };
+        let today = bug::day(since);
+        put(&today, &format!("00-{}.json", since + 1), b"r");
+        put("not-a-day", &format!("00-{}.json", since + 2), b"x");
+        let v: serde_json::Value = serde_json::from_str(&rx.feed(since).body).unwrap();
+        let ids: Vec<&str> = v["reports"].as_array().unwrap().iter().map(|r| r["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, [format!("{today}/0123456789abcdef-0.6.0/00-{}.json", since + 1)]);
+        assert_eq!(v["more"], false);
+        for i in 0..FEED_MAX {
+            put(&today, &format!("{:02}-{}.json", i % 100, since + 10 + i as i64), b"r");
+        }
+        let v: serde_json::Value = serde_json::from_str(&rx.feed(since).body).unwrap();
+        assert_eq!((v["reports"].as_array().unwrap().len(), v["more"].as_bool()), (FEED_MAX, Some(true)));
+        // Large posts stop it at FEED_BYTES.
+        let t2 = Fresh::new("feed-bytes");
+        let rx = Receiver::new(&t2.0).unwrap();
+        let big = vec![b'p'; FEED_BYTES / 3 + 1];
+        let d = t2.0.join(&today).join("0123456789abcdef-0.6.0");
+        std::fs::create_dir_all(&d).unwrap();
+        for i in 0..4 {
+            std::fs::write(d.join(format!("0{i}-{}.json", since + i)), &big).unwrap();
+        }
+        let v: serde_json::Value = serde_json::from_str(&rx.feed(since).body).unwrap();
+        assert_eq!((v["reports"].as_array().unwrap().len(), v["more"].as_bool()), (3, Some(true)));
+    }
+
+    /// A source nginx names is an address or a prefix of up to MAX_SOURCE
+    /// bytes; another header never sets it.
+    #[test]
+    fn sources_as_nginx_names_them() {
+        for ok in ["198.51.100.7", "2001:db8:1:2", "::1", &"1".repeat(MAX_SOURCE)] {
+            assert!(source_ok(ok), "{ok}");
+        }
+        for not in ["a b", "host.example", "198.51.100.7/24", &"1".repeat(MAX_SOURCE + 1)] {
+            assert!(!source_ok(not), "{not}");
+        }
+        let req = b"POST / HTTP/1.1\r\nHost: bug\r\nX-CBB-Source: 198.51.100.7\r\nX-CBB-Source-Wide: not one\r\nContent-Length: 0\r\n\r\n";
+        let (_, _, from) = read_request(&mut &req[..]).unwrap();
+        assert_eq!(from, Source { narrow: "198.51.100.7".into(), wide: String::new() });
+        let req = b"POST / HTTP/1.1\r\nX-CBB-Source: not one\r\nContent-Length: 0\r\n\r\n";
+        assert_eq!(read_request(&mut &req[..]).unwrap().2, Source::default());
+    }
+
+    /// The head counts all its lines against MAX_HEAD, and a line cut
+    /// short does not read.
+    #[test]
+    fn the_head_is_bounded_in_all() {
+        let line = format!("X: {}\r\n", "a".repeat(100));
+        let many = format!("GET / HTTP/1.1\r\n{}\r\n", line.repeat(MAX_HEAD / line.len() + 1));
+        assert!(read_request(&mut many.as_bytes()).unwrap_err().to_string().contains("too large or cut short"));
+        let fits = format!("GET / HTTP/1.1\r\n{}\r\n", line.repeat(MAX_HEAD / line.len() / 2));
+        assert!(read_request(&mut fits.as_bytes()).is_ok());
+        assert!(read_request(&mut &b"POST / HTTP/1.1"[..]).unwrap_err().to_string().contains("cut short"));
+        assert!(read_request(&mut &b"POST / HTTP/1.1\r\nHost: bug"[..]).is_err());
+    }
+
+    /// Each status goes with its reason phrase.
+    #[test]
+    fn answers_name_their_status() {
+        for (status, reason) in [
+            (200, "OK"),
+            (400, "Bad Request"),
+            (401, "Unauthorized"),
+            (404, "Not Found"),
+            (405, "Method Not Allowed"),
+            (413, "Payload Too Large"),
+            (503, "Service Unavailable"),
+        ] {
+            let mut out = Vec::new();
+            write_answer(&mut out, &Answer::error(status, "x")).unwrap();
+            let out = String::from_utf8(out).unwrap();
+            assert!(out.starts_with(&format!("HTTP/1.1 {status} {reason}\r\n")), "{out}");
+        }
+    }
+
+    /// keygen and read without their arguments say how to use them.
+    #[test]
+    fn keygen_and_read_say_their_usage() {
+        for args in [vec!["keygen".to_string()], vec!["read".to_string(), "secret".to_string()]] {
+            let mut err = Vec::new();
+            assert_eq!(command(&args, &mut err), 2);
+            let err = String::from_utf8(err).unwrap();
+            assert!(err.starts_with("usage: cbb-bug keygen SECRET | cbb-bug read SECRET FOLDER..."), "{err}");
+        }
+    }
 }
