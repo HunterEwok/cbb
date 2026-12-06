@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9b43aa9d8fe -->
+<!-- source: 828b5f066a08 -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -280,6 +280,8 @@ Ejecuta el comando de desinstalación de tu sistema:
 | Windows | Abre **Configuración > Aplicaciones > CBB > Desinstalar**, o ejecuta `powershell -ExecutionPolicy Bypass -File "$env:ProgramFiles\cbb\uninstall.ps1"` como administrador |
 
 Si instalaste con Homebrew, ejecuta primero el script de desinstalación y luego ejecuta `brew uninstall cbb`.
+
+El instalador avisa cuando hay otro `cbb` en tu `PATH`, como una copia antigua de Homebrew, ya que la orden `cbb` puede ejecutarlo en lugar del nuevo: quita el que ya no uses.
 
 Al desinstalar se eliminan el programa, el servicio en segundo plano, el agente del portapapeles, el temporizador de actualizaciones, las reglas de cortafuegos añadidas por el instalador y (en macOS) `/Applications/CBB.app` si se instaló desde el `.pkg`. Las claves de tu dispositivo y el estado del grupo permanecen en disco para que, al volver a instalar, el dispositivo regrese al mismo grupo.
 

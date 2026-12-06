@@ -388,6 +388,9 @@ Run the uninstall command for your system:
 
 If you installed with Homebrew, run the uninstall script first and then run `brew uninstall cbb`.
 
+The installer warns when another `cbb` is on your `PATH`, such as an old Homebrew copy, since the
+`cbb` command may run it instead of the new one: remove the one you no longer use.
+
 Uninstalling removes the program, background service, clipboard agent, update timer, firewall
 rules added by the installer, and (on macOS) `/Applications/CBB.app` if installed from the
 `.pkg`. Your device's keys and group state stay on disk so reinstalling rejoins the same group.

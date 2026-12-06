@@ -7,6 +7,8 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The installers warn of another `cbb` on `PATH`, such as an old Homebrew copy, that the `cbb`
+  command may run instead of the one just installed.
 - The nightly backup of cbb.tools is in the repository: the server's copy (`site/deploy/cbb-backup-prepare.sh`,
   `cbb-backup.timer`), the backup computer's pull into restic with a weekly test restore and
   Telegram alerts (`site/deploy/cbb-backup-pull.sh`), and the steps to restore a file or the whole

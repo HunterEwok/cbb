@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9b43aa9d8fe -->
+<!-- source: 828b5f066a08 -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -280,6 +280,8 @@ Endesha amri ya kuondoa kwa mfumo wako:
 | Windows | Fungua **Settings > Apps > CBB > Uninstall**, au endesha `powershell -ExecutionPolicy Bypass -File "$env:ProgramFiles\cbb\uninstall.ps1"` kama msimamizi wa mfumo |
 
 Ikiwa ulisakinisha kwa Homebrew, endesha hati ya kuondoa kwanza kisha uendeshe `brew uninstall cbb`.
+
+Kisakinishi kinaonya kunapokuwa na `cbb` nyingine kwenye `PATH` yako, kama nakala ya zamani ya Homebrew, kwa kuwa amri ya `cbb` inaweza kuiendesha badala ya mpya: ondoa ile usiyoitumia tena.
 
 Kuondoa hufuta programu, huduma ya chinichini, wakala wa ubao wa kunakili, kipima muda cha sasisho, kanuni za ngome zilizoongezwa na kisakinishi, na (kwenye macOS) `/Applications/CBB.app` ikiwa ilisakinishwa kutoka `.pkg`. Funguo za kifaa chako na hali ya kikundi hubaki kwenye diski ili kusakinisha upya kujiunge tena na kikundi kilekile.
 

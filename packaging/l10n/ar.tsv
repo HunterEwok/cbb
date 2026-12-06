@@ -250,3 +250,4 @@ No console to answer on; taken as No.	لا توجد وحدة تحكم للإجا
 Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	جدار حماية Windows مُفعّل: سمح CBB لأجهزة المجموعة بالمرور عبره%s ويُبقي هذه القواعد محدّثة.
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	جدار حماية Windows مُفعّل ويحجب CBB، لذا لا تستطيع أجهزة المجموعة الوصول إلى هذا الحاسوب. للسماح لها، شغّل في PowerShell بصلاحيات المسؤول:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	أو شغّل المثبّت مرة أخرى مع -Express ($env:CBB_FIREWALL = "express" لـ get.ps1)، وسيقوم CBB بذلك نيابةً عنك.
+Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb).	يوجد cbb آخر في %s: قد يشغّله الأمر cbb بدلًا من %s. أزِله (نسخة Homebrew: brew uninstall cbb).

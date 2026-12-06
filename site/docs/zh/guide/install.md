@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9b43aa9d8fe -->
+<!-- source: 828b5f066a08 -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -280,6 +280,8 @@ Connect Beyond Borders 需要传入的 **TCP 端口 8764**（或你自定义的�
 | Windows | 打开**设置 > 应用 > CBB > 卸载**，或以管理员身份运行 `powershell -ExecutionPolicy Bypass -File "$env:ProgramFiles\cbb\uninstall.ps1"` |
 
 如果是通过 Homebrew 安装的，请先运行卸载脚本，再运行 `brew uninstall cbb`。
+
+当你的 `PATH` 中还有另一个 `cbb`（例如旧的 Homebrew 副本）时，安装程序会发出提醒，因为 `cbb` 命令可能会运行它而不是新的那个：请删除不再使用的那个。
 
 卸载会移除程序、后台服务、剪贴板代理、更新定时器、安装程序添加的防火墙规则，以及（在 macOS 上）通过 `.pkg` 安装的 `/Applications/CBB.app`。你设备的密钥和群组状态会保留在磁盘上，这样重新安装即可重新加入同一个群组。
 

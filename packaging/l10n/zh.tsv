@@ -250,3 +250,4 @@ No console to answer on; taken as No.	没有可回答的控制台；按“否”
 Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	Windows 防火墙已开启：CBB 已放行群组的设备%s，并保持这些规则为最新。
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows 防火墙已开启并阻止了 CBB，因此群组的设备无法连接这台电脑。要放行它们，请在管理员 PowerShell 中运行：
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	或者使用 -Express 再次运行安装程序（get.ps1 用 $env:CBB_FIREWALL = "express"），由 CBB 替你完成。
+Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb).	%s 处还有另一个 cbb：cbb 命令可能会运行它，而不是 %s。请删除它（Homebrew 安装的副本：brew uninstall cbb）。

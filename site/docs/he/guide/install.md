@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9b43aa9d8fe -->
+<!-- source: 828b5f066a08 -->
 # התקנה
 
 למי שמתקין, מעדכן, מאמת או מסיר את Connect Beyond Borders במחשב, בנתב או בשרת ביתי. לאפליקציות לטלפון, לטאבלט, לשעון ולטלוויזיה, ראו [האפליקציות](apps.md).
@@ -280,6 +280,8 @@ docker compose -f compose.home.yaml exec cbb cbb pair -code
 | Windows | פתחו **הגדרות > אפליקציות > CBB > הסרת התקנה**, או הריצו `powershell -ExecutionPolicy Bypass -File "$env:ProgramFiles\cbb\uninstall.ps1"` כמנהל |
 
 אם התקנתם עם Homebrew, הריצו קודם את סקריפט ההסרה ואז הריצו `brew uninstall cbb`.
+
+המתקין מזהיר כשיש `cbb` נוסף ב-`PATH` שלכם, כמו עותק ישן של Homebrew, כי הפקודה `cbb` עלולה להריץ אותו במקום החדש: הסירו את זה שכבר אינכם משתמשים בו.
 
 הסרת ההתקנה מוחקת את התוכנה, את שירות הרקע, את סוכן הלוח, את מתזמן העדכונים, את כללי חומת האש שתוכנית ההתקנה הוסיפה, וב-macOS גם את `/Applications/CBB.app` אם הותקן מה-`.pkg`. המפתחות ומצב הקבוצה של המכשיר שלכם נשארים בדיסק כך שהתקנה מחדש מחזירה אותו לאותה קבוצה.
 

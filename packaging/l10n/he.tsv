@@ -250,3 +250,4 @@ No console to answer on; taken as No.	אין מסוף לענות בו; נחשב 
 Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	חומת האש של Windows פועלת: CBB התיר בה מעבר למכשירים בקבוצה%s ושומר על הכללים האלה מעודכנים.
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	חומת האש של Windows פועלת וחוסמת את CBB, ולכן המכשירים בקבוצה לא יכולים להגיע למחשב הזה. כדי להתיר אותם, הרץ ב-PowerShell של מנהל מערכת:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	או הרץ את תוכנית ההתקנה שוב עם -Express ($env:CBB_FIREWALL = "express" עבור get.ps1), ו-CBB יעשה זאת בשבילך.
+Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb).	יש cbb נוסף ב-%s: הפקודה cbb עלולה להריץ אותו במקום %s. הסר אותו (עותק של Homebrew: ‏brew uninstall cbb).
