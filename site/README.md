@@ -219,8 +219,9 @@ installs and changes it; nothing here does it by itself.
    The same bot answers `/status` with the state of the server at that moment: load, memory,
    disk, traffic, services that do not run, the timers' last runs, and the days left to the
    certificates and the signed files ([`deploy/cbb-alert-bot.sh`](deploy/cbb-alert-bot.sh)).
-   It answers only `CBB_ALERT_CHAT`, runs without root, and polls Telegram, so it opens no
-   port:
+   Each line carries a mark, green, yellow close to a limit or red past it, and the title the
+   worst of them; Telegram offers `/status` and `/help` as the maintainer types `/`. It answers
+   only `CBB_ALERT_CHAT`, runs without root, and polls Telegram, so it opens no port:
 
    ```sh
    sudo apt install jq

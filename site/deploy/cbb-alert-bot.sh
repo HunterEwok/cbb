@@ -29,10 +29,15 @@ lang=${lang%%_*}
 lang=${lang%%.*}
 [ -f "$L10N/$lang.tsv" ] || lang=en
 
+# text_in LANGUAGE KEY prints KEY's text in LANGUAGE, or in English.
+text_in() {
+	t=$(awk -F '\t' -v k="$2" '$1 == k { print $2; exit }' "$L10N/$1.tsv" 2>/dev/null)
+	[ -n "$t" ] || t=$(awk -F '\t' -v k="$2" '$1 == k { print $2; exit }' "$L10N/en.tsv")
+	printf '%s' "${t:-$2}"
+}
+
 text() {
-	t=$(awk -F '\t' -v k="$1" '$1 == k { print $2; exit }' "$L10N/$lang.tsv")
-	[ -n "$t" ] || t=$(awk -F '\t' -v k="$1" '$1 == k { print $2; exit }' "$L10N/en.tsv")
-	printf '%s' "${t:-$1}"
+	text_in "$lang" "$1"
 }
 
 # call METHOD [curl arguments] calls the Bot API and prints its answer;
@@ -50,67 +55,153 @@ say() {
 
 now=$(date +%s)
 
-# days SECONDS prints whole days from now until SECONDS.
-days() {
-	echo $((($1 - now) / 86400))
+# mark LEVEL prints the mark of a level: 0 fine, 1 close to a limit, 2
+# past it.
+mark() {
+	case $1 in
+	0) printf '✅' ;;
+	1) printf '🟡' ;;
+	*) printf '🔴' ;;
+	esac
 }
 
-status() {
+# level VALUE WARN BAD prints 0, 1 or 2 for a value that is worse when it
+# grows; levelfew for one that is worse when it shrinks.
+level() {
+	awk -v v="$1" -v w="$2" -v b="$3" 'BEGIN { print (v >= b) ? 2 : (v >= w) ? 1 : 0 }'
+}
+levelfew() {
+	awk -v v="$1" -v w="$2" -v b="$3" 'BEGIN { print (v < b) ? 2 : (v < w) ? 1 : 0 }'
+}
+
+# ago SECONDS prints how long ago a moment was, in minutes, hours or days.
+ago() {
+	d=$((now - $1))
+	if [ "$d" -lt 3600 ]; then
+		printf '%s %s' $((d / 60)) "$(text unit.min)"
+	elif [ "$d" -lt 172800 ]; then
+		printf '%s %s' $((d / 3600)) "$(text unit.h)"
+	else
+		printf '%s %s' $((d / 86400)) "$(text unit.d)"
+	fi
+}
+
+# left NAME SECONDS WARN BAD prints a line of how many days NAME has left.
+left() {
+	n=$((($2 - now) / 86400))
+	printf '%s %s: %s %s\n' "$(mark "$(levelfew "$n" "$3" "$4")")" "$1" "$n" "$(text unit.d)"
+}
+
+# esc escapes what Telegram's HTML would read as markup.
+esc() {
+	sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
+}
+
+body() {
+	cores=$(nproc)
 	read -r l1 l5 _ </proc/loadavg
-	printf '%s, %s\n' "$(text status.title)" "$(date '+%d.%m %H:%M %Z')"
-	printf '%s: %s %s / %s %s\n' "$(text status.load)" "$l1" "($l5)" "$(nproc)" "$(text status.cores)"
-	free -b | awk -v m="$(text status.memory)" -v s="$(text status.swap)" '
-		/^Mem:/ { printf "%s: %d%%", m, ($2 - $7) * 100 / $2 }
-		/^Swap:/ { if ($2 > 0) printf ", %s %d%%", s, $3 * 100 / $2 }
-		END { print "" }'
-	df -P -B1 / | awk -v d="$(text status.disk)" -v f="$(text status.free)" '
-		NR == 2 { printf "%s: %s, %s %.0f GB\n", d, $5, f, $4 / 1e9 }'
-	if t=$(jq -r '"\(.day_bytes / 1e9 * 10 | round / 10) GB, \(.day_bytes / 1e10 | round)%"' "$WWW/status/traffic.json" 2>/dev/null); then
-		printf '%s: %s %s\n' "$(text status.traffic)" "$t" "$(text status.budget)"
+	printf '<b>%s</b>\n' "$(text status.resources)"
+	printf '%s %s: %s %s %s %s\n' "$(mark "$(level "$l5" "$cores" $((cores * 2)))")" "$(text status.load)" "$l1" \
+		"$(text status.of)" "$cores" "$(text status.cores)"
+	mem=$(free | awk '/^Mem:/ { printf "%d", ($2 - $7) * 100 / $2 }')
+	swap=$(free | awk '/^Swap:/ { printf "%d", $2 > 0 ? $3 * 100 / $2 : 0 }')
+	printf '%s %s: %s%%' "$(mark "$(level "$mem" 80 90)")" "$(text status.memory)" "$mem"
+	[ "$(free | awk '/^Swap:/ { print $2 }')" -gt 0 ] && printf ', %s %s%%' "$(text status.swap)" "$swap"
+	echo
+	disk=$(df -P / | awk 'NR == 2 { sub("%", "", $5); print $5 }')
+	free_gb=$(df -P -B1 / | awk 'NR == 2 { printf "%.0f", $4 / 1e9 }')
+	printf '%s %s: %s%%, %s %s %s\n' "$(mark "$(level "$disk" 75 85)")" "$(text status.disk)" "$disk" \
+		"$(text status.free)" "$free_gb" "$(text unit.gb)"
+	if gb=$(jq -r '.day_bytes / 1e9 * 10 | round / 10' "$WWW/status/traffic.json" 2>/dev/null); then
+		pct=$(awk -v g="$gb" 'BEGIN { printf "%d", g / 10 }')
+		printf '%s %s: %s %s, %s%% %s\n' "$(mark "$(level "$pct" 50 100)")" "$(text status.traffic)" "$gb" \
+			"$(text unit.gb)" "$pct" "$(text status.budget)"
+	else
+		printf '%s %s: ?\n' "$(mark 2)" "$(text status.traffic)"
 	fi
 
+	printf '\n<b>%s</b>\n' "$(text status.services)"
 	bad=$(systemctl list-units --state=failed --plain --no-legend 'cbb-*' nginx.service | awk '{ print $1 }')
 	for u in nginx.service $(systemctl list-unit-files --state=enabled --plain --no-legend 'cbb-*.service' | awk '$1 !~ /@/ { print $1 }'); do
 		systemctl is-active --quiet "$u" || bad="$bad $u"
 	done
-	bad=$(echo "$bad" | tr ' ' '\n' | sed '/^$/d' | sort -u | paste -sd ' ' -)
-	printf '%s: %s\n' "$(text status.services)" "${bad:-$(text status.all-running)}"
+	bad=$(echo "$bad" | tr ' ' '\n' | sed '/^$/d; s/\.service$//' | sort -u)
+	if [ -z "$bad" ]; then
+		printf '%s %s\n' "$(mark 0)" "$(text status.all-running)"
+	else
+		for u in $bad; do
+			printf '%s %s: %s\n' "$(mark 2)" "$u" "$(text status.stopped)"
+		done
+	fi
 
-	line=
+	printf '\n<b>%s</b>\n' "$(text status.timers)"
 	for tm in $(systemctl list-timers --all --plain --no-legend 'cbb-*' | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /\.timer$/) print $i }'); do
 		svc=$(systemctl show -P Triggers "$tm")
-		last=$(systemctl show -P LastTriggerUSec "$tm")
 		r=$(systemctl show -P Result "$svc")
-		ago='?'
-		if at=$(date -d "$last" +%s 2>/dev/null) && [ -n "$last" ]; then
-			ago=$(((now - at) / 3600))
+		when='?'
+		if at=$(date -d "$(systemctl show -P LastTriggerUSec "$tm")" +%s 2>/dev/null); then
+			when="$(ago "$at") $(text status.ago)"
 		fi
-		[ "$r" = success ] && mark=ok || mark="$r"
-		line="$line ${tm%.timer} $mark ${ago}$(text status.hours-ago);"
+		if [ "$r" = success ]; then
+			printf '%s %s: %s\n' "$(mark 0)" "${tm%.timer}" "$when"
+		else
+			printf '%s %s: %s, %s\n' "$(mark 2)" "${tm%.timer}" "$when" "$r"
+		fi
 	done
-	printf '%s:%s\n' "$(text status.timers)" "${line%;}"
 
-	line=
+	printf '\n<b>%s</b>\n' "$(text status.expiry)"
 	for h in cbb.tools dl.cbb.tools; do
 		end=$(echo | openssl s_client -connect "$h:443" -servername "$h" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
-		if [ -n "$end" ]; then
-			line="$line $h $(days "$(date -d "$end" +%s)")$(text status.days),"
+		if at=$(date -d "$end" +%s 2>/dev/null) && [ -n "$end" ]; then
+			left "$h" "$at" 21 14
 		else
-			line="$line $h ?,"
+			printf '%s %s: ?\n' "$(mark 2)" "$h"
 		fi
 	done
-	printf '%s:%s\n' "$(text status.certificates)" "${line%,}"
-
-	line=
-	for f in channel/keys.json channel/stable.json attest/attest-status.json; do
-		if ms=$(jq -r .body "$WWW/$f" 2>/dev/null | base64 -d 2>/dev/null | jq -e .expires_ms 2>/dev/null); then
-			line="$line ${f#*/} $(days $((ms / 1000)))$(text status.days),"
+	# The limits of tools/monitor, a week earlier for the yellow mark.
+	for f in channel/keys.json:28:21 channel/stable.json:7:5 attest/attest-status.json:7:5; do
+		path=${f%%:*}
+		lim=${f#*:}
+		if ms=$(jq -r .body "$WWW/$path" 2>/dev/null | base64 -d 2>/dev/null | jq -e .expires_ms 2>/dev/null); then
+			left "${path#*/}" $((ms / 1000)) "${lim%:*}" "${lim#*:}"
 		else
-			line="$line ${f#*/} ?,"
+			printf '%s %s: ?\n' "$(mark 2)" "${path#*/}"
 		fi
 	done
-	printf '%s:%s\n' "$(text status.files)" "${line%,}"
 }
+
+# status prints the summary, its title marked by the worst of its lines.
+status() {
+	b=$(body 2>&1)
+	w=$(printf '%s\n' "$b" | grep -c '🔴' || true)
+	y=$(printf '%s\n' "$b" | grep -c '🟡' || true)
+	if [ "$w" -gt 0 ]; then
+		t="🔴 $(text status.bad)"
+	elif [ "$y" -gt 0 ]; then
+		t="🟡 $(text status.warn)"
+	else
+		t="✅ $(text status.good)"
+	fi
+	printf '<b>cbb.tools</b> · %s\n%s\n\n%s\n' "$(date '+%d.%m %H:%M %Z')" "$t" "$(printf '%s\n' "$b" | esc_text)"
+}
+
+# esc_text escapes the lines but keeps the section titles bold.
+esc_text() {
+	esc | sed 's|^&lt;b&gt;\(.*\)&lt;/b&gt;$|<b>\1</b>|'
+}
+
+# The commands Telegram offers as the maintainer types "/", in English
+# and in the alerts' language.
+for l in en "$lang"; do
+	cmds=$(jq -cn --arg s "$(text_in "$l" bot.status)" --arg h "$(text_in "$l" bot.help-short)" \
+		'[{command: "status", description: $s}, {command: "help", description: $h}]')
+	if [ "$l" = en ]; then
+		call setMyCommands -o /dev/null --data-urlencode "commands=$cmds" || say "Telegram did not take the commands"
+	else
+		call setMyCommands -o /dev/null --data-urlencode "commands=$cmds" --data-urlencode "language_code=$l" ||
+			say "Telegram did not take the commands in $l"
+	fi
+done
 
 offset=$(cat "$STATE" 2>/dev/null || echo 0)
 while :; do
@@ -134,12 +225,12 @@ while :; do
 			[ "$chat" = "$CBB_ALERT_CHAT" ] || continue
 			now=$(date +%s)
 			case $cmd in
-			/status) reply=$(status 2>&1) ;;
-			/help | /start) reply=$(text bot.help) ;;
+			/status) reply=$(status) ;;
+			/help | /start) reply=$(printf '%b' "$(text bot.help)" | esc) ;;
 			*) continue ;;
 			esac
 			call sendMessage -o /dev/null --data-urlencode "chat_id=$CBB_ALERT_CHAT" \
-				--data-urlencode "text=$reply" || say "Telegram did not take the answer to $cmd"
+				--data-urlencode parse_mode=HTML --data-urlencode "text=$reply" || say "Telegram did not take the answer to $cmd"
 		done
 	offset=$(cat "$STATE" 2>/dev/null || echo "$offset")
 done
