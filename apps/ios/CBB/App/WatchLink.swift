@@ -229,6 +229,10 @@ extension WatchLink {
     func handPassword(_ on: Bool, _ model: AppModel) async throws {
         if on {
             guard let group = model.group.groupID else { throw Failure.refused("") }
+            // The watch must answer before Face ID opens the key: a watch
+            // out of reach would leave a password asked for nothing.
+            start()
+            guard session?.isReachable == true else { throw Failure.notReachable }
             let p = WatchState.Password(group: group, password: try await model.group.passwordForWatch())
             let reply = try await send([WatchState.passwordKey: try JSONEncoder().encode(p)])
             guard reply[WatchState.passwordKey] as? Bool == true else { throw Failure.refused(reply[WatchState.refusedKey] as? String ?? "") }

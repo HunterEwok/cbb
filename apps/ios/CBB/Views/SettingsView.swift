@@ -18,6 +18,7 @@ struct SettingsView: View {
     @AppStorage(Appearance.key) private var appearance = Appearance.system
     @AppStorage(LanguageChoice.key) private var language = LanguageChoice.system
     @Environment(\.palette) private var palette
+    @Environment(\.openDevice) private var openDevice
     @EnvironmentObject private var model: AppModel
     @State private var switching = false
     @State private var relayAddress = ""
@@ -46,6 +47,20 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            // What the last change made here said, a refusal above all:
+            // Settings shows it, not only Home behind it.
+            if let note = model.message {
+                Section {
+                    HStack(alignment: .top) {
+                        Text(verbatim: note).textSelection(.enabled)
+                        Spacer(minLength: 0)
+                        Button { model.message = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(palette.textDim) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Close"))
+                    }
+                }
+                .listRowBackground(palette.surface)
+            }
             if shows(.look) { lookSection }
             if shows(.notifications) {
                 NotificationSettings()
@@ -497,14 +512,19 @@ struct SwatchGrid: Layout {
 extension SettingsView {
     /// The root phone adds its paired watch to the group, with a key in the
     /// watch's Secure Enclave (docs/protocol.md, section 10, "Watches";
-    /// D-140); the watch's card in the list makes it an admin, as any
-    /// device's.
+    /// D-140), and the watch approves this iPhone's actions from then on;
+    /// the watch's card makes it an admin, as any device's.
     @ViewBuilder var watchSection: some View {
         let watches = model.devices.filter { $0.role == "watch" }
         let root = model.devices.contains { $0.isSelf && $0.isRoot }
         Section {
+            // The watch's row opens its card, as its tile does.
             ForEach(watches) { w in
-                Text(verbatim: w.name)
+                if let openDevice {
+                    Button { openDevice(w.id) } label: { Text(verbatim: w.name) }
+                } else {
+                    NavigationLink(value: w.id) { Text(verbatim: w.name) }
+                }
             }
             if root, watches.isEmpty {
                 Button { Task { await model.addWatch() } } label: { Text("Add Apple Watch") }
@@ -512,6 +532,14 @@ extension SettingsView {
             if model.isAdmin, model.group.keyHasPassword {
                 Toggle(isOn: Binding(get: { model.group.watchActsNear }, set: { on in Task { await model.watchApproves(on) } })) {
                     Text("Approve with Apple Watch")
+                }
+                .disabled(model.watchWaiting)
+                if model.watchWaiting {
+                    HStack(spacing: Tokens.spacingSmall) {
+                        ProgressView()
+                        Text("Waiting for the watch…").foregroundStyle(palette.textDim)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
         } header: {
@@ -713,4 +741,17 @@ struct WhyScreen: View {
 /// the user's own by its address and key.
 enum RelayChoice: Hashable {
     case off, project, own
+}
+
+private struct OpenDeviceKey: EnvironmentKey {
+    static let defaultValue: (@MainActor (AppModel.Computer.ID) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// Opens a device's card where Settings has no stack of its own to push
+    /// it on, as beside the iPad's sidebar; nil where a NavigationLink does.
+    var openDevice: (@MainActor (AppModel.Computer.ID) -> Void)? {
+        get { self[OpenDeviceKey.self] }
+        set { self[OpenDeviceKey.self] = newValue }
+    }
 }

@@ -64,6 +64,11 @@ struct PadHome: View {
         switch section ?? .all {
         case .settings(let part):
             SettingsView(part: part)
+                .environment(\.openDevice) { id in
+                    section = .all
+                    // After the change of section, which closes the card.
+                    Task { @MainActor in selected = id }
+                }
         case let devices:
             PadDevices(section: devices, selected: $selected)
                 .toolbar {

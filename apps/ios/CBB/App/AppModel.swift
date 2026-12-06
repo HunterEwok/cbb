@@ -1574,7 +1574,22 @@ final class AppModel: ObservableObject {
             let request = try await WatchLink.shared.keyRequest()
             let admission = try await group.addWatch(request)
             try await WatchLink.shared.admit(admission)
-            message = String(localized: "The watch is in your group.", bundle: .app)
+            devices = group.devices
+            // One step for the person: the watch approves this iPhone's
+            // actions from now on, as the switch below says.
+            if isAdmin, group.keyHasPassword, !group.watchActsNear {
+                do {
+                    try await WatchLink.shared.handPassword(true, self)
+                } catch {
+                    message = String(localized: "The watch is in your group. Turn on Approve with Apple Watch in Settings when it is near.", bundle: .app)
+                    log.error("watch: no password after adding it: \(String(reflecting: error), privacy: .public)")
+                    devices = group.devices
+                    return
+                }
+                message = String(localized: "The watch is in your group and approves this iPhone's actions.", bundle: .app)
+            } else {
+                message = String(localized: "The watch is in your group.", bundle: .app)
+            }
         } catch WatchLink.Failure.notReachable {
             message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)
         } catch WatchLink.Failure.notProtected {
@@ -1587,11 +1602,17 @@ final class AppModel: ObservableObject {
         devices = group.devices
     }
 
+    /// True while the phone waits for the watch to take or forget the
+    /// password: Settings says so under the switch.
+    @Published private(set) var watchWaiting = false
+
     /// Lets the paired watch approve this phone's actions, or stops it
     /// (Settings, Apple Watch, "Approve with Apple Watch"; D-145): the watch
     /// keeps the password of this phone's root or admin key, handed after
     /// Face ID, or forgets it.
     func watchApproves(_ on: Bool) async {
+        watchWaiting = true
+        defer { watchWaiting = false }
         do {
             try await WatchLink.shared.handPassword(on, self)
             message = on ? String(localized: "Your Apple Watch approves this iPhone's actions now.", bundle: .app) : nil

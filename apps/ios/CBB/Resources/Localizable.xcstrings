@@ -25074,6 +25074,52 @@
         }
       }
     },
+    "The watch is in your group and approves this iPhone's actions.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الساعة في مجموعتك وتوافق على إجراءات هذا الـ iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El reloj está en tu grupo y aprueba las acciones de este iPhone."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השעון בקבוצה שלך ומאשר את הפעולות של ה-iPhone הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी आपके समूह में है और इस iPhone की कार्रवाइयों को स्वीकृति देती है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы в вашей группе и подтверждают действия этого iPhone."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saa iko kwenye kikundi chako na inaidhinisha vitendo vya iPhone hii."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手表已在你的群组中，并会批准这部 iPhone 的操作。"
+          }
+        }
+      }
+    },
     "The watch is in your group.": {
       "localizations": {
         "ar": {
@@ -25116,6 +25162,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "手表已加入群组。"
+          }
+        }
+      }
+    },
+    "The watch is in your group. Turn on Approve with Apple Watch in Settings when it is near.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الساعة في مجموعتك. شغّل «الموافقة باستخدام Apple Watch» في الإعدادات عندما تكون قريبة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El reloj está en tu grupo. Activa «Aprobar con el Apple Watch» en Ajustes cuando esté cerca."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השעון בקבוצה שלך. הפעל את ״אישור באמצעות Apple Watch״ בהגדרות כשהוא בקרבת מקום."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी आपके समूह में है। पास होने पर सेटिंग्स में “Apple Watch से स्वीकृति दें” चालू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы в вашей группе. Включите «Подтверждать с Apple Watch» в Настройках, когда они будут рядом."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saa iko kwenye kikundi chako. Washa “Idhinisha kwa Apple Watch” katika Mipangilio ikiwa karibu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手表已在你的群组中。手表在附近时，请在设置中打开“使用 Apple Watch 批准”。"
           }
         }
       }
@@ -29578,6 +29670,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在等待新设备…"
+          }
+        }
+      }
+    },
+    "Waiting for the watch…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في انتظار الساعة…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando al reloj…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממתינים לשעון…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी का इंतज़ार है…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ждём часы…"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inasubiri saa…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待手表…"
           }
         }
       }

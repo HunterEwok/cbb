@@ -319,6 +319,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- **Add Apple Watch** also turns on **Approve with Apple Watch**; the watch's row in Settings opens
+  its card; the phone checks that the watch answers before asking for Face ID and shows
+  **Waiting for the watch…**; Settings on the iPhone and the Mac shows the message of its own
+  changes. The watch asks for its passcode for each action it approves or signs (D-145).
 - On the iPhone, iPad and Mac a tile's chips wrap and the tile grows with them, instead of
   running past its edge.
 - Leaving the group asks one question in every app: the group's main device names the devices

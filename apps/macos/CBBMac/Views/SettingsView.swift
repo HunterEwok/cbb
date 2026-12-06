@@ -97,6 +97,20 @@ struct SettingsView: View {
 
     private var form: some View {
         Form {
+            // What the last change made here said, a refusal above all:
+            // the sheet shows it, not only the window behind it.
+            if let note = model.message {
+                Section {
+                    HStack(alignment: .top) {
+                        Text(verbatim: note).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Button { model.message = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(palette.textDim) }
+                            .buttonStyle(.plain)
+                            .help(Text("Close"))
+                            .accessibilityLabel(Text("Close"))
+                    }
+                }
+            }
             Section {
                 HStack(spacing: Tokens.spacingMedium) {
                     Picker(selection: $appearance) {

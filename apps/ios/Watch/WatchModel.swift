@@ -97,7 +97,8 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     /// Asks the phone to run the action with its own key (D-145): the
-    /// person confirms on the wrist first, and the watch sends the password
+    /// person enters the watch's passcode first, for each action as Face ID
+    /// is asked on the phone for each, and the watch sends the password
     /// it keeps, which opens the phone's key for this action alone while
     /// the phone may be locked in a pocket.
     private func runNear(_ action: String, on device: String) async {
@@ -107,7 +108,7 @@ final class WatchModel: NSObject, ObservableObject {
         defer { acting = false }
         do {
             guard let p = WatchKey.password else { throw WatchKey.Failure.noKey }
-            let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthenticationWithWristDetection,
+            let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthentication,
                                                           localizedReason: String(localized: "Approve the action with this watch"))
             guard ok else { throw WatchKey.Failure.notProtected }
             let ask = WatchState.Near(action: action, device: device, counter: Self.nextCounter(), password: p.password)
@@ -131,8 +132,9 @@ final class WatchModel: NSObject, ObservableObject {
     /// Runs one of WatchState.watchActions with the watch's own key (D-140):
     /// the phone's engine writes the record or the command and hands each
     /// message to sign here; the watch reads it through its own core,
-    /// checks that it says what was asked, checks that it is on the wrist,
-    /// and signs in its Secure Enclave. The phone only passes the messages.
+    /// checks that it says what was asked, asks for the watch's passcode,
+    /// for each action as Face ID is asked on the phone, and signs in its
+    /// Secure Enclave. The phone only passes the messages.
     private func sign(_ action: String, on device: String) async {
         guard let a = admission else { return }
         acting = true
@@ -152,7 +154,7 @@ final class WatchModel: NSObject, ObservableObject {
                 let need = try JSONDecoder().decode(WatchState.Need.self, from: d)
                 try WatchCore.check(try WatchCore.describe(need.message, key: point), action: action, device: device, group: a.group)
                 if !confirmed {
-                    let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthenticationWithWristDetection,
+                    let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthentication,
                                                                   localizedReason: String(localized: "Sign the action with this watch's key"))
                     guard ok else { throw WatchKey.Failure.notProtected }
                     confirmed = true

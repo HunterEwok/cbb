@@ -635,8 +635,8 @@ watch is an admin, what the watch may do to it (`WatchState.Device.can`, of
 ([api.md](api.md), "Processes") and hands each message the engine needs signed to the watch as a
 `WatchState.Need`; the watch reads it through its own core (`WatchCore`, `describe_signed`, from
 `ffi/bind.sh watch`), checks that it is signed by its key, in its group and of the kind
-the action writes to that device, asks for the wrist (`deviceOwnerAuthenticationWithWristDetection`)
-and signs with its Secure Enclave key; the phone passes the signature back and answers done or why
+the action writes to that device, asks for the watch's passcode (`deviceOwnerAuthentication`,
+for each action, D-145) and signs with its Secure Enclave key; the phone passes the signature back and answers done or why
 not. The phone computes `can` from its own card's `Device.actions`: an admin watch has an admin
 phone's grants and is never the main device, so it makes and takes no admins, thaws nothing and
 removes no admin; the engine checks each action again.
@@ -655,7 +655,7 @@ lists for each device what its card offers, of `WatchState.nearActions` (**Make 
 **Unfreeze**, **Freeze**, **Remove**), as `WatchState.Device.near`, never for itself or for a watch,
 and never **Make it an admin** for a computer whose keys sit in a file or a rootless one, which the
 phone's card warns of first. When the phone answers, the watch's card offers these too: after a tap
-that confirms it and the wrist (`deviceOwnerAuthenticationWithWristDetection`), the watch sends
+that confirms it and the watch's passcode (`deviceOwnerAuthentication`), the watch sends
 `WatchState.Near` with the action, the device, a counter higher than any before and the password;
 the phone refuses a counter it saw or an older one, runs the action as its own card does with the
 key opened by the password (`LiveGroup.watchPassword`), asking no one, also while it is locked, in a
@@ -677,6 +677,13 @@ an admin** first asks the watch, whose app must be open, for a new key under its
 (`WatchState.renewKey`, `WatchKey.renew`), which the phone hands the engine as the watch's offer
 (`devices.add_watch` with `watch`, D-144). When the phone leaves its group or joins a
 different group, `WatchModel` deletes the watch's key.
+
+**Add Apple Watch** is one step for the person: once the watch is in the group, the phone also
+turns on **Approve with Apple Watch** (D-145), which hands the watch the password of the phone's
+key after Face ID; if that fails, the message says to turn it on in Settings. The phone checks
+that the watch answers before it asks for Face ID, and the switch says **Waiting for the watch…**
+until the watch answers. The watch's row in Settings opens its card. Settings shows the message
+of its own changes at its top, as the Mac app's Settings do, rather than only on Home behind it.
 
 ## Wear OS
 
