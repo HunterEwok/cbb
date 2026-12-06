@@ -85,9 +85,15 @@ pub fn check_form(sig: &[u8]) -> Result<(), Rule> {
 /// public over `label ‖ 0x00 ‖ data`.
 pub fn verify_es256(public: &[u8], label: &str, data: &[u8], sig: &[u8]) -> Result<(), Rule> {
     check_form(sig)?;
-    let key = VerifyingKey::from_sec1_bytes(public).map_err(|_| Rule::SIG_VERIFY)?;
-    let sig = Signature::from_slice(sig).map_err(|_| Rule::SIG_RANGE)?;
-    key.verify(&message(label, data), &sig).map_err(|_| Rule::SIG_VERIFY)
+    let verify = || {
+        let key = VerifyingKey::from_sec1_bytes(public).map_err(|_| Rule::SIG_VERIFY)?;
+        let s = Signature::from_slice(sig).map_err(|_| Rule::SIG_RANGE)?;
+        key.verify(&message(label, data), &s).map_err(|_| Rule::SIG_VERIFY)
+    };
+    #[cfg(any(test, feature = "sim"))]
+    return crate::records::pq::stand_in::es256(public, label, data, sig, verify);
+    #[cfg(not(any(test, feature = "sim")))]
+    verify()
 }
 
 /// Signs `label ‖ 0x00 ‖ data` with key: RFC 6979, then the low `s`.

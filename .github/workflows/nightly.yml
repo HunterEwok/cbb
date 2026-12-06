@@ -3,8 +3,8 @@
 # targets of the readers of network input (docs/differential.md),
 # mutation testing of the records' code and of the Go readers of input
 # (docs/testing.md, "Mutation testing"), the core's slow tests, the Rust core's branch coverage, a check that cbb and cbb-helper build
-# the same bytes twice (.github/reproducible.sh), the group simulation with fresh
-# seeds (docs/testing.md, "The simulation"), and the members' tests run many times
+# the same bytes twice (.github/reproducible.sh), the group simulation's guided
+# search (docs/testing.md, "The simulation"), and the members' tests run many times
 # over, to find the ones
 # that fail only now and then (docs/testing.md, "Unstable tests"). On Mondays
 # its second schedule runs only the look-ahead: the next tools' warnings
@@ -88,25 +88,54 @@ jobs:
           path: "**/testdata/fuzz/"
           if-no-files-found: ignore
 
+  # The group simulator guided by coverage (docs/testing.md, "The
+  # simulation"): an hour and a half of libFuzzer over the simulator's schedules,
+  # from the kept ones, on the runner's four cores. A failed check fails
+  # the job with its input; the inputs that reached new code or new group
+  # states, merged with the kept ones, are an artifact for a later commit
+  # (tools/sim/fuzz.sh keep), and the log says whether the search was
+  # enough.
   simulation:
     if: github.event.schedule != '41 3 * * 1'
-    name: the group simulation, a thousand fresh seeds
+    name: the group simulation, a guided search
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    defaults:
-      run:
-        working-directory: core/
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: the Rust toolchain
-        run: rustup toolchain install
-      - name: a thousand seeds from a fresh start, each failure with its replay
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: the nightly toolchain
+        run: rustup toolchain install nightly --profile minimal
+      # An hour and a half of search leaves time for the merge below, which
+      # replays every input found once, in one process.
+      - name: guided search, each failure with its input
+        run: sh tools/sim/fuzz.sh run "$RUNNER_TEMP/sim" 5400 4
+      - name: the new kept schedules
+        if: always()
         run: |
-          first=$(( $(date +%s) * 1000 ))
-          echo "seeds $first to $((first + 999))"
-          SIM_ALL=1 SIM_FIRST=$first SIM_SEEDS=1000 cargo test --locked --release -p cbb-core --lib sim::
+          [ -d "$RUNNER_TEMP/sim/corpus" ] || exit 0
+          sh tools/sim/fuzz.sh keep "$RUNNER_TEMP/sim" 4
+          git status --short core/fuzz/kept/sim
+      - name: the kept schedules, to commit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sim-kept
+          path: core/fuzz/kept/sim/
+          if-no-files-found: ignore
+      - name: the search's log and the inputs that failed
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sim-search
+          path: |
+            ${{ runner.temp }}/sim/log.txt
+            ${{ runner.temp }}/sim/crashes/
+          if-no-files-found: ignore
 
   # The core's tests too slow for a pull request, ignored there: the restores
   # of the record set step by step (core/tests/read_records.rs) and the

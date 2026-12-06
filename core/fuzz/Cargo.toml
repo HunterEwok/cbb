@@ -16,7 +16,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-cbb-core = { path = "..", features = ["std", "fuzzing"] }
+cbb-core = { path = "..", features = ["std", "fuzzing", "sim"] }
 
 # Not a member of the top workspace.
 [workspace]
@@ -95,6 +95,13 @@ bench = false
 [[bin]]
 name = "welcome_fields"
 path = "fuzz_targets/welcome_fields.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sim"
+path = "fuzz_targets/sim.rs"
 test = false
 doc = false
 bench = false

@@ -618,7 +618,7 @@ pub(crate) fn order_key(b: &Body, id: &RecordId) -> (u64, KeyHash, RecordId) {
 /// The record as the keeping sees it (`keep`).
 /// The units r takes in the rooms (a test's small rooms may say).
 fn units_of(r: &Record) -> u64 {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "sim"))]
     if let Some(u) = super::keep::small::units_of(&r.id()) {
         return u;
     }

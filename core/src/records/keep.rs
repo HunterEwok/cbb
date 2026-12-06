@@ -51,7 +51,7 @@ pub const ROOM: u64 = MAX_RECORDS as u64;
 
 /// The units of the whole set: ROOM, or a test's small rooms.
 pub fn room() -> u64 {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "sim"))]
     if let Some(r) = small::ROOMS.with(core::cell::Cell::get) {
         return r.0;
     }
@@ -61,7 +61,7 @@ pub fn room() -> u64 {
 /// Small rooms for tests (`Small`), so that a trace of the records model,
 /// whose rooms are a few units, runs as it is: the set's room, a root's
 /// ceiling and an admin's, and the units each record takes.
-#[cfg(test)]
+#[cfg(any(test, feature = "sim"))]
 pub(crate) mod small {
     use alloc::collections::BTreeMap;
     use core::cell::{Cell, RefCell};
@@ -83,6 +83,7 @@ pub(crate) mod small {
         }
 
         /// The units record id takes.
+        #[cfg_attr(not(test), allow(dead_code, reason = "the simulator sets rooms only"))]
         pub fn units(&self, id: RecordId, units: u64) {
             UNITS.with(|u| u.borrow_mut().insert(id, units));
         }
@@ -168,7 +169,7 @@ pub fn units(size: usize) -> u64 {
 /// A key's ceiling in units: a root's on the path 1536, an admin key's
 /// 256.
 pub fn ceiling(root: bool) -> u64 {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "sim"))]
     if let Some((_, r, a)) = small::ROOMS.with(core::cell::Cell::get) {
         return if root { r } else { a };
     }
