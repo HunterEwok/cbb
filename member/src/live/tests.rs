@@ -550,12 +550,11 @@ fn a_hub_of_0_6_registers_with_its_forwarder() {
 #[cfg(feature = "tunnel")]
 fn an_invitation_opens_here_on_the_hub_or_through_it() {
     use cbb_core::join::invitation::PathKind;
-    use cbb_core::records::body::{ROLE_MEMBER, ROLE_PHONE};
     let (da, db) = two_dirs_b_hub("open-invitation");
     let (a, b) = (open(&da), open(&db));
-    let too_long = b.open_invitation(None, ROLE_MEMBER, Some(Duration::from_secs(25 * 3600)));
+    let too_long = b.open_invitation(None, Some(Duration::from_secs(25 * 3600)));
     assert!(too_long.err().unwrap().message().contains("24h0m0s at most"));
-    let alone = a.open_invitation(None, ROLE_MEMBER, None);
+    let alone = a.open_invitation(None, None);
     assert!(alone.err().unwrap().message().contains("no hub of the group is connected"));
 
     let udp = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
@@ -573,10 +572,10 @@ fn an_invitation_opens_here_on_the_hub_or_through_it() {
     b.with_away(hub_away.clone());
     until("the hub serves", || hub_away.is_hub_now() && b.hub.lock().unwrap().is_some());
 
-    let here = b.open_invitation(None, ROLE_PHONE, Some(Duration::from_secs(600))).unwrap();
+    let here = b.open_invitation(None, Some(Duration::from_secs(600))).unwrap();
     assert_eq!(here.through, None, "opened on this hub");
     assert_eq!(here.lifetime, Duration::from_secs(600));
-    assert_eq!(here.open.invitation.profile.role, ROLE_PHONE);
+    assert!(!here.open.invitation.profile.guarded && !here.open.invitation.profile.home_only);
     let path = &here.open.invitation.paths[0];
     assert_eq!(path.kind, PathKind::Guest);
     assert_eq!(path.endpoints, vec![format!("127.0.0.1:{port}")]);
@@ -606,7 +605,7 @@ fn an_invitation_opens_here_on_the_hub_or_through_it() {
         .unwrap();
     let ida = a.mesh.device();
     until("the hub knows a as an admin", || b.mesh.state().device(&ida).is_some_and(|d| d.admin.is_some()));
-    let through = a.open_invitation(None, ROLE_MEMBER, None).unwrap();
+    let through = a.open_invitation(None, None).unwrap();
     assert_eq!(through.through, Some(b.mesh.device()), "opened through the hub");
     assert_eq!(through.lifetime, crate::inviter::DEFAULT_LIFETIME);
     assert_eq!(through.open.invitation.paths[0].endpoints, vec![format!("127.0.0.1:{port}")]);
@@ -635,16 +634,17 @@ fn a_removed_device_is_not_dialed() {
     b.close();
 }
 
-/// The way through the hub's forwarder over VLESS (D-146): a watch's
-/// invitation carries it as a bypass path, on the forwarder's endpoint with
-/// the hub's key and the guest's keys, as the hub's offer to an admin gives
-/// it; another device's invitation does not; the invitation's text keeps it.
+/// The way through the hub's forwarder over VLESS (D-146): every
+/// invitation carries it as a bypass path (it names no kind of device,
+/// D-148), on the forwarder's endpoint with the hub's key and the guest's
+/// keys, as the hub's offer to an admin gives it; the invitation's text
+/// keeps it.
 #[test]
 #[cfg(feature = "tunnel")]
-fn a_watchs_invitation_carries_the_hubs_way_over_vless() {
+fn an_invitation_carries_the_hubs_way_over_vless() {
     use cbb_core::format::cbor::Value;
     use cbb_core::join::invitation::{Invitation, Path, PathKind, Profile, VlessWay};
-    use cbb_core::records::body::{RIGHT_READ, ROLE_WATCH};
+    use cbb_core::records::body::RIGHT_READ;
     let hub_key = [7u8; 32];
     let (key, psk) = ([1u8; 32], [2u8; 32]);
     let way = VlessWay {
@@ -673,7 +673,7 @@ fn a_watchs_invitation_carries_the_hubs_way_over_vless() {
     assert_eq!(b.vless.as_ref(), Some(&way));
 
     // The invitation's text keeps both paths.
-    let profile = Profile { role: ROLE_WATCH, rights: RIGHT_READ, home_only: false, guarded: false };
+    let profile = Profile { rights: RIGHT_READ, home_only: false, guarded: false };
     let mut inv = Invitation::new(Vec::new(), profile);
     inv.paths = paths.clone();
     let back = Invitation::parse(&inv.text()).unwrap();
@@ -688,16 +688,14 @@ fn a_watchs_invitation_carries_the_hubs_way_over_vless() {
     let alone = Invitation::new(only, profile);
     assert_eq!(super::invite::guest_path(&alone).unwrap().kind, PathKind::Bypass);
 
-    // A hub with no forwarder's way gives only the guest path, and another
-    // device's invitation leaves the way out.
+    // A hub with no forwarder's way gives only the guest path.
     let way_of = |bypass: Option<(String, VlessWay)>| crate::away::GuestWay {
         key: hub_key,
         endpoints: vec!["192.0.2.1:51820".into()],
         obfuscation: None,
         bypass,
     };
-    assert_eq!(super::invite::paths_of(way_of(None), key, psk, true).len(), 1);
+    assert_eq!(super::invite::paths_of(way_of(None), key, psk).len(), 1);
     let with = || Some(("192.0.2.7:8764".to_string(), way.clone()));
-    assert_eq!(super::invite::paths_of(way_of(with()), key, psk, false).len(), 1);
-    assert_eq!(super::invite::paths_of(way_of(with()), key, psk, true).len(), 2);
+    assert_eq!(super::invite::paths_of(way_of(with()), key, psk).len(), 2);
 }

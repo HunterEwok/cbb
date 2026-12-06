@@ -299,7 +299,7 @@ class AppModel(private val app: Context) {
     /**
      * Reads a remote invitation the user scanned, opened or pasted, for the
      * screen that accepts or declines it; false with a message when it is
-     * none, is another kind of device's, or the phone is in a group already.
+     * none or the phone is in a group already.
      * It carries no expiry: the hub refuses one whose time is over.
      */
     fun readInvitation(text: String): Boolean {
@@ -309,14 +309,10 @@ class AppModel(private val app: Context) {
             return false
         }
         return try {
-            if (!group.readInvite(t)) {
-                message = Note(R.string.invitation_not_phone, error = true)
-                false
-            } else {
-                message = null
-                pendingInvite = PendingInvite(t)
-                true
-            }
+            group.readInvite(t)
+            message = null
+            pendingInvite = PendingInvite(t)
+            true
         } catch (e: Engine.Failure) {
             if (e.code != "join/not_invite") throw e
             Log.i(TAG, "not an invitation: ${e.error.message}: ${e.error.details}")

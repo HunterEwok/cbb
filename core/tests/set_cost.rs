@@ -236,8 +236,10 @@ fn the_measured_sets_are_the_named_ones() {
         let (big, _) = fuzzed::build(data, true);
         let (small, _) = fuzzed::build(data, false);
         // 48 under L + B (49 before): the input's changes of root now
-        // write the L re-issue, so its steps come out one record shorter.
-        assert_eq!(big.recs.len(), 48);
+        // write the L re-issue, so its steps come out one record shorter;
+        // 51 since a phone or a watch may declare capabilities (D-148),
+        // so three of its device records are no longer refused.
+        assert_eq!(big.recs.len(), 51);
         let size = |g: &fuzzed::G| g.recs.iter().map(|r| r.envelope().len()).sum::<usize>();
         assert!(size(&big) > size(&small) + 1_500_000, "{} against {}", size(&big), size(&small));
     }

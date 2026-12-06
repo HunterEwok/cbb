@@ -712,8 +712,7 @@ public nonisolated struct Cbb_Api_V1_DevicesWhyResult: Sendable {
   public init() {}
 }
 
-/// devices.add_watch: add a watch that shows the group (core 0.6, the main
-/// device only).
+/// devices.add_watch: add a watch (core 0.6, the main device or an admin).
 public nonisolated struct Cbb_Api_V1_DevicesAddWatch: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

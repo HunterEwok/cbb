@@ -70,9 +70,10 @@ fn caps_names(c: u64) -> Vec<String> {
 }
 
 /// The caps' bits of their names, as a computer's service is told them;
-/// a name this version does not know counts for nothing.
+/// a name this version does not know counts for nothing, and neither does
+/// `admin`, which this version writes no more (D-148).
 pub fn caps_number(names: &[String]) -> u64 {
-    [("admin", CAP_ADMIN), ("dials", CAP_DIALS), ("hub", CAP_HUB)]
+    [("dials", CAP_DIALS), ("hub", CAP_HUB)]
         .iter()
         .filter(|(n, _)| names.iter().any(|x| x == n))
         .fold(0, |c, (_, b)| c | b)
@@ -327,8 +328,8 @@ mod tests {
         assert!(pi.hub && !pi.online && pi.listed);
         assert_eq!(id_text(&c.id).len(), 32);
         let names = vec!["hub".to_string(), "admin".to_string(), "fly".to_string()];
-        assert_eq!(caps_number(&names), CAP_ADMIN | CAP_HUB);
-        assert_eq!(caps_names(caps_number(&names)), vec!["admin".to_string(), "hub".to_string()]);
+        assert_eq!(caps_number(&names), CAP_HUB, "admin is written no more");
+        assert_eq!(caps_names(CAP_ADMIN | CAP_HUB), vec!["admin".to_string(), "hub".to_string()], "and shown");
     }
 
     fn shown(name: &str, role: &str) -> Device {

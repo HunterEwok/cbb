@@ -59,33 +59,31 @@ fn interactive() -> bool {
 }
 
 /// cbb pair in a group, on its root or an admin: a window opens for a new
-/// device; -admin, on the root, makes the phone that joins an admin; -app
-/// FILE writes the window into an app's file instead of the terminal. -qr
-/// admitted a device that waited for the group to dial it, which is gone
-/// on 0.6 (D-119).
+/// device, which joins as a plain member (D-148); -app FILE writes the
+/// window into an app's file instead of the terminal. -qr admitted a
+/// device that waited for the group to dial it, which is gone on 0.6
+/// (D-119).
 pub(crate) fn pair(g: &Global, args: &[String]) -> Result<()> {
-    let (mut admins, mut app) = (false, None);
+    let mut app = None;
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
-            Some("admin") => admins = true,
             Some("app") => app = Some(it.next().cloned().ok_or_else(|| usage(pair_usage()))?),
             Some("qr") => return Err(Error::msg(crate::service::on_live::LISTENING_JOINER_GONE)),
             _ => return Err(usage(pair_usage())),
         }
     }
     match app {
-        Some(app) => window_app(g, admins, &app),
-        None => window(g, admins),
+        Some(app) => window_app(g, &app),
+        None => window(g),
     }
 }
 
 /// What cbb pair takes, as Go's pairUsage.
 pub(crate) fn pair_usage() -> &'static str {
-    tr!("cbb pair [-admin] [-app FILE]   in a group, on its root or an admin: open a pairing
-                                window with six digits and a QR code; -admin, on the root,
-                                makes the phone that joins an admin; -app writes the window
-                                into an app's FILE
+    tr!("cbb pair [-app FILE]   in a group, on its root or an admin: open a pairing window
+                                with six digits and a QR code; -app writes the window into
+                                an app's FILE
        cbb pair -code [address:port]   in no group: join a pairing window by its six digits
        cbb pair -invite FILE [-app FILE]   in no group: join from afar with an invitation;
                                 -app writes the key fingerprint into an app's FILE")
@@ -93,19 +91,10 @@ pub(crate) fn pair_usage() -> &'static str {
 
 /// Opens a pairing window and waits for the device that joins with its
 /// code.
-fn window(g: &Global, admins: bool) -> Result<()> {
-    let (_w, mut r, m) = stream(g, Header { op: "pair".into(), admins, ..Default::default() })?;
+fn window(g: &Global) -> Result<()> {
+    let (_w, mut r, m) = stream(g, Header { op: "pair".into(), ..Default::default() })?;
     if m.header.kind != HOME_WINDOW {
         return Err(Error::msg(no_home_window()));
-    }
-    if admins {
-        println!(
-            "{}",
-            tr!(
-                "The phone that joins with this code becomes an admin of the group. It may then\nadd, remove and renew devices, freeze other admins and choose the hub. Give\nthe code only to your own phone."
-            )
-        );
-        println!();
     }
     home_window(g, &mut r, &m)
 }
@@ -119,9 +108,9 @@ fn no_home_window() -> &'static str {
 /// file (code, the six digits; qr, the QR code's text; address; expires,
 /// its seconds), rewritten with refused when a device fails and done and
 /// name when one joins. Removing the file closes the window.
-fn window_app(g: &Global, admins: bool, app: &str) -> Result<()> {
+fn window_app(g: &Global, app: &str) -> Result<()> {
     let out = std::sync::Mutex::new(crate::open_app_file(app)?);
-    let (_w, mut r, m) = stream(g, Header { op: "pair".into(), admins, ..Default::default() })?;
+    let (_w, mut r, m) = stream(g, Header { op: "pair".into(), ..Default::default() })?;
     if m.header.kind != HOME_WINDOW {
         return Err(Error::msg(no_home_window()));
     }
@@ -254,12 +243,9 @@ fn admin_hint(g: &Global) {
 /// one or -hub's.
 pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        tr!(
-            "cbb invite [-phone] [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]   (valid for up to 24h)"
-        )
+        tr!("cbb invite [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]   (valid for up to 24h)")
     }
     let (mut valid, mut out, mut hub) = (INVITE_LIFETIME_MS, INVITE_FILE.to_string(), String::new());
-    let mut phone = false;
     let (mut app, mut answers) = (None, None);
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -269,7 +255,6 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
             }
             Some("o") => out = it.next().cloned().ok_or_else(|| usage(use_text()))?,
             Some("hub") => hub = it.next().cloned().ok_or_else(|| usage(use_text()))?,
-            Some("phone") => phone = true,
             Some("app") => app = Some(it.next().cloned().ok_or_else(|| usage(use_text()))?),
             Some("answers") => answers = Some(it.next().cloned().ok_or_else(|| usage(use_text()))?),
             _ => return Err(usage(use_text())),
@@ -278,9 +263,9 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
     if valid <= 0 || valid > INVITE_MAX_MS || app.is_some() != answers.is_some() {
         return Err(usage(use_text()));
     }
-    // A group of 0.6 invites a computer, or with -phone a phone.
-    let kind = if phone { "phone".to_string() } else { String::new() };
-    let h = Header { op: "invite".into(), expires: valid / 1000, device: hub, kind, ..Default::default() };
+    // An invitation names no kind of device (D-148): a computer, a phone
+    // or a watch joins with it.
+    let h = Header { op: "invite".into(), expires: valid / 1000, device: hub, ..Default::default() };
     if let (Some(app), Some(answers)) = (app, answers) {
         return invite_app(g, h, &app, &answers);
     }
@@ -293,16 +278,10 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
     // The date as the numbers say it in every language (2026-12-03 14:05).
     let until = crate::cli::local_minute(crate::uptime::wall_ms() + m.header.expires * 1000);
     println!("{}", tr!("The invitation is valid until {}.\n", until));
-    // A group of 0.6 invites one kind of device: a computer, or a phone.
-    let only = m.header.invite.starts_with(cbb_core::join::invitation::PREFIX);
-    if !only || phone {
-        println!("{}", tr!("On a new phone, open the CBB app, tap Join with an invitation and scan this:\n"));
-        print!("{}", crate::qr(&m.header.invite));
-    }
-    if !only || !phone {
-        println!("{}", tr!("\nSend it in the file {}. On the new computer run:", out));
-        println!("\n  cbb pair -invite {out}\n");
-    }
+    println!("{}", tr!("On a new phone, open the CBB app, tap Join with an invitation and scan this:\n"));
+    print!("{}", crate::qr(&m.header.invite));
+    println!("{}", tr!("\nSend it in the file {}. On the new computer run:", out));
+    println!("\n  cbb pair -invite {out}\n");
     println!(
         "{}",
         tr!(

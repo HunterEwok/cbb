@@ -372,8 +372,7 @@ fn what_the_fake_cannot_do_is_unavailable() {
 fn an_invitation_reads_before_joining() {
     let mut app = App::new("no_group");
     let read = |app: &mut App, t: &str| app.call(Op::ProcessReadInvite(api::ProcessReadInvite { invite: t.into() }));
-    let Ok(R::ProcessReadInvite(r)) = read(&mut app, "cbb://join#phone") else { panic!() };
-    assert!(r.phone);
+    let Ok(R::ProcessReadInvite(_)) = read(&mut app, "cbb://join#any") else { panic!() };
     assert_eq!(read(&mut app, "hello").unwrap_err().code, "join/not_invite");
 }
 

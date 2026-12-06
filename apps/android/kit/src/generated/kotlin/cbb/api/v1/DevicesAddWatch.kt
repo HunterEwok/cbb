@@ -30,8 +30,7 @@ import kotlin.Suppress
 import okio.ByteString
 
 /**
- * devices.add_watch: add a watch that shows the group (core 0.6, the main
- * device only).
+ * devices.add_watch: add a watch (core 0.6, the main device or an admin).
  */
 public class DevicesAddWatch(
   /**

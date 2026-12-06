@@ -118,7 +118,6 @@
     {"name": "error_invite_failed", "value": "No fue posible unirse al grupo del otro teléfono. Vuelve a intentarlo."},
     {"name": "error_invite_no_hub", "value": "El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo."},
     {"name": "error_invite_not", "value": "Esto no es una invitación de CBB."},
-    {"name": "error_invite_not_phone", "value": "Esta invitación es para otro tipo de dispositivo. Pide una para este teléfono."},
     {"name": "error_language", "value": "No se pudo cambiar el idioma."},
     {"name": "error_nfc_off", "value": "El NFC está desactivado. Actívalo en los ajustes del teléfono y vuelve a intentarlo."},
     {"name": "error_no_nfc", "value": "Este teléfono no tiene NFC ni un puerto USB que admita una YubiKey."},

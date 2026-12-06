@@ -737,10 +737,6 @@
         <translation>גרסת ה-CBB הזו פגומה.</translation>
     </message>
     <message>
-        <source>This invitation is for another kind of device. Ask for one for this phone.</source>
-        <translation>ההזמנה הזו מיועדת לסוג אחר של מכשיר. בקשו הזמנה לטלפון הזה.</translation>
-    </message>
-    <message>
         <source>This is not a CBB invitation.</source>
         <translation>זו לא הזמנה של CBB.</translation>
     </message>

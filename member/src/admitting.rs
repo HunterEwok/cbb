@@ -14,9 +14,7 @@ use cbb_core::join::invitation::{Invitation, Network, Open};
 use cbb_core::join::session::{Adb, MemberSession};
 use cbb_core::join::welcome::Welcome;
 use cbb_core::records::Key;
-use cbb_core::records::body::{
-    CAP_HUB, Device, Kind, RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_MEMBER, ROLE_WATCH,
-};
+use cbb_core::records::body::{CAP_HUB, Device, Kind, RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF};
 use cbb_core::tls::bykey;
 
 use crate::error::{Error, Result};
@@ -24,14 +22,15 @@ use crate::join::{self, Way};
 use crate::mesh::{Mesh, Pairing};
 use crate::tls;
 
-/// The rights a device admitted at home gets: it reads, sends and takes
-/// secrets; a watch only reads, through its phone. A member with the cap
-/// hub may also be one of the group's main hubs.
+/// The rights a device admitted at home gets, whatever its kind (D-148):
+/// it reads, sends and takes secrets, and a device that declares the cap
+/// hub may also be one of the group's main hubs. A light device (leaf)
+/// gets none: it keeps only its grant.
 pub(crate) fn rights_of(role: u64, caps: u64) -> u64 {
-    if role == ROLE_WATCH {
-        return RIGHT_READ;
+    if role == ROLE_LEAF {
+        return 0;
     }
-    let hub = if role == ROLE_MEMBER && caps & CAP_HUB != 0 { RIGHT_HUB } else { 0 };
+    let hub = if caps & CAP_HUB != 0 { RIGHT_HUB } else { 0 };
     RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | hub
 }
 
@@ -176,9 +175,8 @@ pub fn admit(mesh: &Mesh, p: Pairing, way: Way<'_>, confirm: &mut dyn FnMut(&Ask
                 // alone lets a device be a hub.
                 d.rights &= !RIGHT_HUB;
             }
-            if info.role == ROLE_MEMBER {
-                d.caps = info.caps;
-            }
+            // What it declares (a light device declares nothing).
+            d.caps = info.caps;
             d.os = info.os;
             set.write_record(&st, signer, Kind::device(d), now())
                 .map_err(|e| Error::msg(cbb_core::en!("cannot write the device's record: {}", e)))?;

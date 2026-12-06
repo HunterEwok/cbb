@@ -10,8 +10,8 @@
 
 use cbb_core::format::cbor::Value;
 use cbb_core::hubkey::{self, Psk};
-use cbb_core::records::DeviceId;
 use cbb_core::join::invitation::VlessWay;
+use cbb_core::records::DeviceId;
 
 use super::Away;
 use crate::error::{Error, Result};

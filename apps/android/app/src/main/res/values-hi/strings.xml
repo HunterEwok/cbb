@@ -189,7 +189,6 @@
     <string name="invitation_join">निमंत्रण से जुड़ें</string>
     <string name="invitation_joined">यह फ़ोन समूह में है। घर से बाहर यह समूह के हब के ज़रिए सिंक करता है।</string>
     <string name="invitation_not_one">यह CBB निमंत्रण नहीं है।</string>
-    <string name="invitation_not_phone">यह निमंत्रण किसी दूसरी तरह के डिवाइस के लिए है। इस फ़ोन के लिए निमंत्रण माँगें।</string>
     <string name="invitation_open_file">फ़ाइल खोलें</string>
     <string name="invitation_read">पढ़ें</string>
     <string name="invitation_scan_hint">कैमरे को निमंत्रण के QR कोड की ओर करें।</string>

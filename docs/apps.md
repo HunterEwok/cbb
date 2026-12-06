@@ -69,8 +69,8 @@ In the user interface, the device that holds the group's root key is called the 
      `group` or `devices` operation ([core-api.md](core-api.md)). Joining phones join as ordinary
      members and offer their admin key as they join (iOS and Android ask Face ID or the
      fingerprint once first; a person who declines joins all the same), so that the root can
-     make them admins; on the root, **Admit it as an admin** makes the phone that joins one at
-     once (D-142). A member phone offers its key again after the root took it back, with a new
+     make them admins later (D-142); no screen admits a device as an admin as it joins, and an
+     invitation names no kind of device, so any device joins by it (D-148). A member phone offers its key again after the root took it back, with a new
      key that asks its person once while the app is in front.
 
 2. **Home.** Displays the online device count, two header switches, any notices or alerts, the last
@@ -730,7 +730,7 @@ polls status and devices every 4 seconds.
   and a line on what it does with the traffic, and the address in the pointer's help; another
   forwarder shows the address it was set with.
 - **Pairing and invitations (`AddDeviceSheet.swift`, `InviteSheet.swift`):** On an admin Mac, **+**
-  runs `cbb pair -app FILE` (or with `-admin` on the main device) and displays the QR code and 6
+  runs `cbb pair -app FILE` and displays the QR code and 6
   digits read from the JSON file (`code`, `qr`, `address`, `expires`, `refused`, `done`, `name`);
   closing removes the file and closes the window. **Device far away? Send an invitation** runs
   `cbb invite -for 1h -app FILE -answers FILE`, displays the QR code and text, prompts with the
@@ -807,7 +807,7 @@ clipboard agent keep syncing independently.
   temp output file on Windows—only for commands that require root (`update`, `pair -app`) or when
   `cbb` exits `77` (`needsAdminExit`). A dismissed prompt changes nothing silently.
 - **Pairing and invitations (`admit.go`, `invite.go`, `join.go`):** **Add a device** (`+`) runs
-  `cbb pair -app FILE` (or with `-admin` on main device) and reads the status JSON (`code`, `qr`,
+  `cbb pair -app FILE` and reads the status JSON (`code`, `qr`,
   `address`, `expires`, `refused`, `done`, `name`); on Linux `cbb` overwrites the pre-created file
   with `O_NOFOLLOW` without creating files in `/tmp`. **Send an invitation** runs
   `cbb invite -for 1h -app FILE -answers FILE`. **Join a group** runs `cbb pair -code`, and

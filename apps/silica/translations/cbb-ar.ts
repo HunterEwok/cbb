@@ -737,10 +737,6 @@
         <translation>هذا الإصدار من CBB معطوب.</translation>
     </message>
     <message>
-        <source>This invitation is for another kind of device. Ask for one for this phone.</source>
-        <translation>هذه الدعوة لنوع آخر من الأجهزة. اطلب دعوة لهذا الهاتف.</translation>
-    </message>
-    <message>
         <source>This is not a CBB invitation.</source>
         <translation>هذه ليست دعوة CBB.</translation>
     </message>

@@ -118,7 +118,6 @@
     {"name": "error_invite_failed", "value": "לא ניתן היה להצטרף לקבוצה של הטלפון האחר. נסו שוב."},
     {"name": "error_invite_no_hub", "value": "הרכזת של הקבוצה לא ענתה. ודאו שההזמנה עדיין בתוקף ושהרכזת פועלת, ונסו שוב."},
     {"name": "error_invite_not", "value": "זו לא הזמנה של CBB."},
-    {"name": "error_invite_not_phone", "value": "ההזמנה הזו מיועדת לסוג אחר של מכשיר. בקשו הזמנה לטלפון הזה."},
     {"name": "error_language", "value": "לא ניתן לשנות את השפה."},
     {"name": "error_nfc_off", "value": "NFC כבוי. הפעילו אותו בהגדרות הטלפון ונסו שוב."},
     {"name": "error_no_nfc", "value": "בטלפון הזה אין NFC וגם לא יציאת USB שמקבלת YubiKey."},

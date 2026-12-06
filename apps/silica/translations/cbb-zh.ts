@@ -737,10 +737,6 @@
         <translation>此 CBB 版本已损坏。</translation>
     </message>
     <message>
-        <source>This invitation is for another kind of device. Ask for one for this phone.</source>
-        <translation>此邀请适用于其他类型的设备。请索要适用于此手机的邀请。</translation>
-    </message>
-    <message>
         <source>This is not a CBB invitation.</source>
         <translation>这不是 CBB 邀请。</translation>
     </message>

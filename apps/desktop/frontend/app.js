@@ -1282,8 +1282,8 @@ function renderWhy() {
 // The add dialog: on the root or an admin it opens a pairing window
 // (cbb pair -app as the administrator, admit.go) and shows its six digits,
 // which a new computer types, and its QR code, which a new phone scans
-// (D-119). Closing the dialog closes the window; on the root, the box
-// below opens it again for a phone that joins as an admin.
+// (D-119). Closing the dialog closes the window. The device joins as a
+// plain member (D-148).
 let windowSeq = 0, windowRun = null;
 
 function openAdd() {
@@ -1291,9 +1291,6 @@ function openAdd() {
   $("admit-box").hidden = !me?.admin;
   $("admit-none").hidden = !!me?.admin;
   $("invite").hidden = !me?.admin;
-  // Only the group's root makes admins.
-  $("admit-admin-row").hidden = !me?.root;
-  $("admit-admin").checked = false;
   const dlg = $("add-dialog");
   // A close event comes as a task of its own: one that arrives after the
   // dialog opened again belongs to the window before and must not end this one.
@@ -1301,7 +1298,7 @@ function openAdd() {
     if (!dlg.open) closeWindow();
   };
   dlg.showModal();
-  if (me?.admin) openWindow(false);
+  if (me?.admin) openWindow();
 }
 
 async function closeWindow() {
@@ -1311,14 +1308,14 @@ async function closeWindow() {
   await windowRun;
 }
 
-async function openWindow(admin) {
+async function openWindow() {
   await closeWindow();
   const id = ++windowSeq;
   $("admit-wait").hidden = false;
   $("admit-window").hidden = true;
   $("admit-refused").hidden = true;
   let running = true;
-  const ended = call("OpenWindow", admin).catch((e) => console.error("OpenWindow", e)).finally(() => { running = false; });
+  const ended = call("OpenWindow").catch((e) => console.error("OpenWindow", e)).finally(() => { running = false; });
   windowRun = ended;
   const dlg = $("add-dialog");
   while (running && dlg.open && id === windowSeq) {
@@ -1659,7 +1656,6 @@ $("hub-allow").addEventListener("change", (e) => act("SetHubAllow", e.target.che
 $("ttl").addEventListener("change", (e) => act("SetTTL", Number(e.target.value), 0).then(renderGroupSettings));
 $("secret-ttl").addEventListener("change", (e) => act("SetTTL", 0, Number(e.target.value)).then(renderGroupSettings));
 $("key-level").addEventListener("change", (e) => setKeyLevel(e.target.value));
-$("admit-admin").addEventListener("change", (e) => openWindow(e.target.checked));
 
 // The house: a tap turns sync off until turned on again, or on; holding it
 // (or its context menu) picks a time first.

@@ -225,8 +225,9 @@ impl Joiner {
             cancelled: AtomicBool::new(false),
         });
         let sh = shared.clone();
+        // A phone's app runs in a sandbox: it never serves as a hub, and it
+        // says nothing else of itself (D-148).
         let mut info = Info::new(&a.name, cbb_core::format::print::os_number(&a.os), ROLE_PHONE);
-        info.caps = 0;
         info.store = match a.store.as_str() {
             "hardware" => cbb_core::records::body::STORE_HARDWARE,
             "file" => cbb_core::records::body::STORE_FILE,

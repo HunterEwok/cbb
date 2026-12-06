@@ -132,10 +132,10 @@ impl G {
         m
     }
 
-    /// The root makes member's device an admin of kind with the admin key
-    /// named admin.
-    pub fn admin(&mut self, member: &str, admin: &str, kind: AdminKind) -> (K, K) {
-        self.admin_with(member, admin, kind.grants())
+    /// The root makes member's device an admin with the admin key named
+    /// admin.
+    pub fn admin(&mut self, member: &str, admin: &str) -> (K, K) {
+        self.admin_with(member, admin, admin_grants())
     }
 
     /// The root makes member's device an admin with these powers and

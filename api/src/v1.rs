@@ -1404,8 +1404,7 @@ pub struct DevicesWhyResult {
     #[prost(message, repeated, tag = "1")]
     pub why: ::prost::alloc::vec::Vec<Why>,
 }
-/// devices.add_watch: add a watch that shows the group (core 0.6, the main
-/// device only).
+/// devices.add_watch: add a watch (core 0.6, the main device or an admin).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DevicesAddWatch {
     /// The watch's key, SubjectPublicKeyInfo.
@@ -2554,6 +2553,7 @@ pub struct ProcessOpen {
 /// Nested message and enum types in `ProcessOpen`.
 pub mod process_open {
     /// Add a device at home (the main device; with core 0.6 also an admin).
+    /// The device joins as a plain member; the root makes it an admin later.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct AddDevice {
         /// 0 for the default (5 minutes); at most an hour.
@@ -2564,10 +2564,6 @@ pub mod process_open {
         /// opens the port first (host.listen).
         #[prost(string, repeated, tag = "2")]
         pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-        /// Core 0.6, the main device: the phone that joins becomes an admin with
-        /// the admin key it offers.
-        #[prost(bool, tag = "3")]
-        pub admin: bool,
     }
     /// Join a group from this device.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2601,8 +2597,6 @@ pub mod process_open {
         /// Empty for any connected hub.
         #[prost(bytes = "vec", tag = "2")]
         pub hub: ::prost::alloc::vec::Vec<u8>,
-        #[prost(bool, tag = "3")]
-        pub phone: bool,
     }
     /// Answer a join request on the main device (core cpb).
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2691,12 +2685,9 @@ pub struct ProcessReadInvite {
     #[prost(string, tag = "1")]
     pub invite: ::prost::alloc::string::String,
 }
+/// An invitation names no kind of device: any device joins by it (D-148).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ProcessReadInviteResult {
-    /// The invitation is for a phone; one for a computer is taken there.
-    #[prost(bool, tag = "1")]
-    pub phone: bool,
-}
+pub struct ProcessReadInviteResult {}
 /// process.answer: the person's answer to the current state.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProcessAnswer {

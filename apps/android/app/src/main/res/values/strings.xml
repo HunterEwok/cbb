@@ -192,7 +192,6 @@
     <string name="invitation_join">Join with an invitation</string>
     <string name="invitation_joined">This phone is in the group. It syncs through the group\'s hub away from home.</string>
     <string name="invitation_not_one">This is not a CBB invitation.</string>
-    <string name="invitation_not_phone">This invitation is for another kind of device. Ask for one for this phone.</string>
     <string name="invitation_open_file">Open a file</string>
     <string name="invitation_read">Read</string>
     <string name="invitation_scan_hint">Point the camera at the invitation\'s QR code.</string>

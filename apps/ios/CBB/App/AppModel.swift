@@ -178,14 +178,14 @@ protocol GroupController: AnyObject {
     /// Seals the new group's recovery key on a YubiKey instead of the
     /// sheet; plugged tells when the key was found.
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws
-    /// Whether text is a remote invitation of CBB; throws when it is one
-    /// that cannot be used.
-    func readInvite(_ text: String) throws -> Bool
+    /// Checks that text is a remote invitation of CBB; throws when it is
+    /// none.
+    func readInvite(_ text: String) throws
     /// Drops a change of root the person did not confirm.
     func cancelChangeRoot()
     /// Opens the group's home window: shown gets its QR code and
     /// six digits; returns the name of the device that joined.
-    func openWindow(asAdmin: Bool, shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
+    func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
     /// Joins a group by a window's QR code, or by the six digits
     /// typed from its screen (qr empty).
     func joinByWindow(_ qr: String, digits: String) async throws
@@ -200,9 +200,9 @@ extension GroupController {
     func newGroup() async throws -> RecoverySheet { throw PendingGroup.Failure.notReady }
     func sheetKept() {}
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
-    func readInvite(_ text: String) throws -> Bool { false }
+    func readInvite(_ text: String) throws { throw PendingGroup.Failure.notReady }
     func cancelChangeRoot() {}
-    func openWindow(asAdmin _: Bool, shown _: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
+    func openWindow(shown _: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
         throw PendingGroup.Failure.notReady
     }
     func joinByWindow(_ qr: String, digits: String) async throws { throw PendingGroup.Failure.notReady }
@@ -729,8 +729,8 @@ final class AppModel: ObservableObject {
 
     /// Reads a remote invitation the user scanned, opened or pasted, for
     /// the screen that accepts or declines it; false with a message when it
-    /// is none, is another kind of device's, or the phone is in a group
-    /// already. It carries no expiry: the hub refuses one whose time is over.
+    /// is none or the phone is in a group already. Any device joins by an
+    /// invitation. It carries no expiry: the hub refuses one whose time is over.
     func readInvitation(_ text: String) -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard phase == .start else {
@@ -738,10 +738,7 @@ final class AppModel: ObservableObject {
             return false
         }
         do {
-            guard try group.readInvite(text) else {
-                message = String(localized: "This invitation is for another kind of device. Ask for one for this phone.", bundle: .app)
-                return false
-            }
+            try group.readInvite(text)
             message = nil
             pendingInvite = PendingInvite(text: text)
             return true
@@ -811,7 +808,7 @@ final class AppModel: ObservableObject {
     /// A group made here takes the phone Home only once the window ends:
     /// Start shows this window, and leaving Start while it is open would
     /// close it the moment it opened.
-    func addByWindow(asAdmin: Bool = false) async -> Bool {
+    func addByWindow() async -> Bool {
         message = nil
         var made = false
         defer {
@@ -827,7 +824,7 @@ final class AppModel: ObservableObject {
                 await refresh()
                 isAdmin = group.isAdmin
             }
-            let name = try await group.openWindow(asAdmin: asAdmin && group.isRoot) { [weak self] qr, digits in
+            let name = try await group.openWindow { [weak self] qr, digits in
                 self?.windowQr = qr
                 self?.windowDigits = digits
             }

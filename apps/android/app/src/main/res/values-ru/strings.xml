@@ -189,7 +189,6 @@
     <string name="invitation_join">Вступить по приглашению</string>
     <string name="invitation_joined">Телефон в группе. Вне дома он синхронизируется через хаб группы.</string>
     <string name="invitation_not_one">Это не приглашение CBB.</string>
-    <string name="invitation_not_phone">Это приглашение для устройства другого типа. Попросите приглашение для этого телефона.</string>
     <string name="invitation_open_file">Открыть файл</string>
     <string name="invitation_read">Прочитать</string>
     <string name="invitation_scan_hint">Наведите камеру на QR-код приглашения.</string>

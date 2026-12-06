@@ -1038,10 +1038,9 @@ impl Engine for Fake {
             Op::ProcessAnswer(a) => self.answer(a),
             Op::ProcessNext(n) => self.next(n),
             Op::ProcessClose(c) => self.close(c),
-            // An invitation of the fake is any text of cbb://join#, a
-            // phone's when it says so.
+            // An invitation of the fake is any text of cbb://join#.
             Op::ProcessReadInvite(r) => match r.invite.strip_prefix("cbb://join#") {
-                Some(rest) => Ok(R::ProcessReadInvite(api::ProcessReadInviteResult { phone: rest.contains("phone") })),
+                Some(_) => Ok(R::ProcessReadInvite(api::ProcessReadInviteResult {})),
                 None => Err(error::refused("join/not_invite", "This is not an invitation of CBB.")),
             },
             Op::HostPause(_) | Op::HostResume(_) | Op::HostFound(_) | Op::HostLost(_) | Op::HostGroupKey(_) => {

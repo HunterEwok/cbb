@@ -118,7 +118,6 @@
     {"name": "error_invite_failed", "value": "تعذّر الانضمام إلى مجموعة الهاتف الآخر. حاول مرة أخرى."},
     {"name": "error_invite_no_hub", "value": "لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا."},
     {"name": "error_invite_not", "value": "هذه ليست دعوة CBB."},
-    {"name": "error_invite_not_phone", "value": "هذه الدعوة لنوع آخر من الأجهزة. اطلب دعوة لهذا الهاتف."},
     {"name": "error_language", "value": "تعذّر تغيير اللغة."},
     {"name": "error_nfc_off", "value": "NFC متوقف. شغّله في إعدادات الهاتف، ثم حاول مرة أخرى."},
     {"name": "error_no_nfc", "value": "لا يحتوي هذا الهاتف على NFC ولا على منفذ USB يقبل YubiKey."},

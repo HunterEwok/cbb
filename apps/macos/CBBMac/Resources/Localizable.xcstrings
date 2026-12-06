@@ -1887,52 +1887,6 @@
         }
       }
     },
-    "Admit it as an admin: only for your own phone.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اقبله مشرفًا: لهاتفك أنت فقط."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Admitirlo como administrador: solo para tu propio teléfono."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קבלה כמנהל: רק לטלפון שלכם."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इसे एडमिन के रूप में शामिल करें: केवल अपने फ़ोन के लिए।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Принять как администратора: только для своего телефона."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kikubali kama msimamizi: kwa simu yako mwenyewe tu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "作为管理员接纳：仅限你自己的手机。"
-          }
-        }
-      }
-    },
     "Advanced": {
       "localizations": {
         "ar": {

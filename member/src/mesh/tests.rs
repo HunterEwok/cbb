@@ -103,8 +103,14 @@ fn dirs_with(name: &str, hubs: &[&str], b_role: u64, frozen: bool) -> (PathBuf, 
     );
     let now = crate::uptime::wall_ms() as u64;
     for (o, name) in [(&oa, "a"), (&ob, "b")] {
-        let mut d = Device::new(o.member_key(), name, if name == "b" { b_role } else { body::ROLE_MEMBER });
+        let role = if name == "b" { b_role } else { body::ROLE_MEMBER };
+        let mut d = Device::new(o.member_key(), name, role);
         d.rights = body::RIGHT_READ | body::RIGHT_SEND | body::RIGHT_SECRETS;
+        // A computer's build dials and serves as a hub; a phone's does
+        // neither (D-148).
+        if role == body::ROLE_MEMBER {
+            d.caps = body::CAP_DIALS | body::CAP_HUB;
+        }
         if hubs.contains(&name) {
             d.rights |= body::RIGHT_HUB;
         }

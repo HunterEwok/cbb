@@ -189,7 +189,6 @@
     <string name="invitation_join">الانضمام بدعوة</string>
     <string name="invitation_joined">هذا الهاتف في المجموعة. يتزامن عبر محور المجموعة خارج المنزل.</string>
     <string name="invitation_not_one">هذه ليست دعوة CBB.</string>
-    <string name="invitation_not_phone">هذه الدعوة لنوع آخر من الأجهزة. اطلب دعوة لهذا الهاتف.</string>
     <string name="invitation_open_file">فتح ملف</string>
     <string name="invitation_read">قراءة</string>
     <string name="invitation_scan_hint">وجّه الكاميرا إلى رمز QR الخاص بالدعوة.</string>

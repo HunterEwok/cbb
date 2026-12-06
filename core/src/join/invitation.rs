@@ -10,9 +10,12 @@
 //!   A home window ([`Invitation::home`]) has six digits instead of a long
 //!   secret: its QR code carries them with its ID, and they stay for
 //!   typing by hand.
-//! - **The profile** (A-42) says what the device may be: its role, its
-//!   rights, whether it may be a hub, and whether it may join only from
-//!   home. The device cannot ask for more.
+//! - **The profile** (A-42) says what the device may get: its rights,
+//!   whether it may be a hub, whether it may join only from home, and
+//!   whether it is a guarded light device. It names no kind of device: a
+//!   leaked invitation is as dangerous whatever joins with it, so every
+//!   device joins as a plain member and a root or an admin raises its
+//!   rights later (D-148). The device cannot ask for more.
 //! - **One-time values only** (A-46): an ID, a secret, a guest key. Nothing
 //!   that stays the group's after the invitation is used.
 //! - **The admitter checks the expiry** (A-47): a board has no clock; it
@@ -158,42 +161,32 @@ impl core::fmt::Debug for Path {
     }
 }
 
-/// What the invited device may be (A-42).
+/// What the invited device may get (A-42). Whatever kind of device joins,
+/// it joins as a plain member; a light device (leaf) gets no rights at all
+/// and keeps only its grant.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Profile {
-    /// 1 member, 2 phone, 3 watch, 4 leaf.
-    pub role: u64,
     /// The most rights it gets: read, send, hub, secrets.
     pub rights: u64,
     /// It may join only from the home network.
     pub home_only: bool,
-    /// A guarded leaf: only the root admits it.
+    /// For a guarded light device only: only the root admits it, and
+    /// nothing but a light device joins with it.
     pub guarded: bool,
 }
 
-/// A profile's role that admits any role but a leaf's: a home window's,
-/// where the device says what it is and the admitter gives the rights of
-/// that role. It is never encoded: a home window is not written as an
-/// invitation's text.
-pub const ROLE_ANY: u64 = 0;
-
 impl Profile {
     /// The profile of a small device without a screen (a kettle, a lamp):
-    /// a leaf that reads and sends nothing by default, home only.
+    /// no rights by default, home only.
     pub fn small_device() -> Profile {
-        Profile { role: ROLE_LEAF, rights: 0, home_only: true, guarded: false }
+        Profile { rights: 0, home_only: true, guarded: false }
     }
 
-    /// A home window's profile: a computer, a phone or a watch that joins
-    /// from the home network, with at most the rights a pairing at home
-    /// gives (read, send, secrets, and hub for a member with the cap).
+    /// A home window's profile: a device that joins from the home network,
+    /// with at most the rights a pairing at home gives (read, send,
+    /// secrets, and hub for a device that declares the cap).
     pub fn home() -> Profile {
-        Profile {
-            role: ROLE_ANY,
-            rights: RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | RIGHT_HUB,
-            home_only: true,
-            guarded: false,
-        }
+        Profile { rights: RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | RIGHT_HUB, home_only: true, guarded: false }
     }
 }
 
@@ -318,7 +311,7 @@ impl Invitation {
             })
             .collect();
         let pr = self.profile;
-        let mut prof = alloc::vec![(1u16, Value::Uint(pr.role))];
+        let mut prof = Vec::new();
         if pr.rights != 0 {
             prof.push((2, Value::Uint(pr.rights)));
         }
@@ -450,7 +443,9 @@ impl Invitation {
             return Err(RULE_PATH);
         }
         let pv = v.get(4).ok_or(RULE_PROFILE)?;
-        let role = pv.get(1).and_then(Value::as_uint).filter(|r| (1..=4).contains(r)).ok_or(RULE_PROFILE)?;
+        if pv.as_map().is_none() {
+            return Err(RULE_PROFILE);
+        }
         let flag = |k: u16| -> Result<bool, Rule> {
             match pv.get(k) {
                 None => Ok(false),
@@ -465,10 +460,7 @@ impl Invitation {
                 .filter(|r| r & !(RIGHT_READ | RIGHT_SEND | RIGHT_HUB | RIGHT_SECRETS) == 0)
                 .ok_or(RULE_PROFILE)?,
         };
-        let profile = Profile { role, rights, home_only: flag(3)?, guarded: flag(4)? };
-        if profile.guarded && role != ROLE_LEAF {
-            return Err(RULE_PROFILE);
-        }
+        let profile = Profile { rights, home_only: flag(3)?, guarded: flag(4)? };
         if profile.home_only && paths.iter().any(|p| p.kind != PathKind::Home) {
             return Err(RULE_PROFILE);
         }
@@ -549,12 +541,12 @@ impl Open {
         self.allowed_key.map(|k| &k == joiner)
     }
 
-    /// The joiner asks for more than the profile allows: a role of its
-    /// own, or the hub's capability without hub rights.
+    /// The joiner asks for more than the profile allows: the hub's
+    /// capability without hub rights, or anything but a light device on a
+    /// guarded light device's invitation.
     pub fn asks_more(&self, info: &Info) -> bool {
         let p = self.invitation.profile;
-        let role = if p.role == ROLE_ANY { info.role == ROLE_LEAF } else { info.role != p.role };
-        role || (info.caps & CAP_HUB != 0 && p.rights & RIGHT_HUB == 0)
+        (p.guarded && info.role != ROLE_LEAF) || (info.caps & CAP_HUB != 0 && p.rights & RIGHT_HUB == 0)
     }
 }
 

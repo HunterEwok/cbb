@@ -61,13 +61,7 @@ impl Live {
         Err(Error::msg(cbb_core::en!("this device is no hub of the group")))
     }
 
-    pub fn open_guest(
-        self: &Arc<Self>,
-        _key: [u8; 32],
-        _public: [u8; 32],
-        _psk: [u8; 32],
-        _bypass: bool,
-    ) -> Result<Opened> {
+    pub fn open_guest(self: &Arc<Self>, _key: [u8; 32], _public: [u8; 32], _psk: [u8; 32]) -> Result<Opened> {
         Err(Error::msg(NO_TUNNEL))
     }
 
@@ -79,7 +73,6 @@ impl Live {
         _keys: ([u8; 32], [u8; 32], [u8; 32]),
         _expires_ms: u64,
         _invite: [u8; 16],
-        _bypass: bool,
     ) -> Result<(Opened, DeviceId)> {
         Err(Error::msg(NO_TUNNEL))
     }

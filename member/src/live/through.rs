@@ -14,7 +14,7 @@ use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use cbb_core::join::guest::{Guest, MAX_DATA, Op};
-use cbb_core::join::invitation::{Path, PathKind};
+use cbb_core::join::invitation::Path;
 use cbb_core::records::DeviceId;
 
 use super::Live;
@@ -54,7 +54,6 @@ impl Live {
         (key, public, psk): ([u8; 32], [u8; 32], [u8; 32]),
         expires_ms: u64,
         invite: [u8; 16],
-        bypass: bool,
     ) -> Result<(Opened, DeviceId)> {
         let me = self.mesh.device();
         let connected = self.mesh.connected();
@@ -66,12 +65,7 @@ impl Live {
         let mut other = None;
         for h in hubs {
             match self.open_at(h, key, public, psk, expires_ms, invite) {
-                Ok(mut o) => {
-                    if !bypass {
-                        o.paths.retain(|p| p.kind != PathKind::Bypass);
-                    }
-                    return Ok((o, h));
-                }
+                Ok(o) => return Ok((o, h)),
                 Err(e) if e.message().contains(NOT_A_HUB) => {}
                 Err(e) => other = Some(e),
             }
@@ -284,11 +278,6 @@ pub(super) fn paths_of(offer: &[u8], key: [u8; 32], psk: [u8; 32]) -> Result<Vec
         ),
         None => None,
     };
-    let way = crate::away::GuestWay {
-        key: hub_key,
-        endpoints,
-        obfuscation,
-        bypass: fw.zip(vless),
-    };
-    Ok(super::invite::paths_of(way, key, psk, true))
+    let way = crate::away::GuestWay { key: hub_key, endpoints, obfuscation, bypass: fw.zip(vless) };
+    Ok(super::invite::paths_of(way, key, psk))
 }

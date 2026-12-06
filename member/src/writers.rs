@@ -282,13 +282,12 @@ pub fn rename(
     if st.devices.iter().any(|o| o.id != d.id && o.name == name) {
         return Err(Error::msg(cbb_core::en!("another device is called {}", name)));
     }
-    // A device record that names an admin key, or of a watch, counts only
-    // from the root's key, and so does the root's own device's.
+    // A device record that names an admin key counts only from the root's
+    // key, and so does the root's own device's.
     let by_root = st.roots.last() == Some(&Key::es256(signer.public()).hash());
-    if !by_root && (d.admin.is_some() || d.role == cbb_core::records::body::ROLE_WATCH || Some(d.id) == st.root_device)
-    {
+    if !by_root && (d.admin.is_some() || Some(d.id) == st.root_device) {
         return Err(Error::msg(cbb_core::en!(
-            "only the group's root renames {}: it is an admin or a watch, or the root's own device",
+            "only the group's root renames {}: it is an admin, or the root's own device",
             d.name
         )));
     }
@@ -310,7 +309,6 @@ pub fn make_admin(
     admin: &[u8],
     now_ms: u64,
 ) -> Result<(DeviceState, Vec<Record>)> {
-    use cbb_core::records::body::{AdminKind, ROLE_PHONE, ROLE_WATCH};
     let st = set.state();
     let d = find(&st, target)?.clone();
     let key = Key::es256(admin.to_vec());
@@ -324,10 +322,8 @@ pub fn make_admin(
     }
     let mut rec =
         device_record(set, &st, &d.id).ok_or_else(|| Error::msg(cbb_core::en!("the device's record is not here")))?;
-    // A phone's and a watch's keys need their person, so they get a
-    // phone's set (D-140).
-    let kind = if d.role == ROLE_PHONE || d.role == ROLE_WATCH { AdminKind::Phone } else { AdminKind::Computer };
-    let (powers, commands) = kind.grants();
+    // One set for every admin key (D-148).
+    let (powers, commands) = cbb_core::records::body::admin_grants();
     rec.admin = Some(key);
     rec.powers = powers;
     rec.commands = commands;
@@ -413,11 +409,14 @@ fn add_watch_with(
     admin: &[u8],
     now_ms: u64,
 ) -> Result<(DeviceId, Vec<Record>)> {
-    use cbb_core::records::body::{RIGHT_READ, ROLE_WATCH, STORE_HARDWARE};
+    use cbb_core::records::body::{RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_WATCH, STORE_HARDWARE};
     let st = set.state();
-    if st.roots.last() != Some(&Key::es256(signer.public()).hash()) {
-        return Err(Error::msg(cbb_core::en!("only the group's root adds a watch")));
-    }
+    let by = Key::es256(signer.public()).hash();
+    let by_root = st.roots.last() == Some(&by);
+    // A watch is a device like any other (D-148): the root or an admin adds
+    // it with the rights it gives any device it admits, secrets only when
+    // an admin's own device has them.
+    let secrets = by_root || st.devices.iter().any(|d| d.admin == Some(by) && d.rights & RIGHT_SECRETS != 0);
     if !["watchos", "wearos", "harmonyos"].contains(&os) {
         return Err(Error::msg(cbb_core::en!(
             "a watch runs watchos, wearos or harmonyos, not {}",
@@ -437,7 +436,7 @@ fn add_watch_with(
     }
     let mut d = Device::new(Key::es256(member.to_vec()), name, ROLE_WATCH);
     let id = d.key.device_id();
-    d.rights = RIGHT_READ;
+    d.rights = RIGHT_READ | RIGHT_SEND | if secrets { RIGHT_SECRETS } else { 0 };
     d.os = cbb_core::format::print::os_number(os);
     // The watch's key is in its Secure Enclave.
     d.store = STORE_HARDWARE;
@@ -649,7 +648,7 @@ pub fn set_hubs(set: &mut RecordSet, signer: &dyn ExternalKey, targets: &[String
         // The root gives it to a member with the cap hub that an admin
         // admitted, which could not (it grants base rights only).
         if d.rights & RIGHT_HUB == 0 {
-            if !(by_root && d.role == ROLE_MEMBER && d.caps & CAP_HUB != 0) {
+            if !(by_root && d.caps & CAP_HUB != 0) {
                 return Err(Error::msg(cbb_core::en!(
                     "{} may not be a hub: its record does not give it the right",
                     d.name
@@ -691,7 +690,7 @@ pub fn name_hub(set: &mut RecordSet, signer: &dyn ExternalKey, target: &str, now
     let st = set.state();
     let d = find(&st, target)?;
     let by_root = st.roots.last() == Some(&Key::es256(signer.public()).hash());
-    if st.may_be_hub(&d.id) || !by_root || d.frozen || d.role != ROLE_MEMBER || d.caps & CAP_HUB == 0 {
+    if st.may_be_hub(&d.id) || !by_root || d.frozen || d.caps & CAP_HUB == 0 {
         return Ok(Vec::new());
     }
     let mut targets: Vec<String> = st.hubs.iter().map(crate::roster::id_text).collect();
@@ -728,7 +727,7 @@ pub fn set_forward_only(
             d.name
         )));
     }
-    if d.role != ROLE_MEMBER || d.caps & CAP_HUB == 0 || d.admin.is_some() || st.root_device == Some(d.id) {
+    if d.caps & CAP_HUB == 0 || d.admin.is_some() || st.root_device == Some(d.id) {
         return Err(Error::msg(cbb_core::en!(
             "{} may not be a hub that only passes copies on: that takes a computer that is neither an admin nor the root",
             d.name

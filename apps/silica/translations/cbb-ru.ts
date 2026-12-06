@@ -737,10 +737,6 @@
         <translation>Эта сборка CBB повреждена.</translation>
     </message>
     <message>
-        <source>This invitation is for another kind of device. Ask for one for this phone.</source>
-        <translation>Это приглашение для устройства другого типа. Попросите приглашение для этого телефона.</translation>
-    </message>
-    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Это не приглашение CBB.</translation>
     </message>

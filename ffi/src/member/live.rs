@@ -1152,7 +1152,7 @@ impl Phone {
         key: &dyn ExternalKey,
         now: u64,
     ) -> Result<cbb_core::records::eval::DeviceState> {
-        use cbb_core::records::body::{CAP_ADMIN, ROLE_PHONE, ROLE_WATCH, STORE_ROOTLESS};
+        use cbb_core::records::body::{ROLE_LEAF, STORE_ROOTLESS};
         let mesh = &self.live.mesh;
         let st = mesh.state();
         if st.roots.last() != Some(&cbb_core::records::Key::es256(key.public()).hash()) {
@@ -1162,11 +1162,8 @@ impl Phone {
         if d.id == mesh.device() {
             return Err(Error::msg("this phone is the group's root, which is more than an admin"));
         }
-        if d.role != ROLE_PHONE && d.role != ROLE_WATCH && d.caps & CAP_ADMIN == 0 {
-            return Err(Error::msg(format!(
-                "{} cannot hold an admin key; only a phone, a watch or a member with the cap admin can be an admin",
-                d.name
-            )));
+        if d.role == ROLE_LEAF {
+            return Err(Error::msg(format!("{} is a light device, which holds no admin key", d.name)));
         }
         if d.admin.is_some() {
             return Err(Error::msg(format!("{} is already an admin", d.name)));
@@ -1285,7 +1282,7 @@ impl Phone {
     /// `ADMIN_TAKEN_BACK` for a key the root took back, which the app
     /// replaces with a new one.
     pub fn offer_admin_key(&self, key: &dyn ExternalKey) -> Result<&'static str> {
-        use cbb_core::records::body::{CAP_ADMIN, ROLE_PHONE, STORE_ROOTLESS};
+        use cbb_core::records::body::{ROLE_LEAF, STORE_ROOTLESS};
         let mesh = &self.live.mesh;
         let st = mesh.state();
         let me = mesh.device();
@@ -1300,8 +1297,8 @@ impl Phone {
             return Err(Error::msg(ADMIN_TAKEN_BACK));
         }
         // As the root judges an offer (cbb_member::mesh::admin_offer): a
-        // watch is made an admin by its phone (D-140), not by an offer.
-        if (d.role != ROLE_PHONE && d.caps & CAP_ADMIN == 0) || d.store == STORE_ROOTLESS || d.frozen {
+        // light device holds no admin key (D-148).
+        if d.role == ROLE_LEAF || d.store == STORE_ROOTLESS || d.frozen {
             return Ok("admin");
         }
         let path = self.dir.join(ADMIN_OFFER_FILE);

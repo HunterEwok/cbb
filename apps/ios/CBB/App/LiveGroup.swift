@@ -960,7 +960,7 @@ final class LiveGroup: GroupController {
     /// that dials proves the digits; nobody is asked. Returns the name of
     /// the device that joined; the window closes when it does, when its
     /// time is up, after three wrong codes, or when the task is cancelled.
-    func openWindow(asAdmin: Bool, shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
+    func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
         guard inGroup, isAdmin else { throw Failure.noGroup }
         // The device that joins gets its record signed with the group's
         // key, while the window is open.
@@ -969,7 +969,7 @@ final class LiveGroup: GroupController {
             let hosts = LocalAddresses.current()
             guard !hosts.isEmpty else { throw Failure.noNetwork }
             var open = Cbb_Api_V1_ProcessOpen()
-            (open.addDevice.addrs, open.addDevice.admin) = (hosts, asAdmin)
+            open.addDevice.addrs = hosts
             let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
             let p = opened.process
             var announced: BonjourPublisher?
@@ -1114,14 +1114,14 @@ final class LiveGroup: GroupController {
         }
     }
 
-    /// What a remote invitation's text is, before the person joins by it:
-    /// true for one made for a phone. Text that is no invitation throws
-    /// Engine.Failure with the code join/not_invite.
-    func readInvite(_ text: String) throws -> Bool {
+    /// Checks a remote invitation's text before the person joins by it:
+    /// text that is no invitation throws Engine.Failure with the code
+    /// join/not_invite.
+    func readInvite(_ text: String) throws {
         guard let e = engine else { throw Failure.unreachable }
         var r = Cbb_Api_V1_ProcessReadInvite()
         r.invite = text
-        return try e.ask(.processReadInvite(r), "process.read_invite") { if case let .processReadInvite(i) = $0 { i.phone } else { nil } }
+        _ = try e.ask(.processReadInvite(r), "process.read_invite") { if case .processReadInvite = $0 { true } else { nil } }
     }
 
     /// The QR code text of the one home window Bonjour finds (p=1 with its

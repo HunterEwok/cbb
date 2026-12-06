@@ -189,7 +189,6 @@
     <string name="invitation_join">Unirse con una invitación</string>
     <string name="invitation_joined">Este teléfono está en el grupo. Fuera de casa se sincroniza a través del hub del grupo.</string>
     <string name="invitation_not_one">Esto no es una invitación de CBB.</string>
-    <string name="invitation_not_phone">Esta invitación es para otro tipo de dispositivo. Pide una para este teléfono.</string>
     <string name="invitation_open_file">Abrir un archivo</string>
     <string name="invitation_read">Leer</string>
     <string name="invitation_scan_hint">Apunta la cámara al código QR de la invitación.</string>

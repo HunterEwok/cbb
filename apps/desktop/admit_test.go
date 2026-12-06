@@ -50,9 +50,9 @@ func TestOpenWindow(t *testing.T) {
 	}
 
 	ended := make(chan struct{})
-	go func() { d.OpenWindow(true); close(ended) }()
+	go func() { d.OpenWindow(); close(ended) }()
 	a := <-ran
-	if len(a) != 4 || !slices.Equal([]string{a[0], a[1], a[3]}, []string{"pair", "-app", "-admin"}) {
+	if len(a) != 3 || !slices.Equal(a[:2], []string{"pair", "-app"}) {
 		t.Fatalf("ran %q", a)
 	}
 	if w := d.WindowState(); !w.Running || w.Code != "" {
@@ -81,7 +81,7 @@ func TestOpenWindow(t *testing.T) {
 
 	// A device that joins: the window says so.
 	ended = make(chan struct{})
-	go func() { d.OpenWindow(false); close(ended) }()
+	go func() { d.OpenWindow(); close(ended) }()
 	if a := <-ran; len(a) != 3 {
 		t.Fatalf("ran %q", a)
 	}

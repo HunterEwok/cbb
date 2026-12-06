@@ -19968,7 +19968,6 @@ this[keys[i]] = properties[keys[i]];
 
 AddDevice.prototype.expiresS = 0;
 AddDevice.prototype.addrs = $util.emptyArray;
-AddDevice.prototype.admin = false;
 
 AddDevice.create = function create(properties) {
 return new AddDevice(properties);
@@ -19986,8 +19985,6 @@ writer.uint32(8).uint32(message.expiresS);
 if (message.addrs != null && message.addrs.length)
 for (let i = 0; i < message.addrs.length; ++i)
 writer.uint32(18).string(message.addrs[i]);
-if (message.admin != null && Object.hasOwnProperty.call(message, "admin"))
-writer.uint32(24).bool(message.admin);
 return writer;
 };
 
@@ -20022,10 +20019,6 @@ case 2: {
 if (!(message.addrs && message.addrs.length))
 message.addrs = [];
 message.addrs.push(reader.string());
-break;
-}
-case 3: {
-message.admin = reader.bool();
 break;
 }
 default:
@@ -20174,7 +20167,6 @@ this[keys[i]] = properties[keys[i]];
 
 Invite.prototype.expiresS = 0;
 Invite.prototype.hub = $util.newBuffer([]);
-Invite.prototype.phone = false;
 
 Invite.create = function create(properties) {
 return new Invite(properties);
@@ -20191,8 +20183,6 @@ if (message.expiresS != null && Object.hasOwnProperty.call(message, "expiresS"))
 writer.uint32(8).uint32(message.expiresS);
 if (message.hub != null && Object.hasOwnProperty.call(message, "hub"))
 writer.uint32(18).bytes(message.hub);
-if (message.phone != null && Object.hasOwnProperty.call(message, "phone"))
-writer.uint32(24).bool(message.phone);
 return writer;
 };
 
@@ -20225,10 +20215,6 @@ break;
 }
 case 2: {
 message.hub = reader.bytes();
-break;
-}
-case 3: {
-message.phone = reader.bool();
 break;
 }
 default:
@@ -20790,8 +20776,6 @@ if (properties[keys[i]] != null && keys[i] !== "__proto__")
 this[keys[i]] = properties[keys[i]];
 }
 
-ProcessReadInviteResult.prototype.phone = false;
-
 ProcessReadInviteResult.create = function create(properties) {
 return new ProcessReadInviteResult(properties);
 };
@@ -20803,8 +20787,6 @@ if (q === undefined)
 q = 0;
 if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
-if (message.phone != null && Object.hasOwnProperty.call(message, "phone"))
-writer.uint32(8).bool(message.phone);
 return writer;
 };
 
@@ -20831,10 +20813,6 @@ let tag = reader.uint32();
 if (tag === error)
 break;
 switch (tag >>> 3) {
-case 1: {
-message.phone = reader.bool();
-break;
-}
 default:
 reader.skipType(tag & 7, long);
 break;

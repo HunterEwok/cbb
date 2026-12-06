@@ -274,9 +274,9 @@ fn a_phone_restored_from_a_backup_still_moves_forward() {
 }
 
 #[test]
-fn only_a_phone_or_a_computer_registers() {
-    assert!(may_register(ROLE_PHONE) && may_register(ROLE_MEMBER));
-    assert!(!may_register(ROLE_LEAF) && !may_register(ROLE_WATCH) && !may_register(77));
+fn every_device_but_a_light_one_registers() {
+    assert!(may_register(ROLE_PHONE) && may_register(ROLE_MEMBER) && may_register(ROLE_WATCH));
+    assert!(!may_register(ROLE_LEAF));
 }
 
 #[test]

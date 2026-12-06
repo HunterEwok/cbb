@@ -12,7 +12,7 @@ use cbb_core::format::cbor::Value;
 use cbb_core::format::{Alg, frame};
 use cbb_core::identity::ExternalKey;
 use cbb_core::msg::member as m;
-use cbb_core::records::body::{CAP_ADMIN, ROLE_PHONE, ROLE_WATCH, STORE_ROOTLESS};
+use cbb_core::records::body::{ROLE_LEAF, ROLE_WATCH, STORE_ROOTLESS};
 use cbb_core::records::{DeviceId, Key, State};
 
 use super::{Mesh, hex};
@@ -44,8 +44,8 @@ pub fn refusal(st: &State, device: &DeviceId, key: &Key, taken_back: bool) -> Op
     if d.frozen {
         return Some("it is frozen");
     }
-    if d.role != ROLE_PHONE && d.role != ROLE_WATCH && d.caps & CAP_ADMIN == 0 {
-        return Some("it cannot hold an admin key");
+    if d.role == ROLE_LEAF {
+        return Some("it is a light device, which holds no admin key");
     }
     if d.store == STORE_ROOTLESS {
         return Some("it is installed without root (D-79)");

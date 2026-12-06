@@ -189,7 +189,6 @@
     <string name="invitation_join">Jiunge kwa mwaliko</string>
     <string name="invitation_joined">Simu hii iko kwenye kikundi. Ukiwa mbali na nyumbani inasawazisha kupitia kitovu cha kikundi.</string>
     <string name="invitation_not_one">Huu si mwaliko wa CBB.</string>
-    <string name="invitation_not_phone">Mwaliko huu ni wa aina nyingine ya kifaa. Omba mwaliko wa simu hii.</string>
     <string name="invitation_open_file">Fungua faili</string>
     <string name="invitation_read">Soma</string>
     <string name="invitation_scan_hint">Elekeza kamera kwenye msimbo wa QR wa mwaliko.</string>

@@ -189,7 +189,6 @@
     <string name="invitation_join">הצטרפות בהזמנה</string>
     <string name="invitation_joined">הטלפון בקבוצה. מחוץ לבית הוא מסתנכרן דרך הרכזת של הקבוצה.</string>
     <string name="invitation_not_one">זו לא הזמנה של CBB.</string>
-    <string name="invitation_not_phone">ההזמנה הזו מיועדת לסוג אחר של מכשיר. בקשו הזמנה לטלפון הזה.</string>
     <string name="invitation_open_file">פתיחת קובץ</string>
     <string name="invitation_read">קריאה</string>
     <string name="invitation_scan_hint">כוונו את המצלמה לקוד ה-QR של ההזמנה.</string>

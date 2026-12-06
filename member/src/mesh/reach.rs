@@ -11,7 +11,7 @@ use cbb_core::format::cbor::Value;
 use cbb_core::format::frame;
 use cbb_core::msg::member as m;
 use cbb_core::records::DeviceId;
-use cbb_core::records::body::{ROLE_MEMBER, ROLE_PHONE};
+use cbb_core::records::body::{CAP_DIALS, ROLE_LEAF};
 
 use super::Mesh;
 
@@ -19,12 +19,13 @@ use super::Mesh;
 pub const MAX_REACH: usize = 256;
 
 impl Mesh {
-    /// On a computer, tells each phone connected now the other members it
-    /// is connected to, sorted, at most [`MAX_REACH`], whenever that set
+    /// On a device that dials (a computer), tells each device connected now
+    /// that does not dial (a phone, a watch; never a light device) the
+    /// other members it is connected to, sorted, at most [`MAX_REACH`], whenever that set
     /// changed for the phone since it was last told.
     pub(super) fn send_reach(&self) {
         let state = self.state();
-        if state.device(&self.device()).map(|d| d.role) != Some(ROLE_MEMBER) {
+        if state.device(&self.device()).is_none_or(|d| d.caps & CAP_DIALS == 0) {
             return;
         }
         // Held from before the connections are read, so that of two calls
@@ -47,7 +48,7 @@ impl Mesh {
         all.sort();
         sent.retain(|id, _| all.contains(id));
         for (id, c) in &conns {
-            if state.device(id).map(|d| d.role) != Some(ROLE_PHONE) {
+            if state.device(id).is_none_or(|d| d.caps & CAP_DIALS != 0 || d.role == ROLE_LEAF) {
                 continue;
             }
             let reach: Vec<DeviceId> = all.iter().filter(|x| *x != id).take(MAX_REACH).copied().collect();

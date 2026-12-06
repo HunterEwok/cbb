@@ -94,6 +94,13 @@ All notable changes to cbb are documented in this file. The format follows
   MASVS self-check.
 
 ### Changed
+- Invitations and pairing windows no longer name a kind of device: every device joins as a plain
+  member and offers its admin key, and the main device makes it an admin later. **Admit it as an
+  admin** in the apps, `cbb pair -admin` and `cbb invite -phone` are gone; `cbb invite` writes
+  the file and prints the QR code for any device. Every admin can now do the same, whatever keeps
+  its key: admit, remove and freeze devices and other admins, unfreeze and choose hubs; a watch
+  gets the rights of any device. The `admin` capability is gone, and `hub` says that the build
+  runs as an always-on service (D-148).
 - GotaTun, the WireGuard of `cbb` and the phones' core, now builds from a copy in
   `member/third_party/gotatun` with two changes that let it build for watchOS (its clock, and
   `constant_time_eq` 0.6.2 for the 32-bit pointer watches), the first step of an Apple Watch's

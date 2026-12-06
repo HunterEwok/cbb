@@ -737,10 +737,6 @@
         <translation>Muundo huu wa CBB umeharibika.</translation>
     </message>
     <message>
-        <source>This invitation is for another kind of device. Ask for one for this phone.</source>
-        <translation>Mwaliko huu ni wa aina nyingine ya kifaa. Omba mwaliko wa simu hii.</translation>
-    </message>
-    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Huu si mwaliko wa CBB.</translation>
     </message>

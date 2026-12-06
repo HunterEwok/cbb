@@ -189,7 +189,6 @@
     <string name="invitation_join">通过邀请加入</string>
     <string name="invitation_joined">这部手机已加入群组。离家时它通过群组的中心节点同步。</string>
     <string name="invitation_not_one">这不是 CBB 邀请。</string>
-    <string name="invitation_not_phone">此邀请适用于其他类型的设备。请索要适用于此手机的邀请。</string>
     <string name="invitation_open_file">打开文件</string>
     <string name="invitation_read">读取</string>
     <string name="invitation_scan_hint">将相机对准邀请的二维码。</string>

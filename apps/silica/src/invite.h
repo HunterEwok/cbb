@@ -60,8 +60,8 @@ public:
     Q_INVOKABLE void cancel();
     void fail(const Failure &f);
 
-    // Reads what the user scanned or pasted as an invitation: {"phone"}
-    // for the page that accepts or declines it, or {"error"} with the
+    // Reads what the user scanned or pasted as an invitation: {"ok"} for
+    // the page that accepts or declines it, or {"error"} with the
     // message to show.
     Q_INVOKABLE QVariantMap read(const QString &text) const;
     // Reads a camera frame (a QImage from grabToImage); returns the

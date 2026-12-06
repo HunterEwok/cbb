@@ -110,6 +110,7 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
   }
 
   /// Add a device at home (the main device; with core 0.6 also an admin).
+  /// The device joins as a plain member; the root makes it an admin later.
   public nonisolated struct AddDevice: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -122,10 +123,6 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     /// QR code names with the member port's: a phone's app knows them, and
     /// opens the port first (host.listen).
     public var addrs: [String] = []
-
-    /// Core 0.6, the main device: the phone that joins becomes an admin with
-    /// the admin key it offers.
-    public var admin: Bool = false
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -192,8 +189,6 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
 
     /// Empty for any connected hub.
     public var hub: Data = Data()
-
-    public var phone: Bool = false
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -371,13 +366,11 @@ public nonisolated struct Cbb_Api_V1_ProcessReadInvite: Sendable {
   public init() {}
 }
 
+/// An invitation names no kind of device: any device joins by it (D-148).
 public nonisolated struct Cbb_Api_V1_ProcessReadInviteResult: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
-
-  /// The invitation is for a phone; one for a computer is taken there.
-  public var phone: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1216,7 +1209,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.protoMessageName + ".AddDevice"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}addrs\0\u{1}admin\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}addrs\0\u{b}admin\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1226,7 +1219,6 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt32Field(value: &self.expiresS) }()
       case 2: try { try decoder.decodeRepeatedStringField(value: &self.addrs) }()
-      case 3: try { try decoder.decodeSingularBoolField(value: &self.admin) }()
       default: break
       }
     }
@@ -1239,16 +1231,12 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
     if !self.addrs.isEmpty {
       try visitor.visitRepeatedStringField(value: self.addrs, fieldNumber: 2)
     }
-    if self.admin != false {
-      try visitor.visitSingularBoolField(value: self.admin, fieldNumber: 3)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessOpen.AddDevice, rhs: Cbb_Api_V1_ProcessOpen.AddDevice) -> Bool {
     if lhs.expiresS != rhs.expiresS {return false}
     if lhs.addrs != rhs.addrs {return false}
-    if lhs.admin != rhs.admin {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1335,7 +1323,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.Join: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Cbb_Api_V1_ProcessOpen.Invite: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.protoMessageName + ".Invite"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}hub\0\u{1}phone\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}hub\0\u{b}phone\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1345,7 +1333,6 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.Invite: SwiftProtobuf.Message, Swif
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt32Field(value: &self.expiresS) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.hub) }()
-      case 3: try { try decoder.decodeSingularBoolField(value: &self.phone) }()
       default: break
       }
     }
@@ -1358,16 +1345,12 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.Invite: SwiftProtobuf.Message, Swif
     if !self.hub.isEmpty {
       try visitor.visitSingularBytesField(value: self.hub, fieldNumber: 2)
     }
-    if self.phone != false {
-      try visitor.visitSingularBoolField(value: self.phone, fieldNumber: 3)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessOpen.Invite, rhs: Cbb_Api_V1_ProcessOpen.Invite) -> Bool {
     if lhs.expiresS != rhs.expiresS {return false}
     if lhs.hub != rhs.hub {return false}
-    if lhs.phone != rhs.phone {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1685,29 +1668,18 @@ nonisolated extension Cbb_Api_V1_ProcessReadInvite: SwiftProtobuf.Message, Swift
 
 nonisolated extension Cbb_Api_V1_ProcessReadInviteResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProcessReadInviteResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}phone\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{b}phone\0\u{c}\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBoolField(value: &self.phone) }()
-      default: break
-      }
-    }
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.phone != false {
-      try visitor.visitSingularBoolField(value: self.phone, fieldNumber: 1)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessReadInviteResult, rhs: Cbb_Api_V1_ProcessReadInviteResult) -> Bool {
-    if lhs.phone != rhs.phone {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

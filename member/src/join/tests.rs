@@ -71,12 +71,7 @@ fn invitation() -> Invitation {
             obfuscation: None,
             vless: None,
         }],
-        Profile {
-            role: body::ROLE_MEMBER,
-            rights: body::RIGHT_READ | body::RIGHT_SEND,
-            home_only: false,
-            guarded: false,
-        },
+        Profile { rights: body::RIGHT_READ | body::RIGHT_SEND, home_only: false, guarded: false },
     )
 }
 

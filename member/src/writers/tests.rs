@@ -269,25 +269,27 @@ fn point_of(seed: u8) -> Vec<u8> {
 /// a watch's grants; each watch gets a member key of its own, and what
 /// another key of the group holds, another device's name, a system that is
 /// no watch's or a key that is not the root's is refused (D-140). The
-/// watch joins as no admin, and the root makes it one with the key it
-/// offered, with a phone's powers (D-140).
+/// watch joins as no admin, with a member's rights like any device
+/// (D-148), and the root makes it one with the key it offered, with the one
+/// admin set.
 #[test]
 fn the_root_adds_a_watch_whose_member_key_nobody_keeps() {
-    use cbb_core::records::body::{AdminKind, RIGHT_READ, ROLE_WATCH};
+    use cbb_core::records::body::{RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_WATCH, admin_grants};
     let (o, mut set) = group("watch");
     let root = o.root.clone().unwrap();
     let (id, recs) = add_watch(&mut set, &*root, " Wrist ", "harmonyos", &point_of(9), None, T + 10).unwrap();
     assert_eq!(recs.len(), 1);
     let st = set.state();
     let w = st.device(&id).unwrap();
-    assert_eq!((w.role, w.rights, w.name.as_str()), (ROLE_WATCH, RIGHT_READ, "Wrist"));
+    assert_eq!((w.role, w.rights, w.name.as_str()), (ROLE_WATCH, RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS, "Wrist"));
+    assert_eq!(w.caps, 0, "a watch's app runs in a sandbox: no hub, nothing it says of itself");
     assert_eq!((w.admin, w.powers, w.commands), (None, 0, 0));
     drop(st);
     make_admin(&mut set, &*root, "Wrist", &point_of(9), T + 10).unwrap();
     let st = set.state();
     let w = st.device(&id).unwrap();
     assert_eq!(w.admin, Some(Key::es256(point_of(9)).hash()));
-    assert_eq!((w.powers, w.commands), AdminKind::Phone.grants());
+    assert_eq!((w.powers, w.commands), admin_grants());
     let (id2, _) = add_watch(&mut set, &*root, "Second", "wearos", &point_of(10), None, T + 11).unwrap();
     assert_ne!(id, id2, "one member key for both watches");
     assert!(
@@ -318,11 +320,10 @@ fn a_watch_with_a_member_key_of_its_own_is_known_by_it() {
     assert!(admins.is_err(), "another watch's admin key");
 }
 
-/// Even someone holding a watch's member key signs nothing that counts:
-/// its keys statement verifies, yet no copy is sealed to a watch, and a
-/// copy it signed is refused, since a watch sends nothing (D-140).
+/// A watch's member key reads and sends as any device's (D-148): its keys
+/// statement verifies, a copy is sealed to it, and a copy it signs counts.
 #[test]
-fn a_watchs_member_key_signs_nothing_that_counts() {
+fn a_watchs_member_key_reads_and_sends_like_any_devices() {
     use cbb_core::content::Content;
     use cbb_core::copies::{self, Made, Reader};
     use cbb_core::hlc::Timestamp;
@@ -348,14 +349,14 @@ fn a_watchs_member_key_signs_nothing_that_counts() {
     assert!(sealing.contains_key(&id), "the watch's statement verifies");
     let content = Content::text("for the group", false);
     let desk = o.member_key().device_id();
-    assert!(copies::readers(&st, &sealing, &content, &desk, &[], None).iter().all(|r| r.id != id));
+    assert!(copies::readers(&st, &sealing, &content, &desk, &[], None).iter().any(|r| r.id == id));
 
     let laptop = find(&st, "laptop").unwrap().id;
     let seal = cbb_core::seal::public_key(&cbb_core::seal::generate_secret().unwrap()).unwrap();
     let made = Made { id: [1; 16], time: Timestamp { wall: (T + 12) as i64, logical: 0 }, blob: None };
     let copy = copies::seal(&member, &[Reader { id: laptop, epoch: 1, seal }], &made, &content).unwrap();
     let v = cbb_core::format::cbor::decode(&copy).unwrap();
-    assert_eq!(copies::check(&v, &st).err(), Some(copies::RULE_SEND));
+    assert!(copies::check(&v, &st).is_ok());
 }
 
 /// The root takes an admin's rights back: the device stays a member, its

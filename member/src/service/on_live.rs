@@ -842,17 +842,14 @@ impl Service {
     /// cbb admin: makes a device an admin, on the group's root, with the
     /// admin key it offered when it paired with the root (offered.rs).
     fn live_make_admin(&self, live: &Live, h: &Header) -> Result<Message> {
-        use cbb_core::records::body::{CAP_ADMIN, ROLE_PHONE, STORE_ROOTLESS};
+        use cbb_core::records::body::{ROLE_LEAF, STORE_ROOTLESS};
         let st = live.mesh.state();
         let d = writers::find(&st, &h.device)?.clone();
         if d.id == live.mesh.device() {
             return Err(Error::msg(cbb_core::en!("this device is the group's root, which is more than an admin")));
         }
-        if d.role != ROLE_PHONE && d.caps & CAP_ADMIN == 0 {
-            return Err(Error::msg(cbb_core::en!(
-                "{} cannot hold an admin key; only a phone or a member with the cap admin can be an admin",
-                d.name
-            )));
+        if d.role == ROLE_LEAF {
+            return Err(Error::msg(cbb_core::en!("{} is a light device, which holds no admin key", d.name)));
         }
         if d.admin.is_some() {
             return Err(Error::msg(cbb_core::en!("{} is already an admin", d.name)));
@@ -883,31 +880,6 @@ impl Service {
         let (d, _) = live.mesh.write(|set, k| writers::make_admin(set, k, &h.device, &point, now))?;
         (self.log)(&format!("cbb: made {} ({}) an admin of the group", d.name, id_text(&d.id)));
         Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
-    }
-
-    /// Makes the device id that just joined an admin, as `cbb admin` does,
-    /// when this device is the group's root: why not, for the window's
-    /// answer and the log, or empty once it is.
-    fn admin_at_join(&self, live: &Live, id: &str) -> String {
-        let st = live.mesh.state();
-        let root = live
-            .mesh
-            .own()
-            .root
-            .as_ref()
-            .is_some_and(|k| st.roots.last() == Some(&cbb_core::records::Key::es256(k.public()).hash()));
-        if !root {
-            let why = cbb_core::en!("only the group's root makes admins");
-            (self.log)(&format!("cbb: the device that joined is no admin: {why}"));
-            return why.to_string();
-        }
-        match self.live_make_admin(live, &Header { device: id.to_string(), ..Default::default() }) {
-            Ok(_) => String::new(),
-            Err(e) => {
-                (self.log)(&format!("cbb: the device that joined is no admin: {}", e.for_log()));
-                e.to_string()
-            }
-        }
     }
 
     /// cbb admin -revoke: takes a device's admin rights back, on the
@@ -1089,13 +1061,12 @@ impl Service {
     /// digits (`code`), its QR code's text (`invite`) and an address; a
     /// partial `refused` with why for each device that failed (a wrong
     /// code spends one of three tries); the device's name once it is in
-    /// the group. The third failure closes the window. With admins, on the
-    /// root, the device that joined becomes an admin at once with the admin
-    /// key it offered over the pairing (a phone of its person).
+    /// the group. The third failure closes the window. The device joins as
+    /// a plain member (D-148); the root makes it an admin afterwards with
+    /// the admin key it offered.
     pub(super) fn live_pair_window(
         &self,
         live: &Arc<Live>,
-        admins: bool,
         mut r: control::Reader<impl std::io::Read + Send + 'static>,
         out: &mut impl std::io::Write,
     ) -> Result<()> {
@@ -1173,7 +1144,6 @@ impl Service {
                 return Err(Error::msg(cbb_core::en!("the pairing window expired: no device paired within 5 minutes")));
             }
             let attempts = open.next_attempt;
-            let mut joined = None;
             match rx.recv_timeout(left.min(Duration::from_secs(1))) {
                 // A device that dials after the client hung up finds the
                 // window closed.
@@ -1184,10 +1154,7 @@ impl Service {
                     &live.mesh,
                     p,
                     crate::join::Way { open: &mut open, network: cbb_core::join::invitation::Network::Home },
-                    &mut |a| {
-                        joined = Some(a.device);
-                        !hung.load(Ordering::SeqCst)
-                    },
+                    &mut |_| !hung.load(Ordering::SeqCst),
                 ) {
                     // A connection that ended before the device began an
                     // attempt (one that dialed before the window opened, or
@@ -1198,10 +1165,7 @@ impl Service {
                     }
                     Ok(info) => {
                         (self.log)(&format!("cbb: {} joined the group", info.name));
-                        let mut done = Header { name: info.name, done: true, ..Default::default() };
-                        if let (true, Some(id)) = (admins, joined) {
-                            done.detail = self.admin_at_join(live, &id_text(&id));
-                        }
+                        let done = Header { name: info.name, done: true, ..Default::default() };
                         return control::write(out, &control::reply(done, Vec::new()));
                     }
                     Err(e) => {
@@ -1227,8 +1191,7 @@ impl Service {
 
     /// cbb invite on a hub of a group of 0.6, by its root or an admin: a
     /// remote invitation through this hub's tunnel (docs/protocol.md,
-    /// section 12), for a computer, or a phone with `kind` "phone", valid
-    /// for `expires` seconds (an hour when 0, a day at most). The answers:
+    /// section 12), for any device (D-148), valid for `expires` seconds (an hour when 0, a day at most). The answers:
     /// the invitation's text with its lifetime; for each device that proved
     /// its secret, a partial `joining` that the client answers (`answer`
     /// with `consent`) before anything is written, and a partial `refused`
@@ -1241,7 +1204,6 @@ impl Service {
         r: control::Reader<impl std::io::Read + Send + 'static>,
         out: &mut impl std::io::Write,
     ) -> Result<()> {
-        use cbb_core::records::body::{ROLE_MEMBER, ROLE_PHONE};
         let h = &m.header;
         if writers::signer(&live.mesh.own(), &live.mesh.state()).is_none() {
             return Err(Error::msg(NOT_ADMITTER));
@@ -1256,17 +1218,7 @@ impl Service {
             n if n <= 0 => None,
             n => Some(Duration::from_secs(n as u64)),
         };
-        let role = match h.kind.as_str() {
-            "" | "computer" => ROLE_MEMBER,
-            "phone" => ROLE_PHONE,
-            k => {
-                return Err(Error::msg(cbb_core::en!(
-                    "an invitation is for a computer or a phone, not {}",
-                    format!("{:?}", k)
-                )));
-            }
-        };
-        let mut o = live.open_invitation(named, role, expires)?;
+        let mut o = live.open_invitation(named, expires)?;
         if let Some(hub) = o.through {
             (self.log)(&format!("cbb: the invitation goes through the hub {}", id_text(&hub)));
         }

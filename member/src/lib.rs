@@ -553,12 +553,11 @@ pub(crate) fn resolve(s: &str) -> Result<SocketAddr> {
         .ok_or_else(|| Error::msg(tr!("{} has no address", format!("{:?}", s))))
 }
 
-/// What a member can do unless told otherwise: everything on a computer,
-/// a Raspberry Pi or a router (docs/protocol.md, section 4,
-/// "Capabilities"); the Pi inside a ZX Spectrum Next joins through its link
-/// with none (nextlink).
+/// What a member can do unless told otherwise, facts of this build outside
+/// a sandbox (docs/protocol.md, section 4, "Capabilities", D-148): it
+/// dials, and it may be a hub, on a computer, a Raspberry Pi or a router.
 fn default_caps() -> Vec<String> {
-    cbb_core::wire::CAPS.iter().map(|c| (*c).to_string()).collect()
+    ["dials", "hub"].iter().map(|c| (*c).to_string()).collect()
 }
 
 /// Reads -caps: names of cbb_core::wire::CAPS joined by commas, or

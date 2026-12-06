@@ -187,7 +187,6 @@ type Header struct {
 	Address      string   `json:"address,omitempty"`     // a member's address for join
 	Addrs        []string `json:"addrs,omitempty"`       // where a listening join waits, for its QR code
 	Listen       bool     `json:"listen,omitempty"`      // join: wait for a member to dial this device
-	Admins       bool     `json:"admins,omitempty"`      // pair: the window may make a phone an admin (on the root)
 	Name         string   `json:"name,omitempty"`        // a device name
 	NewName      string   `json:"new_name,omitempty"`    // remote add: the TV's name
 	Device       string   `json:"device,omitempty"`      // remove, rename, freeze, thaw, make_admin, take_over, hand_over, sync: the device, by name or ID, whose mode an admin sets, this device if empty; away move: the new hub

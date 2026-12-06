@@ -737,10 +737,6 @@
         <translation>Esta compilación de CBB está dañada.</translation>
     </message>
     <message>
-        <source>This invitation is for another kind of device. Ask for one for this phone.</source>
-        <translation>Esta invitación es para otro tipo de dispositivo. Pide una para este teléfono.</translation>
-    </message>
-    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Esto no es una invitación de CBB.</translation>
     </message>

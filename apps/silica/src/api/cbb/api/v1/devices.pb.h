@@ -236,8 +236,7 @@ typedef struct _cbb_api_v1_DevicesWhyResult {
     struct _cbb_api_v1_Why *why;
 } cbb_api_v1_DevicesWhyResult;
 
-/* devices.add_watch: add a watch that shows the group (core 0.6, the main
- device only). */
+/* devices.add_watch: add a watch (core 0.6, the main device or an admin). */
 typedef struct _cbb_api_v1_DevicesAddWatch {
     /* The watch's key, SubjectPublicKeyInfo. */
     pb_bytes_array_t *key;

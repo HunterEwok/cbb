@@ -817,8 +817,11 @@ fn join_window(
     let invitation = cbb_core::join::invitation::Invitation::typed(id, &digits)
         .ok_or_else(|| Error::msg(cbb_core::en!("type the six digits the pairing window shows (.cbb pair 123456)")))?;
     let name = crate::host_name();
-    let me =
-        crate::joining::Me { name: &name, os: cbb_core::format::print::os_number(crate::admin::os_name()), caps: 0 };
+    let me = crate::joining::Me {
+        name: &name,
+        os: cbb_core::format::print::os_number(crate::admin::os_name()),
+        caps: cbb_core::records::body::CAP_DIALS | cbb_core::records::body::CAP_HUB,
+    };
     crate::joining::over(&g.state, sock, "the computer", &me, invitation, fp)?;
     Ok(format!("joined a group of 0.6 as {name}"))
 }

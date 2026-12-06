@@ -106,16 +106,10 @@ impl Live {
     /// one-time key and pre-shared key. Gives the invitation's guest path
     /// and the guest's pairing connections. Refused while this device does
     /// not serve as a hub.
-    pub fn open_guest(
-        self: &Arc<Self>,
-        key: [u8; 32],
-        public: [u8; 32],
-        psk: [u8; 32],
-        bypass: bool,
-    ) -> Result<Opened> {
+    pub fn open_guest(self: &Arc<Self>, key: [u8; 32], public: [u8; 32], psk: [u8; 32]) -> Result<Opened> {
         let (tx, rx) = mpsc::sync_channel(1);
         let way = self.let_in(public, psk, Some(tx), None)?;
-        Ok(Opened { paths: paths_of(way, key, psk, bypass), pairs: rx })
+        Ok(Opened { paths: paths_of(way, key, psk), pairs: rx })
     }
 
     /// Lets a guest into the hub's tunnel, its pairing connections going to
@@ -459,8 +453,7 @@ impl Live {
             left.as_secs() / 60
         ));
         let hk = cbb_core::format::Key::new(cbb_core::format::Alg::X25519, &way.key);
-        let mut m =
-            vec![(1, hk.to_value()), (2, Value::Array(way.endpoints.iter().map(|e| Value::Text(e)).collect()))];
+        let mut m = vec![(1, hk.to_value()), (2, Value::Array(way.endpoints.iter().map(|e| Value::Text(e)).collect()))];
         let obf = match &way.obfuscation {
             Some(o) => Some(
                 cbb_core::format::cbor::decode(o.encoding())
@@ -549,18 +542,12 @@ pub struct Opening {
 }
 
 impl Live {
-    /// Opens a remote invitation of 0.6 for a device of `role` (a computer,
-    /// ROLE_MEMBER, or a phone): on this hub unless another is named, or
-    /// this device serves as none, and then through a hub (docs/protocol.md,
-    /// section 12). `expires` is how long it lasts, an hour when None, a
+    /// Opens a remote invitation of 0.6, for any device (D-148): on this
+    /// hub unless another is named, or this device serves as none, and then
+    /// through a hub (docs/protocol.md, section 12). `expires` is how long it lasts, an hour when None, a
     /// day at most. The service's `cbb invite` and a phone's app run its
     /// window on what this gives, and end it with [`Live::invitation_ended`].
-    pub fn open_invitation(
-        self: &Arc<Self>,
-        named: Option<DeviceId>,
-        role: u64,
-        expires: Option<Duration>,
-    ) -> Result<Opening> {
+    pub fn open_invitation(self: &Arc<Self>, named: Option<DeviceId>, expires: Option<Duration>) -> Result<Opening> {
         use cbb_core::join::invitation::{Open, Profile};
         use cbb_core::records::body::{RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND};
         let here = match named {
@@ -571,24 +558,17 @@ impl Live {
         if lifetime > crate::inviter::MAX_LIFETIME {
             return Err(Error::msg(cbb_core::en!("an invitation is valid for 24h0m0s at most")));
         }
-        let profile = Profile {
-            role,
-            rights: RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | RIGHT_HUB,
-            home_only: false,
-            guarded: false,
-        };
+        let profile =
+            Profile { rights: RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | RIGHT_HUB, home_only: false, guarded: false };
         let now = || crate::uptime::wall_ms().max(0).unsigned_abs();
         let expires_ms = now().saturating_add(u64::try_from(lifetime.as_millis()).unwrap_or(u64::MAX));
         let mut invitation = Invitation::new(Vec::new(), profile);
         let keys = crate::inviter::GuestKeys::new()?;
-        // A watch may have no way to the internet but VLESS (D-146): its
-        // invitation carries the hub's way through its forwarder too.
-        let bypass = role == cbb_core::records::body::ROLE_WATCH;
         let (opened, through) = if here {
-            (self.open_guest(keys.key, keys.public, keys.psk, bypass)?, None)
+            (self.open_guest(keys.key, keys.public, keys.psk)?, None)
         } else {
             let keys = (keys.key, keys.public, keys.psk);
-            let (o, hub) = self.open_through(named, keys, expires_ms, invitation.id, bypass)?;
+            let (o, hub) = self.open_through(named, keys, expires_ms, invitation.id)?;
             (o, Some(hub))
         };
         invitation.paths = opened.paths;
@@ -618,11 +598,12 @@ impl Live {
 }
 
 /// The paths of an invitation to the hub that gave way: its guest path,
-/// with the guest's keys, and with bypass its way through its forwarder
-/// over VLESS, when it has one (D-146): the way of a guest whose host
-/// carries VLESS and no other way to the internet, as an Apple Watch.
+/// with the guest's keys, and its way through its forwarder over VLESS,
+/// when it has one (D-146): the way of a guest whose host carries VLESS
+/// and no other way to the internet, as an Apple Watch. An invitation
+/// names no kind of device (D-148), so every invitation carries both.
 #[cfg(feature = "tunnel")]
-pub(crate) fn paths_of(way: crate::away::GuestWay, key: [u8; 32], psk: [u8; 32], bypass: bool) -> Vec<Path> {
+pub(crate) fn paths_of(way: crate::away::GuestWay, key: [u8; 32], psk: [u8; 32]) -> Vec<Path> {
     let mut paths = vec![Path {
         kind: PathKind::Guest,
         endpoints: way.endpoints,
@@ -631,7 +612,7 @@ pub(crate) fn paths_of(way: crate::away::GuestWay, key: [u8; 32], psk: [u8; 32],
         obfuscation: way.obfuscation.clone(),
         vless: None,
     }];
-    if bypass && let Some((endpoint, vless)) = way.bypass {
+    if let Some((endpoint, vless)) = way.bypass {
         paths.push(Path {
             kind: PathKind::Bypass,
             endpoints: vec![endpoint],

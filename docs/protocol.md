@@ -589,20 +589,23 @@ admit devices.
 
 #### Capabilities
 
-A member's capabilities are bits ([format](format.md), section 4.1, `caps`):
+A member's capabilities are bits ([format](format.md), section 4.1, `caps`): facts of its
+build, which the core cannot learn otherwise; nothing a device declares makes it an admin
+(D-148).
 
 | Bit | Capability | Meaning |
 |---|---|---|
-| 1 | `admin` | it can hold an admin key. The capability gives no rights: only the root's records do (section 10) |
+| 1 | `admin` | read from 0.6.3 and grants nothing; no writer sets it. A device may be an admin when it offered an admin key with its proof (section 10, "Admins") |
 | 2 | `dials` | it dials other members ("Who dials whom") |
-| 4 | `hub` | it may be chosen as the group's hub (section 11). It says only that it may: the hubs record and the admins choose |
+| 4 | `hub` | its build runs as an always-on service, so it may be chosen as the group's hub (section 11). It says only that it may: the hubs record and the admins choose |
 
 A member says them in its hello (`caps`) and its joiner Info when it pairs (section 6), and its
-device record names them (section 10), which is what counts. Only the role member has them; a
-phone and a watch have none, and neither is ever a hub (D-134). Computers, Raspberry Pis
-and routers have all three. A board such as the ESP32 has none. A Raspberry Pi inside a ZX
-Spectrum Next, which reaches the network only through the Next's UART and is on only while the
-Next is, has `admin` and `dials` but not `hub`. A hello's bits this version does not know are
+device record names them (section 10), which is what counts. `cbb` on a computer, a Raspberry
+Pi or a router, installed as a service from the project's build, has `dials` and `hub`. Builds
+that live only in their user's session have no `hub`: the phone, tablet and watch apps, and
+the sandboxed desktop builds (the Mac App Store, Flatpak, Snap); phones and watches are never
+hubs (D-134), and a light device has no caps. A build that claims `hub` falsely only lets the
+root choose it. A board such as the ESP32 has none. A hello's bits this version does not know are
 read as absent; in a record or an Info they grant nothing.
 
 #### Hello
@@ -868,8 +871,8 @@ shows the member holds it too. One approval makes one message 67. The vectors ar
 camera between them: an invitation that lives only at the member that opened it, never written
 as text. Its ID is 16 random bytes, never all zero; its code is six random digits, each code as
 likely; its secret is SHA-256(`cbb pair home code v1` 0x00 ‖ the six ASCII digits); its profile
-is home only, any role but a leaf's, with at most read, send, secrets, and hub for a member
-with the hub's capability. The member shows the six digits and a QR code
+is home only, with at most read, send, secrets, and hub for a device with the hub's
+capability; a light device (role leaf) joins at any window with no rights (D-148). The member shows the six digits and a QR code
 `cbb://pair?addr=…&fp=…&i=<ID hex>&c=<digits>`; its mDNS announcement adds `i=<ID hex>`, never
 the digits. The joiner scans the QR code, or finds the window by mDNS and takes the digits its
 person types, and derives the same invitation. A wrong digit fails at `Ta` (`wrong-code`), with
@@ -896,7 +899,7 @@ The joiner's Info is the map `ADa` carries:
 | 2 | `os` | uint | no | its system |
 | 3 | `caps` | uint, bits 1 to 7 | no | its capabilities (section 4) |
 | 4 | `role` | uint 1 to 4 | yes | as the device record's |
-| 5 | `admin` | key, ES256 | no | a joiner with `admin` in `caps`, or a phone: its admin key |
+| 5 | `admin` | key, ES256 | no | its admin key, which the root keeps as its offer (D-148); never from a light device |
 | 6 | `admin_pop` | bytes | with 5 | the admin key's signature over `cbb admin pop v1` 0x00 ‖ the session's TLS exporter |
 | 7 | `keys` | envelope | no | the joiner's keys statement, epoch 1 |
 | 8 | `device` | map | no | as the hello's `device` |
@@ -1421,13 +1424,13 @@ types gives it. An admin may sign:
 
 | Record | An admin signs it with |
 |--------|-------------------------|
-| `device`, the first record of a device no root recorded | `admit`: role and rights within its base rights (`read`, `send`, and `secrets` when its own device has it), and no admin key, powers, commands, root, replacement, guard or role `watch`; two admins' first records for one device count only when they say the same, and otherwise neither counts (conflict `admits`) until a root records the device, removes it, or removes one of the admins |
+| `device`, the first record of a device no root recorded | `admit`: role and rights within its base rights (`read`, `send`, and `secrets` when its own device has it), and no admin key, powers, commands, root, replacement or guard; two admins' first records for one device count only when they say the same, and otherwise neither counts (conflict `admits`) until a root records the device, removes it, or removes one of the admins |
 | `device`, a later record of such a device | `manage`: the same role, rights within the admitted record's, skips covering its |
 | `device` of a device a root recorded | nothing: it is the root's to change |
 | `revoke` of member keys | `remove` |
 | `revoke` of an admin key, or of the member key of an admin's device | `remove-admins` |
 | `revoke` of a root key or of the recovery key | nothing |
-| `freeze` | `freeze`, and every key it names is an admin key without `remove-admins` |
+| `freeze` | `freeze`, and every key it names is an admin key: any admin freezes any other (D-148) |
 | `thaw` | `thaw` and `remove-admins` |
 | `hubs` | `hub` |
 | `copies`, `ack` | any power |
@@ -1444,28 +1447,28 @@ what that key signs after it, so two such removals never cut each other.
 
 #### Admins
 
-The rules evaluate any powers and commands; the writers give only the three sets of
-`AdminKind` (`records::body`), so every client gives the same:
-
-| Admin | `powers` | `commands` |
-|-------|----------|-----------|
-| a phone | `admit`, `manage`, `remove`, `remove-admins`, `freeze`, `thaw`, `hub` | all |
-| a computer | `admit`, `manage`, `remove`, `freeze`, `hub` | all |
-| a watch | `remove`, `freeze` | `paste-off`, `actions-off`, `away-off`, `action` |
+The rules evaluate any powers and commands; the writers give only one set
+(`records::body::admin_grants`), so every client gives the same, whatever kind of device the
+admin is and whatever keeps its admin key (D-148): the powers `admit`, `manage`, `remove`,
+`remove-admins`, `freeze`, `thaw` and `hub`, and all commands. A device becomes an admin when
+it offered an admin key with its proof and its store is one the group's `key_level` accepts
+(attested, or its word for hardware); a key in a file only when the root says so
+(`cbb admin -allow-file-key`). A light device (role `leaf`) holds no admin key.
 
 No admin takes the group over: the root changes only by the recovery key ("A change of root").
 
 #### Watches
 
-The root writes a watch's `device` record with role `watch`, `rights` `read`, `store` hardware,
-and no admin key. Its member key, from which its device ID comes, is the one the watch made in
+The root or an admin writes a watch's `device` record with role `watch`, the rights it gives any
+device it admits (`read` and `send`, and `secrets` when the root writes it or the admin's own
+device has them), `store` hardware, no caps and no admin key. Its member key, from which its device ID comes, is the one the watch made in
 its Secure Enclave for its own network (D-146), signing without its person after the first
 unlock, as an iPhone's member key does; a watch that made none, from an app before it, gets one
 made for the record and dropped at once, so nothing signs a keys statement or a copy as that
 watch, and no copy is sealed to it. The member key may be neither the watch's admin key nor
 another key of the group. The key the watch made in its Secure Enclave is its offer, which the root's phone keeps
 like a pairing's (`cbb_member::offered`); the root makes the watch an admin with it, with the
-powers and commands of `AdminKind::Phone` (D-140). It is never a hub (section 11).
+one set of every admin (D-140, D-148). It is never a hub (section 11).
 
 A watch's key signs the whole message of a record or a command (section 3, `label ‖ 0x00 ‖
 body`), never a digest: the core signs through `ExternalKey::sign_data` and checks the
@@ -2225,18 +2228,18 @@ no hub and no expiry, only one-time values and one guest path: the hub's address
 home (its forwarder's after its own, at most eight), the key it serves under, the guest's
 one-time WireGuard key and pre-shared key, and the group's obfuscation settings.
 
-A watch's invitation (role watch) carries one more path once the hub's forwarder gave the
-group its way over VLESS (D-146): a bypass path (kind 3) with the forwarder's endpoint alone,
+An invitation carries one more path once the hub's forwarder gave the group its way over VLESS
+(D-146): a bypass path (kind 3) with the forwarder's endpoint alone,
 the hub's key, the same guest keys and obfuscation settings, and the way (field 7: the
 group's VLESS user ID at the forwarder, its port, site and path). It is the one way of a watch
 whose app carries VLESS and no other way to the internet. The user ID is the group's, not
 one-time: it changes with the hub's periods (section 11, "VLESS"), and an invitation is a
-secret until it is used. Other roles' invitations leave the path out.
+secret until it is used.
 
-- Its profile is a computer's (role member) or, with `cbb invite -phone`, a phone's, with
-  the rights a home window gives (read, send, secrets, and hub for a member with the cap
-  that the root admits); never home only. A phone refuses another role's invitation before it
-  asks its user; the hub refuses a device of another role.
+- It names no kind of device (D-148): any device joins by it, as a plain member with the
+  rights a home window gives (read, send, secrets, and hub for a device with the cap `hub`);
+  never home only. A device that offers an admin key stays a member until the root makes it
+  an admin.
 - It serves one device once, for 1 hour unless the admin asks for up to 24 hours, which the
   hub keeps; it closes after three failed attempts, when its time is over or when the admin
   cancels it. A hub that only passes copies on (section 11, "Two kinds of hub") makes none
@@ -3612,7 +3615,7 @@ Each message's type and number, with the section that describes it, are in secti
 |---|---|---|
 | Role (hello) | `member`, `phone` | 4 |
 | Role (device record) | `member`, `phone`, `watch`, `leaf` | 10 |
-| Capabilities (hello `caps`, record `caps`, ADa `caps`) | `admin`, `dials`, `hub` | 4 |
+| Capabilities (hello `caps`, record `caps`, ADa `caps`) | `admin` (read only), `dials`, `hub` | 4 |
 | System (`os`) | `linux`, `windows`, `macos`, `ios`, `android`, `aurora`, `sailfish`, `harmonyos`, `watchos`, `wearos`, `none` | 4, 10 |
 | Device form | `laptop`, `desktop`, `phone`, `tablet`, `tv`, `board`, `server`, `router`, `console`, `watch`, `retro`, `other` | 4 |
 | Event `kind` | `text`, `secret`, `media` | 4 |

@@ -3852,14 +3852,12 @@ export namespace cbb {
                 interface IAddDevice {
                     expiresS?: (number|null);
                     addrs?: (string[]|null);
-                    admin?: (boolean|null);
                 }
 
                 class AddDevice implements IAddDevice {
                     constructor(properties?: cbb.api.v1.ProcessOpen.IAddDevice);
                     public expiresS: number;
                     public addrs: string[];
-                    public admin: boolean;
                     public static create(properties?: cbb.api.v1.ProcessOpen.IAddDevice): cbb.api.v1.ProcessOpen.AddDevice;
                     public static encode(message: cbb.api.v1.ProcessOpen.IAddDevice, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.AddDevice;
@@ -3891,14 +3889,12 @@ export namespace cbb {
                 interface IInvite {
                     expiresS?: (number|null);
                     hub?: (Uint8Array|null);
-                    phone?: (boolean|null);
                 }
 
                 class Invite implements IInvite {
                     constructor(properties?: cbb.api.v1.ProcessOpen.IInvite);
                     public expiresS: number;
                     public hub: Uint8Array;
-                    public phone: boolean;
                     public static create(properties?: cbb.api.v1.ProcessOpen.IInvite): cbb.api.v1.ProcessOpen.Invite;
                     public static encode(message: cbb.api.v1.ProcessOpen.IInvite, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.Invite;
@@ -4002,12 +3998,10 @@ export namespace cbb {
             }
 
             interface IProcessReadInviteResult {
-                phone?: (boolean|null);
             }
 
             class ProcessReadInviteResult implements IProcessReadInviteResult {
                 constructor(properties?: cbb.api.v1.IProcessReadInviteResult);
-                public phone: boolean;
                 public static create(properties?: cbb.api.v1.IProcessReadInviteResult): cbb.api.v1.ProcessReadInviteResult;
                 public static encode(message: cbb.api.v1.IProcessReadInviteResult, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessReadInviteResult;

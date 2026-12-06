@@ -274,18 +274,7 @@ fn add_device(inner: &Arc<Inner>, a: api::process_open::AddDevice) -> Result<(St
         name.clone(),
         stop,
         move |v| w.next(v, 1000),
-        move |inner, v| {
-            // On the root, the device that joined becomes an admin with the
-            // admin key it offered over the pairing, signed now while the
-            // app still holds the root key unlocked for the window; one that
-            // offered none stays a member, which "Make it an admin" makes
-            // later from its offer.
-            if a.admin
-                && v.at("state").as_str() == Some("done")
-                && let Err(e) = inner.manage("make_admin", json!({ "device": text(v.at("device")) }), Kind::Refused)
-            {
-                (inner.log)(&format!("engine: the device that joined is no admin: {} ({})", e.message, e.details));
-            }
+        move |_, v| {
             Some(match v.at("state").as_str()? {
                 "open" => (code.clone(), Waits::Nothing),
                 "joining" => (Ps::Connecting(s::Connecting { name: text(v.at("name")) }), Waits::Nothing),
@@ -394,7 +383,6 @@ fn invite(inner: &Arc<Inner>, i: api::process_open::Invite) -> Result<(String, a
     let expires = if i.expires_s == 0 { 3600 } else { i.expires_s.min(86_400) };
     let req = json!({
         "public": key_b64(key), "expires": expires, "hub": hex(&i.hub),
-        "kind": if i.phone { "phone" } else { "computer" },
     });
     let (inv, ans) = m.invite(req.to_string().as_bytes(), sign_with, key as *const KeyCtx as usize);
     let first = json_answer(&ans, Kind::Failed)?;

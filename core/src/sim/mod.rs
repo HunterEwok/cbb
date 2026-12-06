@@ -500,7 +500,7 @@ impl World {
             d.rights = RIGHT_READ | RIGHT_SEND;
             rec(&root, Kind::device(d), &mut out, &mut units);
         }
-        let (powers, commands) = AdminKind::Phone.grants();
+        let (powers, commands) = admin_grants();
         let admins: Vec<K> = (0..12).map(|a| k(&format!("sim{}/fill admin {a}", self.seed))).collect();
         for (a, ak) in admins.iter().enumerate() {
             let phone = k(&format!("sim{}/fill admin phone {a}", self.seed));
@@ -1624,7 +1624,7 @@ impl World {
             self.admins += 1;
             let ds = self.members[by].live.state.device(&self.members[t].id).unwrap().clone();
             let mut d = self.device_of(by, &ds);
-            let (powers, commands) = AdminKind::Phone.grants();
+            let (powers, commands) = admin_grants();
             d.admin = Some(k(&name).key);
             d.powers = powers;
             d.commands = commands;

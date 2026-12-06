@@ -14,10 +14,12 @@ use serde_json::Value;
 
 use crate::bytes::b64;
 
-/// What a member can do (section 4, "Capabilities"): be one of the group's
-/// hubs, hold an admin key, and dial other members. A capability gives no
-/// right: only a record a root or an admin signed does. Every capability,
-/// sorted.
+/// What a member can do (section 4, "Capabilities"), facts of its build:
+/// dial other members, and be one of the group's hubs (a build outside a
+/// sandbox). `admin` is what 0.6.3 and earlier said of a device that may
+/// hold an admin key: read, needed nowhere and written no more (D-148). A
+/// capability gives no right: only a record a root or an admin signed
+/// does. Every capability name, sorted.
 pub const CAPS: [&str; 3] = ["admin", "dials", "hub"];
 
 /// The answer to a command (section 15): `done`, `refused` or `failed`, and

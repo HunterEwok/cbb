@@ -225,7 +225,7 @@ impl Member {
 /// recovery key, its head first, then the new root's records and the list.
 fn life() -> (Key, Vec<Event>) {
     let mut g = G::new();
-    g.admin("phone a", "admin a", AdminKind::Phone);
+    g.admin("phone a", "admin a");
     g.device("laptop", ROLE_MEMBER, RIGHT_READ | RIGHT_SEND, |_| {});
     g.device("old", ROLE_MEMBER, RIGHT_READ | RIGHT_SEND, |_| {});
     g.revoke(&[k("old").hash]);

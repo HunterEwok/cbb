@@ -78,7 +78,7 @@ impl G {
         let mut d = Device::new(laptop.key.clone(), "laptop", ROLE_MEMBER);
         d.rights = RIGHT_READ | RIGHT_SEND;
         d.admin = Some(k("laptop admin").key.clone());
-        let (p, c) = AdminKind::Computer.grants();
+        let (p, c) = admin_grants();
         d.powers = p;
         d.commands = c;
         g.rec_root(Kind::device(d));
@@ -190,12 +190,8 @@ fn joiner_record_any(
     checked: Checked,
     choice: Choice,
 ) -> Result<Device, decide::Refusal> {
-    let profile = Profile {
-        role: info.role,
-        rights: RIGHT_READ | RIGHT_SEND | RIGHT_HUB | RIGHT_SECRETS,
-        home_only: false,
-        guarded: false,
-    };
+    let profile =
+        Profile { rights: RIGHT_READ | RIGHT_SEND | RIGHT_HUB | RIGHT_SECRETS, home_only: false, guarded: false };
     decide::joiner_record(st, signer, own, key, info, &profile, checked, choice)
 }
 
@@ -227,18 +223,21 @@ fn an_admin_key_needs_its_proof() {
     assert!(!verify_admin_pop(&admin.key, &PairExporter::for_tests([8u8; 32]), &pop), "another session's proof");
     assert!(!verify_admin_pop(&k("other").key, &exporter, &pop), "another key's proof");
 
-    // In the Info, a key and its proof come together, from a phone or an admin member.
+    // In the Info, a key and its proof come together, from any device but
+    // a light one, whatever it says of itself (D-148).
     let mut i = info("phone 2", ROLE_PHONE);
     i.admin = Some(admin.key.public().to_vec());
     assert_eq!(Info::decode(&i.encode()), Err(super::info::RULE_ADMIN));
     i.admin_pop = Some(pop.to_vec());
     assert_eq!(Info::decode(&i.encode()).unwrap(), i);
-    let mut w = i.clone();
-    w.role = ROLE_WATCH;
-    assert_eq!(Info::decode(&w.encode()), Err(super::info::RULE_ADMIN));
-    w.role = ROLE_MEMBER;
-    w.caps = CAP_ADMIN;
-    assert!(Info::decode(&w.encode()).is_ok());
+    for role in [ROLE_MEMBER, ROLE_WATCH] {
+        let w = Info { role, ..i.clone() };
+        assert_eq!(Info::decode(&w.encode()).unwrap(), w);
+    }
+    let old = Info { caps: CAP_ADMIN, ..i.clone() };
+    assert_eq!(Info::decode(&old.encode()).unwrap(), old, "0.6.3's admin cap is read and needed nowhere");
+    let leaf = Info { role: ROLE_LEAF, ..i.clone() };
+    assert_eq!(Info::decode(&leaf.encode()), Err(super::info::RULE_ADMIN), "a light device holds no admin key");
 }
 
 #[test]
@@ -252,9 +251,12 @@ fn info_rows() {
         assert_eq!(Info::decode(&info(bad, ROLE_MEMBER).encode()), Err(super::info::RULE_NAME), "{bad:?}");
     }
     assert_eq!(Info::decode(&info("x", 5).encode()), Err(super::info::RULE_ROLE));
-    let mut c = info("x", ROLE_PHONE);
-    c.caps = CAP_HUB;
-    assert_eq!(Info::decode(&c.encode()), Err(super::info::RULE_CAPS), "caps only for a member");
+    for role in [ROLE_MEMBER, ROLE_PHONE, ROLE_WATCH] {
+        let c = Info { caps: CAP_DIALS | CAP_HUB, ..info("x", role) };
+        assert_eq!(Info::decode(&c.encode()).unwrap().caps, c.caps, "any device but a light one declares");
+    }
+    let c = Info { caps: CAP_HUB, ..info("x", ROLE_LEAF) };
+    assert_eq!(Info::decode(&c.encode()), Err(super::info::RULE_CAPS), "a light device declares nothing");
 }
 
 #[test]
@@ -382,9 +384,8 @@ fn a_home_window_has_six_digits() {
     assert_eq!(Some(window.secret), invitation::home_secret(&digits));
     assert_eq!(window.profile, Profile::home());
     assert!(window.profile.home_only && window.paths.iter().all(|p| p.kind == PathKind::Home));
-    // A home window is never written as an invitation's text: its role
-    // admits any but a leaf's, which no text carries.
-    assert_eq!(Invitation::decode(&window.encode()).err(), Some(invitation::RULE_PROFILE));
+    // Its profile reads back as any other: it names no kind of device.
+    assert_eq!(Invitation::decode(&window.encode()).unwrap(), window);
     assert_eq!(Invitation::typed(window.id, &digits).unwrap(), window);
     // Two windows: two IDs.
     assert_ne!(Invitation::home().0.id, window.id);
@@ -514,7 +515,7 @@ fn an_offered_admin_key_is_new() {
     let mut d = Device::new(k("old phone").key.clone(), "old phone", ROLE_PHONE);
     d.rights = RIGHT_READ;
     d.admin = Some(k("old phone admin").key.clone());
-    let (p, c) = AdminKind::Phone.grants();
+    let (p, c) = admin_grants();
     d.powers = p;
     d.commands = c;
     g.rec_root(Kind::device(d));
@@ -547,7 +548,7 @@ fn who_admits_whom() {
     let tv = k("tv");
     let mut ask = info("tv", ROLE_MEMBER);
     ask.caps = CAP_HUB;
-    let wide = Choice { rights: RIGHT_READ | RIGHT_SEND | RIGHT_HUB | RIGHT_SECRETS, admin: None, guarded: false };
+    let wide = Choice { rights: RIGHT_READ | RIGHT_SEND | RIGHT_HUB | RIGHT_SECRETS, guarded: false };
     let d = joiner_record_any(&st, Signer::Admin, laptop_dev.as_ref(), &point(&tv), &ask, Checked::default(), wide)
         .unwrap();
     assert_eq!(d.rights, RIGHT_READ | RIGHT_SEND);
@@ -566,21 +567,14 @@ fn who_admits_whom() {
     assert_eq!(d.store, STORE_FILE, "rootless is the root's word on its hello, not the joiner's");
     assert!(d.admin.is_none());
 
-    // An ordinary leaf: any admin; a guarded one: the root alone.
+    // An ordinary leaf: any admin, with no rights (it keeps only its
+    // grant); a guarded one: the root alone.
     let lamp = k("lamp");
     let leaf = info("lamp", ROLE_LEAF);
-    assert!(
-        joiner_record_any(
-            &st,
-            Signer::Admin,
-            laptop_dev.as_ref(),
-            &point(&lamp),
-            &leaf,
-            Checked::default(),
-            Choice::default()
-        )
-        .is_ok()
-    );
+    for (signer, own) in [(Signer::Admin, laptop_dev.as_ref()), (Signer::Root, None)] {
+        let d = joiner_record_any(&st, signer, own, &point(&lamp), &leaf, Checked::default(), wide).unwrap();
+        assert_eq!(d.rights, 0, "{signer:?}: a light device keeps only its grant");
+    }
     let guarded = Choice { guarded: true, ..Choice::default() };
     assert_eq!(
         joiner_record_any(&st, Signer::Admin, laptop_dev.as_ref(), &point(&lamp), &leaf, Checked::default(), guarded),
@@ -590,20 +584,20 @@ fn who_admits_whom() {
         joiner_record_any(&st, Signer::Root, None, &point(&lamp), &leaf, Checked::default(), guarded).unwrap().guarded
     );
 
-    // An admin key: only from the root, only with its proof, only as one of the three sets.
+    // Every device joins as a plain member (D-148): an admin key it
+    // offers, with its proof, never goes into its first record, whoever
+    // signs; the root makes it an admin afterwards.
     let phone2 = k("phone 2");
     let mut ph = info("phone 2", ROLE_PHONE);
     ph.admin = Some(k("phone 2 admin").key.public().to_vec());
-    let make = Choice { rights: RIGHT_READ | RIGHT_SEND, admin: Some(AdminKind::Phone), guarded: false };
-    let none = joiner_record_any(&st, Signer::Root, None, &point(&phone2), &ph, Checked::default(), make).unwrap();
-    assert!(none.admin.is_none(), "no proof, no admin key");
-    let proven = Checked { admin_pop: true, proof: Some(1) };
+    let make = Choice { rights: RIGHT_READ | RIGHT_SEND, guarded: false };
+    let proven = Checked { proof: Some(1) };
     let d = joiner_record_any(&st, Signer::Root, None, &point(&phone2), &ph, proven, make).unwrap();
-    assert_eq!((d.powers, d.commands), AdminKind::Phone.grants());
+    assert!(d.admin.is_none() && d.powers == 0 && d.commands == 0, "a plain member");
     assert_eq!((d.store, d.proof), (STORE_PROVEN, 1));
     let by_admin =
         joiner_record_any(&st, Signer::Admin, laptop_dev.as_ref(), &point(&phone2), &ph, proven, make).unwrap();
-    assert!(by_admin.admin.is_none(), "an admin never gives an admin key");
+    assert!(by_admin.admin.is_none());
 }
 
 #[test]
@@ -935,7 +929,7 @@ fn phone_admin(g: &mut G, by: &K, member: &K, admin: &K, holds_root: bool) {
     let mut d = Device::new(member.key.clone(), "phone", ROLE_PHONE);
     d.rights = RIGHT_READ | RIGHT_SEND;
     d.admin = Some(admin.key.clone());
-    let (p, c) = AdminKind::Phone.grants();
+    let (p, c) = admin_grants();
     d.powers = p;
     d.commands = c;
     d.holds_root = holds_root;
@@ -1166,7 +1160,7 @@ fn invitation() -> Invitation {
                 vless: None,
             },
         ],
-        Profile { role: ROLE_MEMBER, rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false },
+        Profile { rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false },
     )
 }
 
@@ -1188,7 +1182,7 @@ fn one_invitation_for_home_and_away() {
     assert_eq!(Invitation::decode(&home_only.encode()), Err(invitation::RULE_PROFILE), "home only, with a guest path");
     let mut guarded = inv.clone();
     guarded.profile.guarded = true;
-    assert_eq!(Invitation::decode(&guarded.encode()), Err(invitation::RULE_PROFILE), "guarded is for a leaf");
+    assert_eq!(Invitation::decode(&guarded.encode()).unwrap(), guarded, "a guarded light device's invitation");
     let mut no_key = inv.clone();
     no_key.paths[1].hub_key = None;
     assert_eq!(Invitation::decode(&no_key.encode()), Err(invitation::RULE_PATH));
@@ -1290,7 +1284,16 @@ fn an_open_invitation() {
     assert!(!open.asks_more(&ask));
     ask.caps = CAP_HUB;
     assert!(open.asks_more(&ask));
-    assert!(open.asks_more(&info("tv", ROLE_PHONE)));
+    // It names no kind of device: a phone, a watch or a light device join
+    // with it as a computer does.
+    for role in [ROLE_PHONE, ROLE_WATCH, ROLE_LEAF] {
+        assert!(!open.asks_more(&info("tv", role)), "{role}");
+    }
+    // A guarded light device's invitation admits a light device only.
+    open.invitation.profile.guarded = true;
+    assert!(open.asks_more(&info("tv", ROLE_MEMBER)));
+    assert!(!open.asks_more(&info("lock", ROLE_LEAF)));
+    open.invitation.profile.guarded = false;
 
     // A key allowed ahead of time.
     assert_eq!(open.key_allowed(&fhash(&k("board"))), None);
@@ -1524,7 +1527,7 @@ fn the_record_follows_the_invitation_profile() {
     let kettle = info("kettle", ROLE_LEAF);
     // A small device's invitation: a leaf with no rights, whoever admits.
     let small = Profile::small_device();
-    let wide = Choice { rights: RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS, admin: None, guarded: false };
+    let wide = Choice { rights: RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS, guarded: false };
     for (signer, own) in [(Signer::Admin, laptop.as_ref()), (Signer::Root, phone.as_ref())] {
         let d =
             decide::joiner_record(&st, signer, own, &point(&k("kettle")), &kettle, &small, Checked::default(), wide)
@@ -1559,23 +1562,37 @@ fn the_record_follows_the_invitation_profile() {
     )
     .unwrap();
     assert!(d.guarded);
-    // Another role than the profile's, or a hub it does not give.
+    // Anything but a light device on a guarded light device's
+    // invitation, or a hub the profile does not give.
     assert_eq!(
         decide::joiner_record(
             &st,
-            Signer::Admin,
-            laptop.as_ref(),
+            Signer::Root,
+            phone.as_ref(),
             &point(&k("tv")),
             &info("tv", ROLE_MEMBER),
-            &small,
+            &lock,
             Checked::default(),
             Choice::default()
         ),
         Err(decide::Refusal::AsksMore)
     );
+    // A computer on a small device's profile joins with its rights: none.
+    let tv = decide::joiner_record(
+        &st,
+        Signer::Admin,
+        laptop.as_ref(),
+        &point(&k("tv")),
+        &info("tv", ROLE_MEMBER),
+        &small,
+        Checked::default(),
+        Choice::default(),
+    )
+    .unwrap();
+    assert_eq!(tv.rights, 0);
     let mut hub = info("tv", ROLE_MEMBER);
     hub.caps = CAP_HUB;
-    let member = Profile { role: ROLE_MEMBER, rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false };
+    let member = Profile { rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false };
     assert_eq!(
         decide::joiner_record(
             &st,
@@ -2079,7 +2096,7 @@ fn an_invitation_at_its_bounds() {
         obfuscation: None,
         vless: None,
     };
-    let away = Profile { role: ROLE_MEMBER, rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false };
+    let away = Profile { rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false };
     let read = |paths: Vec<Path>| Invitation::decode(&Invitation::new(paths, away).encode());
     let full: Vec<Path> = (0..invitation::MAX_PATHS).map(|_| path(invitation::MAX_ENDPOINTS)).collect();
     assert!(read(full.clone()).is_ok(), "{:?}", read(full.clone()).err());

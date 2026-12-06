@@ -145,7 +145,6 @@ pub static PATH: Table = Table {
 pub static PROFILE: Table = Table {
     shape: "invite/profile/shape",
     fields: &[
-        f(1, "invite/profile", Ty::Uint { min: 1, max: 4 }, true),
         f(2, "invite/profile", Ty::Uint { min: 1, max: 15 }, false),
         f(3, "invite/profile", Ty::Flag, false),
         f(4, "invite/profile", Ty::Flag, false),
