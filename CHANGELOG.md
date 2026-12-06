@@ -29,6 +29,12 @@ All notable changes to cbb are documented in this file. The format follows
 - The root makes an Apple Watch an admin again after taking its rights back: the watch makes a
   new key in its Secure Enclave when asked and keeps its place, so it no longer has to be added
   again (D-144).
+- cbb.tools is watched from inside by Monit (`site/deploy/monit-cbb.conf`): load, memory, disk,
+  failed or stopped services and timers, old status files, bursts of traffic, certificates and
+  ports. Its alerts, and those of the `monitor` workflow, go to the maintainer's Telegram chat in
+  English or Russian (`site/deploy/cbb-alert.sh`). The workflow now runs every hour, checks the
+  push service's port too, and fails on a missing signed file. The bot answers `/status` with
+  the server's state at that moment (`site/deploy/cbb-alert-bot.sh`).
 - `tools/devtpm` gives `cbb` a TPM for development and tests on a machine without one (swtpm
   and `cbb-helper` built with the test hooks), and the Rust tests now keep keys in it and prove
   a member key in a TPM to the group's root through the real helper.
