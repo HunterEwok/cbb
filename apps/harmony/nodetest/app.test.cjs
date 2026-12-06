@@ -342,12 +342,14 @@ describe('the app on the fake engine', () => {
     await until(() => a.window.state === 'failed');
   });
 
-  it('a new group needs its recovery sheet at once', async () => {
-    // The fake shows the sheet only after a step; the app asks for it with
-    // the answer that opened the process, as the real engine gives it.
+  it('a new group runs at once and shows its recovery sheet', async () => {
+    // The group runs from the start and the sheet comes first
+    // (process.proto, CreateGroup), on the fake as on the real engine.
     const a = await started('no_group');
-    assert.strictEqual(await a.makeGroup(), false);
-    assert.match(a.error, /^error_broken/);
+    assert.strictEqual(await a.makeGroup(), true, a.error);
+    assert.strictEqual(a.isRoot(), true);
+    assert.strictEqual(a.recoveryText.split('\n').length, 4);
+    assert.strictEqual(a.recoveryQr, 'cbb://recovery#fake');
     // In a group: no second one.
     a.membership = Membership.of06(ME, GROUP, true);
     assert.strictEqual(await a.makeGroup(), false);

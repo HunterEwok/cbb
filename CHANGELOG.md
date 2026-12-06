@@ -201,6 +201,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The fake engine makes a new group as the real one does: the group runs from the start and the
+  recovery sheet comes first, so the HarmonyOS app makes a group on it too.
 - HarmonyOS: ticking a device in the "who stays" list of a change of the main device shows the
   list again, instead of failing and ending the change.
 - The Bluetooth keyboard of `cbb-helper` on Linux no longer stops the helper when it closes after
