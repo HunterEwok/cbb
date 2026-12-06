@@ -179,6 +179,29 @@ fn run_in(dir: &Path, args: &[&str], stdin: &str, answer: Value, payload: &[u8])
 
 /// Runs cbb with args and env against a fake service in dir.
 fn run_with(dir: &Path, args: &[&str], stdin: &str, handle: Handler, env: &[(&str, &str)]) -> Run {
+    run_on(dir, args, stdin, handle, env, false)
+}
+
+/// Runs cbb as run_with does with a terminal for its standard input, as a
+/// person at a terminal runs it: stdin is typed into the terminal.
+fn run_tty(dir: &Path, args: &[&str], stdin: &str, handle: Handler) -> Run {
+    run_on(dir, args, stdin, handle, &[], true)
+}
+
+/// A new terminal: the side that types and the side a program reads.
+fn terminal() -> (std::fs::File, std::fs::File) {
+    use std::os::fd::FromRawFd;
+    let (mut typing, mut reading) = (0, 0);
+    // SAFETY: openpty writes the two descriptors it opens; the names and
+    // settings may be null.
+    let rc =
+        unsafe { libc::openpty(&mut typing, &mut reading, std::ptr::null_mut(), std::ptr::null(), std::ptr::null()) };
+    assert_eq!(rc, 0, "openpty: {}", std::io::Error::last_os_error());
+    // SAFETY: both descriptors are new and owned by nothing else.
+    unsafe { (std::fs::File::from_raw_fd(typing), std::fs::File::from_raw_fd(reading)) }
+}
+
+fn run_on(dir: &Path, args: &[&str], stdin: &str, handle: Handler, env: &[(&str, &str)], tty: bool) -> Run {
     let sock = dir.join("control.sock");
     let admin = dir.join("admin.sock");
     let _ = std::fs::remove_file(&sock);
@@ -204,10 +227,25 @@ fn run_with(dir: &Path, args: &[&str], stdin: &str, handle: Handler, env: &[(&st
     for (k, v) in env {
         cmd.env(k, v);
     }
+    let typing = tty.then(|| {
+        let (typing, reading) = terminal();
+        cmd.stdin(Stdio::from(reading));
+        typing
+    });
     let mut child = cmd.spawn().unwrap();
+    // The command's own copy of the terminal goes with it.
+    drop(cmd);
     let input = stdin.as_bytes().to_vec();
-    let mut pipe = child.stdin.take().unwrap();
-    std::thread::spawn(move || pipe.write_all(&input));
+    match &typing {
+        Some(t) => {
+            let mut t = t.try_clone().unwrap();
+            std::thread::spawn(move || t.write_all(&input));
+        }
+        None => {
+            let mut pipe = child.stdin.take().unwrap();
+            std::thread::spawn(move || pipe.write_all(&input));
+        }
+    }
     // A command that hangs fails its case rather than the whole run.
     let pid = child.id();
     let watchdog = std::thread::spawn(move || {
@@ -220,7 +258,7 @@ fn run_with(dir: &Path, args: &[&str], stdin: &str, handle: Handler, env: &[(&st
         let _ = Command::new("kill").arg(pid.to_string()).status();
     });
     let out = child.wait_with_output().unwrap();
-    drop(watchdog);
+    drop((watchdog, typing));
     std::thread::sleep(Duration::from_millis(20));
     let sent = got.lock().unwrap().clone();
     Run {
@@ -3663,5 +3701,103 @@ fn usage_and_refusals() {
     let r = run_with(&dir, &["status"], "", always(refused(), b""), &[("CBB_DEBUG", "0")]);
     assert!(r.stderr.contains("Remote paste is off on that device"), "release mode: {}", r.stderr);
     assert!(!r.stderr.contains("settings: paste.on false"), "release mode: {}", r.stderr);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What cbb asks only a person at a terminal (docs/reference/cli.md): cbb
+/// recovery names who stays and who leaves and asks before the key is
+/// typed, with a prompt for the key or the YubiKey's PIN; cbb keyboard
+/// pair waits for a device to ask and lets it on a yes; cbb remote code
+/// asks for the TV's code.
+#[test]
+fn at_a_terminal() {
+    let dir = tempdir("tty");
+    let group = || {
+        handler(|s| match s.op() {
+            "devices" => vec![done(json!({"devices": [
+                {"name": "desk", "id": "d1", "self": true},
+                {"name": "Old Mac", "id": "d2"},
+            ]}))],
+            _ => vec![done(json!({}))],
+        })
+    };
+    let r = run_tty(&dir, &["recovery", "-leave", "old mac"], "y\nABCD EFGH IJKL\n", group());
+    want("recovery", &r, 0, "This device is the group's root now", "Type the recovery key from the sheet");
+    for part in ["Stays in the group: desk", "Leaves the group: Old Mac", "with these devices? [y/N]"] {
+        assert!(r.stdout.contains(part), "{part}: {:?}", r.stdout);
+    }
+    let sent = r.sent.iter().find(|s| s.op() == "recover").expect("a recover");
+    assert_eq!(sent.payload, b"ABCD EFGH IJKL");
+    let r = run_tty(&dir, &["recovery"], "n\n", group());
+    want("recovery declined", &r, 1, "Nothing changed.", "");
+    assert!(!r.sent.iter().any(|s| s.op() == "recover"), "{:?}", ops(&r));
+    let r = run_tty(&dir, &["recovery", "-yubikey"], "yes\n123456\n", group());
+    want("recovery with a YubiKey", &r, 0, "This device is the group's root now", "Plug in the YubiKey");
+    assert!(r.stderr.contains("Touch the YubiKey when it blinks."), "{:?}", r.stderr);
+
+    let until = || {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
+        now + 120_000
+    };
+    let asking = move |s: &Sent| {
+        let mut k = json!({"on": true, "visible_until_ms": until()});
+        if s.s("name").is_empty() {
+            k["asking"] = json!({"name": "Phone", "address": "AA:BB:CC:DD:EE:FF"});
+        }
+        vec![done(json!({"status": {"device": "d1", "role": "full", "version": "0.6.0", "port": 0, "keyboard": k}}))]
+    };
+    let r = run_tty(&dir, &["keyboard", "pair"], "y\n", handler(asking));
+    want("keyboard pair", &r, 0, "Phone (AA:BB:CC:DD:EE:FF) asks to pair with this keyboard. Let it? [y/N]", "");
+    assert!(r.stdout.contains("It pairs now"), "{:?}", r.stdout);
+    let accepted = r.sent.iter().find(|s| s.s("name") == "accept").expect("an accept");
+    assert_eq!(accepted.s("device"), "AA:BB:CC:DD:EE:FF");
+    let r = run_tty(&dir, &["keyboard", "pair"], "n\n", handler(asking));
+    want("keyboard pair refused", &r, 0, "Refused.", "");
+    assert!(r.sent.iter().any(|s| s.s("name") == "refuse"), "{:?}", ops(&r));
+    let gone = |_: &Sent| {
+        vec![done(json!({"status": {"device": "d1", "role": "full", "version": "0.6.0", "port": 0,
+            "keyboard": {"on": true, "visible_until_ms": 1}}}))]
+    };
+    let r = run_tty(&dir, &["keyboard", "pair"], "", handler(gone));
+    want("no device asked", &r, 0, "No device asked to pair.", "");
+
+    // cbb pair: the window's digits and an invitation pasted get a
+    // prompt; an invitation asks before it turns sync away from home on,
+    // and one with no way in through a hub is refused before that.
+    let none = || handler(|_| vec![done(json!({}))]);
+    let r = run_tty(&dir, &["pair", "-code"], "12345\n", none());
+    want("pair -code", &r, 1, "The six digits the pairing window shows", "type the six digits");
+    let r = run_tty(&dir, &["pair", "-invite", "-"], "not one\n", none());
+    want("pair -invite -", &r, 1, "Paste the invitation: ", "this is not an invitation");
+    use cbb_core::join::invitation::{Invitation, Path as Way, PathKind, Profile};
+    let member = Profile { role: 1, rights: 3, home_only: false, guarded: false };
+    let guest = Way {
+        kind: PathKind::Guest,
+        endpoints: vec!["203.0.113.7:51820".into()],
+        hub_key: Some([1; 32]),
+        guest: Some(([2; 32], [3; 32])),
+        obfuscation: None,
+    };
+    let home = Way { kind: PathKind::Home, endpoints: Vec::new(), hub_key: None, guest: None, obfuscation: None };
+    let file = dir.join("guest.cbb");
+    std::fs::write(&file, Invitation::new(vec![home.clone()], member).text()).unwrap();
+    let r = run_tty(&dir, &["pair", "-invite", file.to_str().unwrap()], "yes\n", none());
+    want("an invitation without a hub", &r, 1, "", "no way in through a hub");
+    std::fs::write(&file, Invitation::new(vec![home, guest], member).text()).unwrap();
+    let r = run_tty(&dir, &["pair", "-invite", file.to_str().unwrap()], "no\n", none());
+    want("an invitation declined", &r, 1, "Type yes to join", "nothing changed");
+    assert!(file.exists(), "a declined invitation stays");
+    // cbb pair -app writes only into a regular file the app made.
+    #[cfg(unix)]
+    {
+        let link = dir.join("window-link.json");
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        let r = run_with(&dir, &["pair", "-app", link.to_str().unwrap()], "", group_then("g1", |_| Vec::new()), &[]);
+        want("pair -app through a link", &r, 1, "", "is not a regular file");
+    }
+
+    let r = run_tty(&dir, &["remote", "code"], "A1B2C3\n", handler(|_| vec![done(json!({}))]));
+    want("remote code", &r, 0, "Code the TV shows: ", "");
+    assert!(r.sent.iter().any(|s| s.s("code") == "A1B2C3"), "{:?}", ops(&r));
     let _ = std::fs::remove_dir_all(&dir);
 }
