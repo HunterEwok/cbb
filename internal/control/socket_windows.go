@@ -5,6 +5,7 @@ package control
 
 import (
 	"path/filepath"
+	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -40,3 +41,9 @@ var adminSocketName = filepath.Join("admin", "admin.sock")
 
 // adminHint tells a user without access to the admin socket what to do.
 const adminHint = "run it from a terminal opened as administrator"
+
+// readPoll is how long a read on a connection to the service waits before
+// it asks again (wakeConn): a read on an AF_UNIX socket may miss the close
+// of the other end on Windows, and a client would wait for ever on a
+// service that went away.
+const readPoll = time.Second

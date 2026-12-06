@@ -5,14 +5,15 @@
 //! the control socket the Go clients, the tray app and the agent dial as
 //! on the other systems. A connected socket is driven as std's TcpStream,
 //! whose reads, writes, timeouts and duplication are Winsock's own calls
-//! for any stream socket.
+//! for any stream socket, except that a read first waits for the socket
+//! to be readable, a second at a time (UnixStream::read).
 
 use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpStream};
 use std::os::windows::io::{AsRawSocket, FromRawSocket, RawSocket};
 use std::path::Path;
-use std::sync::{Arc, Once};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, Once};
+use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Networking::WinSock as ws;
 
@@ -141,10 +142,52 @@ fn peer_pid_of(s: ws::SOCKET) -> Option<u32> {
     (r == 0 && pid != 0).then_some(pid)
 }
 
+/// How long a read waits for the socket to be readable before it asks
+/// again. A receive on an AF_UNIX socket that started before the other end
+/// closed may miss the close and wait for ever; a look asked again sees it.
+const READ_POLL: Duration = Duration::from_secs(1);
+
 /// A connection on an AF_UNIX socket, and on the accepting side the process
-/// at its other end.
+/// at its other end. The read timeout is kept here too, shared by every
+/// copy of the connection as the socket's own is, since a read waits a
+/// READ_POLL at a time and counts it itself.
 #[derive(Debug)]
-pub struct UnixStream(TcpStream, Option<Arc<Peer>>);
+pub struct UnixStream(TcpStream, Option<Arc<Peer>>, Arc<Mutex<Option<Duration>>>);
+
+/// Whether s became readable within wait: data, the end of the connection
+/// or an error, so that a receive returns at once.
+fn readable(s: &TcpStream, wait: Duration) -> io::Result<bool> {
+    let mut fd = ws::WSAPOLLFD { fd: s.as_raw_socket() as ws::SOCKET, events: ws::POLLRDNORM, revents: 0 };
+    let ms = wait.as_millis().clamp(1, i32::MAX as u128) as i32;
+    // SAFETY: fd is one valid WSAPOLLFD.
+    match unsafe { ws::WSAPoll(&mut fd, 1, ms) } {
+        n if n > 0 => Ok(true),
+        0 => Ok(false),
+        _ => Err(last_error()),
+    }
+}
+
+/// A read from s that waits for it to be readable a READ_POLL at a time,
+/// and gives up as a receive would when the read timeout passes first.
+fn read_waking(s: &TcpStream, timeout: &Mutex<Option<Duration>>, buf: &mut [u8]) -> io::Result<usize> {
+    if buf.is_empty() {
+        return Ok(0);
+    }
+    let start = Instant::now();
+    loop {
+        let limit = *timeout.lock().unwrap_or_else(|e| e.into_inner());
+        let step = match limit {
+            Some(d) => match d.checked_sub(start.elapsed()) {
+                Some(left) if !left.is_zero() => left.min(READ_POLL),
+                _ => return Err(io::Error::from_raw_os_error(ws::WSAETIMEDOUT)),
+            },
+            None => READ_POLL,
+        };
+        if readable(s, step)? {
+            return (&*s).read(buf);
+        }
+    }
+}
 
 impl UnixStream {
     pub fn connect(path: impl AsRef<Path>) -> io::Result<UnixStream> {
@@ -157,7 +200,7 @@ impl UnixStream {
             return Err(e);
         }
         // SAFETY: s is a connected socket nothing else owns.
-        Ok(UnixStream(unsafe { TcpStream::from_raw_socket(s as RawSocket) }, None))
+        Ok(UnixStream::new(unsafe { TcpStream::from_raw_socket(s as RawSocket) }, None))
     }
 
     /// Two connected ends, as Unix's socketpair, which Windows lacks: a
@@ -174,12 +217,18 @@ impl UnixStream {
         ends
     }
 
+    fn new(s: TcpStream, peer: Option<Arc<Peer>>) -> UnixStream {
+        UnixStream(s, peer, Arc::new(Mutex::new(None)))
+    }
+
     pub fn try_clone(&self) -> io::Result<UnixStream> {
-        self.0.try_clone().map(|s| UnixStream(s, self.1.clone()))
+        self.0.try_clone().map(|s| UnixStream(s, self.1.clone(), self.2.clone()))
     }
 
     pub fn set_read_timeout(&self, d: Option<Duration>) -> io::Result<()> {
-        self.0.set_read_timeout(d)
+        self.0.set_read_timeout(d)?;
+        *self.2.lock().unwrap_or_else(|e| e.into_inner()) = d;
+        Ok(())
     }
 
     pub fn set_write_timeout(&self, d: Option<Duration>) -> io::Result<()> {
@@ -202,13 +251,13 @@ impl UnixStream {
 
 impl Read for UnixStream {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        self.0.read(buf)
+        read_waking(&self.0, &self.2, buf)
     }
 }
 
 impl Read for &UnixStream {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        (&self.0).read(buf)
+        read_waking(&self.0, &self.2, buf)
     }
 }
 
@@ -260,7 +309,7 @@ impl UnixListener {
         // The process that connected, opened now; one that is gone already
         // leaves the connection with no process, which nothing trusts.
         let peer = peer_pid_of(c).and_then(Peer::open).map(Arc::new);
-        Ok((UnixStream(s, peer), ()))
+        Ok((UnixStream::new(s, peer), ()))
     }
 
     pub fn incoming(&self) -> impl Iterator<Item = io::Result<UnixStream>> + '_ {
@@ -304,6 +353,39 @@ pub fn elevated() -> bool {
 #[cfg(test)]
 mod tests {
     use super::{UnixListener, UnixStream};
+    use std::io::{ErrorKind, Read, Write};
+    use std::time::Duration;
+
+    /// A read sees what the other end wrote, and then its close.
+    #[test]
+    fn a_read_sees_the_data_and_then_the_close() {
+        let (mut a, b) = UnixStream::pair().unwrap();
+        let writer = std::thread::spawn(move || {
+            let mut b = b;
+            b.write_all(b"late").unwrap();
+            drop(b);
+        });
+        let mut got = Vec::new();
+        a.read_to_end(&mut got).unwrap();
+        writer.join().unwrap();
+        assert_eq!(got, b"late");
+    }
+
+    /// The read timeout still ends a read, on this copy or another one, and
+    /// a timeout taken off lets the next read wait for data.
+    #[test]
+    fn the_read_timeout_ends_a_read_on_every_copy() {
+        let (a, mut b) = UnixStream::pair().unwrap();
+        let mut copy = a.try_clone().unwrap();
+        a.set_read_timeout(Some(Duration::from_millis(50))).unwrap();
+        let mut buf = [0u8; 1];
+        let e = copy.read(&mut buf).unwrap_err();
+        assert!(matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock), "{e:?}");
+        a.set_read_timeout(None).unwrap();
+        b.write_all(b"x").unwrap();
+        assert_eq!(copy.read(&mut buf).unwrap(), 1);
+        assert_eq!(&buf, b"x");
+    }
 
     /// The accepting side holds the process that connected, here this one;
     /// the connecting side holds none, and a copy of a connection holds the

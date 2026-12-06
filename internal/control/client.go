@@ -101,6 +101,7 @@ func dial(path, denied string) (*Client, error) {
 		return nil, &DialError{Msg: "the CBB service is not running; " + startHint, Err: err}
 	}
 	SetBuffers(c)
+	c = wake(c, readPoll)
 	return &Client{c: c, r: NewReader(c)}, nil
 }
 

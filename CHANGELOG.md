@@ -232,6 +232,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- Windows: a read on the control socket could miss the close of the other end and wait for
+  ever, so the clipboard helper stayed on a service that had restarted, a `cbb` command could
+  hang on a service that stopped, and the service kept a session of a client that was gone.
+  Reads on both sides, in the Go clients and in `cbb`, now look again every second.
 - The fake engine makes a new group as the real one does: the group runs from the start and the
   recovery sheet comes first, so the HarmonyOS app makes a group on it too.
 - HarmonyOS: ticking a device in the "who stays" list of a change of the main device shows the
