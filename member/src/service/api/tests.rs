@@ -539,6 +539,17 @@ fn operations_run_as_the_json_tables_requests() {
         (h["op"].as_str(), h["name"].as_str(), h["device"].as_str()),
         (Some("away"), Some("hub"), Some(hexdev.as_str()))
     );
+    // With no address and no forwarder, the project's forwarder; one kept
+    // or given stays as it is.
+    assert_eq!((h["forwarder"].as_str(), h["forwarder_key"].as_str()), (Some("default"), Some("default")));
+    let (h, _) = request(Op::AwayServe(api::AwayServe { on: true, keep: true, ..Default::default() }));
+    assert!(h["forwarder"].as_str().unwrap_or_default().is_empty(), "kept: {h}");
+    let (h, _) = request(Op::AwayServe(api::AwayServe {
+        on: true,
+        addrs: vec!["203.0.113.9:8764".into()],
+        ..Default::default()
+    }));
+    assert!(h["forwarder"].as_str().unwrap_or_default().is_empty(), "its own address: {h}");
     let (h, _) = request(Op::AwayServe(api::AwayServe::default()));
     assert_eq!((h["name"].as_str(), h["device"].as_str().unwrap_or_default()), (Some("hub-off"), ""));
 

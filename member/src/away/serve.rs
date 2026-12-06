@@ -210,6 +210,14 @@ pub(super) fn forwarder_of(fwd: &str, key: &str) -> Result<Option<Forwarder>> {
         }
         return Ok(None);
     }
+    // `default`, with no key or `default`: the project's forwarder, by its
+    // name, with the key cbb knows.
+    if fwd == PROJECT_KEY {
+        if !key.is_empty() && key != PROJECT_KEY {
+            return Err(Error::msg(cbb_core::en!("the project's forwarder takes no key: cbb knows its key")));
+        }
+        return forwarder_of(&crate::resolve(crate::faces::PROJECT_FORWARDER)?.to_string(), PROJECT_KEY);
+    }
     let endpoint = match fwd.parse::<SocketAddr>() {
         Ok(ep) if ep.port() != 0 => unmapped(ep),
         _ => {
@@ -335,6 +343,9 @@ mod tests {
         let other = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=";
         let f = forwarder_of("198.51.100.9:8764", other).unwrap().unwrap();
         assert!(!f.project && f.pin == other);
+        // By its name, `default`, it takes no other key (the address is
+        // resolved only after that check).
+        assert!(forwarder_of(PROJECT_KEY, other).is_err());
         assert!(forwarder_of("", PROJECT_KEY).is_err(), "the project's key without an address");
         assert!(forwarder_of("", "").unwrap().is_none());
     }

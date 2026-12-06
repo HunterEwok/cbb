@@ -374,7 +374,11 @@ their screens, words and behaviour. What they share:
   recovery key, then **Advanced settings**: the switches for each kind of event (**Notify me
   when**), **Relay and forwarder** behind its own switch (where this device stands with the hub's
   forwarder and the blind relay, the relay's address), remote paste (Mac), the group's lifetimes
-  and admin keys, and **About**.
+  and admin keys, and **About**. Each server outside home is **Project server** (cbb.tools,
+  filled in, not edited) or **Your own server** (its address and key): on a Mac that is a hub,
+  **Strict networks** and **Forwarder** (the project's from the start); the **Blind relay**
+  (off by default), which the main device chooses and the others see. Home shows the hub's
+  forwarder and the relay with where each stands, since they concern the whole group.
 - **iPad.** The sidebar stays, as Apple lays out an iPad app; the content is the iPhone's, with
   tiles chosen by the space beside the card.
 - **Apple Watch.** Every device opens its card; the iPhone's admin and hub actions are there and
@@ -438,7 +442,8 @@ from computers, and Bluetooth keyboard emulation on Linux, Android, Aurora OS, a
 outside the core 1.0 guarantee. In the phone apps that support Bluetooth keyboard emulation
 (Android, Aurora OS, HarmonyOS), its screen lives in a **Lab** section at the bottom of
 **Advanced settings**. On macOS and the tray app, non-hub hub controls and hub tunnel/forwarder
-settings are also gated behind **Advanced settings**.
+settings are also gated behind **Advanced settings** (on macOS in Settings, not on the device's
+card).
 
 ## Big screens
 

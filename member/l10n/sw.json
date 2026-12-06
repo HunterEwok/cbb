@@ -1771,5 +1771,6 @@
  "The reason is in the service's log.": "Sababu iko kwenye kumbukumbu ya huduma.",
  "Spam, not shown: {}": "Barua taka, hazijaonyeshwa: {}",
  "a hub request turns AmneziaWG or VLESS both on and off": "ombi la kitovu linawasha na kuzima AmneziaWG au VLESS kwa wakati mmoja",
- "the system's check of certificates for the way over VLESS: {}": "ukaguzi wa mfumo wa vyeti kwa njia kupitia VLESS: {}"
+ "the system's check of certificates for the way over VLESS: {}": "ukaguzi wa mfumo wa vyeti kwa njia kupitia VLESS: {}",
+ "the project's forwarder takes no key: cbb knows its key": "kisambazaji cha mradi hakipokei ufunguo: cbb inajua ufunguo wake"
 }

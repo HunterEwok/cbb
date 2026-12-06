@@ -1771,5 +1771,6 @@
  "The reason is in the service's log.": "السبب في سجل الخدمة.",
  "Spam, not shown: {}": "رسائل مزعجة، غير معروضة: {}",
  "a hub request turns AmneziaWG or VLESS both on and off": "طلب المحور يفعّل AmneziaWG أو VLESS ويوقفه في آنٍ واحد",
- "the system's check of certificates for the way over VLESS: {}": "فحص النظام للشهادات لطريق VLESS: {}"
+ "the system's check of certificates for the way over VLESS: {}": "فحص النظام للشهادات لطريق VLESS: {}",
+ "the project's forwarder takes no key: cbb knows its key": "مُعيد توجيه المشروع لا يأخذ مفتاحاً: يعرف cbb مفتاحه"
 }

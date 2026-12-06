@@ -24,13 +24,6 @@ struct DeviceDetail: View {
     @State private var leaving = false
     @State private var renaming = false
     @State private var newName = ""
-    @State private var tunnelTo: MacModel.HubTunnel?
-    /// The hub and its tunnel are chosen by themselves; making a device the
-    /// hub and the tunnel's settings show only in the advanced settings.
-    @AppStorage("AdvancedSettings") private var advanced = false
-    @State private var changingForwarder = false
-    @State private var forwarderAddress = ""
-    @State private var forwarderKey = ""
     @State private var more = false
     @State private var copied = false
 
@@ -44,7 +37,6 @@ struct DeviceDetail: View {
                     muteCard(d)
                     DisclosureGroup(isExpanded: $more) { summary(d) } label: { Text("More") }
                     actions(d)
-                    if advanced { hubSettings(d) }
                 }
                 .padding(Tokens.spacingLarge)
             }
@@ -277,75 +269,6 @@ struct DeviceDetail: View {
     }
 
     private var line: some View { Divider().overlay(palette.line) }
-
-    /// This Mac's own settings as a hub: strict networks and its
-    /// forwarder, kept apart from its addresses and port (cbb global hub
-    /// -keep).
-    @ViewBuilder private func hubSettings(_ d: Device) -> some View {
-        if d.isSelf, let away = model.status?.away, away.hub == true {
-            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
-                // Strict networks: AmneziaWG for networks that block VPNs,
-                // and VLESS over it for those that let only the web through.
-                Text("Strict networks").font(.footnote).foregroundStyle(palette.textDim)
-                Toggle(isOn: Binding(get: { model.hubTunnel != .plain }, set: { tunnelTo = $0 ? .obfuscate : .plain })) {
-                    Text("Networks that block VPNs (AmneziaWG)")
-                }
-                Toggle(isOn: Binding(get: { model.hubTunnel == .vless }, set: { tunnelTo = $0 ? .vless : .obfuscate })) {
-                    Text("Networks that let only the web through (VLESS)")
-                }
-                .disabled(model.hubTunnel == .plain)
-                line
-                if let f = away.forwarder, f.project {
-                    ProjectServer(title: Text("Forwarder"), address: f.endpoint)
-                } else {
-                    // Another forwarder, by the address it was set with.
-                    row(Text("Forwarder"), away.forwarder.map { Text(verbatim: $0.endpoint).monospaced() } ?? Text("none"))
-                }
-                if away.forwarder?.entriesStale == true {
-                    Label {
-                        Text("The list of the project's entry points is out of date, and the forwarder does not answer on the ways this Mac knows. Update CBB on a computer of the group, or import a new list there with cbb global entries import; the group passes it on.")
-                    } icon: { Image(systemName: "exclamationmark.triangle") }
-                        .font(.footnote)
-                }
-                if away.forwarder?.project == true {
-                    Link(destination: URL(string: "https://cbb.tools/?p=terms.html")!) { Text("Terms of the project's servers") }
-                        .font(.footnote)
-                }
-                action("arrow.triangle.swap", "Change the forwarder…") {
-                    (forwarderAddress, forwarderKey) = ("", "")
-                    changingForwarder = true
-                }
-            }
-            .padding(Tokens.spacingMedium)
-            .glassTile(.card)
-            .disabled(model.busy)
-            .confirmationDialog(Text("Change how the hub's tunnel hides?"), isPresented: Binding(get: { tunnelTo != nil }, set: { if !$0 { tunnelTo = nil } })) {
-                Button {
-                    if let t = tunnelTo { Task { await model.setHub(t) } }
-                } label: { Text("Change") }
-            } message: {
-                if tunnelTo == .vless {
-                    Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings the next time they meet this hub at home; until then they do not reach it away from home.")
-                } else {
-                    Text("Your devices get the new settings the next time they meet this hub at home; until then they do not reach it away from home.")
-                }
-            }
-            .alert(Text("Change the forwarder"), isPresented: $changingForwarder) {
-                TextField(text: $forwarderAddress) { Text(verbatim: "203.0.113.9:8764") }
-                TextField(text: $forwarderKey) { Text("The key cbb forward prints") }
-                Button {
-                    Task { await model.setHub(model.hubTunnel, forwarder: forwarderAddress.trimmingCharacters(in: .whitespaces), key: forwarderKey.trimmingCharacters(in: .whitespaces)) }
-                } label: { Text("Save") }
-                    .disabled(forwarderAddress.trimmingCharacters(in: .whitespaces).isEmpty || forwarderKey.trimmingCharacters(in: .whitespaces).isEmpty)
-                Button {
-                    Task { await model.setHub(model.hubTunnel, forwarder: "default") }
-                } label: { Text("The project's forwarder") }
-                Button(role: .cancel) {} label: { Text("Cancel") }
-            } message: {
-                Text("Your own forwarder's address and key, as cbb forward prints them, or the project's forwarder at cbb.tools.")
-            }
-        }
-    }
 
     /// Whether this Mac, an admin, can make d a hub that only passes the
     /// copies on: another member that may be a hub, is no admin and not rootless.

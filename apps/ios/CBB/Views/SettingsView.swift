@@ -22,6 +22,9 @@ struct SettingsView: View {
     @State private var switching = false
     @State private var relayAddress = ""
     @State private var relayKey = ""
+    /// Where the root puts the group's relay: off, the project's at
+    /// cbb.tools, or its own; nil while it shows the group's.
+    @State private var relayChoice: RelayChoice?
     /// Whether the question about what a relay learns is showing.
     @State private var askingRelay = false
     /// Whether the change of the main device to this phone is showing.
@@ -312,8 +315,28 @@ extension SettingsView {
                     .font(.caption)
                     .foregroundStyle(palette.textDim)
             }
-            // On a group of 0.6 the relay is the group's, which only the root sets.
+            // On a group of 0.6 the relay is the group's, which only the root
+            // sets: off, the project's (filled in, not edited) or its own.
+            let current: RelayChoice = relay.relay == nil ? .off : relay.project ? .project : .own
+            let shown = relayChoice ?? current
             if relay.editable {
+                Picker(selection: Binding(get: { shown }, set: { relayChoice = $0 })) {
+                    Text("Off").tag(RelayChoice.off)
+                    Text("Project server").tag(RelayChoice.project)
+                    Text("Your own server").tag(RelayChoice.own)
+                } label: { Text("Blind relay") }
+            }
+            if relay.editable, shown != .own {
+                if shown == .project {
+                    LabeledContent { Text(verbatim: "cbb.tools").monospaced() } label: { Text("Address") }
+                }
+                Button {
+                    if shown == .off { saveRelay() } else { askingRelay = true }
+                } label: {
+                    Text(shown == .off ? "Leave the relay" : "Meet at this relay")
+                }
+                .disabled(switching || shown == current)
+            } else if relay.editable {
                 TextField(text: $relayAddress) { Text("Relay address, such as 198.51.100.9:8764") }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -334,7 +357,7 @@ extension SettingsView {
                 }
                 .disabled(switching || (relayAddress == (relay.relay?.endpoint ?? "") && relayKey == (relay.relay?.pin ?? "")))
             } else {
-                Text("The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on.")
+                Text("The group's main device sets the relay for every device.")
                     .font(.caption).foregroundStyle(palette.textDim)
             }
             if let note = model.relayNote {
@@ -345,7 +368,7 @@ extension SettingsView {
         }
         .listRowBackground(palette.surface)
         .onAppear {
-            relayAddress = relay.relay?.endpoint ?? ""
+            relayAddress = relay.project ? "" : relay.relay?.endpoint ?? ""
             relayKey = relay.relay?.pin ?? ""
         }
         .alert(Text("Meet at this relay?"), isPresented: $askingRelay) {
@@ -358,8 +381,14 @@ extension SettingsView {
 
     private func saveRelay() {
         switching = true
+        let (address, pin): (String, String) = switch relayChoice {
+        case .off?: ("", "")
+        case .project?: ("default", "default")
+        default: (relayAddress, relayKey)
+        }
         Task {
-            await model.setRelay(address: relayAddress, pin: relayKey)
+            await model.setRelay(address: address, pin: pin)
+            relayChoice = nil
             switching = false
         }
     }
@@ -684,4 +713,10 @@ struct WhyScreen: View {
             }
         }
     }
+}
+
+/// Where the group's blind relay is: none, the project's at cbb.tools, or
+/// the user's own by its address and key.
+enum RelayChoice: Hashable {
+    case off, project, own
 }

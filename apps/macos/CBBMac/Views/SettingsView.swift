@@ -198,6 +198,9 @@ struct SettingsView: View {
                         .disabled(model.busy)
                     }
                 } header: { Text("Advanced") }
+                if model.inGroup {
+                    ServersSection()
+                }
                 if model.inGroup, model.isAdmin {
                     groupSection
                 }

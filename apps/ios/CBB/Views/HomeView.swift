@@ -84,6 +84,7 @@ struct PhoneHome: View {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     GroupHeader()
                     WhyButton()
+                    ServersLine()
                     AlertsCard()
                     FallbackPaste()
                     if let message = model.message {
@@ -388,6 +389,34 @@ struct WhyButton: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("why")
+        }
+    }
+}
+
+/// The group's blind relay on Home, since it concerns the whole group,
+/// with where this device stands there; nothing without one. Settings
+/// holds the choice (docs/apps.md, "The reference apps").
+struct ServersLine: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        if let r = model.blindRelay, let at = r.relay {
+            let ok = r.status == .connected
+            HStack(spacing: Tokens.spacingSmall) {
+                Image(systemName: "point.3.connected.trianglepath.dotted")
+                    .foregroundStyle(ok ? palette.accent : palette.textDim).accessibilityHidden(true)
+                Text("Blind relay").font(.footnote).foregroundStyle(palette.text)
+                Text(verbatim: r.project ? "cbb.tools" : at.endpoint).font(.footnote.monospaced())
+                    .foregroundStyle(palette.textDim).lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: Tokens.spacingSmall)
+                (ok ? Text("Connected, \(r.online) devices there") : Text("Connecting to the relay…"))
+                    .font(.footnote).foregroundStyle(ok ? palette.text : palette.textDim).lineLimit(1)
+            }
+            .padding(Tokens.spacingMedium)
+            .glassCard()
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("servers")
         }
     }
 }

@@ -538,6 +538,27 @@ final class MacModel: ObservableObject {
         await change(.awayServe(s), done: String(localized: "The hub's settings are saved."))
     }
 
+    /// Where the group's blind relay is: none, the project's at cbb.tools,
+    /// or the user's own by its address and key.
+    enum RelayChoice: String, CaseIterable, Identifiable {
+        case off, project, own
+        var id: String { rawValue }
+    }
+
+    /// On the root: the group's blind relay (docs/design.md, "Blind
+    /// relay"), which every device of the group takes from its settings;
+    /// the window asked first what a relay learns.
+    func setRelay(_ choice: RelayChoice, address: String = "", key: String = "") async {
+        var r = Cbb_Api_V1_AwayRelays()
+        switch choice {
+        case .off: break
+        case .project: r.relays = ["default default"]
+        case .own: r.relays = ["\(address.trimmingCharacters(in: .whitespaces)) \(key.trimmingCharacters(in: .whitespaces))"]
+        }
+        r.consent = true
+        await change(.awayRelays(r), done: String(localized: "The group's relay is set."))
+    }
+
     /// On the group's root: voids both histories of every key that signed two.
     func resolve() async {
         await change(.adminsResolve(.init()), done: String(localized: "Both histories are void. The device signs its records again by itself."))

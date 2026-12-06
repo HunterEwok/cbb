@@ -317,6 +317,13 @@ All notable changes to cbb are documented in this file. The format follows
   later, when its forwarder answers or its next key is made: it sends them its new offer on the
   connections they have. The hub's log shows each client's tunnel as it begins and when it goes
   quiet, and a refused connection from the same address is logged once in ten minutes.
+- A computer made a hub from the Mac app with no address is reached through the project's
+  forwarder, as `cbb global hub` and the phones have it, instead of failing with "the hub needs
+  an address away from home or a forwarder"; `-forwarder default` works from the apps too.
+- The Mac app's and the iPhone's Settings offer each server outside home as **Project server**
+  or **Your own server**: the hub's forwarder and strict networks move from the Mac's device card
+  to Settings, the main device picks the group's blind relay (off, the project's, or its own), and
+  Home shows the forwarder and the relay with where each stands.
 - The device lists show a hub as the hub itself last said, with **Everywhere** on or off, so a
   phone no longer offers only "Stop being a hub" for a computer that stopped, nor misses an admin
   computer that became one; a device that hears a hub stop forgets its offer (D-150).

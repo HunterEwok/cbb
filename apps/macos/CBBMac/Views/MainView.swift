@@ -93,6 +93,7 @@ struct MainView: View {
                 } else {
                     header
                     WhyButton()
+                    ServersLine()
                     UpdateCard()
                     GroupAlerts()
                     GroupNotices()

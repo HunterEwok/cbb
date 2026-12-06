@@ -1771,5 +1771,6 @@
  "The reason is in the service's log.": "El motivo está en el registro del servicio.",
  "Spam, not shown: {}": "Spam, no mostrado: {}",
  "a hub request turns AmneziaWG or VLESS both on and off": "una solicitud de hub activa y desactiva a la vez AmneziaWG o VLESS",
- "the system's check of certificates for the way over VLESS: {}": "la comprobación de certificados del sistema para la vía por VLESS: {}"
+ "the system's check of certificates for the way over VLESS: {}": "la comprobación de certificados del sistema para la vía por VLESS: {}",
+ "the project's forwarder takes no key: cbb knows its key": "el reenviador del proyecto no acepta clave: cbb conoce su clave"
 }

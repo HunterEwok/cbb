@@ -1757,6 +1757,7 @@ final class LiveGroup: GroupController {
         let (status, error) = AwayOn06.relayStatus(a)
         let relay = a.flatMap { $0.hasRelay && !$0.relay.endpoint.isEmpty ? HubState.Forwarder(endpoint: $0.relay.endpoint, pin: "") : nil }
         var r = AppModel.BlindRelay(status: status, error: error, relay: relay, online: Int(a?.relay.online ?? 0))
+        r.project = a?.relay.project == true
         r.editable = isRoot
         r.periodOverdue = isRoot && a?.periodOverdue == true
         return r
@@ -1770,7 +1771,10 @@ final class LiveGroup: GroupController {
         guard isRoot else { throw Failure.needsRoot }
         let a = address.trimmingCharacters(in: .whitespaces), p = pin.trimmingCharacters(in: .whitespaces)
         var r = Cbb_Api_V1_AwayRelays()
-        if !a.isEmpty || !p.isEmpty {
+        if a == "default", p == "default" {
+            // The project's relay, by name: the engine knows its address and key.
+            r.relays = ["default default"]
+        } else if !a.isEmpty || !p.isEmpty {
             guard let ep = HubState.endpoint(a), !p.isEmpty else { throw RelayOnPhone.Failure.badRelay }
             r.relays = ["\(ep) \(p)"]
         }

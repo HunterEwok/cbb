@@ -370,6 +370,14 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             (header("hubs", json!({ "hubs": hubs }))?, none())
         }
         Op::AwayServe(a) => {
+            // A hub with no address of its own and no forwarder named is
+            // reached through the project's forwarder, as cbb global hub and
+            // a phone's "Make hub" have it.
+            let mut a = a.clone();
+            if a.on && a.addrs.is_empty() && a.forwarder.is_empty() && a.forwarder_key.is_empty() && !a.keep {
+                a.forwarder = "default".into();
+                a.forwarder_key = "default".into();
+            }
             let mut args = json!({
                 "name": if a.on { "hub" } else { "hub-off" }, "addrs": a.addrs, "port": a.port,
                 "forwarder": a.forwarder, "forwarder_key": a.forwarder_key, "obfuscate_on": a.obfuscate_on,
