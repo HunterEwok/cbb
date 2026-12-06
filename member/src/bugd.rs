@@ -924,4 +924,59 @@ mod tests {
         assert!(code == 1 && err.contains("cannot listen"), "{err}");
         let _ = std::fs::remove_dir_all(&tmp);
     }
+
+    /// cbb-bug as its unit starts it: it takes a report on its port and
+    /// gives it on the feed's loopback port to whoever asks for
+    /// `/reports?since=MS`; the feed refuses another path (404), another
+    /// method (405) and a request that does not read (400), and its address
+    /// must be loopback. It serves until the tests end.
+    #[test]
+    fn it_takes_reports_and_gives_them_on_its_feed() {
+        let tmp = std::env::temp_dir().join(format!("cbb-bugd-serve-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let free = || TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+        let (listen, feed) = (free(), free());
+        let mut err = Vec::new();
+        let bad_feed = ["-feed".to_string(), "192.0.2.1:8792".to_string()];
+        assert_eq!(command(&bad_feed, &mut err), 2);
+        assert!(String::from_utf8_lossy(&err).contains("loopback"));
+        let args: Vec<String> = ["-not-loopback", "-listen", &listen.to_string(), "-dir", tmp.to_str().unwrap()]
+            .into_iter()
+            .chain(["-feed", &feed.to_string()])
+            .map(str::to_string)
+            .collect();
+        std::thread::spawn(move || command(&args, &mut std::io::sink()));
+        // The answer to one request once the port is open.
+        let ask = |to: SocketAddr, request: &[u8]| -> String {
+            let until = std::time::Instant::now() + Duration::from_secs(60);
+            let mut c = loop {
+                match TcpStream::connect(to) {
+                    Ok(c) => break c,
+                    Err(e) if std::time::Instant::now() > until => panic!("{to}: {e}"),
+                    Err(_) => std::thread::sleep(Duration::from_millis(20)),
+                }
+            };
+            c.write_all(request).unwrap();
+            let mut out = String::new();
+            let _ = c.read_to_string(&mut out);
+            out
+        };
+        let body = post("4567456745674567", "0.7.0");
+        let mut req = format!("POST / HTTP/1.1\r\nContent-Length: {}\r\n\r\n", body.len()).into_bytes();
+        req.extend_from_slice(&body);
+        let a = ask(listen, &req);
+        assert!(a.starts_with("HTTP/1.1 200 "), "{a}");
+        let a = ask(feed, b"GET /reports?since=0 HTTP/1.1\r\n\r\n");
+        assert!(a.starts_with("HTTP/1.1 200 "), "{a}");
+        let v: serde_json::Value = serde_json::from_str(a.split("\r\n\r\n").nth(1).unwrap()).unwrap();
+        let reports = v["reports"].as_array().unwrap();
+        assert_eq!(reports.len(), 1, "{v}");
+        assert_eq!(reports[0]["post"], serde_json::Value::String(String::from_utf8(body).unwrap()));
+        assert!(ask(feed, b"GET /all HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 404 "));
+        assert!(ask(feed, b"GET /reports?since=x HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 404 "));
+        assert!(ask(feed, b"POST /reports?since=0 HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 405 "));
+        assert!(
+            ask(feed, b"GET /reports?since=0 HTTP/1.1\r\nContent-Length: 5\r\n\r\nabcde").starts_with("HTTP/1.1 400 ")
+        );
+    }
 }

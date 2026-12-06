@@ -48,7 +48,7 @@ func TestRoundTrip(t *testing.T) {
 }
 
 // TestEnvelope: a request goes as {"op", "args", "len", "seq"}, an answer
-// as {"ok", ...} or {"error", "detail", ...}, as cbb_member_call's
+// as {"ok", ...} or {"error", "detail", "why", ...}, as cbb_member_call's
 // (docs/core-api.md, "Operations"), and both read back.
 func TestEnvelope(t *testing.T) {
 	for _, tt := range []struct {
@@ -59,6 +59,8 @@ func TestEnvelope(t *testing.T) {
 		{Message{Header: Header{Op: OpInject, Seq: 7, Method: "type"}, Payload: []byte("hi")}, `{"args":{"method":"type"},"len":2,"op":"inject","seq":7}`},
 		{Message{Header: Header{Op: OpReply, Name: "pi", Done: true}}, `{"done":true,"ok":{"name":"pi"}}`},
 		{Message{Header: Header{Op: OpReply, Error: "no", Detail: "why", Name: "dropped", Done: true}}, `{"detail":"why","done":true,"error":"no"}`},
+		// A refusal keeps its word of the catalogue beside the error.
+		{Message{Header: Header{Op: OpReply, Error: "paste is off", Why: "paste_off", Done: true}}, `{"done":true,"error":"paste is off","why":"paste_off"}`},
 		{Message{Header: Header{Seq: 3}}, `{"ok":{},"seq":3}`},
 	} {
 		var buf bytes.Buffer

@@ -1944,6 +1944,29 @@ mod tests {
         assert_eq!(KEEP_SECS, 30);
     }
 
+    /// polkit is asked about the process at the other end of the
+    /// connection only with the start time its request gave, never one after
+    /// the connection came; an everyday change the user confirmed within
+    /// KEEP_SECS needs no new dialog, and one confirmed each time always
+    /// asks, which fails here, where no one answers polkit.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn polkit_is_asked_about_the_process_that_connected() {
+        use std::os::unix::net::UnixStream;
+        let (conn, _other) = UnixStream::pair().unwrap();
+        let header = |op: &str, auth: &str| Header { op: op.into(), auth: auth.into(), ..Default::default() };
+        for auth in ["", "0", "x", "11"] {
+            let e = linux::check(&conn, &header("rename", auth), 10).unwrap_err();
+            assert_eq!(e.message(), UNAVAILABLE, "{auth:?}");
+            assert!(e.details().contains("did not say when its process started"), "{auth:?}: {}", e.details());
+        }
+        assert!(linux::check(&conn, &header(op::NEW, "10"), 10).is_err(), "nothing confirms it here");
+        // SAFETY: geteuid has no preconditions.
+        let uid = unsafe { libc::geteuid() };
+        linux::keep_for(uid, std::time::Instant::now());
+        linux::check(&conn, &header("rename", "10"), 10).unwrap();
+    }
+
     /// A Mac's everyday right is shared for KEEP_SECS; every right of an
     /// action confirmed each time stays in its own authorization only, and
     /// long enough for the service's check, which comes after the prompt.
