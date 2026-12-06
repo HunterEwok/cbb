@@ -1117,6 +1117,8 @@ mod tests {
         assert!(read_request(&mut fits.as_bytes()).is_ok());
         assert!(read_request(&mut &b"POST / HTTP/1.1"[..]).unwrap_err().to_string().contains("cut short"));
         assert!(read_request(&mut &b"POST / HTTP/1.1\r\nHost: bug"[..]).is_err());
+        // A blank line cut before its newline does not end the head.
+        assert!(read_request(&mut &b"GET / HTTP/1.1\r\n\r"[..]).unwrap_err().to_string().contains("cut short"));
     }
 
     /// Each status goes with its reason phrase.
