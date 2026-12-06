@@ -142,7 +142,7 @@ across runners instead:
   `phone-on-linux`, `cbb-helper` with `-cover`, and the `service.test` and `connector.test` Go test
   binaries), runs the Rust member's own tests, and uploads one archive (`service-build`). The
   programs those tests ran are built with the tests' features, so the archive keeps copies of them
-  (`*-under-tests`) for the profiles they wrote.
+  (`<program>-0`, a name `cargo llvm-cov` reads) for the profiles they wrote.
 - `service tests on the Rust cbb (1)` to `(3)`: Each job runs one shard of `internal/service`;
   shard `3` also runs `internal/connector` and `TestPreviousRelease`. Each shard uploads its Go
   coverage (`cover-go-service-PART.out`) and Rust `.profraw` profiles.

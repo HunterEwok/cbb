@@ -2772,12 +2772,14 @@ jobs:
           # The programs these tests ran (cbb for tests/cli_commands.rs, say)
           # are built with the tests' features; the build below makes them
           # again without those, so llvm-cov reads the profiles they wrote
-          # only from these copies.
+          # only from these copies. cargo llvm-cov reads a file only by a
+          # target's name, with or without a hex suffix: the copies take
+          # the suffix 0, which no build of Cargo's has.
           mkdir -p target/own-programs
           jq -r 'select(.profile.test == false and .executable != null and (.target.kind | index("bin"))) | .executable' target/own-build.json |
             while read -r f; do
-              cp "$f" "target/own-programs/$(basename "$f")-under-tests"
-              echo "target/own-programs/$(basename "$f")-under-tests" >>target/own-tests.txt
+              cp "$f" "target/own-programs/$(basename "$f")-0"
+              echo "target/own-programs/$(basename "$f")-0" >>target/own-tests.txt
             done
       - name: the Rust cbb, the phone's member on Linux, cbb-helper, and the Go tests' binaries
         run: |
