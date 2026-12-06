@@ -445,12 +445,11 @@
     <string name="relay_ask_body">הלוח נשאר מוצפן מקצה לקצה בין המכשירים: הממסר לא יכול לקרוא אותו או להתחזות למכשיר. אבל בזמן שהמכשירים משתמשים בו, הוא כן יודע אילו מכשירים בקבוצה מחוברים ואת כתובות האינטרנט שלהם, ואילו מהם מדברים זה עם זה, מתי וכמה הם שולחים. רכזת משל הקבוצה לא מוציאה שום דבר מזה. השתמשו בממסר שאתם מפעילים בעצמכם, או בכזה שאתם סומכים על המפעיל שלו בעניין הזה.</string>
     <string name="relay_ask_title">להיפגש בממסר הזה?</string>
     <string name="relay_bad">הזינו את כתובת הממסר עם הפורט ואת המפתח שלו, כפי ש-cbb relay מדפיס אותם, או השאירו את שניהם ריקים.</string>
-    <string name="relay_body">לקבוצה בלי רכזת משלה: המכשירים נפגשים בממסר, כמו כזה שהוקם עם cbb relay, בזמן שהאפליקציה מסנכרנת. הלוח נשאר מוצפן בין המכשירים, אבל הממסר יודע אילו מהם מחוברים ואת הכתובות שלהם, ואילו מדברים זה עם זה, מתי וכמה. השאירו את שני השדות ריקים כדי להפסיק.</string>
+    <string name="relay_body">לקבוצה בלי רכזת: המכשירים נפגשים בממסר דרך האינטרנט. כבוי כברירת מחדל.</string>
     <string name="relay_by_root">המכשיר הראשי של הקבוצה מגדיר את הממסר לכל המכשירים; הטלפון הזה פוגש שם את האחרים כל עוד הסנכרון מחוץ לבית פועל.</string>
     <string name="relay_connecting">מתחבר לממסר…</string>
     <string name="relay_failed">הממסר לא מקבל את הטלפון הזה. בדקו את הכתובת והמפתח שלו.</string>
     <string name="relay_key">מפתח הממסר, 44 תווים</string>
-    <string name="relay_leave">עזיבת הממסר</string>
     <string name="relay_meet">מפגש בממסר הזה</string>
     <string name="relay_off">כבוי: הטלפון הזה לא נפגש עם אף אחד בממסר.</string>
     <string name="relay_paused">ממתין: הממסר עובד בזמן שהאפליקציה מסנכרנת.</string>
@@ -491,6 +490,9 @@
     <string name="send_copy">שליחת מה שהעתקתי</string>
     <string name="send_share">שליחה למחשבים</string>
     <string name="sent">נשלח למחשבים.</string>
+    <string name="server_off">כבוי</string>
+    <string name="server_own">שרת משלך</string>
+    <string name="server_project">שרת הפרויקט</string>
     <string name="settings">הגדרות</string>
     <string name="share_allow">התרה</string>
     <string name="share_allowed_none">אין: הטלפון שואל כל אפליקציה.</string>

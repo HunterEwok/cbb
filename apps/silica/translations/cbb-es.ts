@@ -1655,24 +1655,28 @@
         <translation>Conectando con el relé…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>Para un grupo sin hub propio: los dispositivos se encuentran en un relé, como uno montado con cbb relay, mientras la app sincroniza. El portapapeles sigue cifrado entre los dispositivos, pero el relé sabe cuáles están en línea y sus direcciones, y cuáles hablan entre sí, cuándo y cuánto. Deja ambos campos vacíos para dejar de usarlo.</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>Para un grupo sin hub: los dispositivos se encuentran en el relé desde internet. Desactivado de forma predeterminada.</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>Indica la dirección del relé con su puerto y su clave, tal como los imprime cbb relay, o deja ambos vacíos.</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>Dejar el relé</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>Encontrarse en este relé</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>Desactivado</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>Desactivado: este teléfono no se encuentra con nadie en un relé.</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>Servidor del proyecto</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1697,6 +1701,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>Esperando: el relé funciona mientras la app sincroniza.</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>Tu propio servidor</translation>
     </message>
 </context>
 <context>

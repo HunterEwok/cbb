@@ -218,23 +218,89 @@ function hubLine(d, me) {
   return `<div class="card actions"><button data-action="hub-forward" ${busy}>${esc(t("Make it a hub that only passes them on"))}</button></div>`;
 }
 
-// The hub's own settings, on this computer's page while it is a hub.
-function hubCard(d) {
+// The servers outside home in Settings, as the Mac app has them: this
+// hub's strict networks and its forwarder, and the group's blind relay,
+// which the main device sets. Each server is the project's (cbb.tools,
+// filled in) or the user's own (its address and key); the forwarder is the
+// project's from the start, the relay off until the main device picks one.
+function serversBox() {
   const a = state.status?.away;
-  if (!d.self || !a?.hub || !state.settings.advanced) return "";
-  const cur = hubTunnel(a);
-  const fwd = a.forwarder ? a.forwarder.endpoint : t("none");
+  if (!state.status?.group || state.status?.removed) return "";
+  const me = state.devices?.find((x) => x.self);
   const busy = state.busy ? "disabled" : "";
-  return `<div class="card"><div class="dim small">${esc(t("Strict networks"))}</div>` +
-    `<label class="switch"><input type="checkbox" data-strict="vpn" ${cur !== "plain" ? "checked" : ""} ${busy}> <span>${esc(t("Networks that block VPNs (AmneziaWG)"))}</span></label>` +
-    `<label class="switch"><input type="checkbox" data-strict="web" ${cur === "vless" ? "checked" : ""} ${cur === "plain" || busy ? "disabled" : ""}> <span>${esc(t("Networks that let only the web through (VLESS)"))}</span></label>` +
-    `<div class="line"><span class="dim">${esc(t("Forwarder"))}</span><span class="value mono">${esc(fwd)}</span></div>` +
-    // The project's forwarder does not answer and the list of its entry
-    // points has expired (docs/protocol.md, section 16).
-    (a.forwarder?.entries_stale ? `<p class="small">⚠ ${esc(t("The list of the project's entry points is out of date, and the forwarder does not answer on the ways this device knows. Update CBB on a computer of the group, or import a new list there with cbb global entries import; the group passes it on."))}</p>` : "") +
-    `<div class="actions"><button data-action="forwarder" ${state.busy ? "disabled" : ""}>${esc(t("Change the forwarder…"))}</button>` +
-    `<button data-action="terms">${esc(t("Terms of the project's servers"))}</button></div></div>`;
+  const pick = (attr, value, label, on, off) =>
+    `<button type="button" role="radio" data-server="${attr}-${value}" aria-checked="${on}" ${off ? "disabled" : ""}>${esc(label)}</button>`;
+  let h = "";
+  if (a?.hub) {
+    const cur = hubTunnel(a);
+    const project = a.forwarder?.project !== false;
+    h += `<h3>${esc(t("Strict networks"))}</h3>` +
+      `<label class="switch"><input type="checkbox" data-strict="vpn" ${cur !== "plain" ? "checked" : ""} ${busy}> <span>${esc(t("Networks that block VPNs (AmneziaWG)"))}</span></label>` +
+      `<label class="switch"><input type="checkbox" data-strict="web" ${cur === "vless" ? "checked" : ""} ${cur === "plain" || busy ? "disabled" : ""}> <span>${esc(t("Networks that let only the web through (VLESS)"))}</span></label>` +
+      `<h3>${esc(t("Forwarder"))}</h3>` +
+      `<div class="segmented" role="radiogroup">${pick("forwarder", "project", t("Project server"), project, state.busy)}${pick("forwarder", "own", t("Your own server"), !project, state.busy)}</div>` +
+      `<div class="line"><span class="dim">${esc(t("Address"))}</span><span class="value mono">${esc(project ? "cbb.tools" : a.forwarder?.endpoint ?? "")}</span></div>` +
+      // The project's forwarder does not answer and the list of its entry
+      // points has expired (docs/protocol.md, section 16).
+      (a.forwarder?.entries_stale ? `<p class="small">⚠ ${esc(t("The list of the project's entry points is out of date, and the forwarder does not answer on the ways this device knows. Update CBB on a computer of the group, or import a new list there with cbb global entries import; the group passes it on."))}</p>` : "") +
+      `<p><button type="button" class="link small" data-server="terms">${esc(t("Terms of the project's servers"))}</button></p>`;
+  }
+  const r = a?.relay;
+  const relay = !r ? "off" : r.project ? "project" : "own";
+  const root = !!me?.root;
+  h += `<h3>${esc(t("Blind relay"))}</h3>` +
+    `<div class="segmented" role="radiogroup">${pick("relay", "off", t("Off"), relay === "off", !root || state.busy)}` +
+    `${pick("relay", "project", t("Project server"), relay === "project", !root || state.busy)}${pick("relay", "own", t("Your own server"), relay === "own", !root || state.busy)}</div>` +
+    (r ? `<div class="line"><span class="dim">${esc(t("Address"))}</span><span class="value mono">${esc(r.project ? "cbb.tools" : r.endpoint)}</span></div>` : "") +
+    `<p class="dim small">${esc(root ? t("For a group without a hub: the devices meet at the relay from the internet. Off by default.") : t("The group's main device sets the relay for every device."))}</p>`;
+  return h;
 }
+
+// server acts on a choice in Settings' servers.
+async function server(choice) {
+  const a = state.status?.away;
+  switch (choice) {
+    case "terms":
+      await call("OpenTerms").catch((e) => console.error("OpenTerms", e));
+      return;
+    case "forwarder-project":
+      if (a?.forwarder?.project === false) await act("SetHub", hubTunnel(a), "default", "");
+      break;
+    case "forwarder-own": {
+      const text = await ask(t("Change the forwarder"), t("Your own forwarder's address and key, as cbb forward prints them, with a space between; leave it empty for the project's forwarder at cbb.tools."), t("Save"), "");
+      if (text === null) break;
+      const [addr, key, extra] = text.trim().split(/\s+/).filter(Boolean);
+      if (extra || (addr && !key)) {
+        $("message").textContent = t("Give the forwarder's address and its key, such as 203.0.113.9:8764 and the key cbb forward prints.");
+        break;
+      }
+      await act("SetHub", hubTunnel(a), addr ?? "default", key ?? "");
+      break;
+    }
+    case "relay-off":
+      if (a?.relay) await act("SetRelay", "off", "");
+      break;
+    case "relay-project":
+      if (a?.relay?.project) break;
+      if (await ask(t("Meet at this relay?"), relayLearns(), t("Meet at this relay"))) await act("SetRelay", "default", "");
+      break;
+    case "relay-own": {
+      const text = await ask(t("Meet at this relay?"), relayLearns() + "\n\n" + t("Your own relay's address and key, as cbb relay prints them, with a space between."), t("Meet at this relay"), "");
+      if (text === null) break;
+      const [addr, key, extra] = text.trim().split(/\s+/).filter(Boolean);
+      if (!addr || !key || extra) {
+        $("message").textContent = t("Give the relay's address with its port and its key, as cbb relay prints them.");
+        break;
+      }
+      await act("SetRelay", addr, key);
+      break;
+    }
+  }
+  renderSettings();
+}
+
+// What a relay learns, which the person reads before the group meets there.
+const relayLearns = () => t("The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group's own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.");
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const dot = (on) => `<span class="dot${on ? " on" : ""}"></span>`;
@@ -252,6 +318,8 @@ function render() {
   renderSwitches(inGroup);
   renderAlerts(inGroup ? s.status : undefined);
   if ($("why-dialog").open) renderWhy();
+  // The servers in Settings follow the status, open or not.
+  $("servers-box").innerHTML = serversBox();
   for (const b of document.querySelectorAll("[data-layout]")) b.setAttribute("aria-checked", String(b.dataset.layout === s.settings.layout));
   $("layouts").hidden = $("add").hidden = !inGroup;
   $("message").textContent = s.message ?? "";
@@ -923,7 +991,6 @@ function renderDetail() {
     `<details class="card more-lines"><summary>${esc(t("More"))}</summary>` +
     lines.map(([k, v, mono]) => `<div class="line"><span class="dim">${esc(k)}</span><span class="value${mono ? " mono" : ""}">${esc(v)}</span></div>`).join("") + `</details>` +
     hubLine(d, me) +
-    hubCard(d) +
     (state.waiting === d.id ? `<p class="dim small waiting">… ${esc(t("Waiting for %s to confirm…", d.name))}</p>` : "") +
     (actions.length
       ? `<div class="card actions">${actions.map(([a, label, danger]) => `<button data-action="${a}"${danger ? ' class="danger"' : ""} ${busy}>${esc(label)}</button>`).join("")}</div>` : "") +
@@ -1062,20 +1129,6 @@ async function deviceAction(action) {
       if (await ask(t("Stop %s being the hub?", d.name), text, t("Stop being the hub"))) await waitAct(d, "StopHub", d.self ? "" : d.id);
       break;
     }
-    case "terms":
-      await call("OpenTerms").catch((e) => console.error("OpenTerms", e));
-      break;
-    case "forwarder": {
-      const text = await ask(t("Change the forwarder"), t("Your own forwarder's address and key, as cbb forward prints them, with a space between; leave it empty for the project's forwarder at cbb.tools."), t("Save"), "");
-      if (text === null) break;
-      const [addr, key, extra] = text.trim().split(/\s+/).filter(Boolean);
-      if (extra || (addr && !key)) {
-        $("message").textContent = t("Give the forwarder's address and its key, such as 203.0.113.9:8764 and the key cbb forward prints.");
-        break;
-      }
-      await act("SetHub", hubTunnel(state.status?.away), addr ?? "default", key ?? "");
-      break;
-    }
     case "mute": {
       const ms = await pickTime(t("Mute %s?", d.name), t("Its copies do not reach the group until then; it still takes the group's copies. Any admin unmutes it."), t("Until an admin unmutes it"));
       if (ms !== null) await act("Mute", d.id, ms);
@@ -1155,6 +1208,7 @@ function renderSettings() {
   $("paste-enter-row").hidden = !paste?.on;
   $("hub-allow").checked = !!state.status?.hub_allow;
   for (const id of ["paste-on", "paste-enter", "hub-allow"]) $(id).disabled = state.busy;
+  $("servers-box").innerHTML = serversBox();
   renderGroupSettings();
   $("details").checked = s.details ?? state.show_details;
   // Seven taps on the version show the switch, as on the phones; it stays
@@ -1575,6 +1629,7 @@ document.addEventListener("click", async (e) => {
     if (d) return setMute(d, !shownMuted(d), 0);
     return;
   }
+  if (el.dataset.server) return server(el.dataset.server);
   if (el.dataset.action) return deviceAction(el.dataset.action);
   if (el.dataset.menu) return openMenu(el.dataset.menu, el.dataset.level);
   if (el.dataset.filter) {

@@ -877,9 +877,11 @@ void Member::readAway(const cbb_api_v1_Away *away)
     const bool relayConnected = relay && away->relay.connected;
     const int relayOnline = relay ? int(away->relay.online) : 0;
     const Failure relayFailure = relay ? Failure{Api::text(away->relay.error), Api::text(away->relay.detail)} : Failure();
-    if (relayAt != m_relayAt || relayConnected != m_relayConnected || relayOnline != m_relayOnline)
+    const bool relayProject = relay && away->relay.project;
+    if (relayAt != m_relayAt || relayConnected != m_relayConnected || relayOnline != m_relayOnline || relayProject != m_relayProject)
         changed = true;
     m_relayAt = relayAt;
+    m_relayProject = relayProject;
     m_relayConnected = relayConnected;
     m_relayOnline = relayOnline;
     if (relayFailure.message != m_relayFailure) {

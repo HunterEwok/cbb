@@ -257,6 +257,9 @@ export class Member {
   // The blind relay the phone meets the group at, "" for none, and whether
   // the link is up.
   @Trace relayAt: string = '';
+  // The relay is the project's (cbb.tools), named rather than shown by its
+  // address.
+  @Trace relayProject: boolean = false;
   // On the root phone, the group's server credentials expired: its relay
   // and its hubs' forwarders take nobody until the root key renews them.
   @Trace periodOverdue: boolean = false;
@@ -1248,9 +1251,11 @@ export class Member {
     const relayConnected = r?.connected === true;
     const relayOnline = r?.online ?? 0;
     const relayError = (r?.error ?? '').length > 0 ? Errors.shown(new Failure(r?.error ?? '', r?.detail ?? '')) : '';
+    const relayProject = r?.project === true;
     if (relayAt !== this.relayAt || relayConnected !== this.relayConnected || relayOnline !== this.relayOnline ||
-      relayError !== this.relayError) {
+      relayError !== this.relayError || relayProject !== this.relayProject) {
       this.relayAt = relayAt;
+      this.relayProject = relayProject;
       this.relayConnected = relayConnected;
       this.relayOnline = relayOnline;
       this.relayError = relayError;

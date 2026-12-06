@@ -1655,24 +1655,28 @@
         <translation>रिले से जुड़ रहा है…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>ऐसे समूह के लिए जिसका अपना हब नहीं है: ऐप के सिंक करते समय डिवाइस एक रिले पर मिलते हैं, जैसे cbb relay से बनाया गया रिले। क्लिपबोर्ड डिवाइसों के बीच एन्क्रिप्टेड रहता है, पर रिले जानता है कि कौन-से डिवाइस ऑनलाइन हैं और उनके पते क्या हैं, और कौन किससे, कब और कितनी बात करता है। रोकने के लिए दोनों फ़ील्ड खाली छोड़ें।</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>बिना हब वाले समूह के लिए: डिवाइस इंटरनेट से रिले पर मिलते हैं। डिफ़ॉल्ट रूप से बंद।</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>रिले का पता उसके पोर्ट के साथ और उसकी कुंजी दें, जैसे cbb relay उन्हें छापता है, या दोनों खाली छोड़ें।</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>रिले छोड़ें</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>इस रिले पर मिलें</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>बंद</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>बंद: यह फ़ोन किसी रिले पर किसी से नहीं मिलता।</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>प्रोजेक्ट का सर्वर</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1697,6 +1701,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>इंतज़ार: ऐप के सिंक करते समय रिले काम करता है।</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>आपका अपना सर्वर</translation>
     </message>
 </context>
 <context>

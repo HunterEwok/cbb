@@ -1655,24 +1655,28 @@
         <translation>מתחבר לממסר…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>לקבוצה בלי רכזת משלה: המכשירים נפגשים בממסר, כמו כזה שהוקם עם cbb relay, בזמן שהאפליקציה מסנכרנת. הלוח נשאר מוצפן בין המכשירים, אבל הממסר יודע אילו מהם מחוברים ואת הכתובות שלהם, ואילו מדברים זה עם זה, מתי וכמה. השאירו את שני השדות ריקים כדי להפסיק.</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>לקבוצה בלי רכזת: המכשירים נפגשים בממסר דרך האינטרנט. כבוי כברירת מחדל.</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>הזינו את כתובת הממסר עם הפורט ואת המפתח שלו, כפי ש-cbb relay מדפיס אותם, או השאירו את שניהם ריקים.</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>עזיבת הממסר</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>מפגש בממסר הזה</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>כבוי</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>כבוי: הטלפון הזה לא נפגש עם אף אחד בממסר.</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>שרת הפרויקט</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1697,6 +1701,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>ממתין: הממסר עובד בזמן שהאפליקציה מסנכרנת.</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>שרת משלך</translation>
     </message>
 </context>
 <context>

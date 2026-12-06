@@ -1655,24 +1655,28 @@
         <translation>جارٍ الاتصال بالمُرحِّل…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>لمجموعة ليس لها محور خاص بها: تلتقي الأجهزة عند مُرحِّل، مثل مُرحِّل مُعدّ باستخدام cbb relay، أثناء مزامنة التطبيق. تبقى الحافظة مشفّرة بين الأجهزة، لكن المُرحِّل يعرف أيّها متصل وعناوينها، وأيّها يتحدث مع الآخر، ومتى وبأي قدر. اترك الحقلين فارغين للإيقاف.</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>لمجموعة بلا محور: تلتقي الأجهزة عند المُرحِّل عبر الإنترنت. متوقف افتراضياً.</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>أدخل عنوان المُرحِّل مع منفذه ومفتاحه، كما يطبعهما cbb relay، أو اترك الاثنين فارغين.</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>مغادرة المُرحِّل</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>الالتقاء عند هذا المُرحِّل</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>متوقف</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>متوقف: لا يلتقي هذا الهاتف بأحد عند مُرحِّل.</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>خادم المشروع</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1697,6 +1701,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>في الانتظار: يعمل المُرحِّل أثناء مزامنة التطبيق.</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>خادمك الخاص</translation>
     </message>
 </context>
 <context>

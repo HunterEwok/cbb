@@ -152,6 +152,9 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The tray app, Android, HarmonyOS and Aurora OS offer the blind relay as **Off**, **Project
+  server** or **Your own server**, as the iPhone and the Mac do; the tray app's hub settings
+  (strict networks, the forwarder as the project's or your own) move to its Settings.
 - A hub serves plain WireGuard unless its user turns AmneziaWG or VLESS on (`cbb global hub
   -obfuscate`, `-vless`, or **Strict networks** in the Mac and tray apps), and making it a hub
   again, from a phone or another computer too, keeps what was chosen: before, every hub request

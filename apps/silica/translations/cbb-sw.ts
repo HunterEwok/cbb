@@ -1655,24 +1655,28 @@
         <translation>Inaunganisha na relei…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>Kwa kikundi kisicho na kitovu chake: vifaa hukutana kwenye relei, kama ile iliyowekwa kwa cbb relay, wakati programu inasawazisha. Ubao wa kunakili unabaki umesimbwa kati ya vifaa, lakini relei hujua vipi viko mtandaoni na anwani zao, na vipi vinazungumza, lini na kwa kiasi gani. Acha sehemu zote mbili tupu ili kusimamisha.</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>Kwa kikundi kisicho na kitovu: vifaa hukutana kwenye kirelei kupitia intaneti. Kimezimwa kwa chaguomsingi.</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>Weka anwani ya relei pamoja na lango lake na ufunguo wake, kama cbb relay inavyozichapisha, au acha zote mbili tupu.</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>Ondoka kwenye relei</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>Kutana kwenye relei hii</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>Kimezimwa</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>Kimezimwa: simu hii haikutani na yeyote kwenye relei.</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>Seva ya mradi</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1697,6 +1701,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>Inasubiri: relei hufanya kazi wakati programu inasawazisha.</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>Seva yako mwenyewe</translation>
     </message>
 </context>
 <context>

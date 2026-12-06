@@ -622,10 +622,11 @@ func (w *window) admin(t *testing.T) {
 		w.svc.status.Away = nil
 		w.svc.mu.Unlock()
 	}()
-	w.eval(`$click('.tile[data-id="self"]')`, nil)
-	// Strict networks: a plain hub has both switches off, and the one for
-	// networks that let only the web through waits for the other.
+	// Strict networks, in Settings as on the Mac: a plain hub has both
+	// switches off, and the one for networks that let only the web through
+	// waits for the other.
 	w.wait(`$q('[data-strict="vpn"]') && !$q('[data-strict="vpn"]').checked && $q('[data-strict="web"]').disabled`)
+	w.eval(`$click("#settings")`, nil)
 	w.eval(`$click('[data-strict="vpn"]')`, nil)
 	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("next time they meet this hub at home")`)
 	w.eval(`$click("#confirm-ok")`, nil)
@@ -633,8 +634,9 @@ func (w *window) admin(t *testing.T) {
 	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no", "-obfuscate", "-no-vless"}}) {
 		t.Errorf("the disguise ran %q", r)
 	}
-	w.wait(`$q('[data-action="forwarder"]') && !$q('[data-action="forwarder"]').disabled`)
-	w.eval(`$click('[data-action="forwarder"]')`, nil)
+	// The forwarder is the project's; the user's own takes its address and key.
+	w.wait(`$q('[data-server="forwarder-project"]').getAttribute("aria-checked") === "true" && !$q('[data-server="forwarder-own"]').disabled`)
+	w.eval(`$click('[data-server="forwarder-own"]')`, nil)
 	w.wait(`$q("#confirm").open && !$q("#confirm-input").hidden`)
 	w.eval(`$q("#confirm-input").value = " 203.0.113.9:8764   KEY "; $click("#confirm-ok")`, nil)
 	w.eval(`$settled()`, nil)
@@ -643,10 +645,25 @@ func (w *window) admin(t *testing.T) {
 		t.Errorf("the forwarder ran %q", r)
 	}
 
-	// A hub with AmneziaWG turns VLESS on with the second switch.
+	// The group's blind relay, which the main device picks: the project's,
+	// after the person read what a relay learns.
+	w.wait(`!$q('[data-server="relay-project"]').disabled && $q('[data-server="relay-off"]').getAttribute("aria-checked") === "true"`)
+	w.eval(`$click('[data-server="relay-project"]')`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("relay cannot read it")`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.eval(`$settled()`, nil)
+	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "relay", "default", "-yes"}}) {
+		t.Errorf("the project's relay ran %q", r)
+	}
+
+	// A hub with AmneziaWG turns VLESS on with the second switch. The
+	// window refreshes with Settings closed.
 	w.svc.mu.Lock()
 	w.svc.status.Away = &control.Away{Hub: true, Obfuscated: true, Forwarder: &control.Forwarder{Endpoint: "198.51.100.20:8764", Registered: true}}
 	w.svc.mu.Unlock()
+	w.eval(`$q("#settings-dialog").close(); true`, nil)
+	w.wait(`$q('[data-strict="vpn"]').checked`)
+	w.eval(`$click("#settings")`, nil)
 	w.wait(`$q('[data-strict="vpn"]').checked && !$q('[data-strict="web"]').disabled && !$q('[data-strict="web"]').checked`)
 	w.eval(`$click('[data-strict="web"]')`, nil)
 	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("over VLESS")`)
@@ -669,8 +686,9 @@ func (w *window) admin(t *testing.T) {
 		w.svc.status.Why = nil
 		w.svc.mu.Unlock()
 	}()
-	// The window refreshes only with no dialog open: the hub's card going
-	// away shows it has read the new status.
+	// The window refreshes only with no dialog open: the hub's switches
+	// going away shows it has read the new status.
+	w.eval(`$q("#settings-dialog").close(); true`, nil)
 	w.wait(`!$q('[data-strict="vpn"]')`)
 	w.eval(`$click("#advanced-why")`, nil)
 	w.wait(`$q("[data-home-network]") && !$q("[data-home-network]").disabled && !$q("#why-list").textContent.includes("sudo")`)

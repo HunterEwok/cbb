@@ -445,12 +445,11 @@
     <string name="relay_ask_body">Ubao wa kunakili unabaki umesimbwa mwisho hadi mwisho kati ya vifaa: relei haiwezi kuusoma wala kujifanya kifaa. Lakini, wakati vifaa vinaitumia, hujua vifaa vipi vya kikundi viko mtandaoni na anwani zao za intaneti, na vipi vinazungumza, lini na kiasi gani vinatuma. Kitovu cha kikundi chenyewe hakivujishi chochote kati ya haya. Tumia relei unayoiendesha mwenyewe, au ambayo unamwamini mwendeshaji wake kwa hili.</string>
     <string name="relay_ask_title">Mkutane kwenye relei hii?</string>
     <string name="relay_bad">Weka anwani ya relei pamoja na lango lake na ufunguo wake, kama cbb relay inavyozichapisha, au acha zote mbili tupu.</string>
-    <string name="relay_body">Kwa kikundi kisicho na kitovu chake: vifaa hukutana kwenye relei, kama ile iliyowekwa kwa cbb relay, wakati programu inasawazisha. Ubao wa kunakili unabaki umesimbwa kati ya vifaa, lakini relei hujua vipi viko mtandaoni na anwani zao, na vipi vinazungumza, lini na kwa kiasi gani. Acha sehemu zote mbili tupu ili kusimamisha.</string>
+    <string name="relay_body">Kwa kikundi kisicho na kitovu: vifaa hukutana kwenye kirelei kupitia intaneti. Kimezimwa kwa chaguomsingi.</string>
     <string name="relay_by_root">Kifaa kikuu cha kikundi huweka relei kwa kila kifaa; simu hii hukutana na vingine huko wakati usawazishaji ukiwa mbali na nyumbani umewashwa.</string>
     <string name="relay_connecting">Inaunganisha na relei…</string>
     <string name="relay_failed">Relei haiikubali simu hii. Kagua anwani na ufunguo wake.</string>
     <string name="relay_key">Ufunguo wa relei, herufi 44</string>
-    <string name="relay_leave">Ondoka kwenye relei</string>
     <string name="relay_meet">Kutana kwenye relei hii</string>
     <string name="relay_off">Kimezimwa: simu hii haikutani na yeyote kwenye relei.</string>
     <string name="relay_paused">Inasubiri: relei hufanya kazi wakati programu inasawazisha.</string>
@@ -491,6 +490,9 @@
     <string name="send_copy">Tuma nilichonakili</string>
     <string name="send_share">Tuma kwenye kompyuta</string>
     <string name="sent">Imetumwa kwenye kompyuta.</string>
+    <string name="server_off">Kimezimwa</string>
+    <string name="server_own">Seva yako mwenyewe</string>
+    <string name="server_project">Seva ya mradi</string>
     <string name="settings">Mipangilio</string>
     <string name="share_allow">Ruhusu</string>
     <string name="share_allowed_none">Hakuna: simu huuliza kila programu.</string>

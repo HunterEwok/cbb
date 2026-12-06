@@ -448,12 +448,11 @@
     <string name="relay_ask_body">The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group\'s own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.</string>
     <string name="relay_ask_title">Meet at this relay?</string>
     <string name="relay_bad">Give the relay\'s address with its port and its key, as cbb relay prints them, or leave both empty.</string>
-    <string name="relay_body">For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</string>
+    <string name="relay_body">For a group without a hub: the devices meet at the relay from the internet. Off by default.</string>
     <string name="relay_by_root">The group\'s main device sets the relay for every device; this phone meets the others there while sync away from home is on.</string>
     <string name="relay_connecting">Connecting to the relay…</string>
     <string name="relay_failed">The relay does not take this phone. Check its address and key.</string>
     <string name="relay_key">Relay key, 44 characters</string>
-    <string name="relay_leave">Leave the relay</string>
     <string name="relay_meet">Meet at this relay</string>
     <string name="relay_off">Off: this phone meets nobody at a relay.</string>
     <string name="relay_paused">Waiting: the relay works while the app syncs.</string>
@@ -494,6 +493,9 @@
     <string name="send_copy">Send what I copied</string>
     <string name="send_share">Send to the computers</string>
     <string name="sent">Sent to the computers.</string>
+    <string name="server_off">Off</string>
+    <string name="server_own">Your own server</string>
+    <string name="server_project">Project server</string>
     <string name="settings">Settings</string>
     <string name="share_allow">Allow</string>
     <string name="share_allowed_none">None: the phone asks every app.</string>

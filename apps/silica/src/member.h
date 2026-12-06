@@ -83,6 +83,9 @@ class Member : public QObject
     // period of the group's server keys waits for its key; periodOverdue:
     // they expired, and the relay and the hubs take nobody until it signs.
     Q_PROPERTY(QString relayAt READ relayAt NOTIFY awayChanged)
+    // The relay is the project's (cbb.tools), named rather than shown by
+    // its address.
+    Q_PROPERTY(bool relayProject READ relayProject NOTIFY awayChanged)
     Q_PROPERTY(bool relayConnected READ relayConnected NOTIFY awayChanged)
     Q_PROPERTY(int relayOnline READ relayOnline NOTIFY awayChanged)
     Q_PROPERTY(QString relayError READ relayError NOTIFY awayChanged)
@@ -127,6 +130,7 @@ public:
     QString awayHub() const { return m_awayHub; }
     QString awayError() const { return m_awayError; }
     QString relayAt() const { return m_relayAt; }
+    bool relayProject() const { return m_relayProject; }
     bool relayConnected() const { return m_relayConnected; }
     int relayOnline() const { return m_relayOnline; }
     QString relayError() const { return m_relayError; }
@@ -293,6 +297,7 @@ private:
     // The engine's last error message, so that each is shown and logged once.
     QString m_awayFailure;
     QString m_relayAt;
+    bool m_relayProject = false;
     bool m_relayConnected = false;
     int m_relayOnline = 0;
     QString m_relayError;

@@ -372,6 +372,20 @@ func (d *Desk) SetHub(tunnel, fwd, key string) {
 	d.admin(args, false, "The hub's settings are saved.")
 }
 
+// SetRelay sets the group's blind relay, on the main device: "off" for
+// none, "default" for the project's, else addr with its key (cbb global
+// relay). The person read what a relay learns before.
+func (d *Desk) SetRelay(addr, key string) {
+	switch addr {
+	case "off":
+		d.admin([]string{"global", "relay", "off"}, false, "The group meets at no relay now.")
+	case "default":
+		d.admin([]string{"global", "relay", "default", "-yes"}, false, "The group meets at the project's relay now.")
+	default:
+		d.admin([]string{"global", "relay", addr, "-key", key, "-yes"}, false, "The group meets at this relay now.")
+	}
+}
+
 // HomeNetwork takes the networks this computer is on now as ones where
 // the group is, as cbb network does as the administrator.
 func (d *Desk) HomeNetwork() {

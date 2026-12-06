@@ -1482,10 +1482,16 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * home is on: the root writes it into the group's settings. Both empty
      * meet at no relay.
      */
+    /** The project's server (cbb.tools), named rather than given by its address and key. */
+    val PROJECT = "default"
+
     suspend fun setGroupRelay(address: String, pin: String) {
         if (!isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
         val relays = if (address.isBlank() && pin.isBlank()) {
             emptyList()
+        } else if (address == PROJECT && pin == PROJECT) {
+            // The project's relay, by name: the engine knows its address and key.
+            listOf(PROJECT)
         } else {
             val ep = withContext(Dispatchers.IO) { HubState.resolve(address) } ?: throw IllegalArgumentException("not an address")
             listOf("$ep ${pin.trim()}")

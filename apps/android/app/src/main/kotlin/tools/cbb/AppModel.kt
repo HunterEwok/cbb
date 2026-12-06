@@ -216,6 +216,8 @@ class AppModel(private val app: Context) {
         val editable: Boolean = true,
         /** On the root phone of a group of 0.6: the group's server credentials expired, so the relay and the hubs' forwarders take nobody until the root key renews them. */
         val periodOverdue: Boolean = false,
+        /** The relay is the project's (cbb.tools), named rather than shown by its address. */
+        val project: Boolean = false,
     )
 
     var blindRelay by mutableStateOf<BlindRelay?>(null)
@@ -701,6 +703,7 @@ class AppModel(private val app: Context) {
             a?.relay?.online ?: 0,
             editable = root,
             periodOverdue = root && withContext(Dispatchers.IO) { group.periodOverdue06 },
+            project = a?.relay?.project == true,
         )
     }
 
@@ -711,8 +714,9 @@ class AppModel(private val app: Context) {
      */
     suspend fun setRelay(address: String, pin: String) {
         relayNote = try {
+            val project = address == group.PROJECT && pin == group.PROJECT
             if (address.isBlank() != pin.isBlank()) throw IllegalArgumentException("both or neither")
-            if (pin.isNotBlank() && !HubState.validPin(pin.trim())) throw IllegalArgumentException("not a pin")
+            if (!project && pin.isNotBlank() && !HubState.validPin(pin.trim())) throw IllegalArgumentException("not a pin")
             group.setGroupRelay(address, pin)
             null
         } catch (e: CancellationException) {

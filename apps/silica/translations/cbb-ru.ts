@@ -1655,24 +1655,28 @@
         <translation>Подключение к ретранслятору…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>Для группы без собственного хаба: устройства встречаются на ретрансляторе, например запущенном командой cbb relay, пока идёт синхронизация. Буфер обмена остаётся зашифрованным между устройствами, но ретранслятор узнаёт, какие из них в сети, их адреса, и какие из них общаются друг с другом, когда и сколько. Чтобы перестать, оставьте оба поля пустыми.</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>Для группы без хаба: устройства встречаются на ретрансляторе через интернет. По умолчанию выключен.</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>Укажите адрес ретранслятора с портом и его ключ, как их выводит cbb relay, или оставьте оба поля пустыми.</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>Покинуть ретранслятор</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>Встречаться на этом ретрансляторе</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>Выключено</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>Выключено: этот телефон ни с кем не встречается на ретрансляторе.</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>Сервер проекта</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1697,6 +1701,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>Ожидание: ретранслятор работает, пока идёт синхронизация.</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>Свой сервер</translation>
     </message>
 </context>
 <context>

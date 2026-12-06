@@ -505,8 +505,9 @@ type Forwarder struct {
 	// device holds no signed entry points that have not expired, so a new
 	// list may be what it needs (docs/protocol.md, section 16).
 	EntriesStale bool   `json:"entries_stale,omitempty"`
-	Error        string `json:"error,omitempty"`  // why the hub is not registered
-	Detail       string `json:"detail,omitempty"` // the underlying error, for debugging
+	Project      bool   `json:"project,omitempty"` // the project's own forwarder, which the apps name
+	Error        string `json:"error,omitempty"`   // why the hub is not registered
+	Detail       string `json:"detail,omitempty"`  // the underlying error, for debugging
 }
 
 // Relay describes a device's link to its blind relay.
@@ -514,6 +515,7 @@ type Relay struct {
 	Endpoint  string   `json:"endpoint"`
 	Connected bool     `json:"connected,omitempty"` // registered, with its tunnel
 	Online    []string `json:"online,omitempty"`    // the other devices of the group on the relay
+	Project   bool     `json:"project,omitempty"`   // the project's own relay, which the apps name
 	Error     string   `json:"error,omitempty"`     // why it is not connected
 	Detail    string   `json:"detail,omitempty"`    // the underlying error, for debugging
 }

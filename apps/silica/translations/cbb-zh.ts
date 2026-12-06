@@ -1655,24 +1655,28 @@
         <translation>正在连接中继…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>用于没有自己中心节点的群组：应用同步时，设备在中继处相遇，例如用 cbb relay 搭建的中继。剪贴板在设备之间保持加密，但中继会知道哪些设备在线及其地址，以及哪些设备彼此通信、何时以及通信多少。两个字段都留空即可停止。</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>适用于没有集线器的群组：设备通过互联网在中继相遇。默认关闭。</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>按 cbb relay 打印的格式填写中继的地址（含端口）和密钥，或两者都留空。</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>离开中继</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>在此中继相遇</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>关</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>关闭：这部手机不在中继处与任何设备相遇。</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>项目服务器</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1697,6 +1701,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>等待中：应用同步时中继才工作。</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>你自己的服务器</translation>
     </message>
 </context>
 <context>

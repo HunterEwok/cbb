@@ -401,7 +401,10 @@ their screens, words and behaviour. What they share:
   filled in, not edited) or **Your own server** (its address and key): on a Mac that is a hub,
   **Strict networks** and **Forwarder** (the project's from the start); the **Blind relay**
   (off by default), which the main device chooses and the others see. Home shows the hub's
-  forwarder and the relay with where each stands, since they concern the whole group.
+  forwarder and the relay with where each stands, since they concern the whole group. The other
+  apps offer the same choices: the tray app in its Settings (**Advanced**, with the hub's strict
+  networks and forwarder there rather than on its card), Android and HarmonyOS on their relay
+  settings, Aurora OS on its relay page (`RelayPage.qml`).
 - **iPad.** The sidebar stays, as Apple lays out an iPad app; the content is the iPhone's, with
   tiles chosen by the space beside the card.
 - **Apple Watch.** Every device opens its card; the iPhone's admin and hub actions are there and

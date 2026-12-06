@@ -445,12 +445,11 @@
     <string name="relay_ask_body">El portapapeles sigue cifrado de extremo a extremo entre los dispositivos: el relé no puede leerlo ni hacerse pasar por un dispositivo. Pero sí sabe, mientras los dispositivos lo usan, qué dispositivos del grupo están en línea y sus direcciones de internet, y cuáles hablan entre sí, cuándo y cuánto envían. Un hub propio del grupo no deja salir nada de esto. Usa un relé que gestiones tú, o uno cuyo operador te merezca esa confianza.</string>
     <string name="relay_ask_title">¿Encontrarse en este relé?</string>
     <string name="relay_bad">Indica la dirección del relé con su puerto y su clave, tal como los imprime cbb relay, o deja ambos vacíos.</string>
-    <string name="relay_body">Para un grupo sin hub propio: los dispositivos se encuentran en un relé, como uno montado con cbb relay, mientras la app sincroniza. El portapapeles sigue cifrado entre los dispositivos, pero el relé sabe cuáles están en línea y sus direcciones, y cuáles hablan entre sí, cuándo y cuánto. Deja ambos campos vacíos para dejar de usarlo.</string>
+    <string name="relay_body">Para un grupo sin hub: los dispositivos se encuentran en el relé desde internet. Desactivado de forma predeterminada.</string>
     <string name="relay_by_root">El dispositivo principal del grupo configura el relé para todos los dispositivos; este teléfono se encuentra allí con los demás mientras la sincronización fuera de casa está activada.</string>
     <string name="relay_connecting">Conectando con el relé…</string>
     <string name="relay_failed">El relé no acepta este teléfono. Revisa su dirección y su clave.</string>
     <string name="relay_key">Clave del relé, 44 caracteres</string>
-    <string name="relay_leave">Dejar el relé</string>
     <string name="relay_meet">Encontrarse en este relé</string>
     <string name="relay_off">Desactivado: este teléfono no se encuentra con nadie en un relé.</string>
     <string name="relay_paused">Esperando: el relé funciona mientras la app sincroniza.</string>
@@ -491,6 +490,9 @@
     <string name="send_copy">Enviar lo que copié</string>
     <string name="send_share">Enviar a los ordenadores</string>
     <string name="sent">Enviado a los ordenadores.</string>
+    <string name="server_off">Desactivado</string>
+    <string name="server_own">Tu propio servidor</string>
+    <string name="server_project">Servidor del proyecto</string>
     <string name="settings">Ajustes</string>
     <string name="share_allow">Permitir</string>
     <string name="share_allowed_none">Ninguna: el teléfono pregunta a cada app.</string>

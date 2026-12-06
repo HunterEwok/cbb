@@ -445,12 +445,11 @@
     <string name="relay_ask_body">تبقى الحافظة مشفّرة من طرف إلى طرف بين الأجهزة: لا يستطيع المُرحِّل قراءتها أو انتحال صفة جهاز. لكنه يعرف، ما دامت الأجهزة تستخدمه، أيّ أجهزة المجموعة متصلة وعناوينها على الإنترنت، وأيّها يتحدث مع الآخر، ومتى وكم يُرسل. محور المجموعة الخاص لا يُسرّب شيئًا من هذا. استخدم مُرحِّلًا تديره بنفسك، أو مُرحِّلًا تثق بمشغّله في هذا.</string>
     <string name="relay_ask_title">الالتقاء عند هذا المُرحِّل؟</string>
     <string name="relay_bad">أدخل عنوان المُرحِّل مع منفذه ومفتاحه، كما يطبعهما cbb relay، أو اترك الاثنين فارغين.</string>
-    <string name="relay_body">لمجموعة ليس لها محور خاص بها: تلتقي الأجهزة عند مُرحِّل، مثل مُرحِّل مُعدّ باستخدام cbb relay، أثناء مزامنة التطبيق. تبقى الحافظة مشفّرة بين الأجهزة، لكن المُرحِّل يعرف أيّها متصل وعناوينها، وأيّها يتحدث مع الآخر، ومتى وبأي قدر. اترك الحقلين فارغين للإيقاف.</string>
+    <string name="relay_body">لمجموعة بلا محور: تلتقي الأجهزة عند المُرحِّل عبر الإنترنت. متوقف افتراضياً.</string>
     <string name="relay_by_root">يعيّن الجهاز الرئيسي للمجموعة المُرحِّل لكل الأجهزة؛ ويلتقي هذا الهاتف بالأجهزة الأخرى هناك ما دامت المزامنة خارج المنزل مفعّلة.</string>
     <string name="relay_connecting">جارٍ الاتصال بالمُرحِّل…</string>
     <string name="relay_failed">لا يقبل المُرحِّل هذا الهاتف. تحقق من عنوانه ومفتاحه.</string>
     <string name="relay_key">مفتاح المُرحِّل، 44 حرفًا</string>
-    <string name="relay_leave">مغادرة المُرحِّل</string>
     <string name="relay_meet">الالتقاء عند هذا المُرحِّل</string>
     <string name="relay_off">متوقف: لا يلتقي هذا الهاتف بأحد عند مُرحِّل.</string>
     <string name="relay_paused">في الانتظار: يعمل المُرحِّل أثناء مزامنة التطبيق.</string>
@@ -491,6 +490,9 @@
     <string name="send_copy">إرسال ما نسخته</string>
     <string name="send_share">إرسال إلى الحواسيب</string>
     <string name="sent">أُرسل إلى الحواسيب.</string>
+    <string name="server_off">متوقف</string>
+    <string name="server_own">خادمك الخاص</string>
+    <string name="server_project">خادم المشروع</string>
     <string name="settings">الإعدادات</string>
     <string name="share_allow">سماح</string>
     <string name="share_allowed_none">لا شيء: يسأل الهاتف كل تطبيق.</string>
