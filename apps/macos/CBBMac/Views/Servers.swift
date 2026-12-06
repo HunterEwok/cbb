@@ -132,11 +132,15 @@ struct ServersSection: View {
         } header: {
             Text("Blind relay")
         } footer: {
-            Text(model.isRoot
-                 ? "For a group without a hub: the devices meet at the relay from the internet. Off by default."
-                 : "The group's main device sets the relay for every device.")
-                .foregroundStyle(palette.textDim)
-                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if model.isRoot {
+                    Text("For a group without a hub: the devices meet at the relay from the internet. Off by default.")
+                } else {
+                    Text("The group's main device sets the relay for every device.")
+                }
+            }
+            .foregroundStyle(palette.textDim)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .onAppear {
             if let r, !r.project { relayAddress = r.endpoint }
