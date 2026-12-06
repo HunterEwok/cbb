@@ -295,6 +295,15 @@ final class CBBMacTests: XCTestCase {
         XCTAssertEqual(spots[0].y, -10, accuracy: 1e-9)
     }
 
+    /// A refusal keeps its word of the catalogue beside its error, as the
+    /// service sends it (docs/protocol.md, "Framing").
+    func testRefusalWord() throws {
+        let line = #"{"done":true,"error":"paste is off","why":"paste_off"}"#
+        let (m, _, _) = try XCTUnwrap(try Control.decode(Data((line + "\n").utf8)))
+        XCTAssertEqual(m.error, "paste is off")
+        XCTAssertEqual(m.why, "paste_off")
+    }
+
     /// The watch request of the paste target names its target and that it
     /// holds no clipboard, as the service reads them.
     func testWatchRequest() throws {

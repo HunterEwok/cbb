@@ -590,7 +590,7 @@ type Message struct {
 }
 
 // answerFields stand beside an answer's ok, not in it.
-var answerFields = []string{"error", "detail", "details", "done", "len", "seq"}
+var answerFields = []string{"error", "detail", "details", "why", "done", "len", "seq"}
 
 // requestFields stand beside a request's or a message's args: its
 // payload's length and the sequence number that its answer repeats.
@@ -598,7 +598,7 @@ var requestFields = []string{"len", "seq"}
 
 // marshalEnvelope writes h as it goes on the wire: a request or a watcher's
 // message as {"op", "args", "len", "seq"}, an answer as {"ok", "len",
-// "seq", "done"} or {"error", "detail", "seq", "done"}, the envelope of cbb_member_call
+// "seq", "done"} or {"error", "detail", "why", "seq", "done"}, the envelope of cbb_member_call
 // (docs/core-api.md, "Operations").
 func marshalEnvelope(h Header) ([]byte, error) {
 	flat, err := json.Marshal(h)

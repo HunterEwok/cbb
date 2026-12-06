@@ -714,14 +714,14 @@ pub fn write(w: &mut impl Write, m: &Message) -> Result<()> {
 }
 
 /// The fields of an answer that stand beside its `ok`, not in it.
-const ANSWER_FIELDS: [&str; 6] = ["error", "detail", "details", "done", "len", "seq"];
+const ANSWER_FIELDS: [&str; 7] = ["error", "detail", "details", "why", "done", "len", "seq"];
 /// The fields of a request or a message that stand beside its `args`:
 /// its payload's length and the sequence number that its answer repeats.
 const REQUEST_FIELDS: [&str; 2] = ["len", "seq"];
 
 /// What goes on the wire for h: a request or a watcher's message as
 /// `{"op", "args", "len", "seq"}`, an answer as `{"ok", "len", "seq",
-/// "done"}` or `{"error", "detail", "seq", "done"}`, the envelope of cbb_member_call
+/// "done"}` or `{"error", "detail", "why", "seq", "done"}`, the envelope of cbb_member_call
 /// (docs/core-api.md, "Operations").
 fn envelope(h: &Header) -> Result<serde_json::Value> {
     let serde_json::Value::Object(mut fields) =
@@ -970,7 +970,7 @@ mod tests {
     use super::*;
 
     /// A request goes as {"op", "args", "len", "seq"}, an answer as {"ok"}
-    /// or {"error", "detail"}, as Go's control.TestEnvelope checks, and
+    /// or {"error", "detail", "why"}, as Go's control.TestEnvelope checks, and
     /// both read back.
     #[test]
     fn envelope() {
@@ -991,6 +991,18 @@ mod tests {
             ),
             (reply(Header { name: "pi".into(), ..Default::default() }, vec![]), r#"{"done":true,"ok":{"name":"pi"}}"#),
             (failure(&Error::msg("no")), r#"{"done":true,"error":"no"}"#),
+            // A refusal keeps its word of the catalogue beside the error.
+            (
+                reply(
+                    Header {
+                        error: "paste is off".into(),
+                        why: cbb_core::wire::why::PASTE_OFF.into(),
+                        ..Default::default()
+                    },
+                    vec![],
+                ),
+                r#"{"done":true,"error":"paste is off","why":"paste_off"}"#,
+            ),
         ];
         for (m, want) in cases {
             let mut buf = Vec::new();
@@ -999,8 +1011,8 @@ mod tests {
             assert_eq!(line.split('\n').next().unwrap(), want);
             let got = Reader::new(&buf[..]).read().unwrap().unwrap();
             assert_eq!(
-                (got.header.op, got.header.name, got.header.seq, got.payload),
-                (m.header.op, m.header.name, m.header.seq, m.payload)
+                (got.header.op, got.header.name, got.header.seq, got.header.why, got.payload),
+                (m.header.op, m.header.name, m.header.seq, m.header.why, m.payload)
             );
         }
         // A request with args of null has none.
