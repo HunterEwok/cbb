@@ -192,6 +192,13 @@ review = 2027-06-01
 [[exception]]
 kind = "deny-git"
 file = "deny.toml"
+what = "https://github.com/HunterEwok/gotatun"
+reason = "GotaTun 0.10.3 with the two changes that let it build for watchOS, pinned to a commit of the project's fork (Cargo.toml) until a GotaTun release carries them (mullvad/gotatun#243)"
+review = 2027-03-01
+
+[[exception]]
+kind = "deny-git"
+file = "deny.toml"
 what = "https://github.com/esp-rs/esp-hal"
 reason = "the firmware's esp-hal and its pieces are pinned to a git commit (esp32/Cargo.toml) until a release carries what it needs"
 review = 2027-06-01
@@ -3053,6 +3060,13 @@ kind = "mobsf"
 file = "apps/android/app"
 what = "binary lib/*/libcbb_ffi.so stack_canary"
 reason = "The Rust core: stable Rust has no stack protector, and MobSF looks for __stack_chk_fail. Its code is memory-safe Rust; its few unsafe blocks are listed and fuzzed (docs/testing.md, \"Unsafe code\")."
+review = 2027-06-01
+
+[[exception]]
+kind = "mobsf"
+file = "apps/android/app"
+what = "binary lib/*/libgotatun.so stack_canary"
+reason = "gotatun, the WireGuard library in Rust beside the core: no stack protector on stable Rust, as the core."
 review = 2027-06-01
 
 [[exception]]

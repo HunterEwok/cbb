@@ -136,10 +136,11 @@ All notable changes to cbb are documented in this file. The format follows
   its key: admit, remove and freeze devices and other admins, unfreeze and choose hubs; a watch
   gets the rights of any device. The `admin` capability is gone, and `hub` says that the build
   runs as an always-on service (D-148).
-- GotaTun, the WireGuard of `cbb` and the phones' core, now builds from a copy in
-  `member/third_party/gotatun` with two changes that let it build for watchOS (its clock, and
+- GotaTun, the WireGuard of `cbb` and the phones' core, now comes from a branch of a fork,
+  pinned to its commit: 0.10.3 with two changes that let it build for watchOS (its clock, and
   `constant_time_eq` 0.6.2 for the 32-bit pointer watches), the first step of an Apple Watch's
-  own network (D-146).
+  own network (D-146). The clock change is sent to GotaTun; the fork goes once a release
+  carries both.
 - The tunnel's amneziawg-go is AmneziaWG 3.1 (v3.1.20261116, was a commit of July), with
   upstream's fixes since; its timer fix replaces ours, and the listen port without IPv6 stays
   our change.

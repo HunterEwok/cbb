@@ -28,12 +28,6 @@ SPDX-FileCopyrightText = ["2017-2025 WireGuard LLC", "The amneziawg-go authors",
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = "member/third_party/gotatun/**"
-precedence = "aggregate"
-SPDX-FileCopyrightText = ["Mullvad VPN AB", "2019 Cloudflare, Inc.", "2026 HunterEwok"]
-SPDX-License-Identifier = "MPL-2.0"
-
-[[annotations]]
 path = "member/src/third_party/pcsclite/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2019 Guillaume Ballet", "2026 HunterEwok"]

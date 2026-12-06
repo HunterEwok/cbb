@@ -43,8 +43,8 @@ cargo tree --locked -e normal -p "$package" --target "$target" --prefix none \
 	while read -r name version; do
 		version=${version#v}
 		dir=$(jq -r --arg n "$name" --arg v "$version" \
-			'.packages[] | select(.name == $n and .version == $v and (.source != null or (.manifest_path | test("/third_party/")))) | .manifest_path' "$meta")
-		[ -n "$dir" ] || continue # the workspace's own crates, but not a copy under third_party
+			'.packages[] | select(.name == $n and .version == $v and .source != null) | .manifest_path' "$meta")
+		[ -n "$dir" ] || continue # the workspace's own crates
 		dir=$(dirname "$dir")
 		license=$(jq -r --arg n "$name" --arg v "$version" \
 			'.packages[] | select(.name == $n and .version == $v) | .license // "see its files"' "$meta")

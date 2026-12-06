@@ -980,6 +980,7 @@ dependencies = [
 [[package]]
 name = "gotatun"
 version = "0.10.3"
+source = "git+https://github.com/HunterEwok/gotatun?rev=e7e8a3e1ec12301d6fefab86ace18dc33ff96d3b#e7e8a3e1ec12301d6fefab86ace18dc33ff96d3b"
 dependencies = [
  "aead 0.5.2",
  "base64 0.22.1",
