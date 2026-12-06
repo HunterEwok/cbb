@@ -62,6 +62,7 @@ A variable set in the process environment takes precedence over the same key in 
 | `CBB_ALERT_L10N` | `site/deploy/cbb-alert.sh` | The directory of the alerts' texts, `<language>.tsv` (`/usr/local/share/cbb/alert` by default). |
 | `CBB_ALERT_LANG` | `site/deploy/cbb-alert.sh` | The alerts' language, `en` or `ru`; the locale's when unset, else English. |
 | `CBB_ALERT_TOKEN` | `site/deploy/cbb-alert.sh` | The Telegram bot's token that sends the alerts; kept like `CBB_ALERT_CHAT`. |
+| `CBB_ALERT_WWW` | `site/deploy/cbb-alert-bot.sh` | The site's directory whose `status/traffic.json` and signed files `/status` reads (`/srv/cbb.tools` by default). |
 | `CBB_FORWARD_FLAGS` | `cbb-forward.service` | Command-line flags passed to `cbb-forward` (for example `-vless-xhttp vpn.example.org`). |
 | `CBB_PUSH_FLAGS` | `cbb-push.service` | Command-line flags passed to `cbb-push` (`-apns-team`, `-apns-key-id`, `-apns-sandbox-key-id`, and `-new-state` on first start only; platform keys come from systemd credentials). |
 | `CBB_RELAY_FLAGS` | `cbb-relay.service` | Command-line flags passed to `cbb-relay` (`-group GROUP` from `cbb status -relay`, or `-open`). |

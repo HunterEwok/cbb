@@ -11,3 +11,20 @@ service.cbb-attest-file	revocation list mirror
 service.cbb.tools	website, forwarder, relay and push
 service.dl.cbb.tools	release mirror
 service.cbb-net	network speed
+status.title	cbb.tools now
+status.load	Load
+status.cores	cores
+status.memory	Memory
+status.swap	swap
+status.disk	Disk
+status.free	free
+status.traffic	Traffic in 24 h
+status.budget	of the budget
+status.services	Not running
+status.all-running	none, all running
+status.timers	Timers, last run
+status.hours-ago	 h ago
+status.certificates	Certificates, days left
+status.days	 d
+status.files	Signed files, days left
+bot.help	/status: the state of cbb.tools now

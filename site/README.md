@@ -216,6 +216,19 @@ installs and changes it; nothing here does it by itself.
    [`deploy/l10n`](deploy/l10n)); a send that Telegram refuses is in `journalctl -t
    cbb-alert`, with Telegram's answer when `CBB_ALERT_DEBUG=1` is in `alert.env`.
 
+   The same bot answers `/status` with the state of the server at that moment: load, memory,
+   disk, traffic, services that do not run, the timers' last runs, and the days left to the
+   certificates and the signed files ([`deploy/cbb-alert-bot.sh`](deploy/cbb-alert-bot.sh)).
+   It answers only `CBB_ALERT_CHAT`, runs without root, and polls Telegram, so it opens no
+   port:
+
+   ```sh
+   sudo apt install jq
+   sudo install -m 755 site/deploy/cbb-alert-bot.sh /usr/local/lib/cbb/cbb-alert-bot.sh
+   sudo cp site/deploy/cbb-alert-bot.service /etc/systemd/system/
+   sudo systemctl daemon-reload && sudo systemctl enable --now cbb-alert-bot
+   ```
+
 Each change of the pages is step 6 again.
 
 ## VLESS
