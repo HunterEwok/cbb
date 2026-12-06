@@ -37,3 +37,11 @@ unit.gb	GB
 bot.status	State of cbb.tools now
 bot.help-short	What the bot can do
 bot.help	/status: the state of cbb.tools now\n/help: this list
+backup.locked	cbb.tools backup: the backup disk is not open
+backup.pull	cbb.tools backup: pulling the copy from the server failed
+backup.old	cbb.tools backup: the server's copy is older than 30 hours (check cbb-backup.timer on the server)
+backup.store	cbb.tools backup: restic could not store the copy
+backup.forget	cbb.tools backup: restic could not drop the old copies
+backup.check	cbb.tools backup: the weekly check of the archive failed
+backup.restore	cbb.tools backup: the weekly test restore failed
+backup.differs	cbb.tools backup: the weekly test restore gave a different file
