@@ -1545,6 +1545,20 @@ fn order(addrs: impl Iterator<Item = SocketAddr>) -> Vec<SocketAddr> {
 mod tests {
     use super::*;
 
+    /// The tests that browse and announce by mDNS on the network take turns,
+    /// across processes too (nextest runs each test in its own): one that
+    /// counts the windows announced, or times a TXT record left out, sees
+    /// none of another's.
+    #[cfg(target_os = "linux")]
+    fn mdns_turn() -> std::fs::File {
+        use std::os::fd::AsRawFd;
+        let f = std::fs::File::create(std::env::temp_dir().join("cbb-mdns-tests.lock")).unwrap();
+        // SAFETY: flock on a descriptor this function owns; it is released
+        // when the file returned is dropped.
+        assert_eq!(unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX) }, 0);
+        f
+    }
+
     /// A code alone admits only when one device waits: two would give a
     /// device that only pretends to wait a guess at the code.
     /// One source holds at most MAX_HANDSHAKES_PER_SOURCE of the
@@ -1851,6 +1865,7 @@ mod tests {
     #[test]
     fn a_missing_txt_comes_when_asked() {
         use std::net::{Ipv4Addr, SocketAddrV4};
+        let _turn = mdns_turn();
         start_trace();
         let Some(ip) = if_addrs::get_if_addrs().unwrap_or_default().into_iter().find_map(|f| match f.ip() {
             IpAddr::V4(v4) if !f.is_loopback() && interfaces::allowed(&f.name) => Some(v4),
@@ -2114,6 +2129,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn members_find_each_other_by_mdns() {
+        let _turn = mdns_turn();
         let Some(_) = if_addrs::get_if_addrs().unwrap_or_default().into_iter().find(|f| match f.ip() {
             IpAddr::V4(_) => !f.is_loopback() && interfaces::allowed(&f.name),
             _ => false,
