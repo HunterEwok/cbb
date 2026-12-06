@@ -1,0 +1,39 @@
+down	Сбой
+up	Снова в норме
+monitor.down	Проверка cbb.tools снаружи не прошла
+monitor.still	Проверка cbb.tools снаружи всё ещё не проходит
+monitor.up	Проверка cbb.tools снаружи снова проходит
+service.cbb-system	нагрузка, память и подкачка
+service.cbb-disk	диск
+service.cbb-units	службы cbb
+service.cbb-traffic-file	счётчик трафика
+service.cbb-attest-file	зеркало списка отзыва
+service.cbb.tools	сайт, форвардер, ретранслятор и push
+service.dl.cbb.tools	зеркало релизов
+service.cbb-net	скорость сети
+status.resources	Ресурсы
+status.load	Нагрузка
+status.of	из
+status.cores	ядер
+status.memory	Память
+status.swap	подкачка
+status.disk	Диск
+status.free	свободно
+status.traffic	Трафик за 24 ч
+status.budget	бюджета
+status.services	Службы
+status.all-running	все работают
+status.stopped	не работает
+status.timers	Таймеры, последний запуск
+status.ago	назад
+status.expiry	Сроки
+status.good	Всё в порядке
+status.warn	Близко к пределу
+status.bad	Нужно внимание
+unit.min	мин
+unit.h	ч
+unit.d	дн.
+unit.gb	ГБ
+bot.status	Состояние cbb.tools сейчас
+bot.help-short	Что умеет бот
+bot.help	/status — состояние cbb.tools сейчас\n/help — этот список
