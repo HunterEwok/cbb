@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 @testable import CBBKit
-import CryptoKit
+import Crypto
 import Foundation
 import XCTest
 
