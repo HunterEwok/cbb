@@ -164,7 +164,7 @@ turns the member port off (the device then only dials the computers).
 ### Without sudo (rootless)
 
 On a Linux computer where you have no `sudo`, install it for your own user instead
-([D-79](../docs/decisions.md), "Rootless installs" in [docs/design.md](../docs/design.md)):
+([D-79](../docs/decisions/0079-rootless-linux-install.md), "Rootless installs" in [docs/design.md](../docs/design.md)):
 
 ```sh
 curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh -s -- --no-helper --rootless

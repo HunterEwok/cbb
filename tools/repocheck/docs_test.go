@@ -294,7 +294,7 @@ func TestCheckGoneName(t *testing.T) {
 		{"docs/a.md", "The phones bind Go with " + tunnel + ".\n", 1},
 		{"a.go", "import \"github.com/HunterEwok/cbb/" + dir + "\"\n", 1},
 		{"CHANGELOG.md", dir + " is gone.\n", 0},
-		{"docs/decisions.md", "| D-1 | " + tunnel + " |\n", 0},
+		{"docs/decisions/0001-x.md", "Phones bind Go with " + tunnel + ".\n", 0},
 		{"a.swift", "import CCbbCore\n", 0},
 		{"a.go", "the Rust core in " + dir + "s and internal/coreapi\n", 0},
 	} {
@@ -318,7 +318,7 @@ func TestCheckGoneWord(t *testing.T) {
 		{"site/l10n/ru.json", "  \"Lite member\": \"x\",\n", 1},
 		{"member/l10n/es.json", "  \"run cbb pair on a full member\": \"x\",\n", 1},
 		{"CHANGELOG.md", "The lite member syncs.\n", 0},
-		{"docs/decisions.md", "| D-1 | the lite member |\n", 0},
+		{"docs/decisions/0001-x.md", "The lite member syncs.\n", 0},
 		{"member/src/a.rs", "// as a full member does\n", 0},
 		{"docs/a.md", "a small device, the full memberships\n", 0},
 	} {

@@ -4,7 +4,7 @@
 #
 # Answers the maintainer's /status in the alerts' Telegram chat with the
 # state of cbb.tools at this moment (site/README.md, "The server";
-# docs/maintainers/maintaining.md, "Watching cbb.tools"). Run by
+# docs/maintainers/server.md, "Watching cbb.tools"). Run by
 # cbb-alert-bot.service as /usr/local/lib/cbb/cbb-alert-bot.sh, without
 # root: it asks Telegram for new messages with a long poll, so the server
 # opens no port, answers only CBB_ALERT_CHAT, and only reads. /help lists

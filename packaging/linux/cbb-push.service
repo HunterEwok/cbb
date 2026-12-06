@@ -23,7 +23,7 @@ Type=simple
 # otherwise), and in /etc/cbb/push.env
 # CBB_PUSH_FLAGS="-apns-team TEAM -apns-key-id KEYID -apns-sandbox-key-id KEYID".
 # The VAPID key that signs the posts to UnifiedPush distributors (RFC 8292) lies
-# encrypted by systemd-creds in /etc/cbb/push/vapid.cred (docs/maintainers/maintaining.md,
+# encrypted by systemd-creds in /etc/cbb/push/vapid.cred (docs/maintainers/android.md,
 # "The push service's VAPID key").
 Environment=CBB_PUSH_FLAGS=
 EnvironmentFile=-/etc/cbb/push.env

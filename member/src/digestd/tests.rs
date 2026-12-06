@@ -182,7 +182,7 @@ fn the_command_line_refuses_what_its_usage_does_not_say() {
 
 /// A failing source mails once after FAILS rounds: in debug mode with its
 /// error, in release mode only that the reason is in the log
-/// (docs/maintainers/maintaining.md, "The collector"). The outbox keeps
+/// (docs/maintainers/bugs-and-collector.md, "The collector"). The outbox keeps
 /// the newest MAX_OUTBOX mails.
 #[test]
 fn a_source_failure_says_its_reason_as_the_mode_lets_and_the_outbox_is_bounded() {
@@ -270,7 +270,7 @@ fn fake(answer: impl Fn(&str, &str) -> (u16, String) + Send + 'static) -> (Strin
 /// GitHub's finished runs that count are the scheduled ones (or those of
 /// the workflows named); a red run carries its failing jobs with their
 /// failing steps, a line each, and a run updated before the cursor is
-/// left out (maintaining.md, "The collector": "a red run's failing jobs
+/// left out (bugs-and-collector.md, "The collector": "a red run's failing jobs
 /// and steps").
 #[test]
 fn github_gives_the_scheduled_runs_and_a_red_ones_failing_jobs_and_steps() {
@@ -536,7 +536,7 @@ fn a_request_goes_only_to_https_or_this_host() {
 /// asks its sources at once (here a feed and a mail database that do not
 /// answer), sends the weekly mail that -weekly-now asks for through the
 /// Worker, and takes a machine's run on its loopback port, which mails at
-/// once when red (maintaining.md, "The collector"). It serves until the
+/// once when red (bugs-and-collector.md, "The collector"). It serves until the
 /// tests end.
 #[test]
 fn the_service_asks_its_sources_mails_the_week_and_takes_a_machines_run() {

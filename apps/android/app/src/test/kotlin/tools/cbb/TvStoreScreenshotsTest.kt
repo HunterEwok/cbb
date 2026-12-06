@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 import tools.cbb.kit.Member
 
 /**
- * The Android TV pictures of Google Play (docs/maintainers/maintaining.md,
+ * The Android TV pictures of Google Play (docs/maintainers/store-pictures.md,
  * "Store pictures"), beside the phone's (StoreScreenshotsTest): four TV
  * screenshots in 16:9, 1920 by 1080 (Home light and dark, a device's
  * details, Appearance in Settings), and the TV banner, 1280 by 720, drawn from the TV

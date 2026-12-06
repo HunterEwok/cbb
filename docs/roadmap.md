@@ -3,7 +3,7 @@
 
 For contributors, engineers, and reviewers: planned features, agreed designs not yet built, and
 open research questions. For the current system architecture, see [Design](design.md). For recorded
-architecture decisions, see [Architecture decisions](decisions.md). For hardware verification
+architecture decisions, see [Architecture decisions](decisions/README.md). For hardware verification
 status, see [README status](../README.md#status) and
 [Platform parity](parity.md#on-real-devices).
 
@@ -60,7 +60,7 @@ documentation describes them.
   ([Brand: the name](../BRAND.md#the-name)).
 - **61.** Ways out (forwarder, VLESS mirror, blind relay, hub tunnel) carry only CBB traffic and
   never proxy to the internet
-  ([Maintaining: ways out carry only cbb](maintainers/maintaining.md#ways-out-carry-only-cbb)).
+  ([Maintaining: ways out carry only cbb](maintainers/server.md#ways-out-carry-only-cbb)).
 - **63.** End-to-end sealed copies (D-84; [Protocol](protocol.md), section 4).
 - **64.** Rust `cbb` as the service and full command line across computers, with Go `cbb-helper` as
   a companion process, Rust `cbb-relay`, and removal of the Go member daemon (D-88, D-130;
@@ -73,7 +73,7 @@ documentation describes them.
 - **7.** **Installers**: Linux, macOS, FreeBSD, OpenWrt, and Windows installers, Homebrew, winget
   manifest generation, signed checksums and provenance attestations, SteamOS `/opt` persistence
   (untested on a physical Steam Deck), and the signed and notarized macOS `.pkg` release workflow
-  ([Maintaining: signing for macOS](maintainers/maintaining.md#signing-for-macos)) are built.
+  ([Maintaining: signing for macOS](maintainers/signing-macos.md#signing-for-macos)) are built.
   Remaining: submitting the package to winget's repository, verifying SteamOS on a physical Steam
   Deck, and running the first published release end to end.
 - **11.** **`cbb` in Rust**: Complete on Linux, macOS, Windows, FreeBSD, and OpenWrt. Remaining:
@@ -99,7 +99,7 @@ documentation describes them.
   optional library for custom Arduino sketches.
 - **22.** **Mac app with Network Extension**: The menu bar app (`apps/macos`,
   [App specification: the Mac app](apps.md#the-mac-app)) and its Developer ID–signed, notarized
-  `.pkg` ([Maintaining: signing for macOS](maintainers/maintaining.md#signing-for-macos)) are built.
+  `.pkg` ([Maintaining: signing for macOS](maintainers/signing-macos.md#signing-for-macos)) are built.
   Remaining: embedding the service and a Network Extension content filter so macOS enforces
   home-network address limits at the OS level, matching Linux systemd and Windows Firewall (beyond
   the service's own `internal/netguard` checks).
@@ -120,7 +120,7 @@ documentation describes them.
 - **28.** **Blind relay**: Built—open relay server (`cbb-relay`, `member/src/relayd/`),
   `cbb global relay` / `cbb global relay default`, the project's open relay on `cbb.tools`, the
   self-hosting guide ([Running your own servers](admin/self-hosting.md)), signed `keys.json` and
-  `entries.json` rotation ([Maintaining](maintainers/maintaining.md)), and `"default"` project relay
+  `entries.json` rotation ([Maintaining](maintainers/README.md)), and `"default"` project relay
   selection across all four phone apps and `cbb` on small Linux devices. Remaining:
   - Including the relay's key in the first signed `keys.json` publish (`release-sign publish
     -relay cbb.tools:8765=...`).
@@ -225,13 +225,13 @@ documentation describes them.
 - **38.** **Planned after 0.6.** Android app registration and Google Play (Play Console account
   exists):
   - Register `tools.cbb` with the release signing certificate
-    ([Maintaining: Android signing key](maintainers/maintaining.md#android-signing-key)) so
+    ([Maintaining: Android signing key](maintainers/android.md#android-signing-key)) so
     sideloaded release APKs and self-updates remain installable under Android's developer
     registration requirement.
   - Google Play: the `play` flavor and its bundles are built, signed with an upload key, and
     Play App Signing holds a key of Google's, so the release key never goes to Google and Play
     builds do not update GitHub or F-Droid ones
-    ([Maintaining: Google Play](maintainers/maintaining.md#google-play)). Remaining: the closed
+    ([Maintaining: Google Play](maintainers/play.md#google-play)). Remaining: the closed
     test (12 testers for 14 days) and production access.
 - **40.** **Planned.** Apple Vision Pro (`visionOS`):
   1. Offer the iPad app in compatibility mode through TestFlight and the App Store (no build
@@ -244,7 +244,7 @@ documentation describes them.
 - **43.** **Planned for 0.7.** App store submission requirements:
   - **Apple App Store (iPhone, Apple Watch, Mac)**:
     - Set `ITSAppUsesNonExemptEncryption` in each `Info.plist`, documenting the
-      standard-encryption export answer in [Maintaining](maintainers/maintaining.md). (Every
+      standard-encryption export answer in [Maintaining](maintainers/README.md). (Every
       bundle carries `PrivacyInfo.xcprivacy`.)
     - Upload France's encryption declaration to App Store Connect, put the code Apple gives into
       the iPhone app's `Info.plist`, and only then offer the app in France.
@@ -323,12 +323,12 @@ documentation describes them.
     store page to the internal testing track; closed testing and production stay in Play Console.
   - AppGallery (Android) and the App Store: `published.yml` sends the bundle or the TestFlight
     build with the store pages to review; the HarmonyOS app goes up from the Mac
-    ([Maintaining: Publishing to the stores](maintainers/maintaining.md#publishing-to-the-stores)).
+    ([Maintaining: Publishing to the stores](maintainers/stores.md#publishing-to-the-stores)).
   - RuStore (Aurora OS): sign Aurora 5 RPMs and device test builds with the `regular` developer
     certificate (via the `aurora` workflow from `main` or a release tag), never the public test key
     refused by Aurora 5.2.
   - F-Droid: submit `packaging/fdroid/tools.cbb.yml` (its `AllowedAPKSigningKeys` is the release
-    certificate) following [Maintaining](maintainers/maintaining.md#f-droid).
+    certificate) following [Maintaining](maintainers/f-droid.md#f-droid).
 - **62.** **Planned for 0.7.** Sound, files, and screenshots on the ZX Spectrum Next (building on
   `.cbb show`):
   - `.cbb play`: decode the group's latest audio (MP3, AAC, WAV) on the Pi and play via I2S into
@@ -400,8 +400,8 @@ documentation describes them.
   and the project's mail and mails a red run at once and a summary weekly. Remaining: once a
   release carries `cbb-bug` and `cbb-digest`, install them, their services and server blocks
   from that release, the mail Worker on Cloudflare, and check them from outside ([Maintaining:
-  Bug reports](maintainers/maintaining.md#bug-reports), [The
-  collector](maintainers/maintaining.md#the-collector)). Until the receiver answers, the apps keep allowed reports for up to
+  Bug reports](maintainers/bugs-and-collector.md#bug-reports), [The
+  collector](maintainers/bugs-and-collector.md#the-collector)). Until the receiver answers, the apps keep allowed reports for up to
   seven days and send them when it does.
 
 ## Devices that are hard to type into

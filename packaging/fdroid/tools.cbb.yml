@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # The app's F-Droid metadata, for the merge request to fdroiddata
-# (metadata/tools.cbb.yml there; docs/maintainers/maintaining.md, "F-Droid").
+# (metadata/tools.cbb.yml there; docs/maintainers/f-droid.md, "F-Droid").
 # F-Droid builds the fdroid flavor from each release's tag and, when its APK is the same as
 # Binaries apart from the signature, publishes ours (docs/apps.md, "F-Droid").
 # The store texts and the icon come from apps/android/app/fastlane.
@@ -20,7 +20,7 @@ RepoType: git
 Repo: https://github.com/HunterEwok/cbb.git
 Binaries: https://github.com/HunterEwok/cbb/releases/download/v%v/cbb-fdroid-%v.apk
 
-# The SHA-256 of the release key's certificate (docs/maintainers/maintaining.md, "Android
+# The SHA-256 of the release key's certificate (docs/maintainers/android.md, "Android
 # signing key"):
 #   apksigner verify --print-certs cbb-fdroid-X.Y.Z.apk
 AllowedAPKSigningKeys: 1699cd3736fb41846f57c1dc16e4e4dd9212d70133907e6edf46b3e27ce6b36d

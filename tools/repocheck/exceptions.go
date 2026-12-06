@@ -55,6 +55,22 @@ var exceptionKinds = map[string]struct {
 	"ci-continue": {"a CI step or job that may fail, by continue-on-error", false, false},
 	"goleak":      {"a goroutine that goleak lets outlive the tests, by its function", false, false},
 	"mobsf":       {"a finding of high severity MobSF makes in the Android apps, by its key (tools/mobsf)", false, true},
+	"long-page":   {"a documentation page longer than 500 lines (CONTRIBUTING.md, \"Documentation\")", false, false},
+}
+
+// docPageLines is the most lines a documentation page may have: a page
+// that grows past it is split into pages a reader can take in one sitting
+// (CONTRIBUTING.md, "Documentation").
+const docPageLines = 500
+
+// docPage tells whether a file is a page of the documentation whose length
+// counts: the pages of docs/ and the Markdown files at the top of the
+// repository, but not the changelog, whose history only grows.
+func docPage(name string) bool {
+	if path.Ext(name) != ".md" || name == "CHANGELOG.md" {
+		return false
+	}
+	return strings.HasPrefix(name, "docs/") || !strings.Contains(name, "/")
 }
 
 // exceptionKey names the places that one entry covers.
@@ -143,6 +159,9 @@ func scanExceptions(files map[string][]byte) (map[exceptionKey]int, error) {
 	for name, data := range files {
 		if bytes.IndexByte(data, 0) >= 0 {
 			continue
+		}
+		if docPage(name) && bytes.Count(data, []byte("\n")) > docPageLines {
+			add("long-page", name, "lines")
 		}
 		switch {
 		case path.Base(name) == "osv-scanner.toml":

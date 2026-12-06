@@ -369,7 +369,7 @@ their screens, words and behaviour. What they share:
   stop while there is one, as Home shows No Response on an accessory, and opens the reasons
   ([Why it does not sync](#why-it-does-not-sync)).
 - **Settings** (the iPhone's, which the Mac's sheet follows): the look (light or dark and the
-  colour), the language in a row of its own (**Language**), **Push notifications** with
+  color), the language in a row of its own (**Language**), **Push notifications** with
   a link to the system's notification settings (iPhone), moving the group to this device with the
   recovery key, then **Advanced settings**: the switches for each kind of event (**Notify me
   when**), **Relay and forwarder** behind its own switch (where this device stands with the hub's
@@ -760,7 +760,7 @@ polls status and devices every 4 seconds.
   screen, in a background session, or under Secure Event Input.
 
 Each release packages the Mac app inside the Developer ID-signed and notarized `cbb-X.Y.Z.pkg`
-([maintaining.md](maintainers/maintaining.md#signing-for-macos)). CI builds and tests it ad hoc in
+([signing-macos.md](maintainers/signing-macos.md#signing-for-macos)). CI builds and tests it ad hoc in
 the `test and build (macOS), homebrew, Mac app` job.
 
 ## The tray app
@@ -1239,7 +1239,7 @@ verified by `apps/harmony/check.sh`).
 
 Each release publishes `cbb-X.Y.Z.apk` (`full` flavor), `cbb-fdroid-X.Y.Z.apk` (`fdroid` flavor),
 and `cbb-wear-X.Y.Z.apk` (Wear OS), signed with the project's release key
-([maintaining.md](maintainers/maintaining.md#android-signing-key)), and builds the store bundles
+([android.md](maintainers/android.md#android-signing-key)), and builds the store bundles
 as workflow artifacts: `cbb-play-X.Y.Z.aab` and `cbb-wear-play-X.Y.Z.aab` for Google Play,
 `cbb-rustore-android-X.Y.Z.aab` for RuStore. The phone app carries the core for the four
 processors Android 10 runs on (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`); `abiFilters` keeps
@@ -1290,13 +1290,13 @@ once a day on foreground launch.
 - **`play` (`cbb-play-X.Y.Z.aab`, for Google Play):** The full build's code (`src/full/kotlin`) and
   services (`src/play/AndroidManifest.xml`) without self-update or installer permissions, which
   Google Play forbids (`BuildConfig.STORE = "com.android.vending"`). Google Play signs it with its
-  own key ([Maintaining: Google Play](maintainers/maintaining.md#google-play)).
+  own key ([Maintaining: Google Play](maintainers/play.md#google-play)).
 - **`fdroid` (`cbb-fdroid-X.Y.Z.apk`):** Contains no Google Play services or Firebase dependencies.
   Uses a no-op `WatchLink` (`src/fdroid/.../WatchLink.kt`), UnifiedPush
   (`org.unifiedpush.android:connector` in `src/fdroid/.../PushPlatform.kt`) for sealed push, and
   `BuildConfig.STORE = "org.fdroid.fdroid"` with no installer permissions. RuStore takes its
   bundle, `cbb-rustore-android-X.Y.Z.aab`, which RuStore signs with its own app signing key
-  ([Maintaining: RuStore](maintainers/maintaining.md#rustore)).
+  ([Maintaining: RuStore](maintainers/rustore.md#rustore)).
 
 All three share application ID `tools.cbb`. `full` and `fdroid` share the release signing key, so
 users can switch between them in place while keeping group state and settings; `play` has Google

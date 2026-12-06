@@ -6,7 +6,8 @@
 # the same bytes twice (.github/reproducible.sh), the group simulation's guided
 # search (docs/testing.md, "The simulation"), and the members' tests run many times
 # over, to find the ones
-# that fail only now and then (docs/testing.md, "Unstable tests"). On Mondays
+# that fail only now and then (docs/testing.md, "Unstable tests"), and the
+# documentation's links to other sites (.github/lychee.toml). On Mondays
 # its second schedule runs only the look-ahead: the next tools' warnings
 # (docs/testing.md, "Warnings"). It only
 # reads the repository; a failure prints the cases, which become vectors of
@@ -159,6 +160,34 @@ jobs:
         run: cargo test --locked --release -p cbb-core --test read_records -- --ignored
       - name: the timing of the secrets' comparisons
         run: cargo test --locked --release -p cbb-core --lib -- --ignored timing --test-threads=1
+
+  # The documentation's links to other sites, which a pull request does not
+  # follow: a site that is down for an hour would fail the change of
+  # someone else (.github/lychee.toml; CONTRIBUTING.md, "Documentation").
+  # The links inside the repository are tools/repocheck's.
+  links:
+    if: github.event.schedule != '41 3 * * 1'
+    name: the documentation's links to other sites
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: lychee, by its release's SHA-256
+        env:
+          LYCHEE: lychee-v0.24.2
+          LYCHEE_SHA256: 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/lychee.tar.gz" \
+            "https://github.com/lycheeverse/lychee/releases/download/$LYCHEE/lychee-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$LYCHEE_SHA256  $RUNNER_TEMP/lychee.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/lychee.tar.gz" -C "$RUNNER_TEMP" --strip-components=1
+      - name: the links of every Markdown page but the website's translations
+        env:
+          # GitHub answers a signed-in client without its rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: git ls-files -z '*.md' ':!:site/docs/**' | xargs -0 "$RUNNER_TEMP/lychee" --config .github/lychee.toml --no-progress --format compact
 
   cargo-fuzz:
     if: github.event.schedule != '41 3 * * 1'

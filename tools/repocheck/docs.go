@@ -93,17 +93,22 @@ const configRef = "docs/reference/config.md"
 // checkDocs checks the rules above in one file; files maps every checked
 // path to its content.
 
-// historyFiles tell what the project once had, and may name what is gone.
+// historyFiles tell what the project once had, and may name what is gone,
+// as the decisions in docs/decisions/ do.
 var historyFiles = map[string]bool{
 	"CHANGELOG.md":                      true,
-	"docs/decisions.md":                 true,
 	"tools/repocheck/removed-tests.txt": true,
+}
+
+// isHistory tells whether a file tells what the project once had.
+func isHistory(name string) bool {
+	return historyFiles[name] || strings.HasPrefix(name, decisionsDir+"/")
 }
 
 // checkGoneName reports each line of a file outside the history that names
 // something the project removed for good: no legacy, aliases or "formerly".
 func checkGoneName(name string, data []byte) []string {
-	if historyFiles[name] {
+	if isHistory(name) {
 		return nil
 	}
 	var problems []string
@@ -121,7 +126,7 @@ func checkGoneName(name string, data []byte) []string {
 // without its helper".
 func checkGoneWord(name string, data []byte) []string {
 	text := strings.HasSuffix(name, ".md") || (path.Dir(name) == "site/l10n" || path.Dir(name) == "member/l10n") && strings.HasSuffix(name, ".json")
-	if historyFiles[name] || !text {
+	if isHistory(name) || !text {
 		return nil
 	}
 	var problems []string

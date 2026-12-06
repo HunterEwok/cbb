@@ -34,7 +34,7 @@ Choose one of three paths depending on your build:
 
 1. Generate two hybrid release root keys (ECDSA P-256 and SLH-DSA-SHA2-128s under the same `Name`
    header, on hardware keys or in files for a private build) as described in
-   [Maintaining](maintainers/maintaining.md) ("Signed releases").
+   [Maintaining](maintainers/README.md) ("Signed releases").
 2. Replace `internal/release/roots/roots.pem` with your root public keys. Both `internal/release`
    in Go and `core/src/release.rs` (`include_str!`, used by `cbb` and the phone kits through `ffi/`)
    read this file directly.
@@ -49,7 +49,7 @@ Choose one of three paths depending on your build:
    - If your keys are not on YubiKeys, remove those files along with `TestRootsAttested` and
      `TestReleaseKeysAttested` in `internal/release/roots_test.go`.
 5. Sign your releases with `tools/release-sign` as described in
-   [Maintaining](maintainers/maintaining.md).
+   [Maintaining](maintainers/README.md).
 
 ## Use your own update addresses
 

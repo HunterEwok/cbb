@@ -2,10 +2,10 @@
 # Copyright (C) 2026 HunterEwok
 #
 # Renews the release channel's stable.json with the channel key
-# (docs/maintainers/maintaining.md, "Signed releases"): /etc/systemd/system/cbb-channel.service,
+# (docs/maintainers/signed-releases.md, "Signed releases"): /etc/systemd/system/cbb-channel.service,
 # run by cbb-channel.timer. The key's P-256 half stays readable only by
 # root and its SLH-DSA half is a credential encrypted with systemd-creds to
-# this machine (docs/maintainers/maintaining.md, "Two signatures"); the service gets both
+# this machine (docs/maintainers/signed-releases.md, "Two signatures"); the service gets both
 # as credentials for the run.
 
 [Unit]

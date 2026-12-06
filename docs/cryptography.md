@@ -5,7 +5,7 @@ For engineers and security reviewers: every cryptographic primitive Connect Beyo
 the libraries that provide it in each implementation, and every key type with its size, lifetime,
 and storage location. The wire format is normative in [Protocol](protocol.md) and
 [Wire format](format.md). Rationale and architecture decisions are in [Design](design.md) and
-[Architecture decisions](decisions.md); security properties and threat mapping are in
+[Architecture decisions](decisions/README.md); security properties and threat mapping are in
 [Threat model](threat-model.md).
 
 ## Rules
@@ -115,5 +115,5 @@ levels and hardware attestation, see [Keys and attestation](guide/keys.md) and
 
 Introducing a new algorithm requires a new ALPN identifier or registry value
 ([protocol.md](protocol.md), section 19), coordinated updates across implementations and
-interoperability vectors, and an entry in [Architecture decisions](decisions.md). For cross-version
+interoperability vectors, and an entry in [Architecture decisions](decisions/README.md). For cross-version
 upgrade guarantees, see [Versions and compatibility](reference/compatibility.md).
