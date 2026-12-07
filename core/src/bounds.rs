@@ -932,6 +932,22 @@ pub const BOUNDS: &[Bound] = &[
         &["a_window_link_reads_back"],
     ),
     b(
+        "join::invitation::MAX_JOINER_TEXT",
+        crate::join::invitation::MAX_JOINER_TEXT as u64,
+        Reader,
+        "the text of a joining device's own code",
+        "",
+        &["a_joiners_code_reads_strictly"],
+    ),
+    b(
+        "join::invitation::MAX_JOINER_NAME",
+        crate::join::invitation::MAX_JOINER_NAME as u64,
+        Reader,
+        "the name in a joining device's own code",
+        "",
+        &["a_joiners_code_reads_strictly"],
+    ),
+    b(
         "join::invitation::ATTEMPT_MS",
         crate::join::invitation::ATTEMPT_MS,
         Reader,
