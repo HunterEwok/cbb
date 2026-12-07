@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ee2486f2bb9a -->
+<!-- source: da715d83cb7b -->
 # Mitandao inayozuia VPN
 
 Kwa yeyote anayesawazisha kupitia intaneti kwenye mitandao inayochuja au kuzuia WireGuard, kama vile Wi-Fi ya hoteli, mitandao ya ofisi, waendeshaji wa simu, au nchi zenye uchujaji mkali wa trafiki. Kwenye ukurasa huu, unahakiki au kubadilisha jinsi kitovu chako kinavyoficha handaki lake.
@@ -45,7 +45,7 @@ Ili kuwasha AmneziaWG kwa mitandao inayozuia VPN:
 
 2. Unganisha kila kompyuta mpakato na simu iliyo nje ya mtandao wa nyumbani kwenye mtandao wako wa nyumbani mara moja (acha programu ya simu wazi kwa muda mfupi) ili ipokee mipangilio mipya.
 
-**Matokeo:** Kitovu hutengeneza vigezo vya nasibu vya AmneziaWG kwa kikundi chako na kuvibadilisha kiotomatiki katika kila kipindi cha vitambulisho vya seva (takriban mara moja kwa mwezi), kikishiriki seti inayofuata mapema. Ili kurudi kwenye WireGuard ya kawaida, yenye mzigo mdogo zaidi kwenye pakiti, endesha `sudo cbb global hub -keep -no-obfuscate`; VLESS huzimika pamoja na AmneziaWG.
+**Matokeo:** Kitovu hutengeneza vigezo vya nasibu vya AmneziaWG kwa kikundi chako na kuvibadilisha kiotomatiki katika kila kipindi cha vitambulisho vya seva (takriban kila wiki tatu), kikishiriki seti inayofuata mapema. Ili kurudi kwenye WireGuard ya kawaida, yenye mzigo mdogo zaidi kwenye pakiti, endesha `sudo cbb global hub -keep -no-obfuscate`; VLESS huzimika pamoja na AmneziaWG.
 
 ## VLESS
 

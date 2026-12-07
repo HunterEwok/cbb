@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ee2486f2bb9a -->
+<!-- source: da715d83cb7b -->
 # Redes que bloquean las VPN
 
 Para cualquiera que sincronice por internet en redes que filtran o bloquean WireGuard, como el Wi-Fi de hoteles, redes de oficinas, operadores móviles o países con un filtrado estricto del tráfico. En esta página compruebas o cambias cómo disfraza el túnel tu hub.
@@ -45,7 +45,7 @@ Para activar AmneziaWG en redes que bloquean las VPN:
 
 2. Conecta cada portátil y teléfono de fuera de la red de casa a tu red doméstica una vez (mantén la app del teléfono abierta brevemente) para que reciba los ajustes nuevos.
 
-**Resultado:** El hub genera parámetros aleatorios de AmneziaWG para tu grupo y los rota automáticamente con cada periodo de credenciales del servidor (más o menos una vez al mes), compartiendo el siguiente conjunto con antelación. Para volver a WireGuard normal, que tiene menos sobrecarga en los paquetes, ejecuta `sudo cbb global hub -keep -no-obfuscate`; VLESS se desactiva con AmneziaWG.
+**Resultado:** El hub genera parámetros aleatorios de AmneziaWG para tu grupo y los rota automáticamente con cada periodo de credenciales del servidor (más o menos cada tres semanas), compartiendo el siguiente conjunto con antelación. Para volver a WireGuard normal, que tiene menos sobrecarga en los paquetes, ejecuta `sudo cbb global hub -keep -no-obfuscate`; VLESS se desactiva con AmneziaWG.
 
 ## VLESS
 

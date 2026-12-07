@@ -50,10 +50,10 @@ pub const FILE: &str = "server-credentials.cbor";
 pub const SECRET_FILE: &str = "server-secret";
 pub const PERIOD_KEY_FILE: &str = "period-key";
 
-/// How long a period lasts, and how long before its end the root starts
-/// the next (as before 0.6: 35 days, renewed after 30).
+/// How long a period lasts, and how old it gets before the root starts the
+/// next: 35 days, renewed after 21, so 14 days before its end.
 pub const PERIOD_LIFETIME_MS: i64 = 35 * 24 * 3600 * 1000;
-pub const PERIOD_RENEW_MS: i64 = 30 * 24 * 3600 * 1000;
+pub const PERIOD_RENEW_MS: i64 = 21 * 24 * 3600 * 1000;
 /// The most credentials a message carries: the period, the hubs' and the
 /// members' credentials and one server credential for each member.
 pub const MAX_CREDENTIALS: usize = credential::LENGTHS_MEMBERS[credential::LENGTHS_MEMBERS.len() - 1] + 3;

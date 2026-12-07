@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e88d5f70a151 -->
+<!-- source: ac89108e28b2 -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti, huduma ya wingu, wala seva kuu.
@@ -150,7 +150,7 @@ Kwa sababu relei pofu haihifadhi chochote, vifaa vyote viwili lazima viwe mtanda
 
 ## Kila seva inaweza kuona nini
 
-Wala kisambazaji wala relei pofu hakipokei kamwe orodha ya vifaa ya kikundi chako, majina ya vifaa, wala vitambulisho vya kudumu vya vifaa. Badala yake, kikundi chako hutengeneza **vitambulisho vya muda vya seva**—seti tofauti kwa kila seva—na kuvibadilisha takriban mara moja kwa mwezi (na mara moja unapoondoa kifaa). Kila seva huona vitambulisho vya nasibu vya muda (majina ya bandia) kwa kipindi hicho pekee, na seva mbili haziwezi kuunganisha trafiki ya kikundi chako pamoja.
+Wala kisambazaji wala relei pofu hakipokei kamwe orodha ya vifaa ya kikundi chako, majina ya vifaa, wala vitambulisho vya kudumu vya vifaa. Badala yake, kikundi chako hutengeneza **vitambulisho vya muda vya seva**—seti tofauti kwa kila seva—na kuvibadilisha takriban kila wiki tatu (na mara moja unapoondoa kifaa). Kila seva huona vitambulisho vya nasibu vya muda (majina ya bandia) kwa kipindi hicho pekee, na seva mbili haziwezi kuunganisha trafiki ya kikundi chako pamoja.
 
 | Seva | Inasoma ubao wa kunakili | Inajua ni vifaa vipi vinavyozungumza na lini | Inaendeshwa na |
 |---|---|---|---|

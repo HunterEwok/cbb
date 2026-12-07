@@ -3550,7 +3550,7 @@ date in `member/src/faces.rs`, the relay checks them in `member/src/relayd/regis
 the forwarder in Go (`internal/forward`, `register.go` and `state.go`). The phones keep them
 in the Rust core's member, as computers do.
 
-The group lives in **periods** of about 30 days, and each server it uses gets a **face** of
+The group lives in **periods** of 35 days, a new one about every three weeks, and each server it uses gets a **face** of
 its own (`blind::alias`): for each period and server, the root signs a fresh **tag** and a
 fresh **period key**; each device derives a **server key** for that face from its own server
 secret and the face's tag (HKDF-SHA256, `blind::alias::server_key`) and uses it with that
@@ -3578,12 +3578,12 @@ period.
 ### The period
 
 The current root starts a period for a face when it has none, when the one it keeps has less
-than 5 days left of its 35 (`PERIOD_LIFETIME_MS`, renewed after `PERIOD_RENEW_MS`, in
+than 14 days left of its 35 (`PERIOD_LIFETIME_MS`, renewed after `PERIOD_RENEW_MS`, in
 `member/src/faces.rs`), and when a device that sent a server credential for it is no longer
 in the group: a removed device knows the face's tag. It makes the period key and a new tag and
 signs the period with its root key; the period key stays on the root's device
 (`period-key`, readable by the service alone), which signs the lists without the root key. A
-root phone whose app holds the root key hands it over for this about once a month, and with
+root phone whose app holds the root key hands it over for this about every three weeks, and with
 each removal, which asks anyway. After a change of root (section 10) the new root starts its
 own periods at once: a period of another root counts no more.
 
@@ -3893,8 +3893,8 @@ The core's clocks follow a few values, each chosen once (D-116):
 | Constant | Value | What follows it |
 |---|---|---|
 | `keystore::WEEK_MS` | a week | how long a sealing epoch is the newest, and how long the previous one is kept |
-| `PERIOD_RENEW_MS` (`member/src/faces.rs`) | 30 days | how old a period gets before the root starts the next |
-| `PERIOD_LIFETIME_MS` (`member/src/faces.rs`) | 35 days | how long a period lasts: the renewal plus 5 days |
+| `PERIOD_RENEW_MS` (`member/src/faces.rs`) | 21 days | how old a period gets before the root starts the next, 14 days before its end |
+| `PERIOD_LIFETIME_MS` (`member/src/faces.rs`) | 35 days | how long a period lasts |
 | `copies::STATEMENT_MAX_AGE_MS` | 35 days | how long a device may be away and still read and write; `beacon::MAX_AGE_MS` and `records::set::ADMIN_SILENCE_MS` follow it |
 
 **A week for the sealing keys.** MLS leaves the time between key updates to the application
@@ -3908,8 +3908,9 @@ of that range, so a device that sleeps over a weekend still finds the key it las
 define "a policy on how long to allow a member to stay in a group without updating its leaf
 keys before removing them" (RFC 9750, section 7), and recommends that applications "evict
 clients that are idle for too long" (section 8.2.2), since a client that stays offline may
-still hold old keying material. Ours is one 30-day period plus 5 days; the 5 days of slack are
-our own choice, so that a device that renews late in a period is not dropped at its end. As an
+still hold old keying material. Ours is one period of 35 days; the root starts the next one 14
+days before a period's end, our own choice, so that a root phone opened only now and then still
+renews in time and a device that renews late in a period is not dropped at its end. As an
 example of practice, not a basis: Signal says "After linking a device, your phone has to come
 online at least once every 30 days. Otherwise, your linked devices will become unlinked." and
 "Linked devices will also become unlinked after 45 days of inactivity." (Signal Support,

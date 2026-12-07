@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e88d5f70a151 -->
+<!-- source: ac89108e28b2 -->
 # Cómo funciona
 
 Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuentas, sin servicios en la nube y sin un servidor central.
@@ -150,7 +150,7 @@ Como un relé ciego no almacena nada, ambos dispositivos deben estar en línea a
 
 ## Qué puede ver cada servidor
 
-Ni un reenviador ni un relé ciego reciben nunca la lista de dispositivos de tu grupo, los nombres de tus dispositivos ni sus identificadores permanentes. En su lugar, tu grupo genera **credenciales de servidor** temporales —un juego distinto para cada servidor— y las reemplaza aproximadamente una vez al mes (y de inmediato cuando quitas un dispositivo). Cada servidor ve únicamente identificadores aleatorios temporales (seudónimos) durante ese periodo, y dos servidores no pueden vincular entre sí el tráfico de tu grupo.
+Ni un reenviador ni un relé ciego reciben nunca la lista de dispositivos de tu grupo, los nombres de tus dispositivos ni sus identificadores permanentes. En su lugar, tu grupo genera **credenciales de servidor** temporales —un juego distinto para cada servidor— y las reemplaza aproximadamente cada tres semanas (y de inmediato cuando quitas un dispositivo). Cada servidor ve únicamente identificadores aleatorios temporales (seudónimos) durante ese periodo, y dos servidores no pueden vincular entre sí el tráfico de tu grupo.
 
 | Servidor | Lee el portapapeles | Sabe qué dispositivos hablan y cuándo | Operado por |
 |---|---|---|---|

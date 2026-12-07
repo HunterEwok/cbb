@@ -110,6 +110,11 @@ fn the_root_starts_a_period_and_members_add_their_keys() {
     assert_eq!(ra.periods(&state, &[], now), (false, false));
     assert!(ra.changes() > 0, "the root's periods and keys changed its credentials");
 
+    // The root starts the next period 14 days before the end of this one.
+    let day = 24 * 3600 * 1000;
+    assert!(!kept.period_due(&state, now + 20 * day));
+    assert!(kept.period_due(&state, now + 22 * day));
+
     // b leaves: its key goes, and the root starts a new period at once.
     assert!(!kept.period_due(&state, crate::uptime::wall_ms() as u64));
     assert!(kept.period_due(&without_b, crate::uptime::wall_ms() as u64));

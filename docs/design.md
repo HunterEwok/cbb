@@ -1362,7 +1362,7 @@ their own ([self-hosting](admin/self-hosting.md)).
   between groups.
 - **Registration.** The hub keeps one connection out to the forwarder and registers its
   WireGuard public key with the period's hubs' credential (D-67, D-75,
-  [protocol.md](protocol.md), section 18). The group lives in periods of about 30 days: for
+  [protocol.md](protocol.md), section 18). The group lives in periods of 35 days, a new one about every three weeks: for
   each, the root signs inside the group a fresh tag for the servers and a fresh period key,
   and every device signs with its member key a fresh server key, which is all it shows the
   servers. The period key signs the hubs' credential: the hashes of the hubs' and the admins'
@@ -1399,7 +1399,7 @@ their own ([self-hosting](admin/self-hosting.md)).
   answers go; a chain of relays in the manner of Tor would hide them at a cost in speed and
   complexity that the project does not take on.
 - The hub changes its WireGuard key for its clients with each period of the server
-  credentials, about monthly, handing the next key to its clients inside the tunnel three
+  credentials, about every three weeks, handing the next key to its clients inside the tunnel three
   days ahead, so that the forwarder cannot link a group's traffic from one period to the
   next by the hub's key ([protocol.md](protocol.md), section 11, "The hub's key").
 - The forwarder is a program apart, `cbb-forward`, which holds no keys and runs under a user
@@ -1700,7 +1700,7 @@ The wire format is in docs/protocol.md, section 18 (D-67, D-75). A forwarder and
 made for them instead of the group's records, which name the root's and the admins' devices
 with their names, systems and dates:
 
-- **Periods.** The group lives in periods of about 30 days. For each, the root signs inside
+- **Periods.** The group lives in periods of 35 days, a new one about every three weeks. For each, the root signs inside
   the group a fresh tag for the servers and a fresh period key, and every device signs with
   its member key a fresh server key, the only key it shows the servers in that period. A
   removal or a change of root starts a new period at once, since a removed device knows the tag.

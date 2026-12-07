@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ee2486f2bb9a -->
+<!-- source: da715d83cb7b -->
 # 屏蔽 VPN 的网络
 
 适合离开家庭网络后在过滤或屏蔽 WireGuard 的网络上同步的人，例如酒店 Wi-Fi、办公室网络、移动运营商，或对流量实施严格过滤的国家。在本页中，你可以查看或更改中心节点伪装隧道的方式。
@@ -45,7 +45,7 @@
 
 2. 将每台在家庭网络之外使用的笔记本电脑和手机连接到家庭网络一次（手机应用需短暂打开），让它们接收新的设置。
 
-**结果：**中心节点会为你的群组随机生成 AmneziaWG 参数，并在每个服务器凭据周期（大约每月一次）自动轮换，同时提前分发下一套参数。要切换回数据包开销更小的普通 WireGuard，请运行 `sudo cbb global hub -keep -no-obfuscate`；VLESS 会随 AmneziaWG 一起关闭。
+**结果：**中心节点会为你的群组随机生成 AmneziaWG 参数，并在每个服务器凭据周期（大约每三周一次）自动轮换，同时提前分发下一套参数。要切换回数据包开销更小的普通 WireGuard，请运行 `sudo cbb global hub -keep -no-obfuscate`；VLESS 会随 AmneziaWG 一起关闭。
 
 ## VLESS
 

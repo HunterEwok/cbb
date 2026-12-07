@@ -61,7 +61,7 @@ To turn AmneziaWG on for networks that block VPNs:
    so it receives the new settings.
 
 **Result:** The hub generates random AmneziaWG parameters for your group and rotates them
-automatically with each server-credential period (about once a month), sharing the next set ahead
+automatically with each server-credential period (about every three weeks), sharing the next set ahead
 of time. To go back to plain WireGuard, which has less packet overhead, run
 `sudo cbb global hub -keep -no-obfuscate`; VLESS goes off with AmneziaWG.
 

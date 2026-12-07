@@ -254,7 +254,7 @@ with your consent. See [Over the internet](over-the-internet.md#no-computer-for-
 
 Neither a forwarder nor a blind relay ever receives your group's device list, device names, or
 permanent device IDs. Instead, your group generates temporary **server credentials**—a separate
-set for each server—and replaces them about once a month (and immediately when you remove a
+set for each server—and replaces them about every three weeks (and immediately when you remove a
 device). Each server sees only temporary random identifiers (pseudonyms) for that period, and
 two servers cannot link your group's traffic together.
 
