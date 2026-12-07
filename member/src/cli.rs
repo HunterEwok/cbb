@@ -508,11 +508,13 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     // Who stays and who leaves, asked once before the key is typed: a
     // change of root cannot be undone.
     // In no group, the key restores the group from a device of it at home.
-    let devices = request(g, &Message::new(header("devices"), Vec::new())).ok();
-    let restoring = devices.as_ref().is_none_or(|m| m.header.devices.is_empty());
+    let restoring = request(g, &Message::new(header("status"), Vec::new()))
+        .ok()
+        .and_then(|m| m.header.status)
+        .is_some_and(|s| s.group.is_empty());
     if terminal
         && !restoring
-        && let Some(m) = devices
+        && let Ok(m) = request(g, &Message::new(header("devices"), Vec::new()))
     {
         let leaves = |d: &crate::control::Device| {
             h.leave
