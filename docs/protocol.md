@@ -3847,6 +3847,8 @@ table, against the registry (`CBB_WRITE_BOUNDS=1` writes the table again).
 | `join::invitation::HOME_DIGITS` | 6 | frozen | the digits of a home window's code, CPace's password |  |
 | `join::invitation::MAX_WINDOW_ADDRS` | 4 | reader | addresses in a home window's QR code |  |
 | `join::invitation::MAX_WINDOW_TEXT` | 512 | reader | the text of a home window's QR code |  |
+| `join::invitation::MAX_JOINER_TEXT` | 512 | reader | the text of a joining device's own code |  |
+| `join::invitation::MAX_JOINER_NAME` | 128 | reader | the name in a joining device's own code |  |
 | `join::invitation::ATTEMPT_MS` | 30000 | reader | the machine's steps of one attempt |  |
 | `join::waiting::MAX_WAIT_MS` | 86400000 | frozen | a request held a day | `waiting/requests` |
 | `join::waiting::MAX_REQUESTS` | 16 | frozen | requests by guest paths | `waiting/requests` |

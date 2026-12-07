@@ -1074,6 +1074,26 @@
     },
     {
       "class": "reader",
+      "name": "join::invitation::MAX_JOINER_TEXT",
+      "reached": [
+        "a_joiners_code_reads_strictly"
+      ],
+      "refusal": "",
+      "value": 512,
+      "widest": "the text of a joining device's own code"
+    },
+    {
+      "class": "reader",
+      "name": "join::invitation::MAX_JOINER_NAME",
+      "reached": [
+        "a_joiners_code_reads_strictly"
+      ],
+      "refusal": "",
+      "value": 128,
+      "widest": "the name in a joining device's own code"
+    },
+    {
+      "class": "reader",
       "name": "join::invitation::ATTEMPT_MS",
       "reached": [
         "a_late_message_of_an_earlier_attempt_changes_nothing"
