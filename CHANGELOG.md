@@ -305,6 +305,34 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A device that a fork of the root key had stopped now takes the change of root that ends the
+  fork from any peer: the peer gave the new root's records without the change's list, so the
+  device stayed stopped for good. This held for `cbb` and the phone apps alike.
+- A change of root's list that arrives after its records, alone, now counts as a change: the
+  device saved it and told its peers only when records came too, so the new root could reach
+  some devices late or not at all. `set_add` says `changed` for it too.
+- Group simulator: a root lost for good no longer syncs in the quiet phase, nor hands out a
+  checkpoint it never stored; a cut save loses only records that never left the device; the
+  checks no longer expect a device lost for good to learn its removal, count heads a set keeps
+  aside as a fork it holds, refuse a checkpoint that counts without the record its head names (as
+  the core has it), compare a device that counts itself out with a reference that never heard of
+  its removal, or ask for a notice on a checkpoint of a root the device does not know yet; and the
+  stated limits of a root that writes wrong checkpoints are expected
+  ([threat model](docs/threat-model.md), "A faulty root").
+- A device that restarted after a new root had compacted its first records could come back with
+  an empty group: the set file did not keep which checkpoints the set had compacted by, and the
+  change of root then waited for records nobody had. The set file keeps them now (field 12),
+  for `cbb` and the phone apps alike.
+- A root that pruned its own record of a fork of its key now halts when a peer hands it the
+  pair: with its room of the root full, that record was turned away and the root went on while
+  every other device had stopped.
+- A device the root removes gets the root's counting checkpoints with its removal, so that a
+  full room of the root no longer turns the removal away.
+- Group simulator: a device out of the group, removed or not, need not learn it (counted, the
+  last copy still goes to the group's readers alone); the person writes a change over one whose
+  new root was lost for good; a change that ends a halt in small rooms leaves devices out until
+  it fits; an empty group is a legal end; a restart under a root that wrote wrong checkpoints
+  may differ in records that count for nothing; and a checkpoint is handed on only once stored.
 - Any admin, not only the main device, is offered Remove on another admin and Unfreeze on a frozen
   one, and any admin, a phone included, may be frozen, in every app (D-148); the Android, HarmonyOS,
   Aurora and tray apps show these actions from the device list as the Apple apps do, and the freeze

@@ -3281,8 +3281,17 @@ fn next_image() {
         std::fs::create_dir_all(&bin).unwrap();
         let heard = dir.join("heard");
         let aplay = bin.join("aplay");
-        std::fs::write(&aplay, format!("#!/bin/sh\necho \"$*\" > '{}'\nexec /bin/cat > /dev/null\n", heard.display()))
-            .unwrap();
+        // The arguments land whole or not at all (written aside, then
+        // moved): when the Next stops the tape, cbb may kill aplay at any
+        // moment, before it wrote anything.
+        std::fs::write(
+            &aplay,
+            format!(
+                "#!/bin/sh\necho \"$*\" > '{0}.part'\n/bin/mv '{0}.part' '{0}'\nexec /bin/cat > /dev/null\n",
+                heard.display()
+            ),
+        )
+        .unwrap();
         std::fs::set_permissions(&aplay, std::fs::Permissions::from_mode(0o755)).unwrap();
         let path = bin.display().to_string();
         let png_part = || serve(vec![part(json!({"type": "image/png", "size": n})), data(img)]);
@@ -3290,9 +3299,13 @@ fn next_image() {
             let r = run_with(&dir, &["next", "image", "-tape"], stdin, png_part(), &[("PATH", &path)]);
             want(&format!("next image -tape {name}"), &r, 0, "CBBI ", "");
             assert!(r.stdout.ends_with("\r\rCBBOK\r"), "{name}: {:?}", &r.stdout[r.stdout.len().saturating_sub(20)..]);
-            let args = std::fs::read_to_string(&heard).unwrap();
-            assert_eq!(args.trim(), "-q -t raw -f S16_LE -c 2 -r 44100 -");
-            std::fs::remove_file(&heard).unwrap();
+            match std::fs::read_to_string(&heard) {
+                Ok(args) => assert_eq!(args.trim(), "-q -t raw -f S16_LE -c 2 -r 44100 -", "{name}"),
+                // Only a stopped tape may have killed aplay before it wrote.
+                Err(e) => assert!(name == "stopped" && e.kind() == std::io::ErrorKind::NotFound, "{name}: {e}"),
+            }
+            let _ = std::fs::remove_file(&heard);
+            let _ = std::fs::remove_file(dir.join("heard.part"));
         }
         let empty = dir.join("empty");
         std::fs::create_dir_all(&empty).unwrap();

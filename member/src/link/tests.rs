@@ -370,3 +370,78 @@ fn a_change_of_root_reaches_a_member() {
     assert_eq!(sd.digest(), sl.digest());
     assert_eq!(sl.state().roots.last(), Some(&new_root.key().hash()));
 }
+
+/// A change of root's list that comes alone, after its recovery record
+/// and the new root's records, changes the set: the change applies, and
+/// the part reports it, so that the set is saved, the peers get a hello
+/// and the copies are sealed for the new state.
+#[test]
+fn a_list_alone_is_a_change() {
+    let (root, kd, kl, new_root) = (K::new(1), K::new(3), K::new(4), K::new(6));
+    let mut sd = empty(&root);
+    admit(&mut sd, &root, &kd, "d", 1);
+    admit(&mut sd, &root, &kl, "l", 2);
+    let (k1, k2) = pq::recovery_keys(&[1; 32]).unwrap();
+    let k1 = K(SigningKey::from(&k1));
+    let st = sd.state();
+    let mut me = Device::new(kd.key(), "d", body::ROLE_MEMBER);
+    me.rights = body::RIGHT_READ | body::RIGHT_SEND | body::RIGHT_SECRETS;
+    me.holds_root = true;
+    sd.write_change(&st, &k1, &k2, &new_root, me, &[], false, 3).unwrap();
+    // l takes the records first, without the list: the change waits.
+    let mut sl = empty(&root);
+    let recs: Vec<Record> = sd.in_dependency_order().into_iter().cloned().collect();
+    sl.take_part(&recs, &[]);
+    let list = sl.missing_list().expect("the change waits for its list");
+    let digest = sl.digest();
+    let bytes = sd.list(&list).unwrap().to_vec();
+    let part = sync::Part { records: Vec::new(), lists: vec![bytes.as_slice()] };
+    let f = welcome::part_message(&part);
+    let mut xl = Exchange::new(kl.key().hash(), kd.point());
+    let out = xl.take(&mut sl, &f[4..]).unwrap();
+    assert!(out.changed, "a list taken alone is a change of the set");
+    assert_eq!(sl.digest(), digest, "the digest two members compare is the records' alone");
+    assert_eq!(sl.missing_list(), None);
+    assert_eq!(sl.state().roots.last(), Some(&new_root.key().hash()));
+}
+
+/// A member stopped by two histories of the root takes the change of root
+/// that ends it from the new root's device, which a record of the forked
+/// root admits and which it therefore knows only as a key that gets the
+/// fork's proof (`Standing::ForkProof`): the recovery record, the new
+/// root's records and the change's list, which it would wait for forever
+/// without that peer.
+#[test]
+fn a_stopped_member_takes_the_change_from_a_proof_peer() {
+    let (root, kd, kn, new_root) = (K::new(1), K::new(3), K::new(5), K::new(6));
+    let mut base = empty(&root);
+    admit(&mut base, &root, &kd, "d", 1);
+    // Two writers with the root key sign at seq 2: each admits n.
+    let mut sn = empty(&root);
+    let recs: Vec<Record> = base.in_dependency_order().into_iter().cloned().collect();
+    sn.take_part(&recs, &[]);
+    admit(&mut sn, &root, &kn, "n", 2);
+    let first = sn.in_dependency_order().into_iter().find(|r| r.body().seq == 2).unwrap().clone();
+    let mut twin = first.body().clone();
+    twin.time_ms += 1;
+    let twin = Record::sign(twin, &root).unwrap();
+    let mut sd = empty(&root);
+    sd.take_part(&recs, &[]);
+    sd.take_part(&[first, twin], &[]);
+    assert!(sd.state().stopped(), "two histories of the root stop the group");
+    assert_eq!(standing(&sd.state(), &kd.key().hash(), &kn.point()), Standing::ForkProof);
+    // n, which took only the first, is made the root by the recovery key.
+    let (k1, k2) = pq::recovery_keys(&[1; 32]).unwrap();
+    let k1 = K(SigningKey::from(&k1));
+    let st = sn.state();
+    let mut me = Device::new(kn.key(), "n", body::ROLE_MEMBER);
+    me.rights = body::RIGHT_READ | body::RIGHT_SEND | body::RIGHT_SECRETS;
+    me.holds_root = true;
+    sn.write_change(&st, &k1, &k2, &new_root, me, &[], false, 3).unwrap();
+    let mut xd = Exchange::new(kd.key().hash(), kn.point());
+    let mut xn = Exchange::new(kn.key().hash(), kd.point());
+    settle((&mut sd, &mut xd), (&mut sn, &mut xn));
+    assert_eq!(sd.missing_list(), None, "the change's list came from the proof peer");
+    assert_eq!(sd.state().roots.last(), Some(&new_root.key().hash()));
+    assert!(!sd.state().stopped(), "the change of root ends the stop");
+}

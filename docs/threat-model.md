@@ -122,6 +122,19 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   of root it starts again without a grant (D-136). Guarded leaves take only the root's grants.
   Pair small devices from the root and remove a lost admin at once; 0.7 has a guarded small
   device take an admin's grant only with a witness's signature on its count.
+- **A faulty root**: Members trust the root's checkpoints, which say what stays in the group; a
+  member counts any checkpoint that keeps more than the honest writer would ([protocol](protocol.md),
+  "Checkpoints"). A root device whose client writes wrong checkpoints (a bug or a modified
+  build, not a stolen key: the person still controls it) can therefore leave the group in states
+  the honest writer never makes. Four of them stay: records that a member's waiting checkpoints
+  keep aside fit one root's room, so checkpoints that keep more than that split the members (the
+  limit N-1); a device whose admission such a checkpoint leaves out, without a removal, never
+  learns it is out of the group and keeps waiting for copies; a checkpoint that leaves out
+  every device leaves the members who counted it apart from the rest until the next change of
+  root (`cbb recover`); and a checkpoint that leaves out the root's own device leaves the root
+  alone, as the other devices no longer talk to it, until the next change of root. None of them lets a device read more than it may. Keep the root on an
+  official build; the group simulator runs a root that writes such checkpoints and expects only
+  these (`sim::KNOWN`, [testing](testing.md)).
 - **Programs of the user on Linux**: On Linux and the other Unix systems the service cannot tell
   CBB's programs from other programs of the same user: a program may connect and then start
   `cbb-helper` in its place, or start it with a library of its own. So every program of a user

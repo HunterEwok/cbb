@@ -300,7 +300,8 @@ from that source alone: a numeric seed, or a schedule of bytes that a guided sea
   kept schedules; it builds the target as cargo fuzz does, except that only the core and the
   target are instrumented, without tracing comparisons (`tools/sim/rustc-sancov.sh`): SHA-256
   inside SLH-DSA took most of a run instrumented as cargo fuzz does. A failure the simulator expects
-  (`sim::KNOWN`: the stated limit N-1 of a deviating root, an admin key's twin after its removal)
+  (`sim::KNOWN`: the stated limits of a deviating root, N-1 and the others in
+  [threat-model.md](threat-model.md), "A faulty root", and an admin key's twin after its removal)
   is not one.
 - **Kept cases**: `sh tools/sim/fuzz.sh keep OUT [JOBS]` merges a search's inputs with the kept ones into the
   fewest that keep all their coverage (libFuzzer's `-merge=1`, cargo fuzz's `cmin`) in
