@@ -8,7 +8,8 @@
 
 The watch confirms an action near its iPhone, with the iPhone's key or its own, by its passcode,
 asked for each action as Face ID is on the iPhone (the owner, 2026-12-06): a watch unlocked on the
-wrist alone confirms nothing. The phone's Add Apple Watch also turns on Approve with Apple Watch in
+wrist alone confirms nothing. One check counts for ten seconds, so that steps one right after another
+ask once (the owner, 2026-12-07). The phone's Add Apple Watch also turns on Approve with Apple Watch in
 one step.
 
 ## Consequences

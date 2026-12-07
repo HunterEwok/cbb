@@ -166,6 +166,9 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The iPhone's and the Mac's Settings end **Advanced settings** with **Servers and networks**, a
+  switch for the main device and admins that shows the servers outside home and the hub's
+  **Strict networks**, which the iPhone now sets on the group's hub too.
 - The iPhone's Settings stop offering the Back Tap shortcut once **Sync clipboard** has run.
 - On the iPhone, **Add a device**'s **Show digits** is called **Show QR Code**: it shows both.
 - The iPhone's Settings no longer show a **Recovery key** section on the main device: the key is
@@ -361,7 +364,7 @@ All notable changes to cbb are documented in this file. The format follows
 
 ### Fixed
 - On the Apple Watch two steps that ask for the passcode at once share one check, as Face ID does
-  on the iPhone: a second check cancelled the first.
+  on the iPhone: a second check cancelled the first. One check counts for ten seconds.
 - The iPhone's **Show QR Code** under the camera no longer opens an empty screen when a message
   from before was showing: the window opens from the screen itself.
 - On the iPhone two steps that need Face ID at once share one check: a second check cancelled

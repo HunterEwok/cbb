@@ -102,16 +102,26 @@ final class WatchModel: NSObject, ObservableObject {
     /// authentication").
     private var checking: Task<Bool, Error>?
 
-    /// The person's passcode (or wrist) for one action (D-156); a step
-    /// that comes while a check is on screen takes that check's answer.
+    /// When the person last passed a check.
+    private var approvedAt: Date?
+    /// How long one check counts (D-156): a step right after another asks
+    /// no second time.
+    static let approvalLasts: TimeInterval = 10
+
+    /// The person's passcode for an action (D-156), good for the next ten
+    /// seconds; a step that comes while a check is on screen takes that
+    /// check's answer.
     private func approve(_ reason: String) async throws -> Bool {
+        if let at = approvedAt, case let age = Date().timeIntervalSince(at), age >= 0, age < Self.approvalLasts { return true }
         if let pending = checking { return try await pending.value }
         let check = Task { @MainActor () throws -> Bool in
             try await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
         }
         checking = check
         defer { checking = nil }
-        return try await check.value
+        let ok = try await check.value
+        if ok { approvedAt = Date() }
+        return ok
     }
 
     /// Asks the phone to run the action with its own key (D-145): the
