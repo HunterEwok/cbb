@@ -41,7 +41,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `keyboard.bluetooth` | The Linux Bluetooth keyboard. |
 | `tv.remote` | TV remotes on the home network. |
 | `actions.run` | This device runs quick actions. |
-| `relay.serve` | This device can carry the group's traffic away from home (never a phone). |
+| `relay.serve` | This device can carry the group's traffic over the internet (never a phone). |
 | `push` | Push notifications. |
 | `attest` | The device attests its key. |
 | `recovery.card` | A YubiKey holds the recovery secret. |
@@ -211,7 +211,7 @@ Field numbers of `Request.op` and `Response.result` are grouped by section:
 | 40–59 | devices | `devices.proto` |
 | 60–89 | group, members' rights, admins | `group.proto` |
 | 90–99 | commands to devices, quick actions | `commands.proto` |
-| 100–109 | away from home | `away.proto` |
+| 100–109 | over the internet | `away.proto` |
 | 110–119 | processes: pairing, joining, invitations, a new group, a new main device | `process.proto` |
 | 120–129 | the computer's own functions: remote paste, keyboard, TV remotes | `computer.proto` |
 | 200–299 | host: what the app's platform code does for the engine; screens never call it | `host.proto` |

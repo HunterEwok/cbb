@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: dd1b5fb2dd53 -->
+<!-- source: 20a2e8abed24 -->
 # Bila programu
 
 Kwa yeyote anayetaka kuunda na kusimamia kikundi cha Connect Beyond Borders kwa kutumia kompyuta pekee, bila programu ya simu. Kwenye ukurasa huu, unaunda kikundi kwenye kompyuta moja, unaongeza kompyuta zaidi kwenye mtandao wako wa nyumbani, unaweka msimamizi wa pili, na unaongeza kompyuta kutoka mtandao mwingine kupitia SSH au VPN.
@@ -67,7 +67,7 @@ Kisha andika ufunguo wa urejeshaji kutoka kwenye karatasi unapoulizwa (au pitish
 
 ## Kujiunga kutoka mtandao mwingine
 
-Ili kuongeza kompyuta ambayo haiko kwenye mtandao wako wa nyumbani, unaweza kutuma [mwaliko kupitia kitovu](away-from-home.md#a-computer-that-is-not-at-home-an-invitation), au kuoanisha kupitia handaki la SSH au VPN yako mwenyewe.
+Ili kuongeza kompyuta ambayo haiko kwenye mtandao wako wa nyumbani, unaweza kutuma [mwaliko kupitia kitovu](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation), au kuoanisha kupitia handaki la SSH au VPN yako mwenyewe.
 
 ### Kupitia SSH
 
@@ -105,4 +105,4 @@ Ili kuongeza kompyuta ambayo haiko kwenye mtandao wako wa nyumbani, unaweza kutu
 
 **Matokeo:** Kompyuta mpya inajiunga na kikundi chako kupitia VPN ndani ya TLS 1.3.
 
-Siri ya kuoanisha haisafiri kamwe bila usimbaji: kompyuta zote mbili hutengeneza uthibitisho wa kipindi ndani ya TLS 1.3. Kompyuta mpya huendelea kusawazisha kupitia njia hiyo ya muda ya kuoanisha hadi huduma yake ianzishwe upya; ili kuendelea kusawazisha kwa kudumu baada ya kufunga SSH au VPN yako, sanidi [kusawazisha ukiwa mbali na nyumbani](away-from-home.md) kwenye vifaa vyote viwili kwanza.
+Siri ya kuoanisha haisafiri kamwe bila usimbaji: kompyuta zote mbili hutengeneza uthibitisho wa kipindi ndani ya TLS 1.3. Kompyuta mpya huendelea kusawazisha kupitia njia hiyo ya muda ya kuoanisha hadi huduma yake ianzishwe upya; ili kuendelea kusawazisha kwa kudumu baada ya kufunga SSH au VPN yako, sanidi [kusawazisha kupitia intaneti](over-the-internet.md) kwenye vifaa vyote viwili kwanza.

@@ -23,7 +23,7 @@ leaving the device where you copied it:
    (combining X25519 and post-quantum ML-KEM-768) and signs the copy with its own member key
    (ECDSA P-256).
 3. The sealed copy travels inside a mutual **TLS 1.3** connection using your group's device keys,
-   and away from home inside your group's **WireGuard** tunnel as well.
+   and over the internet inside your group's **WireGuard** tunnel as well.
 
 No server, network, internet provider, or intermediate device without a reading key can read,
 alter, or forge a copy. A removed device receives no future copies, and a newly joined device
@@ -32,7 +32,7 @@ cannot decrypt copies made before it joined.
 ## What the devices in between see
 
 A copy can pass through another device in your group before reaching its destination—for example,
-through your hub away from home or through another member on your home network. A device that only
+through your hub over the internet or through another member on your home network. A device that only
 passes copies on cannot open the seal, so it sees only the envelope metadata needed for delivery:
 
 - **Sender and timestamp:** Which device copied the item and when (needed to decide which copy is
@@ -58,7 +58,7 @@ your explicit choice:
 - **Hub that reads copies:** A main device or admin computer acting as a hub receives copies
   sealed to it like any other reading device. If your always-on hub keeps keys in files (such as a
   Raspberry Pi or NAS), configure it as a **hub that only passes copies on** so copies are never
-  sealed to it ([Away from home](away-from-home.md)). Signed commands (such as remote paste and
+  sealed to it ([Over the internet](over-the-internet.md)). Signed commands (such as remote paste and
   quick actions) are always sealed only to their single target device.
 - **Paired watches (Apple Watch, Wear OS, HarmonyOS watch):** A watch communicates with its paired
   phone over the operating system's own encrypted phone-watch channel (WatchConnectivity, Wearable
@@ -69,8 +69,8 @@ your explicit choice:
 
 ## Everyone outside your group
 
-When syncing away from home is off, the background service communicates only on your home network.
-When syncing away from home is on, the service communicates only with your home network and your
+When syncing over the internet is off, the background service communicates only on your home network.
+When syncing over the internet is on, the service communicates only with your home network and your
 group's own hub, forwarder, and relay (enforced in code on every OS and by system firewall/sandbox
 rules on Linux and Windows).
 
@@ -84,7 +84,7 @@ The table below lists every party outside your group that can observe any traffi
 | Party | What they can see | How to avoid or limit it |
 |---|---|---|
 | **Other devices on your home network** | mDNS broadcasts showing that devices run Connect Beyond Borders, their random device IDs, group tag, and port; which local IP addresses connect and how much data moves. Never device names or clipboard contents | Computers announce only on known home networks and stay silent on unfamiliar Wi-Fi |
-| **Networks away from home** (café, hotel, mobile operator, ISP) | Encrypted WireGuard/AmneziaWG UDP packets—or with VLESS, an HTTPS connection to the forwarder's domain (visible in TLS SNI)—plus timing and traffic volume | Run a system VPN on your device to hide destinations and timing |
+| **Other networks** (café, hotel, mobile operator, ISP) | Encrypted WireGuard/AmneziaWG UDP packets—or with VLESS, an HTTPS connection to the forwarder's domain (visible in TLS SNI)—plus timing and traffic volume | Run a system VPN on your device to hide destinations and timing |
 | **Forwarder** (the project's at `cbb.tools`, or your own) | IP addresses exchanging encrypted WireGuard packets with your hub, packet times, and packet sizes; rotating server-credential tags only, never device names, group membership, or clipboard contents | Forward UDP port 8764 directly to your hub so no forwarder is used, or [run your own forwarder](../admin/self-hosting.md#a-forwarder) |
 | **Blind relay** (the project's at `cbb.tools`, or your own) | Rotating device pseudonyms online at the same time, their IP addresses, which pseudonyms talk to each other, timing, and volume (kept in memory only, never written to logs). Never clipboard contents or device names | Use a hub of your own instead of a blind relay, or [run your own relay](../admin/self-hosting.md#a-blind-relay) |
 | **Hosting provider of a forwarder or relay** | IP addresses connecting to the server, connection times, and traffic volume | Use a system VPN on your devices, or self-host at a provider you choose |

@@ -224,7 +224,7 @@ removing cbb from PATH	удаление cbb из PATH
 removing %s	удаление %s
 removing %s and the %s group	удаление %s и группы %s
 CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB удалён. Его ключи остаются в %s для переустановки; -Purge удаляет и их.
-cbb for MIPS has no sync away from home yet (roadmap item 37).	у cbb для MIPS пока нет синхронизации вне дома (пункт 37 плана).
+cbb for MIPS has no sync over the internet yet (roadmap item 37).	у cbb для MIPS пока нет синхронизации через интернет (пункт 37 плана).
 --no-helper is for Linux	--no-helper только для Linux
 cbb runs here with its helper, which may hold its keys; without it cbb cannot use them. Remove it first: %s	здесь cbb работает со своим помощником, который может хранить его ключи; без помощника cbb не сможет ими пользоваться. Сначала удалите его: %s
 --uinput needs cbb's helper, which runs the desktop connector	--uinput требует помощника cbb, в котором работает коннектор рабочего стола

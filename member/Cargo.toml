@@ -86,7 +86,7 @@ testhooks = []
 # fuzzing opens the service's readers of outside input to the cargo fuzz
 # targets in fuzz/ (src/fuzzing.rs).
 fuzzing = []
-# Sync away from home. GotaTun needs 64-bit atomics, which 32-bit MIPS lacks,
+# Sync over the internet. GotaTun needs 64-bit atomics, which 32-bit MIPS lacks,
 # so the MIPS builds leave it out (docs/roadmap.md, item 37).
 tunnel = ["cbb-core/web", "dep:rustls", "dep:rustls-platform-verifier", "dep:gotatun", "dep:bytes", "dep:smoltcp", "dep:blake2", "dep:chacha20", "dep:chacha20poly1305", "dep:socket2", "dep:rsa"]
 
@@ -126,7 +126,7 @@ aes-gcm = { version = "0.11", default-features = false, features = ["aes", "allo
 # A YubiKey's management key (src/piv/recovery.rs): Triple DES up to firmware
 # 5.6, AES (the aes above) from 5.7, for the PIV challenge and response only.
 des = "0.9"
-# WireGuard for sync away from home: GotaTun's noise protocol, sans I/O, with
+# WireGuard for sync over the internet: GotaTun's noise protocol, sans I/O, with
 # the ring stand-in below; smoltcp is the TCP inside the tunnel.
 gotatun = { version = "0.10.2", default-features = false, features = ["ring"], optional = true }
 bytes = { version = "1", optional = true }

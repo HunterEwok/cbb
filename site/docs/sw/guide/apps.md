@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c17831c1b1ee -->
+<!-- source: 49d9f41ffe27 -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -31,18 +31,18 @@ Unapofungua programu bila kikundi kilichosanidiwa, una chaguo tatu:
 
 - **Unda kikundi:** Programu inaunda ufunguo mkuu wa kikundi ndani ya maunzi ya usalama ya simu yako (Secure Enclave kwenye iPhone, Keystore kwenye Android, OP-TEE kwenye Aurora OS 5, au HUKS kwenye HarmonyOS) na kukuomba uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN ya programu yenyewe. Kisha inaonyesha **ufunguo wa urejeshaji** wa kikundi mara moja na kutoa chaguo la **Andika kwenye karatasi**, **Andika kwenye YubiKey** (kupitia NFC au USB-C inapoungwa mkono), au vyote viwili. Baada ya kuuhifadhi, programu inafungua dirisha la kuoanisha la **Ongeza kifaa**; iPhone hufungua **Mwanzo**, ambapo **+** hufungua kamera.
 - **Jiunge na kikundi:** Kwenye iPhone, huonyesha msimbo wa simu hii ili simu ya kikundi iuchanganue kwa **Ongeza kifaa**; **Changanua msimbo wa QR** huchanganua msimbo wa QR unaoonyeshwa na kompyuta ya msimamizi, na unaweza kuandika tarakimu zake sita. Kwenye Android, HarmonyOS na Aurora OS, huchanganua msimbo wa QR unaoonyeshwa na **Ongeza kifaa** kwenye simu iliyopo au kompyuta ya msimamizi kwenye mtandao wako wa nyumbani, au hukuruhusu kuandika tarakimu zake sita. Simu hujiunga kama mwanachama kila mara; kifaa kikuu kinaweza kuipandisha cheo kuwa msimamizi baadaye.
-- **Jiunge kwa mwaliko:** Huchanganua msimbo wa QR wa mwaliko, hubandika maandishi yake, au hufungua faili ya mwaliko ili kujiunga na kikundi ukiwa mbali na nyumbani kupitia kitovu cha kikundi.
+- **Jiunge kwa mwaliko:** Huchanganua msimbo wa QR wa mwaliko, hubandika maandishi yake, au hufungua faili ya mwaliko ili kujiunga na kikundi nje ya mtandao wa nyumbani kupitia kitovu cha kikundi.
 
-Ili kuongeza kifaa kutoka **Mwanzo** kwenye kifaa kikuu au simu ya msimamizi, gusa **+** na uchague **Ongeza kifaa** (kwenye iPhone hufungua kamera ili kuchanganua msimbo wa kifaa kipya, na **Onyesha msimbo wa QR** huonyesha badala yake msimbo wa QR na tarakimu sita; kwenye simu nyingine huvionyesha kwa dakika tano) au **Tuma mwaliko** (kwa kifaa kilicho mbali na nyumbani).
+Ili kuongeza kifaa kutoka **Mwanzo** kwenye kifaa kikuu au simu ya msimamizi, gusa **+** na uchague **Ongeza kifaa** (kwenye iPhone hufungua kamera ili kuchanganua msimbo wa kifaa kipya, na **Onyesha msimbo wa QR** huonyesha badala yake msimbo wa QR na tarakimu sita; kwenye simu nyingine huvionyesha kwa dakika tano) au **Tuma mwaliko** (kwa kifaa kilicho nje ya mtandao wa nyumbani).
 
 ### Usawazishaji wa kila siku
 
 Skrini ya **Mwanzo** huonyesha vifaa vingapi viko mtandaoni pamoja na swichi mbili:
 
 - **Sawazisha** (ikoni ya nyumba): Gusa ili kuzima au kuwasha usawazishaji kwa simu hii. Gusa na ushikilie ili kusitisha usawazishaji kwa dakika 15, saa 1, saa 8, au hadi ukiwashe tena. Wakati usawazishaji umezimwa, ubao wako wa kunakili unabaki wa faragha kwenye simu hii.
-- **Kila mahali** (ikoni ya dunia): Huwasha au kuzima usawazishaji ukiwa mbali na nyumbani. Wakati **Sawazisha** imezimwa, **Kila mahali** husubiri hadi uwashe **Sawazisha** tena.
+- **Kila mahali** (ikoni ya dunia): Huwasha au kuzima usawazishaji kupitia intaneti. Wakati **Sawazisha** imezimwa, **Kila mahali** husubiri hadi uwashe **Sawazisha** tena.
 
-Kwenye iPhone na iPad swichi hizo mbili zinaitwa **Nyumbani** (ikoni ya Wi-Fi) na **Mbali na nyumbani** (dunia). Kitu kinapoacha kusawazisha, alama ndogo ya muunganisho huonekana chini ya Mwanzo: igonge uone sababu na la kufanya. Arifa za kikundi huonyeshwa moja baada ya nyingine; uliyoifunga haionekani tena.
+Kwenye iPhone na iPad swichi hizo mbili zinaitwa **Nyumbani** (ikoni ya Wi-Fi) na **Kila mahali** (dunia). Kitu kinapoacha kusawazisha, alama ndogo ya muunganisho huonekana chini ya Mwanzo: igonge uone sababu na la kufanya. Arifa za kikundi huonyeshwa moja baada ya nyingine; uliyoifunga haionekani tena.
 
 Chini ya kichwa, **Mwanzo** huonyesha taarifa zozote za kikundi, nakala ya karibuni iliyopokelewa (ikiwa na kitufe cha **Nakili** ili kuiweka tena kwenye ubao wako wa kunakili), na vifaa vya kikundi chako kama vigae au orodha. Kila kigae cha kifaa huonyesha hali yake ya mtandaoni kama kitone na pia kama maandishi kwenye ukurasa wake wa maelezo.
 
@@ -84,11 +84,11 @@ Ikiwa simu yako ni kifaa kikuu au msimamizi, ukurasa wa kifaa hukuruhusu:
 - **Vitendo vya haraka:** Endesha vitendo vilivyoruhusiwa kama kufunga au kulaza kompyuta ([Vitendo vya haraka](quick-actions.md)).
 - **Badilisha jina:** Badilisha jina la kifaa katika kikundi kizima.
 - **Kifanye msimamizi** (kifaa kikuu pekee): Ruhusu simu nyingine au kompyuta kuongeza na kuondoa vifaa. Mac zenye Apple silicon au chipu ya T2 huhifadhi funguo za msimamizi kwenye Secure Enclave, na kompyuta za Linux na Windows zenye TPM huzihifadhi kwenye TPM. Kompyuta inayohifadhi funguo zake kwenye faili haiwi kamwe msimamizi; bado inaweza kuwa kitovu ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
-- **Kifanye kitovu:** Badilisha kompyuta ya msimamizi kuwa kitovu kwa ajili ya kusawazisha ukiwa mbali na nyumbani (simu kamwe si kitovu).
+- **Kifanye kitovu:** Badilisha kompyuta ya msimamizi kuwa kitovu kwa ajili ya kusawazisha kupitia intaneti (simu kamwe si kitovu).
 - **Gandisha / Yeyusha:** Gandisha kompyuta ya msimamizi iliyoibiwa ili hakuna kitu kinachotiwa sahihi nacho kinachohesabika hadi kifaa kikuu kikiyeyushe au kukiondoa.
 - **Ondoa:** Ondoa kifaa kwenye kikundi mara moja.
 
-Kila kitendo kinachobadilisha kikundi huomba uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi. Kwenye Aurora OS 5, kipengele salama cha simu hutekeleza PIN hiyo, na PIN saba zisizo sahihi hufunga ufunguo wa msimamizi kabisa (simu inabaki kwenye kikundi kama mwanachama). Kwenye kifaa kikuu, programu pia huomba kufanya upya vitambulisho vya seva vya kikundi vya kusawazisha ukiwa mbali na nyumbani kila baada ya siku 30.
+Kila kitendo kinachobadilisha kikundi huomba uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi. Kwenye Aurora OS 5, kipengele salama cha simu hutekeleza PIN hiyo, na PIN saba zisizo sahihi hufunga ufunguo wa msimamizi kabisa (simu inabaki kwenye kikundi kama mwanachama). Kwenye kifaa kikuu, programu pia huomba kufanya upya vitambulisho vya seva vya kikundi vya kusawazisha kupitia intaneti kila baada ya siku 30.
 
 ### Simu ya pili na simu iliyopotea
 
@@ -109,7 +109,7 @@ Mipangilio ya msingi huonekana kwanza kwenye skrini ya **Mipangilio**:
 Washa **Mipangilio ya kina** ili kufikia:
 
 - **Kwa nini haisawazishi:** Hueleza kwa maneno rahisi kwa nini kifaa hiki hakisawazishi na la kufanya baadaye (kwenye iPhone na iPad iko kwenye **Mwanzo** badala yake, wakati kuna hitilafu).
-- **Mbali na nyumbani** na **Relei pofu:** Huonyesha hali ya handaki na huruhusu kifaa kikuu kusanidi relei pofu kwa vikundi visivyo na kitovu ([Mbali na nyumbani](away-from-home.md)). Kwenye iPhone na Mac ziko mwishoni, kwa kifaa kikuu na wasimamizi, nyuma ya swichi yake yenyewe, **Seva na mitandao**, pamoja na **Mitandao mikali** ya kitovu.
+- **Kila mahali** na **Relei pofu:** Huonyesha hali ya handaki na huruhusu kifaa kikuu kusanidi relei pofu kwa vikundi visivyo na kitovu ([Kupitia intaneti](over-the-internet.md)). Kwenye iPhone na Mac ziko mwishoni, kwa kifaa kikuu na wasimamizi, nyuma ya swichi yake yenyewe, **Seva na mitandao**, pamoja na **Mitandao mikali** ya kitovu.
 - **Kikundi** (wasimamizi pekee): Weka **Muda wa nakala** (dakika 1 hadi saa 1; dakika 5 kwa chaguo-msingi), **Muda wa siri** (sekunde 5 hadi dakika 1; sekunde 60 kwa chaguo-msingi), na **Hitaji uthibitisho** (kwenye kifaa kikuu; [Funguo na uthibitisho](keys.md#require-attestation)).
 - **Maabara** (Android, Aurora OS, na HarmonyOS): Vipengele vya majaribio kama kibodi ya Bluetooth ([Maabara](lab.md)).
 
@@ -127,7 +127,7 @@ Programu za **Apple Watch**, **Wear OS**, na **saa ya HarmonyOS** hufanya kazi k
 
 - Vifaa vingapi viko mtandaoni na orodha ya vifaa (iliyopangwa kulingana na mikusanyiko ya simu yako)
 - Matukio ya karibuni ya kikundi
-- Swichi za simu yako za **Sawazisha** (nyumba) na **Kila mahali** (dunia), zinazoitwa **Nyumbani** na **Mbali na nyumbani** kwenye Apple Watch
+- Swichi za simu yako za **Sawazisha** (nyumba) na **Kila mahali** (dunia), zinazoitwa **Nyumbani** na **Kila mahali** kwenye Apple Watch
 
 Kwenye Apple Watch kila kifaa hufungua kadi yake, ambapo vitendo vya msimamizi na kitovu vya iPhone (kukifanya msimamizi au kitovu, au kurudisha hilo) huiomba iPhone yako ivifanye; fungua CBB kwenye iPhone ikiwa saa inasema hivyo.
 
@@ -144,6 +144,6 @@ Programu zote mbili za kompyuta hutoa:
 - **Kuanza na kuoanisha:** Isipokuwa kwenye kikundi, hutoa **Unda kikundi**, **Jiunge na kikundi**, **Jiunge kwa mwaliko**, na **Hamishia kikundi kwenye kompyuta hii** (kwa kutumia ufunguo wa urejeshaji). Ikiwa kwenye kikundi kama msimamizi, **+** hufungua dirisha la kuoanisha (msimbo wa QR na tarakimu sita) au hutuma mwaliko.
 - **Vidhibiti vya msimamizi na kitovu:** Hukuruhusu kubadilisha jina, kunyamazisha, kugandisha, kuondoa, kupandisha cheo wasimamizi, kusanidi kompyuta kama kitovu (ikiwemo mipangilio ya AmneziaWG, VLESS, na kisambazaji), na kurekebisha muda wa nakala na uthibitisho wa kikundi. Vitendo vinavyobadilisha kikundi huomba nywila yako ya msimamizi wa mfumo au uthibitisho wa mfumo (Touch ID, Windows Hello, au polkit).
 - **Kubandika kwa mbali kwenye macOS:** Programu ya Mac hufanya kazi kama kipokeaji cha kubandika kwa mbali ikiwa wazi, mara unapoiwekea ruhusa ya Ufikivu katika **Mipangilio ya Mfumo > Faragha na Usalama > Ufikivu**.
-- **Mipangilio:** Mwonekano, mandhari zote kumi na moja, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (kwenye programu ya trei ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo). Programu ya Mac huonyesha alama ndogo ya muunganisho chini ya dirisha lake wakati kuna hitilafu (elekeza kiashiria juu yake usome sababu, bofya kwa zaidi), na upau wake wa menyu na dirisha hutumia swichi za **Nyumbani** na **Mbali na nyumbani**.
+- **Mipangilio:** Mwonekano, mandhari zote kumi na moja, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (kwenye programu ya trei ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo). Programu ya Mac huonyesha alama ndogo ya muunganisho chini ya dirisha lake wakati kuna hitilafu (elekeza kiashiria juu yake usome sababu, bofya kwa zaidi), na upau wake wa menyu na dirisha hutumia swichi za **Nyumbani** na **Kila mahali**.
 
 Kitu kisipofanya kazi kama inavyotarajiwa, tazama [Utatuzi wa matatizo](troubleshooting.md).

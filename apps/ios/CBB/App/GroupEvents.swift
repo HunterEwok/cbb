@@ -91,7 +91,7 @@ enum GroupEvent: Equatable {
 }
 
 /// Notifies of the group's events: compares the devices with what it saw
-/// last time, and watches the tunnel while away from home. It learns of
+/// last time, and watches the tunnel while over the internet. It learns of
 /// events only while the app runs, at each refresh.
 @MainActor
 final class Notifier {

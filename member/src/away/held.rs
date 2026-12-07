@@ -137,7 +137,7 @@ impl Away {
 
     /// What a remote invitation's guest path gives of this hub of 0.6
     /// (docs/protocol.md, section 12): the key it serves under, its
-    /// addresses away from home (its forwarder's after its own, at most
+    /// addresses over the internet (its forwarder's after its own, at most
     /// eight) and the group's AmneziaWG settings, in the format's table.
     pub fn guest_way(&self) -> Result<GuestWay> {
         let cur = self.st.lock().unwrap();
@@ -153,7 +153,7 @@ impl Away {
             .collect();
         if endpoints.is_empty() {
             return Err(Error::msg(cbb_core::en!(
-                "the hub has no address away from home yet; run cbb global hub with its addresses or a forwarder there"
+                "the hub has no address on the internet yet; run cbb global hub with its addresses or a forwarder there"
             )));
         }
         let key = crate::tunnel::key32(&crate::tunnel::public_key_of(&st.serving_key()?))?;
@@ -284,8 +284,8 @@ impl Away {
         }
         *st = next;
         (self.log)(&match vless {
-            Some(_) => "cbb: sync away from home: the hub's clients come over VLESS to its forwarder".to_string(),
-            None => "cbb: sync away from home: the forwarder has no VLESS, so the hub's clients come over UDP alone"
+            Some(_) => "cbb: sync over the internet: the hub's clients come over VLESS to its forwarder".to_string(),
+            None => "cbb: sync over the internet: the forwarder has no VLESS, so the hub's clients come over UDP alone"
                 .to_string(),
         });
         true
@@ -311,7 +311,7 @@ impl Away {
         }
         *st = next;
         (self.log)(
-            "cbb: sync away from home: the forwarder holds the hub's VLESS user ID for another group; the hub takes a new one",
+            "cbb: sync over the internet: the forwarder holds the hub's VLESS user ID for another group; the hub takes a new one",
         );
         true
     }
@@ -427,13 +427,13 @@ impl Away {
         Some((f.endpoint.to_string(), super::serve::pin_bytes(&f.pin).ok()?))
     }
 
-    /// Whether sync away from home is on here: the device goes through
+    /// Whether sync over the internet is on here: the device goes through
     /// its hubs.
     pub fn is_on(&self) -> bool {
         self.st.lock().unwrap().as_ref().is_some_and(|s| !s.paused)
     }
 
-    /// Whether the device has its tunnel keys, with sync away from home on
+    /// Whether the device has its tunnel keys, with sync over the internet on
     /// or off: it asks the hubs it meets for their offers then.
     pub fn has_keys(&self) -> bool {
         self.st.lock().unwrap().is_some()

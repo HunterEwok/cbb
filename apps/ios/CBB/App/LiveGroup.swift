@@ -1458,7 +1458,7 @@ final class LiveGroup: GroupController {
     }
 
     /// The hub whose offer this phone keeps and how its tunnel hides, as
-    /// the member's away status says; nil while sync away from home is off
+    /// the member's away status says; nil while sync over the internet is off
     /// or no hub is known.
     func hubTunnel() async -> (hub: String, obfuscated: Bool, vless: Bool)? {
         guard let a = await awayState(), a.on else { return nil }
@@ -1848,15 +1848,15 @@ final class LiveGroup: GroupController {
         closeProcess(c.process)
     }
 
-    // MARK: Away from home and the relay
+    // MARK: Everywhere and the relay
 
-    /// Sync away from home as the member runs it; nil outside a group.
+    /// Sync over the internet as the member runs it; nil outside a group.
     private func awayState() async -> Cbb_Api_V1_Away? {
         guard inGroup else { return nil }
         return try? await ask(.awayStatus(.init()), "away.status") { if case let .away(a) = $0 { a } else { nil } }
     }
 
-    /// Why sync away from home of 0.6 does not get through, as the member says.
+    /// Why sync over the internet of 0.6 does not get through, as the member says.
     struct Away06Failure: Error, CustomStringConvertible {
         let message: String
         var description: String { message }
@@ -1902,7 +1902,7 @@ final class LiveGroup: GroupController {
         try await admin(String(localized: "Set the group's relay", bundle: .app), .awayRelays(r))
     }
 
-    /// Sync away from home as Settings shows it; nil without a group.
+    /// Sync over the internet as Settings shows it; nil without a group.
     func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])? {
         guard inGroup else { return nil }
         let a = await awayState()
@@ -1914,7 +1914,7 @@ final class LiveGroup: GroupController {
         return (a?.on == true, status, error, hub, id.isEmpty ? [] : [id])
     }
 
-    /// Turns sync away from home on or off; on means the person agreed to
+    /// Turns sync over the internet on or off; on means the person agreed to
     /// reach a server outside home.
     func setAwayFromHome(_ on: Bool) async throws {
         guard inGroup else { throw Failure.noGroup }
@@ -1929,7 +1929,7 @@ final class LiveGroup: GroupController {
     private func renewPeriod() async {
         guard isRoot, await awayState()?.periodDue == true else { return }
         do {
-            try await asking(String(localized: "Renew the group's keys for sync away from home", bundle: .app)) {
+            try await asking(String(localized: "Renew the group's keys for sync over the internet", bundle: .app)) {
                 try await call(.hostPeriod(.init()))
             }
         } catch {

@@ -103,7 +103,7 @@ fn a_paused_member_neither_dials_nor_takes() {
     assert!(!a.at_home(&DeviceId([5; 16])));
 }
 
-/// Sync away from home on the records of 0.6, the device's side: once on,
+/// Sync over the internet on the records of 0.6, the device's side: once on,
 /// a connection with a device the records make a hub carries `tunnel` with
 /// this device's key toward it and the connection's tag; the hub's offer
 /// in the `result` that answers is kept, its tag confirming the key.
@@ -162,8 +162,8 @@ fn a_device_sends_its_hub_the_tunnels_key_and_keeps_its_offer() {
     b.close();
 }
 
-/// Sync away from home on the records of 0.6 end to end: at home the hub
-/// takes the device's key and answers with its offer; away from home (the
+/// Sync over the internet on the records of 0.6 end to end: at home the hub
+/// takes the device's key and answers with its offer; over the internet (the
 /// device started again with no way to the hub but the tunnel) the device
 /// reaches the hub through its tunnel, AmneziaWG on, under a pre-shared key
 /// of their connection at home, and the member connection runs through it.
@@ -210,7 +210,7 @@ fn a_device_reaches_its_hub_of_0_6_through_the_tunnel() {
     assert!(kept[0].obfuscation.is_some(), "the group's AmneziaWG settings");
     assert!(crate::tunnel::State::load(&db).unwrap().unwrap().held.contains_key(&id_text(&a.mesh.device())));
     a.close();
-    // Away from home: the device again, with no way to the hub but the
+    // Over the internet: the device again, with no way to the hub but the
     // tunnel.
     let a = open(&da);
     let dev_away = away_of(&a, &da);
@@ -340,7 +340,7 @@ fn a_hub_stands_by_while_the_hub_above_serves() {
 }
 
 /// Once the root chose a relay in the group's settings, two members with
-/// sync away from home on and no other way to each other meet there: each
+/// sync over the internet on and no other way to each other meet there: each
 /// registers under the period's credentials of the relay's face, one dials
 /// the other through the relay, and the call is served as a member
 /// connection; status shows the relay. With the settings naming no relay
@@ -398,7 +398,7 @@ fn members_of_0_6_meet_at_the_groups_relay() {
     until("both hold the relay's credentials", || has_face(&a) && has_face(&b));
     until("b takes the settings", || !b.mesh.state().settings.servers.is_empty());
     b.close();
-    // Away from home: b again, with no way to a but the relay.
+    // Over the internet: b again, with no way to a but the relay.
     let b = open(&db);
     assert!(!a.mesh.connected().contains(&b.mesh.device()));
     let away_of = |l: &Arc<Live>, dir: &Path| {
@@ -517,11 +517,11 @@ fn a_hub_of_0_6_registers_with_its_forwarder() {
     });
     assert_eq!(id_of(&vless_id()), user);
     // cbb update reaches the mirror through the hub's own forwarder, with
-    // the group's VLESS user ID; a device without sync away from home has
+    // the group's VLESS user ID; a device without sync over the internet has
     // no such way.
     let way_id = || b.update_way().and_then(|v| v.get("id").and_then(|i| i.as_str()).map(id_of));
     assert_eq!(way_id(), Some(user));
-    assert!(a.update_way().is_none(), "no sync away from home");
+    assert!(a.update_way().is_none(), "no sync over the internet");
     // Set again keeping its settings: the same VLESS user ID.
     away.make_hub(&crate::control::Header { keep: true, consent: true, ..Default::default() }).unwrap();
     assert_eq!(id_of(&vless_id()), user);
@@ -586,7 +586,7 @@ fn an_invitation_opens_here_on_the_hub_or_through_it() {
     b.invitation_ended(&here, None);
 
     // The admin takes the hub's answers as the service's member does,
-    // with its sync away from home started.
+    // with its sync over the internet started.
     a.start_away(da.to_path_buf(), None, Arc::new(|_| {})).unwrap();
     let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
     let member_port = crate::discovery::listen(b.clone(), 0, log.clone()).unwrap();

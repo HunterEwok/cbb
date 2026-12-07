@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a4247d76a5c7 -->
+<!-- source: 4fdff6a85ff9 -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti, huduma ya wingu, wala seva kuu.
@@ -8,7 +8,7 @@ Kwa hatua za usanidi, tazama [Kuanza haraka](quickstart.md). Kwa maelezo ya kiha
 
 ## Kinachotokea unaponakili
 
-Unaponakili maandishi, picha, au faili kwenye kifaa kimoja, Connect Beyond Borders husimba nakala hiyo kwa ajili ya vifaa vyako vingine na kuituma kupitia mtandao wako wa nyumbani—au kupitia handaki lililosimbwa la kikundi chako unapokuwa mbali na nyumbani.
+Unaponakili maandishi, picha, au faili kwenye kifaa kimoja, Connect Beyond Borders husimba nakala hiyo kwa ajili ya vifaa vyako vingine na kuituma kupitia mtandao wako wa nyumbani—au kupitia handaki lililosimbwa la kikundi chako unapokuwa nje ya mtandao wa nyumbani.
 
 Jinsi kila kifaa kinavyotuma na kupokea nakala inategemea kile mfumo wake wa uendeshaji unachoruhusu:
 
@@ -40,9 +40,9 @@ Kila kifaa kina jukumu katika kikundi:
 | **Msimamizi** | Simu nyingine au kompyuta iliyochaguliwa na kifaa kikuu | Huongeza na kuondoa vifaa vya kawaida, hugandisha kompyuta ya msimamizi iliyoibiwa, na hutuma vitendo vya usimamizi kama [kubandika kwa mbali](remote-paste.md); simu ya msimamizi inaweza pia kumwondoa msimamizi mwingine |
 | **Mwanachama** | Kila kompyuta, simu, na kifaa kidogo (kama kipanga njia au Raspberry Pi; tazama [vifaa vidogo](../../member/README.md)) | Husawazisha ubao wa kunakili |
 | **Mwanachama bila root** | Kompyuta ya Linux iliyosakinishwa bila haki za msimamizi (`sudo`) | Husawazisha kama mwanachama yeyote, lakini haiwezi kuwa kifaa kikuu, msimamizi, wala kitovu ([wanachama bila root](#rootless-members)) |
-| **Kitovu** | Kompyuta, kipanga njia, au bodi ndogo nyumbani | Huunganisha vifaa vyako vikiwa mbali na nyumbani; kitovu kinachopitisha nakala tu hakisomi yoyote |
+| **Kitovu** | Kompyuta, kipanga njia, au bodi ndogo nyumbani | Huunganisha vifaa vyako vikiwa nje ya mtandao wa nyumbani; kitovu kinachopitisha nakala tu hakisomi yoyote |
 
-Apple Watch, saa ya Wear OS, au saa ya HarmonyOS iliyooanishwa hufanya kazi kupitia simu yake kuonyesha vifaa vya kikundi na kuwasha au kuzima usawazishaji ukiwa mbali na nyumbani; tazama [Programu](apps.md).
+Apple Watch, saa ya Wear OS, au saa ya HarmonyOS iliyooanishwa hufanya kazi kupitia simu yake kuonyesha vifaa vya kikundi na kuwasha au kuzima usawazishaji kupitia intaneti; tazama [Programu](apps.md).
 
 Mahali kifaa kinapohifadhi funguo zake huamua kile mwizi anachoweza kuchukua kifaa kikiibiwa:
 
@@ -67,12 +67,12 @@ Kikundi kinaweza kujumuisha angalau kompyuta moja au kifaa kidogo, au kinaweza k
 |---|---|---|
 | Kifaa kikuu | Simu (ndani ya maunzi yake ya usalama), au kompyuta [bila programu](without-app.md) | Simu (ndani ya maunzi yake ya usalama) |
 | Usawazishaji nyumbani | Miunganisho ya moja kwa moja iliyosimbwa kwenye mtandao wako wa nyumbani | Kupitia relei pofu wakati programu zinafanya kazi |
-| Usawazishaji mbali na nyumbani | Kupitia kompyuta au kifaa kidogo kinachofanya kazi kama kitovu | Kupitia relei pofu wakati programu zinafanya kazi |
+| Usawazishaji kupitia intaneti | Kupitia kompyuta au kifaa kidogo kinachofanya kazi kama kitovu | Kupitia relei pofu wakati programu zinafanya kazi |
 | Kifaa cha ziada kinachohitajika | Kompyuta, kipanga njia, au bodi ndogo | Hakuna |
 
 Simu hufungua miunganisho inayotoka nje pekee kwa sababu mifumo ya uendeshaji ya simu hairuhusu programu kusubiri chinichini kwa miunganisho inayoingia. Kompyuta na vifaa vidogo husikiliza miunganisho inayoingia.
 
-Kuongeza kompyuta inayobaki imewashwa—kama kompyuta ya mezani, seva ya nyumbani, kipanga njia, au Raspberry Pi—hukupa usawazishaji wa moja kwa moja wa ndani bila seva yoyote. Unaweza pia kuifanya kompyuta hiyo kuwa kitovu kutoka kwenye ukurasa wa kifaa chake ndani ya programu ili usawazishaji mbali na nyumbani ufanye kazi hata programu za simu zikiwa zimefungwa.
+Kuongeza kompyuta inayobaki imewashwa—kama kompyuta ya mezani, seva ya nyumbani, kipanga njia, au Raspberry Pi—hukupa usawazishaji wa moja kwa moja wa ndani bila seva yoyote. Unaweza pia kuifanya kompyuta hiyo kuwa kitovu kutoka kwenye ukurasa wa kifaa chake ndani ya programu ili usawazishaji kupitia intaneti ufanye kazi hata programu za simu zikiwa zimefungwa.
 
 ## Nyumbani
 
@@ -88,13 +88,13 @@ Usawazishaji wa moja kwa moja nyumbani unahitaji angalau kompyuta moja au kifaa 
 
 - Endesha Connect Beyond Borders kwenye kipanga njia kilichounganishwa na mitandao yote miwili.
 - Ipe kompyuta au kifaa kidogo anwani ya kompyuta iliyo kwenye mtandao mwingine ([vifaa vidogo](../../member/README.md#install)).
-- Unganisha mitandao yote miwili kupitia kitovu ([mbali na nyumbani](#away-from-home-the-hub)).
+- Unganisha mitandao yote miwili kupitia kitovu ([kupitia intaneti](#over-the-internet-the-hub)).
 
-## Mbali na nyumbani: kitovu
+## Kupitia intaneti: kitovu
 
-Kompyuta mpakato au simu inapoondoka kwenye mtandao wako wa nyumbani, haiwezi kupata vifaa vyako vya nyumbani kupitia ugunduzi wa ndani. Ili kuendelea kusawazisha, mojawapo ya kompyuta, vipanga njia, au bodi zako ndogo nyumbani hufanya kazi kama **kitovu**: vifaa vyako vilivyo mbali huunganishwa tena nacho kupitia handaki lililosimbwa la kikundi chako (WireGuard), na kitovu hupitisha nakala kati yavyo na vifaa vilivyo nyumbani.
+Kompyuta mpakato au simu inapoondoka kwenye mtandao wako wa nyumbani, haiwezi kupata vifaa vyako vya nyumbani kupitia ugunduzi wa ndani. Ili kuendelea kusawazisha, mojawapo ya kompyuta, vipanga njia, au bodi zako ndogo nyumbani hufanya kazi kama **kitovu**: vifaa vyako vilivyo nje ya mtandao wa nyumbani huunganishwa tena nacho kupitia handaki lililosimbwa la kikundi chako (WireGuard), na kitovu hupitisha nakala kati yavyo na vifaa vilivyo nyumbani.
 
-![Mbali na nyumbani, kompyuta mpakato na simu huunganishwa kupitia handaki la WireGuard la kikundi kwenye kitovu kilicho nyumbani, ambacho husawazisha na kompyuta ya mezani na Raspberry Pi kwenye mtandao wa nyumbani](../images/hub.svg)
+![Kupitia intaneti, kompyuta mpakato na simu huunganishwa kupitia handaki la WireGuard la kikundi kwenye kitovu kilicho nyumbani, ambacho husawazisha na kompyuta ya mezani na Raspberry Pi kwenye mtandao wa nyumbani](../images/hub.svg)
 
 Ndani ya handaki la WireGuard, vifaa huendesha miunganisho ileile ya TLS ya pande zote na nakala zilizofungwa mwisho hadi mwisho vinavyotumia nyumbani. Handaki hufanya kazi ndani ya Connect Beyond Borders yenyewe: hubeba trafiki ya Connect Beyond Borders pekee na halichukui nafasi ya VPN ya simu yako, kwa hiyo VPN yako mwenyewe huendelea kufanya kazi.
 
@@ -106,19 +106,19 @@ Unaweza kuchagua kati ya aina mbili za kitovu:
 Sifa kuu za kitovu:
 
 - **Kufikia kitovu moja kwa moja**: Kipanga njia chako huelekeza mlango mmoja wa UDP (8764 kwa chaguo-msingi) kwenye kitovu, au nyumba yako hutoa ufikiaji wa moja kwa moja wa IPv6.
-- **Kitovu kikiwa kimezimwa**: Usawazishaji ukiwa mbali husitishwa wakati kitovu kimezimwa, na vifaa vilivyo nyumbani huendelea kusawazisha moja kwa moja bila hicho.
-- **Usanidi nyumbani**: Vifaa hubadilishana funguo za handaki na kitovu vikiwa kwenye mtandao wako wa nyumbani, kwa hiyo washa **Kila mahali** (sawazisha ukiwa mbali na nyumbani) kabla ya kuondoka.
+- **Kitovu kikiwa kimezimwa**: Usawazishaji kupitia intaneti husitishwa wakati kitovu kimezimwa, na vifaa vilivyo nyumbani huendelea kusawazisha moja kwa moja bila hicho.
+- **Usanidi nyumbani**: Vifaa hubadilishana funguo za handaki na kitovu vikiwa kwenye mtandao wako wa nyumbani, kwa hiyo washa **Kila mahali** (sawazisha kupitia intaneti) kabla ya kuondoka.
 - **Vitovu kadhaa**: Kikundi kinaweza kuwa na vitovu kadhaa kwa mpangilio thabiti wa kipaumbele. Ni kitovu kilicho mtandaoni chenye kipaumbele cha juu zaidi pekee kinachohudumu kwa wakati mmoja; vitovu vya akiba husubiri bila handaki na kuchukua nafasi kiotomatiki ikiwa kitovu kinachofanya kazi kitasimama au kuwa nje ya mtandao kwa zaidi ya dakika moja.
 
-Kwa hatua za usanidi, tazama [Mbali na nyumbani](away-from-home.md).
+Kwa hatua za usanidi, tazama [Kupitia intaneti](over-the-internet.md).
 
 ## Nyuma ya NAT ya mtoa huduma: kisambazaji
 
-Watoa huduma wengi wa intaneti huweka nyumba nyuma ya anwani moja ya umma inayoshirikiwa (carrier-grade NAT), jambo linalozuia miunganisho inayoingia kufika nyumbani kwako hata kwa uelekezaji wa milango. Katika hali hiyo, kitovu chako hujisajili kwenye **kisambazaji**—seva kwenye intaneti inayopitisha pakiti zilizosimbwa za handaki kati ya vifaa vyako vilivyo mbali na kitovu chako. Kwa sababu kitovu chako hufungua muunganisho unaotoka nje kwenda kwenye kisambazaji, hufungui mlango wowote kwenye kipanga njia chako.
+Watoa huduma wengi wa intaneti huweka nyumba nyuma ya anwani moja ya umma inayoshirikiwa (carrier-grade NAT), jambo linalozuia miunganisho inayoingia kufika nyumbani kwako hata kwa uelekezaji wa milango. Katika hali hiyo, kitovu chako hujisajili kwenye **kisambazaji**—seva kwenye intaneti inayopitisha pakiti zilizosimbwa za handaki kati ya vifaa vyako vilivyo nje ya mtandao wa nyumbani na kitovu chako. Kwa sababu kitovu chako hufungua muunganisho unaotoka nje kwenda kwenye kisambazaji, hufungui mlango wowote kwenye kipanga njia chako.
 
-![Kitovu kilicho nyuma ya NAT ya mtoa huduma wa intaneti hufungua muunganisho unaotoka nje kwenda kwenye kisambazaji, kinachopitisha pakiti zilizosimbwa za handaki kati ya kompyuta mpakato na simu zilizo mbali na kitovu kilicho nyumbani](../images/forwarder.svg)
+![Kitovu kilicho nyuma ya NAT ya mtoa huduma wa intaneti hufungua muunganisho unaotoka nje kwenda kwenye kisambazaji, kinachopitisha pakiti zilizosimbwa za handaki kati ya kompyuta mpakato na simu zilizo nje ya mtandao wa nyumbani na kitovu kilicho nyumbani](../images/forwarder.svg)
 
-Kisambazaji hakishikilii funguo zozote za kikundi na hakiwezi kusoma ubao wako wa kunakili. Hupitisha tu pakiti za WireGuard zilizosimbwa kati ya vifaa vyako vilivyo mbali na kitovu chako.
+Kisambazaji hakishikilii funguo zozote za kikundi na hakiwezi kusoma ubao wako wa kunakili. Hupitisha tu pakiti za WireGuard zilizosimbwa kati ya vifaa vyako vilivyo nje ya mtandao wa nyumbani na kitovu chako.
 
 Unaweza kutumia mojawapo ya visambazaji viwili:
 
@@ -142,11 +142,11 @@ Kompyuta, vifaa vidogo (isipokuwa vipanga njia vya MIPS, ambavyo husawazisha nyu
 
 Simu haiwi kitovu kamwe: simu hulala, hubadilisha mitandao, na haziwezi kupokea miunganisho ya chinichini kwa uhakika. Wakati kikundi hakina kompyuta, kipanga njia, au bodi ndogo inayofanya kazi kama kitovu—kama kikundi cha simu pekee—vifaa vyake hukutana kwenye **relei pofu**.
 
-![Kompyuta mpakato iliyo mbali na nyumbani na Mac iliyo nyumbani huunganishwa kupitia mahandaki kwenye relei pofu, huku usimbaji wa mwisho hadi mwisho ukifanya kazi moja kwa moja kati ya vifaa hivyo viwili](../images/relay.svg)
+![Kompyuta mpakato iliyo nje ya mtandao wa nyumbani na Mac iliyo nyumbani huunganishwa kupitia mahandaki kwenye relei pofu, huku usimbaji wa mwisho hadi mwisho ukifanya kazi moja kwa moja kati ya vifaa hivyo viwili](../images/relay.svg)
 
 Relei pofu ni mahali pa kukutana, si mwanachama wa kikundi. Kila kifaa hufungua handaki lililosimbwa kwenda kwenye relei, na relei huunganisha vifaa viwili vya kikundi kimoja ili TLS yao ya pande zote na nakala zilizofungwa mwisho hadi mwisho zipite moja kwa moja kati yao. Relei haiwezi kusoma ubao wako wa kunakili wala kujifanya kifaa.
 
-Kwa sababu relei pofu haihifadhi chochote, vifaa vyote viwili lazima viwe mtandaoni kwa wakati mmoja ili kubadilishana nakala. Kompyuta na kila programu ya simu zinaweza kutumia relei pofu—ama relei ya wazi ya mradi kwenye `cbb.tools` au moja kwenye seva yako mwenyewe. Kifaa kikuu huwasha relei pofu kwa kikundi kwa idhini yako pekee. Tazama [Mbali na nyumbani](away-from-home.md#no-computer-for-a-hub) na [Kuendesha seva zako mwenyewe](../admin/self-hosting.md#a-blind-relay).
+Kwa sababu relei pofu haihifadhi chochote, vifaa vyote viwili lazima viwe mtandaoni kwa wakati mmoja ili kubadilishana nakala. Kompyuta na kila programu ya simu zinaweza kutumia relei pofu—ama relei ya wazi ya mradi kwenye `cbb.tools` au moja kwenye seva yako mwenyewe. Kifaa kikuu huwasha relei pofu kwa kikundi kwa idhini yako pekee. Tazama [Kupitia intaneti](over-the-internet.md#no-computer-for-a-hub) na [Kuendesha seva zako mwenyewe](../admin/self-hosting.md#a-blind-relay).
 
 ## Kila seva inaweza kuona nini
 
@@ -159,7 +159,7 @@ Wala kisambazaji wala relei pofu hakipokei kamwe orodha ya vifaa ya kikundi chak
 | Kisambazaji | Hapana | Hapana (huona anwani za mtandao zinazobadilishana pakiti zilizosimbwa na kitovu chako, muda wa pakiti, na ukubwa wa pakiti) | Wewe, au mradi kwenye `cbb.tools` |
 | Relei pofu | Hapana | Ndiyo (huona majina ya bandia ya muda ya vifaa vilivyo mtandaoni pamoja, anwani zake za mtandao, muda, na kiasi cha data) | Wewe, au mradi kwenye `cbb.tools` |
 
-Connect Beyond Borders haitumii akaunti, hifadhi ya wingu, wala telemetria. Usawazishaji ukiwa mbali na nyumbani ukiwa umezimwa, huduma kwenye kompyuta huwasiliana kwenye mtandao wako wa nyumbani pekee. Usawazishaji ukiwa mbali na nyumbani ukiwa umewashwa, huduma huwasiliana na mtandao wako wa nyumbani na kitovu, kisambazaji, na relei ya kikundi chako pekee. Programu hutekeleza mpaka huu kwenye kila mfumo, na Linux na Windows pia huutekeleza kwa kanuni za mtandao za mfumo.
+Connect Beyond Borders haitumii akaunti, hifadhi ya wingu, wala telemetria. Usawazishaji kupitia intaneti ukiwa umezimwa, huduma kwenye kompyuta huwasiliana kwenye mtandao wako wa nyumbani pekee. Usawazishaji kupitia intaneti ukiwa umewashwa, huduma huwasiliana na mtandao wako wa nyumbani na kitovu, kisambazaji, na relei ya kikundi chako pekee. Programu hutekeleza mpaka huu kwenye kila mfumo, na Linux na Windows pia huutekeleza kwa kanuni za mtandao za mfumo.
 
 Programu ya simu ikiwa imefungwa na arifa zikiwa zimewashwa, vifaa vyako vinaweza kuiamsha simu kwa arifa iliyofungwa inayotumwa kupitia `cbb.tools` na huduma ya arifa ya simu. Ni simu yako pekee inayoweza kufungua arifa hiyo; hakuna huduma yoyote ya arifa kati ya hizo mbili inayoweza kusoma nakala zako.
 

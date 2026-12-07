@@ -77,7 +77,7 @@ pub(crate) const MAX_POLL: Duration = Duration::from_millis(250);
 /// How long a bridge whose local side broke waits for its reset to go out.
 const RESET_WAIT: Duration = Duration::from_secs(2);
 
-/// The tunnel state, kept while sync away from home is on: the device's own
+/// The tunnel state, kept while sync over the internet is on: the device's own
 /// key and preshared key, made on it, and the offers of the group's hubs.
 #[derive(Serialize, Deserialize, Clone)]
 pub struct State {
@@ -127,14 +127,14 @@ pub struct State {
     /// On a hub, its clients.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub members: Vec<Member>,
-    /// The user agreed to sync away from home with the keys in files.
+    /// The user agreed to sync over the internet with the keys in files.
     #[serde(default, skip_serializing_if = "is_false")]
     pub keys_in_file: bool,
-    /// Sync away from home is off here, but the device has its keys and
+    /// Sync over the internet is off here, but the device has its keys and
     /// the hubs' offers, from its start or from when it was on: it
     /// still sends `tunnel` to the hubs it meets and keeps what they offer,
     /// so that it knows its hubs and reaches them as soon as its user turns
-    /// sync away from home on; it only does not go through them
+    /// sync over the internet on; it only does not go through them
     /// (docs/protocol.md, section 11).
     #[serde(default, skip_serializing_if = "is_false")]
     pub paused: bool,
@@ -1242,7 +1242,7 @@ impl Link {
         log: Arc<dyn Fn(&str) + Send + Sync>,
     ) -> Result<Link> {
         if !hub.reachable() {
-            return Err(Error::msg(cbb_core::en!("the group's hub has no address away from home yet")));
+            return Err(Error::msg(cbb_core::en!("the group's hub has no address on the internet yet")));
         }
         // With VLESS, the hub's addresses are tried over UDP only when its
         // tunnel is hidden with AmneziaWG, and VLESS after them, or first

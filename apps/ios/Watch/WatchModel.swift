@@ -342,7 +342,7 @@ final class WatchModel: NSObject, ObservableObject {
         WCSession.default.activate()
     }
 
-    /// Turns the phone's sync away from home on or off, as its globe does.
+    /// Turns the phone's sync over the internet on or off, as its globe does.
     func setAway(_ on: Bool) { ask(WatchState.awayKey, on) }
 
     /// Turns the phone's sync on or off, as its house does.

@@ -1332,7 +1332,7 @@ impl Service {
     /// remote paste on here; it turns it off on no
     /// other device.
     /// Whether the group's admins may make this computer a hub while sync
-    /// away from home is off here (huballow.rs): on, off, or empty to read
+    /// over the internet is off here (huballow.rs): on, off, or empty to read
     /// it; only its own user sets it.
     fn set_hub_allow(&self, h: &Header) -> Result<Message> {
         match h.name.as_str() {
@@ -1793,7 +1793,7 @@ impl Service {
                         live.mesh.set_away_limit(u64::try_from(l.away).unwrap_or(0));
                     }
                     (self.log)(&cbb_core::said!(
-                        "cbb: the largest copy is {} at home and {} away from home now",
+                        "cbb: the largest copy is {} at home and {} over the internet now",
                         copies::size_text(l.home),
                         copies::size_text(l.away)
                     ));

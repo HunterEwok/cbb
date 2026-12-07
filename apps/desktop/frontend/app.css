@@ -166,7 +166,7 @@ main { flex: 1; display: flex; min-height: 0; }
   box-shadow: 0 6px 24px rgba(0, 0, 0, .25); white-space: pre-wrap; user-select: text;
 }
 
-/* The two switches: sync (the house) and sync away from home (the globe). */
+/* The two switches: sync (the house) and sync over the internet (the globe). */
 .switches { display: flex; align-items: center; gap: 8px; }
 button.toggle { width: 44px; height: 44px; }
 button.toggle[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Sync away from home on real services of a group of 0.6 (docs/protocol.md,
+//! Sync over the internet on real services of a group of 0.6 (docs/protocol.md,
 //! section 11): a member keeps its hub's offer at home, then reaches the hub
 //! only through the tunnel and syncs there, also through a local UDP port
 //! that leads to the hub; an admin turns it off there; the only hub stops
@@ -71,11 +71,11 @@ fn away(st: &Value) -> &Value {
     &st["away"]
 }
 
-/// The root is the group's hub: the member turns sync away from home on and
+/// The root is the group's hub: the member turns sync over the internet on and
 /// keeps the hub's offer at home, with the group's AmneziaWG settings;
 /// started again with no address of the hub, it reaches the hub through the
 /// tunnel, and copies go both ways there; through a local UDP port that
-/// leads to the hub (-tunnel-via) too. The root turns sync away from home
+/// leads to the hub (-tunnel-via) too. The root turns sync over the internet
 /// off there (away-off through the tunnel), which ends the way through the
 /// tunnel but keeps its keys and the hub's offer; its own
 /// user turning it off again changes nothing. The only hub refuses to stop
@@ -92,12 +92,12 @@ fn a_member_syncs_through_its_hub_away_from_home() {
         json!({"op": "away", "name": "hub", "consent": true, "obfuscate_on": true, "addrs": [format!("127.0.0.1:{port}")], "port": port}),
     );
     g[0].wait("the root is a hub", |st| away(st)["hub"] == true);
-    // Sync away from home is on from the join (D-152). Turned off by its
+    // Sync over the internet is on from the join (D-152). Turned off by its
     // user, the member keeps its keys, asks the hub for its offer and keeps
     // it, but goes through no hub, and its status says off.
     g[1].ok(true, json!({"op": "away", "name": "off"}));
     wait_for(
-        "the member keeps the hub's offer with sync away from home off",
+        "the member keeps the hub's offer with sync over the internet off",
         || (kept(&g[1].state()) == [root_id.clone()]).then_some(()),
         || g[1].log(),
     );

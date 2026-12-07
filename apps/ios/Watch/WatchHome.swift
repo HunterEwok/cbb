@@ -3,7 +3,7 @@
 import SwiftUI
 
 /// The one page: how many devices are online, the two switches of the
-/// phone (at home, sync; the globe, away from home), the devices, each
+/// phone (at home, sync; the globe, over the internet), the devices, each
 /// opening its card.
 struct WatchHome: View {
     @EnvironmentObject private var model: WatchModel
@@ -43,7 +43,7 @@ struct WatchHome: View {
             }
             if let away = model.state.away {
                 Toggle(isOn: Binding(get: { away != .off }, set: { model.setAway($0) })) {
-                    Label { Text("Away from home") } icon: { Image(systemName: "globe") }
+                    Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
                 }
                 .disabled(model.switching || (model.state.sync == false && away == .off))
                 awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)

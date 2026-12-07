@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a4247d76a5c7 -->
+<!-- source: 4fdff6a85ff9 -->
 # Cómo funciona
 
 Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuentas, sin servicios en la nube y sin un servidor central.
@@ -8,7 +8,7 @@ Para los pasos de configuración, consulta [Inicio rápido](quickstart.md). Para
 
 ## Qué ocurre cuando copias
 
-Cuando copias texto, una imagen o archivos en un dispositivo, Connect Beyond Borders cifra la copia para tus otros dispositivos y la envía por tu red doméstica, o por el túnel cifrado de tu grupo cuando estás fuera de casa.
+Cuando copias texto, una imagen o archivos en un dispositivo, Connect Beyond Borders cifra la copia para tus otros dispositivos y la envía por tu red doméstica, o por el túnel cifrado de tu grupo cuando estás fuera de la red de casa.
 
 La forma en que cada dispositivo envía y recibe copias depende de lo que permite su sistema operativo:
 
@@ -40,9 +40,9 @@ Cada dispositivo tiene una función en el grupo:
 | **Administrador** | Otro teléfono o un ordenador elegido por el dispositivo principal | Añade y quita dispositivos normales, congela un ordenador administrador robado y envía acciones de administración como el [pegado remoto](remote-paste.md); un teléfono administrador también puede quitar a otro administrador |
 | **Miembro** | Cada ordenador, teléfono y dispositivo pequeño (como un router o una Raspberry Pi; consulta [dispositivos pequeños](../../member/README.md)) | Sincroniza el portapapeles |
 | **Miembro sin root** | Un ordenador Linux instalado sin permisos de administrador (`sudo`) | Sincroniza como cualquier miembro, pero no puede ser el dispositivo principal, un administrador ni un hub ([miembros sin root](#rootless-members)) |
-| **Hub** | Un ordenador, un router o una placa pequeña en casa | Conecta tus dispositivos cuando están fuera de casa; un hub que solo reenvía las copias no lee ninguna |
+| **Hub** | Un ordenador, un router o una placa pequeña en casa | Conecta tus dispositivos cuando están fuera de la red de casa; un hub que solo reenvía las copias no lee ninguna |
 
-Un Apple Watch, un reloj Wear OS o un reloj HarmonyOS emparejado funciona a través de su teléfono para mostrar los dispositivos del grupo y activar o desactivar la sincronización fuera de casa; consulta [Las apps](apps.md).
+Un Apple Watch, un reloj Wear OS o un reloj HarmonyOS emparejado funciona a través de su teléfono para mostrar los dispositivos del grupo y activar o desactivar la sincronización por internet; consulta [Las apps](apps.md).
 
 El lugar donde un dispositivo guarda sus claves determina qué puede llevarse un ladrón si roba el dispositivo:
 
@@ -67,12 +67,12 @@ Un grupo puede incluir al menos un ordenador o dispositivo pequeño, o estar for
 |---|---|---|
 | Dispositivo principal | Un teléfono (en su hardware de seguridad) o un ordenador [sin la app](without-app.md) | Un teléfono (en su hardware de seguridad) |
 | Sincronización en casa | Conexiones cifradas directas en tu red doméstica | A través de un relé ciego mientras las apps funcionan |
-| Sincronización fuera de casa | A través de un ordenador o dispositivo pequeño que actúa como hub | A través de un relé ciego mientras las apps funcionan |
+| Sincronización por internet | A través de un ordenador o dispositivo pequeño que actúa como hub | A través de un relé ciego mientras las apps funcionan |
 | Dispositivo adicional necesario | Un ordenador, un router o una placa pequeña | Ninguno |
 
 Los teléfonos solo abren conexiones salientes porque los sistemas operativos móviles no permiten que las apps esperen conexiones entrantes en segundo plano. Los ordenadores y los dispositivos pequeños sí escuchan conexiones entrantes.
 
-Añadir un ordenador que permanezca encendido —como un sobremesa, un servidor doméstico, un router o una Raspberry Pi— te da sincronización local directa sin ningún servidor. También puedes convertir ese ordenador en un hub desde su página de dispositivo en la app para que la sincronización fuera de casa funcione incluso con las apps del teléfono cerradas.
+Añadir un ordenador que permanezca encendido —como un sobremesa, un servidor doméstico, un router o una Raspberry Pi— te da sincronización local directa sin ningún servidor. También puedes convertir ese ordenador en un hub desde su página de dispositivo en la app para que la sincronización por internet funcione incluso con las apps del teléfono cerradas.
 
 ## En casa
 
@@ -88,13 +88,13 @@ La sincronización doméstica directa requiere al menos un ordenador o dispositi
 
 - Ejecutar Connect Beyond Borders en un router conectado a ambas redes.
 - Dar a un ordenador o dispositivo pequeño la dirección de un ordenador de la otra red ([dispositivos pequeños](../../member/README.md#install)).
-- Conectar ambas redes a través de un hub ([fuera de casa](#away-from-home-the-hub)).
+- Conectar ambas redes a través de un hub ([por internet](#over-the-internet-the-hub)).
 
-## Fuera de casa: el hub
+## Por internet: el hub
 
-Cuando un portátil o un teléfono sale de tu red doméstica, no puede encontrar tus dispositivos de casa mediante descubrimiento local. Para seguir sincronizando, uno de tus ordenadores, routers o placas pequeñas en casa actúa como **hub**: tus dispositivos fuera de casa se conectan de vuelta a él a través del túnel cifrado propio de tu grupo (WireGuard), y el hub pasa las copias entre ellos y los dispositivos de casa.
+Cuando un portátil o un teléfono sale de tu red doméstica, no puede encontrar tus dispositivos de casa mediante descubrimiento local. Para seguir sincronizando, uno de tus ordenadores, routers o placas pequeñas en casa actúa como **hub**: tus dispositivos fuera de la red de casa se conectan de vuelta a él a través del túnel cifrado propio de tu grupo (WireGuard), y el hub pasa las copias entre ellos y los dispositivos de casa.
 
-![Fuera de casa, un portátil y un teléfono se conectan a través del túnel WireGuard del grupo a un hub en casa, que sincroniza con un sobremesa y una Raspberry Pi en la red doméstica](../images/hub.svg)
+![Por internet, un portátil y un teléfono se conectan a través del túnel WireGuard del grupo a un hub en casa, que sincroniza con un sobremesa y una Raspberry Pi en la red doméstica](../images/hub.svg)
 
 Dentro del túnel WireGuard, los dispositivos utilizan las mismas conexiones TLS mutuas y copias selladas de extremo a extremo que en casa. El túnel funciona dentro del propio Connect Beyond Borders: solo transporta tráfico de Connect Beyond Borders y no ocupa la ranura VPN de tu teléfono, de modo que tu propia VPN sigue funcionando.
 
@@ -106,19 +106,19 @@ Puedes elegir entre dos tipos de hub:
 Propiedades clave de un hub:
 
 - **Llegar directamente al hub**: tu router redirige un puerto UDP (8764 por defecto) al hub, o tu hogar dispone de acceso directo por IPv6.
-- **Cuando el hub está apagado**: la sincronización fuera de casa se detiene mientras el hub está apagado, y los dispositivos de casa siguen sincronizando directamente sin él.
-- **Configuración en casa**: los dispositivos intercambian las claves del túnel con el hub mientras están en tu red doméstica, así que activa **En todas partes** (sincronizar fuera de casa) antes de salir.
+- **Cuando el hub está apagado**: la sincronización por internet se detiene mientras el hub está apagado, y los dispositivos de casa siguen sincronizando directamente sin él.
+- **Configuración en casa**: los dispositivos intercambian las claves del túnel con el hub mientras están en tu red doméstica, así que activa **En todas partes** (sincronizar por internet) antes de salir.
 - **Varios hubs**: un grupo puede tener varios hubs en un orden fijo de prioridad. Solo el hub en línea con mayor prioridad presta servicio cada vez; los hubs de reserva esperan sin túnel y toman el relevo automáticamente si el hub activo se detiene o permanece sin conexión durante más de un minuto.
 
-Para los pasos de configuración, consulta [Fuera de casa](away-from-home.md).
+Para los pasos de configuración, consulta [Por internet](over-the-internet.md).
 
 ## Tras el NAT del proveedor: un reenviador
 
-Muchos proveedores de internet colocan los hogares tras una dirección pública compartida (NAT de operador), lo que impide que las conexiones entrantes lleguen a tu casa incluso con redirección de puertos. En ese caso, tu hub se registra en un **reenviador**, un servidor de internet que retransmite paquetes cifrados del túnel entre tus dispositivos fuera de casa y tu hub. Como tu hub abre una conexión saliente hacia el reenviador, no tienes que abrir ningún puerto en tu router.
+Muchos proveedores de internet colocan los hogares tras una dirección pública compartida (NAT de operador), lo que impide que las conexiones entrantes lleguen a tu casa incluso con redirección de puertos. En ese caso, tu hub se registra en un **reenviador**, un servidor de internet que retransmite paquetes cifrados del túnel entre tus dispositivos fuera de la red de casa y tu hub. Como tu hub abre una conexión saliente hacia el reenviador, no tienes que abrir ningún puerto en tu router.
 
-![Un hub tras el NAT de un proveedor de internet abre una conexión saliente a un reenviador, que pasa paquetes cifrados del túnel entre el portátil y el teléfono fuera de casa y el hub en casa](../images/forwarder.svg)
+![Un hub tras el NAT de un proveedor de internet abre una conexión saliente a un reenviador, que pasa paquetes cifrados del túnel entre el portátil y el teléfono fuera de la red de casa y el hub en casa](../images/forwarder.svg)
 
-Un reenviador no guarda ninguna clave del grupo y no puede leer tu portapapeles. Solo reenvía paquetes WireGuard cifrados entre tus dispositivos fuera de casa y tu hub.
+Un reenviador no guarda ninguna clave del grupo y no puede leer tu portapapeles. Solo reenvía paquetes WireGuard cifrados entre tus dispositivos fuera de la red de casa y tu hub.
 
 Puedes usar cualquiera de dos reenviadores:
 
@@ -142,11 +142,11 @@ Los ordenadores, los dispositivos pequeños (salvo los routers MIPS, que solo si
 
 Un teléfono nunca es un hub: los teléfonos entran en reposo, cambian de red y no pueden aceptar conexiones en segundo plano de forma fiable. Cuando un grupo no tiene ningún ordenador, router o placa pequeña actuando como hub —por ejemplo, un grupo formado solo por teléfonos—, sus dispositivos se encuentran en un **relé ciego**.
 
-![Un portátil fuera de casa y un Mac en casa se conectan a través de túneles a un relé ciego, con cifrado de extremo a extremo directo entre ambos dispositivos](../images/relay.svg)
+![Un portátil fuera de la red de casa y un Mac en casa se conectan a través de túneles a un relé ciego, con cifrado de extremo a extremo directo entre ambos dispositivos](../images/relay.svg)
 
 Un relé ciego es un punto de encuentro, no un miembro del grupo. Cada dispositivo abre un túnel cifrado hacia el relé, y el relé une dos dispositivos del mismo grupo para que su TLS mutuo y sus copias selladas de extremo a extremo circulen directamente entre ellos. El relé no puede leer tu portapapeles ni hacerse pasar por un dispositivo.
 
-Como un relé ciego no almacena nada, ambos dispositivos deben estar en línea al mismo tiempo para intercambiar una copia. Los ordenadores y todas las apps de teléfono pueden usar un relé ciego, ya sea el relé abierto del proyecto en `cbb.tools` o uno en tu propio servidor. El dispositivo principal activa un relé ciego para el grupo solo con tu consentimiento. Consulta [Fuera de casa](away-from-home.md#no-computer-for-a-hub) y [Tus propios servidores](../admin/self-hosting.md#a-blind-relay).
+Como un relé ciego no almacena nada, ambos dispositivos deben estar en línea al mismo tiempo para intercambiar una copia. Los ordenadores y todas las apps de teléfono pueden usar un relé ciego, ya sea el relé abierto del proyecto en `cbb.tools` o uno en tu propio servidor. El dispositivo principal activa un relé ciego para el grupo solo con tu consentimiento. Consulta [Por internet](over-the-internet.md#no-computer-for-a-hub) y [Tus propios servidores](../admin/self-hosting.md#a-blind-relay).
 
 ## Qué puede ver cada servidor
 
@@ -159,7 +159,7 @@ Ni un reenviador ni un relé ciego reciben nunca la lista de dispositivos de tu 
 | Reenviador | No | No (ve las direcciones de red que intercambian paquetes cifrados con tu hub, la hora de los paquetes y su tamaño) | Tú, o el proyecto en `cbb.tools` |
 | Relé ciego | No | Sí (ve seudónimos temporales de dispositivos en línea a la vez, sus direcciones de red, la hora y el volumen) | Tú, o el proyecto en `cbb.tools` |
 
-Connect Beyond Borders no usa cuentas, ni almacenamiento en la nube, ni telemetría. Cuando la sincronización fuera de casa está desactivada, el servicio en un ordenador se comunica únicamente en tu red doméstica. Cuando la sincronización fuera de casa está activada, el servicio se comunica únicamente con tu red doméstica y con el hub, el reenviador y el relé de tu propio grupo. El programa aplica este límite en todos los sistemas, y Linux y Windows lo refuerzan además con reglas de red del sistema.
+Connect Beyond Borders no usa cuentas, ni almacenamiento en la nube, ni telemetría. Cuando la sincronización por internet está desactivada, el servicio en un ordenador se comunica únicamente en tu red doméstica. Cuando la sincronización por internet está activada, el servicio se comunica únicamente con tu red doméstica y con el hub, el reenviador y el relé de tu propio grupo. El programa aplica este límite en todos los sistemas, y Linux y Windows lo refuerzan además con reglas de red del sistema.
 
 Cuando la app del teléfono está cerrada y las notificaciones están activadas, tus dispositivos pueden despertar el teléfono con un aviso sellado enviado a través de `cbb.tools` y el servicio de notificaciones push del teléfono. Solo tu teléfono puede abrir el aviso; ninguno de los dos servicios de notificaciones push puede leer tus copias.
 

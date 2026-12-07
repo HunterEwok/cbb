@@ -1814,7 +1814,7 @@ review = 2027-06-01
 kind = "rust-allow"
 file = "member/src/away/serve.rs"
 what = "dead_code"
-reason = "kept for the hub's credential once away from home runs on the group (roadmap); until then unused"
+reason = "kept for the hub's credential once over the internet runs on the group (roadmap); until then unused"
 review = 2027-06-01
 
 [[exception]]
@@ -1899,7 +1899,7 @@ review = 2027-06-01
 kind = "rust-allow"
 file = "member/src/nextlink/esp.rs"
 what = "dead_code"
-reason = "the ESP link's UDP dial waits for sync away from home on the Next (roadmap)"
+reason = "the ESP link's UDP dial waits for sync over the internet on the Next (roadmap)"
 review = 2027-06-01
 
 [[exception]]

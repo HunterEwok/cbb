@@ -69,7 +69,7 @@ class Member : public QObject
     Q_PROPERTY(QDateTime mutedUntil READ mutedUntil NOTIFY changed)
     // Images or files of the group's copy are coming to the phone.
     Q_PROPERTY(bool fetching READ fetching NOTIFY changed)
-    // Sync away from home (docs/protocol.md, section 11): on or off; where it
+    // Sync over the internet (docs/protocol.md, section 11): on or off; where it
     // stands: "off", "waiting" (no hub's offer yet), "home", "connecting" or
     // "connected"; the hub's name, and what went wrong last, shown as
     // Errors::shown shows it.
@@ -184,7 +184,7 @@ public:
     Q_INVOKABLE void pause(int minutes);
     Q_INVOKABLE void resume();
 
-    // Turns sync away from home on, with new tunnel keys that the hellos
+    // Turns sync over the internet on, with new tunnel keys that the hellos
     // offer the group's hubs, or off, forgetting them.
     Q_INVOKABLE void setAway(bool on);
     // Hides a notice that may be hidden, until something about it changes.
@@ -221,7 +221,7 @@ signals:
 public:
     // Brings the devices up to date now, as after an admin's change.
     void pollDevices();
-    // Brings where sync away from home and the relay stand up to date.
+    // Brings where sync over the internet and the relay stand up to date.
     void pollAway();
     // A device's name as the group's devices list it, else its ID.
     QString deviceName(const QString &id) const;

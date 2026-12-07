@@ -16,7 +16,7 @@ struct Status: Equatable {
     /// leaves.
     var removed = false
     var role = Cbb_Api_V1_EngineHelloResult.Role.unspecified
-    /// Sync away from home on this Mac; nil while it is off.
+    /// Sync over the internet on this Mac; nil while it is off.
     var away: Away?
     var version = ""
     /// Sync is off on this Mac, until syncUntilMS, 0 for until turned on.
@@ -47,7 +47,7 @@ struct Status: Equatable {
     var notices: [Cbb_Api_V1_Notice] = []
     /// Remote paste on this Mac (computer.paste_receive); nil in no group.
     var paste: Cbb_Api_V1_ComputerPasteReceive?
-    /// The group's admins may make this Mac a hub while sync away from home
+    /// The group's admins may make this Mac a hub while sync over the internet
     /// is off (computer.hub_allow).
     var hubAllow = false
 
@@ -103,7 +103,7 @@ struct Conflict: Equatable {
     }
 }
 
-/// Sync away from home on this Mac.
+/// Sync over the internet on this Mac.
 struct Away: Equatable {
     /// This Mac serves as the group's hub.
     var hub = false

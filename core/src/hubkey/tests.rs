@@ -113,7 +113,7 @@ fn several_connections_at_home_then_a_lost_confirmation() {
     // The last one at home: the hub takes `tunnel`, the confirmation is lost.
     let tag = d.connected(ex(4));
     assert!(h.tunnel(ex(4), &tag).is_some());
-    // Away from home a key fits.
+    // Over the internet a key fits.
     assert!(handshake(&mut d, &mut h).is_some());
 }
 
@@ -131,7 +131,7 @@ fn a_hub_restarted_from_an_older_state_still_lets_the_device_in() {
     connect(&mut d, &mut h, 3);
     assert_eq!(handshake(&mut d, &mut h), Some(ex(3).key));
 
-    // A hub that lost everything: away from home the device is out until a
+    // A hub that lost everything: over the internet the device is out until a
     // direct connection, which repairs it.
     let mut h = HubSide::default();
     assert_eq!(handshake(&mut d, &mut h), None);

@@ -5,10 +5,10 @@ How it works
 • A computer joins by scanning a QR code or typing six digits; another phone joins from the app's start screen.
 • A copy on a computer arrives on the phone. To send from the phone, tap the paste button in the app, use the Sync clipboard widget, the app's shortcut, or Share > CBB.
 • Texts, links, images and files up to 50 MB.
-• Your watch shows your devices and turns sync and away from home on or off.
+• Your watch shows your devices and turns sync and Everywhere on or off.
 
 Your network only
-• At home the devices talk to each other directly. Away from home they reach a computer of yours at home, and nothing in between can read the copies.
+• At home the devices talk to each other directly. Over the internet they reach a computer of yours at home, and nothing in between can read the copies.
 • All traffic is encrypted end to end, and a device talks only to the devices of its group.
 • No telemetry, no ads, no account.
 

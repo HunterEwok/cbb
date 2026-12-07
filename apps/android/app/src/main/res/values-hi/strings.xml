@@ -46,7 +46,7 @@
     <string name="away_error">हब सुरंग के ज़रिए जवाब नहीं देता।</string>
     <string name="away_is_off">हर जगह बंद है</string>
     <string name="away_is_on">हर जगह चालू है</string>
-    <string name="away_title">घर से बाहर</string>
+    <string name="away_title">हर जगह</string>
     <string name="away_turn_off">हर जगह बंद करें</string>
     <string name="away_turn_on">हर जगह चालू करें</string>
     <string name="away_waiting">हब का इंतज़ार: घर पर समूह के किसी कंप्यूटर के पास एक बार ऐप खोलें।</string>
@@ -188,7 +188,7 @@
     <string name="invitation_fingerprint_hint">जिसने आपको आमंत्रित किया वह अपने डिवाइस पर ये शब्द देखता है और मेल खाने पर इस फ़ोन को शामिल करता है। यह स्क्रीन खुली रखें।</string>
     <string name="invitation_has_group">यह फ़ोन पहले से एक समूह में है। दूसरे में जुड़ने के लिए पहले इसे छोड़ें।</string>
     <string name="invitation_join">निमंत्रण से जुड़ें</string>
-    <string name="invitation_joined">यह फ़ोन समूह में है। घर से बाहर यह समूह के हब के ज़रिए सिंक करता है।</string>
+    <string name="invitation_joined">यह फ़ोन समूह में है। घर के नेटवर्क से बाहर यह समूह के हब के ज़रिए सिंक करता है।</string>
     <string name="invitation_not_one">यह CBB निमंत्रण नहीं है।</string>
     <string name="invitation_open_file">फ़ाइल खोलें</string>
     <string name="invitation_read">पढ़ें</string>
@@ -291,7 +291,7 @@
     <string name="make_admin_phone_body">फिर वह डिवाइस जोड़ और हटा सकेगा।</string>
     <string name="make_admin_title">%1$s को एडमिन बनाएँ?</string>
     <string name="make_hub">इसे हब बनाएँ</string>
-    <string name="make_hub_body">तब घर से बाहर होने पर आपके डिवाइस cbb.tools पर प्रोजेक्ट के फ़ॉरवर्डर के ज़रिए, इसके माध्यम से समूह तक पहुँचते हैं। वहाँ घर से बाहर सिंक पहले से चालू होना चाहिए; केवल उसका अपना उपयोगकर्ता इसे चालू करता है।</string>
+    <string name="make_hub_body">तब घर के नेटवर्क से बाहर आपके डिवाइस cbb.tools पर प्रोजेक्ट के फ़ॉरवर्डर के ज़रिए, इसके माध्यम से समूह तक पहुँचते हैं। वहाँ इंटरनेट से सिंक पहले से चालू होना चाहिए; केवल उसका अपना उपयोगकर्ता इसे चालू करता है।</string>
     <string name="make_hub_title">%1$s को हब बनाएँ?</string>
     <string name="menu">मेनू</string>
     <string name="more">और</string>
@@ -334,7 +334,7 @@
     <string name="notify_admins">कोई डिवाइस एडमिन बना</string>
     <string name="notify_devices">कोई डिवाइस जुड़ा या हटाया गया</string>
     <string name="notify_frozen">कोई डिवाइस फ़्रीज़ या अनफ़्रीज़ हुआ</string>
-    <string name="notify_hub">घर से बाहर हब जवाब नहीं देता</string>
+    <string name="notify_hub">इंटरनेट से हब जवाब नहीं देता</string>
     <string name="notify_takeover">समूह दूसरे डिवाइस पर चला गया</string>
     <string name="offline">ऑफ़लाइन</string>
     <string name="online">ऑनलाइन</string>
@@ -362,7 +362,7 @@
     <string name="pause_for_a_time">कितनी देर के लिए, चुनें</string>
     <string name="pause_hour">एक घंटे के लिए</string>
     <string name="pause_quarter">15 मिनट के लिए</string>
-    <string name="period_overdue">घर से बाहर सिंक के लिए समूह की कुंजियों की अवधि समाप्त हो गई है: जब तक यह फ़ोन मुख्य डिवाइस की कुंजी से उन्हें नवीनीकृत नहीं करता, उसका रिले और हब किसी डिवाइस को नहीं लेते।</string>
+    <string name="period_overdue">इंटरनेट से सिंक के लिए समूह की कुंजियों की अवधि समाप्त हो गई है: जब तक यह फ़ोन मुख्य डिवाइस की कुंजी से उन्हें नवीनीकृत नहीं करता, उसका रिले और हब किसी डिवाइस को नहीं लेते।</string>
     <string name="privacy_policy">गोपनीयता नीति</string>
     <string name="push_copy">कॉपी करें</string>
     <string name="push_copy_waits">एक कॉपी इंतज़ार में है। ऐप खोलें।</string>
@@ -395,7 +395,7 @@
     <string name="reason_mute">किसी डिवाइस को म्यूट करें</string>
     <string name="reason_offer_admin">इस फ़ोन को एडमिन बनाने की अनुमति दें</string>
     <string name="reason_paste">किसी डिवाइस पर पेस्ट करें</string>
-    <string name="reason_period">घर से बाहर सिंक के लिए समूह की कुंजियाँ नवीनीकृत करें</string>
+    <string name="reason_period">इंटरनेट से सिंक के लिए समूह की कुंजियाँ नवीनीकृत करें</string>
     <string name="reason_relay">समूह का रिले सेट करें</string>
     <string name="reason_remove">अपने समूह से कोई डिवाइस हटाएँ</string>
     <string name="reason_rename">किसी डिवाइस का नाम बदलें</string>
@@ -436,7 +436,7 @@
     <string name="refused_copy_missing">चित्र या फ़ाइलें %1$s तक नहीं पहुँचीं। फिर से कोशिश करें।</string>
     <string name="refused_device">डिवाइस</string>
     <string name="refused_enter_off">%1$s Enter या नई पंक्तियाँ नहीं लेता। एक पंक्ति भेजें, या वहाँ Enter की अनुमति दें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</string>
-    <string name="refused_hub_off">%1$s को अभी हब नहीं बनाया जा सकता। उस पर घर से बाहर चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।</string>
+    <string name="refused_hub_off">%1$s को अभी हब नहीं बनाया जा सकता। उस पर हर जगह चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।</string>
     <string name="refused_locked">%1$s लॉक है, या उस पर कोई नहीं है। उसे अनलॉक करके फिर से कोशिश करें।</string>
     <string name="refused_no_command">%1$s के पास यह कमांड नहीं है।</string>
     <string name="refused_no_target">%1$s पर अभी कुछ भी पेस्ट नहीं कर सकता: कोई साइन इन नहीं है, या वहाँ CBB नहीं चल रहा।</string>
@@ -451,7 +451,7 @@
     <string name="relay_ask_title">इस रिले पर मिलें?</string>
     <string name="relay_bad">रिले का पता उसके पोर्ट के साथ और उसकी कुंजी दें, जैसे cbb relay उन्हें छापता है, या दोनों खाली छोड़ें।</string>
     <string name="relay_body">बिना हब वाले समूह के लिए: डिवाइस इंटरनेट से रिले पर मिलते हैं। डिफ़ॉल्ट रूप से बंद।</string>
-    <string name="relay_by_root">समूह का मुख्य डिवाइस हर डिवाइस के लिए रिले सेट करता है; घर से बाहर सिंक चालू रहने तक यह फ़ोन बाकी डिवाइसों से वहीं मिलता है।</string>
+    <string name="relay_by_root">समूह का मुख्य डिवाइस हर डिवाइस के लिए रिले सेट करता है; इंटरनेट से सिंक चालू रहने तक यह फ़ोन बाकी डिवाइसों से वहीं मिलता है।</string>
     <string name="relay_connecting">रिले से जुड़ रहा है…</string>
     <string name="relay_failed">रिले इस फ़ोन को स्वीकार नहीं करता। उसका पता और कुंजी जाँचें।</string>
     <string name="relay_key">रिले की कुंजी, 44 अक्षर</string>
@@ -515,8 +515,8 @@
     <string name="signature_of">%2$d में से हस्ताक्षर %1$d</string>
     <string name="source">सोर्स कोड और लाइसेंस (AGPL-3.0)</string>
     <string name="stop_hub">हब होना बंद करें</string>
-    <string name="stop_hub_body">तब घर से बाहर आपके डिवाइस समूह के अगले हब से होकर जाते हैं, अगर कोई हो।</string>
-    <string name="stop_hub_last_body">समूह में कोई दूसरा हब नहीं है: घर से बाहर आपके डिवाइस तब तक सिंक करना बंद कर देते हैं जब तक कोई डिवाइस फिर से हब न बने। उन्हें सिंक करते रहने के लिए, पहले किसी दूसरे कंप्यूटर को हब बनाएँ।</string>
+    <string name="stop_hub_body">तब घर के नेटवर्क से बाहर आपके डिवाइस समूह के अगले हब से होकर जाते हैं, अगर कोई हो।</string>
+    <string name="stop_hub_last_body">समूह में कोई दूसरा हब नहीं है: घर के नेटवर्क से बाहर आपके डिवाइस तब तक सिंक करना बंद कर देते हैं जब तक कोई डिवाइस फिर से हब न बने। उन्हें सिंक करते रहने के लिए, पहले किसी दूसरे कंप्यूटर को हब बनाएँ।</string>
     <string name="stop_hub_title">%1$s का हब होना बंद करें?</string>
     <string name="stopped_hub">यह अब हब नहीं है।</string>
     <string name="swapped">भेज दिया गया।</string>
@@ -581,7 +581,7 @@
     <string name="version">संस्करण</string>
     <string name="view_next">%1$s के रूप में दिखाएँ</string>
     <string name="waiting_confirm">%1$s की पुष्टि का इंतज़ार…</string>
-    <string name="watch_body">अपनी कुंजी के साथ, घड़ी किसी एडमिन कंप्यूटर को फ़्रीज़ कर सकती है, गैर-एडमिन डिवाइस हटा सकती है, और रिमोट पेस्ट, त्वरित क्रियाएँ व घर से बाहर सिंक बंद कर सकती है। उसे स्क्रीन लॉक चाहिए, और कलाई पर पहनने की पहचान चालू होनी चाहिए।</string>
+    <string name="watch_body">अपनी कुंजी के साथ, घड़ी किसी एडमिन कंप्यूटर को फ़्रीज़ कर सकती है, गैर-एडमिन डिवाइस हटा सकती है, और रिमोट पेस्ट, त्वरित क्रियाएँ व इंटरनेट से सिंक बंद कर सकती है। उसे स्क्रीन लॉक चाहिए, और कलाई पर पहनने की पहचान चालू होनी चाहिए।</string>
     <string name="watch_later">इस समूह में घड़ी केवल डिवाइस दिखाती है: इसकी आपात कार्रवाइयाँ CBB 0.7 में आएँगी।</string>
     <string name="watch_made_admin">अब घड़ी एडमिन है। वह किसी एडमिन कंप्यूटर को फ़्रीज़ कर सकती है, गैर-एडमिन डिवाइस हटा सकती है और चीज़ें बंद कर सकती है।</string>
     <string name="watch_make_admin">घड़ी को एडमिन बनाएँ</string>
@@ -596,7 +596,7 @@
     <string name="why_alone_d">समूह का कोई दूसरा डिवाइस चालू करें।</string>
     <string name="why_alone_t">जुड़ा है, पर समूह का कोई दूसरा डिवाइस ऑनलाइन नहीं है।</string>
     <string name="why_also">और</string>
-    <string name="why_away_off_d">घर से बाहर सिंक करने के लिए हर जगह चालू करें।</string>
+    <string name="why_away_off_d">इंटरनेट से सिंक करने के लिए हर जगह चालू करें।</string>
     <string name="why_away_off_t">इस नेटवर्क पर समूह का कोई डिवाइस नहीं है।</string>
     <string name="why_change_arriving_d">बदलाव आने तक इस डिवाइस को समूह के दूसरे डिवाइसों के पास चालू रखें।</string>
     <string name="why_change_arriving_t">समूह के मुख्य डिवाइस का बदलाव आ रहा है।</string>
@@ -608,7 +608,7 @@
     <string name="why_devices_sync_off_t">इन पर सिंक बंद है: %1$s।</string>
     <string name="why_entries_stale_d">समूह के किसी कंप्यूटर पर CBB अपडेट करें।</string>
     <string name="why_entries_stale_t">फ़ॉरवर्डरों के प्रवेश बिंदुओं की सूची पुरानी है।</string>
-    <string name="why_forwarder_down_d">घर से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।</string>
+    <string name="why_forwarder_down_d">घर के नेटवर्क से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।</string>
     <string name="why_forwarder_down_t">फ़ॉरवर्डर इस हब को स्वीकार नहीं कर रहा।</string>
     <string name="why_frozen_d">समूह के मालिक से इसके अधिकार लौटाने को कहें।</string>
     <string name="why_frozen_t">भरोसेमंद डिवाइस के रूप में इस डिवाइस के अधिकार रोके गए हैं।</string>
@@ -616,7 +616,7 @@
     <string name="why_hub_not_met_t">हर जगह चालू है, पर यह डिवाइस अभी तक घर पर हब से नहीं मिला।</string>
     <string name="why_hub_unreachable_d">जाँचें कि हब चालू है और ऑनलाइन है।</string>
     <string name="why_hub_unreachable_t">हब %1$s जवाब नहीं दे रहा।</string>
-    <string name="why_hub_waiting_d">डिवाइस घर पर हर जगह चालू रखकर इससे मिलने के बाद घर से बाहर इस तक पहुँचते हैं।</string>
+    <string name="why_hub_waiting_d">डिवाइस घर पर हर जगह चालू रखकर इससे मिलने के बाद घर के नेटवर्क से बाहर इस तक पहुँचते हैं।</string>
     <string name="why_hub_waiting_t">यह डिवाइस हब है, और अभी तक कोई डिवाइस नहीं जुड़ा।</string>
     <string name="why_muted_d">समूह के किसी भरोसेमंद डिवाइस से इसे अनम्यूट करें।</string>
     <string name="why_muted_t">यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>

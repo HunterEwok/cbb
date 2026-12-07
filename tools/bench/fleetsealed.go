@@ -89,7 +89,7 @@ func forwardOnlyHub(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 				return err
 			}
 		}
-		// Only the computer's own user turns sync away from home on.
+		// Only the computer's own user turns sync over the internet on.
 		if _, err := Run(ctx, hub, "cbb global on", "yes\n"); err != nil {
 			return err
 		}
@@ -155,7 +155,7 @@ func forwardOnlyHub(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 		return readsNone(ctx, hub, back, "the copy sent back")
 	})
 	r.Case("fleet/S25-file", func() error {
-		// A 20 MB file, within the hub's limit away from home (25 MiB),
+		// A 20 MB file, within the hub's limit over the internet (25 MiB),
 		// whose every line is the marker, sent as a sealed blob in 64 KiB
 		// segments, arrives whole and is never clear on the hub.
 		marker := "cbb-bench-" + a.run + "-sealed-file"

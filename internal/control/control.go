@@ -43,7 +43,7 @@ const (
 	OpFreeze      = "freeze"         // client → service: freeze the admin computer Device names
 	OpThaw        = "thaw"           // client → service: on the root, unfreeze the admin computer Device names
 	OpResolve     = "resolve"        // client → service: on the root, void both histories of every key that signed two; Name answers whose
-	OpAway        = "away"           // client → service: Name "on", "off", "hub", "hub-off", "move" (to Device) or "relay": sync away from home
+	OpAway        = "away"           // client → service: Name "on", "off", "hub", "hub-off", "move" (to Device) or "relay": sync over the internet
 	OpSync        = "sync"           // client → service: On true or false (for ForMS, 0 for until turned on): sync this device's clipboard with the group, or with Device as an admin (no ForMS); answer: SyncOff, SyncOffMS, Muted, MutedMS
 	OpMuted       = "muted"          // client → service: where sync and an admin's mute stand, as sync answers
 	OpBug         = "bug"            // client → service: the bug report of the panic before the last restart, as the core made it (empty when none waits)
@@ -371,11 +371,11 @@ type Status struct {
 	// most first (cbb_core::why, docs/apps.md "Why it does not sync");
 	// empty when everything syncs.
 	Why  []WhyReason `json:"why,omitempty"`
-	Away *Away       `json:"away,omitempty"` // sync away from home; nil while it is off
+	Away *Away       `json:"away,omitempty"` // sync over the internet; nil while it is off
 	// Paste is remote paste on this device; nil when in no group.
 	Paste *Paste `json:"paste,omitempty"`
 	// HubAllow lets the group's admins make this computer a hub while sync
-	// away from home is off here (cbb global hub allow).
+	// over the internet is off here (cbb global hub allow).
 	HubAllow bool `json:"hub_allow,omitempty"`
 	// Keyboard is this computer as a Bluetooth keyboard; nil where there
 	// is none (not Linux) and it was never turned on.
@@ -401,7 +401,7 @@ type Status struct {
 }
 
 // Media describes images and files on this device: the largest copy it
-// sends or fetches at home and away from home, in bytes, and the copy it is
+// sends or fetches at home and over the internet, in bytes, and the copy it is
 // fetching, if any.
 type Media struct {
 	MaxCopy     int64 `json:"max_copy"`
@@ -474,12 +474,12 @@ type TV struct {
 	Pairing bool   `json:"pairing,omitempty"`
 }
 
-// Away describes sync away from home on this device.
+// Away describes sync over the internet on this device.
 type Away struct {
 	Hub        bool       `json:"hub,omitempty"`        // this device is one of the group's hubs
 	Standby    bool       `json:"standby,omitempty"`    // on a hub: a hub above it serves, or it tries those; it is their client
 	Port       int        `json:"port,omitempty"`       // the hub's UDP port
-	Endpoints  []string   `json:"endpoints,omitempty"`  // the hub's addresses away from home
+	Endpoints  []string   `json:"endpoints,omitempty"`  // the hub's addresses over the internet
 	Clients    int        `json:"clients,omitempty"`    // on the hub: the devices it admitted
 	HubDevice  string     `json:"hub_device,omitempty"` // on a client: the hub; "" until the hub offered its tunnel
 	Through    bool       `json:"through,omitempty"`    // on a client: connected to the hub through the tunnel now

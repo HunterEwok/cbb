@@ -27,9 +27,9 @@ documentation describes them.
 - **9.** iPhone and Android apps making a phone the group's main device
   ([Design: the phone apps](design.md#the-phone-apps); iPhone tested on physical hardware, Android
   tested in the CI emulator; store distribution tracked in items 38, 43, and 59).
-- **12.** Sync away from home (**Everywhere**) through the group's WireGuard tunnel: hubs, phones
+- **12.** Sync over the internet (**Everywhere**) through the group's WireGuard tunnel: hubs, phones
   and small Linux devices as clients, remote invitations, forwarder, blind relay, AmneziaWG, and
-  VLESS ([Design: sync away from home](design.md#sync-away-from-home)).
+  VLESS ([Design: sync over the internet](design.md#sync-over-the-internet)).
 - **16.** Computers, admins, capabilities, and device operating systems
   ([Design: members, capabilities, admins, and the operating system](design.md#members-capabilities-admins-and-the-operating-system)).
 - **17.** Every phone joins through its app with its own key (D-80;
@@ -112,7 +112,7 @@ documentation describes them.
   real-device testing on Android TV, Roku, and Meta Quest, and Entware router support. See
   [Devices that are hard to type into](#devices-that-are-hard-to-type-into).
 - **26.** **Watches**: Built—Apple Watch, Wear OS, and HarmonyOS watch apps displaying group devices,
-  collections, and the away-from-home switch, plus watch notifications
+  collections, and the Everywhere switch, plus watch notifications
   ([Design: watches](design.md#watches)); an admin Apple Watch signs its actions on the wrist
   (D-140). Remaining: signing from the wrist on Wear OS and HarmonyOS watches, the main device on
   a watch, physical verification on Wear OS and HarmonyOS watches, and live iPhone push delivery
@@ -186,22 +186,22 @@ documentation describes them.
   their push vault what opens a copy (`PushSetup.opening` has no caller on iPhone or Android), so a
   short text copy shows the neutral hint instead of its text; verifying whether the iOS
   Notification Service Extension can write to the clipboard without a tap; and verifying whether
-  iPhone Back Tap's execution budget suffices away from home over VLESS.
+  iPhone Back Tap's execution budget suffices over the internet over VLESS.
 - **60.** **Aurora OS and Sailfish OS app (`apps/silica`)**: Built—shared Qt 5.6 / Silica QML
   codebase over `cbb_core` (`cbb_call`), unsigned RPM builds in CI for Aurora 5 (`armv7hl`,
   `aarch64`), Aurora 4 (`armv7hl`), and Sailfish OS (`armv7hl`, `aarch64`, passes `rpmvalidation`),
   OP-TEE PKCS#11 member and PIN-guarded admin keys (D-94), blind relay, notices, collections, Qt
   host unit tests in CI, and initial physical testing on Aurora 5.1.5 (F+ R570E). Remaining:
-  - Full physical testing on Aurora 5.1.5 (group creation, YubiKey over `pcscd`, away-from-home
-    sync).
+  - Full physical testing on Aurora 5.1.5 (group creation, YubiKey over `pcscd`, sync over the
+    internet).
   - Verifying clipboard, networking, and file-key fallback in the Aurora 5.2 SDK emulator, and
     checking whether Aurora 5.2 adds hardware key attestation for **Require attestation**.
   - Community testing on physical Sailfish OS hardware (file key).
 - **68.** **Fewer choices in the apps**: Built—**Advanced settings** toggle hiding the attestation switch and
-  detailed away-from-home settings behind sensible defaults, and **The lab** framing for
+  detailed internet-sync settings behind sensible defaults, and **The lab** framing for
   experimental hardware features ([App specification: the lab](apps.md#the-lab),
   [The lab](guide/lab.md)); freezing and removing an admin remain separate actions. Remaining:
-  making away-from-home a single switch with fully automatic hub, forwarder, relay, and
+  making sync over the internet a single switch with fully automatic hub, forwarder, relay, and
   blocked-network selection (depends on device consent, item 58).
 
 ### Next
@@ -217,7 +217,7 @@ documentation describes them.
   `README.ru.md` translations using the apps' Russian terminology, with `tools/repocheck` checking
   section parity against English originals and D-8 allowing Cyrillic there. (Developer documents
   stay in English; website user guides already have translations in `site/docs/ru/guide/`.)
-- **37.** **Planned for 0.7.** Sync away from home on 32-bit MIPS routers: `cbb` for `mips` and
+- **37.** **Planned for 0.7.** Sync over the internet on 32-bit MIPS routers: `cbb` for `mips` and
   `mipsle` omits the WireGuard tunnel because GotaTun requires 64-bit atomics that 32-bit MIPS
   lacks, so those routers sync at home only. Add tunnel support by removing GotaTun's 64-bit atomic
   requirement or using another WireGuard implementation for MIPS
@@ -239,8 +239,8 @@ documentation describes them.
   2. Add a native `visionOS` target for `CBBKit` and the app, omitting unavailable features (QR
      scanner—use the six-digit code instead—Watch link, and Live Activities); clipboard, Secure
      Enclave, and Optic ID work as on iPhone.
-  3. Build the Rust core and phone tunnel (`ffi/bind.sh`) for `visionOS` to support away-from-home
-     sync.
+  3. Build the Rust core and phone tunnel (`ffi/bind.sh`) for `visionOS` to support sync over
+     the internet.
 - **43.** **Planned for 0.7.** App store submission requirements:
   - **Apple App Store (iPhone, Apple Watch, Mac)**:
     - Set `ITSAppUsesNonExemptEncryption` in each `Info.plist`, documenting the
@@ -283,7 +283,7 @@ documentation describes them.
   Touch → Back Tap → Double Tap.
 - **50.** **Planned for 0.7.** OpenWrt LuCI interface (`luci-app-cbb`) in the project's `apk` feed:
   JavaScript view with a small `rpcd` backend querying the service over its control socket under a
-  minimal ACL, showing devices, QR pairing, away-from-home and hub controls, and network zones.
+  minimal ACL, showing devices, QR pairing, internet-sync and hub controls, and network zones.
   After 1.0 (once backward compatibility is guaranteed), submit packages to official
   `openwrt/packages` and `openwrt/luci` feeds with dedicated maintainers.
 - **51.** **Planned for 0.7 (research).** Arduino boards with an ESP32 Wi-Fi coprocessor (Arduino
@@ -309,10 +309,10 @@ documentation describes them.
   is available—with no paid features, license keys, or paid server tiers. Post-launch grant
   candidates: GitHub Secure Open Source Fund and FLOSS/fund (noting NLnet excludes code written
   with generative AI).
-- **58.** **Planned for 0.7.** Sync away from home by one-time device consent (D-82): a device's
+- **58.** **Planned for 0.7.** Sync over the internet by one-time device consent (D-82): a device's
   user consents once at install, at pairing, or in the app, allowing the main device or an admin to
-  enable away-from-home sync or promote the computer to a hub remotely without typing a local
-  command on each computer. See [Consent to sync away from home](#consent-to-sync-away-from-home).
+  enable sync over the internet or promote the computer to a hub remotely without typing a local
+  command on each computer. See [Consent to sync over the internet](#consent-to-sync-over-the-internet).
 - **59.** **Planned from 0.6.1.** Store uploads, signed as decided before the 0.6 tag because an
   Android signing key cannot change after install; each release builds the files for them:
   - RuStore (Android): `cbb-rustore-android-X.Y.Z.aab`, the `fdroid` flavor's bundle (no
@@ -626,12 +626,12 @@ Remaining work and open bench questions:
 5. **Real-hardware tests**: Verify `.cbb show -tape` (NextPi I2S audio via `aplay` into EAR) and
    `.cbb speed` on a physical Next, and add Cyrillic encoding support.
 
-## Consent to sync away from home
+## Consent to sync over the internet
 
-Planned for 0.7 (item 58, D-82). Currently, turning sync away from home on requires typing
+Planned for 0.7 (item 58, D-82). Currently, turning sync over the internet on requires typing
 `cbb global on` (or `cbb global hub -away-on`) locally on each computer. With one-time device
 consent, a device's user consents once at install, at pairing, or in the app, after which the main
-device or an admin can enable away-from-home sync or promote the computer to a hub remotely.
+device or an admin can enable sync over the internet or promote the computer to a hub remotely.
 
 **Consent storage and controls**:
 
@@ -650,9 +650,9 @@ device or an admin can enable away-from-home sync or promote the computer to a h
 1. On joining a group (or immediately when granted later), a consented device generates its tunnel
    key and offers it to group hubs automatically while keeping its role.
 2. A new signed `away-on` command ([Protocol](protocol.md), section 15) from the main device or an
-   admin re-enables away-from-home sync on a consented device (refused without consent; watches
+   admin re-enables sync over the internet on a consented device (refused without consent; watches
    never sign it).
-3. A `hub` command to a consented, eligible member enables away-from-home sync first and then
+3. A `hub` command to a consented, eligible member enables sync over the internet first and then
    promotes it to a hub (respecting key levels, capabilities, D-79, and D-134).
 4. A device turned off via `away-off` or local `cbb global off` stays off across restarts until
    turned back on by `away-on`, `hub`, or its user.

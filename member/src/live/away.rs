@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Sync away from home on the records of 0.6, the device's side: on each
-//! member connection with a device that may be its hub, with sync away
-//! from home on or off here (off, it keeps the offers but goes through no
+//! Sync over the internet on the records of 0.6, the device's side: on each
+//! member connection with a device that may be its hub, with sync over the
+//! internet on or off here (off, it keeps the offers but goes through no
 //! hub), this device sends `tunnel` (t 15) with its key
 //! toward that hub and the tag of the connection's pre-shared key; the
 //! hub's offer comes back in field 6 of a `result` (docs/protocol.md,
@@ -19,7 +19,7 @@ use crate::away::Away;
 use crate::discovery::Peers as _;
 
 impl Live {
-    /// Gives this member its sync away from home, which then sends
+    /// Gives this member its sync over the internet, which then sends
     /// `tunnel` to its hubs and keeps their offers.
     pub fn with_away(self: &Arc<Self>, away: Arc<Away>) {
         if self.away.set(away).is_err() {
@@ -54,7 +54,7 @@ impl Live {
         std::thread::spawn(move || super::relay::meet(&w));
     }
 
-    /// Starts sync away from home with its state in `dir`, as the service
+    /// Starts sync over the internet with its state in `dir`, as the service
     /// and a phone's app do: on when the state holds its keys (a device
     /// that joined by an invitation keeps them there), and `via` sends the
     /// tunnel's packets to a local UDP port that leads to the hub.
@@ -67,7 +67,7 @@ impl Live {
         let me = cbb_core::certs::DeviceId::parse(&super::id_text(&self.mesh.device()))
             .map_err(|_| crate::error::Error::msg(cbb_core::en!("this device's ID does not read")))?;
         let away = Arc::new(Away::new(dir, self.tag(), me, log.clone()).via(via));
-        // The keys are there from the start, with sync away from home off,
+        // The keys are there from the start, with sync over the internet off,
         // so that the device learns its hubs' offers whenever it meets them
         // (D-150).
         if let Err(e) = away.prepare() {
@@ -77,7 +77,7 @@ impl Live {
         Ok(())
     }
 
-    /// Sync away from home for a status: where it stands and, on a hub,
+    /// Sync over the internet for a status: where it stands and, on a hub,
     /// its forwarder and relay; None while it was not started.
     pub fn away_status(&self) -> Option<crate::control::Away> {
         let away = self.away()?;
@@ -98,11 +98,11 @@ impl Live {
         Some(a)
     }
 
-    /// Turns sync away from home on with new tunnel keys and sends
+    /// Turns sync over the internet on with new tunnel keys and sends
     /// `tunnel` to the hubs connected.
     pub fn away_on(&self) -> crate::error::Result<()> {
         let away = self.away().ok_or_else(|| {
-            crate::error::Error::msg(cbb_core::en!("sync away from home did not start on this device"))
+            crate::error::Error::msg(cbb_core::en!("sync over the internet did not start on this device"))
         })?;
         away.turn_on()?;
         self.tunnel_to_hubs();
@@ -114,7 +114,7 @@ impl Live {
         self.standing_by.load(std::sync::atomic::Ordering::SeqCst)
     }
 
-    /// Sync away from home, once with_away gave it.
+    /// Sync over the internet, once with_away gave it.
     pub fn away(&self) -> Option<&Arc<Away>> {
         self.away.get()
     }
@@ -123,21 +123,21 @@ impl Live {
     /// hub's forwarder (protocol.md section 16): a hub's own forwarder's,
     /// with the group's VLESS user ID, or that of the hub this member goes
     /// through or tries first in the group's order of hubs; None without
-    /// sync away from home or without VLESS.
+    /// sync over the internet or without VLESS.
     pub fn update_way(&self) -> Option<serde_json::Value> {
         let order: Vec<String> = self.mesh.hub_order().iter().map(|d| cbb_core::bytes::hex(&d.0)).collect();
         self.away.get()?.update_way_in(&order)
     }
 
     /// Sends `tunnel` to every device connected that may be a hub: sync
-    /// away from home was turned on.
+    /// over the internet was turned on.
     pub fn tunnel_to_hubs(&self) {
         for peer in self.mesh.connected() {
             self.tunnel_toward(&peer);
         }
     }
 
-    /// Turns sync away from home off: its keys go, and the connection
+    /// Turns sync over the internet off: its keys go, and the connection
     /// through the tunnel ends after `after`, so that the result of a
     /// command that came on it goes back first.
     pub fn away_off(&self, after: Duration) -> crate::error::Result<()> {
@@ -175,7 +175,7 @@ impl Live {
     }
 
     /// Sends `tunnel` to the device peer, connected now, if it may be a hub
-    /// and this device has its tunnel keys, with sync away from home on or
+    /// and this device has its tunnel keys, with sync over the internet on or
     /// off.
     fn tunnel_toward(&self, peer: &DeviceId) {
         let Some(away) = self.away.get() else { return };
@@ -471,8 +471,10 @@ impl Live {
             std::thread::spawn(move || mesh.disconnect(&peer));
         }
         match away.take_offer(peer, offer) {
-            Ok(true) => self
-                .logf(&cbb_core::said!("cbb: {} is one of the group's hubs for sync away from home", id_text4(peer))),
+            Ok(true) => self.logf(&cbb_core::said!(
+                "cbb: {} is one of the group's hubs for sync over the internet",
+                id_text4(peer)
+            )),
             Ok(false) => {}
             Err(e) => self.logf(&cbb_core::said!("cbb: ignored the offer of hub {}: {}", id_text4(peer), e.for_log())),
         }
@@ -587,7 +589,7 @@ impl Live {
         if psks.is_empty() {
             // Never met at home: no key to try.
             return Err(crate::error::Error::msg(cbb_core::en!(
-                "this device has not met hub {} at home since sync away from home was turned on",
+                "this device has not met hub {} at home since sync over the internet was turned on",
                 id_text4(id)
             )));
         }

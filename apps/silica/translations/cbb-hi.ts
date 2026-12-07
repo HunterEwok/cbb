@@ -517,8 +517,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 को अभी हब नहीं बनाया जा सकता। उस पर घर से बाहर चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 को अभी हब नहीं बनाया जा सकता। उस पर हर जगह चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1710,16 +1710,16 @@
         <translation>रिले की कुंजी, 44 अक्षर</translation>
     </message>
     <message>
-        <source>Renew the group's keys for sync away from home</source>
-        <translation>घर से बाहर सिंक के लिए समूह की कुंजियाँ नवीनीकृत करें</translation>
+        <source>Renew the group's keys for sync over the internet</source>
+        <translation>इंटरनेट से सिंक के लिए समूह की कुंजियाँ नवीनीकृत करें</translation>
     </message>
     <message>
-        <source>The group's keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>घर से बाहर सिंक के लिए समूह की कुंजियों की अवधि समाप्त हो गई है: जब तक यह फ़ोन मुख्य डिवाइस की कुंजी से उन्हें नवीनीकृत नहीं करता, उसका रिले और हब किसी डिवाइस को नहीं लेते।</translation>
+        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
+        <translation>इंटरनेट से सिंक के लिए समूह की कुंजियों की अवधि समाप्त हो गई है: जब तक यह फ़ोन मुख्य डिवाइस की कुंजी से उन्हें नवीनीकृत नहीं करता, उसका रिले और हब किसी डिवाइस को नहीं लेते।</translation>
     </message>
     <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on.</source>
-        <translation>समूह का मुख्य डिवाइस हर डिवाइस के लिए रिले सेट करता है; घर से बाहर सिंक चालू रहने तक यह फ़ोन बाकी डिवाइसों से वहीं मिलता है।</translation>
+        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
+        <translation>समूह का मुख्य डिवाइस हर डिवाइस के लिए रिले सेट करता है; इंटरनेट से सिंक चालू रहने तक यह फ़ोन बाकी डिवाइसों से वहीं मिलता है।</translation>
     </message>
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
@@ -2003,12 +2003,12 @@
         <translation>घर के डिवाइस इससे नहीं जुड़ पा रहे: %1।</translation>
     </message>
     <message>
-        <source>Devices away from home may not reach it; CBB tries again by itself.</source>
-        <translation>घर से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।</translation>
+        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
+        <translation>घर के नेटवर्क से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।</translation>
     </message>
     <message>
-        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
-        <translation>डिवाइस घर पर हर जगह चालू रखकर इससे मिलने के बाद घर से बाहर इस तक पहुँचते हैं।</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
+        <translation>डिवाइस घर पर हर जगह चालू रखकर इससे मिलने के बाद घर के नेटवर्क से बाहर इस तक पहुँचते हैं।</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2183,8 +2183,8 @@
         <translation>यह नेटवर्क सुरंगें रोक सकता है: हब पर सख़्त नेटवर्क चालू करें।</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync away from home.</source>
-        <translation>घर से बाहर सिंक करने के लिए हर जगह चालू करें।</translation>
+        <source>Turn on Everywhere to sync over the internet.</source>
+        <translation>इंटरनेट से सिंक करने के लिए हर जगह चालू करें।</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

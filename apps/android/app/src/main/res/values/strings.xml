@@ -47,7 +47,7 @@
     <string name="away_error">The hub does not answer through the tunnel.</string>
     <string name="away_is_off">Everywhere is off</string>
     <string name="away_is_on">Everywhere is on</string>
-    <string name="away_title">Away from home</string>
+    <string name="away_title">Everywhere</string>
     <string name="away_turn_off">turn Everywhere off</string>
     <string name="away_turn_on">turn Everywhere on</string>
     <string name="away_waiting">Waiting for the hub: open the app at home once, near a computer of the group.</string>
@@ -191,7 +191,7 @@
     <string name="invitation_fingerprint_hint">Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</string>
     <string name="invitation_has_group">This phone is in a group already. Leave it first to join another.</string>
     <string name="invitation_join">Join with an invitation</string>
-    <string name="invitation_joined">This phone is in the group. It syncs through the group\'s hub away from home.</string>
+    <string name="invitation_joined">This phone is in the group. Outside the home network it syncs through the group\'s hub.</string>
     <string name="invitation_not_one">This is not a CBB invitation.</string>
     <string name="invitation_open_file">Open a file</string>
     <string name="invitation_read">Read</string>
@@ -294,7 +294,7 @@
     <string name="make_admin_phone_body">It can then add and remove devices.</string>
     <string name="make_admin_title">Make %1$s an admin?</string>
     <string name="make_hub">Make it a hub</string>
-    <string name="make_hub_body">Your devices then reach the group through it when they are away from home, through the project\'s forwarder at cbb.tools. Sync away from home must be on there already; only its own user turns it on.</string>
+    <string name="make_hub_body">Your devices outside the home network then reach the group through it, through the project\'s forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.</string>
     <string name="make_hub_title">Make %1$s a hub?</string>
     <string name="menu">Menu</string>
     <string name="more">More</string>
@@ -337,7 +337,7 @@
     <string name="notify_admins">A device became an admin</string>
     <string name="notify_devices">A device joined or was removed</string>
     <string name="notify_frozen">A device was frozen or unfrozen</string>
-    <string name="notify_hub">The hub does not answer away from home</string>
+    <string name="notify_hub">The hub does not answer over the internet</string>
     <string name="notify_takeover">The group moved to another device</string>
     <string name="offline">offline</string>
     <string name="online">online</string>
@@ -365,7 +365,7 @@
     <string name="pause_for_a_time">pick for how long</string>
     <string name="pause_hour">For an hour</string>
     <string name="pause_quarter">For 15 minutes</string>
-    <string name="period_overdue">The group\'s keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device\'s key.</string>
+    <string name="period_overdue">The group\'s keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device\'s key.</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="push_copy">Copy</string>
     <string name="push_copy_waits">A copy is waiting. Open the app.</string>
@@ -398,7 +398,7 @@
     <string name="reason_mute">Mute a device</string>
     <string name="reason_offer_admin">Allow this phone to be made an admin</string>
     <string name="reason_paste">Paste on a device</string>
-    <string name="reason_period">Renew the group\'s keys for sync away from home</string>
+    <string name="reason_period">Renew the group\'s keys for sync over the internet</string>
     <string name="reason_relay">Set the group\'s relay</string>
     <string name="reason_remove">Remove a device from your group</string>
     <string name="reason_rename">Rename a device</string>
@@ -439,7 +439,7 @@
     <string name="refused_copy_missing">The images or files did not reach %1$s. Try again.</string>
     <string name="refused_device">The device</string>
     <string name="refused_enter_off">%1$s does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</string>
-    <string name="refused_hub_off">%1$s cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</string>
+    <string name="refused_hub_off">%1$s cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</string>
     <string name="refused_locked">%1$s is locked, or no one is at it. Unlock it and try again.</string>
     <string name="refused_no_command">%1$s does not have this command.</string>
     <string name="refused_no_target">Nothing on %1$s can paste now: no one is signed in, or CBB does not run there.</string>
@@ -454,7 +454,7 @@
     <string name="relay_ask_title">Meet at this relay?</string>
     <string name="relay_bad">Give the relay\'s address with its port and its key, as cbb relay prints them, or leave both empty.</string>
     <string name="relay_body">For a group without a hub: the devices meet at the relay from the internet. Off by default.</string>
-    <string name="relay_by_root">The group\'s main device sets the relay for every device; this phone meets the others there while sync away from home is on.</string>
+    <string name="relay_by_root">The group\'s main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</string>
     <string name="relay_connecting">Connecting to the relay…</string>
     <string name="relay_failed">The relay does not take this phone. Check its address and key.</string>
     <string name="relay_key">Relay key, 44 characters</string>
@@ -518,8 +518,8 @@
     <string name="signature_of">Signature %1$d of %2$d</string>
     <string name="source">Source code and license (AGPL-3.0)</string>
     <string name="stop_hub">Stop being a hub</string>
-    <string name="stop_hub_body">Your devices away from home then go through the group\'s next hub, if it has one.</string>
-    <string name="stop_hub_last_body">The group has no other hub: your devices away from home stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.</string>
+    <string name="stop_hub_body">Your devices outside the home network then go through the group\'s next hub, if it has one.</string>
+    <string name="stop_hub_last_body">The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.</string>
     <string name="stop_hub_title">Stop %1$s being a hub?</string>
     <string name="stopped_hub">It is no hub any more.</string>
     <string name="swapped">Sent.</string>
@@ -584,7 +584,7 @@
     <string name="version">Version</string>
     <string name="view_next">Show as %1$s</string>
     <string name="waiting_confirm">Waiting for %1$s to confirm…</string>
-    <string name="watch_body">With a key of its own, the watch can freeze an admin computer, remove a device that is no admin, and turn remote paste, quick actions and sync away from home off. It needs a screen lock, and its on-wrist detection should be on.</string>
+    <string name="watch_body">With a key of its own, the watch can freeze an admin computer, remove a device that is no admin, and turn remote paste, quick actions and sync over the internet off. It needs a screen lock, and its on-wrist detection should be on.</string>
     <string name="watch_later">In this group the watch shows the devices only: its emergency actions come with CBB 0.7.</string>
     <string name="watch_made_admin">The watch is an admin now. It can freeze an admin computer, remove a device that is no admin and turn things off.</string>
     <string name="watch_make_admin">Make the watch an admin</string>
@@ -599,7 +599,7 @@
     <string name="why_alone_d">Turn on another device of the group.</string>
     <string name="why_alone_t">Connected, but no other device of the group is online.</string>
     <string name="why_also">Also</string>
-    <string name="why_away_off_d">Turn on Everywhere to sync away from home.</string>
+    <string name="why_away_off_d">Turn on Everywhere to sync over the internet.</string>
     <string name="why_away_off_t">No device of the group is on this network.</string>
     <string name="why_change_arriving_d">Keep this device on near the group\'s other devices until it arrives.</string>
     <string name="why_change_arriving_t">A change of the group\'s main device is on its way.</string>
@@ -611,7 +611,7 @@
     <string name="why_devices_sync_off_t">Sync is off on: %1$s.</string>
     <string name="why_entries_stale_d">Update CBB on a computer of the group.</string>
     <string name="why_entries_stale_t">The list of the forwarders\' entry points is out of date.</string>
-    <string name="why_forwarder_down_d">Devices away from home may not reach it; CBB tries again by itself.</string>
+    <string name="why_forwarder_down_d">Devices outside the home network may not reach it; CBB tries again by itself.</string>
     <string name="why_forwarder_down_t">The forwarder does not take this hub.</string>
     <string name="why_frozen_d">Ask the group\'s owner to restore its rights.</string>
     <string name="why_frozen_t">This device\'s rights as a trusted device are paused.</string>
@@ -619,7 +619,7 @@
     <string name="why_hub_not_met_t">Everywhere is on, but this device has not met the hub at home yet.</string>
     <string name="why_hub_unreachable_d">Check that the hub is on and online.</string>
     <string name="why_hub_unreachable_t">The hub %1$s does not answer.</string>
-    <string name="why_hub_waiting_d">Devices reach it away from home after they meet it at home with Everywhere on.</string>
+    <string name="why_hub_waiting_d">Devices outside the home network reach it after they meet it at home with Everywhere on.</string>
     <string name="why_hub_waiting_t">This device is the hub, and no device has connected yet.</string>
     <string name="why_muted_d">Unmute it from a trusted device of the group.</string>
     <string name="why_muted_t">This device is muted: its copies do not reach the group.</string>

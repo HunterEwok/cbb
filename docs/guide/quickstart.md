@@ -131,8 +131,8 @@ Once your first phone and computer are syncing, consider these two additions:
   `sudo cbb remove NAME`) when your phone is not at hand. A computer without a hardware security
   chip (TPM or Secure Enclave) keeps its keys in a file and cannot be an admin, but it can be a hub
   ([Keys and attestation](keys.md#admins-and-attestation)). You can also make an always-on
-  computer your group's **hub** so your devices keep syncing away from home; see
-  [Away from home](away-from-home.md).
+  computer your group's **hub** so your devices keep syncing over the internet; see
+  [Over the internet](over-the-internet.md).
 - **Add a second phone:** Tap **Join a group** on the second phone, then tap **+** on your main
   phone and scan the code the second phone shows (with an Android, HarmonyOS or Aurora OS main
   phone, the second phone scans the main phone's code instead). The second phone joins as a
@@ -144,8 +144,8 @@ Once your first phone and computer are syncing, consider these two additions:
 ## What next
 
 - [How it works](how-it-works.md): Understand group roles, encryption, and how devices connect at
-  home and away.
+  home and over the internet.
 - [The apps](apps.md): Explore what the phone, watch, TV, and desktop apps show and do.
-- [Away from home](away-from-home.md): Sync your clipboard outside your home network through a
+- [Over the internet](over-the-internet.md): Sync your clipboard outside your home network through a
   hub or blind relay.
 - [Troubleshooting](troubleshooting.md): Diagnose connection, firewall, and pairing issues.

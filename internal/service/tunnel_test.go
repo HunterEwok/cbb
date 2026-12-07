@@ -48,7 +48,7 @@ func tunnelState(t *testing.T, s *testService) *tunnel.State {
 }
 
 // turnTunnelOn writes a tunnel state, as cbb will when the user turns sync
-// away from home on.
+// over the internet on.
 func turnTunnelOn(t *testing.T, s *testService) {
 	t.Helper()
 	st, err := tunnel.NewState()
@@ -187,7 +187,7 @@ func TestTunnelKeys(t *testing.T) {
 	})
 }
 
-// TestAwayOffCommand checks that an admin turns sync away from home off on
+// TestAwayOffCommand checks that an admin turns sync over the internet off on
 // another member with an away-off command (cbb global off -on), which
 // takes its keys too, and that a member that is no admin sends none.
 func TestAwayOffCommand(t *testing.T) {
@@ -198,7 +198,7 @@ func TestAwayOffCommand(t *testing.T) {
 	pairWith(t, pi, deck)
 	waitFor(t, "connected", func() bool { return len(pi.status(t).Peers) == 1 })
 	if st := deck.status(t); st.Away == nil {
-		t.Fatal("sync away from home is not on on the deck")
+		t.Fatal("sync over the internet is not on on the deck")
 	}
 	if _, err := deck.do(t, control.Header{Op: control.OpAway, Name: "off", Device: "pi"}, ""); err == nil || !strings.Contains(err.Error(), "only an admin") {
 		t.Errorf("the deck turned it off on the pi: %v", err)
@@ -214,7 +214,7 @@ func TestAwayOffCommand(t *testing.T) {
 	}
 }
 
-// TestTunnelOffByDefault checks that a member where sync away from home is
+// TestTunnelOffByDefault checks that a member where sync over the internet is
 // off offers no key and makes no tunnel state, even when the group has a
 // hub.
 func TestTunnelOffByDefault(t *testing.T) {
@@ -241,7 +241,7 @@ func TestTunnelOffByDefault(t *testing.T) {
 	}
 }
 
-// TestAwayFromHome turns sync away from home on, makes the pi the hub, and
+// TestAwayFromHome turns sync over the internet on, makes the pi the hub, and
 // checks that the deck, once on another network, syncs with it through the
 // tunnel, and that turning it off forgets the keys.
 func TestAwayFromHome(t *testing.T) {
@@ -256,7 +256,7 @@ func TestAwayFromHome(t *testing.T) {
 		t.Errorf("away on without consent: %v", err)
 	}
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Addrs: []string{"127.0.0.1:1"}}, ""); err == nil {
-		t.Error("a hub while sync away from home is off")
+		t.Error("a hub while sync over the internet is off")
 	}
 	for _, s := range []*testService{pi, deck} {
 		if _, err := s.do(t, control.Header{Op: control.OpAway, Name: "on", Consent: true}, ""); err != nil {
@@ -543,7 +543,7 @@ type awayWay struct {
 	rotate                bool // the hub serves a new period while the deck is off
 }
 
-// testAwayThroughForwarder runs the deck, with deckEnv, away from home
+// testAwayThroughForwarder runs the deck, with deckEnv, over the internet
 // through the hub's forwarder.
 func testAwayThroughForwarder(t *testing.T, way awayWay, deckEnv ...string) {
 	t.Setenv("CBB_DEBUG", "1")
@@ -839,7 +839,7 @@ func TestAwayThroughRelay(t *testing.T) {
 	r, keys := startRelay(t, pi.status(t).RelayGroup)
 
 	// The group's root names the relay in the group's settings, which the
-	// deck takes from there; each turns sync away from home on.
+	// deck takes from there; each turns sync over the internet on.
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "relay", Relay: r.Addr().String(), RelayKey: "nope", Consent: true}, ""); err == nil {
 		t.Error("a relay with a bad key")
 	}
@@ -886,7 +886,7 @@ func TestAwayThroughRelay(t *testing.T) {
 	}
 	waitFor(t, "the deck has it", func() bool { return deck.paste(t) == "back home" })
 
-	// Turning sync away from home off leaves the relay.
+	// Turning sync over the internet off leaves the relay.
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "off"}, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -934,7 +934,7 @@ var udpPorts = struct {
 // TestJoinByAddress checks that a device that joined at an address, as
 // through an SSH forward or a VPN, keeps a member connection to the member
 // that admitted it although discovery cannot find it, and so meets the hub
-// and learns its offer when sync away from home is turned on.
+// and learns its offer when sync over the internet is turned on.
 func TestJoinByAddress(t *testing.T) {
 	var h hub
 	pi := startService(t, &h, "pi")
@@ -1199,7 +1199,7 @@ func TestSeveralHubs(t *testing.T) {
 }
 
 // TestMakeHub has the pi, the group's root and not a hub, make the Mac, an
-// admin, a hub of the group: the Mac refuses while sync away from home is
+// admin, a hub of the group: the Mac refuses while sync over the internet is
 // off there, then, once the root names it with cbb global hubs, becomes a hub and
 // serves, and the pi keeps its offer. The root names the device it makes a
 // hub, an admin or not; a device that is no admin makes no hub.
@@ -1222,8 +1222,8 @@ func TestMakeHub(t *testing.T) {
 	}
 	port := freeUDP(t)
 	addr := []string{fmt.Sprintf("127.0.0.1:%d", port)}
-	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "mac", Addrs: addr}, ""); err == nil || !strings.Contains(err.Error(), "sync away from home is off here") {
-		t.Errorf("a Mac without sync away from home became a hub: %v", err)
+	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "mac", Addrs: addr}, ""); err == nil || !strings.Contains(err.Error(), "sync over the internet is off here") {
+		t.Errorf("a Mac without sync over the internet became a hub: %v", err)
 	}
 	// The root names a computer with the hub right in its hubs record as
 	// it makes it a hub (D-141), so the deck, no admin, refuses as the Mac
@@ -1233,8 +1233,8 @@ func TestMakeHub(t *testing.T) {
 		_, err = pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "deck", Addrs: addr}, "")
 		return err == nil || !strings.Contains(err.Error(), "no keys statement here yet") && !strings.Contains(err.Error(), "the device is not connected")
 	})
-	if err == nil || !strings.Contains(err.Error(), "sync away from home is off here") {
-		t.Errorf("a device without sync away from home became a hub: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "sync over the internet is off here") {
+		t.Errorf("a device without sync over the internet became a hub: %v", err)
 	}
 	if _, err := deck.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "mac", Addrs: addr}, ""); err == nil {
 		t.Error("a device that is no admin made another a hub")
@@ -1370,13 +1370,13 @@ func TestStopHub(t *testing.T) {
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub-off"}, ""); err == nil || !strings.Contains(err.Error(), "no hub") {
 		t.Errorf("a device that is no hub stopped being one: %v", err)
 	}
-	// The Mac turns sync away from home on with its hub, by its user's
+	// The Mac turns sync over the internet on with its hub, by its user's
 	// word (cbb global hub -away-on), and not without it.
 	hubAt := func(port int) control.Header {
 		return control.Header{Op: control.OpAway, Name: "hub", Port: port, Addrs: []string{fmt.Sprintf("127.0.0.1:%d", port)}}
 	}
 	if _, err := mac.do(t, hubAt(freeUDP(t)), ""); err == nil || !strings.Contains(err.Error(), "-away-on") {
-		t.Errorf("a hub without sync away from home: %v", err)
+		t.Errorf("a hub without sync over the internet: %v", err)
 	}
 	withAway := hubAt(freeUDP(t))
 	withAway.Consent = true

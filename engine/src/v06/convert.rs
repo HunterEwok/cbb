@@ -316,7 +316,7 @@ pub fn arrange(a: api::DevicesArrange) -> Result<Value, api::Error> {
 }
 
 /// `away` and `away_status`: `{away, period_due, period_overdue}`, with
-/// `away` null while sync away from home is off.
+/// `away` null while sync over the internet is off.
 pub fn away(v: &Value) -> api::Away {
     let a = v.at("away");
     let hub = a.at("hub_device").as_str().filter(|s| !s.is_empty()).map(|d| device_ref(d, ""));

@@ -283,7 +283,7 @@ struct Conn {
 }
 
 impl Conn {
-    /// Whether the peer and this member meet away from home: a connection
+    /// Whether the peer and this member meet over the internet: a connection
     /// from away, or one with a tunnel address, fd00:cbb::/32.
     fn tunneled(&self) -> bool {
         self.away
@@ -578,7 +578,7 @@ impl Mesh {
         *self.on_other.write().unwrap() = Some(f);
     }
 
-    /// Adds what runs when a member connection is up: sync away from home
+    /// Adds what runs when a member connection is up: sync over the internet
     /// and the attestations each add one.
     pub fn on_connected(&self, f: OnConnected) {
         self.on_connected.write().unwrap().push(f);
@@ -586,7 +586,7 @@ impl Mesh {
 
     /// Where an `evidence` message (t 19) goes, apart from the other
     /// messages the service takes, since attestations run without sync
-    /// away from home.
+    /// over the internet.
     pub fn on_evidence(&self, f: OnOther) {
         *self.on_evidence.write().unwrap() = Some(f);
     }
@@ -1458,7 +1458,7 @@ impl Mesh {
         self.dial_as(addr, expect, false)
     }
 
-    /// As `dial`, for a member away from home: addr is the local end of a
+    /// As `dial`, for a member over the internet: addr is the local end of a
     /// way through the hub's tunnel or a blind relay.
     pub fn dial_away(self: &Arc<Self>, addr: SocketAddr, expect: Option<DeviceId>) -> Result<DeviceId> {
         self.dial_as(addr, expect, true)
@@ -1487,7 +1487,7 @@ impl Mesh {
     }
 
     /// As `accept`, for a connection this hub took from its tunnel: what it
-    /// serves there is capped by its limit away from home.
+    /// serves there is capped by its limit over the internet.
     #[cfg(feature = "tunnel")]
     pub fn accept_tunneled(self: &Arc<Self>, sock: TcpStream, from: std::net::Ipv6Addr) -> Result<DeviceId> {
         sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT))

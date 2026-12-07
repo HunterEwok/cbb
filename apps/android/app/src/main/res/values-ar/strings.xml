@@ -46,7 +46,7 @@
     <string name="away_error">لا يُجيب المحور عبر النفق.</string>
     <string name="away_is_off">«في كل مكان» متوقف</string>
     <string name="away_is_on">«في كل مكان» يعمل</string>
-    <string name="away_title">خارج المنزل</string>
+    <string name="away_title">في كل مكان</string>
     <string name="away_turn_off">إيقاف «في كل مكان»</string>
     <string name="away_turn_on">تشغيل «في كل مكان»</string>
     <string name="away_waiting">في انتظار المحور: افتح التطبيق في المنزل مرة واحدة، قرب حاسوب من المجموعة.</string>
@@ -188,7 +188,7 @@
     <string name="invitation_fingerprint_hint">يرى من دعاك هذه الكلمات على جهازه ويقبل هذا الهاتف إن تطابقت. أبقِ هذه الشاشة مفتوحة.</string>
     <string name="invitation_has_group">هذا الهاتف في مجموعة بالفعل. غادرها أولًا للانضمام إلى أخرى.</string>
     <string name="invitation_join">الانضمام بدعوة</string>
-    <string name="invitation_joined">هذا الهاتف في المجموعة. يتزامن عبر محور المجموعة خارج المنزل.</string>
+    <string name="invitation_joined">هذا الهاتف في المجموعة. خارج الشبكة المنزلية يتزامن عبر محور المجموعة.</string>
     <string name="invitation_not_one">هذه ليست دعوة CBB.</string>
     <string name="invitation_open_file">فتح ملف</string>
     <string name="invitation_read">قراءة</string>
@@ -291,7 +291,7 @@
     <string name="make_admin_phone_body">سيتمكن بعدها من إضافة الأجهزة وإزالتها.</string>
     <string name="make_admin_title">جعل %1$s مشرفًا؟</string>
     <string name="make_hub">جعله محورًا</string>
-    <string name="make_hub_body">عندها تصل أجهزتك إلى المجموعة عبره عندما تكون خارج المنزل، عبر مُعيد توجيه المشروع على cbb.tools. يجب أن تكون المزامنة خارج المنزل مفعّلة هناك مسبقًا؛ ولا يشغّلها إلا مستخدمه.</string>
+    <string name="make_hub_body">عندها تصل أجهزتك خارج الشبكة المنزلية إلى المجموعة عبره، عبر مُعيد توجيه المشروع على cbb.tools. يجب أن تكون المزامنة عبر الإنترنت مفعّلة هناك مسبقًا؛ ولا يشغّلها إلا مستخدمه.</string>
     <string name="make_hub_title">جعل %1$s محورًا؟</string>
     <string name="menu">القائمة</string>
     <string name="more">المزيد</string>
@@ -334,7 +334,7 @@
     <string name="notify_admins">أصبح جهاز مشرفًا</string>
     <string name="notify_devices">انضم جهاز أو أُزيل</string>
     <string name="notify_frozen">جُمّد جهاز أو أُلغي تجميده</string>
-    <string name="notify_hub">لا يُجيب المحور خارج المنزل</string>
+    <string name="notify_hub">لا يُجيب المحور عبر الإنترنت</string>
     <string name="notify_takeover">انتقلت المجموعة إلى جهاز آخر</string>
     <string name="offline">غير متصل</string>
     <string name="online">متصل</string>
@@ -362,7 +362,7 @@
     <string name="pause_for_a_time">اختر المدة</string>
     <string name="pause_hour">لمدة ساعة</string>
     <string name="pause_quarter">لمدة 15 دقيقة</string>
-    <string name="period_overdue">انتهت صلاحية مفاتيح المجموعة للمزامنة خارج المنزل: لا يقبل المُرحِّل والمحاور أي جهاز حتى يجددها هذا الهاتف بمفتاح الجهاز الرئيسي.</string>
+    <string name="period_overdue">انتهت صلاحية مفاتيح المجموعة للمزامنة عبر الإنترنت: لا يقبل المُرحِّل والمحاور أي جهاز حتى يجددها هذا الهاتف بمفتاح الجهاز الرئيسي.</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
     <string name="push_copy">نسخ</string>
     <string name="push_copy_waits">هناك نسخة بانتظارك. افتح التطبيق.</string>
@@ -395,7 +395,7 @@
     <string name="reason_mute">كتم جهاز</string>
     <string name="reason_offer_admin">السماح بجعل هذا الهاتف مشرفًا</string>
     <string name="reason_paste">لصق على جهاز</string>
-    <string name="reason_period">تجديد مفاتيح المجموعة للمزامنة خارج المنزل</string>
+    <string name="reason_period">تجديد مفاتيح المجموعة للمزامنة عبر الإنترنت</string>
     <string name="reason_relay">تعيين مُرحِّل المجموعة</string>
     <string name="reason_remove">إزالة جهاز من مجموعتك</string>
     <string name="reason_rename">إعادة تسمية جهاز</string>
@@ -436,7 +436,7 @@
     <string name="refused_copy_missing">لم تصل الصور أو الملفات إلى %1$s. حاول مرة أخرى.</string>
     <string name="refused_device">الجهاز</string>
     <string name="refused_enter_off">لا يقبل %1$s زر Enter ولا فواصل الأسطر. أرسل سطرًا واحدًا، أو اسمح بـEnter هناك: الإعدادات، متقدم، لصق من أجهزة أخرى.</string>
-    <string name="refused_hub_off">لا يمكن جعل %1$s محورًا بعد. شغّل عليه «خارج المنزل»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا.</string>
+    <string name="refused_hub_off">لا يمكن جعل %1$s محورًا بعد. شغّل عليه «في كل مكان»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا.</string>
     <string name="refused_locked">%1$s مقفل، أو لا أحد يستخدمه. افتح قفله وحاول مرة أخرى.</string>
     <string name="refused_no_command">ليس لدى %1$s هذا الأمر.</string>
     <string name="refused_no_target">لا شيء على %1$s يستطيع اللصق الآن: لم يسجّل أحد الدخول، أو أن CBB لا يعمل هناك.</string>
@@ -451,7 +451,7 @@
     <string name="relay_ask_title">الالتقاء عند هذا المُرحِّل؟</string>
     <string name="relay_bad">أدخل عنوان المُرحِّل مع منفذه ومفتاحه، كما يطبعهما cbb relay، أو اترك الاثنين فارغين.</string>
     <string name="relay_body">لمجموعة بلا محور: تلتقي الأجهزة عند المُرحِّل عبر الإنترنت. متوقف افتراضياً.</string>
-    <string name="relay_by_root">يعيّن الجهاز الرئيسي للمجموعة المُرحِّل لكل الأجهزة؛ ويلتقي هذا الهاتف بالأجهزة الأخرى هناك ما دامت المزامنة خارج المنزل مفعّلة.</string>
+    <string name="relay_by_root">يعيّن الجهاز الرئيسي للمجموعة المُرحِّل لكل الأجهزة؛ ويلتقي هذا الهاتف بالأجهزة الأخرى هناك ما دامت المزامنة عبر الإنترنت مفعّلة.</string>
     <string name="relay_connecting">جارٍ الاتصال بالمُرحِّل…</string>
     <string name="relay_failed">لا يقبل المُرحِّل هذا الهاتف. تحقق من عنوانه ومفتاحه.</string>
     <string name="relay_key">مفتاح المُرحِّل، 44 حرفًا</string>
@@ -515,8 +515,8 @@
     <string name="signature_of">التوقيع %1$d من %2$d</string>
     <string name="source">الشيفرة المصدرية والترخيص (AGPL-3.0)</string>
     <string name="stop_hub">التوقف عن كونه محورًا</string>
-    <string name="stop_hub_body">عندها تمر أجهزتك الموجودة خارج المنزل عبر المحور التالي في المجموعة، إن وُجد.</string>
-    <string name="stop_hub_last_body">ليس للمجموعة محور آخر: تتوقف أجهزتك الموجودة خارج المنزل عن المزامنة حتى يصبح جهاز ما محورًا مرة أخرى. لإبقائها متزامنة، اجعل حاسوبًا آخر محورًا أولًا.</string>
+    <string name="stop_hub_body">عندها تمر أجهزتك الموجودة خارج الشبكة المنزلية عبر المحور التالي في المجموعة، إن وُجد.</string>
+    <string name="stop_hub_last_body">ليس للمجموعة محور آخر: تتوقف أجهزتك الموجودة خارج الشبكة المنزلية عن المزامنة حتى يصبح جهاز ما محورًا مرة أخرى. لإبقائها متزامنة، اجعل حاسوبًا آخر محورًا أولًا.</string>
     <string name="stop_hub_title">إيقاف %1$s عن كونه محورًا؟</string>
     <string name="stopped_hub">لم يعد محورًا.</string>
     <string name="swapped">تم الإرسال.</string>
@@ -581,7 +581,7 @@
     <string name="version">الإصدار</string>
     <string name="view_next">العرض كـ %1$s</string>
     <string name="waiting_confirm">في انتظار تأكيد %1$s…</string>
-    <string name="watch_body">بمفتاح خاص بها، يمكن للساعة تجميد حاسوب مشرف، وإزالة جهاز ليس مشرفًا، وإيقاف اللصق عن بُعد والإجراءات السريعة والمزامنة خارج المنزل. تحتاج إلى قفل شاشة، ويجب أن يكون اكتشاف ارتدائها على المعصم مفعّلًا.</string>
+    <string name="watch_body">بمفتاح خاص بها، يمكن للساعة تجميد حاسوب مشرف، وإزالة جهاز ليس مشرفًا، وإيقاف اللصق عن بُعد والإجراءات السريعة والمزامنة عبر الإنترنت. تحتاج إلى قفل شاشة، ويجب أن يكون اكتشاف ارتدائها على المعصم مفعّلًا.</string>
     <string name="watch_later">في هذه المجموعة تعرض الساعة الأجهزة فقط: ستأتي إجراءاتها الطارئة مع CBB 0.7.</string>
     <string name="watch_made_admin">أصبحت الساعة الآن مشرفًا. يمكنها تجميد حاسوب مشرف، وإزالة جهاز ليس مشرفًا، وإيقاف الأشياء.</string>
     <string name="watch_make_admin">جعل الساعة مشرفًا</string>
@@ -596,7 +596,7 @@
     <string name="why_alone_d">شغّل جهازًا آخر من المجموعة.</string>
     <string name="why_alone_t">متصل، لكن لا يوجد جهاز آخر من المجموعة متصل.</string>
     <string name="why_also">أيضًا</string>
-    <string name="why_away_off_d">شغّل «في كل مكان» للمزامنة خارج المنزل.</string>
+    <string name="why_away_off_d">شغّل «في كل مكان» للمزامنة عبر الإنترنت.</string>
     <string name="why_away_off_t">لا يوجد أي جهاز من المجموعة على هذه الشبكة.</string>
     <string name="why_change_arriving_d">أبقِ هذا الجهاز قيد التشغيل قرب أجهزة المجموعة الأخرى حتى يصل التغيير.</string>
     <string name="why_change_arriving_t">تغيير الجهاز الرئيسي للمجموعة في الطريق.</string>
@@ -608,7 +608,7 @@
     <string name="why_devices_sync_off_t">المزامنة متوقفة على: %1$s.</string>
     <string name="why_entries_stale_d">حدّث CBB على حاسوب من المجموعة.</string>
     <string name="why_entries_stale_t">قائمة نقاط الدخول لمُعيدي التوجيه قديمة.</string>
-    <string name="why_forwarder_down_d">قد لا تصل إليه الأجهزة خارج المنزل؛ يعيد CBB المحاولة تلقائيًا.</string>
+    <string name="why_forwarder_down_d">قد لا تصل إليه الأجهزة خارج الشبكة المنزلية؛ يعيد CBB المحاولة تلقائيًا.</string>
     <string name="why_forwarder_down_t">مُعيد التوجيه لا يقبل هذا المحور.</string>
     <string name="why_frozen_d">اطلب من مالك المجموعة إعادة صلاحياته.</string>
     <string name="why_frozen_t">صلاحيات هذا الجهاز كجهاز موثوق موقوفة مؤقتًا.</string>
@@ -616,7 +616,7 @@
     <string name="why_hub_not_met_t">«في كل مكان» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد.</string>
     <string name="why_hub_unreachable_d">تأكد من أن المحور يعمل ومتصل بالشبكة.</string>
     <string name="why_hub_unreachable_t">المحور %1$s لا يستجيب.</string>
-    <string name="why_hub_waiting_d">تصل إليه الأجهزة خارج المنزل بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل.</string>
+    <string name="why_hub_waiting_d">تصل إليه الأجهزة خارج الشبكة المنزلية بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل.</string>
     <string name="why_hub_waiting_t">هذا الجهاز هو المحور، ولم يتصل به أي جهاز بعد.</string>
     <string name="why_muted_d">ألغِ كتمه من جهاز موثوق في المجموعة.</string>
     <string name="why_muted_t">هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</string>

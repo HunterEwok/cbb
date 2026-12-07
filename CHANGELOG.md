@@ -219,8 +219,12 @@ All notable changes to cbb are documented in this file. The format follows
 - Turning **Everywhere** (`cbb global off`) off keeps the tunnel keys and the hubs' offers: the
   device goes on learning its hubs at home and reaches them at once when it is turned on again,
   even a computer made a hub meanwhile; it only goes through no hub while off (D-150).
-  without the off switches turned both back on.
 
+- The project no longer says "away from home": the apps, cbb, the website, the store texts and the
+  guides say the home network and the internet in every language, and the switch is
+  **Everywhere** on every platform. The guide's page is now
+  [Over the internet](docs/guide/over-the-internet.md). `tools/repocheck` fails on the old words
+  in any of the eight languages outside the history, and Vale's rule for them is an error.
 - The decisions are one page each in `docs/decisions/`, with the register in its README: a new
   decision says why and links to the text it shaped, and `repocheck` checks each page against
   its row. The maintainer's guide is one page per procedure in `docs/maintainers/`, from its
@@ -419,7 +423,7 @@ All notable changes to cbb are documented in this file. The format follows
   quiet, and a refused connection from the same address is logged once in ten minutes.
 - A computer made a hub from the Mac app with no address is reached through the project's
   forwarder, as `cbb global hub` and the phones have it, instead of failing with "the hub needs
-  an address away from home or a forwarder"; `-forwarder default` works from the apps too.
+  an address on the internet or a forwarder"; `-forwarder default` works from the apps too.
 - The Mac app's and the iPhone's Settings offer each server outside home as **Project server**
   or **Your own server**: the hub's forwarder and strict networks move from the Mac's device card
   to Settings, the main device picks the group's blind relay (off, the project's, or its own), and

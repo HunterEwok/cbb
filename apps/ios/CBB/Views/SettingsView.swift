@@ -8,7 +8,7 @@ import UIKit
 /// The basic settings first: the look (theme, colour, language) as icons
 /// without a heading, notifications, the watch, moving the group here on
 /// a phone that is not the main device, the switch for the advanced ones, leaving the group, about. The
-/// advanced ones: away from home (the hub, the relay) and, for admins, the group (copy lifetime, security level). No
+/// advanced ones: over the internet (the hub, the relay) and, for admins, the group (copy lifetime, security level). No
 /// long texts under the items: a hard one has a tip, shown until closed.
 struct SettingsView: View {
     /// One part, as a big screen's sidebar opens it; nil for them all, as
@@ -130,7 +130,7 @@ struct SettingsView: View {
         .navigationTitle(part?.title ?? Text("Settings"))
         .sheet(isPresented: $changeRoot) { ChangeRootView() }
         .task {
-            // Where sync away from home stands, as it changes.
+            // Where sync over the internet stands, as it changes.
             while !Task.isCancelled {
                 await model.refresh()
                 await model.refreshHubTunnel()
@@ -277,7 +277,7 @@ struct SettingsView: View {
         Duration.milliseconds(ms).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
     }
 
-    /// Sync away from home: the switch, where it stands, and what it does.
+    /// Sync over the internet: the switch, where it stands, and what it does.
     private func awaySection(_ away: AppModel.Away) -> some View {
         Section {
             awayStatus(away)
@@ -289,7 +289,7 @@ struct SettingsView: View {
                 Text(verbatim: note).font(.caption).foregroundStyle(palette.danger)
             }
         } header: {
-            Text("Away from home")
+            Text("Everywhere")
         }
         .listRowBackground(palette.surface)
     }
@@ -297,7 +297,7 @@ struct SettingsView: View {
     /// The group's hub on strict networks, as the Mac's Settings have it:
     /// AmneziaWG for networks that block VPNs, VLESS too for networks that
     /// let only the web through. The phone knows the hub's settings from
-    /// its offer, so while sync away from home is off the switches rest.
+    /// its offer, so while sync over the internet is off the switches rest.
     @ViewBuilder private var strictSection: some View {
         let t = model.hubTunnel
         Section {
@@ -362,7 +362,7 @@ extension SettingsView {
             }
             // The root key renews the group's server credentials when the app opens.
             if relay.periodOverdue {
-                Text("The group's keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device's key.")
+                Text("The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.")
                     .font(.caption)
                     .foregroundStyle(palette.textDim)
             }
@@ -601,8 +601,8 @@ extension SettingsView {
 }
 
 /// A part of the settings, as a big screen's sidebar lists them: the look,
-/// notifications (and the watch), moving the group here, away from
-/// home (the hub's forwarder and the relay), the group's rules for
+/// notifications (and the watch), moving the group here, over the
+/// internet (the hub's forwarder and the relay), the group's rules for
 /// admins, and about (leaving the group too). Why it does not sync is no
 /// setting: Home shows it when something is wrong.
 enum SettingsPart: String, CaseIterable, Hashable {
@@ -613,7 +613,7 @@ enum SettingsPart: String, CaseIterable, Hashable {
         case .look: Text("Appearance")
         case .notifications: Text("Notifications")
         case .recovery: Text("Recovery key")
-        case .away: Text("Away from home")
+        case .away: Text("Everywhere")
         case .group: Text("Group")
         case .about: Text("About")
         }
@@ -727,7 +727,7 @@ private struct NotifyToggle: View {
         case .admins: Text("A device became an admin")
         case .frozen: Text("A device was frozen or unfrozen")
         case .takeover: Text("The group moved to another device")
-        case .hub: Text("The hub does not answer away from home")
+        case .hub: Text("The hub does not answer over the internet")
         }
     }
 }

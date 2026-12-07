@@ -12,7 +12,7 @@ see [Design](../design.md) and [Protocol](../protocol.md).
 
 When you copy text, an image, or files on one device, Connect Beyond Borders encrypts the copy
 for your other devices and sends it across your home network—or through your group's encrypted
-tunnel when you are away from home.
+tunnel when you are outside the home network.
 
 How each device sends and receives copies depends on what its operating system allows:
 
@@ -71,10 +71,10 @@ Each device has a role in the group:
 | **Admin** | Another phone or a computer chosen by the main device | Adds and removes ordinary devices, freezes a stolen admin computer, and sends admin actions such as [remote paste](remote-paste.md); an admin phone can also remove another admin |
 | **Member** | Every computer, phone, and small device (such as a router or Raspberry Pi; see [small devices](../../member/README.md)) | Syncs the clipboard |
 | **Rootless member** | A Linux computer installed without administrator rights (`sudo`) | Syncs like any member, but cannot be the main device, an admin, or a hub ([rootless members](#rootless-members)) |
-| **Hub** | A computer, router, or small board at home | Connects your devices when they are away from home; a hub that only passes copies on reads none |
+| **Hub** | A computer, router, or small board at home | Connects your devices when they outside the home network; a hub that only passes copies on reads none |
 
 A paired Apple Watch, Wear OS watch, or HarmonyOS watch works through its phone to show the
-group's devices and toggle syncing away from home; see [The apps](apps.md).
+group's devices and toggle syncing over the internet; see [The apps](apps.md).
 
 Where a device keeps its keys determines what a thief can take if the device is stolen:
 
@@ -113,7 +113,7 @@ Both setups work, and you can add a computer to a phones-only group at any time.
 |---|---|---|
 | Main device | A phone (in its security hardware), or a computer [without the app](without-app.md) | A phone (in its security hardware) |
 | Sync at home | Direct encrypted connections on your home network | Through a blind relay while the apps run |
-| Sync away from home | Through a computer or small device acting as a hub | Through a blind relay while the apps run |
+| Sync over the internet | Through a computer or small device acting as a hub | Through a blind relay while the apps run |
 | Extra device needed | A computer, router, or small board | None |
 
 Phones only open outgoing connections because mobile operating systems do not let apps wait in
@@ -122,7 +122,7 @@ connections.
 
 Adding a computer that stays on—such as a desktop, home server, router, or Raspberry Pi—gives
 you direct local syncing with no server at all. You can also make that computer a hub from its
-device page in the app so syncing away from home works even when phone apps are closed.
+device page in the app so syncing over the internet works even when phone apps are closed.
 
 ## At home
 
@@ -148,16 +148,16 @@ networks in three ways:
 - Run Connect Beyond Borders on a router connected to both networks.
 - Give a computer or small device the address of a computer on the other network
   ([small devices](../../member/README.md#install)).
-- Connect both networks through a hub ([away from home](#away-from-home-the-hub)).
+- Connect both networks through a hub ([over the internet](#over-the-internet-the-hub)).
 
-## Away from home: the hub
+## Over the internet: the hub
 
 When a laptop or phone leaves your home network, it cannot find your home devices through local
 discovery. To keep syncing, one of your computers, routers, or small boards at home acts as a
-**hub**: your away devices connect back to it through your group's own encrypted tunnel
+**hub**: your devices outside the home network connect back to it through your group's own encrypted tunnel
 (WireGuard), and the hub passes copies between them and the devices at home.
 
-![Away from home, a laptop and a phone connect through the group's WireGuard tunnel to a hub at home, which syncs with a desktop and a Raspberry Pi on the home network](../images/hub.svg)
+![Over the internet, a laptop and a phone connect through the group's WireGuard tunnel to a hub at home, which syncs with a desktop and a Raspberry Pi on the home network](../images/hub.svg)
 
 Inside the WireGuard tunnel, devices run the same mutual TLS connections and end-to-end sealed
 copies they use at home. The tunnel runs inside Connect Beyond Borders itself: it carries only
@@ -177,28 +177,28 @@ Key properties of a hub:
 
 - **Reaching the hub directly**: Your router forwards one UDP port (8764 by default) to the hub,
   or your home provides direct IPv6 access.
-- **When the hub is off**: Away syncing pauses while the hub is off, and devices at home keep
+- **When the hub is off**: Syncing over the internet pauses while the hub is off, and devices at home keep
   syncing directly without it.
 - **Setup at home**: Devices exchange tunnel keys with the hub while on your home network, so
-  turn **Everywhere** (sync away from home) on before you leave.
+  turn **Everywhere** (sync over the internet) on before you leave.
 - **Multiple hubs**: A group can have several hubs in a fixed priority order. Only the
   highest-priority online hub serves at a time; standby hubs wait with no tunnel and take over
   automatically if the active hub stops or goes offline for more than a minute.
 
-For setup steps, see [Away from home](away-from-home.md).
+For setup steps, see [Over the internet](over-the-internet.md).
 
 ## Behind provider NAT: a forwarder
 
 Many internet providers place homes behind a shared public address (carrier-grade NAT), which
 prevents incoming connections from reaching your home even with port forwarding. In that case,
 your hub registers with a **forwarder**—a server on the internet that relays encrypted tunnel
-packets between your away devices and your hub. Because your hub opens an outgoing connection to
+packets between your devices outside the home network and your hub. Because your hub opens an outgoing connection to
 the forwarder, you do not open any port on your router.
 
-![A hub behind an internet provider's NAT opens an outgoing connection to a forwarder, which passes encrypted tunnel packets between the away laptop and phone and the hub at home](../images/forwarder.svg)
+![A hub behind an internet provider's NAT opens an outgoing connection to a forwarder, which passes encrypted tunnel packets between the laptop and phone outside the home network and the hub at home](../images/forwarder.svg)
 
 A forwarder holds no group keys and cannot read your clipboard. It forwards encrypted WireGuard
-packets between your away devices and your hub.
+packets between your devices outside the home network and your hub.
 
 You can use either of two forwarders:
 
@@ -237,7 +237,7 @@ A phone is never a hub: phones sleep, switch networks, and cannot accept backgro
 reliably. When a group has no computer, router, or small board acting as a hub—such as a group
 of phones alone—its devices meet at a **blind relay**.
 
-![A laptop away from home and a Mac at home connect through tunnels to a blind relay, with end-to-end encryption running directly between the two devices](../images/relay.svg)
+![A laptop outside the home network and a Mac at home connect through tunnels to a blind relay, with end-to-end encryption running directly between the two devices](../images/relay.svg)
 
 A blind relay is a meeting point, not a group member. Each device opens an encrypted tunnel to
 the relay, and the relay joins two devices from the same group so their mutual TLS and
@@ -247,7 +247,7 @@ impersonate a device.
 Because a blind relay stores nothing, both devices must be online at the same time to exchange a
 copy. Computers and every phone app can use a blind relay—either the project's open relay at
 `cbb.tools` or one on your own server. The main device turns a blind relay on for the group only
-with your consent. See [Away from home](away-from-home.md#no-computer-for-a-hub) and
+with your consent. See [Over the internet](over-the-internet.md#no-computer-for-a-hub) and
 [Running your own servers](../admin/self-hosting.md#a-blind-relay).
 
 ## What each server can see
@@ -265,9 +265,9 @@ two servers cannot link your group's traffic together.
 | Forwarder | No | No (sees network addresses exchanging encrypted packets with your hub, packet times, and packet sizes) | You, or the project at `cbb.tools` |
 | Blind relay | No | Yes (sees temporary device pseudonyms online together, their network addresses, timing, and volume) | You, or the project at `cbb.tools` |
 
-Connect Beyond Borders uses no accounts, no cloud storage, and no telemetry. When syncing away
-from home is off, the service on a computer communicates only on your home network. When syncing
-away from home is on, the service communicates only with your home network and your group's own
+Connect Beyond Borders uses no accounts, no cloud storage, and no telemetry. When syncing over
+the internet is off, the service on a computer communicates only on your home network. When syncing
+over the internet is on, the service communicates only with your home network and your group's own
 hub, forwarder, and relay. The program enforces this boundary on every system, and Linux and
 Windows also enforce it with system network rules.
 

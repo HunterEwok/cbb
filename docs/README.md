@@ -10,11 +10,11 @@ User guides in plain language for anyone sharing a clipboard across phones and c
 | Document | Contents |
 |---|---|
 | [Quick start](guide/quickstart.md) | Set up the phone app, install on your first computer, and share your clipboard. |
-| [How it works](guide/how-it-works.md) | Group roles, end-to-end encryption, and diagrams of how devices connect at home and away. |
+| [How it works](guide/how-it-works.md) | Group roles, end-to-end encryption, and diagrams of how devices connect at home and over the internet. |
 | [Installing](guide/install.md) | Install, update, verify checksums, configure firewalls, and uninstall on Linux, macOS, Windows, FreeBSD, OpenWrt, and Docker. |
 | [The apps](guide/apps.md) | Phone, tablet, watch, Android TV, and desktop apps across all platforms. |
-| [Away from home](guide/away-from-home.md) | Set up a hub, configure a forwarder or blind relay, and invite remote devices. |
-| [Networks that block VPNs](guide/blocked-networks.md) | Disguise away-from-home traffic with AmneziaWG and VLESS over XHTTP. |
+| [Over the internet](guide/over-the-internet.md) | Set up a hub, configure a forwarder or blind relay, and invite remote devices. |
+| [Networks that block VPNs](guide/blocked-networks.md) | Disguise the group's internet traffic with AmneziaWG and VLESS over XHTTP. |
 | [Images, files and formatted text](guide/images-and-files.md) | Supported content types, per-device size limits, and sending or saving files. |
 | [Remote paste](guide/remote-paste.md) | Paste text, images, or files from an admin device into the focused app on another computer. |
 | [Keyboards and TVs](guide/keyboards-and-tvs.md) | Type into a TV, tablet, game console, or computer as a Bluetooth or USB keyboard, or as a TV remote. |

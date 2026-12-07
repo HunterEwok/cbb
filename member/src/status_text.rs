@@ -171,7 +171,7 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "away_off" => format!(
             "{} {}",
             tr!("No device of the group is on this network."),
-            tr!("Turn on Everywhere to sync away from home.")
+            tr!("Turn on Everywhere to sync over the internet.")
         ),
         "new_network" => format!(
             "{} {}",
@@ -209,7 +209,7 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "hub_waiting" => format!(
             "{} {}",
             tr!("This device is the hub, and no device has connected yet."),
-            tr!("Devices reach it away from home after they meet it at home with Everywhere on.")
+            tr!("Devices outside the home network reach it after they meet it at home with Everywhere on.")
         ),
         "muted" if r.until_ms > 0 => format!(
             "{} {}",
@@ -227,7 +227,7 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "forwarder_down" => format!(
             "{} {}",
             tr!("The forwarder does not take this hub."),
-            tr!("Devices away from home may not reach it; CBB tries again by itself.")
+            tr!("Devices outside the home network may not reach it; CBB tries again by itself.")
         ),
         "entries_stale" => format!(
             "{} {}",
@@ -372,11 +372,11 @@ pub fn sync_line(st: &Status) -> String {
     )
 }
 
-/// Sync away from home, as Go's writeAway, with the underlying error in
+/// Sync over the internet, as Go's writeAway, with the underlying error in
 /// debug mode.
 pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
     let Some(a) = a else {
-        w.push_str(tr!("Sync away from home: off (cbb global on turns it on).\n"));
+        w.push_str(tr!("Sync over the internet: off (cbb global on turns it on).\n"));
         w.push_str(limit);
         return;
     };
@@ -388,13 +388,13 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
     };
     if a.hub && a.standby {
         if a.hub_device.is_empty() {
-            w.push_str(tr!("Sync away from home: on; this device is one of the group's hubs. It looks for the hubs above it, and serves if none answers.\n"));
+            w.push_str(tr!("Sync over the internet: on; this device is one of the group's hubs. It looks for the hubs above it, and serves if none answers.\n"));
         } else {
             let _ = writeln!(
                 w,
                 "{}",
                 tr!(
-                    "Sync away from home: on; this device is one of the group's hubs. The hub {}, above it, serves, so this one stands by as its client.",
+                    "Sync over the internet: on; this device is one of the group's hubs. The hub {}, above it, serves, so this one stands by as its client.",
                     a.hub_device
                 )
             );
@@ -405,7 +405,7 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
             w,
             "{}",
             tr!(
-                "Sync away from home: on; this device is the hub, on UDP port {}, for {} {}.",
+                "Sync over the internet: on; this device is the hub, on UDP port {}, for {} {}.",
                 a.port,
                 a.clients,
                 devices
@@ -425,7 +425,7 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
                 tr!("  The router must forward UDP port {} to this device, and its firewall must allow it.", a.port)
             );
         } else if a.forwarder.is_none() {
-            w.push_str(tr!("  The hub has no address away from home: cbb global hub address:port...\n"));
+            w.push_str(tr!("  The hub has no address on the internet: cbb global hub address:port...\n"));
         }
         if let Some(f) = &a.forwarder {
             if f.registered && !f.seen.is_empty() {
@@ -460,7 +460,7 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
                 w,
                 "{}",
                 tr!(
-                    "Sync away from home: on; connected to the relay at {} and through it to other devices.",
+                    "Sync over the internet: on; connected to the relay at {} and through it to other devices.",
                     r.endpoint
                 )
             );
@@ -469,7 +469,7 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
                 w,
                 "{}",
                 tr!(
-                    "Sync away from home: on; connected to the relay at {}; no other device of the group is there now.",
+                    "Sync over the internet: on; connected to the relay at {}; no other device of the group is there now.",
                     r.endpoint
                 )
             );
@@ -478,19 +478,19 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
                 w,
                 "{}",
                 tr!(
-                    "Sync away from home: on; connected to the relay at {}, with {} other devices of the group there.",
+                    "Sync over the internet: on; connected to the relay at {}, with {} other devices of the group there.",
                     r.endpoint,
                     r.online.len()
                 )
             );
         } else if r.error.is_empty() {
-            let _ = writeln!(w, "{}", tr!("Sync away from home: on; connecting to the relay at {}.", r.endpoint));
+            let _ = writeln!(w, "{}", tr!("Sync over the internet: on; connecting to the relay at {}.", r.endpoint));
         } else {
             let _ = writeln!(
                 w,
                 "{}",
                 tr!(
-                    "Sync away from home: on; not connected to the relay at {}: {}.",
+                    "Sync over the internet: on; not connected to the relay at {}: {}.",
                     r.endpoint,
                     crate::l10n::translate(&r.error)
                 )
@@ -498,20 +498,20 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
             detail(w, &r.detail);
         }
     } else if a.hub_device.is_empty() {
-        w.push_str(tr!("Sync away from home: on; waiting to meet the group's hub on the home network. The hub\n"));
-        w.push_str(tr!("learns this device's keys there, so away from home it syncs only after that.\n"));
+        w.push_str(tr!("Sync over the internet: on; waiting to meet the group's hub on the home network. The hub\n"));
+        w.push_str(tr!("learns this device's keys there, so over the internet it syncs only after that.\n"));
     } else if a.through {
         let _ = writeln!(
             w,
             "{}",
-            tr!("Sync away from home: on; connected to the hub {} through the tunnel.", a.hub_device)
+            tr!("Sync over the internet: on; connected to the hub {} through the tunnel.", a.hub_device)
         );
     } else if a.vless {
         let _ = writeln!(
             w,
             "{}",
             tr!(
-                "Sync away from home: on; the hub is {}, reached over VLESS through its forwarder; not connected through the tunnel.",
+                "Sync over the internet: on; the hub is {}, reached over VLESS through its forwarder; not connected through the tunnel.",
                 a.hub_device
             )
         );
@@ -520,7 +520,7 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
             w,
             "{}",
             tr!(
-                "Sync away from home: on; the hub is {}, at {}; not connected through the tunnel.",
+                "Sync over the internet: on; the hub is {}, at {}; not connected through the tunnel.",
                 a.hub_device,
                 a.endpoints.join(", ")
             )

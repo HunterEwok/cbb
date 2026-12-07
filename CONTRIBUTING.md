@@ -315,7 +315,7 @@ sh ffi/bind.sh host /tmp/cbb-core
 cd apps/ios/CBBKit && swift test -Xlinker -L/tmp/cbb-core
 ```
 
-The phones' sync away from home is the Live member's own tunnel (`member/src/live/away.rs`),
+The phones' sync over the internet is the Live member's own tunnel (`member/src/live/away.rs`),
 which the feature `tunnel` builds into the Rust core's library (`ffi/bind.sh` builds it for
 every app); `cargo test --workspace` and the service tests (`TestFFIPhoneAway`,
 `TestFFIPhoneHub`) run it.

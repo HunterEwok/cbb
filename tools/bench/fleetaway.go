@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// Sync away from home in the fleet (W, S3–S5, S8): the group's home
+// Sync over the internet in the fleet (W, S3–S5, S8): the group's home
 // network, an away network and a network of servers, joined only by a
 // router that stands in for the internet.
 
@@ -96,7 +96,7 @@ func (in *internet) unblock(ctx context.Context, pub, proto string) error {
 }
 
 // blockFrom is block for the packets that come from the network net only,
-// as the network of a place away from home that blocks them.
+// as the network of a place over the internet that blocks them.
 func (in *internet) blockFrom(ctx context.Context, net, pub, proto string) error {
 	subnet, err := docker(ctx, "network", "inspect", "-f", "{{(index .IPAM.Config 0).Subnet}}", net)
 	if err != nil {
@@ -378,7 +378,7 @@ func forgeTunnel(ctx context.Context, h, m *Device, endpoint string, cases ...st
 }
 
 // awayHub (W3, W4, W10, W11, W13, W19, W20, W31, S3, S4, S5): two members
-// away from home join by invitation and sync through the hub, directly and
+// over the internet join by invitation and sync through the hub, directly and
 // through the forwarder; a client's tunnel reaches only the hub's member
 // port, a stranger's key gets no answer; the hub's address changes, the hub
 // hangs and stops, the forwarder restarts and is pinned with a wrong key;

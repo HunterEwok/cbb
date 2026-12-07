@@ -18,7 +18,7 @@ impl Away {
     /// A member connection with the hub `hub` gave the pre-shared key
     /// `psk`: it is kept beside the earlier ones, and the frame of message
     /// `tunnel` to send that hub, with this device's key toward it and the
-    /// key's tag. None while sync away from home is off here.
+    /// key's tag. None while sync over the internet is off here.
     pub fn tunnel_to(&self, hub: &DeviceId, psk: Psk) -> Result<Option<Vec<u8>>> {
         let mut cur = self.st.lock().unwrap();
         let Some(st) = cur.as_mut() else { return Ok(None) };
@@ -66,7 +66,7 @@ impl Away {
 
 impl Away {
     /// The hubs whose offers are kept, in the order kept; none while sync
-    /// away from home is off.
+    /// over the internet is off.
     pub fn hubs_kept(&self) -> Vec<crate::tunnel::Hub> {
         self.st.lock().unwrap().as_ref().map(|st| st.hubs.clone()).unwrap_or_default()
     }
@@ -118,7 +118,7 @@ impl Away {
         }
     }
 
-    /// What cbb global shows of sync away from home on the records of
+    /// What cbb global shows of sync over the internet on the records of
     /// 0.6: off, or on with the hubs whose offers are kept, the first of
     /// them shown, and what went wrong last.
     pub fn live_status(&self) -> Option<crate::control::Away> {
@@ -201,7 +201,7 @@ mod tests {
     /// Each connection's key goes in `tunnel` with its tag and is kept
     /// across a restart; the tag the hub confirms makes its key the first
     /// to try; a tag of no key sent changes nothing; nothing goes while
-    /// sync away from home is off.
+    /// sync over the internet is off.
     #[test]
     fn the_keys_toward_a_hub() {
         let dir = std::env::temp_dir().join(format!("cbb-away-toward-{}", std::process::id()));

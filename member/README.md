@@ -13,8 +13,8 @@ It speaks the member protocol of [docs/protocol.md](../docs/protocol.md) like an
   other devices dial it: a phone syncs with it directly, with no computer on;
 - has no desktop clipboard of its own: other programs use `copy`, `paste` and `watch`.
 
-Away from home, or on another subnet where mDNS does not reach, it syncs through the group's
-WireGuard tunnel to the hub once `cbb global on` is run on it ("Sync away from home" below);
+Over the internet, or on another subnet where mDNS does not reach, it syncs through the group's
+WireGuard tunnel to the hub once `cbb global on` is run on it ("Sync over the internet" below);
 it dials no address outside the home network itself.
 
 The protocol core is its own crate, [`core`](../core) (`cbb_core`): certificates, records,
@@ -186,7 +186,7 @@ OpenWrt has no user services, so a router takes the normal install.
 ### OpenWrt
 
 On a router with OpenWrt 25.12 or later (ARM64, ARMv7, x86-64, MIPS or MIPSel; on MIPS cbb
-syncs only at home for now, without sync away from home), as root:
+syncs only at home for now, without sync over the internet), as root:
 
 ```sh
 apk update && apk add curl                    # OpenWrt's uclient-fetch cannot read GitHub's downloads
@@ -201,7 +201,7 @@ It installs OpenWrt's procd service, cbb without its helper
 use only the devices of the `lan` zone, which the service gets as `CBB_INTERFACES`; the same
 variable limits `cbb` on any Linux.
 
-### Sync away from home
+### Sync over the internet
 
 ```sh
 sudo cbb global on             # read the warning, type yes
@@ -310,8 +310,8 @@ cbb service -peer 127.0.0.1:8769
   to the local one, where `cbb` listens: phones that sync with it.
 - `-udp local-port:host:port`: a local UDP port that leads, through one UDP connection
   of the ESP, to host:port: the hub, or a forwarder that leads to it. With
-  `cbb service -tunnel-via 127.0.0.1:local-port`, the tunnel of sync away from home sends its
-  packets there instead of to the hub's own addresses, so the Pi syncs away from home
+  `cbb service -tunnel-via 127.0.0.1:local-port`, the tunnel of sync over the internet sends its
+  packets there instead of to the hub's own addresses, so the Pi syncs over the internet
   through the ESP too; WireGuard's keys stay on the Pi.
 - `-join code`: join the group with the code of `cbb pair` on the computer at `-to`,
   through a connection to the link's own port, once the Pi's clock is set; the service

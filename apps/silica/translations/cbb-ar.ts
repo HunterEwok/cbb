@@ -517,8 +517,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>لا يمكن جعل %1 محورًا بعد. شغّل عليه «خارج المنزل»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا.</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>لا يمكن جعل %1 محورًا بعد. شغّل عليه «في كل مكان»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1710,16 +1710,16 @@
         <translation>مفتاح المُرحِّل، 44 حرفًا</translation>
     </message>
     <message>
-        <source>Renew the group's keys for sync away from home</source>
-        <translation>تجديد مفاتيح المجموعة للمزامنة خارج المنزل</translation>
+        <source>Renew the group's keys for sync over the internet</source>
+        <translation>تجديد مفاتيح المجموعة للمزامنة عبر الإنترنت</translation>
     </message>
     <message>
-        <source>The group's keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>انتهت صلاحية مفاتيح المجموعة للمزامنة خارج المنزل: لا يقبل المُرحِّل والمحاور أي جهاز حتى يجددها هذا الهاتف بمفتاح الجهاز الرئيسي.</translation>
+        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
+        <translation>انتهت صلاحية مفاتيح المجموعة للمزامنة عبر الإنترنت: لا يقبل المُرحِّل والمحاور أي جهاز حتى يجددها هذا الهاتف بمفتاح الجهاز الرئيسي.</translation>
     </message>
     <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on.</source>
-        <translation>يعيّن الجهاز الرئيسي للمجموعة المُرحِّل لكل الأجهزة؛ ويلتقي هذا الهاتف بالأجهزة الأخرى هناك ما دامت المزامنة خارج المنزل مفعّلة.</translation>
+        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
+        <translation>يعيّن الجهاز الرئيسي للمجموعة المُرحِّل لكل الأجهزة؛ ويلتقي هذا الهاتف بالأجهزة الأخرى هناك ما دامت المزامنة عبر الإنترنت مفعّلة.</translation>
     </message>
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
@@ -2003,12 +2003,12 @@
         <translation>لا تستطيع الأجهزة في المنزل الاتصال بهذا الجهاز: %1.</translation>
     </message>
     <message>
-        <source>Devices away from home may not reach it; CBB tries again by itself.</source>
-        <translation>قد لا تصل إليه الأجهزة خارج المنزل؛ يعيد CBB المحاولة تلقائيًا.</translation>
+        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
+        <translation>قد لا تصل إليه الأجهزة خارج الشبكة المنزلية؛ يعيد CBB المحاولة تلقائيًا.</translation>
     </message>
     <message>
-        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
-        <translation>تصل إليه الأجهزة خارج المنزل بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل.</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
+        <translation>تصل إليه الأجهزة خارج الشبكة المنزلية بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2183,8 +2183,8 @@
         <translation>قد تحجب هذه الشبكة الأنفاق: فعّل «الشبكات الصارمة» على المحور.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync away from home.</source>
-        <translation>شغّل «في كل مكان» للمزامنة خارج المنزل.</translation>
+        <source>Turn on Everywhere to sync over the internet.</source>
+        <translation>شغّل «في كل مكان» للمزامنة عبر الإنترنت.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

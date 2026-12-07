@@ -60,7 +60,7 @@ typedef struct _cbb_api_v1_AwayStatus {
     char dummy_field;
 } cbb_api_v1_AwayStatus;
 
-/* away.set: this device's away-from-home sync on or off. */
+/* away.set: this device's sync over the internet on or off. */
 typedef struct _cbb_api_v1_AwaySet {
     bool on;
     /* The person agreed to reach a server outside home. */

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 495fb59b0b40 -->
+<!-- source: 57b6e4e56079 -->
 # התקנה
 
 למי שמתקין, מעדכן, מאמת או מסיר את Connect Beyond Borders במחשב, בנתב או בשרת ביתי. לאפליקציות לטלפון, לטאבלט, לשעון ולטלוויזיה, ראו [האפליקציות](apps.md).
@@ -156,7 +156,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
    apk update && apk add cbb
    ```
 
-‏`apk del cbb` מסיר את החבילה ושומר את המפתחות ב-`/etc/cbb`. שימו לב שגרסאות נתבים של `mips` ו-`mipsle` מסנכרנות ברשת הביתית בלבד (בלי סנכרון מחוץ לבית).
+‏`apk del cbb` מסיר את החבילה ושומר את המפתחות ב-`/etc/cbb`. שימו לב שגרסאות נתבים של `mips` ו-`mipsle` מסנכרנות ברשת הביתית בלבד (בלי סנכרון דרך האינטרנט).
 
 ## FreeBSD
 

@@ -3,7 +3,7 @@
 
 //! Meeting the group at a blind relay on the records of 0.6 (docs/design.md,
 //! "Blind relay"; docs/protocol.md, section 14): once the group's root chose
-//! a relay (the `settings` record's relays, D-121) and sync away from home
+//! a relay (the `settings` record's relays, D-121) and sync over the internet
 //! is on here, the device registers there under the period's server
 //! credentials of that relay's face (`cbb-relay/3`, `crate::relay`), and the
 //! relay joins it to the devices of the group it does not reach another
@@ -99,7 +99,7 @@ impl relay::Events for Events {
                 && !l.is_closed()
             {
                 l.logf(&cbb_core::said!(
-                    "cbb: sync away from home: a connection through the relay to {}: {}",
+                    "cbb: sync over the internet: a connection through the relay to {}: {}",
                     super::id_text(&id),
                     e.for_log()
                 ));
@@ -121,10 +121,10 @@ impl relay::Events for Events {
         let mut cur = self.report.lock().unwrap();
         match &r.error {
             Some(e) if cur.error.as_ref() != Some(e) => {
-                l.logf(&cbb_core::said!("cbb: sync away from home: the relay at {}: {e}", self.endpoint));
+                l.logf(&cbb_core::said!("cbb: sync over the internet: the relay at {}: {e}", self.endpoint));
             }
             None if r.connected && !cur.connected => {
-                l.logf(&cbb_core::said!("cbb: sync away from home: connected to the relay at {}", self.endpoint));
+                l.logf(&cbb_core::said!("cbb: sync over the internet: connected to the relay at {}", self.endpoint));
             }
             _ => {}
         }
@@ -216,7 +216,7 @@ impl Live {
                             && !l.is_closed()
                         {
                             l.logf(&cbb_core::said!(
-                                "cbb: sync away from home: a call through the relay: {}",
+                                "cbb: sync over the internet: a call through the relay: {}",
                                 e.for_log()
                             ));
                         }
@@ -273,7 +273,9 @@ impl Live {
                 *m.credentials.lock().unwrap() = Some(Arc::new(c));
                 m.shown = Some(made);
             }
-            Err(e) => self.logf(&cbb_core::said!("cbb: sync away from home: the relay's credentials: {}", e.for_log())),
+            Err(e) => {
+                self.logf(&cbb_core::said!("cbb: sync over the internet: the relay's credentials: {}", e.for_log()))
+            }
         }
     }
 }
@@ -312,11 +314,11 @@ impl Live {
         std::thread::spawn(move || {
             match crate::update::fetch_lists_at(ip, l.mesh.dir()).and_then(|set| l.mesh.put_entries(&set)) {
                 Ok(true) => l.logf(&cbb_core::said!(
-                    "cbb: sync away from home: took newer signed lists from the relay's server"
+                    "cbb: sync over the internet: took newer signed lists from the relay's server"
                 )),
                 Ok(false) => {}
                 Err(e) => l.logf(&cbb_core::said!(
-                    "cbb: sync away from home: fetching the signed lists for the relay: {}",
+                    "cbb: sync over the internet: fetching the signed lists for the relay: {}",
                     e.for_log()
                 )),
             }
@@ -366,12 +368,12 @@ pub(super) fn meet(w: &Weak<Live>) {
                 match started {
                     Ok(started) => {
                         l.logf(&cbb_core::said!(
-                            "cbb: sync away from home: meeting the group at the relay {}",
+                            "cbb: sync over the internet: meeting the group at the relay {}",
                             at.endpoint
                         ));
                         *m = Some(started);
                     }
-                    Err(e) => l.logf(&cbb_core::said!("cbb: sync away from home: {}", e.for_log())),
+                    Err(e) => l.logf(&cbb_core::said!("cbb: sync over the internet: {}", e.for_log())),
                 }
             }
             if let Some(cur) = m.as_mut() {

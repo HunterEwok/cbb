@@ -85,7 +85,7 @@ type Desk struct {
 	ownCancelled bool
 
 	// ask is what the window asks for next, once it reads it (TakeAsk):
-	// the tray's Settings, or the question before sync away from home.
+	// the tray's Settings, or the question before sync over the internet.
 	ask string
 }
 
@@ -324,11 +324,11 @@ func (d *Desk) SetKeyLevel(level string) {
 func (d *Desk) Freeze(id string)   { d.admin([]string{"freeze", id}, false, "Frozen.") }
 func (d *Desk) Unfreeze(id string) { d.admin([]string{"unfreeze", id}, false, "Unfrozen.") }
 
-// MakeHub makes a device a hub of the group for sync away from home:
+// MakeHub makes a device a hub of the group for sync over the internet:
 // this computer, when id is empty, at the addresses cbb global hub finds as
-// it does, turning sync away from home on with it when awayOn is set (the
+// it does, turning sync over the internet on with it when awayOn is set (the
 // user said yes to the app's question), or with id another computer, to
-// which cbb sends a signed hub command; there sync away from home must be
+// which cbb sends a signed hub command; there sync over the internet must be
 // on already. A hub that reads the copies is an admin; with forwardOnly a
 // computer that is no admin becomes a hub that only passes them on and
 // reads none.
@@ -426,13 +426,13 @@ func (d *Desk) Recover(secret string, leave []string, card bool) {
 // cbb update does as the administrator.
 func (d *Desk) Update() { d.admin([]string{"update"}, false, "CBB is updated.") }
 
-// SetAway turns sync away from home on or off; on answers yes to the
+// SetAway turns sync over the internet on or off; on answers yes to the
 // warning the window showed, which cbb asks for.
 func (d *Desk) SetAway(on bool) {
 	if on {
-		d.admin([]string{"global", "on"}, true, "Sync away from home is on.")
+		d.admin([]string{"global", "on"}, true, "Sync over the internet is on.")
 	} else {
-		d.admin([]string{"global", "off"}, false, "Sync away from home is off.")
+		d.admin([]string{"global", "off"}, false, "Sync over the internet is off.")
 	}
 }
 

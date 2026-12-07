@@ -28,7 +28,7 @@
 //!   device's connections old; a device back from a saved state that still
 //!   holds one of the hub's last 4 received keys or its last 2 handshake
 //!   keys (about 3 connections at home with a trip after each). Beyond
-//!   that the device is out away from home until its next direct
+//!   that the device is out over the internet until its next direct
 //!   connection with the hub, which mends it. Nothing more is promised.
 //! - **The responder's answer** (for the service, wave 5): WireGuard mixes
 //!   the pre-shared key in at the responder's answer, so a hub that accepts
@@ -44,7 +44,7 @@
 //!   WireGuard under that key on that forwarder's endpoints, and its offer
 //!   says so per endpoint (`offer` field 9); an endpoint without one uses
 //!   the offer's key.
-//! - **No client lists between hubs.** Away from home a device uses only
+//! - **No client lists between hubs.** Over the internet a device uses only
 //!   hubs it has met directly; `hubs` carries no clients and no offers.
 //!
 //! Before 0.6 one key and one pre-shared key went to every hub in the

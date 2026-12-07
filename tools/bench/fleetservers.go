@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// The fleet's cases on the group's servers away from home: obfuscation, two
+// The fleet's cases on the group's servers over the internet: obfuscation, two
 // groups on one forwarder, the blind relay and the servers' limits.
 
 // comeHome connects the away device d to the home network as well, and
@@ -125,7 +125,7 @@ func (in *internet) noWireGuard(ctx context.Context) error {
 
 // obfuscation (W18, W35): plain WireGuard is seen on the wire, which shows
 // the count works; once the hub obfuscates its tunnel, a client that has
-// not met it since cannot reach it away from home until it comes home, and
+// not met it since cannot reach it over the internet until it comes home, and
 // after that nothing on the wire starts or is sized like WireGuard,
 // directly and through the forwarder.
 func obfuscation(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {

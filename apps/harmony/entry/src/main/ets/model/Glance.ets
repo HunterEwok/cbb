@@ -89,7 +89,7 @@ export class Glance {
       this.admitSince = 0;
       this.live.added(s === 'done', app.window.error.split('\n')[0]);
     }
-    // Away from home through the hub's tunnel.
+    // Over the internet through the hub's tunnel.
     const through = app.member.awayOn && app.member.awayStatus === 'connected';
     if (through && this.awaySince === 0) {
       this.awaySince = Date.now();

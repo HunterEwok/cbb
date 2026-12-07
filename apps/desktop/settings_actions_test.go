@@ -26,18 +26,18 @@ func adminRuns(t *testing.T) *[]string {
 	return &runs
 }
 
-// Sync away from home is turned on with cbb global on, which asks first
+// Sync over the internet is turned on with cbb global on, which asks first
 // about where the keys are kept, so the window's yes goes with it; off is
 // cbb global off (docs/reference/cli.md).
 func TestDeskSetAway(t *testing.T) {
 	runs := adminRuns(t)
 	d := &Desk{tr: map[string]string{}, socket: filepath.Join(t.TempDir(), "none.sock")}
 	d.SetAway(true)
-	if d.message != "Sync away from home is on." {
+	if d.message != "Sync over the internet is on." {
 		t.Errorf("on: the window says %q", d.message)
 	}
 	d.SetAway(false)
-	if d.message != "Sync away from home is off." {
+	if d.message != "Sync over the internet is off." {
 		t.Errorf("off: the window says %q", d.message)
 	}
 	if want := []string{"global on|yes\n", "global off|"}; strings.Join(*runs, ";") != strings.Join(want, ";") {

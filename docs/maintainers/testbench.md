@@ -37,7 +37,7 @@ Kotlin, and `cbb` without `cbb-helper`. The hardware bench covers what CI cannot
 | Group and pairing | `cbb new`, `cbb pair`, `cbb pair -code` (with and without an address, and without `cbb-helper`), QR pairing with phone apps, wrong and expired codes, `cbb remove`, `cbb freeze` / `cbb unfreeze`, `cbb recovery`, certificate renewal, and admin computers. |
 | Sync on the home network | Every sender to every receiver, every content class (section 6), ordering and conflict convergence, sync on and off (`cbb sync`), `cbb copy -secret` and its expiry, images, files, and formatted text. |
 | Between subnets | The main LAN and a second subnet (`small`): mDNS does not cross by default, so `-peer` addresses, mDNS reflection, and tunnel paths are verified. |
-| Sync away from home (**Everywhere**) | `cbb global hub`, `cbb global on` / `off`, `cbb global move`, multiple hubs, `cbb invite` / `cbb pair -invite`, a device on an external network, AmneziaWG obfuscation, VLESS over XHTTP, reconnect, and roaming. |
+| Sync over the internet (**Everywhere**) | `cbb global hub`, `cbb global on` / `off`, `cbb global move`, multiple hubs, `cbb invite` / `cbb pair -invite`, a device on an external network, AmneziaWG obfuscation, VLESS over XHTTP, reconnect, and roaming. |
 | Forwarder and blind relay | `cbb forward` and `cbb relay` (`-group` and `-open`): registration by short-lived server credentials, routing, per-group and per-address limits, group isolation, and zero disk or log retention of group data. |
 | Remote paste and quick actions | `cbb paste -on`, `cbb paste-receive`, `cbb action`, `cbb keyboard`, and `cbb remote`. |
 | Failure cases | Section 8. |
@@ -89,8 +89,8 @@ The bench tests two group layouts:
 |---|---|---|
 | N1 | Single home LAN with mDNS | The home network in its normal state. |
 | N2 | Two subnets (LAN + IoT) | Existing secondary subnet with OpenWrt firewall rules toggled between open, LAN-to-IoT only, and closed. |
-| N3 | Away: one device on an external network | Isolated router VLAN/Wi-Fi with internet access and no route to LAN/IoT (`desktop` moves there and back), or `remote` on a public server with no NAT. |
-| N4 | Away through a forwarder | Same as N3, with the hub reachable only through `cbb forward`. |
+| N3 | Internet: one device on an external network | Isolated router VLAN/Wi-Fi with internet access and no route to LAN/IoT (`desktop` moves there and back), or `remote` on a public server with no NAT. |
+| N4 | Internet through a forwarder | Same as N3, with the hub reachable only through `cbb forward`. |
 | N5 | Degraded network | `tc netem` on Linux devices (latency, packet loss, reordering, bandwidth cap), always paired with an automatic revert timer. |
 | N6 | Network outage | Firewall rules dropping the member port or tunnel port temporarily, always paired with an automatic revert timer; never switches Wi-Fi on `small`. |
 | N7 | IPv4-only or IPv6-only tunnel | Address family chosen per run in `cbb global hub` addresses. |
@@ -130,7 +130,7 @@ cannot produce a false pass.
 ## 6. Test matrix: sync on the home network (N1)
 
 Every ordered pair of active home devices exchanges each content class (with `remote` joining in
-away cases):
+internet cases):
 
 | Class | Content |
 |---|---|
@@ -183,7 +183,7 @@ devices converge on the same text.
 | P8 | Text console: `install.sh --console` (`tmux`) on Linux | Copy and terminal-safe paste work inside `tmux`. |
 | P9 | Windows service before sign-in and agent after sign-in; fast user switching on Windows and macOS | Only the signed-in user's clipboard receives copies; other user sessions receive nothing. |
 | P10 | Phone group (layout B in the emulator): pairing computers and `small`, promoting the Mac to admin, and renewal | Succeeds within the emulator limits in section 3. |
-| P11 | Sync away from home: `cbb invite` on the hub, `cbb pair -invite`, `cbb global on` / `off`, IPv6-only hub, and hub behind CGNAT | Joins and syncs both ways; `cbb global` explains any missing prerequisites. |
+| P11 | Sync over the internet: `cbb invite` on the hub, `cbb pair -invite`, `cbb global on` / `off`, IPv6-only hub, and hub behind CGNAT | Joins and syncs both ways; `cbb global` explains any missing prerequisites. |
 | P12 | Blind relay without a hub: `cbb relay -open` alongside the forwarder, `cbb global relay` on two members | Members connect through the relay with end-to-end TLS; the relay reads no copies. |
 | P13 | `cbb status`, `cbb remove` by name and device ID, and `cbb version` on every platform | Output matches actual group and device state. |
 | P14 | Downgrade to the previous release on each platform | Older version either starts cleanly on the state or refuses with a clear message; no keys are lost. |
@@ -192,25 +192,25 @@ devices converge on the same text.
 | P17 | Steam Deck sleep and wake, Game Mode, and lock screen | Reconnects within 30 s of wake; Game Mode and lock screen behavior are recorded. |
 | P18 | Router mDNS reflector (`avahi-daemon` `enable-reflector`) off and on between LAN and IoT subnet | With reflector off, `small` syncs via `-peer`; with reflector on, `small` is discovered by mDNS. |
 | P19 | Home IPv6: AAAA records, link-local and global addresses, and IPv6-only sync | Members discover and sync over IPv6. |
-| P20 | Network blocking UDP (hotel or office Wi-Fi) for an away device | With VLESS enabled (default with a forwarder), sync succeeds over VLESS/XHTTP; with `-no-vless`, `cbb global` reports a clear error and fails closed. |
+| P20 | Network blocking UDP (hotel or office Wi-Fi) for an device outside the home network | With VLESS enabled (default with a forwarder), sync succeeds over VLESS/XHTTP; with `-no-vless`, `cbb global` reports a clear error and fails closed. |
 | P21 | Refused invitations: admin answers `no`, `-for 24h` expired by 1 s, hub offline when used | Refused with a clear message; nothing remains pending on the hub. |
 | P22 | `cbb global off` then `on` on a client and hub; forwarder restart | Tunnel keys are cleared and regenerated; hubs re-register automatically. |
 | P23 | macOS pasteboard privacy alerts enabled manually and with current macOS defaults | Report records whether reading pasteboard types prompts the user; text continues syncing. |
 | P24 | GNOME on Wayland: copy and paste in a native Wayland app before any X11 app starts XWayland | Copy arrives within normal latency and pastes directly without refocusing. |
 | P26 | macOS application firewall set to "Block all incoming connections" | Mac still discovers and dials peers; inbound reachability is recorded. |
 | P27 | Phone app UI: all ten color palettes in dark, light, and system appearances; tiles, list, and orbit layouts; device details page; iPad and foldable screens | Every tile shows icon, OS, and live status; details match `cbb status`; a phone's MAC address shows "hidden by the system". |
-| P28 | Group event notifications on iPhone and Android: add, remove, make admin, freeze/unfreeze, root change, hub offline while away, and individual notification toggles | One notification per enabled event, none when toggled off, never containing clipboard text. |
-| P29 | Apple Watch companion app: device list, away switch, recent events, and out-of-reach state | Watch mirrors the iPhone, toggles away mode, and reports when the phone is unreachable. |
-| P30 | Dynamic Island on iPhone: adding a device, away-from-home status, and sync feedback | Shows pairing timer, away shield, and brief sync status; never shows copied text. |
+| P28 | Group event notifications on iPhone and Android: add, remove, make admin, freeze/unfreeze, root change, hub offline while outside the home network, and individual notification toggles | One notification per enabled event, none when toggled off, never containing clipboard text. |
+| P29 | Apple Watch companion app: device list, Everywhere switch, recent events, and out-of-reach state | Watch mirrors the iPhone, toggles Everywhere, and reports when the phone is unreachable. |
+| P30 | Dynamic Island on iPhone: adding a device, internet-sync status, and sync feedback | Shows pairing timer, Everywhere shield, and brief sync status; never shows copied text. |
 | P31 | Mac app: window and menu bar item, send/fetch, layouts, admin actions after authentication, cancelled prompt, stopped service, and error details toggle | Each action matches the corresponding `cbb` command; cancelled prompts change nothing; stopped service displays a plain message with optional underlying details. |
 | P32 | Tray app on Linux (GNOME, KDE, SteamOS) and Windows: tray icon, window, send/fetch, layouts, pkexec/UAC prompts, stopped service, error details toggle, and Russian localization | Matches P31; tray icon appears on every desktop (GNOME requires the AppIndicator extension). |
-| P33 | Wear OS app with Android phone: device list, away switch, events, out-of-reach state, and phone without Google Play services | Matches P29; phone app operates normally without Play services. |
+| P33 | Wear OS app with Android phone: device list, Everywhere switch, events, out-of-reach state, and phone without Google Play services | Matches P29; phone app operates normally without Play services. |
 | P34 | Sync on and off (`cbb sync`) on `desktop`, `win`, `small`, `nas`, and `mac`, across restarts, `cbb paste` while off, and admin `cbb sync -on` | With sync off, automatic sync stops both ways while `cbb paste` prints the group's latest text; state survives restart and appears in peers' status lists. |
 | P35 | Container member (`nas`): join, lockdown settings (`docker inspect`), process kill (F1), restart, recreate from same volume, and opt-in admin/hub with `CBB_KEYS_IN_FILE=yes` | Runs unprivileged as configured in `packaging/docker/compose.home.yaml` with no `NET_ADMIN`; group and sync state survive restarts; as hub, `remote` syncs through its tunnel. |
-| P36 | Multiple hubs: main device and admin computer both configured as hubs; main hub stops and returns | Standby admin hub takes over within ~1 minute and yields within 5 minutes when the higher-priority hub returns; away devices follow without new invitations or lost copies. |
-| P37 | Moving the hub with `cbb global move`: refused for a container or MIPS build without tunnel support; succeeds to an admin computer | New hub serves with the existing forwarder; old hub becomes a client; away devices follow without returning home. |
+| P36 | Multiple hubs: main device and admin computer both configured as hubs; main hub stops and returns | Standby admin hub takes over within ~1 minute and yields within 5 minutes when the higher-priority hub returns; devices outside the home network follow without new invitations or lost copies. |
+| P37 | Moving the hub with `cbb global move`: refused for a container or MIPS build without tunnel support; succeeds to an admin computer | New hub serves with the existing forwarder; old hub becomes a client; devices outside the home network follow without returning home. |
 | P38 | Open blind relay limits: per-address registration cap, busy group rate limit, and group cleanup | Excess registrations fail with a clear message; one busy group does not degrade others; empty groups are forgotten when the last device leaves. |
-| P39 | Images and files away from home through a hub with sync off (`cbb sync off`), and `max-copy-away` enforcement | Copies flow both ways without modifying the hub's clipboard; items over `max-copy-away` stay on the home network with a log entry; uplink carries only tunnel traffic. |
+| P39 | Images and files over the internet through a hub with sync off (`cbb sync off`), and `max-copy-away` enforcement | Copies flow both ways without modifying the hub's clipboard; items over `max-copy-away` stay on the home network with a log entry; uplink carries only tunnel traffic. |
 
 Architectures without a dedicated host in the inventory (such as Intel Macs, x86-64 Windows PCs,
 or ARMv7 boards) remain covered by CI or containers on matching hosts; see
@@ -225,12 +225,12 @@ or ARMv7 boards) remain covered by CI or containers on matching hosts; see
 | F3 | Sleep and wake the Mac; suspend and resume the Windows VM | Reconnects within 30 s of wake. |
 | F4 | 30% packet loss, 300 ms delay, and reordering (N5) | Copies arrive without duplicates or crashes. |
 | F5 | Member port blocked for 5 minutes (N6) | Copies made during the outage converge (latest wins) after the block clears. |
-| F6 | Hub stops while devices are away | Away devices report the hub unreachable in `cbb global` and `cbb status` and send nothing elsewhere. |
-| F7 | Forwarder stops or becomes unreachable | Away devices report a clear error and never fall back to a cleartext path; sync resumes automatically when the forwarder returns. |
+| F6 | Hub stops while devices are outside the home network | Devices outside the home network report the hub unreachable in `cbb global` and `cbb status` and send nothing elsewhere. |
+| F7 | Forwarder stops or becomes unreachable | Devices outside the home network report a clear error and never fall back to a cleartext path; sync resumes automatically when the forwarder returns. |
 | F8 | Clock skew of several hours on one device | Certificates remain valid within protocol bounds and HLC ordering holds. |
 | F9 | State directory filesystem full on Linux | Clear error reported; no state corruption once free space returns. |
 | F10 | Truncated or corrupted state file (`identity.json`) | Service refuses to start on the damaged file with a clear message naming the file and preserves the group once restored. |
-| F11 | IP address change (DHCP renewal or network switch) | Local devices rediscover each other; away devices roam without new invitations. |
+| F11 | IP address change (DHCP renewal or network switch) | Local devices rediscover each other; devices outside the home network roam without new invitations. |
 | F12 | Error formatting across F1–F11 | Plain user message by default; underlying error shown under it with `CBB_DEBUG=1` or `-debug`; full details always logged. |
 
 ## 9. Security tests
@@ -239,15 +239,15 @@ Every security test is a release blocker with no exceptions.
 
 | ID | Test | Pass criteria |
 |---|---|---|
-| S1 | Capture all traffic on `relay` and the away device's uplink during a full away-sync run | Only WireGuard/AmneziaWG UDP or VLESS-over-XHTTP HTTPS traffic to the hub, forwarder, or relay; zero hits for run markers, group tags, device names, tunnel addresses, plaintext clipboard bytes, or group DNS/SNI leaks. |
+| S1 | Capture all traffic on `relay` and the remote computer's uplink during a full run of sync over the internet | Only WireGuard/AmneziaWG UDP or VLESS-over-XHTTP HTTPS traffic to the hub, forwarder, or relay; zero hits for run markers, group tags, device names, tunnel addresses, plaintext clipboard bytes, or group DNS/SNI leaks. |
 | S2 | Capture all traffic on the home LAN | Member traffic on the member port is TLS 1.3 only; zero plaintext run markers. |
-| S3 | Client isolation inside a hub tunnel | An away client cannot reach another client's tunnel address or any host/port other than the hub's member port. |
+| S3 | Client isolation inside a hub tunnel | An client outside the home network cannot reach another client's tunnel address or any host/port other than the hub's member port. |
 | S4 | Hub tunnel port surface | Port scan of the hub's tunnel address finds only the member port open. |
 | S5 | Unknown WireGuard key | Hub and forwarder ignore the handshake with no response indicating whether the key is known. |
-| S6 | Removed away device | Hub drops its tunnel key within one record round; device cannot sync or reuse its old invitation. |
+| S6 | Removed device outside the home network | Hub drops its tunnel key within one record round; device cannot sync or reuse its old invitation. |
 | S7 | Invitation file handling | Owner-only permissions, single use, rejected after expiry or when the admin answers `no`, matching key fingerprints on both sides, deleted after use. |
 | S8 | Forwarder and blind relay isolation and retention | Groups sharing a forwarder or blind relay cannot reach each other; servers reject invalid or revoked server credentials; neither server writes group data, addresses, or traffic logs to disk (only server keys and the forwarder's hashed credential-version state). |
-| S9 | Fail closed | With the tunnel blocked, an away device sends no traffic to any address outside the home network and its configured hub/forwarder/relay. |
+| S9 | Fail closed | With the tunnel blocked, an device outside the home network sends no traffic to any address outside the home network and its configured hub/forwarder/relay. |
 | S10 | Secrets off disk | `cbb copy -secret` never appears in state directories or `/tmp`, `MemorySwapMax` is `0` on Linux, and the secret clears after its lifetime (60 s by default). |
 | S11 | Local socket access control | Control socket refuses users outside the `cbb` group (`_cbb` on macOS, access list on Windows); admin socket refuses non-administrators. |
 | S12 | Installer firewall rules | Rules open only the member port (and mDNS UDP 5353) to local subnets, and the tunnel port only on a hub. |
@@ -428,9 +428,9 @@ repository because they contain local network addresses.
 | `relay` | `P12`: members meet via the blind relay, sync both ways, and reject a wrong relay key. | ~5 min | Before each release; after relay changes |
 | `faults` | `E7` (`tc netem` 30% loss, 300 ms delay, reordering on hub); `E8` (member port blocked 1 min); `E11`/`U6` (`SIGSTOP` hung service); `U5` (stopped service errors in both modes); and `U7` (truncated `identity.json`). Every fault installs a `systemd-run` revert timer on the target. | ~15 min | Before each release |
 | `desktop` | Live desktop clipboard, agent, and paste cases on Linux, macOS, and Windows: echo and clipboard-history suppression (`Y24`, `Y25`), password manager marks (`Y31`), received secret marks and expiry (`Y32`), deliberate `cbb copy` with sync off and on (`M2`), Linux agent lifecycle (`H2`), `tmux` copy/paste (`H3`), large-copy fetch progress (`O13`), log rotation (`I21`), Linux primary selection (`Y26`), HTML and PNG transfers (`O1`, `O4`), Wayland/XWayland session check (`H1`), `uinput` keys helper (`T15`), console `tmux` (`H4`), TPM key listing (`K13`), Flatpak portals (`O12`), and Windows remote paste/type, secret hygiene, and paste log (`T3`, `T5`, `T11`, `T12`). With `-disruptive`, also tests quick actions (`Q3`), sleep/wake (`I18`), Windows lock (`H7`), and macOS firewall modes (`H8`). | ~15 min | Before each release; after agent or desktop changes |
-| `fleet` | 76 containerized scenarios (`FleetSuite` in `tools/bench/fleetsuite.go`) covering pairing windows and limits, admin roles, freezing, removal, renaming, group isolation, partitions and multi-hop forwarding, sync/mute/TTL settings, discovery/mDNS/dial rules/heartbeats/handshakes/queues/junk, remote paste and TV remotes (via `tools/bench/forge`), quick actions, away-from-home hubs/forwarder/relay/AmneziaWG/VLESS/only-CBB egress checks, end-to-end sealed copies and commands, installer/update/feed/cache/ufw/systemd-hardening cases, packet-capture confidentiality checks (`S1`, `S2`, `S9`, `S18`), protocol fuzzing (`S20`, duration `-fuzz-for`), latency/throughput/large-transfer/many-member load tests (`E1`–`E6`, `E9`, `E12`), random walk (`G40`, repeatable with `CBB_BENCH_SEED`), and optional soak (`E10-soak`, `-soak-for`). Run individual scenarios with `-scenario NAME,...`. | ~60 min | Before each release; weekly via `weekly.sh` |
+| `fleet` | 76 containerized scenarios (`FleetSuite` in `tools/bench/fleetsuite.go`) covering pairing windows and limits, admin roles, freezing, removal, renaming, group isolation, partitions and multi-hop forwarding, sync/mute/TTL settings, discovery/mDNS/dial rules/heartbeats/handshakes/queues/junk, remote paste and TV remotes (via `tools/bench/forge`), quick actions, internet-sync hubs/forwarder/relay/AmneziaWG/VLESS/only-CBB egress checks, end-to-end sealed copies and commands, installer/update/feed/cache/ufw/systemd-hardening cases, packet-capture confidentiality checks (`S1`, `S2`, `S9`, `S18`), protocol fuzzing (`S20`, duration `-fuzz-for`), latency/throughput/large-transfer/many-member load tests (`E1`–`E6`, `E9`, `E12`), random walk (`G40`, repeatable with `CBB_BENCH_SEED`), and optional soak (`E10-soak`, `-soak-for`). Run individual scenarios with `-scenario NAME,...`. | ~60 min | Before each release; weekly via `weekly.sh` |
 | `time` | Five time-scaled and clock-shifted scenarios (`TimeSuite` in `tools/bench/timesuite.go`) using `-cbb-time`: `K1-renewal` (certificate renewal `K1`/`K7`, credential periods `W39`, and expiry `K4`), `K6-clock` (1970, +1 h, +3 h, +2 d, +10 d, +3 y, clock mark `Y14`, command clock checks `T8`), `W12-hub-key` (hub WireGuard key handover), `K5-ca-end` (certificates capped at CA expiry), and `W46-xhttp` (VLESS over XHTTP behind a web server and mirror updates `W47`). | ~15 min | Before each release; weekly via `weekly.sh` |
-| `phone` | Android instrumented tests (`apps/android/app/src/androidTest`) on an `adb` emulator paired with fleet containers over `10.0.2.2`, `adb forward`, and `tools/bench/udprelay`: pairing by 6-digit code, send/fetch, background receive, send-mode isolation, remote paste, quick-action response, rename/remove notifications, tile/widget send, file sharing, sensitive secrets, and away-from-home hub tunnel (`A1`, `A6`, `A12`, `M7`, `O11`, `Q8`, `T16`, `W5`, `W42`, `Y35`). Runs in CI's `Android app on an emulator` job. | ~15 min | Every pull request touching Android or `cbb` |
+| `phone` | Android instrumented tests (`apps/android/app/src/androidTest`) on an `adb` emulator paired with fleet containers over `10.0.2.2`, `adb forward`, and `tools/bench/udprelay`: pairing by 6-digit code, send/fetch, background receive, send-mode isolation, remote paste, quick-action response, rename/remove notifications, tile/widget send, file sharing, sensitive secrets, and the hub tunnel for sync over the internet (`A1`, `A6`, `A12`, `M7`, `O11`, `Q8`, `T16`, `W5`, `W42`, `Y35`). Runs in CI's `Android app on an emulator` job. | ~15 min | Every pull request touching Android or `cbb` |
 
 In addition to `tools/bench`, CI UI and platform jobs count toward catalogue coverage under the
 `ci` suite in `tools/bench/catalogue.go`: headless browser tests for the tray app (`apps/desktop`),

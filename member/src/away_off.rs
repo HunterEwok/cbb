@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Sync away from home in a build without the tunnel, as for MIPS, where
+//! Sync over the internet in a build without the tunnel, as for MIPS, where
 //! GotaTun lacks the 64-bit atomics it needs: always off, and cbb global
 //! on says why. The device syncs at home only.
 
@@ -12,7 +12,7 @@ use crate::certs::DeviceId;
 use crate::control::{self, Header};
 use crate::error::{Error, Result};
 
-/// Sync away from home on this device: never on in this build.
+/// Sync over the internet on this device: never on in this build.
 pub struct Away;
 
 impl Away {
@@ -93,7 +93,9 @@ pub fn forwarder_named(fwd: &str, _key: &str) -> Result<Option<(String, [u8; 32]
     if fwd.is_empty() { Ok(None) } else { Err(off()) }
 }
 
-/// Why sync away from home is off in this build.
+/// Why sync over the internet is off in this build.
 fn off() -> Error {
-    Error::msg(cbb_core::en!("this build of cbb has no tunnel for sync away from home (MIPS); it syncs at home only"))
+    Error::msg(cbb_core::en!(
+        "this build of cbb has no tunnel for sync over the internet (MIPS); it syncs at home only"
+    ))
 }

@@ -503,7 +503,7 @@ internal fun AddDeviceScreen(model: AppModel, close: () -> Unit) {
 /**
  * Settings (docs/apps.md, Settings): the basic ones first (the look,
  * notifications, sending copies by themselves, the watch, the recovery key
- * on the root), then the switch for the advanced ones (away from home, the
+ * on the root), then the switch for the advanced ones (over the internet, the
  * group's rules for admins), leaving the group and about. No long text
  * under an item: a tip says it once, until it is closed.
  */

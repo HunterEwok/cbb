@@ -5,7 +5,7 @@
 //! Linux and Windows the installer lets the service reach only the home
 //! network from outside the program: on Linux its systemd unit
 //! (packaging/linux/cbb.service), on Windows an outbound rule of Windows
-//! Firewall (packaging/windows/install.ps1). Sync away from home reaches the
+//! Firewall (packaging/windows/install.ps1). Sync over the internet reaches the
 //! group's own servers on the internet, its hub, forwarder and relay, so cbb
 //! global lets the service reach those addresses and nothing else, and cbb
 //! global off takes them away again. Both need root or an administrator. A
@@ -20,7 +20,7 @@ use std::path::PathBuf;
 use crate::control::Away;
 use crate::error::{Error, Result};
 
-/// What a user sees who changes sync away from home without root or an
+/// What a user sees who changes sync over the internet without root or an
 /// administrator on a computer whose service is confined to the home
 /// network.
 #[cfg(not(windows))]
@@ -41,7 +41,7 @@ pub(crate) const ALLOW_HINT: &str = cbb_core::en!("run cbb global allow in a ter
 /// What the system lets the service reach beyond the home network.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Grant {
-    /// Sync away from home is on.
+    /// Sync over the internet is on.
     pub on: bool,
     /// The group's hub, forwarder and relay, sorted.
     pub addrs: Vec<IpAddr>,
@@ -53,7 +53,7 @@ pub(crate) struct Grant {
 }
 
 impl Grant {
-    /// Whether two grants allow the same; without sync away from home the
+    /// Whether two grants allow the same; without sync over the internet the
     /// installer's rule is all there is, so off equals off.
     pub fn same(&self, o: &Grant) -> bool {
         if !self.on || !o.on {
@@ -229,7 +229,7 @@ fn run(name: &str, args: &[&str]) -> Result<()> {
 pub(crate) fn drop_in_text(g: &Grant) -> String {
     let mut b = String::from(
         "# Written by cbb global; cbb global off removes it, and cbb global allow
-# writes it again when the group's servers change. With sync away from home
+# writes it again when the group's servers change. With sync over the internet
 # on, the service may reach the group's hub, forwarder and relay beyond the
 # home network, and nothing else.
 ",
@@ -481,8 +481,8 @@ impl Limit for Windows {
     }
 }
 
-/// What status says of the system's limit beside sync away from home: what
-/// it still allows with sync away from home off, or that it no longer fits
+/// What status says of the system's limit beside sync over the internet: what
+/// it still allows with sync over the internet off, or that it no longer fits
 /// the group's servers.
 pub(crate) fn limit_note(net: &Net, a: Option<&Away>) -> String {
     if !net.confined() {
@@ -776,7 +776,7 @@ mod tests {
         assert_eq!(g.to_string(), "the home network and 198.51.100.9, any address on the hub's UDP port 9000");
     }
 
-    /// What status says beside sync away from home on a confined computer
+    /// What status says beside sync over the internet on a confined computer
     /// (docs/reference/cli.md, "cbb global allow"): with it off, what the
     /// limit still allows; with it on, nothing while the limit fits the
     /// group's servers, and that it no longer does when they moved.

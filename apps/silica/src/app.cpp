@@ -474,7 +474,7 @@ static QString refusal(const QString &why, const QString &name)
     if (why == QLatin1String("action_key_in_file"))
         return tr("%1 runs this quick action only for devices whose keys are in hardware.").arg(d);
     if (why == QLatin1String("hub_off"))
-        return tr("%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.").arg(d);
+        return tr("%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.").arg(d);
     if (why == QLatin1String("not_a_hub"))
         return tr("The main device must make %1 a hub first.").arg(d);
     if (why == QLatin1String("no_command"))
@@ -792,7 +792,7 @@ void App::setGroupTtl(double ttlMs, double secretTtlMs)
 void App::setRelay(const QString &address, const QString &key)
 {
     if (!m_node.isRoot()) {
-        show(Errors::shown({QCoreApplication::translate("RelayPage", "The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on."),
+        show(Errors::shown({QCoreApplication::translate("RelayPage", "The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on."),
                             QStringLiteral("relay: only the root sets the group's relay")}));
         emit relaySet(false);
         return;

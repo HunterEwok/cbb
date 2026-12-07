@@ -27,7 +27,7 @@ fn through(hub: &str) -> impl Fn(&Value) -> bool + '_ {
 }
 
 /// The root and desk are hubs, the root above: desk stands by as the
-/// root's client, and lap keeps both offers. Away from home lap reaches the
+/// root's client, and lap keeps both offers. Over the internet lap reaches the
 /// root; when the root stops, desk serves and lap reaches it and syncs
 /// there; when the root is back, desk gives way and lap moves back.
 #[test]

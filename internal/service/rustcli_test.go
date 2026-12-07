@@ -77,7 +77,7 @@ func TestRustCommandLine(t *testing.T) {
 	if out, code := run("install"); code != 2 || !strings.Contains(out, "is for Windows") {
 		t.Fatalf("cbb install exited with %d: %s", code, out)
 	}
-	want("Sync away from home: off (cbb global on turns it on).", "global")
+	want("Sync over the internet: off (cbb global on turns it on).", "global")
 	misuse("global", "sideways")
 	for _, args := range [][]string{{"global", "hub", "-forward-only"}, {"global", "relay", "198.51.100.9:8765", "-key", "default"}} {
 		if out, code := run(args...); code != 2 {

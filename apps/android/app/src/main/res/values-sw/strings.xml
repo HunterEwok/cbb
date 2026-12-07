@@ -46,7 +46,7 @@
     <string name="away_error">Kitovu hakijibu kupitia handaki.</string>
     <string name="away_is_off">Kila mahali kimezimwa</string>
     <string name="away_is_on">Kila mahali kimewashwa</string>
-    <string name="away_title">Mbali na nyumbani</string>
+    <string name="away_title">Kila mahali</string>
     <string name="away_turn_off">zima Kila mahali</string>
     <string name="away_turn_on">washa Kila mahali</string>
     <string name="away_waiting">Inasubiri kitovu: fungua programu nyumbani mara moja, karibu na kompyuta ya kikundi.</string>
@@ -188,7 +188,7 @@
     <string name="invitation_fingerprint_hint">Aliyekualika anaona maneno haya kwenye kifaa chake na ataikubali simu hii yakilingana. Acha skrini hii wazi.</string>
     <string name="invitation_has_group">Simu hii tayari iko kwenye kikundi. Ondoka kwanza ili ujiunge na kingine.</string>
     <string name="invitation_join">Jiunge kwa mwaliko</string>
-    <string name="invitation_joined">Simu hii iko kwenye kikundi. Ukiwa mbali na nyumbani inasawazisha kupitia kitovu cha kikundi.</string>
+    <string name="invitation_joined">Simu hii iko kwenye kikundi. Ikiwa nje ya mtandao wa nyumbani inasawazisha kupitia kitovu cha kikundi.</string>
     <string name="invitation_not_one">Huu si mwaliko wa CBB.</string>
     <string name="invitation_open_file">Fungua faili</string>
     <string name="invitation_read">Soma</string>
@@ -291,7 +291,7 @@
     <string name="make_admin_phone_body">Kisha itaweza kuongeza na kuondoa vifaa.</string>
     <string name="make_admin_title">Ufanye %1$s kuwa msimamizi?</string>
     <string name="make_hub">Kifanye kitovu</string>
-    <string name="make_hub_body">Kisha vifaa vyako hufikia kikundi kupitia hicho vikiwa mbali na nyumbani, kupitia kisambazaji cha mradi kwenye cbb.tools. Kusawazisha ukiwa mbali na nyumbani lazima kuwe kumewashwa huko tayari; mtumiaji wake pekee ndiye hukuwasha.</string>
+    <string name="make_hub_body">Kisha vifaa vyako vilivyo nje ya mtandao wa nyumbani hufikia kikundi kupitia hicho, kupitia kisambazaji cha mradi kwenye cbb.tools. Kusawazisha kupitia intaneti lazima kuwe kumewashwa huko tayari; mtumiaji wake pekee ndiye hukuwasha.</string>
     <string name="make_hub_title">Ufanye %1$s kuwa kitovu?</string>
     <string name="menu">Menyu</string>
     <string name="more">Zaidi</string>
@@ -334,7 +334,7 @@
     <string name="notify_admins">Kifaa kimekuwa msimamizi</string>
     <string name="notify_devices">Kifaa kimejiunga au kimeondolewa</string>
     <string name="notify_frozen">Kifaa kimegandishwa au kimeyeyushwa</string>
-    <string name="notify_hub">Kitovu hakijibu ukiwa mbali na nyumbani</string>
+    <string name="notify_hub">Kitovu hakijibu kupitia intaneti</string>
     <string name="notify_takeover">Kikundi kimehamia kifaa kingine</string>
     <string name="offline">nje ya mtandao</string>
     <string name="online">mtandaoni</string>
@@ -362,7 +362,7 @@
     <string name="pause_for_a_time">chagua kwa muda gani</string>
     <string name="pause_hour">Kwa saa moja</string>
     <string name="pause_quarter">Kwa dakika 15</string>
-    <string name="period_overdue">Funguo za kikundi za usawazishaji ukiwa mbali na nyumbani zimeisha muda: relei na vitovu vyake havipokei kifaa chochote hadi simu hii izisasishe kwa ufunguo wa kifaa kikuu.</string>
+    <string name="period_overdue">Funguo za kikundi za usawazishaji kupitia intaneti zimeisha muda: relei na vitovu vyake havipokei kifaa chochote hadi simu hii izisasishe kwa ufunguo wa kifaa kikuu.</string>
     <string name="privacy_policy">Sera ya faragha</string>
     <string name="push_copy">Nakili</string>
     <string name="push_copy_waits">Nakala inasubiri. Fungua programu.</string>
@@ -395,7 +395,7 @@
     <string name="reason_mute">Nyamazisha kifaa</string>
     <string name="reason_offer_admin">Ruhusu simu hii kufanywa msimamizi</string>
     <string name="reason_paste">Bandika kwenye kifaa</string>
-    <string name="reason_period">Fanya upya funguo za kikundi za kusawazisha ukiwa mbali na nyumbani</string>
+    <string name="reason_period">Fanya upya funguo za kikundi za kusawazisha kupitia intaneti</string>
     <string name="reason_relay">Weka relei ya kikundi</string>
     <string name="reason_remove">Ondoa kifaa kwenye kikundi chako</string>
     <string name="reason_rename">Badilisha jina la kifaa</string>
@@ -436,7 +436,7 @@
     <string name="refused_copy_missing">Picha au faili hazikufika kwenye %1$s. Jaribu tena.</string>
     <string name="refused_device">Kifaa</string>
     <string name="refused_enter_off">%1$s haipokei Enter wala mistari mipya. Tuma mstari mmoja, au ruhusu Enter huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</string>
-    <string name="refused_hub_off">%1$s haiwezi kufanywa kitovu bado. Juu yake, washa Mbali na nyumbani, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu.</string>
+    <string name="refused_hub_off">%1$s haiwezi kufanywa kitovu bado. Juu yake, washa Kila mahali, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu.</string>
     <string name="refused_locked">%1$s imefungwa, au hakuna mtu kwake. Ifungue kisha jaribu tena.</string>
     <string name="refused_no_command">%1$s haina amri hii.</string>
     <string name="refused_no_target">Hakuna kitu kwenye %1$s kinachoweza kubandika sasa: hakuna aliyeingia, au CBB haifanyi kazi huko.</string>
@@ -451,7 +451,7 @@
     <string name="relay_ask_title">Mkutane kwenye relei hii?</string>
     <string name="relay_bad">Weka anwani ya relei pamoja na lango lake na ufunguo wake, kama cbb relay inavyozichapisha, au acha zote mbili tupu.</string>
     <string name="relay_body">Kwa kikundi kisicho na kitovu: vifaa hukutana kwenye kirelei kupitia intaneti. Kimezimwa kwa chaguomsingi.</string>
-    <string name="relay_by_root">Kifaa kikuu cha kikundi huweka relei kwa kila kifaa; simu hii hukutana na vingine huko wakati usawazishaji ukiwa mbali na nyumbani umewashwa.</string>
+    <string name="relay_by_root">Kifaa kikuu cha kikundi huweka relei kwa kila kifaa; simu hii hukutana na vingine huko wakati usawazishaji kupitia intaneti umewashwa.</string>
     <string name="relay_connecting">Inaunganisha na relei…</string>
     <string name="relay_failed">Relei haiikubali simu hii. Kagua anwani na ufunguo wake.</string>
     <string name="relay_key">Ufunguo wa relei, herufi 44</string>
@@ -515,8 +515,8 @@
     <string name="signature_of">Sahihi %1$d kati ya %2$d</string>
     <string name="source">Msimbo chanzo na leseni (AGPL-3.0)</string>
     <string name="stop_hub">Acha kuwa kitovu</string>
-    <string name="stop_hub_body">Kisha vifaa vyako vilivyo mbali na nyumbani hupitia kitovu kinachofuata cha kikundi, kama kipo.</string>
-    <string name="stop_hub_last_body">Kikundi hakina kitovu kingine: vifaa vyako vilivyo mbali na nyumbani vinaacha kusawazisha hadi kifaa kiwe kitovu tena. Ili viendelee kusawazisha, fanya kompyuta nyingine kuwa kitovu kwanza.</string>
+    <string name="stop_hub_body">Kisha vifaa vyako vilivyo nje ya mtandao wa nyumbani hupitia kitovu kinachofuata cha kikundi, kama kipo.</string>
+    <string name="stop_hub_last_body">Kikundi hakina kitovu kingine: vifaa vyako vilivyo nje ya mtandao wa nyumbani vinaacha kusawazisha hadi kifaa kiwe kitovu tena. Ili viendelee kusawazisha, fanya kompyuta nyingine kuwa kitovu kwanza.</string>
     <string name="stop_hub_title">%1$s kiache kuwa kitovu?</string>
     <string name="stopped_hub">Si kitovu tena.</string>
     <string name="swapped">Imetumwa.</string>
@@ -581,7 +581,7 @@
     <string name="version">Toleo</string>
     <string name="view_next">Onyesha kama %1$s</string>
     <string name="waiting_confirm">Inasubiri %1$s kuthibitisha…</string>
-    <string name="watch_body">Ikiwa na ufunguo wake, saa inaweza kugandisha kompyuta ya msimamizi, kuondoa kifaa kisicho msimamizi, na kuzima kubandika kwa mbali, vitendo vya haraka na kusawazisha ukiwa mbali na nyumbani. Inahitaji kufuli ya skrini, na utambuzi wa kuvaliwa kwenye kifundo cha mkono unapaswa kuwashwa.</string>
+    <string name="watch_body">Ikiwa na ufunguo wake, saa inaweza kugandisha kompyuta ya msimamizi, kuondoa kifaa kisicho msimamizi, na kuzima kubandika kwa mbali, vitendo vya haraka na kusawazisha kupitia intaneti. Inahitaji kufuli ya skrini, na utambuzi wa kuvaliwa kwenye kifundo cha mkono unapaswa kuwashwa.</string>
     <string name="watch_later">Katika kikundi hiki saa inaonyesha vifaa tu: vitendo vyake vya dharura vitakuja na CBB 0.7.</string>
     <string name="watch_made_admin">Saa sasa ni msimamizi. Inaweza kugandisha kompyuta ya msimamizi, kuondoa kifaa kisicho msimamizi na kuzima vitu.</string>
     <string name="watch_make_admin">Fanya saa kuwa msimamizi</string>
@@ -596,7 +596,7 @@
     <string name="why_alone_d">Washa kifaa kingine cha kikundi.</string>
     <string name="why_alone_t">Imeunganishwa, lakini hakuna kifaa kingine cha kikundi kilicho mtandaoni.</string>
     <string name="why_also">Pia</string>
-    <string name="why_away_off_d">Washa Kila mahali ili kusawazisha ukiwa mbali na nyumbani.</string>
+    <string name="why_away_off_d">Washa Kila mahali ili kusawazisha kupitia intaneti.</string>
     <string name="why_away_off_t">Hakuna kifaa cha kikundi kwenye mtandao huu.</string>
     <string name="why_change_arriving_d">Weka kifaa hiki kikiwa kimewashwa karibu na vifaa vingine vya kikundi hadi mabadiliko yafike.</string>
     <string name="why_change_arriving_t">Mabadiliko ya kifaa kikuu cha kikundi yako njiani.</string>
@@ -608,7 +608,7 @@
     <string name="why_devices_sync_off_t">Usawazishaji umezimwa kwenye: %1$s.</string>
     <string name="why_entries_stale_d">Sasisha CBB kwenye kompyuta ya kikundi.</string>
     <string name="why_entries_stale_t">Orodha ya milango ya kuingilia ya visambazaji imepitwa na wakati.</string>
-    <string name="why_forwarder_down_d">Vifaa vilivyo mbali na nyumbani huenda visikifikie; CBB hujaribu tena yenyewe.</string>
+    <string name="why_forwarder_down_d">Vifaa vilivyo nje ya mtandao wa nyumbani huenda visikifikie; CBB hujaribu tena yenyewe.</string>
     <string name="why_forwarder_down_t">Kisambazaji hakikubali kitovu hiki.</string>
     <string name="why_frozen_d">Omba mmiliki wa kikundi arejeshe haki zake.</string>
     <string name="why_frozen_t">Haki za kifaa hiki kama kifaa kinachoaminika zimesitishwa.</string>
@@ -616,7 +616,7 @@
     <string name="why_hub_not_met_t">Kila mahali kimewashwa, lakini kifaa hiki bado hakijakutana na kitovu nyumbani.</string>
     <string name="why_hub_unreachable_d">Hakikisha kitovu kimewashwa na kiko mtandaoni.</string>
     <string name="why_hub_unreachable_t">Kitovu %1$s hakijibu.</string>
-    <string name="why_hub_waiting_d">Vifaa hukifikia ukiwa mbali na nyumbani baada ya kukutana nacho nyumbani vikiwa vimewasha Kila mahali.</string>
+    <string name="why_hub_waiting_d">Vifaa vilivyo nje ya mtandao wa nyumbani hukifikia baada ya kukutana nacho nyumbani vikiwa vimewasha Kila mahali.</string>
     <string name="why_hub_waiting_t">Kifaa hiki ndicho kitovu, na bado hakuna kifaa kilichounganishwa.</string>
     <string name="why_muted_d">Ondoa unyamazishaji wake kutoka kifaa kinachoaminika cha kikundi.</string>
     <string name="why_muted_t">Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</string>

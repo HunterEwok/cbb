@@ -1,9 +1,10 @@
-# The project says "the home network" and "the internet", never "away from
-# home" (the owner, 2026-12-05). A warning until the user guides are
-# written again before 0.7; then an error.
+# The project says "the home network" and "the internet" (the owner,
+# 2026-12-05): a device syncs over the internet when it is outside the home
+# network, and the apps' switch for it is Everywhere. The decisions and the
+# history may cite the retired words.
 extends: existence
-message: "Say 'outside your home network' or 'over the internet', not '%s'."
-level: warning
+message: "Say 'outside the home network' or 'over the internet', not '%s'."
+level: error
 ignorecase: true
 tokens:
   - 'away[ -]from[ -]home'

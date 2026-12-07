@@ -42,7 +42,7 @@
     .lbl-bg { fill: #0d1117; stroke: #3d444d; }
   }
 </style>
-<g class=""><rect class="card " x="25.0" y="38.0" width="170" height="64" rx="10"/><g transform="translate(37.0,56)" class="ic"><rect x="5" y="6" width="18" height="12" rx="1.5"/><path d="M2 22h24l-2 -3H4z"/></g><text class="t" x="75.0" y="66">Ноутбук</text><text class="s" x="75.0" y="84">вне дома</text></g>
+<g class=""><rect class="card " x="25.0" y="38.0" width="170" height="64" rx="10"/><g transform="translate(37.0,56)" class="ic"><rect x="5" y="6" width="18" height="12" rx="1.5"/><path d="M2 22h24l-2 -3H4z"/></g><text class="t" x="75.0" y="66">Ноутбук</text><text class="s" x="75.0" y="84">в интернете</text></g>
 <g class="srv"><rect class="card srv" x="265.7" y="38.0" width="228.6" height="64" rx="10"/><g transform="translate(277.7,56)" class="ic"><path d="M8 21h13a5 5 0 0 0 0 -10a7 7 0 0 0 -13.5 1.5A4.3 4.3 0 0 0 8 21z"/></g><text class="t" x="315.7" y="66">Слепой релей</text><text class="s" x="315.7" y="84">соединяет два устройства</text></g>
 <g class=""><rect class="card " x="565.0" y="38.0" width="170" height="64" rx="10"/><g transform="translate(577.0,56)" class="ic"><rect x="5" y="6" width="18" height="12" rx="1.5"/><path d="M2 22h24l-2 -3H4z"/></g><text class="t" x="615.0" y="66">Mac</text><text class="s" x="615.0" y="84">дома</text></g>
 <path class="e-tunnel" d="M195.0,70.0 L265.7,70.0"/>

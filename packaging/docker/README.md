@@ -49,7 +49,7 @@ has them. So it holds none of the keys that admit and remove devices: `cbb new` 
 refuses to make a group, and it offers no admin key, so the root cannot make it an admin
 (the image sets `CBB_CONTAINER`). Make the group on the phone or on a computer you hold.
 
-It can still pass copies on for sync away from home without reading them: on the main device,
+It can still pass copies on for sync over the internet without reading them: on the main device,
 `sudo cbb global hub -on NAME -forward-only` makes it a forwarding-only hub. It is never a full
 hub, which has to be an admin: its keys are in a file in its volume, and no root makes such a key
 an admin's.

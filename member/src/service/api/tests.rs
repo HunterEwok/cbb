@@ -627,7 +627,7 @@ fn operations_run_as_the_json_tables_requests() {
 /// What an app reads of a device alone at home (docs/reference/cli.md,
 /// `cbb config`): the largest copy, 100 MiB at home and 25 MiB away by
 /// default, set within 1 MiB to 1 GiB and away at most the home's; its
-/// standing (sync on, not muted), away from home off, no reasons copies
+/// standing (sync on, not muted), over the internet off, no reasons copies
 /// do not flow to report as such, no actions of its user's own; a change
 /// of the main device to acknowledge is none.
 #[test]
@@ -1312,7 +1312,7 @@ fn hub_allow_is_read_anywhere_and_set_in_a_group() {
 /// as it was: a key level its own key store does not meet (only `files`
 /// for a root key in a file), making itself an admin or freezing itself,
 /// a second group, sync on for a time, a mute that names no device, sync
-/// away from home or a relay without consent, an arrangement that does
+/// over the internet or a relay without consent, an arrangement that does
 /// not read; `relay off` and `files` go through.
 #[test]
 fn the_root_alone_refuses_what_its_requests_cannot_do() {

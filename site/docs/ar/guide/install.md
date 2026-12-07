@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 495fb59b0b40 -->
+<!-- source: 57b6e4e56079 -->
 # التثبيت
 
 لمن يثبّت Connect Beyond Borders أو يحدّثه أو يتحقق منه أو يزيله على حاسوب أو موجّه أو خادم منزلي. لتطبيقات الهواتف والأجهزة اللوحية والساعات والتلفاز، انظر [التطبيقات](apps.md).
@@ -156,7 +156,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
    apk update && apk add cbb
    ```
 
-يزيل `apk del cbb` الحزمة ويُبقي المفاتيح في `/etc/cbb`. لاحظ أن إصدارات الموجّهات لمعماريتي `mips` و`mipsle` تزامن على الشبكة المنزلية فقط (بلا مزامنة خارج المنزل).
+يزيل `apk del cbb` الحزمة ويُبقي المفاتيح في `/etc/cbb`. لاحظ أن إصدارات الموجّهات لمعماريتي `mips` و`mipsle` تزامن على الشبكة المنزلية فقط (بلا مزامنة عبر الإنترنت).
 
 ## FreeBSD
 

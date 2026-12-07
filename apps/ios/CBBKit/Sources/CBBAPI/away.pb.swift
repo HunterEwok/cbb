@@ -11,7 +11,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-/// Away from home: hubs, relays and this device's own away state.
+/// Over the internet: hubs, relays and this device's own away state.
 
 #if canImport(FoundationEssentials)
 import FoundationEssentials
@@ -178,7 +178,7 @@ public nonisolated struct Cbb_Api_V1_AwayStatus: Sendable {
   public init() {}
 }
 
-/// away.set: this device's away-from-home sync on or off.
+/// away.set: this device's sync over the internet on or off.
 public nonisolated struct Cbb_Api_V1_AwaySet: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

@@ -864,7 +864,7 @@ func (w *window) joinGroup(t *testing.T) {
 		t.Errorf("join ran %q with %q", r.args, r.in)
 	}
 
-	// With an invitation: its text and yes to sync away from home go on
+	// With an invitation: its text and yes to sync over the internet go on
 	// standard input, cbb writes the fingerprint into the window's file,
 	// and the window shows it until the join ends.
 	release := make(chan bool)
@@ -1055,7 +1055,7 @@ func (w *window) switches(t *testing.T) {
 	w.eval(`$click("#away")`, nil)
 	w.wait(`$q("#confirm").open`)
 	w.eval(`$click("#confirm-ok")`, nil)
-	w.wait(`$q("#message").textContent === "Sync away from home is on."`)
+	w.wait(`$q("#message").textContent === "Sync over the internet is on."`)
 	ranMu.Lock()
 	got := ran
 	ranMu.Unlock()

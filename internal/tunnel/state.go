@@ -48,7 +48,7 @@ func (k *Key) UnmarshalText(b []byte) error {
 }
 
 // State is a member's tunnel state: its own WireGuard key, the hubs it
-// reaches away from home, and, on a hub, its clients. The member learns
+// reaches over the internet, and, on a hub, its clients. The member learns
 // all of it inside the member protocol's TLS (docs/protocol.md, section 11).
 type State struct {
 	Key Key // this device's private key; it never leaves the device
@@ -99,7 +99,7 @@ type State struct {
 	// one.
 	Relay *RelayLink
 
-	// KeysInFile records that the user agreed to sync away from home
+	// KeysInFile records that the user agreed to sync over the internet
 	// although this device keeps its keys in files, not in hardware
 	// (docs/design.md, "Turning it on, step by step").
 	KeysInFile bool

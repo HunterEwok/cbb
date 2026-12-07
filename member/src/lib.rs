@@ -152,7 +152,7 @@ use error::{Context, Error, Result};
 
 /// What cbb and cbb help print: the commands most people need, one line
 /// each, grouped by task (docs/reference/cli.md, "Help"). cbb help advanced
-/// adds the admins', away-from-home and remote-control commands, cbb help
+/// adds the admins', internet-sync and remote-control commands, cbb help
 /// all every command a person types; the commands that systems and
 /// installers start (service, agent, paste-helper, next) are only in the
 /// command reference.
@@ -184,7 +184,7 @@ This computer
   update               Install the newest release
   version              Print the version
 
-More: cbb help advanced (admins, away from home, remote control)
+More: cbb help advanced (admins, over the internet, remote control)
       cbb help all (every command). One command: cbb help COMMAND.
 Guide: https://cbb.tools/docs/
 ")
@@ -216,7 +216,7 @@ fn help_advanced() -> &'static str {
                           device is lost; -leave names a device, such as the lost one,
                           to remove from the group.
 
-Away from home
+Over the internet
   global [on|off]         Show, or turn on or off, sync over the internet on this device;
                           cbb global -h lists the rest (hub, move, relay, allow, entries).
   global hub address:port Make this device the group's hub for sync over the internet.
@@ -322,7 +322,7 @@ Rarely needed
                           is: it publishes itself and takes connections only on those.
   config [max-copy|max-copy-away SIZE]
                           Show or set the largest copy of images and files this device
-                          sends or fetches, at home and away from home.
+                          sends or fetches, at home and over the internet.
   update -auto [on|off]   Show, or turn on or off, daily automatic updates.
   update -mirror [URL|default]
                           Show or set where updates come from: GitHub, then dl.cbb.tools,
@@ -588,7 +588,7 @@ fn member_port() -> u16 {
 
 /// Why the only hub of a group does not stop without the user's word.
 pub(crate) const NO_OTHER_HUB: &str = cbb_core::en!(
-    "the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes"
+    "the group has no other hub, so its devices outside the home network stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes"
 );
 
 /// How a device in no group joins on 0.6: it dials a pairing window.
@@ -983,10 +983,10 @@ fn invite_consent(path: &str) -> Result<(String, String)> {
     println!(
         "{}",
         tr!(
-            "A device that joins with an invitation syncs away from home through the\ngroup's hub, so sync away from home is turned on here.\n"
+            "A device that joins with an invitation syncs over the internet through the\ngroup's hub, so sync over the internet is turned on here.\n"
         )
     );
-    print!("{}", tr!("Type yes to join and turn sync away from home on: "));
+    print!("{}", tr!("Type yes to join and turn sync over the internet on: "));
     std::io::stdout().flush().ok();
     let mut line = String::new();
     std::io::stdin().read_line(&mut line).context(tr!("cannot read the answer"))?;

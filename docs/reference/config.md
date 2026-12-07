@@ -31,7 +31,7 @@ Release builds ignore them ([Maintaining](../maintainers/README.md), "Test build
 | `/etc/cbb/digest/machines.json` | Collector (`cbb-digest`) | `cbb-digest machine NAME` | The SHA-256 of each machine's token, by its name ([Maintaining](../maintainers/bugs-and-collector.md#the-collector), "The collector"). |
 
 Group settings (sync mode, remote paste, quick actions, hubs, relays, copy lifetimes, key level,
-and sync away from home) live in the state directory and are modified through `cbb` commands or
+and sync over the internet) live in the state directory and are modified through `cbb` commands or
 the apps.
 
 ## Environment variables

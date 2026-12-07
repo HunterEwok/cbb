@@ -229,7 +229,7 @@ describe('the phone in the fake group', () => {
     assert.match(paste.ok, /^[0-9a-f]{64}$/);
   });
 
-  it('turns sync off and on, and away from home', async () => {
+  it('turns sync off and on, and over the internet', async () => {
     const m = await opened('member');
     await m.pause(5);
     assert.strictEqual(m.paused, true);
@@ -810,7 +810,7 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(await no.m.attestPending(), 0);
   });
 
-  it('away from home: waiting, at home, connecting, connected, relay and errors', () => {
+  it('over the internet: waiting, at home, connecting, connected, relay and errors', () => {
     const m = new Member();
     m.devices = [{ id: MAC, name: 'Mac', online: true }, { id: OFFICE, name: 'Office', online: true, through: true }];
     m.readAway({ on: true });

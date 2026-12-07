@@ -79,7 +79,7 @@ fn a_member_is_no_admin() {
         (json!({"op": "action_on", "device": "root", "name": "lock"}), "only an admin pastes on another device"),
         (json!({"op": "actions_off", "device": "root"}), "only an admin pastes on another device"),
         (json!({"op": "paste_receive", "name": "off", "device": "root"}), "only an admin pastes on another device"),
-        (json!({"op": "away", "name": "off", "device": "root"}), "only an admin turns sync away from home off"),
+        (json!({"op": "away", "name": "off", "device": "root"}), "only an admin turns sync over the internet off"),
         (json!({"op": "pair"}), "only the group's root or an admin adds devices"),
     ];
     for (h, why) in refused {
@@ -252,7 +252,7 @@ fn an_admin_does_not_take_the_group_over() {
 }
 
 /// Commands a root sends a member: mute, sync, remote paste, quick actions,
-/// sync away from home; each comes back with the member's result.
+/// sync over the internet; each comes back with the member's result.
 #[test]
 fn commands_reach_a_member() {
     let g = group(&["root", "desk"]);
@@ -302,11 +302,11 @@ fn commands_reach_a_member() {
     has(&root.err(true, json!({"op": "action_on", "device": "desk", "name": "no such!"})), "not an action's name");
     has(&root.err(true, json!({"op": "action_on", "device": "root", "name": "lock"})), "runs on another device");
     has(&root.err(true, json!({"op": "away", "name": "off", "device": "root"})), "-on names this device");
-    // Sync away from home on at desk, and the root turns it off there.
+    // Sync over the internet on at desk, and the root turns it off there.
     desk.ok(true, json!({"op": "away", "name": "on", "consent": true}));
-    desk.wait("sync away from home is on at desk", |st| st["away"].is_object());
+    desk.wait("sync over the internet is on at desk", |st| st["away"].is_object());
     root.ok(true, json!({"op": "away", "name": "off", "device": "desk"}));
-    desk.wait("sync away from home is off at desk", |st| st["away"].is_null());
+    desk.wait("sync over the internet is off at desk", |st| st["away"].is_null());
 }
 
 /// The root makes a member a hub with a hub command, stops it being one,
@@ -317,15 +317,15 @@ fn hub_commands_reach_a_member() {
     let (root, desk) = (&g[0], &g[1]);
     let port = || std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     // The root names desk among its hubs as it makes it one (D-141); desk,
-    // whose user turned sync away from home and being made a hub off (both
+    // whose user turned sync over the internet and being made a hub off (both
     // are on from the join, D-152), refuses, with why, once it took the
     // hubs record.
     desk.ok(true, json!({"op": "away", "name": "off"}));
     desk.ok(true, json!({"op": "hub_allow", "name": "off"}));
     let off = json!({"op": "away", "name": "hub", "device": "desk", "addrs": [format!("127.0.0.1:{}", port())]});
     wait_for(
-        "desk refuses for sync away from home",
-        || root.err(true, off.clone()).contains("sync away from home is off").then_some(()),
+        "desk refuses for sync over the internet",
+        || root.err(true, off.clone()).contains("sync over the internet is off").then_some(()),
         || desk.log(),
     );
     desk.ok(true, json!({"op": "away", "name": "on", "consent": true}));
@@ -336,7 +336,7 @@ fn hub_commands_reach_a_member() {
     );
     has(
         &root.err(true, json!({"op": "away", "name": "hub", "device": "desk"})),
-        "an address away from home or a forwarder",
+        "an address on the internet or a forwarder",
     );
     let m = root
         .ok(true, json!({"op": "away", "name": "hub", "device": "desk", "addrs": [format!("127.0.0.1:{}", port())]}));

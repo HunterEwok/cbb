@@ -69,7 +69,7 @@ What `smoke` and `full` do first.
 | Linux member with a desktop | `xclip -selection clipboard -i` on the session's XWayland (GNOME), or `wl-copy` | `xclip -o` / `wl-paste -n` |
 | Mac | `pbcopy` as the signed-in user | `pbpaste` |
 | Windows | the scheduled task `cbbbench-copy` (from `setup-windows.ps1`) puts a file on the clipboard inside the signed-in session | `cbbbench-paste` writes the clipboard to a file |
-| Small device, away computer | `cbb copy` | `cbb paste` (or `cbb watch -0`) |
+| Small device, remote computer | `cbb copy` | `cbb paste` (or `cbb watch -0`) |
 | Container (`nas`) | `docker exec -i cbb cbb copy` on its host | `docker exec -i cbb cbb paste` |
 | Android emulator | the app's UI through UI Automator over `adb` | the app's UI |
 
@@ -93,7 +93,7 @@ service log records full details in both modes (Linux: `journalctl -u cbb` and
 
 ### R7. Capture traffic
 
-`tcpdump -i any -w FILE` on the relay, the away computer or a Linux member, started before the
+`tcpdump -i any -w FILE` on the relay, the remote computer or a Linux member, started before the
 case and stopped after it. The check: `tcpdump -r FILE -A | grep -F MARKER` (and the same for
 the run ID, the group tag, device names and the hub's tunnel addresses) finds nothing; the list
 of protocols and ports in the capture (`tshark -r FILE -q -z conv,udp -z conv,tcp`) matches the
@@ -316,13 +316,13 @@ Pass: only the signed-in user who installed it gets the text; no other user's se
 Pass: each step succeeds within the emulator's limits ([testbench.md](testbench.md), section 3). Fail: a step
 fails for a reason a real phone would share.
 
-**P11. Sync away from home.** Runs: auto (`away`, steps 1 to 5 through the forwarder); step 6 manual.
+**P11. Sync over the internet.** Runs: auto (`away`, steps 1 to 5 through the forwarder); step 6 manual.
 1. On the hub `cbb global hub ADDRESS:PORT` (or with `-forwarder`), `sudo cbb global on`.
-2. On the hub `cbb invite -o FILE`; copy the file to the away computer over SSH.
-3. On the away computer `sudo cbb pair -invite FILE`; compare the fingerprints on both sides;
+2. On the hub `cbb invite -o FILE`; copy the file to the remote computer over SSH.
+3. On the remote computer `sudo cbb pair -invite FILE`; compare the fingerprints on both sides;
    type `yes` on the hub.
-4. Copy each way between the away computer and the home members.
-5. Last, since it cuts the away computer off: `cbb global off` there asks first, since it
+4. Copy each way between the remote computer and the home members.
+5. Last, since it cuts the remote computer off: `cbb global off` there asks first, since it
    meets the hub only through the tunnel and its new keys would reach the hub only on the home
    network; answer `no` (nothing changes), then `yes`; `cbb global on`.
 6. A hub with only an IPv6 address; a hub behind CGNAT (only the forwarder).
@@ -385,8 +385,8 @@ Pass: both ways sync in both settings.
 1. Check `avahi-resolve` gives AAAA records; block IPv4 between two members (ip6-only rule).
 Pass: members find and reach each other over IPv6.
 
-**P20. UDP blocked.** Runs: auto (`fleet`: `W34-vless`, `W45-hub-vless`; `time`: `W46-xhttp`); manual on an away device.
-1. On the away computer drop outgoing UDP to the hub and forwarder (`iptables -I OUTPUT -p udp
+**P20. UDP blocked.** Runs: auto (`fleet`: `W34-vless`, `W45-hub-vless`; `time`: `W46-xhttp`); manual on an device outside the home network.
+1. On the remote computer drop outgoing UDP to the hub and forwarder (`iptables -I OUTPUT -p udp
    -d ADDR -j DROP`, with a revert timer).
 Pass: with VLESS (the default with a forwarder), the TCP/HTTPS transport continues working; with
 `-no-vless`, `cbb global` reports a clear error and nothing leaves over another path (S9). Remove
@@ -428,28 +428,28 @@ role match; a phone's MAC address reads "hidden by the system".
 
 **P28. The group's events.** Runs: manual (both phones).
 1. Add a device, remove it, make a computer an admin, freeze and unfreeze it, take the group
-   over, and stop the hub while a phone is away from home.
+   over, and stop the hub while a phone outside the home network.
 2. Turn each switch in Settings off in turn and repeat its event.
 Pass: one notification per event, in its words; none for a switch that is off; none shows
 the clipboard.
 
 **P29. The Apple Watch.** Runs: manual.
-1. Look at the devices and the latest events on the watch; turn sync away from home on and
+1. Look at the devices and the latest events on the watch; turn sync over the internet on and
    off there.
 2. Put the iPhone out of reach and look again.
-Pass: the watch follows the phone; the switch turns the phone's away mode; out of reach it
+Pass: the watch follows the phone; the switch turns the phone's Everywhere switch; out of reach it
 says the phone does not answer.
 
 **P30. The Dynamic Island.** Runs: manual (an iPhone with the Dynamic Island).
-1. Add a device; sync away from home; send and fetch.
-Pass: the timer while adding, the shield while away, the result for a moment; never the copied
+1. Add a device; sync over the internet; send and fetch.
+Pass: the timer while adding, the shield while outside the home network, the result for a moment; never the copied
 text.
 
 **P31. The Mac app.** Runs: partly auto (`ci`: `CBBMacUITests`); full admin actions manual.
 1. Open the window and the menu bar item; send and fetch from both; switch tiles, list and
    orbits.
 2. Rename a device, freeze and unfreeze an admin computer, make a computer an admin, remove a
-   device, turn sync away from home on and off: each after the password.
+   device, turn sync over the internet on and off: each after the password.
 3. Cancel the password prompt once.
 4. Stop the service (`sudo launchctl bootout system/tools.cbb`) and
    look at the window with error details on and off; start it again.
@@ -469,7 +469,7 @@ the texts are Russian.
 **P33. The Wear OS app.** Runs: manual (a Wear OS watch paired with the Android phone).
 1. Install both APKs of the release (the watch's with `adb install` over its wireless
    debugging); do steps 1 and 2 of P29 with the watch and the Android phone.
-2. Close the phone app, turn sync away from home on and off on the watch again.
+2. Close the phone app, turn sync over the internet on and off on the watch again.
 3. Install the phone app on a phone without Google Play services and use it as before.
 Pass: as P29, also with the phone app closed; without Play services the phone app works and
 logs once that there is no watch.
@@ -515,7 +515,7 @@ group's CA keys, and they stay off a container.
    ([Keys and attestation](../guide/keys.md#admins-and-attestation)); on `desktop` make `nas` a
    hub that only passes copies on (`cbb global hub -on nas -forward-only HOST_ADDRESS:8764`), on
    `nas` `cbb global on` (it asks about the keys in files), and on the host the rule it prints
-   for the UDP port. `remote` joins sync away from home
+   for the UDP port. `remote` joins sync over the internet
    (P11) and syncs with `desktop` through the container's tunnel. At the end `desktop` revokes
    `nas` (R3), which takes its admin key with it.
 Pass: steps 1 to 4 as written, with no step needing more than the compose file gives (no
@@ -523,7 +523,7 @@ Pass: steps 1 to 4 as written, with no step needing more than the compose file g
 `desktop` and back (R5), and `cbb status` on `remote` names `nas` as its hub.
 
 **P36. Several hubs.** Runs: auto (`away`, after P37, without the capture and with one copy each way instead of 20 minutes of copies).
-Devices: `desktop` (the root), `mac` (an admin), `remote` (away), `relay` (the forwarder). The order
+Devices: `desktop` (the root), `mac` (an admin), `remote` (outside the home network), `relay` (the forwarder). The order
 of the hubs is the root first, then the others by device ID (docs/protocol.md, section 11,
 "Several hubs"); phones are out of this run.
 1. The group of R2. On `desktop` `sudo cbb global on` and `cbb global hub -forwarder ...` (as in
@@ -540,14 +540,14 @@ back on `desktop` within 5 minutes; no copy is lost (the last one wins everywher
 shows only WireGuard to the forwarder or the hubs. The switch times go into the report.
 
 **P37. Moving the hub.** Runs: auto (`away`, steps 1 to 4; the admin is the Mac, or another Linux member at home).
-Devices: `desktop` (the root and the hub), `mac` (an admin with sync away from home on and no hub
-set up), `nas`, `remote` (away, connected through `desktop`).
+Devices: `desktop` (the root and the hub), `mac` (an admin with sync over the internet on and no hub
+set up), `nas`, `remote` (outside the home network, connected through `desktop`).
 1. The setup of P36 step 1 without the hub on `mac`.
 2. On `desktop` `cbb global move nas`, and on a MIPS build without the tunnel, if the bench has
    one, `cbb global move` to it.
 3. On `desktop` `cbb global move mac`.
 4. Copy each way between `remote` and `mac`, and `desktop`; `cbb global` on all three.
-5. Turn `remote`'s sync away from home off and on, and copy again.
+5. Turn `remote`'s sync over the internet off and on, and copy again.
 Pass: step 2 is refused with a clear message (a container and a build without the tunnel
 cannot be the hub); after step 3 `mac` serves with `desktop`'s forwarder, `desktop` is its client, and `remote`
 follows without coming home or a new invitation; copies arrive both ways (R5).
@@ -562,8 +562,8 @@ Pass: the 17th registration from one address is refused with a clear message, an
 others work; the busy group is slowed and no other group is; the counts drop to zero groups
 once their last devices leave; the relay writes nothing to disk (as S8).
 
-**P39. Images and files away from home.** Runs: auto (`fleet`: `S1-captures` / `O10`); manual on real devices.
-Devices: `desktop` (the hub, with sync off via `cbb sync off`), `mac` (at home), `remote` (away, connected through
+**P39. Images and files over the internet.** Runs: auto (`fleet`: `S1-captures` / `O10`); manual on real devices.
+Devices: `desktop` (the hub, with sync off via `cbb sync off`), `mac` (at home), `remote` (outside the home network, connected through
 `desktop`).
 1. Copy a 5 MB photo and a folder of a few files on `mac`; paste them on `remote`.
 2. Copy a 2 MB file on `remote`; paste it on `mac`.
@@ -608,13 +608,13 @@ Pass: every marker arrives; no duplicate; no crash; the last one is on every mem
 Pass: the member ends on the last marker.
 
 **F6. Hub down while away.** Runs: auto (`away`, without the capture).
-1. With the away computer syncing, stop the hub's service.
-2. `cbb global` and `cbb status` on the away computer; capture its uplink (R7).
+1. With the remote computer syncing, stop the hub's service.
+2. `cbb global` and `cbb status` on the remote computer; capture its uplink (R7).
 Pass: both say the hub is unreachable; nothing is sent to any other address.
 
 **F7. Forwarder down.** Runs: auto (`away -stop-forwarder` only, without the capture; the forwarder serves others too).
 1. With a hub registered at the forwarder, stop the forwarder.
-2. On the away computer watch `cbb global`; capture.
+2. On the remote computer watch `cbb global`; capture.
 Pass: a clear error is reported, no cleartext path is used, and sync resumes automatically once the
 forwarder restarts.
 
@@ -636,8 +636,8 @@ Pass: it refuses with a clear message that names the file (R6); after restoring 
 device is still in the group.
 
 **F11. Address change.** Runs: auto (`fleet`: `Y20-fresh` / `D16`); manual on real devices.
-1. Renew a member's DHCP lease to a new address; move the away computer between networks.
-Pass: the member is found again; the away device roams without a new invitation.
+1. Renew a member's DHCP lease to a new address; move the remote computer between networks.
+Pass: the member is found again; the device outside the home network roams without a new invitation.
 
 **F12. Error messages.** Runs: part of every F case.
 For each failure above, R6 holds in both modes.
@@ -646,8 +646,8 @@ For each failure above, R6 holds in both modes.
 
 A failure here blocks the release; there are no exceptions.
 
-**S1. The internet path shows nothing.** Runs: auto (`fleet`: `S1-captures`); manual capture on `relay` and away uplink.
-1. Capture on the relay and on the away computer's uplink (R7) during a full run of P11.
+**S1. The internet path shows nothing.** Runs: auto (`fleet`: `S1-captures`); manual capture on `relay` and the remote uplink.
+1. Capture on the relay and on the remote computer's uplink (R7) during a full run of P11.
 2. Search the capture for every marker, the run ID, the group tag, device names, the hub's
    tunnel addresses, and for TLS ClientHello and DNS names of the group.
 Pass: only WireGuard/AmneziaWG UDP (or VLESS over XHTTP) to the hub or forwarder; no hit. Fail: any hit.
@@ -659,12 +659,12 @@ Pass: only WireGuard/AmneziaWG UDP (or VLESS over XHTTP) to the hub or forwarder
 Pass: TLS 1.3 only, no marker in clear.
 
 **S3. Clients are isolated.** Runs: auto (`fleet`: `W4-away`, `W44-only-cbb`); manual on real devices.
-1. With two away clients, from inside one's tunnel scan the other client's tunnel address and
+1. With two clients outside the home network, from inside one's tunnel scan the other client's tunnel address and
    every address of the tunnel subnet (`nmap -sT -p- ADDR`, through the tunnel).
 Pass: nothing answers but the hub's member port.
 
 **S4. The hub exposes one port.** Runs: auto (`fleet`: `W4-away`); manual on real devices.
-1. From an away client scan the hub's tunnel address, TCP and UDP.
+1. From an client outside the home network scan the hub's tunnel address, TCP and UDP.
 Pass: one open port, the member port.
 
 **S5. A key outside the group.** Runs: auto (`fleet`: `W4-away`); manual on real devices.
@@ -672,8 +672,8 @@ Pass: one open port, the member port.
    forwarder).
 Pass: no answer of any kind; the hub's log has at most a debug line.
 
-**S6. Revoked device away.** Runs: auto (`fleet`: `W21-removed`); manual on real devices.
-1. Remove the away computer on the hub (`cbb remove`).
+**S6. Revoked device outside the home network.** Runs: auto (`fleet`: `W21-removed`); manual on real devices.
+1. Remove the remote computer on the hub (`cbb remove`).
 2. Within one record round try to sync and to join again with its old invitation.
 Pass: the hub dropped its tunnel key; no sync; rejoin refused.
 
@@ -692,9 +692,9 @@ Pass: second use, expired and `no` are refused; the fingerprints match.
 Pass: groups cannot reach each other; no file and no log line about them (besides the server key
 files and the forwarder's hashed credential-version state); each invalid registration is refused.
 
-**S9. Fail closed.** Runs: auto (`fleet`: `S1-captures`); manual on an away device.
-1. Break the tunnel (block the hub's UDP port on the away computer).
-2. Copy on the away computer; capture its uplink for 2 minutes.
+**S9. Fail closed.** Runs: auto (`fleet`: `S1-captures`); manual on an device outside the home network.
+1. Break the tunnel (block the hub's UDP port on the remote computer).
+2. Copy on the remote computer; capture its uplink for 2 minutes.
 Pass: no packet to any address but the hub and forwarder; nothing in clear.
 
 **S10. Secrets never reach a disk.** Runs: auto (`full`; Windows manual).
@@ -760,7 +760,7 @@ exposure is 2.0 or less.
 ## 6. Long run (section 10)
 
 **Soak.** Runs: auto (`fleet`: `E10-soak` with `-soak-for 24h`; or `tools/soak/soak.sh` locally).
-1. The group of R2 plus the away computer (or four fleet containers in `E10-soak`).
+1. The group of R2 plus the remote computer (or four fleet containers in `E10-soak`).
 2. Every 30 s a random member copies a marker; every hour one fault runs.
 3. Every 5 minutes sample each service's memory and open file descriptors.
 Pass: every marker arrived; memory and descriptors stay flat; no service restarted except by a

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a857922ffd9f -->
+<!-- source: 1145d66b0b47 -->
 # Solución de problemas
 
 Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o devuelvan errores. Cada entrada siguiente indica el **síntoma**, la **causa** y la **solución**.
@@ -9,7 +9,7 @@ Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o 
 Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 
 - **En una app de teléfono o de escritorio:** Abre **Ajustes**, activa **Ajustes avanzados** y revisa **Por qué no se sincroniza** para ver una explicación sencilla y el siguiente paso. Para ver los errores técnicos subyacentes debajo de los mensajes cortos, toca **Versión** siete veces en **Ajustes** y activa **Mostrar detalles de los errores**.
-- **En una terminal:** Ejecuta `cbb status` para ver si el servicio está en marcha, el estado de tu grupo, los dispositivos conectados y el estado de la sincronización fuera de casa. Antepón `CBB_DEBUG=1` a cualquier comando (en PowerShell de Windows, ejecuta antes `$env:CBB_DEBUG = "1"`) para imprimir el error subyacente:
+- **En una terminal:** Ejecuta `cbb status` para ver si el servicio está en marcha, el estado de tu grupo, los dispositivos conectados y el estado de la sincronización por internet. Antepón `CBB_DEBUG=1` a cualquier comando (en PowerShell de Windows, ejecuta antes `$env:CBB_DEBUG = "1"`) para imprimir el error subyacente:
 
   ```sh
   CBB_DEBUG=1 cbb status
@@ -49,7 +49,7 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 ### Los dispositivos están en distintas subredes o VLAN
 
 - **Causa:** El descubrimiento de red local (mDNS) no atraviesa routers entre subredes separadas (por ejemplo, `192.168.0.x` y `192.168.20.x`).
-- **Solución:** Conecta ambas redes a través de un hub ([Fuera de casa](away-from-home.md)), ejecuta `cbb` en un router conectado a ambas subredes o pasa `-peer HOST:PORT` al servicio en un dispositivo pequeño ([Dispositivos pequeños](../../member/README.md#install)).
+- **Solución:** Conecta ambas redes a través de un hub ([Por internet](over-the-internet.md)), ejecuta `cbb` en un router conectado a ambas subredes o pasa `-peer HOST:PORT` al servicio en un dispositivo pequeño ([Dispositivos pequeños](../../member/README.md#install)).
 
 ### Los dispositivos en Wi-Fi no pueden conectarse entre sí en absoluto
 
@@ -83,18 +83,18 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
   2. Comprueba que el cortafuegos del ordenador permite el puerto TCP 8764 ([el cortafuegos](install.md#the-firewall)).
   3. En iPhone, activa **Ajustes > Privacidad y seguridad > Red local > CBB**.
 
-## Sincronización fuera de casa
+## Sincronización por internet
 
-### Un dispositivo fuera de casa no puede conectarse al hub
+### Un dispositivo fuera de la red de casa no puede conectarse al hub
 
 - **Causa:** Uno de cuatro problemas habituales:
   - Tu router no redirige el puerto UDP 8764 al hub, el cortafuegos del hub lo descarta o la dirección pública dada a `cbb global hub` está detrás de un NAT de operador.
-  - El dispositivo fuera de casa no se ha encontrado con el hub en tu red doméstica desde que se activó la sincronización fuera de casa o desde que el hub cambió sus ajustes del túnel (`-obfuscate`, `-vless` y sus formas `-no-`).
+  - El dispositivo fuera de la red de casa no se ha encontrado con el hub en tu red doméstica desde que se activó la sincronización por internet o desde que el hub cambió sus ajustes del túnel (`-obfuscate`, `-vless` y sus formas `-no-`).
   - La dirección IP de tu casa cambió y la regla saliente del sistema en el ordenador solo permite todavía la dirección antigua.
   - La red que estás visitando bloquea el tráfico WireGuard o UDP.
 - **Solución:**
-  1. Ejecuta `cbb global` tanto en el dispositivo fuera de casa como en el hub para leer el fallo exacto.
-  2. Si tu casa está tras un NAT de operador o la redirección de puertos falla, cambia el hub a un reenviador (`sudo cbb global hub` para el reenviador del proyecto; consulta [Fuera de casa](away-from-home.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)).
+  1. Ejecuta `cbb global` tanto en el dispositivo fuera de la red de casa como en el hub para leer el fallo exacto.
+  2. Si tu casa está tras un NAT de operador o la redirección de puertos falla, cambia el hub a un reenviador (`sudo cbb global hub` para el reenviador del proyecto; consulta [Por internet](over-the-internet.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)).
   3. Si `cbb global` indica que la regla saliente de red del sistema va retrasada, ejecuta `sudo cbb global allow` en ese ordenador.
   4. Si el dispositivo nunca se encontró con el hub en casa tras un cambio de ajustes, conéctalo una vez a tu red doméstica (y abre brevemente la app del teléfono).
   5. Si la red que visitas filtra las VPN, verifica que AmneziaWG y VLESS estén activados en el hub ([Redes que bloquean las VPN](blocked-networks.md)). Si los puntos de entrada del reenviador del proyecto están desactualizados, importa puntos de entrada firmados nuevos con `sudo cbb global entries import STRING`.
@@ -143,7 +143,7 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 
 Abre una [incidencia en GitHub](https://github.com/HunterEwok/cbb/issues) e incluye:
 
-- La salida de `CBB_DEBUG=1 cbb status` (y `cbb global` para problemas fuera de casa)
+- La salida de `CBB_DEBUG=1 cbb status` (y `cbb global` para problemas por internet)
 - Las líneas relevantes del registro del servicio o de la app
 - Los sistemas operativos y las versiones de Connect Beyond Borders implicados
 

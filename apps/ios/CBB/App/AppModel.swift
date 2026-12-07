@@ -55,7 +55,7 @@ protocol GroupController: AnyObject {
     func makeHub(_ id: String) async throws
     /// Stops a computer being a hub.
     func stopHub(_ id: String) async throws
-    /// The hub this phone keeps an offer of while sync away from home is
+    /// The hub this phone keeps an offer of while sync over the internet is
     /// on, and how its tunnel hides on strict networks; nil without one.
     func hubTunnel() async -> (hub: String, obfuscated: Bool, vless: Bool)?
     /// Sets how the hub's tunnel hides on strict networks, with a hub
@@ -135,10 +135,10 @@ protocol GroupController: AnyObject {
     /// Waits until a computer connects, up to timeoutMS milliseconds, as the
     /// engine tells (host.wait); true when one is connected.
     func waitConnected(timeoutMS: UInt32) async -> Bool
-    /// Sync away from home: whether it is on, where it stands and its last
+    /// Sync over the internet: whether it is on, where it stands and its last
     /// failure; nil without a group.
     func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])?
-    /// Turns sync away from home on or off.
+    /// Turns sync over the internet on or off.
     func setAwayFromHome(_ on: Bool) async throws
     /// Tells the group whether the app is in front.
     func setForeground(_ on: Bool)
@@ -296,8 +296,8 @@ final class AppModel: ObservableObject {
         var name: String
         /// Connected to this phone, or to a computer that is (throughHub).
         var online: Bool
-        /// Online only through a connected computer, the hub away from
-        /// home, which passes commands on to it (docs/protocol.md, section
+        /// Online only through a connected computer, the hub over the
+        /// internet, which passes commands on to it (docs/protocol.md, section
         /// 4, "Reach"); a hub command still needs it connected here.
         var throughHub = false
         /// "member", "phone" or "watch".
@@ -477,7 +477,7 @@ final class AppModel: ObservableObject {
     /// message off the screen.
     private var messageIn: String?
 
-    /// What a message may depend on: sync away from home here and which
+    /// What a message may depend on: sync over the internet here and which
     /// devices are hubs.
     private var situation: String {
         let a = away.map { "\($0.on)|\($0.status)|\($0.hub ?? "")|\($0.hubs)" } ?? ""
@@ -556,7 +556,7 @@ final class AppModel: ObservableObject {
     /// A leave of a removed phone is under way.
     private var leavingRemoved = false
 
-    /// Sync away from home as Settings shows it: nil without a group.
+    /// Sync over the internet as Settings shows it: nil without a group.
     struct Away: Equatable {
         var on: Bool
         var status: AwayFromHome.Status
@@ -832,7 +832,7 @@ final class AppModel: ObservableObject {
             isAdmin = group.isAdmin
             joiningInvite = nil
             phase = .home
-            message = String(localized: "This phone is in the group. It syncs through the group's hub away from home.", bundle: .app)
+            message = String(localized: "This phone is in the group. Outside the home network it syncs through the group's hub.", bundle: .app)
         } catch is CancellationError {
         } catch {
             message = Self.describe(error)
@@ -1255,7 +1255,7 @@ final class AppModel: ObservableObject {
         }
         // Through the tunnel, the island says so for as long as it lasts.
         if a.on, a.status == .connected {
-            Island.show(.away, String(localized: "Away from home: through your hub", bundle: .app))
+            Island.show(.away, String(localized: "Over the internet, through your hub", bundle: .app))
         } else {
             Island.end(.away)
         }
@@ -1357,7 +1357,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Turns sync away from home on or off; the hub's answer comes on the
+    /// Turns sync over the internet on or off; the hub's answer comes on the
     /// next connection at home.
     func setAway(_ on: Bool) async {
         do {
@@ -2057,7 +2057,7 @@ final class AppModel: ObservableObject {
         case "action_missing": return String(localized: "\(d) has no such quick action.", bundle: .app)
         case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.", bundle: .app)
         case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.", bundle: .app)
-        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.", bundle: .app)
+        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.", bundle: .app)
         case "not_a_hub": return String(localized: "The main device must make \(d) a hub first.", bundle: .app)
         case "no_command": return String(localized: "\(d) does not have this command.", bundle: .app)
         default: return String(localized: "\(d) refused it.", bundle: .app)

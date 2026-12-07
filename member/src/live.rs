@@ -152,7 +152,7 @@ pub struct Live {
     /// The images or files this member copied last, which a paste opens,
     /// and when, on the wall clock.
     own_media: Mutex<Option<(SentMedia, i64)>>,
-    /// Sync away from home, once the service gave it (`with_away`).
+    /// Sync over the internet, once the service gave it (`with_away`).
     #[cfg(feature = "tunnel")]
     away: std::sync::OnceLock<Arc<crate::away::Away>>,
     /// The hub's tunnel, while this device serves as a hub of 0.6.
@@ -172,8 +172,8 @@ pub struct Live {
     /// once it serves, with its keys for the period made.
     #[cfg(feature = "tunnel")]
     early_tunnels: Mutex<HashMap<DeviceId, Vec<u8>>>,
-    /// The hub this one moves to, while it still serves its clients away
-    /// from home (`Live::hand_hub_to`).
+    /// The hub this one moves to, while it still serves its clients over the
+    /// internet (`Live::hand_hub_to`).
     #[cfg(feature = "tunnel")]
     handoff: Mutex<Option<DeviceId>>,
     /// A thread signs again what a resolve voided (`resign_soon`).
@@ -444,8 +444,8 @@ impl Live {
     }
 
     /// A hub, or a device that only passes the copies on, fetches the blob
-    /// of a copy it does not write within its limit away from home, so
-    /// that its clients away from home can get it (docs/protocol.md,
+    /// of a copy it does not write within its limit over the internet, so
+    /// that its clients over the internet can get it (docs/protocol.md,
     /// section 4, "Content"); a copy it writes the service fetches.
     fn fetch_for_clients(self: &Arc<Self>, a: &Arrived) {
         let Some(b) = a.blob else { return };
@@ -863,7 +863,7 @@ impl Peers for Live {
 impl Live {
     /// Marks the hubs of list as this device knows them
     /// (`control::Device::hub`), on a computer and a phone alike, with sync
-    /// away from home on or off: itself while it is a hub; another device
+    /// over the internet on or off: itself while it is a hub; another device
     /// as it last said in message `hubs` on a connection with this one
     /// (serving or standing by, or stopped); else a device whose hub offer
     /// it keeps, which a hub command made a hub as much as the root's hubs
@@ -880,7 +880,7 @@ impl Live {
                 // wins: it is no hub any more, or it is one, standing by too.
                 said
             } else {
-                // Else a hub whose offer it keeps, with sync away from home
+                // Else a hub whose offer it keeps, with sync over the internet
                 // on or off, or one the records name (roster).
                 d.hub || held.contains(&d.id)
             };

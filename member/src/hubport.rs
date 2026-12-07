@@ -138,7 +138,7 @@ impl Firewall for WindowsFirewall {
 
     fn open(&self, port: i64) -> Result<()> {
         let script = format!(
-            "$ErrorActionPreference = 'Stop'\nRemove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue\n{} -Description 'The group''s devices away from home reach the CBB hub here, through its WireGuard tunnel.' | Out-Null\n",
+            "$ErrorActionPreference = 'Stop'\nRemove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue\n{} -Description 'The group''s devices outside the home network reach the CBB hub here, through its WireGuard tunnel.' | Out-Null\n",
             HUB_RULE,
             windows_rule(port)
         );

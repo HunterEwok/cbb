@@ -811,7 +811,7 @@ void Member::setAway(bool on)
         pollAway();
         return;
     }
-    Errors::log(on ? QStringLiteral("member: sync away from home is on") : QStringLiteral("member: sync away from home is off"));
+    Errors::log(on ? QStringLiteral("member: sync over the internet is on") : QStringLiteral("member: sync over the internet is off"));
     pollAway();
 }
 
@@ -823,7 +823,7 @@ void Member::pollAway()
     Api::Response a(cbb_api_v1_Response_fields);
     Failure failure;
     if (!ask(r, a, &failure)) {
-        Errors::log(QStringLiteral("member: sync away from home: %1 (%2)").arg(failure.message, failure.details));
+        Errors::log(QStringLiteral("member: sync over the internet: %1 (%2)").arg(failure.message, failure.details));
         return;
     }
     const cbb_api_v1_Away &away = a->result.away;

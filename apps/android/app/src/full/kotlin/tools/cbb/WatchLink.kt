@@ -19,7 +19,7 @@ import kotlinx.coroutines.withTimeout
 /**
  * The phone's side of the Wear OS app (../wear): it hands the watch the
  * group as the app sees it, in a data item of the Wearable Data Layer, and
- * turns sync away from home on or off when the watch asks (docs/apps.md,
+ * turns sync over the internet on or off when the watch asks (docs/apps.md,
  * Wear OS); on the root phone it asks the watch for its admin key and hands
  * it the admin CA (docs/protocol.md, section 10, "Watches"). Without Google
  * Play services there is no watch to tell. This is the full build's; the

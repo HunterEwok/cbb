@@ -352,7 +352,7 @@ impl Mesh {
         let releases = self.releases();
         let blob = self.content.held(&sum);
         // Through the group's tunnel only a blob within this member's
-        // limit away from home: a hub's limit caps its whole star.
+        // limit over the internet: a hub's limit caps its whole star.
         if blob.is_some() && conn.tunneled() && !self.content.serves_away(&sum) {
             let _ = conn.tx.try_send(range(m::T_MISSING, &sum, offset, length));
             return Ok(());

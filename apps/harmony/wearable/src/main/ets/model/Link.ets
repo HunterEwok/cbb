@@ -4,7 +4,7 @@
 // The watch's side of the link to its phone (docs/apps.md, "HarmonyOS
 // watches"), as the Wear OS app's: it asks the phone for the group's state
 // and shows what the phone tells, keeps the last state when the phone is
-// out of reach, and asks the phone to turn its sync or sync away from home
+// out of reach, and asks the phone to turn its sync or sync over the internet
 // on or off. As an admin of the group, it makes its key when the root asks
 // and its wearer agrees, and signs the emergency action its wearer picked:
 // only a record or command that is that action, for that device, from this
@@ -168,7 +168,7 @@ export class Link {
     await this.wear.send(encode(a));
   }
 
-  // Asks the phone to turn its sync (sync) or sync away from home (away)
+  // Asks the phone to turn its sync (sync) or sync over the internet (away)
   // on or off; the new state comes back as the phone's next message.
   async ask(type: string, on: boolean): Promise<void> {
     this.failed = false;

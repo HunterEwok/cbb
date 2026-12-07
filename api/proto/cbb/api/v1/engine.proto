@@ -166,7 +166,7 @@ message SettingsSet {
 message Settings {
   // Largest copy, in bytes, this device sends or fetches at home.
   uint64 max_copy = 1;
-  // The same away from home.
+  // The same over the internet.
   uint64 max_copy_away = 2;
 }
 

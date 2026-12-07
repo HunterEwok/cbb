@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a045fc0b576c -->
+<!-- source: 74419cdf369c -->
 # Inicio rápido
 
 Para cualquiera que configure Connect Beyond Borders por primera vez con un teléfono y un ordenador en una red doméstica. En cuatro pasos, instalas la app del teléfono, creas un grupo, añades tu primer ordenador y compartes tu portapapeles entre ellos.
@@ -82,12 +82,12 @@ Para ver todas las funciones y gestos de las apps en todas las plataformas, cons
 
 Cuando tu primer teléfono y tu ordenador ya estén sincronizando, considera estas dos mejoras:
 
-- **Convertir un ordenador siempre encendido en administrador y hub:** Si tienes un ordenador que permanece encendido (como un sobremesa, un servidor doméstico o una Raspberry Pi), ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador**. Un ordenador administrador puede añadir y quitar dispositivos (`sudo cbb pair` y `sudo cbb remove NAME`) cuando no tienes el teléfono a mano. Un ordenador sin chip de seguridad por hardware (TPM o Secure Enclave) guarda sus claves en un archivo y no puede ser administrador, pero sí hub ([Claves y atestación](keys.md#admins-and-attestation)). También puedes convertir un ordenador siempre encendido en el **hub** de tu grupo para que tus dispositivos sigan sincronizando fuera de casa; consulta [Fuera de casa](away-from-home.md).
+- **Convertir un ordenador siempre encendido en administrador y hub:** Si tienes un ordenador que permanece encendido (como un sobremesa, un servidor doméstico o una Raspberry Pi), ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador**. Un ordenador administrador puede añadir y quitar dispositivos (`sudo cbb pair` y `sudo cbb remove NAME`) cuando no tienes el teléfono a mano. Un ordenador sin chip de seguridad por hardware (TPM o Secure Enclave) guarda sus claves en un archivo y no puede ser administrador, pero sí hub ([Claves y atestación](keys.md#admins-and-attestation)). También puedes convertir un ordenador siempre encendido en el **hub** de tu grupo para que tus dispositivos sigan sincronizando por internet; consulta [Por internet](over-the-internet.md).
 - **Añadir un segundo teléfono:** Toca **Unirse a un grupo** en el segundo teléfono, luego toca **+** en tu teléfono principal y escanea el código que muestra el segundo teléfono (con un teléfono principal Android, HarmonyOS o Aurora OS, es el segundo teléfono el que escanea el código del principal). El segundo teléfono se une como miembro. Para permitir que también gestione dispositivos, ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador**. Guarda a buen recaudo tu clave de recuperación por si alguna vez necesitas mover el grupo a otro dispositivo principal ([Si se pierde un dispositivo](lost-device.md)).
 
 ## Qué sigue
 
-- [Cómo funciona](how-it-works.md): Entiende las funciones del grupo, el cifrado y cómo se conectan los dispositivos en casa y fuera.
+- [Cómo funciona](how-it-works.md): Entiende las funciones del grupo, el cifrado y cómo se conectan los dispositivos en casa y por internet.
 - [Las apps](apps.md): Explora qué muestran y qué hacen las apps para teléfono, reloj, televisor y escritorio.
-- [Fuera de casa](away-from-home.md): Sincroniza tu portapapeles fuera de tu red doméstica mediante un hub o un relé ciego.
+- [Por internet](over-the-internet.md): Sincroniza tu portapapeles fuera de tu red doméstica mediante un hub o un relé ciego.
 - [Solución de problemas](troubleshooting.md): Diagnostica problemas de conexión, cortafuegos y emparejamiento.

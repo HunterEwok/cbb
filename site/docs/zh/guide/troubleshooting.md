@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a857922ffd9f -->
+<!-- source: 1145d66b0b47 -->
 # 故障排除
 
 写给设备不同步、配对失败或出现报错的人。下面每一条都列出了**现象**、**原因**和**解决方法**。
@@ -9,7 +9,7 @@
 在更改设置之前，先查看 Connect Beyond Borders 报告了什么：
 
 - **在手机或桌面应用中**：打开**设置**，开启**高级设置**，查看**为什么不同步**，获取通俗的原因说明和下一步操作。要在简短提示下方显示底层技术错误，请在**设置**中连续点按**版本**七次，然后开启**显示错误详情**。
-- **在终端中**：运行 `cbb status`，查看服务是否运行、群组状态、已连接的设备以及离家状态。在任意命令前加上 `CBB_DEBUG=1`（在 Windows PowerShell 中，先运行 `$env:CBB_DEBUG = "1"`）即可打印底层错误：
+- **在终端中**：运行 `cbb status`，查看服务是否运行、群组状态、已连接的设备以及互联网同步状态。在任意命令前加上 `CBB_DEBUG=1`（在 Windows PowerShell 中，先运行 `$env:CBB_DEBUG = "1"`）即可打印底层错误：
 
   ```sh
   CBB_DEBUG=1 cbb status
@@ -49,7 +49,7 @@
 ### 设备位于不同的子网或 VLAN
 
 - **原因**：本地网络发现（mDNS）不能跨越不同子网之间的路由器（例如 `192.168.0.x` 和 `192.168.20.x`）。
-- **解决方法**：通过中心节点连接两个网络（[离家可用](away-from-home.md)），在同时连接两个子网的路由器上运行 `cbb`，或者在小型设备的服务中传入 `-peer HOST:PORT`（[小型设备](../../member/README.md#install)）。
+- **解决方法**：通过中心节点连接两个网络（[通过互联网](over-the-internet.md)），在同时连接两个子网的路由器上运行 `cbb`，或者在小型设备的服务中传入 `-peer HOST:PORT`（[小型设备](../../member/README.md#install)）。
 
 ### Wi-Fi 上的设备完全无法互相连接
 
@@ -83,18 +83,18 @@
   2. 确认电脑的防火墙允许 TCP 端口 8764（[防火墙](install.md#the-firewall)）。
   3. 在 iPhone 上，启用**设置 > 隐私与安全性 > 本地网络 > CBB**。
 
-## 离家同步
+## 通过互联网同步
 
-### 离家设备无法连接到中心节点
+### 不在家庭网络中的设备无法连接到中心节点
 
 - **原因**：以下四个常见原因之一：
   - 你的路由器没有将 UDP 端口 8764 转发给中心节点、中心节点的防火墙丢弃了该端口流量，或者传给 `cbb global hub` 的公网地址位于运营商级 NAT 之后。
-  - 自从开启离家同步或中心节点更改隧道设置（`-obfuscate`、`-vless` 及其 `-no-` 形式）以来，离家设备还没有在家庭网络中遇到过中心节点。
+  - 自从开启通过互联网同步或中心节点更改隧道设置（`-obfuscate`、`-vless` 及其 `-no-` 形式）以来，不在家庭网络中的设备还没有在家庭网络中遇到过中心节点。
   - 你家的 IP 地址发生了变化，电脑的系统出站规则仍然只允许旧地址。
   - 你当前所处的网络屏蔽了 WireGuard 或 UDP 流量。
 - **解决方法**：
-  1. 在离家设备和中心节点上都运行 `cbb global`，查看确切的失败原因。
-  2. 如果你家位于运营商级 NAT 之后或端口转发无效，请将中心节点切换到转发器（运行 `sudo cbb global hub` 使用项目转发器；见[离家可用](away-from-home.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)）。
+  1. 在不在家庭网络中的设备和中心节点上都运行 `cbb global`，查看确切的失败原因。
+  2. 如果你家位于运营商级 NAT 之后或端口转发无效，请将中心节点切换到转发器（运行 `sudo cbb global hub` 使用项目转发器；见[通过互联网](over-the-internet.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)）。
   3. 如果 `cbb global` 提示系统的出站网络规则滞后，请在该电脑上运行 `sudo cbb global allow`。
   4. 如果设备在设置变更后从未在家中遇到过中心节点，请先让它连接一次家庭网络（并在手机上短暂打开应用）。
   5. 如果当前网络会过滤 VPN，请确认中心节点上已启用 AmneziaWG 和 VLESS（[屏蔽 VPN 的网络](blocked-networks.md)）。如果项目转发器的入口点已过期，请用 `sudo cbb global entries import STRING` 导入新的已签名入口点。
@@ -143,7 +143,7 @@
 
 请提交一个 [GitHub issue](https://github.com/HunterEwok/cbb/issues)，并附上：
 
-- `CBB_DEBUG=1 cbb status` 的输出（如果是离家问题，一并附上 `cbb global` 的输出）
+- `CBB_DEBUG=1 cbb status` 的输出（如果是通过互联网同步的问题，一并附上 `cbb global` 的输出）
 - 服务或应用日志中的相关行
 - 涉及的操作系统和 Connect Beyond Borders 版本
 

@@ -314,7 +314,7 @@ pub struct Part {
 }
 
 /// Images and files in the status: this device's largest copy at home and
-/// away from home, as Go's control.Media.
+/// over the internet, as Go's control.Media.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 pub struct Media {
     pub max_copy: i64,
@@ -375,7 +375,7 @@ pub struct Status {
     pub muted: bool,
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub muted_until_ms: i64,
-    /// Sync away from home; None while it is off.
+    /// Sync over the internet; None while it is off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub away: Option<Away>,
     /// Remote paste on this device; None when in no group.
@@ -505,7 +505,7 @@ pub struct Paste {
     pub targets: Vec<String>,
 }
 
-/// Sync away from home on a client of the group's hub, with the names of
+/// Sync over the internet on a client of the group's hub, with the names of
 /// the Go service's status.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 pub struct Away {

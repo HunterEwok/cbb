@@ -517,8 +517,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 haiwezi kufanywa kitovu bado. Juu yake, washa Mbali na nyumbani, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu.</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 haiwezi kufanywa kitovu bado. Juu yake, washa Kila mahali, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1710,16 +1710,16 @@
         <translation>Ufunguo wa relei, herufi 44</translation>
     </message>
     <message>
-        <source>Renew the group's keys for sync away from home</source>
-        <translation>Fanya upya funguo za kikundi za kusawazisha ukiwa mbali na nyumbani</translation>
+        <source>Renew the group's keys for sync over the internet</source>
+        <translation>Fanya upya funguo za kikundi za kusawazisha kupitia intaneti</translation>
     </message>
     <message>
-        <source>The group's keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>Funguo za kikundi za usawazishaji ukiwa mbali na nyumbani zimeisha muda: relei na vitovu vyake havipokei kifaa chochote hadi simu hii izisasishe kwa ufunguo wa kifaa kikuu.</translation>
+        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
+        <translation>Funguo za kikundi za usawazishaji kupitia intaneti zimeisha muda: relei na vitovu vyake havipokei kifaa chochote hadi simu hii izisasishe kwa ufunguo wa kifaa kikuu.</translation>
     </message>
     <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on.</source>
-        <translation>Kifaa kikuu cha kikundi huweka relei kwa kila kifaa; simu hii hukutana na vingine huko wakati usawazishaji ukiwa mbali na nyumbani umewashwa.</translation>
+        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
+        <translation>Kifaa kikuu cha kikundi huweka relei kwa kila kifaa; simu hii hukutana na vingine huko wakati usawazishaji kupitia intaneti umewashwa.</translation>
     </message>
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
@@ -2003,12 +2003,12 @@
         <translation>Vifaa vya nyumbani haviwezi kuunganishwa na hiki: %1.</translation>
     </message>
     <message>
-        <source>Devices away from home may not reach it; CBB tries again by itself.</source>
-        <translation>Vifaa vilivyo mbali na nyumbani huenda visikifikie; CBB hujaribu tena yenyewe.</translation>
+        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
+        <translation>Vifaa vilivyo nje ya mtandao wa nyumbani huenda visikifikie; CBB hujaribu tena yenyewe.</translation>
     </message>
     <message>
-        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
-        <translation>Vifaa hukifikia ukiwa mbali na nyumbani baada ya kukutana nacho nyumbani vikiwa vimewasha Kila mahali.</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
+        <translation>Vifaa vilivyo nje ya mtandao wa nyumbani hukifikia baada ya kukutana nacho nyumbani vikiwa vimewasha Kila mahali.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2183,8 +2183,8 @@
         <translation>Mtandao huu unaweza kuzuia mahandaki: washa Mitandao mikali kwenye kitovu.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync away from home.</source>
-        <translation>Washa Kila mahali ili kusawazisha ukiwa mbali na nyumbani.</translation>
+        <source>Turn on Everywhere to sync over the internet.</source>
+        <translation>Washa Kila mahali ili kusawazisha kupitia intaneti.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

@@ -517,8 +517,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 пока нельзя сделать хабом. Включите на нём «Вне дома» или разрешите это: Настройки, Расширенные, Можно сделать хабом.</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 пока нельзя сделать хабом. Включите на нём «Везде» или разрешите это: Настройки, Расширенные, Можно сделать хабом.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1710,16 +1710,16 @@
         <translation>Ключ ретранслятора, 44 символа</translation>
     </message>
     <message>
-        <source>Renew the group's keys for sync away from home</source>
-        <translation>Обновить ключи группы для синхронизации вне дома</translation>
+        <source>Renew the group's keys for sync over the internet</source>
+        <translation>Обновить ключи группы для синхронизации через интернет</translation>
     </message>
     <message>
-        <source>The group's keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>Срок ключей группы для синхронизации вне дома истёк: её ретранслятор и хабы не принимают устройства, пока этот телефон не обновит их ключом главного устройства.</translation>
+        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
+        <translation>Срок ключей группы для синхронизации через интернет истёк: её ретранслятор и хабы не принимают устройства, пока этот телефон не обновит их ключом главного устройства.</translation>
     </message>
     <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on.</source>
-        <translation>Ретранслятор для всех устройств задаёт главное устройство группы; этот телефон встречает остальных там, пока включена синхронизация вне дома.</translation>
+        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
+        <translation>Ретранслятор для всех устройств задаёт главное устройство группы; этот телефон встречает остальных там, пока включена синхронизация через интернет.</translation>
     </message>
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
@@ -2003,12 +2003,12 @@
         <translation>Устройства дома не могут подключиться к этому: %1.</translation>
     </message>
     <message>
-        <source>Devices away from home may not reach it; CBB tries again by itself.</source>
-        <translation>Устройства вне дома могут до него не дойти; CBB попробует снова сам.</translation>
+        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
+        <translation>Устройства вне домашней сети могут до него не дойти; CBB попробует снова сам.</translation>
     </message>
     <message>
-        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
-        <translation>Устройства дойдут до него вне дома, когда встретят его дома с включённым «Везде».</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
+        <translation>Устройства вне домашней сети дойдут до него, когда встретят его дома с включённым «Везде».</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2183,8 +2183,8 @@
         <translation>Эта сеть может блокировать туннели: включите «Строгие сети» на хабе.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync away from home.</source>
-        <translation>Включите «Везде», чтобы синхронизироваться вне дома.</translation>
+        <source>Turn on Everywhere to sync over the internet.</source>
+        <translation>Включите «Везде», чтобы синхронизироваться через интернет.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

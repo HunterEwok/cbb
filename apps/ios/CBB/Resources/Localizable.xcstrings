@@ -47,48 +47,48 @@
         }
       }
     },
-    "%@ cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.": {
+    "%@ cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا يمكن جعل %@ محورًا بعد. شغّل عليه «خارج المنزل»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا."
+            "value": "لا يمكن جعل %@ محورًا بعد. شغّل عليه «في كل مكان»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se puede convertir %@ en hub. Activa en él Fuera de casa, o permítelo: Ajustes, Avanzado, Puede ser un hub."
+            "value": "Aún no se puede convertir %@ en hub. Activa en él En todas partes, o permítelo: Ajustes, Avanzado, Puede ser un hub."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עדיין אי אפשר להפוך את %@ לרכזת. הפעילו בו את מחוץ לבית, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת."
+            "value": "עדיין אי אפשר להפוך את %@ לרכזת. הפעילו בו את ״בכל מקום״, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ को अभी हब नहीं बनाया जा सकता। उस पर घर से बाहर चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।"
+            "value": "%@ को अभी हब नहीं बनाया जा सकता। उस पर हर जगह चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ пока нельзя сделать хабом. Включите на нём «Вне дома» или разрешите это: Настройки, Расширенные, Можно сделать хабом."
+            "value": "%@ пока нельзя сделать хабом. Включите на нём «Везде» или разрешите это: Настройки, Расширенные, Можно сделать хабом."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ haiwezi kufanywa kitovu bado. Juu yake, washa Mbali na nyumbani, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu."
+            "value": "%@ haiwezi kufanywa kitovu bado. Juu yake, washa Kila mahali, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 现在还不能成为中心节点。请在那台设备上打开“离家”，或允许这样做：设置 > 高级 > 可设为中心节点。"
+            "value": "%@ 现在还不能成为中心节点。请在那台设备上打开“随处”，或允许这样做：设置 > 高级 > 可设为中心节点。"
           }
         }
       }
@@ -1197,48 +1197,48 @@
         }
       }
     },
-    "A computer that is always on keeps sync away from home working while this app is closed. The devices that reach this phone from afar move with it.": {
+    "A computer that is always on keeps sync over the internet working while this app is closed. The devices that reach this phone from afar move with it.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "حاسوب يعمل دائمًا يُبقي المزامنة خارج المنزل تعمل وهذا التطبيق مغلق. الأجهزة التي تصل إلى هذا الهاتف من بعيد تنتقل معه."
+            "value": "حاسوب يعمل دائمًا يُبقي المزامنة عبر الإنترنت تعمل وهذا التطبيق مغلق. الأجهزة التي تصل إلى هذا الهاتف من بعيد تنتقل معه."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un ordenador siempre encendido mantiene la sincronización fuera de casa mientras esta app está cerrada. Los dispositivos que llegan a este teléfono desde lejos se mudan con él."
+            "value": "Un ordenador siempre encendido mantiene la sincronización por internet mientras esta app está cerrada. Los dispositivos que llegan a este teléfono desde lejos se mudan con él."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחשב שתמיד פועל שומר על סנכרון מחוץ לבית גם כשהאפליקציה הזו סגורה. המכשירים שמגיעים לטלפון הזה מרחוק עוברים איתו."
+            "value": "מחשב שתמיד פועל שומר על סנכרון דרך האינטרנט גם כשהאפליקציה הזו סגורה. המכשירים שמגיעים לטלפון הזה מרחוק עוברים איתו."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "हमेशा चालू रहने वाला कंप्यूटर इस ऐप के बंद रहने पर भी घर से बाहर सिंक चालू रखता है। दूर से इस फ़ोन तक पहुँचने वाले डिवाइस उसके साथ चले जाते हैं।"
+            "value": "हमेशा चालू रहने वाला कंप्यूटर इस ऐप के बंद रहने पर भी इंटरनेट से सिंक चालू रखता है। दूर से इस फ़ोन तक पहुँचने वाले डिवाइस उसके साथ चले जाते हैं।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Компьютер, который всегда включён, держит синхронизацию вне дома, пока приложение закрыто. Устройства, которые подключаются к этому телефону издалека, переходят вместе с хабом."
+            "value": "Компьютер, который всегда включён, держит синхронизацию через интернет, пока приложение закрыто. Устройства, которые подключаются к этому телефону издалека, переходят вместе с хабом."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kompyuta inayowashwa kila wakati huweka usawazishaji ukiwa mbali na nyumbani ukifanya kazi programu hii ikiwa imefungwa. Vifaa vinavyofikia simu hii kutoka mbali huhamia pamoja nayo."
+            "value": "Kompyuta inayowashwa kila wakati huweka usawazishaji kupitia intaneti ukifanya kazi programu hii ikiwa imefungwa. Vifaa vinavyofikia simu hii kutoka mbali huhamia pamoja nayo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一台常开的电脑能在本应用关闭时保持离家同步。从远处连到这部手机的设备会随它一起迁移。"
+            "value": "一台常开的电脑能在本应用关闭时保持通过互联网同步。从远处连到这部手机的设备会随它一起迁移。"
           }
         }
       }
@@ -3677,190 +3677,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在中继处：现在没有群组的其他设备。"
-          }
-        }
-      }
-    },
-    "Away from home": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خارج المنزل"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fuera de casa"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מחוץ לבית"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घर से बाहर"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вне дома"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mbali na nyumbani"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "离家"
-          }
-        }
-      }
-    },
-    "Away from home is on, but the group has no hub.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«خارج المنزل» مفعّل، لكن ليس للمجموعة محور."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fuera de casa está activado, pero el grupo no tiene hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "״מחוץ לבית״ מופעל, אבל לקבוצה אין רכזת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घर से बाहर चालू है, पर समूह में कोई हब नहीं है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«Вне дома» включено, но в группе нет хаба."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mbali na nyumbani kimewashwa, lakini kikundi hakina kitovu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“离家”已打开，但群组没有中心节点。"
-          }
-        }
-      }
-    },
-    "Away from home is on, but this device has not met the hub at home yet.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«خارج المنزل» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fuera de casa está activado, pero este dispositivo aún no se ha encontrado con el hub en casa."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "״מחוץ לבית״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घर से बाहर चालू है, पर यह डिवाइस अभी तक घर पर हब से नहीं मिला।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«Вне дома» включено, но это устройство ещё не встречало хаб дома."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mbali na nyumbani kimewashwa, lakini kifaa hiki bado hakijakutana na kitovu nyumbani."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“离家”已开启，但此设备尚未在家遇到中心节点。"
-          }
-        }
-      }
-    },
-    "Away from home: through your hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خارج المنزل: عبر محورك"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fuera de casa: a través de tu hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מחוץ לבית: דרך הרכזת שלכם"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घर से बाहर: आपके हब से होकर"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вне дома: через ваш хаб"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mbali na nyumbani: kupitia kitovu chako"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "离家：经由你的中心节点"
           }
         }
       }
@@ -6536,94 +6352,94 @@
         }
       }
     },
-    "Devices away from home may not reach it; CBB tries again by itself.": {
+    "Devices outside the home network may not reach it; CBB tries again by itself.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قد لا تصل إليه الأجهزة خارج المنزل؛ يعيد CBB المحاولة تلقائيًا."
+            "value": "قد لا تصل إليه الأجهزة خارج الشبكة المنزلية؛ يعيد CBB المحاولة تلقائيًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los dispositivos fuera de casa podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo."
+            "value": "Los dispositivos fuera de la red de casa podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ייתכן שמכשירים מחוץ לבית לא יגיעו אליה; CBB ינסה שוב בעצמו."
+            "value": "ייתכן שמכשירים מחוץ לרשת הביתית לא יגיעו אליה; CBB ינסה שוב בעצמו."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।"
+            "value": "घर के नेटवर्क से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Устройства вне дома могут до него не дойти; CBB попробует снова сам."
+            "value": "Устройства вне домашней сети могут до него не дойти; CBB попробует снова сам."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vifaa vilivyo mbali na nyumbani huenda visikifikie; CBB hujaribu tena yenyewe."
+            "value": "Vifaa vilivyo nje ya mtandao wa nyumbani huenda visikifikie; CBB hujaribu tena yenyewe."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "离家在外的设备可能无法连接到它；CBB 会自动重试。"
+            "value": "不在家庭网络中的设备可能无法连接到它；CBB 会自动重试。"
           }
         }
       }
     },
-    "Devices reach it away from home after they meet it at home with sync away from home on.": {
+    "Devices outside the home network reach it after they meet it at home with Everywhere on.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تصل إليه الأجهزة خارج المنزل بعد أن تلتقي به في المنزل والمزامنة خارج المنزل مفعّلة."
+            "value": "تصل إليه الأجهزة خارج الشبكة المنزلية بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los dispositivos llegan a él fuera de casa después de encontrarse con él en casa con la sincronización fuera de casa activada."
+            "value": "Los dispositivos fuera de la red de casa llegan a él después de encontrarse con él en casa con En todas partes activado."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מכשירים מגיעים אליה מחוץ לבית אחרי שהם פוגשים אותה בבית כשסנכרון מחוץ לבית מופעל."
+            "value": "מכשירים מחוץ לרשת הביתית מגיעים אליה אחרי שהם פוגשים אותה בבית כש״בכל מקום״ מופעל."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "डिवाइस घर पर घर से बाहर सिंक चालू रखकर इससे मिलने के बाद घर से बाहर इस तक पहुँचते हैं।"
+            "value": "डिवाइस घर पर हर जगह चालू रखकर इससे मिलने के बाद घर के नेटवर्क से बाहर इस तक पहुँचते हैं।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Устройства дойдут до него вне дома, когда встретят его дома с включённой синхронизацией вне дома."
+            "value": "Устройства вне домашней сети дойдут до него, когда встретят его дома с включённым «Везде»."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vifaa hukifikia ukiwa mbali na nyumbani baada ya kukutana nacho nyumbani vikiwa vimewasha kusawazisha ukiwa mbali na nyumbani."
+            "value": "Vifaa vilivyo nje ya mtandao wa nyumbani hukifikia baada ya kukutana nacho nyumbani vikiwa vimewasha Kila mahali."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设备在家开启离家同步并遇到它之后，离家时才能连接它。"
+            "value": "设备在家开启“随处”并遇到它之后，不在家庭网络中时才能连接它。"
           }
         }
       }
@@ -7222,6 +7038,144 @@
           "stringUnit": {
             "state": "translated",
             "value": "一切都在同步。"
+          }
+        }
+      }
+    },
+    "Everywhere": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في كل مكان"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En todas partes"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בכל מקום"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर जगह"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Везде"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kila mahali"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随处"
+          }
+        }
+      }
+    },
+    "Everywhere is on, but the group has no hub.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«في كل مكان» مفعّل، لكن ليس للمجموعة محور."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En todas partes está activado, pero el grupo no tiene hub."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "״בכל מקום״ מופעל, אבל לקבוצה אין רכזת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर जगह चालू है, पर समूह में कोई हब नहीं है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Везде» включено, но в группе нет хаба."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kila mahali kimewashwa, lakini kikundi hakina kitovu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“随处”已打开，但群组没有中心节点。"
+          }
+        }
+      }
+    },
+    "Everywhere is on, but this device has not met the hub at home yet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«في كل مكان» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En todas partes está activado, pero este dispositivo aún no se ha encontrado con el hub en casa."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "״בכל מקום״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर जगह चालू है, पर यह डिवाइस अभी तक घर पर हब से नहीं मिला।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Везде» включено, но это устройство ещё не встречало хаб дома."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kila mahali kimewashwa, lakini kifaa hiki bado hakijakutana na kitovu nyumbani."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“随处”已开启，但此设备尚未在家遇到中心节点。"
           }
         }
       }
@@ -8234,6 +8188,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "最新副本显示为已收到的时长，对整个群组生效。机密到期后还会从剪贴板中移除。"
+          }
+        }
+      }
+    },
+    "How this device connects over the internet: the hub's forwarder, the blind relay and the relay's address.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كيف يتصل هذا الجهاز عبر الإنترنت: مُعيد توجيه المحور والمُرحِّل الأعمى وعنوان المُرحِّل."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo se conecta este dispositivo por internet: el reenviador del hub, el relé ciego y la dirección del relé."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איך המכשיר הזה מתחבר דרך האינטרנט: המעביר של הרכזת, הממסר העיוור וכתובת הממסר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस इंटरनेट से कैसे जुड़ता है: हब का फ़ॉरवर्डर, ब्लाइंड रिले और रिले का पता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как это устройство связывается через интернет: сервер пересылки хаба, слепой ретранслятор и адрес ретранслятора."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jinsi kifaa hiki kinavyounganishwa kupitia intaneti: kisambazaji cha kitovu, relei pofu na anwani ya relei."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备如何通过互联网连接：中心节点的转发器、盲中继以及中继地址。"
           }
         }
       }
@@ -15414,6 +15414,52 @@
         }
       }
     },
+    "Over the internet, through your hub": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عبر الإنترنت، من خلال محورك"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por internet, a través de tu hub"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דרך האינטרנט, דרך הרכזת שלכם"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंटरनेट से, आपके हब से होकर"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Через интернет, через ваш хаб"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kupitia intaneti, kupitia kitovu chako"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过互联网，经由你的中心节点"
+          }
+        }
+      }
+    },
     "Own clipboard": {
       "localizations": {
         "ar": {
@@ -18036,48 +18082,48 @@
         }
       }
     },
-    "Renew the group's keys for sync away from home": {
+    "Renew the group's keys for sync over the internet": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تجديد مفاتيح المجموعة للمزامنة خارج المنزل"
+            "value": "تجديد مفاتيح المجموعة للمزامنة عبر الإنترنت"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Renovar las claves del grupo para sincronizar fuera de casa"
+            "value": "Renovar las claves del grupo para sincronizar por internet"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חידוש מפתחות הקבוצה לסנכרון מחוץ לבית"
+            "value": "חידוש מפתחות הקבוצה לסנכרון דרך האינטרנט"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर से बाहर सिंक के लिए समूह की कुंजियाँ नवीनीकृत करें"
+            "value": "इंटरनेट से सिंक के लिए समूह की कुंजियाँ नवीनीकृत करें"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обновить ключи группы для синхронизации вне дома"
+            "value": "Обновить ключи группы для синхронизации через интернет"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fanya upya funguo za kikundi za kusawazisha ukiwa mbali na nyumbani"
+            "value": "Fanya upya funguo za kikundi za kusawazisha kupitia intaneti"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "续期群组用于离家同步的密钥"
+            "value": "续期群组用于通过互联网同步的密钥"
           }
         }
       }
@@ -20980,52 +21026,6 @@
         }
       }
     },
-    "Sync away from home": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المزامنة خارج المنزل"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizar fuera de casa"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סנכרון מחוץ לבית"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घर से बाहर सिंक"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Синхронизировать вне дома"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sawazisha ukiwa mbali na nyumbani"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "离家同步"
-          }
-        }
-      }
-    },
     "Sync clipboard": {
       "localizations": {
         "ar": {
@@ -21528,6 +21528,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "同步关闭至 %@"
+          }
+        }
+      }
+    },
+    "Sync over the internet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المزامنة عبر الإنترنت"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizar por internet"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סנכרון דרך האינטרנט"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंटरनेट से सिंक"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизировать через интернет"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sawazisha kupitia intaneti"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过互联网同步"
           }
         }
       }
@@ -23464,48 +23510,48 @@
         }
       }
     },
-    "The group has no other hub: your devices away from home stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": {
+    "The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "ليس للمجموعة محور آخر: تتوقف أجهزتك الموجودة خارج المنزل عن المزامنة حتى يصبح جهاز ما محورًا مرة أخرى. لإبقائها متزامنة، اجعل حاسوبًا آخر محورًا أولًا."
+            "value": "ليس للمجموعة محور آخر: تتوقف أجهزتك الموجودة خارج الشبكة المنزلية عن المزامنة حتى يصبح جهاز ما محورًا مرة أخرى. لإبقائها متزامنة، اجعل حاسوبًا آخر محورًا أولًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El grupo no tiene otro hub: tus dispositivos fuera de casa dejan de sincronizar hasta que un dispositivo vuelva a ser hub. Para que sigan sincronizando, convierte antes otro ordenador en hub."
+            "value": "El grupo no tiene otro hub: tus dispositivos fuera de la red de casa dejan de sincronizar hasta que un dispositivo vuelva a ser hub. Para que sigan sincronizando, convierte antes otro ordenador en hub."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לקבוצה אין רכזת אחרת: המכשירים שלכם מחוץ לבית מפסיקים לסנכרן עד שמכשיר יהפוך שוב לרכזת. כדי שימשיכו לסנכרן, הפכו קודם מחשב אחר לרכזת."
+            "value": "לקבוצה אין רכזת אחרת: המכשירים שלכם מחוץ לרשת הביתית מפסיקים לסנכרן עד שמכשיר יהפוך שוב לרכזת. כדי שימשיכו לסנכרן, הפכו קודם מחשב אחר לרכזת."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह में कोई दूसरा हब नहीं है: घर से बाहर आपके डिवाइस तब तक सिंक करना बंद कर देते हैं जब तक कोई डिवाइस फिर से हब न बने। उन्हें सिंक करते रहने के लिए, पहले किसी दूसरे कंप्यूटर को हब बनाएँ।"
+            "value": "समूह में कोई दूसरा हब नहीं है: घर के नेटवर्क से बाहर आपके डिवाइस तब तक सिंक करना बंद कर देते हैं जब तक कोई डिवाइस फिर से हब न बने। उन्हें सिंक करते रहने के लिए, पहले किसी दूसरे कंप्यूटर को हब बनाएँ।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Другого хаба в группе нет: вне дома ваши устройства перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер."
+            "value": "Другого хаба в группе нет: вне домашней сети ваши устройства перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kikundi hakina kitovu kingine: vifaa vyako vilivyo mbali na nyumbani vinaacha kusawazisha hadi kifaa kiwe kitovu tena. Ili viendelee kusawazisha, fanya kompyuta nyingine kuwa kitovu kwanza."
+            "value": "Kikundi hakina kitovu kingine: vifaa vyako vilivyo nje ya mtandao wa nyumbani vinaacha kusawazisha hadi kifaa kiwe kitovu tena. Ili viendelee kusawazisha, fanya kompyuta nyingine kuwa kitovu kwanza."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "群组没有其他中心节点：你离家的设备会停止同步，直到某台设备再次成为中心节点。要让它们继续同步，请先让另一台电脑成为中心节点。"
+            "value": "群组没有其他中心节点：你不在家庭网络中的设备会停止同步，直到某台设备再次成为中心节点。要让它们继续同步，请先让另一台电脑成为中心节点。"
           }
         }
       }
@@ -24062,48 +24108,48 @@
         }
       }
     },
-    "The group's keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device's key.": {
+    "The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "انتهت صلاحية مفاتيح المجموعة للمزامنة خارج المنزل: لا يقبل المُرحِّل والمحاور أي جهاز حتى يجددها هذا الهاتف بمفتاح الجهاز الرئيسي."
+            "value": "انتهت صلاحية مفاتيح المجموعة للمزامنة عبر الإنترنت: لا يقبل المُرحِّل والمحاور أي جهاز حتى يجددها هذا الهاتف بمفتاح الجهاز الرئيسي."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las claves del grupo para sincronizar fuera de casa han caducado: su relé y sus hubs no aceptan ningún dispositivo hasta que este teléfono las renueve con la clave del dispositivo principal."
+            "value": "Las claves del grupo para sincronizar por internet han caducado: su relé y sus hubs no aceptan ningún dispositivo hasta que este teléfono las renueve con la clave del dispositivo principal."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "תוקף המפתחות של הקבוצה לסנכרון מחוץ לבית פג: הממסר והרכזות שלה לא מקבלים אף מכשיר עד שהטלפון הזה יחדש אותם במפתח של המכשיר הראשי."
+            "value": "תוקף המפתחות של הקבוצה לסנכרון דרך האינטרנט פג: הממסר והרכזות שלה לא מקבלים אף מכשיר עד שהטלפון הזה יחדש אותם במפתח של המכשיר הראשי."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर से बाहर सिंक के लिए समूह की कुंजियों की अवधि समाप्त हो गई है: जब तक यह फ़ोन मुख्य डिवाइस की कुंजी से उन्हें नवीनीकृत नहीं करता, उसका रिले और हब किसी डिवाइस को नहीं लेते।"
+            "value": "इंटरनेट से सिंक के लिए समूह की कुंजियों की अवधि समाप्त हो गई है: जब तक यह फ़ोन मुख्य डिवाइस की कुंजी से उन्हें नवीनीकृत नहीं करता, उसका रिले और हब किसी डिवाइस को नहीं लेते।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Срок ключей группы для синхронизации вне дома истёк: её ретранслятор и хабы не принимают устройства, пока этот телефон не обновит их ключом главного устройства."
+            "value": "Срок ключей группы для синхронизации через интернет истёк: её ретранслятор и хабы не принимают устройства, пока этот телефон не обновит их ключом главного устройства."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Funguo za kikundi za usawazishaji ukiwa mbali na nyumbani zimeisha muda: relei na vitovu vyake havipokei kifaa chochote hadi simu hii izisasishe kwa ufunguo wa kifaa kikuu."
+            "value": "Funguo za kikundi za usawazishaji kupitia intaneti zimeisha muda: relei na vitovu vyake havipokei kifaa chochote hadi simu hii izisasishe kwa ufunguo wa kifaa kikuu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "群组用于离家同步的密钥已过期：在这部手机用主设备密钥续期之前，它的中继和中心节点不接受任何设备。"
+            "value": "群组用于通过互联网同步的密钥已过期：在这部手机用主设备密钥续期之前，它的中继和中心节点不接受任何设备。"
           }
         }
       }
@@ -24246,48 +24292,48 @@
         }
       }
     },
-    "The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on.": {
+    "The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يعيّن الجهاز الرئيسي للمجموعة المُرحِّل لكل الأجهزة؛ ويلتقي هذا الهاتف بالأجهزة الأخرى هناك ما دامت المزامنة خارج المنزل مفعّلة."
+            "value": "يعيّن الجهاز الرئيسي للمجموعة المُرحِّل لكل الأجهزة؛ ويلتقي هذا الهاتف بالأجهزة الأخرى هناك ما دامت المزامنة عبر الإنترنت مفعّلة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El dispositivo principal del grupo configura el relé para todos los dispositivos; este teléfono se encuentra allí con los demás mientras la sincronización fuera de casa está activada."
+            "value": "El dispositivo principal del grupo configura el relé para todos los dispositivos; este teléfono se encuentra allí con los demás mientras la sincronización por internet está activada."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המכשיר הראשי של הקבוצה מגדיר את הממסר לכל המכשירים; הטלפון הזה פוגש שם את האחרים כל עוד הסנכרון מחוץ לבית פועל."
+            "value": "המכשיר הראשי של הקבוצה מגדיר את הממסר לכל המכשירים; הטלפון הזה פוגש שם את האחרים כל עוד הסנכרון דרך האינטרנט פועל."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह का मुख्य डिवाइस हर डिवाइस के लिए रिले सेट करता है; घर से बाहर सिंक चालू रहने तक यह फ़ोन बाकी डिवाइसों से वहीं मिलता है।"
+            "value": "समूह का मुख्य डिवाइस हर डिवाइस के लिए रिले सेट करता है; इंटरनेट से सिंक चालू रहने तक यह फ़ोन बाकी डिवाइसों से वहीं मिलता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ретранслятор для всех устройств задаёт главное устройство группы; этот телефон встречает остальных там, пока включена синхронизация вне дома."
+            "value": "Ретранслятор для всех устройств задаёт главное устройство группы; этот телефон встречает остальных там, пока включена синхронизация через интернет."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kifaa kikuu cha kikundi huweka relei kwa kila kifaa; simu hii hukutana na vingine huko wakati usawazishaji ukiwa mbali na nyumbani umewashwa."
+            "value": "Kifaa kikuu cha kikundi huweka relei kwa kila kifaa; simu hii hukutana na vingine huko wakati usawazishaji kupitia intaneti umewashwa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "群组的主设备为所有设备设置中继；离家同步开启时，这部手机在那里与其他设备会合。"
+            "value": "群组的主设备为所有设备设置中继；通过互联网同步开启时，这部手机在那里与其他设备会合。"
           }
         }
       }
@@ -24568,48 +24614,48 @@
         }
       }
     },
-    "The hub does not answer away from home": {
+    "The hub does not answer over the internet": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا يُجيب المحور خارج المنزل"
+            "value": "لا يُجيب المحور عبر الإنترنت"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El hub no responde fuera de casa"
+            "value": "El hub no responde por internet"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הרכזת לא עונה מחוץ לבית"
+            "value": "הרכזת לא עונה דרך האינטרנט"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर से बाहर हब जवाब नहीं देता"
+            "value": "इंटरनेट से हब जवाब नहीं देता"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Хаб не отвечает вне дома"
+            "value": "Хаб не отвечает через интернет"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kitovu hakijibu ukiwa mbali na nyumbani"
+            "value": "Kitovu hakijibu kupitia intaneti"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "离家时中心节点没有响应"
+            "value": "中心节点在互联网上没有响应"
           }
         }
       }
@@ -27834,48 +27880,48 @@
         }
       }
     },
-    "This phone is in the group. It syncs through the group's hub away from home.": {
+    "This phone is in the group. Outside the home network it syncs through the group's hub.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذا الهاتف في المجموعة. يتزامن عبر محور المجموعة خارج المنزل."
+            "value": "هذا الهاتف في المجموعة. خارج الشبكة المنزلية يتزامن عبر محور المجموعة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este teléfono está en el grupo. Fuera de casa se sincroniza a través del hub del grupo."
+            "value": "Este teléfono está en el grupo. Fuera de la red de casa se sincroniza a través del hub del grupo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הטלפון בקבוצה. מחוץ לבית הוא מסתנכרן דרך הרכזת של הקבוצה."
+            "value": "הטלפון בקבוצה. מחוץ לרשת הביתית הוא מסתנכרן דרך הרכזת של הקבוצה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह फ़ोन समूह में है। घर से बाहर यह समूह के हब के ज़रिए सिंक करता है।"
+            "value": "यह फ़ोन समूह में है। घर के नेटवर्क से बाहर यह समूह के हब के ज़रिए सिंक करता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Телефон в группе. Вне дома он синхронизируется через хаб группы."
+            "value": "Телефон в группе. Вне домашней сети он синхронизируется через хаб группы."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Simu hii iko kwenye kikundi. Ukiwa mbali na nyumbani inasawazisha kupitia kitovu cha kikundi."
+            "value": "Simu hii iko kwenye kikundi. Ikiwa nje ya mtandao wa nyumbani inasawazisha kupitia kitovu cha kikundi."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这部手机已加入群组。离家时它通过群组的中心节点同步。"
+            "value": "这部手机已加入群组。不在家庭网络中时，它通过群组的中心节点同步。"
           }
         }
       }
@@ -29030,52 +29076,6 @@
         }
       }
     },
-    "Turn sync away from home on?": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تشغيل المزامنة خارج المنزل؟"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Activar la sincronización fuera de casa?"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "להפעיל סנכרון מחוץ לבית?"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घर से बाहर सिंक चालू करें?"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Включить синхронизацию вне дома?"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uwashe kusawazisha ukiwa mbali na nyumbani?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开启离家同步？"
-          }
-        }
-      }
-    },
     "Turn sync on.": {
       "localizations": {
         "ar": {
@@ -29122,48 +29122,94 @@
         }
       }
     },
-    "Turn the Away from home switch on.": {
+    "Turn sync over the internet on?": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "شغّل مفتاح «خارج المنزل»."
+            "value": "تشغيل المزامنة عبر الإنترنت؟"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa el interruptor Fuera de casa."
+            "value": "¿Activar la sincronización por internet?"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעילו את המתג ״מחוץ לבית״."
+            "value": "להפעיל סנכרון דרך האינטרנט?"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर से बाहर वाला स्विच चालू करें।"
+            "value": "इंटरनेट से सिंक चालू करें?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Включите переключатель «Вне дома»."
+            "value": "Включить синхронизацию через интернет?"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Washa swichi ya Mbali na nyumbani."
+            "value": "Uwashe kusawazisha kupitia intaneti?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开“离家”开关。"
+            "value": "开启通过互联网同步？"
+          }
+        }
+      }
+    },
+    "Turn the Everywhere switch on.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شغّل مفتاح «في كل مكان»."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el interruptor En todas partes."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעילו את המתג ״בכל מקום״."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर जगह वाला स्विच चालू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включите переключатель «Везде»."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washa swichi ya Kila mahali."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开“随处”开关。"
           }
         }
       }
@@ -30870,48 +30916,48 @@
         }
       }
     },
-    "With a key of its own, the watch can freeze an admin computer, remove a device that is no admin, and turn remote paste, quick actions and sync away from home off. It needs a passcode and wrist detection. Open CBB on the watch first.": {
+    "With a key of its own, the watch can freeze an admin computer, remove a device that is no admin, and turn remote paste, quick actions and sync over the internet off. It needs a passcode and wrist detection. Open CBB on the watch first.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "بمفتاح خاص بها، يمكن للساعة تجميد حاسوب مشرف، وإزالة جهاز ليس مشرفًا، وإيقاف اللصق عن بُعد والإجراءات السريعة والمزامنة خارج المنزل. تحتاج إلى رمز دخول واكتشاف المعصم. افتح CBB على الساعة أولًا."
+            "value": "بمفتاح خاص بها، يمكن للساعة تجميد حاسوب مشرف، وإزالة جهاز ليس مشرفًا، وإيقاف اللصق عن بُعد والإجراءات السريعة والمزامنة عبر الإنترنت. تحتاج إلى رمز دخول واكتشاف المعصم. افتح CBB على الساعة أولًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con una clave propia, el reloj puede congelar un ordenador de administrador, quitar un dispositivo que no sea administrador y desactivar el pegado remoto, las acciones rápidas y la sincronización fuera de casa. Necesita un código y la detección de muñeca. Abre antes CBB en el reloj."
+            "value": "Con una clave propia, el reloj puede congelar un ordenador de administrador, quitar un dispositivo que no sea administrador y desactivar el pegado remoto, las acciones rápidas y la sincronización por internet. Necesita un código y la detección de muñeca. Abre antes CBB en el reloj."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עם מפתח משלו, השעון יכול להקפיא מחשב מנהל, להסיר מכשיר שאינו מנהל, ולכבות הדבקה מרחוק, פעולות מהירות וסנכרון מחוץ לבית. הוא צריך קוד גישה וזיהוי פרק יד. פתחו קודם את CBB בשעון."
+            "value": "עם מפתח משלו, השעון יכול להקפיא מחשב מנהל, להסיר מכשיר שאינו מנהל, ולכבות הדבקה מרחוק, פעולות מהירות וסנכרון דרך האינטרנט. הוא צריך קוד גישה וזיהוי פרק יד. פתחו קודם את CBB בשעון."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अपनी कुंजी के साथ, घड़ी किसी एडमिन कंप्यूटर को फ़्रीज़ कर सकती है, गैर-एडमिन डिवाइस हटा सकती है, और रिमोट पेस्ट, त्वरित क्रियाएँ व घर से बाहर सिंक बंद कर सकती है। उसे पासकोड और कलाई पहचान चाहिए। पहले घड़ी पर CBB खोलें।"
+            "value": "अपनी कुंजी के साथ, घड़ी किसी एडमिन कंप्यूटर को फ़्रीज़ कर सकती है, गैर-एडमिन डिवाइस हटा सकती है, और रिमोट पेस्ट, त्वरित क्रियाएँ व इंटरनेट से सिंक बंद कर सकती है। उसे पासकोड और कलाई पहचान चाहिए। पहले घड़ी पर CBB खोलें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Со своим ключом часы могут заморозить компьютер-администратор, удалить устройство, которое не администратор, и выключить удалённую вставку, быстрые действия и синхронизацию вне дома. Нужны код-пароль и распознавание запястья. Сначала откройте CBB на часах."
+            "value": "Со своим ключом часы могут заморозить компьютер-администратор, удалить устройство, которое не администратор, и выключить удалённую вставку, быстрые действия и синхронизацию через интернет. Нужны код-пароль и распознавание запястья. Сначала откройте CBB на часах."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ikiwa na ufunguo wake, saa inaweza kugandisha kompyuta ya msimamizi, kuondoa kifaa kisicho msimamizi, na kuzima kubandika kwa mbali, vitendo vya haraka na kusawazisha ukiwa mbali na nyumbani. Inahitaji nambari ya siri na utambuzi wa kifundo cha mkono. Fungua CBB kwenye saa kwanza."
+            "value": "Ikiwa na ufunguo wake, saa inaweza kugandisha kompyuta ya msimamizi, kuondoa kifaa kisicho msimamizi, na kuzima kubandika kwa mbali, vitendo vya haraka na kusawazisha kupitia intaneti. Inahitaji nambari ya siri na utambuzi wa kifundo cha mkono. Fungua CBB kwenye saa kwanza."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "拥有自己的密钥后，手表可以冻结管理员电脑、移除非管理员设备，并关闭远程粘贴、快捷操作和离家同步。它需要密码和手腕检测。请先在手表上打开 CBB。"
+            "value": "拥有自己的密钥后，手表可以冻结管理员电脑、移除非管理员设备，并关闭远程粘贴、快捷操作和通过互联网同步。它需要密码和手腕检测。请先在手表上打开 CBB。"
           }
         }
       }
@@ -31330,52 +31376,6 @@
         }
       }
     },
-    "Your devices away from home then go through the group's next hub, if it has one.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عندها تمر أجهزتك الموجودة خارج المنزل عبر المحور التالي في المجموعة، إن وُجد."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entonces tus dispositivos fuera de casa pasan por el siguiente hub del grupo, si lo hay."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אז המכשירים שלכם מחוץ לבית עוברים דרך הרכזת הבאה של הקבוצה, אם יש כזו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "तब घर से बाहर आपके डिवाइस समूह के अगले हब से होकर जाते हैं, अगर कोई हो।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вне дома ваши устройства пойдут через следующий хаб группы, если он есть."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kisha vifaa vyako vilivyo mbali na nyumbani hupitia kitovu kinachofuata cha kikundi, kama kipo."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "之后你离家的设备会通过群组的下一个中心节点（如果有）。"
-          }
-        }
-      }
-    },
     "Your devices get the new settings on the home network.": {
       "localizations": {
         "ar": {
@@ -31422,48 +31422,94 @@
         }
       }
     },
-    "Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools. Sync away from home must be on there already; only its own user turns it on.": {
+    "Your devices outside the home network then go through the group's next hub, if it has one.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "عندها تصل أجهزتك إلى المجموعة عبره عندما تكون خارج المنزل، عبر مُعيد توجيه المشروع على cbb.tools. يجب أن تكون المزامنة خارج المنزل مفعّلة هناك مسبقًا؛ ولا يشغّلها إلا مستخدمه."
+            "value": "عندها تمر أجهزتك الموجودة خارج الشبكة المنزلية عبر المحور التالي في المجموعة، إن وُجد."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entonces tus dispositivos llegan al grupo a través de él cuando están fuera de casa, por el reenviador del proyecto en cbb.tools. La sincronización fuera de casa ya debe estar activada allí; solo su propio usuario la activa."
+            "value": "Entonces tus dispositivos fuera de la red de casa pasan por el siguiente hub del grupo, si lo hay."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אז המכשירים שלכם מגיעים דרכו לקבוצה כשהם מחוץ לבית, דרך המעביר של הפרויקט ב-cbb.tools. הסנכרון מחוץ לבית חייב להיות מופעל שם כבר; רק המשתמש שלו מפעיל אותו."
+            "value": "אז המכשירים שלכם מחוץ לרשת הביתית עוברים דרך הרכזת הבאה של הקבוצה, אם יש כזו."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "तब घर से बाहर होने पर आपके डिवाइस cbb.tools पर प्रोजेक्ट के फ़ॉरवर्डर के ज़रिए, इसके माध्यम से समूह तक पहुँचते हैं। वहाँ घर से बाहर सिंक पहले से चालू होना चाहिए; केवल उसका अपना उपयोगकर्ता इसे चालू करता है।"
+            "value": "तब घर के नेटवर्क से बाहर आपके डिवाइस समूह के अगले हब से होकर जाते हैं, अगर कोई हो।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вне дома ваши устройства будут связываться с группой через него, через сервер пересылки проекта на cbb.tools. Синхронизация вне дома должна быть уже включена на нём: включает её только его пользователь."
+            "value": "Вне домашней сети ваши устройства пойдут через следующий хаб группы, если он есть."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kisha vifaa vyako hufikia kikundi kupitia hicho vikiwa mbali na nyumbani, kupitia kisambazaji cha mradi kwenye cbb.tools. Kusawazisha ukiwa mbali na nyumbani lazima kuwe kumewashwa huko tayari; mtumiaji wake pekee ndiye hukuwasha."
+            "value": "Kisha vifaa vyako vilivyo nje ya mtandao wa nyumbani hupitia kitovu kinachofuata cha kikundi, kama kipo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "之后你的设备离家时会通过它连接群组，经由项目在 cbb.tools 的转发器。那里必须已开启离家同步；只有它自己的用户才能开启。"
+            "value": "之后你不在家庭网络中的设备会通过群组的下一个中心节点（如果有）。"
+          }
+        }
+      }
+    },
+    "Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عندها تصل أجهزتك خارج الشبكة المنزلية إلى المجموعة عبره، عبر مُعيد توجيه المشروع على cbb.tools. يجب أن تكون المزامنة عبر الإنترنت مفعّلة هناك مسبقًا؛ ولا يشغّلها إلا مستخدمه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entonces tus dispositivos fuera de la red de casa llegan al grupo a través de él, por el reenviador del proyecto en cbb.tools. La sincronización por internet ya debe estar activada allí; solo su propio usuario la activa."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אז המכשירים שלכם מחוץ לרשת הביתית מגיעים דרכו לקבוצה, דרך המעביר של הפרויקט ב-cbb.tools. הסנכרון דרך האינטרנט חייב להיות מופעל שם כבר; רק המשתמש שלו מפעיל אותו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तब घर के नेटवर्क से बाहर आपके डिवाइस cbb.tools पर प्रोजेक्ट के फ़ॉरवर्डर के ज़रिए, इसके माध्यम से समूह तक पहुँचते हैं। वहाँ इंटरनेट से सिंक पहले से चालू होना चाहिए; केवल उसका अपना उपयोगकर्ता इसे चालू करता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вне домашней сети ваши устройства будут связываться с группой через него, через сервер пересылки проекта на cbb.tools. Синхронизация через интернет должна быть уже включена на нём: включает её только его пользователь."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kisha vifaa vyako vilivyo nje ya mtandao wa nyumbani hufikia kikundi kupitia hicho, kupitia kisambazaji cha mradi kwenye cbb.tools. Kusawazisha kupitia intaneti lazima kuwe kumewashwa huko tayari; mtumiaji wake pekee ndiye hukuwasha."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后你的设备不在家庭网络中时会通过它连接群组，经由项目在 cbb.tools 的转发器。那里必须已开启通过互联网同步；只有它自己的用户才能开启。"
           }
         }
       }

@@ -663,7 +663,7 @@ func rootIs(t *testing.T, s *testService, name string) func() bool {
 
 // TestAloneHubForwarder runs the Rust hub behind Go's forwarder only: it
 // registers with its member certificate and the group's records, and the
-// laptop away from home reaches it through the forwarder (docs/protocol.md,
+// laptop over the internet reaches it through the forwarder (docs/protocol.md,
 // section 13).
 func TestAloneHubForwarder(t *testing.T) {
 	bin := os.Getenv("CBB_TEST_ALONE")
@@ -736,7 +736,7 @@ func TestAloneHubForwarder(t *testing.T) {
 // forwarder with the group's hubs' credential that the Go root signs
 // (docs/protocol.md, section 18), as Go's hubCredentials, serves with a key
 // of its own for the period (section 11, "The hub's key"), and a Go laptop
-// away from home reaches it through the forwarder.
+// over the internet reaches it through the forwarder.
 func TestAloneHubCredential(t *testing.T) {
 	bin := os.Getenv("CBB_TEST_ALONE")
 	if bin == "" {
@@ -1031,7 +1031,7 @@ func TestAloneNetwork(t *testing.T) {
 }
 
 // TestAloneRelay runs the Rust service in a group without a hub: it meets
-// the Go desk at a blind relay, and once it is away from home they sync
+// the Go desk at a blind relay, and once it is over the internet they sync
 // through it (docs/design.md, "Blind relay").
 func TestAloneRelay(t *testing.T) {
 	bin := os.Getenv("CBB_TEST_ALONE")
@@ -1085,7 +1085,7 @@ func TestAloneRelay(t *testing.T) {
 		t.Errorf("the Rust member's relay: %+v", a)
 	}
 
-	// Away from home the Rust member knows no address of the desk: the
+	// Over the internet the Rust member knows no address of the desk: the
 	// relay joins them.
 	rust.stop()
 	rust = startAlone(t, bin, dir, "-no-mdns", "-no-listen")
@@ -1109,7 +1109,7 @@ func TestAloneRelay(t *testing.T) {
 	}
 	waitFor(t, "the Rust member has it", func() bool { return rust.paste(t) == "back home" })
 
-	// Turning sync away from home off leaves the relay.
+	// Turning sync over the internet off leaves the relay.
 	if _, err := rust.do(t, control.Header{Op: control.OpAway, Name: "off"}, ""); err != nil {
 		t.Fatal(err)
 	}
