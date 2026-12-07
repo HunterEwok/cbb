@@ -74,6 +74,7 @@
   "%@ left the group.": "%@ ameondoka kwenye kikundi.",
   "%@ moved the group to itself: it is the group's main device now.": "%@ kimehamishia kikundi kwake: sasa ndicho kifaa kikuu cha kikundi.",
   "%@ refused it.": "%@ imekataa.",
+  "%@ refused the cancel: the change stays.": "%@ kilikataa kughairi: mabadiliko yanabaki.",
   "%@ runs this quick action only for devices whose keys are in hardware.": "%@ huendesha kitendo hiki cha haraka kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.",
   "%@ runs this quick action only for other devices.": "%@ huendesha kitendo hiki cha haraka kwa vifaa vingine tu.",
   "%@ signed two histories with one key, as a stolen key or a restore from a backup would.": "%@ kilitia sahihi historia mbili kwa ufunguo mmoja, kama ufunguo ulioibiwa au urejeshaji kutoka nakala rudufu ungefanya.",

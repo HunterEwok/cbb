@@ -74,6 +74,7 @@
   "%@ left the group.": "غادر %@ المجموعة.",
   "%@ moved the group to itself: it is the group's main device now.": "نقل %@ المجموعة إليه: أصبح الآن الجهاز الرئيسي للمجموعة.",
   "%@ refused it.": "رفض %@ ذلك.",
+  "%@ refused the cancel: the change stays.": "رفض %@ الإلغاء: يبقى التغيير.",
   "%@ runs this quick action only for devices whose keys are in hardware.": "ينفّذ %@ هذا الإجراء السريع فقط للأجهزة التي مفاتيحها في العتاد.",
   "%@ runs this quick action only for other devices.": "ينفّذ %@ هذا الإجراء السريع لأجهزة أخرى فقط.",
   "%@ signed two histories with one key, as a stolen key or a restore from a backup would.": "وقّع %@ سجلين بمفتاح واحد، كما يحدث مع مفتاح مسروق أو استعادة من نسخة احتياطية.",

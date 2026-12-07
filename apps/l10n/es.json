@@ -74,6 +74,7 @@
   "%@ left the group.": "%@ salió del grupo.",
   "%@ moved the group to itself: it is the group's main device now.": "%@ movió el grupo a sí mismo: ahora es el dispositivo principal del grupo.",
   "%@ refused it.": "%@ lo rechazó.",
+  "%@ refused the cancel: the change stays.": "%@ rechazó la cancelación: el cambio se mantiene.",
   "%@ runs this quick action only for devices whose keys are in hardware.": "%@ ejecuta esta acción rápida solo para dispositivos cuyas claves están en hardware.",
   "%@ runs this quick action only for other devices.": "%@ ejecuta esta acción rápida solo para otros dispositivos.",
   "%@ signed two histories with one key, as a stolen key or a restore from a backup would.": "%@ firmó dos historiales con una misma clave, como haría una clave robada o una restauración desde una copia de seguridad.",

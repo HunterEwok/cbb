@@ -171,6 +171,7 @@ final class WatchLink: NSObject {
             w.role = d.isRoot ? "root" : d.admin ? "admin" : nil
             w.hub = d.hub ? true : nil
             w.frozen = d.frozen ? true : nil
+            w.waits = model.isWaiting(d) ? true : nil
             w.can = watchCan(d)
             w.near = nearCan(d, model)
             return w

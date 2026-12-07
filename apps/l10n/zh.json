@@ -74,6 +74,7 @@
   "%@ left the group.": "%@ 已退出群组。",
   "%@ moved the group to itself: it is the group's main device now.": "%@ 已把群组移到自己这里：现在它是群组的主设备。",
   "%@ refused it.": "%@ 拒绝了。",
+  "%@ refused the cancel: the change stays.": "%@ 拒绝了取消：更改保持不变。",
   "%@ runs this quick action only for devices whose keys are in hardware.": "%@ 只为密钥存放在硬件中的设备执行这个快捷操作。",
   "%@ runs this quick action only for other devices.": "%@ 只为其他设备执行这个快捷操作。",
   "%@ signed two histories with one key, as a stolen key or a restore from a backup would.": "%@ 用同一个密钥签署了两份历史，就像被盗密钥或从备份恢复时那样。",

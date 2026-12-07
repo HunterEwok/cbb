@@ -74,6 +74,7 @@
   "%@ left the group.": "%@ ने समूह छोड़ दिया।",
   "%@ moved the group to itself: it is the group's main device now.": "%@ समूह को अपने पास ले आया: अब यह समूह का मुख्य डिवाइस है।",
   "%@ refused it.": "%@ ने इसे मना कर दिया।",
+  "%@ refused the cancel: the change stays.": "%@ ने रद्द करना अस्वीकार किया: बदलाव बना रहेगा।",
   "%@ runs this quick action only for devices whose keys are in hardware.": "%@ यह त्वरित क्रिया केवल उन डिवाइसों के लिए चलाता है जिनकी कुंजियाँ हार्डवेयर में हैं।",
   "%@ runs this quick action only for other devices.": "%@ यह त्वरित क्रिया केवल दूसरे डिवाइसों के लिए चलाता है।",
   "%@ signed two histories with one key, as a stolen key or a restore from a backup would.": "%@ ने एक ही कुंजी से दो इतिहास हस्ताक्षरित किए, जैसा कोई चोरी हुई कुंजी या बैकअप से बहाली करती है।",

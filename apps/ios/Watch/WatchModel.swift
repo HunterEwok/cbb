@@ -72,8 +72,11 @@ final class WatchModel: NSObject, ObservableObject {
         return g.hasPrefix(p.group) || p.group.hasPrefix(g)
     }
 
-    /// Whether the device still waits for the action the phone took.
+    /// Whether the device still waits for an action: as the phone's app
+    /// state says, or for one this watch signed through a process, which
+    /// the state does not hold, until the phone's state shows it done.
     func waits(_ id: String) -> Bool {
+        if state.devices.first(where: { $0.id == id })?.waits == true { return true }
         guard let e = expecting[id] else { return false }
         return e.until > Date()
     }
@@ -196,7 +199,6 @@ final class WatchModel: NSObject, ObservableObject {
             }
             actionDone = true
             actionNote = String(localized: "Done.")
-            expect(action, on: device)
         } catch ActionFailure.refused(let why) {
             actionNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
         } catch let e as WatchKey.Failure {

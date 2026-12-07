@@ -174,6 +174,16 @@ struct GroupNotices: View {
             // The device is gone from the list: its name comes with the notice.
             let name = n.args["name"] ?? device
             return String(localized: "\(name) left the group.")
+        case "action_refused":
+            // From the app's state: an action whose card is closed now.
+            return String(localized: "\(device) refused it.")
+        case "action_no_answer":
+            return String(localized: "\(device) did not answer in time. Try again.")
+        case "cancel_refused":
+            return String(localized: "\(device) refused the cancel: the change stays.")
+        case "root_changed":
+            let name = n.args["name"] ?? "", from = n.args["from"] ?? ""
+            return String(localized: "\(name) is now the group's main device, in place of \(from).")
         case "returned_after_removal":
             return String(localized: "\(device) was removed before the main device changed, and counts again now: remove it again if it should not be in the group.")
         default:

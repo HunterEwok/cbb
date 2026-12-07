@@ -9,39 +9,17 @@ import UserNotifications
 
 private let log = MacModel.log
 
-/// What the app knows of the service on this Mac: its status and the
-/// group's devices, read from the engine in the service (ServiceEngine)
-/// every few seconds. The clipboard itself syncs without the app, through
-/// the pasteboard agent.
+/// What the app knows of the service on this Mac: the app's state the
+/// engine in the service (ServiceEngine) keeps, with each new revision as
+/// the service sends it (docs/api.md, "The app's state"). The clipboard
+/// itself syncs without the app, through the pasteboard agent.
 @MainActor
 final class MacModel: ObservableObject {
     @Published private(set) var status: Status?
-    @Published private(set) var devices: [Device] = [] {
-        didSet {
-            // A change the card shows now waits no more.
-            let shown = expecting.filter { e in devices.first { $0.id == e.key }?.may(e.value) == true }
-            if shown != expecting { expecting = shown }
-        }
-    }
-    /// A change the service took and the device has not shown yet, by the
-    /// action taken: until its card offers the opposite, or 30 seconds
-    /// pass, the card still waits, so that the same action cannot be sent
-    /// twice.
-    @Published private(set) var expecting: [String: String] = [:]
-
-    /// Whether a device's card waits: asked and not answered, or answered
-    /// and not yet shown.
-    func isWaiting(_ d: Device) -> Bool {
-        waiting.contains(d.id) || expecting[d.id].map { d.may($0) } == true
-    }
-
-    private func expect(_ id: String, _ action: String) {
-        expecting[id] = action
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(30))
-            if self?.expecting[id] == action { self?.expecting[id] = nil }
-        }
-    }
+    @Published private(set) var devices: [Device] = []
+    /// Whether a device's card waits: an action waits for it, as the app's
+    /// state says.
+    func isWaiting(_ d: Device) -> Bool { waiting.contains(d.id) }
     /// The devices and collections, this Mac among them, in the user's
     /// order as the service keeps it (docs/apps.md, "What the member
     /// shows"), and whether the user changed it.
@@ -51,14 +29,11 @@ final class MacModel: ObservableObject {
     @Published private(set) var problem: String?
     /// The outcome of the last action, for a line under it.
     @Published var message: String?
-    /// The mutes asked for and not yet answered, by device (this Mac's
-    /// own sync by its id too): the tile shows the new state at once and
-    /// goes back only when the change is refused.
-    /// The devices asked to change (hub, admin, freeze, name) that have not
-    /// answered yet: their card says "Waiting for … to confirm" and sends
-    /// nothing again meanwhile (docs/apps.md, "Waiting for a device").
+    /// The devices an action waits for, as the app's state says: their card
+    /// says "Waiting for … to confirm" and sends nothing again meanwhile
+    /// (docs/apps.md, "Waiting for a device"); the service refuses a second
+    /// action too.
     @Published private(set) var waiting: Set<String> = []
-    @Published private(set) var pendingMute: [String: Bool] = [:]
     @Published private(set) var busy = false
     /// Whether a pairing window is open (AddDeviceSheet), and its digits
     /// and QR code once the service opened it.
@@ -107,7 +82,11 @@ final class MacModel: ObservableObject {
     private let defaults: UserDefaults
     private let engine = ServiceEngine()
     private let pasteTarget = PasteTarget()
-    private var timer: Timer?
+    private var started = false
+    /// What engine.hello said last; the state's revisions come without it.
+    private var hello: Cbb_Api_V1_EngineHelloResult?
+    /// The revision of the app's state shown now.
+    private var shown: (epoch: UInt64, revision: UInt64)?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -129,45 +108,61 @@ final class MacModel: ObservableObject {
     }
 
     func start() {
-        guard timer == nil else { return }
+        guard !started else { return }
+        started = true
         pasteTarget.start()
         Refusals.register()
         RefusalAnswers.shared.model = self
         UNUserNotificationCenter.current().delegate = RefusalAnswers.shared
         Task { await refresh() }
-        timer = Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
-            Task { await self?.refresh() }
-        }
+        // Each revision of the app's state comes as the service sends it;
+        // nothing asks on a timer. A stream that begins again reads the
+        // whole state, which may have changed meanwhile.
+        engine.events(connected: { [weak self] in
+            Task { @MainActor in await self?.refresh() }
+        }, take: { [weak self] e in
+            guard case let .stateChanged(s)? = e.event else { return }
+            Task { @MainActor in self?.take(s) }
+        })
         // Back from System Settings: show the leave to press keys at once.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.pasteAllowed = Injector.allowed }
         }
     }
 
+    /// Reads engine.hello and the app's state now (state.get): at the
+    /// start, when the event stream begins again, after an action.
     func refresh() async {
         pasteAllowed = Injector.allowed
         do {
-            let hello = try await engine.ask(.engineHello(.init()), "engine.hello") { if case let .engineHello(h) = $0 { h } else { nil } }
-            let st = try await engine.ask(.engineStatus(.init()), "engine.status") { if case let .engineStatus(s) = $0 { s } else { nil } }
-            var group = Cbb_Api_V1_GroupSnapshotResult(), away = Cbb_Api_V1_Away(), notices: [Cbb_Api_V1_Notice] = []
-            var view = Cbb_Api_V1_DevicesViewResult(), list: [Cbb_Api_V1_Device] = []
-            let removed = st.why.contains { $0.code == "removed" }
-            if !st.group.isEmpty, !removed {
-                group = try await engine.ask(.groupSnapshot(.init()), "group.snapshot") { if case let .groupSnapshot(g) = $0 { g } else { nil } }
-                away = try await engine.ask(.awayStatus(.init()), "away.status") { if case let .away(a) = $0 { a } else { nil } }
-                notices = try await engine.ask(.groupNotices(.init()), "group.notices") { if case let .groupNotices(n) = $0 { n.notices } else { nil } }
-                var all = Cbb_Api_V1_DevicesList()
-                all.offline = true
-                list = try await engine.ask(.devicesList(all), "devices.list") { if case let .devicesList(d) = $0 { d.devices } else { nil } }
-                view = try await engine.ask(.devicesView(.init()), "devices.view") { if case let .devicesView(v) = $0 { v } else { nil } }
-            }
-            show(status: Status(hello: hello, status: st, group: group, away: away, notices: notices), devices: list, view: view)
-            Refusals.notify(notices, names: Dictionary(list.map { ($0.id.hex, $0.displayName.isEmpty ? $0.name : $0.displayName) }, uniquingKeysWith: { a, _ in a }))
+            hello = try await engine.ask(.engineHello(.init()), "engine.hello") { if case let .engineHello(h) = $0 { h } else { nil } }
+            let s = try await engine.ask(.stateGet(.init()), "state.get") { if case let .state(s) = $0 { s } else { nil } }
+            shown = nil
+            take(s)
             problem = nil
-            if st.bug, bug == nil, !askingBug { await askBug() }
         } catch {
             problem = Self.describe(error)
         }
+    }
+
+    /// Shows a revision of the app's state; an older one than shown is
+    /// dropped.
+    private func take(_ s: Cbb_Api_V1_AppState) {
+        if let at = shown, at.epoch == s.epoch, at.revision >= s.revision { return }
+        guard let hello else { return }
+        shown = (s.epoch, s.revision)
+        var st = s.engine
+        st.why = s.why
+        st.standing = s.standing
+        let removed = st.why.contains { $0.code == "removed" }
+        let inGroup = !st.group.isEmpty && !removed
+        let list = inGroup ? s.devices : []
+        let notices = inGroup ? s.notices : []
+        show(status: Status(hello: hello, status: st, group: inGroup ? s.group : .init(), away: inGroup ? s.internet : .init(), notices: notices),
+             devices: list, view: inGroup ? s.view : .init())
+        waiting = Set(s.pending.map(\.device.hex))
+        Refusals.notify(notices, names: Dictionary(list.map { ($0.id.hex, $0.displayName.isEmpty ? $0.name : $0.displayName) }, uniquingKeysWith: { a, _ in a }))
+        if st.bug, bug == nil, !askingBug { Task { await askBug() } }
     }
 
     /// The service's bug report as the window shows it: the report as
@@ -429,8 +424,6 @@ final class MacModel: ObservableObject {
     /// Renames a device in its record, as the root or an admin.
     func rename(_ id: String, to name: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, let device = Data(hex: id) else { return }
         var r = Cbb_Api_V1_DevicesDisplayName()
@@ -449,24 +442,20 @@ final class MacModel: ObservableObject {
     /// in a file, which offers no such action (D-151).
     func makeAdmin(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var a = Cbb_Api_V1_AdminsMake()
         a.device = device
-        if await change(.adminsMake(a), done: String(localized: "It is an admin now.")) { expect(id, "make_admin") }
+        await change(.adminsMake(a), done: String(localized: "It is an admin now."))
     }
 
     /// On the main device: takes an admin's rights back; the device stays
     /// in the group as a member (cbb admin -revoke).
     func takeAdmin(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var a = Cbb_Api_V1_AdminsTake()
         a.device = device
-        if await change(.adminsTake(a), done: String(localized: "It is no admin any more: it stays in the group.")) { expect(id, "take_admin") }
+        await change(.adminsTake(a), done: String(localized: "It is no admin any more: it stays in the group."))
     }
 
     /// The other devices that this Mac's leave removes first, as the
@@ -512,22 +501,18 @@ final class MacModel: ObservableObject {
 
     func freeze(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var f = Cbb_Api_V1_AdminsFreeze()
         f.device = device
-        if await change(.adminsFreeze(f), done: String(localized: "Frozen.")) { expect(id, "freeze") }
+        await change(.adminsFreeze(f), done: String(localized: "Frozen."))
     }
 
     func unfreeze(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var t = Cbb_Api_V1_AdminsThaw()
         t.device = device
-        if await change(.adminsThaw(t), done: String(localized: "Unfrozen.")) { expect(id, "thaw") }
+        await change(.adminsThaw(t), done: String(localized: "Unfrozen."))
     }
 
     /// Makes a device a hub of the group for sync over the internet, reached
@@ -539,9 +524,7 @@ final class MacModel: ObservableObject {
     /// reads none.
     func makeHub(_ d: Device, forwardOnly: Bool = false) async {
         guard !waiting.contains(d.id) else { return }
-        waiting.insert(d.id)
-        defer { waiting.remove(d.id) }
-        let made = await act { [self] in
+        await act { [self] in
             if d.isSelf, !awayOn {
                 var on = Cbb_Api_V1_AwaySet()
                 (on.on, on.consent) = (true, true)
@@ -558,7 +541,6 @@ final class MacModel: ObservableObject {
                 ? String(localized: "It is a hub now that only passes the copies on, and reads none of them.")
                 : String(localized: "It is a hub now.")
         }
-        if made { expect(d.id, "make_hub") }
     }
 
     /// Makes a hub stop being one: this Mac, or another device, to which
@@ -566,15 +548,13 @@ final class MacModel: ObservableObject {
     /// hub; the app warned first when there is none.
     func stopHub(_ d: Device) async {
         guard !waiting.contains(d.id) else { return }
-        waiting.insert(d.id)
-        defer { waiting.remove(d.id) }
         var s = Cbb_Api_V1_AwayServe()
         (s.on, s.force) = (false, true)
         if !d.isSelf { s.device = Data(hex: d.id) ?? Data() }
-        if await act({ [self] in
+        await act { [self] in
             try await refusing(d.name) { try await engine.call(.awayServe(s)) }
             return String(localized: "It is no hub any more.")
-        }) { expect(d.id, "stop_hub") }
+        }
     }
 
     /// Takes the networks this Mac is on now as ones where the group is.
@@ -672,12 +652,9 @@ final class MacModel: ObservableObject {
     var muted: Bool { status?.muted == true }
     var mutedUntil: Date? { Self.date(ms: status?.mutedUntilMS) }
 
-    /// Whether a device's tile shows it muted: the answer still awaited,
-    /// else its mute; for this Mac, its sync turned off.
-    func shownMuted(_ d: Device) -> Bool {
-        if let p = pendingMute[d.id] { return p }
-        return d.isSelf ? syncOff : d.muted
-    }
+    /// Whether a device's tile shows it muted, as the app's state shows it
+    /// at once; for this Mac, its sync turned off.
+    func shownMuted(_ d: Device) -> Bool { d.isSelf ? syncOff : d.muted }
 
     /// Whether this Mac may mute the device from its tile: its own sync
     /// always, another device only as an admin.
@@ -686,8 +663,6 @@ final class MacModel: ObservableObject {
     /// Turns this Mac's sync off, or on, from its tile, showing the new
     /// state while the service answers.
     func turnSyncFromTile(_ id: String, on: Bool, forMS: Int64 = 0) async {
-        pendingMute[id] = !on
-        defer { pendingMute[id] = nil }
         await turnSync(on, forMS: forMS)
     }
 
@@ -715,8 +690,6 @@ final class MacModel: ObservableObject {
     /// its own. An admin mutes this Mac itself without the system's prompt.
     func mute(_ id: String, forMS: Int64 = 0) async {
         guard let device = Data(hex: id) else { return }
-        pendingMute[id] = true
-        defer { pendingMute[id] = nil }
         var m = Cbb_Api_V1_CommandSend.Mute()
         m.forMs = UInt64(max(0, forMS))
         var c = Cbb_Api_V1_CommandSend()
@@ -727,8 +700,6 @@ final class MacModel: ObservableObject {
 
     func unmute(_ id: String) async {
         guard let device = Data(hex: id) else { return }
-        pendingMute[id] = false
-        defer { pendingMute[id] = nil }
         var c = Cbb_Api_V1_CommandSend()
         c.device = device
         c.command = .unmute(.init())

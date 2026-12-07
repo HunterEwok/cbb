@@ -74,6 +74,7 @@
   "%@ left the group.": "%@ вышел из группы.",
   "%@ moved the group to itself: it is the group's main device now.": "%@ перенёс группу на себя: теперь это главное устройство группы.",
   "%@ refused it.": "%@ отказался это выполнить.",
+  "%@ refused the cancel: the change stays.": "%@ отказал в отмене: изменение осталось.",
   "%@ runs this quick action only for devices whose keys are in hardware.": "%@ выполняет это быстрое действие только для устройств с аппаратными ключами.",
   "%@ runs this quick action only for other devices.": "%@ выполняет это быстрое действие только для других устройств.",
   "%@ signed two histories with one key, as a stolen key or a restore from a backup would.": "%@: две истории, подписанные одним ключом. Так бывает при краже ключа или после восстановления из резервной копии.",

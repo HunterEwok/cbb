@@ -691,6 +691,52 @@
         }
       }
     },
+    "%@ refused the cancel: the change stays.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رفض %@ الإلغاء: يبقى التغيير."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ rechazó la cancelación: el cambio se mantiene."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ דחה את הביטול: השינוי נשאר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ने रद्द करना अस्वीकार किया: बदलाव बना रहेगा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ отказал в отмене: изменение осталось."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kilikataa kughairi: mabadiliko yanabaki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 拒绝了取消：更改保持不变。"
+          }
+        }
+      }
+    },
     "%@ runs this quick action only for devices whose keys are in hardware.": {
       "localizations": {
         "ar": {

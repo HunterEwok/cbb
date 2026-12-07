@@ -222,8 +222,10 @@ fn dc9_stop_hub_waits_for_the_answer_then_shows_no_hub() {
     let s = app.until(|s| s.pending.iter().any(|p| p.action == "stop_hub"));
     let p = &s.pending[0];
     assert_eq!((p.device.as_slice(), p.stage, p.can_cancel), (&MAC[..], Stage::Sent as i32, true));
-    // DC15: nothing else may be pressed on the device meanwhile.
+    // DC15: nothing else may be pressed on the device meanwhile, and the
+    // engine refuses it.
     assert_eq!(allowed(&s, &MAC, "remove"), Some((false, "waiting".into())));
+    assert_eq!(app.call(serve(false)).unwrap_err().code, "intent/waiting");
     app.fake.answer_now(true);
     assert!(call.join().unwrap().is_ok());
     let s = app.until(|s| s.pending.is_empty());

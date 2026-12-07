@@ -287,8 +287,8 @@ An action that needs another device's answer is an intent (the scenario's "Actio
 `rename` (another device), `make_admin`, `take_admin`, `make_hub`, `stop_hub` (`away.serve` with
 a device), `strict_networks` (`away.serve` with `keep`), `freeze`, `thaw`, `remove`, and the
 commands `paste`, `action`, `mute` and `unmute`. The app calls its operation as before; while it
-runs, `pending` holds it with its `stage`, and `can` refuses every other action on the device with
-`waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
+runs, `pending` holds it with its `stage`, `can` refuses every other action on the device with
+`waiting`, and the engine refuses one with `intent/waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
 Refused, it ends with the notice `action_refused` (`device`, `action`, `code`); without an answer
 for 30 seconds, with `action_no_answer` (DC14). These notices close with `group.dismiss`; an app
 that showed the refusal on the open card closes the notice itself (NT8). Mute and unmute show at
@@ -298,10 +298,11 @@ once and go back when refused.
 `cancelling`, the device shows as it was, and the keeper sends the reverse (the opposite action,
 the name before) once the device answered and did it; when the device does not do it, nothing is
 sent. The service sends the reverse as the client that cancelled, through the same gate as
-any change. Removing a device, pasting and quick actions have no reverse; a freeze has one only on
+any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no reverse; a freeze has one only on
 the main device; `strict_networks` has none yet, since the state does not hold how the hub hid its
 tunnel before. A reverse that is refused ends with the notice `cancel_refused`, and the state
-shows what is true (DC21).
+shows what is true (DC21). A cancel of an action that no longer waits is refused with `intent/unknown`, and
+one without a reverse with `intent/no_cancel`.
 
 ### What the host tells
 

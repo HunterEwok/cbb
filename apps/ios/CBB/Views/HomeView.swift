@@ -48,13 +48,9 @@ struct HomeView: View {
             PasteView(device: d)
         }
         .modifier(ArrangePrompts())
-        .task {
-            // The live dots: which devices are connected now.
-            while !Task.isCancelled {
-                await model.refresh()
-                try? await Task.sleep(for: .seconds(2))
-            }
-        }
+        // The live dots come with each revision of the app's state; Home
+        // reads it once as it opens.
+        .task { await model.refresh() }
         .environmentObject(arrange)
     }
 }

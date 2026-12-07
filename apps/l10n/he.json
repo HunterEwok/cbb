@@ -74,6 +74,7 @@
   "%@ left the group.": "%@ עזב את הקבוצה.",
   "%@ moved the group to itself: it is the group's main device now.": "%@ העביר את הקבוצה לעצמו: עכשיו הוא המכשיר הראשי של הקבוצה.",
   "%@ refused it.": "%@ סירב.",
+  "%@ refused the cancel: the change stays.": "%@ דחה את הביטול: השינוי נשאר.",
   "%@ runs this quick action only for devices whose keys are in hardware.": "%@ מבצע את הפעולה המהירה הזו רק עבור מכשירים שהמפתחות שלהם בחומרה.",
   "%@ runs this quick action only for other devices.": "%@ מבצע את הפעולה המהירה הזו רק עבור מכשירים אחרים.",
   "%@ signed two histories with one key, as a stolen key or a restore from a backup would.": "%@ חתם על שתי היסטוריות עם מפתח אחד, כמו שמפתח גנוב או שחזור מגיבוי היו עושים.",

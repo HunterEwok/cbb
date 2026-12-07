@@ -129,14 +129,10 @@ struct SettingsView: View {
         .background(AppBackground())
         .navigationTitle(part?.title ?? Text("Settings"))
         .sheet(isPresented: $changeRoot) { ChangeRootView() }
-        .task {
-            // Where sync over the internet stands, as it changes.
-            while !Task.isCancelled {
-                await model.refresh()
-                await model.refreshHubTunnel()
-                try? await Task.sleep(for: .seconds(2))
-            }
-        }
+        // Where sync over the internet stands comes with each revision of
+        // the app's state; the hub's strict networks are read again with
+        // each change of the devices.
+        .task(id: model.devices) { await model.refreshHubTunnel() }
     }
 
     /// The theme, the language and the colour, as icons without a heading.
@@ -772,12 +768,7 @@ struct WhyScreen: View {
         .scrollContentBackground(.hidden)
         .background(AppBackground())
         .navigationTitle(Text("Why it does not sync"))
-        .task {
-            while !Task.isCancelled {
-                reasons = await model.why()
-                try? await Task.sleep(for: .seconds(2))
-            }
-        }
+        .task(id: model.warnings) { reasons = await model.why() }
     }
 }
 

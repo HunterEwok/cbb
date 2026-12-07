@@ -391,14 +391,18 @@ impl Keeper {
             self.poke();
             return answer;
         };
-        let id = self.start(spec);
+        let id = self.start(spec)?;
         let answer = run(op).and_then(refused_command);
         self.answered(&id, answer.as_ref().err());
         answer
     }
 
-    fn start(&self, spec: Spec) -> String {
+    /// Starts an intent; refused while another waits on the device (DC15).
+    fn start(&self, spec: Spec) -> Result<String, api::Error> {
         let mut st = self.lock();
+        if st.intents.iter().any(|i| i.device == spec.device) {
+            return Err(error::refused("intent/waiting", "Another action on this device is waiting."));
+        }
         st.next_intent += 1;
         let id = format!("i{}", st.next_intent);
         let since_ms = now_ms();
@@ -419,7 +423,7 @@ impl Keeper {
         });
         st.dirty = true;
         self.cv.notify_all();
-        id
+        Ok(id)
     }
 
     /// The device answered the intent `id`: did it, or refused with `err`.
@@ -449,6 +453,12 @@ impl Keeper {
         }
         st.dirty = true;
         self.cv.notify_all();
+    }
+
+    /// The reverse a cancel of the intent `id` would send, for the
+    /// service's gate to confirm before the cancel.
+    pub fn reverse_of(&self, id: &str) -> Option<Op> {
+        self.lock().intents.iter().find(|i| i.id == id && !i.cancelled).and_then(|i| i.reverse.clone())
     }
 
     /// Cancels the intent `id` (DC20): its reverse goes with `send` once

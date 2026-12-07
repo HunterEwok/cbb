@@ -33,6 +33,9 @@ struct WatchState: Codable, Equatable {
         var hub: Bool?
         /// It is frozen.
         var frozen: Bool?
+        /// An action waits for it, as the phone's app state says
+        /// (docs/api.md, "Actions that wait").
+        var waits: Bool?
     }
 
     /// What a watch that is an admin signs with its own key, of the

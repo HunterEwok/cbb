@@ -1020,7 +1020,13 @@ impl Conn {
         let r = api::Request::decode(request).map_err(|e| {
             error::refused("api/decode", "The request to confirm could not be read.").details(e.to_string())
         })?;
-        let op = r.op.ok_or_else(|| error::refused("api/args", "Say which request to confirm."))?;
+        let mut op = r.op.ok_or_else(|| error::refused("api/args", "Say which request to confirm."))?;
+        // A cancel is confirmed as the reverse it sends.
+        if let Op::IntentCancel(c) = &op
+            && let Some(reverse) = self.svc.keeper().reverse_of(&c.id)
+        {
+            op = reverse;
+        }
         let (mut h, payload) = match request_of(&op)? {
             Some(r) => r,
             None => {

@@ -177,6 +177,10 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The iPhone, iPad, Apple Watch and Mac apps draw the app's state: each revision comes as an
+  event, nothing reads the status on a timer, and a device's card waits while the state lists an
+  action for it, also in an app opened later. A closed card's action ends in a notice only when
+  the device refused it or did not answer.
 - The main device starts the group's next server credentials period 14 days before the end of
   the current one (after 21 of its 35 days), so a main phone opened only now and then renews in time.
 - On the Mac, iPhone, iPad and Apple Watch turning **At home** off turns **Everywhere** off too, and

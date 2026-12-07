@@ -130,8 +130,13 @@ protocol GroupController: AnyObject {
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult?
     /// Copy on Home's last received line; nil when a newer copy came.
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult?
-    /// Updates which computers are online.
+    /// Reads the app's state now; its revisions come by themselves.
     func refresh() async
+    /// The devices an action waits for, by hex ID (docs/api.md, "Actions
+    /// that wait").
+    var pendingIDs: Set<String> { get }
+    /// What runs after each new revision of the app's state.
+    func observe(_ changed: @escaping @MainActor () -> Void)
     /// Waits until a computer connects, up to timeoutMS milliseconds, as the
     /// engine tells (host.wait); true when one is connected.
     func waitConnected(timeoutMS: UInt32) async -> Bool
@@ -203,6 +208,8 @@ protocol GroupController: AnyObject {
 }
 
 extension GroupController {
+    var pendingIDs: Set<String> { [] }
+    func observe(_ changed: @escaping @MainActor () -> Void) {}
     var watchActsNear: Bool { false }
     var keyHasPassword: Bool { false }
     func passwordForWatch() async throws -> Data { throw PendingGroup.Failure.notReady }
@@ -375,11 +382,11 @@ final class AppModel: ObservableObject {
         init(until: Date?) { self.until = until }
     }
 
-    /// Whether a device's tile shows it muted: the answer the group is
-    /// waiting on, else its mute; for this phone, sync turned off.
+    /// Whether a device's tile shows it muted, as the app's state shows it
+    /// at once; for this phone, sync turned off.
     func shownMuted(_ d: Computer) -> Bool {
         if d.isSelf { return d.syncOff != nil }
-        return pendingMute[d.id] ?? (d.muted != nil)
+        return d.muted != nil
     }
 
     /// Whether this phone may mute the device from its tile: its own sync
@@ -450,8 +457,6 @@ final class AppModel: ObservableObject {
     @Published private(set) var devices: [Computer] = [] {
         didSet {
             // A change the card shows now waits no more.
-            let shown = expecting.filter { e in devices.first { $0.id == e.key }?.may.contains(e.value) == true }
-            if shown != expecting { expecting = shown }
             loadTiles()
             SyncSwitch.publish(group.hasGroup ? syncOff == nil : nil)
             PushSetup.shared.group(tag: group.groupTag, me: devices.first(where: \.isSelf)?.id, devices: devices.map(\.id),
@@ -484,32 +489,14 @@ final class AppModel: ObservableObject {
         let a = away.map { "\($0.on)|\($0.status)|\($0.hub ?? "")|\($0.hubs)" } ?? ""
         return a + "|" + devices.filter(\.hub).map(\.id).joined(separator: ",")
     }
-    /// The mutes asked for and not yet answered, by device: the tile shows
-    /// the new state at once and goes back only when the group refuses it.
-    /// The devices asked to change (hub, admin, freeze, name) that have not
-    /// answered yet: their card says "Waiting for … to confirm" and sends
-    /// nothing again meanwhile (docs/apps.md, "Waiting for a device").
+    /// The devices an action waits for, as the app's state says: their card
+    /// says "Waiting for … to confirm" and sends nothing again meanwhile
+    /// (docs/apps.md, "Waiting for a device"); the engine refuses a second
+    /// action too.
     @Published private(set) var waiting: Set<String> = []
-    /// A change the group took and the device has not shown yet, by the
-    /// action taken: until its card offers the opposite, or 30 seconds
-    /// pass, the card still waits, so that the same action cannot be sent
-    /// twice.
-    @Published private(set) var expecting: [String: String] = [:]
 
-    /// Whether a device's card waits: asked and not answered, or answered
-    /// and not yet shown.
-    func isWaiting(_ d: Computer) -> Bool {
-        waiting.contains(d.id) || expecting[d.id].map { d.may.contains($0) } == true
-    }
-
-    private func expect(_ id: String, _ action: String) {
-        expecting[id] = action
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(30))
-            if self?.expecting[id] == action { self?.expecting[id] = nil }
-        }
-    }
-    @Published private(set) var pendingMute: [String: Bool] = [:]
+    /// Whether a device's card waits.
+    func isWaiting(_ d: Computer) -> Bool { waiting.contains(d.id) }
     /// The bug report to ask about in release mode ("Oops, something
     /// broke"); in debug mode a break shows whole in `message` instead.
     @Published private(set) var bug: BugReports.Offer?
@@ -662,6 +649,9 @@ final class AppModel: ObservableObject {
         devices = group.devices
         isAdmin = group.isAdmin
         loadTiles()
+        // Each revision of the app's state reaches the screens; nothing asks
+        // on a timer (docs/api.md, "The app's state").
+        group.observe { [weak self] in Task { await self?.pull() } }
         if let live = group as? LiveGroup {
             live.onPanic = { [weak self] details in self?.broke(kind: "panic", name: "panic", details: details) }
             live.onReceived = { [weak self] r in self?.received = r }
@@ -1213,10 +1203,16 @@ final class AppModel: ObservableObject {
 
     func refresh() async {
         await group.refresh()
-        // Home asks every two seconds. A value that did not change is not
-        // set again: setting it would draw again every view it feeds (the
-        // device list is built anew from the devices), and the screen would
-        // change under a person reading it, or a test reading its elements.
+        await pull()
+    }
+
+    /// Takes what the group holds now into what the screens read. A value
+    /// that did not change is not set again: setting it would draw again
+    /// every view it feeds (the device list is built anew from the
+    /// devices), and the screen would change under a person reading it,
+    /// or a test reading its elements.
+    private func pull() async {
+        keep(\.waiting, group.pendingIDs)
         keep(\.computers, group.computers)
         keep(\.devices, group.devices)
         // The role, as the group's last state says it: at the start the
@@ -1473,8 +1469,6 @@ final class AppModel: ObservableObject {
     /// Gives a device another name.
     func rename(_ id: String, to name: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.rename(id, to: name)
             message = String(localized: "Renamed. The other devices show the new name as soon as they hear of it.", bundle: .app)
@@ -1535,11 +1529,8 @@ final class AppModel: ObservableObject {
     /// Unfreezes an admin computer that another admin froze.
     func unfreeze(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.unfreeze(id)
-            expect(id, "thaw")
             message = String(localized: "It is an admin again.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1551,11 +1542,8 @@ final class AppModel: ObservableObject {
     /// root unfreezes it.
     func freeze(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.freeze(id)
-            expect(id, "freeze")
             message = String(localized: "Frozen.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1567,11 +1555,8 @@ final class AppModel: ObservableObject {
     /// answers.
     func stopHub(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.stopHub(id)
-            expect(id, "stop_hub")
             message = String(localized: "It is no hub any more.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1582,11 +1567,8 @@ final class AppModel: ObservableObject {
     /// Takes an admin's rights back; the device stays in the group.
     func takeAdmin(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.takeAdmin(id)
-            expect(id, "take_admin")
             message = String(localized: "It is no admin any more: it stays in the group.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1598,11 +1580,8 @@ final class AppModel: ObservableObject {
     /// answers (D-134: a hub is never a phone).
     func makeHub(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.makeHub(id)
-            expect(id, "make_hub")
             message = String(localized: "It is a hub now.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1631,8 +1610,6 @@ final class AppModel: ObservableObject {
     /// let only the web through; the hub answers.
     func setHubTunnel(obfuscate: Bool, vless: Bool) async {
         guard let t = hubTunnel, !waiting.contains(t.hub) else { return }
-        waiting.insert(t.hub)
-        defer { waiting.remove(t.hub) }
         do {
             try await group.setHubTunnel(t.hub, obfuscate: obfuscate, vless: obfuscate && vless)
             message = nil
@@ -1672,8 +1649,6 @@ final class AppModel: ObservableObject {
 
     /// Mutes a device for the whole group, or unmutes it.
     func setMuted(_ id: String, _ on: Bool, forMS: Int64 = 0) async {
-        pendingMute[id] = on
-        defer { pendingMute[id] = nil }
         do {
             try await group.setMuted(id, on, forMS: forMS)
             message = on ? String(localized: "The device is muted: its copies stay its own.", bundle: .app)
@@ -1903,8 +1878,6 @@ final class AppModel: ObservableObject {
     /// Makes a computer an admin.
     func makeAdmin(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             // A watch whose admin key the root took back makes a new one
             // first, which the root keeps as its offer (D-144).
@@ -1914,7 +1887,6 @@ final class AppModel: ObservableObject {
                 try await WatchLink.shared.admit(WatchState.Admission(device: id, group: group.groupID ?? ""))
             }
             try await group.makeAdmin(id)
-            expect(id, "make_admin")
             message = String(localized: "It is an admin now: it adds and removes devices with cbb pair and cbb remove.", bundle: .app)
         } catch WatchLink.Failure.notReachable {
             message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)

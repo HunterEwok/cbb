@@ -338,6 +338,12 @@ waits, the card's actions are off, so the same change cannot go twice and its op
 it; the answer brings the new state or the reason it was refused (see "Refused commands"). Mute
 stays as it is: its tile shows the new state at once and goes back only on a refusal.
 
+The Apple apps (iPhone and iPad, the watch, Mac) take what waits from the app's state
+([api.md](api.md#actions-that-wait)), not from a guess of their own: a card waits while the state
+lists an action for its device, and an app opened later shows the same wait. They read no status on
+a timer: each revision of the state comes as an event, and an older one is dropped. An action whose
+card is closed meanwhile ends in a notice only when the device refused it or did not answer.
+
 ### A message that no longer holds
 
 A failed action's message says how things stood. The iPhone, Android and Mac apps note what it may
