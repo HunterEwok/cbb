@@ -355,14 +355,19 @@ impl Live {
                 self.mesh.send(d, f);
             }
         }
-        // A hub that serves says it stopped once the loop sees it; one that
-        // stood by never served, so it says so here, or the devices it told
+        // The tunnel stops here, not at the loop's next turn: a hub made one
+        // again before that turn would serve on and never say so, and the
+        // hub below it would not give way. A hub that stood by never
+        // served; it says it stopped all the same, or the devices it told
         // it is a hub (hub_tell) would show it as one still.
-        let served = self.hub.lock().unwrap().is_some();
         away.unhub()?;
-        if !served {
-            self.hubs_say(None, cbb_core::hubkey::HubSays::Stopped, false);
+        let served = self.hub.lock().unwrap().take().is_some();
+        if served {
+            away.hub_stopped();
+            self.note_own_forwarder(away);
+            self.logf(&cbb_core::said!("cbb: the hub stopped"));
         }
+        self.hubs_say(None, cbb_core::hubkey::HubSays::Stopped, false);
         Ok(())
     }
 

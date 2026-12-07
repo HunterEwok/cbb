@@ -377,6 +377,11 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- **Make hub** on a phone gives the computer the address and port typed for it, as a computer's
+  hub command does; the phone sent only the project's forwarder, and the hub served on its member
+  port.
+- A hub that hands its clients over stops its tunnel and says it stopped at once: made a hub again
+  a moment later, it served without saying so, and the hub below it never gave way.
 - CI's container e2e runs a build for tests, whose root makes the members, with their keys in
   files, admins; a release build refused them as it should.
 - On the Apple Watch an action through the iPhone (such as **Remove admin rights** or **Stop being
