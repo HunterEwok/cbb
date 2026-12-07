@@ -183,6 +183,8 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The Mac's device card stands beside the tiles as a framed panel in the window's own color, no
+  longer a lighter pane.
 - The iPhone and iPad app shows "Turn on notifications" only while iOS does not let it notify,
   with what Apple and the push service learn, in place of the push switch and the link to iOS's
   settings; push follows iOS's permission, and the app no longer asks for it when it joins.

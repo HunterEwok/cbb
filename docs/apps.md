@@ -849,8 +849,9 @@ polls status and devices every 4 seconds.
   one at a time with a close button (`dismiss` over the control socket when dismissable), the **Why it
   does not sync** symbol at the bottom while something is wrong, crash bug-report prompt (`BugSheet.swift`),
   and devices as tiles, list, or orbit around this Mac ([The reference apps](#the-reference-apps)).
-  The detail pane always stands beside the devices: this Mac's at first, then the device chosen
-  last, with no close button; search and filters appear with more than 12 other devices
+  The detail pane always stands beside the devices as a panel framed as a tile, in the window's
+  own color without its grid: this Mac's at first, then the device chosen last, with no close
+  button; search and filters appear with more than 12 other devices
   or with **Edit**, **Find Devices** (`Command-F`). Every tile includes the corner mute button
   (`MuteCorner`); arranging the tiles is in a tile's context menu. The toolbar has **+** and
   **Settings**; the **View** menu chooses **as Tiles**, **as List** or **as Orbit** (`Command-1`

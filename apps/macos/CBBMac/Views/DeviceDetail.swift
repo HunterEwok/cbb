@@ -15,6 +15,7 @@ struct DeviceDetail: View {
     let id: String
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
+    @Environment(\.themeStyle) private var style
     @State private var removing = false
     @State private var promoting = false
     @State private var demoting = false
@@ -42,7 +43,13 @@ struct DeviceDetail: View {
                 .padding(Tokens.spacingLarge)
             }
         }
-        .background(palette.glass.opacity(0.6))
+        // A panel beside the tiles: the window's own color, without its
+        // grid, framed as a tile is, inset from the window's edges.
+        .background(palette.background, in: RoundedRectangle(cornerRadius: style.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: style.radiusCard, style: .continuous).strokeBorder(palette.line, lineWidth: max(style.stroke, 1)))
+        .clipShape(RoundedRectangle(cornerRadius: style.radiusCard, style: .continuous))
+        .shadow(color: .black.opacity(palette.dark ? 0.3 : 0.12), radius: 10, y: 4)
+        .padding([.top, .bottom, .trailing], Tokens.spacingMedium)
         .confirmationDialog(Text("Remove \(device?.name ?? "")?"), isPresented: $removing) {
             Button(role: .destructive) { Task { await model.remove(id) } } label: { Text("Remove") }
         } message: {
