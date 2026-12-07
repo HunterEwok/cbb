@@ -26,11 +26,17 @@ final class PasteTarget {
         guard !started else { return }
         started = true
         queue.async { [self] in
+            // The same refusal every 5 seconds, such as no group yet, goes
+            // to the log once, until it changes.
+            var said = ""
             while true {
                 do {
                     try serve()
+                    said = ""
                 } catch {
-                    log.info("remote paste: \(String(describing: error), privacy: .public)")
+                    let why = String(describing: error)
+                    if why != said { log.info("remote paste: \(why, privacy: .public)") }
+                    said = why
                 }
                 Thread.sleep(forTimeInterval: 5)
             }

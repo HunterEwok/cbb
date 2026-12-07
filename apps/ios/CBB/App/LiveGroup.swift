@@ -822,14 +822,35 @@ final class LiveGroup: GroupController {
     }
 
     /// A context the person passed by Face ID, Touch ID or the passcode,
-    /// asked once and good for the next few seconds.
+    /// asked once and good for the next few seconds. While one check is on
+    /// screen, every other step that needs one waits for it: a second check
+    /// would cancel the first ("Canceled by another authentication").
     private func authorized(reason: String) async throws -> LAContext {
         if let c = authorization.context() { return c }
-        let context = LAContext()
-        try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
-        authorization.keep(context)
-        return context
+        if let pending = checking {
+            keysLog.info("waiting for the Face ID check on screen, for: \(reason, privacy: .public)")
+            return try await pending.value
+        }
+        keysLog.info("asking Face ID, for: \(reason, privacy: .public)")
+        let check = Task { @MainActor () throws -> LAContext in
+            let context = LAContext()
+            try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+            return context
+        }
+        checking = check
+        defer { checking = nil }
+        do {
+            let context = try await check.value
+            authorization.keep(context)
+            return context
+        } catch {
+            keysLog.error("Face ID check failed: \(String(reflecting: error), privacy: .public)")
+            throw error
+        }
     }
+
+    /// The Face ID check on screen, which the other steps wait for.
+    private var checking: Task<LAContext, Error>?
 
     /// Runs body while the group's key, unlocked by Face ID for the action
     /// the user asked for (reason), signs for the engine.

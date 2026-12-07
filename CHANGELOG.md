@@ -353,6 +353,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- On the iPhone two steps that need Face ID at once share one check: a second check cancelled
+  the first ("Canceled by another authentication"), and adding a device failed.
+- The Mac app writes a refusal of remote paste, such as no group yet, to the log once instead of
+  every 5 seconds.
 - The iPhone and the Apple Watch tell a member key in the Secure Enclave by the key's keychain
   item, so an iPhone that joins with its key there is offered **Make it an admin**.
 - After **Make it a hub**, **Make it an admin** and the other device actions on the iPhone and Mac,
