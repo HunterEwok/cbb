@@ -34,6 +34,14 @@ final class MacModel: ObservableObject {
     /// (docs/apps.md, "Waiting for a device"); the service refuses a second
     /// action too.
     @Published private(set) var waiting: Set<String> = []
+    /// The action that waits for each device, by hex ID: its intent, and
+    /// whether it may be cancelled or its cancel runs (DC15, DC20).
+    struct Waiting: Equatable {
+        let id: String
+        let canCancel: Bool
+        let cancelling: Bool
+    }
+    @Published private(set) var waitingFor: [String: Waiting] = [:]
     @Published private(set) var busy = false
     /// Whether a pairing window is open (AddDeviceSheet), and its digits
     /// and QR code once the service opened it.
@@ -164,6 +172,9 @@ final class MacModel: ObservableObject {
         show(status: Status(hello: hello, status: st, group: inGroup ? s.group : .init(), away: inGroup ? s.internet : .init(), notices: notices),
              devices: list, view: inGroup ? s.view : .init())
         waiting = Set(s.pending.map(\.device.hex))
+        waitingFor = Dictionary(s.pending.map {
+            ($0.device.hex, Waiting(id: $0.id, canCancel: $0.canCancel, cancelling: $0.stage == .cancelling))
+        }, uniquingKeysWith: { a, _ in a })
         Refusals.notify(notices, names: Dictionary(list.map { ($0.id.hex, $0.displayName.isEmpty ? $0.name : $0.displayName) }, uniquingKeysWith: { a, _ in a }))
         if st.bug, bug == nil, !askingBug { Task { await askBug() } }
     }
@@ -694,6 +705,16 @@ final class MacModel: ObservableObject {
     /// Whether this Mac may mute the device from its tile: another device,
     /// as an admin; its own tile has no corner (HM12 is gone).
     func mayMute(_ d: Device) -> Bool { !d.isSelf && isAdmin }
+
+    /// Cancels the action that waits for d (DC20): the waiting ends at
+    /// once, the card says Cancelling… and the engine sends the reverse
+    /// once the device's outcome is known.
+    func cancelWaiting(_ d: Device) async {
+        guard let w = waitingFor[d.id], w.canCancel, !w.cancelling else { return }
+        var c = Cbb_Api_V1_IntentCancel()
+        c.id = w.id
+        do { try await engine.call(.intentCancel(c)) } catch { message = Self.describe(error) }
+    }
 
     nonisolated static func date(ms: Int64?) -> Date? {
         guard let ms, ms > 0 else { return nil }

@@ -267,12 +267,27 @@ struct DeviceDetailView: View {
         let rows = actionRows(d)
         if model.isWaiting(d) {
             // Asked and not yet answered: whom it waits for, and nothing to
-            // send again until the answer.
+            // send again until the answer but Cancel, where the action has
+            // a reverse (DC15, DC20).
+            let w = model.waitingFor[d.id]
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Waiting for \(d.name) to confirm…")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textDim)
+                if w?.cancelling == true {
+                    Text("Cancelling…")
+                        .font(.footnote)
+                        .foregroundStyle(palette.textDim)
+                } else {
+                    Text("Waiting for \(d.name) to confirm…")
+                        .font(.footnote)
+                        .foregroundStyle(palette.textDim)
+                    if w?.canCancel == true {
+                        Spacer()
+                        Button { Task { await model.cancelWaiting(d) } } label: { Text("Cancel") }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(palette.accent)
+                            .accessibilityIdentifier("cancel-waiting")
+                    }
+                }
             }
             .padding(.vertical, 4)
         }

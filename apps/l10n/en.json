@@ -312,6 +312,7 @@
   "Cancel [aurora:BugDialog]": {"en": "Cancel", "in": ["android:bug_cancel", "aurora:BugDialog"]},
   "Cancel the invitation": {"in": ["android:invite_cancel", "ios"]},
   "Cancel the reboot or shutdown": {"in": ["android:action_cancel", "ios"]},
+  "Cancelling…": {"in": ["ios", "mac"]},
   "Chalkboard": {"in": ["android:theme_board", "ios", "mac", "tray"]},
   "Change": {"in": ["ios", "mac", "tray"]},
   "Change [aurora:ChangePinDialog]": {"en": "Change", "in": ["aurora:ChangePinDialog"]},

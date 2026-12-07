@@ -136,6 +136,12 @@ protocol GroupController: AnyObject {
     /// The devices an action waits for, by hex ID (docs/api.md, "Actions
     /// that wait").
     var pendingIDs: Set<String> { get }
+    /// The action that waits for each device, by hex ID: whether it may be
+    /// cancelled and whether its cancel runs (DC15, DC20).
+    var pendingActions: [String: AppModel.Waiting] { get }
+    /// Cancels the waiting action id: the engine sends its reverse once the
+    /// device's outcome is known (DC20).
+    func cancelIntent(_ id: String) async throws
     /// What runs after each new revision of the app's state.
     func observe(_ changed: @escaping @MainActor () -> Void)
     /// The app's entry (docs/scenario.md, "Entering the app"): asks for a
@@ -218,6 +224,8 @@ protocol GroupController: AnyObject {
 
 extension GroupController {
     var pendingIDs: Set<String> { [] }
+    var pendingActions: [String: AppModel.Waiting] { [:] }
+    func cancelIntent(_ id: String) async throws {}
     func observe(_ changed: @escaping @MainActor () -> Void) {}
     func enter() async -> Bool { true }
     var watchActsNear: Bool { false }
@@ -508,6 +516,24 @@ final class AppModel: ObservableObject {
 
     /// Whether a device's card waits.
     func isWaiting(_ d: Computer) -> Bool { waiting.contains(d.id) }
+
+    /// An action that waits for a device, as the app's state says it.
+    struct Waiting: Equatable {
+        let id: String
+        /// It has a reverse this phone may send (DC15).
+        let canCancel: Bool
+        /// The person cancelled it; the engine sends the reverse (DC20).
+        let cancelling: Bool
+    }
+    @Published private(set) var waitingFor: [String: Waiting] = [:]
+
+    /// Cancels the action that waits for d (DC20): the waiting ends at
+    /// once and the card says Cancelling… until the earlier state holds.
+    func cancelWaiting(_ d: Computer) async {
+        guard let w = waitingFor[d.id], w.canCancel, !w.cancelling else { return }
+        do { try await group.cancelIntent(w.id) } catch { message = Self.describe(error) }
+        await refresh()
+    }
     /// The bug report to ask about in release mode ("Oops, something
     /// broke"); in debug mode a break shows whole in `message` instead.
     @Published private(set) var bug: BugReports.Offer?
@@ -1247,6 +1273,7 @@ final class AppModel: ObservableObject {
     /// or a test reading its elements.
     private func pull() async {
         keep(\.waiting, group.pendingIDs)
+        keep(\.waitingFor, group.pendingActions)
         keep(\.computers, group.computers)
         keep(\.devices, group.devices)
         // The role, as the group's last state says it: at the start the

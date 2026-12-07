@@ -702,6 +702,18 @@ final class LiveGroup: GroupController {
     /// "Actions that wait"), by hex ID.
     var pendingIDs: Set<String> { Set(state?.pending.map(\.device.hex) ?? []) }
 
+    var pendingActions: [String: AppModel.Waiting] {
+        Dictionary((state?.pending ?? []).map {
+            ($0.device.hex, AppModel.Waiting(id: $0.id, canCancel: $0.canCancel, cancelling: $0.stage == .cancelling))
+        }, uniquingKeysWith: { a, _ in a })
+    }
+
+    func cancelIntent(_ id: String) async throws {
+        var c = Cbb_Api_V1_IntentCancel()
+        c.id = id
+        try await call(.intentCancel(c))
+    }
+
     /// The group's records count as synced with a member once one has
     /// stayed connected for 30 s (the member takes its records at the
     /// connection's start): that spends the push hints-only marks from

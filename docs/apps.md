@@ -349,6 +349,9 @@ The Apple apps (iPhone and iPad, the watch, Mac) take what waits from the app's 
 lists an action for its device, and an app opened later shows the same wait. They read no status on
 a timer: each revision of the state comes as an event, and an older one is dropped. An action whose
 card is closed meanwhile ends in a notice only when the device refused it or did not answer.
+Beside the wait, **Cancel** shows when the state says the action has a reverse this device may
+send (`can_cancel`); pressed, the line becomes **Cancelling…** until the earlier state holds, and the
+engine sends the reverse by itself once the device's outcome is known.
 
 ### Entering the app
 
