@@ -416,6 +416,9 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A phone that a computer admitted is recorded with the key store it named: one with its keys in
+  hardware no longer shows as keeping its keys in a file. A phone that joined so leaves and joins
+  again to be recorded right.
 - **Join a group** on iPhone and iPad opens the camera at once, as the app's scenario says; the
   phone's own code shows by **Show QR Code**, or at once on a device without a camera.
 - `cbb pair` closes the pairing window before it says the device joined, so a second window can

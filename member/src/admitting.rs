@@ -14,7 +14,9 @@ use cbb_core::join::invitation::{Invitation, Network, Open};
 use cbb_core::join::session::{Adb, MemberSession};
 use cbb_core::join::welcome::Welcome;
 use cbb_core::records::Key;
-use cbb_core::records::body::{CAP_HUB, Device, Kind, RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF};
+use cbb_core::records::body::{
+    CAP_HUB, Device, Kind, RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF, STORE_FILE, STORE_HARDWARE,
+};
 use cbb_core::tls::bykey;
 
 use crate::error::{Error, Result};
@@ -178,6 +180,9 @@ pub fn admit(mesh: &Mesh, p: Pairing, way: Way<'_>, confirm: &mut dyn FnMut(&Ask
             // What it declares (a light device declares nothing).
             d.caps = info.caps;
             d.os = info.os;
+            // Its word for its key store, as the phones' admitter takes it
+            // (`join::decide`): a device in hardware is not "keys in a file".
+            d.store = if info.store == STORE_HARDWARE { STORE_HARDWARE } else { STORE_FILE };
             set.write_record(&st, signer, Kind::device(d), now())
                 .map_err(|e| Error::msg(cbb_core::en!("cannot write the device's record: {}", e)))?;
             let st = set.state();

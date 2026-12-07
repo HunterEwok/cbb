@@ -89,9 +89,12 @@ fn a_phone_pairs_at_home_on_the_member_port() {
     let exporter = bykey::pairing_exporter(&s, &cx).unwrap();
     let mut stream = tls::Stream::new(s, sock);
     let mut attempts = JoinerAttempts::default();
+    // A phone that keeps its keys in hardware says so, and its record says it too.
+    let mut info = Info::new("phone", 5, ROLE_PHONE);
+    info.store = body::STORE_HARDWARE;
     let j = Joiner {
         attempts: &mut attempts,
-        info: Info::new("phone", 5, ROLE_PHONE),
+        info,
         invitation: typed,
         joining: Joining::Ordinary,
         own: point,
@@ -104,6 +107,7 @@ fn a_phone_pairs_at_home_on_the_member_port() {
     let st = desk.state();
     let d = st.device_by_key(&Key::es256(point.to_vec()).hash()).expect("the phone is in the group");
     assert_eq!((d.role, d.rights), (ROLE_PHONE, body::RIGHT_READ | body::RIGHT_SEND | body::RIGHT_SECRETS));
+    assert_eq!(d.store, body::STORE_HARDWARE, "the phone's word for its key store is recorded");
     assert_eq!(joined.set.digest(), desk.set().lock().unwrap().digest());
     desk.close();
 }
