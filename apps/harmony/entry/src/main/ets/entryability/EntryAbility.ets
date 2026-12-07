@@ -41,6 +41,11 @@ export default class EntryAbility extends UIAbility {
     Errors.log(`app: started, CBB ${AppStorage.get<string>('version') ?? ''}, ${versionLine()}, ${osVersion()}`);
     setPrompt(t('auth_title'));
     app.init(this.context.filesDir, prefs);
+    // The made-up group for pictures, from `aa start ... --ps showcase on`
+    // (docs/maintainers/store-pictures.md).
+    if (want.parameters?.['showcase'] === 'on') {
+      app.showcase();
+    }
     app.keyboard.init(prefs, this.context);
     watch.start(this.context);
     glance.start(this.context);

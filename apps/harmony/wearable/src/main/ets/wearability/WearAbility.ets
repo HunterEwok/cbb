@@ -16,6 +16,12 @@ export default class WearAbility extends UIAbility {
     Errors.init(prefs);
     setResources(this.context.resourceManager);
     link.init(prefs);
+    // The made-up group for pictures, from `aa start ... --ps showcase phone`
+    // (docs/maintainers/store-pictures.md).
+    const showcase = want.parameters?.['showcase'];
+    if (typeof showcase === 'string' && (showcase === 'phone' || showcase === 'away')) {
+      link.showcase(showcase);
+    }
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {

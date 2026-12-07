@@ -52,9 +52,21 @@ device's card in English on an iPhone simulator with the Dynamic Island's medium
 `CBB_WATCH` name other simulators.
 
 AppGallery's HarmonyOS page needs the phone's and the watch's screenshots in
-`apps/harmony/store/en-US/images/phoneScreenshots` and `watchScreenshots`. The HarmonyOS app has
-no made-up group yet, so they cannot be drawn by one command: until it has one, the HarmonyOS
-app stays off in `apps/stores.toml`.
+`apps/harmony/store/en-US/images/phoneScreenshots` and `watchScreenshots`. The HarmonyOS apps show
+the same made-up group when started with the parameter `showcase`, without the engine or Wear
+Engine, keeping nothing; on an emulator of DevEco Studio, with `hdc` from its SDK:
+
+```sh
+hdc shell aa start -b tools.cbb.ark -a EntryAbility --ps showcase on
+hdc shell aa start -b tools.cbb.ark -a WearAbility --ps showcase phone
+hdc shell aa start -b tools.cbb.ark -a WearAbility --ps showcase away
+hdc shell snapshot_display -f /data/local/tmp/shot.jpeg
+hdc file recv /data/local/tmp/shot.jpeg
+```
+
+`phone` shows the watch with its phone in reach, `away` with the phone out of reach and its last
+state. Until the pictures are taken that way and committed, the HarmonyOS app stays off in
+`apps/stores.toml`.
 
 The Aurora OS app's pictures (RuStore's Aurora OS card) are taken on a phone, with the same
 made-up group: the app started inside its sandbox with the URL `cbb-showcase:<language>` (a URL,

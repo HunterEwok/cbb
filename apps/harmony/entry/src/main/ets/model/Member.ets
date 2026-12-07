@@ -311,6 +311,9 @@ export class Member {
   // A refresh asked while one runs runs once more after it.
   private refreshing: boolean = false;
   private refreshAgain: boolean = false;
+  // A made-up group shows (showcase): no engine opens, and the switches
+  // turn only what shows.
+  private showing: boolean = false;
 
   // Whether the engine is open, with or without a group.
   isOpen(): boolean {
@@ -321,7 +324,7 @@ export class Member {
   // second call while it is open or opening does nothing. The engine runs
   // the group kept there, if any.
   async open(dir: string, name: string): Promise<void> {
-    if (this.engine !== null || this.opening) {
+    if (this.engine !== null || this.opening || this.showing) {
       return;
     }
     this.opening = true;
@@ -871,6 +874,10 @@ export class Member {
   // Keeps the group's copies out of the pasteboard for minutes (0 for
   // until resume), or takes them again; the phone's own still go out.
   async pause(minutes: number): Promise<void> {
+    if (this.showing) {
+      this.paused = true;
+      return;
+    }
     const a = await this.req({ clipSync: { on: false, forMs: minutes * 60000 } }, 'clip: sync off');
     if (a.ok === undefined) {
       this.error = Errors.shown(a.failure as Failure);
@@ -881,6 +888,10 @@ export class Member {
   }
 
   async resume(): Promise<void> {
+    if (this.showing) {
+      this.paused = false;
+      return;
+    }
     const a = await this.req({ clipSync: { on: true } }, 'clip: sync on');
     if (a.ok === undefined) {
       this.error = Errors.shown(a.failure as Failure);
@@ -894,6 +905,11 @@ export class Member {
   // the group's hubs, or off, forgetting them; on is the person's consent to
   // reach a server outside home.
   async setAway(on: boolean): Promise<void> {
+    if (this.showing) {
+      this.awayOn = on;
+      this.awayStatus = on ? 'home' : 'off';
+      return;
+    }
     const a = await this.req({ awaySet: { on: on, consent: on } }, 'away: set');
     if (a.ok === undefined) {
       this.error = Errors.shown(a.failure as Failure);
@@ -902,6 +918,32 @@ export class Member {
     }
     Errors.log(on ? 'away: sync over the internet is on' : 'away: sync over the internet is off');
     this.readAway(a.ok.away);
+  }
+
+  // Shows a made-up group as this phone's, the group's root: me and group
+  // in hex, the devices this phone first, each its own tile; the hub, the
+  // device that syncs this phone over the internet, is at home.
+  showcase(me: string, group: string, devices: Device[], hub: string): void {
+    this.showing = true;
+    this.running = true;
+    this.me = me;
+    this.group = group;
+    this.role = 'root';
+    this.devices = devices;
+    this.peers = devices.filter((d: Device) => d.online === true && d.self !== true).map((d: Device) => d.name);
+    this.view = {
+      tiles: devices.map((d: Device): ViewTile => ({ device: d })),
+      online: this.peers.length, others: devices.length - 1, custom: false
+    };
+    this.viewed = true;
+    this.awayOn = true;
+    this.awayStatus = 'home';
+    this.awayHub = hub;
+  }
+
+  // Whether a made-up group shows.
+  isShowcase(): boolean {
+    return this.showing;
   }
 
   // Reads the group's devices, state, tiles and notices again.

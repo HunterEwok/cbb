@@ -15,7 +15,7 @@ import { preferences } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { Errors } from '../core/Errors';
 import { t } from '../core/Text';
-import { decodeNote, decodeState, encode, WatchAsk, WatchNote, WatchState } from '../common/WatchState';
+import { decodeNote, decodeState, encode, WatchAsk, WatchDevice, WatchNote, WatchState } from '../common/WatchState';
 import { Wear } from '../common/Wear';
 import { makeKey, sign } from './AdminKey';
 
@@ -73,6 +73,9 @@ export class Link {
   private action: string = '';
   private parts: string[] = [];
   private actTimer: number = -1;
+  // The made-up group shows (showcase): Wear Engine stays closed and
+  // nothing is kept.
+  private showing: boolean = false;
 
   init(prefs: preferences.Preferences): void {
     this.prefs = prefs;
@@ -94,7 +97,22 @@ export class Link {
     }
   }
 
+  // Shows a made-up group, for the store's and Huawei's pictures
+  // (docs/maintainers/store-pictures.md): the watch started with the
+  // parameter showcase, phone for the phone in reach or away for the
+  // phone out of it, its last state kept. The switches turn only these.
+  showcase(kind: string): void {
+    this.showing = true;
+    this.state = showcaseState();
+    this.reachable = kind !== 'away';
+    this.fresh = this.reachable;
+    Errors.log(`watch: the made-up group, the phone ${this.reachable ? 'in reach' : 'out of reach'}`);
+  }
+
   start(context: common.Context): void {
+    if (this.showing) {
+      return;
+    }
     this.context = context;
     this.fresh = false;
     this.look();
@@ -171,6 +189,15 @@ export class Link {
   // Asks the phone to turn its sync (sync) or sync over the internet (away)
   // on or off; the new state comes back as the phone's next message.
   async ask(type: string, on: boolean): Promise<void> {
+    if (this.showing && this.state !== undefined) {
+      const s = this.state;
+      this.state = {
+        type: s.type, group: s.group, devices: s.devices, more: s.more, online: s.online, total: s.total,
+        sync: type === 'sync' ? on : s.sync, away: type === 'away' ? (on ? 'home' : 'off') : s.away,
+        events: s.events, admin: s.admin, signs: s.signs
+      };
+      return;
+    }
     this.failed = false;
     this.asking = true;
     if (!(await this.wear.send(encode({ type: type, on: on })))) {
@@ -271,6 +298,27 @@ export class Link {
     }
     return s.signer === a.signer ? '' : 'another signer';
   }
+}
+
+// The made-up group (apps/ios/CBB/App/Showcase.swift), as a HarmonyOS
+// phone would tell it, its events in English as the phone writes them.
+function showcaseState(): WatchState {
+  const d = (id: string, name: string, form: string, online: boolean, phone: boolean): WatchDevice => {
+    const w: WatchDevice = { id: id, name: name, form: form, online: online, collection: '', phone: phone, actions: [] };
+    return w;
+  };
+  const devices: WatchDevice[] = [
+    d('5e1f0c2a9d4b7e31', 'ewok-phone', 'phone', true, true),
+    d('a41c9e07d25b6f83', 'studio-mac', 'computer', true, false),
+    d('0d93b2f6e81c4a57', 'thinkpad', 'computer', true, false),
+    d('72d0c94be3a15f68', 'pi4', 'board', true, false),
+    d('c7e2058a1f9d3b64', 'win-desk', 'computer', false, false),
+    d('e58b14c3a6f0d927', 'steamdeck', 'computer', false, false)
+  ];
+  return {
+    type: 'state', group: true, devices: devices, more: 0, online: 4, total: devices.length, sync: true, away: 'home',
+    events: ['pi4 joined the group.', 'thinkpad is an admin now.'], admin: false, signs: true
+  };
 }
 
 export const link: Link = new Link();

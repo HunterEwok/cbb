@@ -231,11 +231,54 @@ export class AppModel {
     return this.membership !== undefined && this.membership.isBefore06();
   }
 
+  // Shows the made-up group (apps/ios/CBB/App/Showcase.swift) for the
+  // store's and Huawei's pictures (docs/maintainers/store-pictures.md):
+  // this phone as its root, with its watch; no engine opens, nothing is
+  // kept, and the group kept in the app's files is left as it is.
+  showcase(): void {
+    const me = '5e1f0c2a9d4b7e31';
+    const group = 'b7fe60c5a3d2f9e8';
+    const version = AppStorage.get<string>('version') ?? '';
+    const self: Device = {
+      id: me, name: 'ewok-phone', role: 'phone', os: 'harmonyos', online: true, listed: true, mode: 'shared',
+      keys: 'hardware', self: true, admin: true, root: true, version: version
+    };
+    const mac: Device = {
+      id: 'a41c9e07d25b6f83', name: 'studio-mac', role: 'member', os: 'macos', online: true, listed: true,
+      mode: 'shared', keys: 'hardware', admin: true, hub: true, caps: ['admin', 'dials', 'hub'], os_version: '26.1',
+      version: version
+    };
+    const thinkpad: Device = {
+      id: '0d93b2f6e81c4a57', name: 'thinkpad', role: 'member', os: 'linux', online: true, listed: true,
+      mode: 'shared', keys: 'hardware', admin: true, os_version: 'Ubuntu 26.04', version: version
+    };
+    const watch: Device = {
+      id: '3b6e91c0f47a2d58', name: 'ewok-watch', role: 'watch', os: 'harmonyos', online: true, listed: true,
+      keys: 'hardware'
+    };
+    const pi: Device = {
+      id: '72d0c94be3a15f68', name: 'pi4', role: 'member', os: 'linux', online: true, listed: true, mode: 'shared',
+      keys: 'file', os_version: 'Raspberry Pi OS 13', version: version
+    };
+    const win: Device = {
+      id: 'c7e2058a1f9d3b64', name: 'win-desk', role: 'member', os: 'windows', online: false, listed: true,
+      mode: 'shared', keys: 'hardware', os_version: '11'
+    };
+    const deck: Device = {
+      id: 'e58b14c3a6f0d927', name: 'steamdeck', role: 'member', os: 'linux', online: false, listed: true,
+      mode: 'shared', keys: 'file', os_version: 'SteamOS 3.8'
+    };
+    this.membership = Membership.of06(me, group, true);
+    this.member.showcase(me, group, [self, mac, thinkpad, watch, pi, win, deck], 'studio-mac');
+    this.events.recent = ['pi4 joined the group.', 'thinkpad is an admin now.'];
+    Errors.log('showcase: the made-up group');
+  }
+
   // Opens the engine on the app's folder, which runs the group kept there,
   // with the timer of the root's duties. A group from before 0.6 stays as
   // it is until the person leaves it.
   async startMember(): Promise<void> {
-    if (this.isBefore06()) {
+    if (this.isBefore06() || this.member.isShowcase()) {
       return;
     }
     const opening = !this.member.isOpen();

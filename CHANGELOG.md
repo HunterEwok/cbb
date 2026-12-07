@@ -7,6 +7,9 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The HarmonyOS phone and watch apps show the made-up group of the store pictures when started
+  with the parameter `showcase` (`on` on the phone; `phone` or `away` on the watch, its phone in
+  reach or out of it), without the engine or Wear Engine and keeping nothing.
 - The nightly backup of cbb.tools is in the repository: the server's copy (`site/deploy/cbb-backup-prepare.sh`,
   `cbb-backup.timer`), the backup computer's pull into restic with a weekly test restore and
   Telegram alerts (`site/deploy/cbb-backup-pull.sh`), and the steps to restore a file or the whole
