@@ -104,9 +104,10 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// When the person last passed a check.
     private var approvedAt: Date?
-    /// How long one check counts (D-156): a step right after another asks
-    /// no second time.
-    static let approvalLasts: TimeInterval = 10
+    /// How long one check counts (D-156), as LiveGroup.authorizedFor on
+    /// the iPhone and KEEP_SECS on computers: a step right after another
+    /// asks no second time.
+    static let approvalLasts: TimeInterval = 30
 
     /// The person's passcode for an action (D-156), good for the next ten
     /// seconds; a step that comes while a check is on screen takes that

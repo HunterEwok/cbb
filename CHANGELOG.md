@@ -372,7 +372,8 @@ All notable changes to cbb are documented in this file. The format follows
   the iPhone looks for it for 30 seconds, the watch says hello every two seconds while it shows
   its code, and both log where the link stands.
 - On the Apple Watch two steps that ask for the passcode at once share one check, as Face ID does
-  on the iPhone: a second check cancelled the first. One check counts for ten seconds.
+  on the iPhone: a second check cancelled the first. One check counts for 30 seconds, as on
+  the iPhone and computers.
 - The iPhone's **Show QR Code** under the camera no longer opens an empty screen when a message
   from before was showing: the window opens from the screen itself.
 - On the iPhone two steps that need Face ID at once share one check: a second check cancelled
