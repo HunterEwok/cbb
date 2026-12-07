@@ -413,8 +413,8 @@ capitals, and a key pasted as one line into any group spreads over all of them.
 The core previews the resulting device list (`change_preview`), labeling each device's outcome
 (stays, stays an admin, loses admin rights, stays frozen, removed, or already removed). The user can
 uncheck devices to remove them in the same operation; the previous main device starts unchecked. If
-another main-device change is already arriving, the screen warns and requires an explicit toggle to
-overwrite it. Biometric, passcode, or PIN confirmation signs the change (`change_root`). On Android,
+another main-device change is already arriving, the screen warns and requires an explicit toggle
+(**Replace it** on the iPhone) to overwrite it. Biometric, passcode, or PIN confirmation signs the change (`change_root`). On Android,
 the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECURE`) to prevent
 screenshots.
 

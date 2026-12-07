@@ -100,7 +100,7 @@ struct ChangeRootView: View {
         }
         if p.waiting {
             Section {
-                Toggle(isOn: $overWaiting) { Text("Write a new change over it") }
+                Toggle(isOn: $overWaiting) { Text("Replace it") }
             } footer: {
                 Text("A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.")
             }
