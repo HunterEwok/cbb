@@ -89,3 +89,25 @@ fn a_checkpoint_never_heads_an_admin_key_at_a_void_record() {
 fn has_key(st: &State, name: &str) -> bool {
     st.device_by_key(&k(name).hash).is_some()
 }
+
+/// A void admission stands in the way of no other: admin a signed a's
+/// record for x before it saw its own grant, admin b admits x the same way
+/// after it saw its own. Whichever record has the smaller ID, x is in on
+/// b's record, and a's stays void.
+#[test]
+fn a_void_admission_leaves_the_device_to_the_one_that_counts() {
+    for n in 0..8 {
+        let mut g = G::new();
+        let (a, b) = (k("admin a"), k("admin b"));
+        let x = k(&alloc::format!("x {n}"));
+        g.device(&k("root"), &k("m"), "m", |_| {});
+        let void = g.device(&a, &x, "x", |_| {});
+        g.admin(&k("phone a"), &a, POWER_ADMIT);
+        g.admin(&k("phone b"), &b, POWER_ADMIT);
+        let counts = g.device(&b, &x, "x", |_| {});
+        let set = set_with(&g.root.key, &g.recs, &g.lists);
+        let st = set.state();
+        assert!(st.device_by_key(&x.hash).is_some(), "x is in (void first: {})", void.id() < counts.id());
+        assert!(st.counting.contains(&counts.id()) && !st.counting.contains(&void.id()));
+    }
+}

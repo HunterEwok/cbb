@@ -439,6 +439,17 @@ All notable changes to cbb are documented in this file. The format follows
   phone's own code shows by **Show QR Code**, or at once on a device without a camera.
 - `cbb pair` closes the pairing window before it says the device joined, so a second window can
   open at once.
+- A device admitted by one admin no longer vanishes from the group when another admin's record
+  for it does not count (signed before that admin saw its own grant, or cut by a freeze): the
+  record that does not count is passed over and the one that counts admits the device.
+- Builds use serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
+- The rooms are judged again after they turn records away, until they keep everything the set
+  holds: with a root's checkpoint that keeps more than a room, one pass left the set holding a
+  record that the rooms would turn away, so a restart could keep less than the live set.
+- A device that restarts, or joins, now takes a root's record that makes a key an admin when the
+  root's room only has place for it once its next checkpoint counts, and that checkpoint keeps
+  the new admin's records: each waited for the other, and the device lost the admin and its
+  removals.
 - **Make hub** on a phone gives the computer the address and port typed for it, as a computer's
   hub command does; the phone sent only the project's forwarder, and the hub served on its member
   port.
@@ -524,6 +535,15 @@ All notable changes to cbb are documented in this file. The format follows
   its removal, or ask for a notice on a checkpoint of a root the device does not know yet; and the
   stated limits of a root that writes wrong checkpoints are expected
   ([threat model](docs/threat-model.md), "A faulty root").
+- Group simulator: with the root lost for good, a removed device that never learned of its
+  removal no longer votes for the group's records, and a device whose admission the group
+  ignores counts as out; ending a halt makes the new root over a change of root that waits, as
+  the writer offers. With a root that writes wrong checkpoints it ranks the newer checkpoint
+  first, and expects the stated limits where they apply: a checkpoint that keeps more than one
+  room, a member that counted a checkpoint that left nobody in, and records the root alone keeps
+  aside.
+- Threat model: a fifth limit of a root that writes wrong checkpoints: a new root's checkpoint
+  that prunes its own first records leaves a device that takes the change later waiting.
 - A device that restarted after a new root had compacted its first records could come back with
   an empty group: the set file did not keep which checkpoints the set had compacted by, and the
   change of root then waited for records nobody had. The set file keeps them now (field 12),

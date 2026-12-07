@@ -1499,7 +1499,7 @@ types gives it. An admin may sign:
 
 | Record | An admin signs it with |
 |--------|-------------------------|
-| `device`, the first record of a device no root recorded | `admit`: role and rights within its base rights (`read`, `send`, and `secrets` when its own device has it), and no admin key, powers, commands, root, replacement or guard; two admins' first records for one device count only when they say the same, and otherwise neither counts (conflict `admits`) until a root records the device, removes it, or removes one of the admins |
+| `device`, the first record of a device no root recorded | `admit`: role and rights within its base rights (`read`, `send`, and `secrets` when its own device has it), and no admin key, powers, commands, root, replacement or guard; two admins' first records for one device count only when they say the same, and otherwise neither counts (conflict `admits`) until a root records the device, removes it, or removes one of the admins; a first record that does not count (void before its signer's grant, or cut by a removal, a freeze or a new admin key) is passed over, and the next admin record for the device takes its place |
 | `device`, a later record of such a device | `manage`: the same role, rights within the admitted record's, skips covering its |
 | `device` of a device a root recorded | nothing: it is the root's to change |
 | `revoke` of member keys | `remove` |
@@ -1907,7 +1907,9 @@ freezes, resolves and take-backs), and writes that checkpoint first before a rem
 where one more would leave none. An admin key whose admission the rooms
 keep out is no key of the set. A waiting root's records, and records that a checkpoint of the
 current root above the counting one keeps, sit aside, outside the count, in any order, within
-one root's room; a member asks its peers for a missing record for
+one root's room. So does a record such a checkpoint keeps whose admin key only a device record
+of the current root that sits aside names: the checkpoint is whole with both and takes them in
+together. A member asks its peers for a missing record for
 `records::set::MISSING_ROUNDS` (16) rounds before it shows a notice.
 
 #### Devices
