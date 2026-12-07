@@ -2549,7 +2549,8 @@ impl<'e, 'a> Epoch<'e, 'a> {
 
     /// For each device no root recorded, the admin record that counts by
     /// the power to admit: of the counted records of admins with admit
-    /// that keep within base rights, each admin's first; when those say
+    /// that keep within base rights and that the admin's grant covers, each
+    /// admin's first; when those say
     /// the same, the one with the smallest ID, and otherwise none (conflict
     /// `Admits`). Every other admin record for the device needs manage
     /// (rule 3).
@@ -2569,6 +2570,7 @@ impl<'e, 'a> Epoch<'e, 'a> {
                     r.admin()
                         && self.counted[i]
                         && !self.capped[i]
+                        && self.granted[i]
                         && !not_counting.contains(&i)
                         && self.has(&r.b().signer, POWER_ADMIT)
                         && r.dev().is_some_and(|dv| self.admin_device_ok(&r.b().signer, dv))
@@ -2619,7 +2621,8 @@ impl<'e, 'a> Epoch<'e, 'a> {
     /// when several admins' first records admit one device, the records
     /// are labelled once as they are, and those a removal, a freeze or a
     /// new admin key cut are left out of the admits before the labelling
-    /// that counts.
+    /// that counts. An admitted record that the labelling still leaves out
+    /// is left out of the admits in turn, until every admitted record counts.
     fn admit_and_label(&mut self) {
         let base = self.conflicts.len();
         self.find_admitted(&BTreeSet::new());
@@ -2636,6 +2639,25 @@ impl<'e, 'a> Epoch<'e, 'a> {
             self.find_admitted(&out);
         }
         self.do_label();
+        // An admitted record the labelling leaves out stands in the way of
+        // none either: without this, the device would have no record that
+        // counts and would vanish without a word. Each pass leaves out one
+        // more record, so the passes end.
+        let mut out = BTreeSet::new();
+        loop {
+            let more: Vec<usize> =
+                self.admitted.values().copied().filter(|&i| self.label[i] == Label::Out && !out.contains(&i)).collect();
+            if more.is_empty() {
+                break;
+            }
+            out.extend(more);
+            self.label.fill(Label::Unlabelled);
+            self.why.fill(None);
+            self.conflicts.truncate(base);
+            self.undecided_admits.clear();
+            self.find_admitted(&out);
+            self.do_label();
+        }
     }
 
     /// Reports whether an admin may sign record i.

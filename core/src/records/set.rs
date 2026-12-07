@@ -910,6 +910,19 @@ impl RecordSet {
             {
                 return self.insert_early_by(r, &key);
             }
+            // An admin key that only a record of the place aside makes
+            // known, signing a record a checkpoint above the counting one
+            // keeps: kept aside beside that record. The checkpoint is whole
+            // with both and takes them in together (`switch`); one alone
+            // could never come in, as on a restore that brings the
+            // checkpoint before the room has a place for the admission.
+            if self.halted.is_none()
+                && let Some(key) = self.aside_admin(&r.body().signer)
+                && self.waits_for(&id)
+            {
+                r.verify(&key).map_err(Refused::Broken)?;
+                return Ok(self.put_aside(r, Role::Admin, false));
+            }
             return Err(Refused::UnknownSigner);
         };
         let key = key.clone();
@@ -1159,6 +1172,18 @@ impl RecordSet {
             };
             self.settled_ids.remove(&old);
         }
+    }
+
+    /// The admin key h, when a device record of the current root in the
+    /// place aside names it.
+    fn aside_admin(&self, h: &KeyHash) -> Option<Key> {
+        let current = self.current_root();
+        self.kept_aside.values().find_map(|(r, role, _)| match &r.body().kind {
+            Kind::Device(d) if *role == Role::Root && r.body().signer == current => {
+                d.admin.as_ref().filter(|a| a.hash() == *h).cloned()
+            }
+            _ => None,
+        })
     }
 
     /// The record of the place aside at `at` (seq, key), if any.
@@ -1482,6 +1507,7 @@ impl RecordSet {
             if r.body().group == self.group
                 && self.keys.signer(&r.body().signer).is_none()
                 && !self.early_admins(|h| !self.promoted.contains(h)).contains_key(&r.body().signer)
+                && self.aside_admin(&r.body().signer).is_none()
             {
                 waiting.push((r, mark));
                 continue;

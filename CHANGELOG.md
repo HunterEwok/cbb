@@ -305,6 +305,13 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A device admitted by one admin no longer vanishes from the group when another admin's record
+  for it does not count (signed before that admin saw its own grant, or cut by a freeze): the
+  record that does not count is passed over and the one that counts admits the device.
+- A device that restarts, or joins, now takes a root's record that makes a key an admin when the
+  root's room only has place for it once its next checkpoint counts, and that checkpoint keeps
+  the new admin's records: each waited for the other, and the device lost the admin and its
+  removals.
 - A device that a fork of the root key had stopped now takes the change of root that ends the
   fork from any peer: the peer gave the new root's records without the change's list, so the
   device stayed stopped for good. This held for `cbb` and the phone apps alike.
@@ -319,6 +326,10 @@ All notable changes to cbb are documented in this file. The format follows
   its removal, or ask for a notice on a checkpoint of a root the device does not know yet; and the
   stated limits of a root that writes wrong checkpoints are expected
   ([threat model](docs/threat-model.md), "A faulty root").
+- Group simulator: with the root lost for good, a removed device that never learned of its
+  removal no longer votes for the group's records, and a device whose admission the group
+  ignores counts as out; ending a halt makes the new root over a change of root that waits, as
+  the writer offers.
 - A device that restarted after a new root had compacted its first records could come back with
   an empty group: the set file did not keep which checkpoints the set had compacted by, and the
   change of root then waited for records nobody had. The set file keeps them now (field 12),

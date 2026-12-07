@@ -594,7 +594,15 @@ fn trace_restart(i: usize, records: &[Vec<u8>], lists: &[Vec<u8>], live: &Record
             b.prev.map(|p| short(&p.0)).unwrap_or_else(|| String::from("-")),
             if live.contains(&r.id()) { "kept" } else { "no" },
             why(&ls0, &r.id()),
-            if restored.contains(&r.id()) { "kept" } else { "no" },
+            if restored.aside().any(|x| *x == r.id()) {
+                "early"
+            } else if restored.waits_aside(&r.id()) {
+                "aside"
+            } else if restored.contains(&r.id()) {
+                "kept"
+            } else {
+                "no"
+            },
             why(&rs0, &r.id()),
             kind
         );
@@ -2318,6 +2326,23 @@ impl World {
                 out.push(d);
                 tried = write(set, &st, &recovery, crate::testkit::rk2(), &new_root, device.clone(), &out, false, now);
             }
+            // Ending a halt over a change of root that waits here: the
+            // person makes the new root over it, as the writer offers.
+            if halted
+                && tried.as_ref().err().is_some_and(|e| format!("{e:?}").contains(crate::records::set::CHANGE_WAITING))
+            {
+                tried = RecordSet::write_change_over_waiting(
+                    set,
+                    &st,
+                    &recovery,
+                    crate::testkit::rk2(),
+                    &new_root,
+                    device.clone(),
+                    &out,
+                    false,
+                    now,
+                );
+            }
             if out.len() > remove.len() {
                 LEFT_TO_FIT.fetch_add(1, Ordering::Relaxed);
             }
@@ -2665,7 +2690,25 @@ impl World {
         let own = |m: &Member| m.live.state.halted() || m.live.state.device_by_key(&m.key.hash).is_some();
         // A root lost for good never comes back, even when a member that
         // never heard of the loss admits its key again.
-        for i in (0..self.members.len()).filter(|i| self.admitted[*i] && !self.is_gone(*i) && own(&self.members[*i])) {
+        // With the root lost for good, a member whose removal counts in the
+        // view of a member that was not removed has no vote either: it is
+        // out, whatever it knows itself (docs/design.md: a removed device
+        // need not learn it).
+        let removed_seen = |i: usize| {
+            let h = self.members[i].key.hash;
+            self.gone.is_some()
+                && self.removed.contains(&h)
+                && (0..self.members.len()).any(|j| {
+                    self.admitted[j]
+                        && !self.is_gone(j)
+                        && !self.removed.contains(&self.members[j].key.hash)
+                        && (self.members[j].live.state.revoked.contains(&h)
+                            || self.members[j].live.state.device_by_key(&h).is_none())
+                })
+        };
+        for i in (0..self.members.len())
+            .filter(|i| self.admitted[*i] && !self.is_gone(*i) && own(&self.members[*i]) && !removed_seen(*i))
+        {
             *count.entry(self.members[i].live.set.digest()).or_default() += 1;
         }
         // The group's records: the longest chain of changes of root (a
@@ -2709,7 +2752,8 @@ impl World {
             // views cannot meet; what is required is that nobody acts on
             // its own: no member seals a copy.
             if self.deviated {
-                let held: Vec<usize> = (0..self.members.len()).filter(|i| self.admitted[*i]).collect();
+                let held: Vec<usize> =
+                    (0..self.members.len()).filter(|i| self.admitted[*i] && !removed_seen(*i)).collect();
                 for i in held {
                     if self.copy(i, None).is_some() {
                         return Err(format!("m{i} sealed a copy after the root's checkpoint left nobody in"));
@@ -2721,7 +2765,7 @@ impl World {
             // Nobody counts itself in: every member was removed and took
             // its removal, or is out, with the root lost for good. A legal
             // end: what is required is that nobody acts as a member.
-            let held: Vec<usize> = (0..self.members.len()).filter(|i| self.admitted[*i]).collect();
+            let held: Vec<usize> = (0..self.members.len()).filter(|i| self.admitted[*i] && !removed_seen(*i)).collect();
             for i in held {
                 if self.copy(i, None).is_some() {
                     return Err(format!("m{i} sealed a copy with nobody in the group"));
@@ -2738,11 +2782,20 @@ impl World {
         // itself out is out all the same, and is checked on that alone. Not
         // a root: one whose own device is out is a deviating root's limit.
         let ranked = root_view.is_none() && self.gone.is_some();
+        // A root lost for good after it removed every member left: each of
+        // them is out, as is one whose removal a member still in counts.
+        let everyone_removed = (0..self.members.len())
+            .filter(|i| self.admitted[*i] && !self.is_gone(*i))
+            .all(|i| self.removed.contains(&self.members[i].key.hash));
         let out = |i: usize| {
             let m = &self.members[i];
             let root = m.live.state.roots.last().is_some_and(|r| m.live.keys.iter().any(|n| k(n).hash == *r));
-            ranked && !state.halted() && !own(m) && !root
+            ranked
+                && ((!state.halted() && !own(m) && !root)
+                    || removed_seen(i)
+                    || (self.removed.contains(&m.key.hash) && everyone_removed))
         };
+        let out_list: Vec<usize> = (0..self.members.len()).filter(|i| out(*i)).collect();
         // A fork's heads go to every peer: once the group is halted, every
         // member that was ever admitted must be halted on the same fork.
         let group: Vec<usize> = (0..self.members.len())
@@ -2893,6 +2946,16 @@ impl World {
                     NOT_LEARNED.fetch_add(1, Ordering::Relaxed);
                     continue;
                 }
+                // Its admission is held and ignored by the group's view (a
+                // freeze cut it, or its admin had no power for it): it is
+                // out, and an out device need not learn it (docs/design.md).
+                let ignored = self.admission.get(&i).is_some_and(|r| {
+                    self.members[at].live.set.get(r).is_some() && state.ignored.iter().any(|x| x.record == *r)
+                });
+                if ignored {
+                    NOT_LEARNED.fetch_add(1, Ordering::Relaxed);
+                    continue;
+                }
                 // Held by the reference but not counting: say why.
                 let why = self
                     .admission
@@ -2909,6 +2972,8 @@ impl World {
         for i in 0..self.members.len() {
             self.after_save(i)?;
         }
+        // The members out of the group are no part of its last copy.
+        let group: Vec<usize> = group.into_iter().filter(|i| !out_list.contains(i)).collect();
         Ok((group, state))
     }
 
