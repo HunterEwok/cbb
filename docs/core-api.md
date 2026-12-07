@@ -772,6 +772,7 @@ A set file (`core/src/setfile.rs`) is a single canonical CBOR map:
 | `9` | Dismissed notice record IDs. |
 | `10` | Devices admitted via each root change: `[change_id, seq, [key_hash...]]`. |
 | `11` | Newest applied root change and prior devices: `[change_id, seq, [device_id...]]`. |
+| `12` | The checkpoints the set had compacted by (record IDs). Loading takes them back before it walks the chain of changes of root, so that a new root's first records a later checkpoint settled do not leave the change waiting. |
 
 ### Signing in rounds
 
@@ -788,7 +789,7 @@ the next round.
 | `op` | `args` (besides `set` and optional `local`) | `ok` |
 |---|---|---|
 | `set_new` | `root`, `recovery`, `recovery2`, `local`? (no `set`) | View fields + `set`. |
-| `set_add` | `records`? (base64 envelopes), `lists`? (base64) | View fields + `set`, `changed` (bool), `stored` (record IDs), `refused` (`[{id (nullable), why ("group"|"unknown_signer"|rule)}]`). Runs multiple passes until no more records apply. |
+| `set_add` | `records`? (base64 envelopes), `lists`? (base64) | View fields + `set`, `changed` (bool: the records or the lists changed; a list alone completes a change of root), `stored` (record IDs), `refused` (`[{id (nullable), why ("group"|"unknown_signer"|rule)}]`). Runs multiple passes until no more records apply. |
 | `set_view` | none | View fields. |
 | `set_records` | `peer`? (base64 member key hash) | `{"records", "lists", "digest"}` in dependency order (filtered for `peer` when given). |
 | `set_write` | `signer`, `record`, `time_ms`, `sigs`? | `{"sign": [...]}` or view fields + `set`, `records`. `record` is tagged by `type`: `device` (`key`, `name`, `role` (`member`, `phone`, `watch`, `leaf`), `rights`? (`read`, `send`, `hub`, `secrets`), `caps`? (`admin`, `dials`, `hub`), `os`?, `store`? (`file`, `hardware`, `rootless`, `proven`), `admin`? (with the powers and commands every admin gets, `records::body::admin_grants`), `holds_root`?, `guarded`?, `replaces`?), `freeze` (`keys`), `thaw` (`ids`), `resolve` (`ids`), `settings` (`key_level`?, `min_rules`?, `shared`?; preserves existing `servers`), `copies` (`ttl_ms`, `secret_ttl_ms`?), `hubs` (`hubs`: base64 device IDs), `ack` (`spare`?), or `checkpoint`. |

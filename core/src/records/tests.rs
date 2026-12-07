@@ -794,6 +794,47 @@ fn a_removed_device_gets_only_its_removal() {
     assert_eq!(set.for_peer(&s, &tablet.hash).len(), 3);
 }
 
+/// A root's removal goes with the root's counting checkpoint: a removed
+/// device whose room of the root is full can then take it.
+#[test]
+fn a_removed_device_gets_the_roots_checkpoint_with_its_removal() {
+    let mut g = G::new();
+    let (root, laptop, tablet) = (k("root"), k("laptop"), k("tablet"));
+    let dl = g.device(&root, &laptop, "laptop", |_| {});
+    let dt = g.device(&root, &tablet, "tablet", |_| {});
+    let (seq, id) = g.heads[&root.hash];
+    let mut keep = vec![dl.id(), dt.id()];
+    keep.sort();
+    let cp = g.root_rec(Kind::Checkpoint { heads: vec![Head { key: root.hash, seq, id }], keep });
+    let rv = g.root_rec(Kind::Revoke(removal(&[laptop.hash], g.seen())));
+    let mut set = set_of(&g.root.key.clone());
+    set.insert_all(g.recs.clone());
+    let s = set.state();
+    assert!(s.checkpoints.contains(&cp.id()));
+    let got: std::collections::BTreeSet<RecordId> = set.for_peer(&s, &laptop.hash).iter().map(|r| r.id()).collect();
+    assert_eq!(got, std::collections::BTreeSet::from([cp.id(), rv.id()]));
+}
+
+/// The set file keeps the checkpoints the set compacted by, and the set
+/// it loads compacted by them too.
+#[test]
+fn the_set_file_keeps_what_the_set_compacted_by() {
+    let mut g = G::new();
+    let (root, laptop) = (k("root"), k("laptop"));
+    let dl = g.device(&root, &laptop, "laptop", |_| {});
+    g.device(&root, &k("tablet"), "tablet", |_| {});
+    let (seq, id) = g.heads[&root.hash];
+    let cp = g.root_rec(Kind::Checkpoint { heads: vec![Head { key: root.hash, seq, id }], keep: vec![dl.id()] });
+    let mut set = set_of(&g.root.key.clone());
+    set.insert_all(g.recs.clone());
+    assert_eq!(set.compacted(), [cp.id()]);
+    let bytes = crate::setfile::save(&set, None);
+    assert_eq!(crate::setfile::read(&bytes).unwrap().compacted, [cp.id()]);
+    let back = crate::setfile::load(&bytes, None).unwrap();
+    assert_eq!(back.compacted(), [cp.id()]);
+    assert_eq!(back.digest(), set.digest());
+}
+
 /// A removed device that does not know its removal's signer gets what
 /// proves it, and nothing else: an admin's root record, or the change of
 /// root with its first checkpoint and list; it then knows it is removed.

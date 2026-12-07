@@ -532,6 +532,22 @@ impl RecordSet {
     /// for another record. Saving and restoring keeps the digest, the
     /// state and what is kept aside for a root whose change waits.
     pub fn restore(root: Key, recovery: Recovery, records: &[Record], lists: &[Vec<u8>]) -> RecordSet {
+        RecordSet::restore_compacted(root, recovery, records, lists, &[])
+    }
+
+    /// `restore` with the checkpoints the set had compacted by
+    /// (`compacted`): what they pruned, the set does not wait for again.
+    /// Without them a new root's first records that a later checkpoint
+    /// of it settled would leave its change of root waiting for good
+    /// (`eval::first_gap`), and the set would come back without its
+    /// group.
+    pub fn restore_compacted(
+        root: Key,
+        recovery: Recovery,
+        records: &[Record],
+        lists: &[Vec<u8>],
+        compacted: &[RecordId],
+    ) -> RecordSet {
         let mut set = RecordSet::new(root, recovery);
         // Each round that changes something takes at least one record or
         // list for good; the bound only guards against a loop.
@@ -542,6 +558,7 @@ impl RecordSet {
                 let _ = set.insert_list(l);
             }
             set.insert_all(records.iter().cloned());
+            set.keep_compacted(compacted);
             let now = (set.digest(), set.lists.len(), set.state());
             if last.as_ref() == Some(&now) {
                 break;
@@ -556,6 +573,48 @@ impl RecordSet {
         set.arrivals.clear();
         set.reached = false;
         set
+    }
+
+    /// The checkpoints the set compacted by when it last compacted, as
+    /// record IDs: for the app to save beside the records
+    /// (`restore_compacted`, `keep_compacted`).
+    pub fn compacted(&self) -> Vec<RecordId> {
+        self.records
+            .values()
+            .filter(|e| e.role == Role::Root)
+            .filter_map(|e| match &e.record.body().kind {
+                Kind::Checkpoint { heads, keep } => {
+                    let line = (e.record.body().signer, heads.clone(), eval::anchors_of(heads, keep));
+                    self.checkpoints.contains(&line).then(|| e.record.id())
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Takes back the checkpoints the set had compacted by (`compacted`),
+    /// those of them it holds among its records or aside, while it is
+    /// rebuilt from what the app saved; the set then walks its chain and
+    /// compacts again. A checkpoint it already compacted by changes
+    /// nothing.
+    pub fn keep_compacted(&mut self, ids: &[RecordId]) {
+        let mut added = false;
+        for id in ids {
+            let Some(r) = self.get(id) else { continue };
+            if self.keys.signer(&r.body().signer).map(|(_, role)| role) != Some(Role::Root) {
+                continue;
+            }
+            let Kind::Checkpoint { heads, keep } = &r.body().kind else { continue };
+            let line = (r.body().signer, heads.clone(), eval::anchors_of(heads, keep));
+            if !self.checkpoints.contains(&line) {
+                self.checkpoints.push(line);
+                added = true;
+            }
+        }
+        if added {
+            self.rechain();
+            self.settle();
+        }
     }
 
     /// An empty set for the keys the device's own store pinned, with the
@@ -636,6 +695,20 @@ impl RecordSet {
     /// the records kept aside among them.
     pub fn digest(&self) -> [u8; 32] {
         super::digest(self.records.keys().chain(self.early.keys()))
+    }
+
+    /// What the set holds, records and lists, for the device itself to
+    /// tell that a take changed it: it changes with the digest and with
+    /// every list taken. A list that comes after its change of root's
+    /// record changes the state and not the digest, which two members
+    /// compare and which therefore stays the records' alone. Never sent.
+    pub fn version(&self) -> [u8; 32] {
+        let mut m = Vec::with_capacity(32usize.saturating_mul(self.lists.len().saturating_add(1)));
+        m.extend_from_slice(&self.digest());
+        for h in self.lists.keys() {
+            m.extend_from_slice(h);
+        }
+        crate::bytes::sha256(&m)
     }
 
     /// The lists the set holds, as their bytes, which a sender sends
@@ -975,6 +1048,17 @@ impl RecordSet {
                     return Ok(Added::Settled { head: self.settled_head(&signer) });
                 }
             }
+        }
+        // A root's record whose twin waits among the settled ones makes the
+        // pair with it, outside the rooms, though a held checkpoint's chain
+        // names this one (`links`): a root that pruned its own record of a
+        // fork learns the fork from the two, whichever comes first.
+        if role == Role::Root
+            && let Some((_, o)) = self.settled.get(&(r.body().seq, signer)).filter(|(_, o)| o.id() != id).cloned()
+        {
+            r.verify_marked(&key, mark).map_err(Refused::Broken)?;
+            self.settled.remove(&(r.body().seq, signer));
+            self.store(o, role, false);
         }
         let twin = twin_of(self);
         let twin_checkpoint = twin && matches!(r.body().kind, Kind::Checkpoint { .. });
@@ -4808,6 +4892,21 @@ impl RecordSet {
             // Nothing else: no copies, no settings, no other member.
             let own: BTreeSet<RecordId> = out.iter().map(|r| r.id()).collect();
             let mut ids = own.clone();
+            // With a removal by the current root, that root's counting
+            // checkpoints: the device's room of the root may be full of
+            // older records, which they leave out, so the removal then
+            // finds its room (`insert`, NoRoom). They name records, not
+            // what is in them.
+            let current = state.roots.last().copied();
+            if out.iter().any(|r| Some(r.body().signer) == current) {
+                ids.extend(
+                    state
+                        .checkpoints
+                        .iter()
+                        .filter(|id| self.held(id).is_some_and(|c| Some(c.body().signer) == current))
+                        .copied(),
+                );
+            }
             // An admin's removal counts only on its whole chain, which the
             // device may not hold (it never got its own admission, or lost
             // it): the removal's own prev chain goes with it, down to seq 1

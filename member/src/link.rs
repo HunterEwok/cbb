@@ -21,8 +21,10 @@
 //! - A `want` is answered with `records`, built only from
 //!   `RecordSet::for_peer_by_id` and `RecordSet::lists_for_peer`.
 //! - The records taken are inserted part by part (`RecordSet::take_part`);
-//!   a peer that gets only a root fork's proof gives only that
-//!   (`RecordSet::insert_proof`).
+//!   a peer that gets only a root fork's proof gives only that and the
+//!   change of root that ends it (`RecordSet::insert_proof`, and the
+//!   change's list through `RecordSet::insert_list`). A part changed the
+//!   set when its records or its lists did (`RecordSet::version`).
 //!
 //! A connection answers at most [`MAX_ROUNDS`] hellos whose digest differs;
 //! past that it stops and says so once ([`Out::stuck`]), so a fault in the
@@ -208,9 +210,22 @@ impl Exchange {
         }
     }
 
+    /// Takes a part; it reports whether the set changed, a list taken
+    /// alone included (`RecordSet::version`): the change of root it
+    /// completes is saved, told to the peers and sealed for.
     fn insert(&self, set: &mut RecordSet, records: Vec<Record>, lists: &[Vec<u8>]) -> bool {
-        let before = set.digest();
+        let before = set.version();
         if self.standing(set) == Standing::ForkProof {
+            // A peer that gets only the root fork's proof gives that, and
+            // the change of root that ends the fork: its recovery record
+            // through insert_proof, its list through insert_list, which
+            // takes only a list a held recovery record names.
+            for r in &records {
+                let _ = set.insert_proof(r.clone());
+            }
+            for l in lists {
+                let _ = set.insert_list(l);
+            }
             for r in records {
                 let _ = set.insert_proof(r);
             }
@@ -218,7 +233,7 @@ impl Exchange {
             let lists: Vec<&[u8]> = lists.iter().map(Vec::as_slice).collect();
             set.take_part(&records, &lists);
         }
-        set.digest() != before
+        set.version() != before
     }
 }
 

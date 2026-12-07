@@ -17,12 +17,13 @@
 //! | 9 | the notices dismissed (record IDs) |
 //! | 10 | the devices that came in through each change of root: `[id, seq, [key hash...]]` |
 //! | 11 | the newest change applied with the devices before it: `[id, seq, [device ID...]]` |
-//! | 12 | the words of the devices that left by themselves ([`crate::left`]): envelopes |
+//! | 12 | the checkpoints the set had compacted by (record IDs) |
+//! | 13 | the words of the devices that left by themselves ([`crate::left`]): envelopes |
 //!
 //! Absent fields are empty. The rules of the set are the records' own
 //! ([`RecordSet`]); this file only saves what [`RecordSet::restore`],
-//! [`RecordSet::load_marked`], [`RecordSet::keep_notices`] and
-//! [`RecordSet::keep_arrivals`] take back. A record with a mark that holds
+//! [`RecordSet::load_marked`], [`RecordSet::keep_compacted`],
+//! [`RecordSet::keep_notices`] and [`RecordSet::keep_arrivals`] take back. A record with a mark that holds
 //! under the local key is taken without its signature checked again; every
 //! other record is checked as if it came from a peer. A file whose pin does
 //! not hold under the local key is refused whole: its keys were changed.
@@ -49,7 +50,8 @@ const F_NOTICES: u16 = 8;
 const F_DISMISSED: u16 = 9;
 const F_ARRIVALS: u16 = 10;
 const F_BASE: u16 = 11;
-const F_LEFTS: u16 = 12;
+const F_COMPACTED: u16 = 12;
+const F_LEFTS: u16 = 13;
 
 /// The set's bytes, with each record's mark and the pin under local when
 /// one is given.
@@ -62,6 +64,7 @@ pub fn save(set: &RecordSet, local: Option<&[u8; 32]>) -> Vec<u8> {
     let notices: Vec<&Record> = set.notice_records().collect();
     let dismissed: Vec<&RecordId> = set.dismissed().collect();
     let (arrivals, base) = set.arrivals();
+    let compacted = set.compacted();
     let lefts: Vec<&[u8]> = set.lefts().map(|(_, e)| e).collect();
 
     let n = 4usize.saturating_add(
@@ -73,6 +76,7 @@ pub fn save(set: &RecordSet, local: Option<&[u8; 32]>) -> Vec<u8> {
             !dismissed.is_empty(),
             !arrivals.is_empty(),
             base.is_some(),
+            !compacted.is_empty(),
             !lefts.is_empty(),
         ]
         .into_iter()
@@ -130,6 +134,12 @@ pub fn save(set: &RecordSet, local: Option<&[u8; 32]>) -> Vec<u8> {
             e.bytes(&d.0);
         }
     }
+    if !compacted.is_empty() {
+        e.uint(u64::from(F_COMPACTED)).array(compacted.len());
+        for id in &compacted {
+            e.bytes(&id.0);
+        }
+    }
     if !lefts.is_empty() {
         e.uint(u64::from(F_LEFTS)).array(lefts.len());
         for l in &lefts {
@@ -150,6 +160,7 @@ pub struct Saved {
     pub dismissed: Vec<RecordId>,
     pub arrivals: Vec<Arrival>,
     pub base: Option<Base>,
+    pub compacted: Vec<RecordId>,
     /// The words of the devices that left, checked again as they are taken.
     pub lefts: Vec<Vec<u8>>,
 }
@@ -201,6 +212,7 @@ pub fn read(b: &[u8]) -> Result<Saved> {
         dismissed: Vec::new(),
         arrivals: Vec::new(),
         base: None,
+        compacted: Vec::new(),
         lefts: Vec::new(),
     };
     for (k, val) in map {
@@ -256,6 +268,11 @@ pub fn read(b: &[u8]) -> Result<Saved> {
                     before,
                 });
             }
+            F_COMPACTED => {
+                for id in array(val, "the checkpoints compacted by")? {
+                    s.compacted.push(RecordId(fixed::<32>(id, "a checkpoint compacted by")?));
+                }
+            }
             F_LEFTS => {
                 for l in array(val, "the words of devices that left")? {
                     s.lefts.push(bytes(l, "a word of a device that left")?.to_vec());
@@ -295,6 +312,7 @@ pub fn load(b: &[u8], local: Option<&[u8; 32]>) -> Result<RecordSet> {
                     let _ = set.insert_list(list);
                 }
                 set.load_marked(l, s.records.iter().cloned());
+                set.keep_compacted(&s.compacted);
                 let now = (set.digest(), set.lists().count(), set.state());
                 if last.as_ref() == Some(&now) {
                     break;
@@ -305,7 +323,7 @@ pub fn load(b: &[u8], local: Option<&[u8; 32]>) -> Result<RecordSet> {
         }
         None => {
             let records: Vec<Record> = s.records.into_iter().map(|(r, _)| r).collect();
-            RecordSet::restore(s.root, s.recovery, &records, &s.lists)
+            RecordSet::restore_compacted(s.root, s.recovery, &records, &s.lists, &s.compacted)
         }
     };
     set.keep_notices(&s.notices, &s.dismissed);
