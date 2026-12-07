@@ -360,6 +360,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- On the Apple Watch two steps that ask for the passcode at once share one check, as Face ID does
+  on the iPhone: a second check cancelled the first.
 - The iPhone's **Show QR Code** under the camera no longer opens an empty screen when a message
   from before was showing: the window opens from the screen itself.
 - On the iPhone two steps that need Face ID at once share one check: a second check cancelled

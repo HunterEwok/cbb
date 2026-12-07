@@ -97,6 +97,23 @@ final class WatchModel: NSObject, ObservableObject {
         return next
     }
 
+    /// The passcode check on screen, which another step waits for: a
+    /// second check would cancel the first ("Canceled by another
+    /// authentication").
+    private var checking: Task<Bool, Error>?
+
+    /// The person's passcode (or wrist) for one action (D-156); a step
+    /// that comes while a check is on screen takes that check's answer.
+    private func approve(_ reason: String) async throws -> Bool {
+        if let pending = checking { return try await pending.value }
+        let check = Task { @MainActor () throws -> Bool in
+            try await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+        }
+        checking = check
+        defer { checking = nil }
+        return try await check.value
+    }
+
     /// Asks the phone to run the action with its own key (D-145): the
     /// person enters the watch's passcode first, for each action as Face ID
     /// is asked on the phone for each, and the watch sends the password
@@ -109,8 +126,7 @@ final class WatchModel: NSObject, ObservableObject {
         defer { acting = false }
         do {
             guard let p = WatchKey.password else { throw WatchKey.Failure.noKey }
-            let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthentication,
-                                                          localizedReason: String(localized: "Approve the action with this watch"))
+            let ok = try await approve(String(localized: "Approve the action with this watch"))
             guard ok else { throw WatchKey.Failure.notProtected }
             let ask = WatchState.Near(action: action, device: device, counter: Self.nextCounter(), password: p.password)
             let reply = try await send([WatchState.nearKey: try JSONEncoder().encode(ask)])
@@ -155,8 +171,7 @@ final class WatchModel: NSObject, ObservableObject {
                 let need = try JSONDecoder().decode(WatchState.Need.self, from: d)
                 try WatchCore.check(try WatchCore.describe(need.message, key: point), action: action, device: device, group: a.group)
                 if !confirmed {
-                    let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthentication,
-                                                                  localizedReason: String(localized: "Sign the action with this watch's key"))
+                    let ok = try await approve(String(localized: "Sign the action with this watch's key"))
                     guard ok else { throw WatchKey.Failure.notProtected }
                     confirmed = true
                 }
@@ -204,8 +219,7 @@ final class WatchModel: NSObject, ObservableObject {
         defer { opening = false }
         do {
             guard let p = WatchKey.password else { throw WatchKey.Failure.noKey }
-            let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthentication,
-                                                          localizedReason: String(localized: "Approve the action with this watch"))
+            let ok = try await approve(String(localized: "Approve the action with this watch"))
             guard ok else { throw WatchKey.Failure.notProtected }
             let ask = WatchState.Near(action: WatchState.addDevice, device: "", counter: Self.nextCounter(), password: p.password)
             let reply = try await send([WatchState.windowKey: try JSONEncoder().encode(ask)])
@@ -251,8 +265,7 @@ final class WatchModel: NSObject, ObservableObject {
         do {
             var password: Data?
             if let p = WatchKey.password {
-                let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthentication,
-                                                              localizedReason: String(localized: "Approve the action with this watch"))
+                let ok = try await approve(String(localized: "Approve the action with this watch"))
                 guard ok else { throw WatchKey.Failure.notProtected }
                 password = p.password
             }
