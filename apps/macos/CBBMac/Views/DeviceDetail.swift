@@ -298,7 +298,7 @@ struct DeviceDetail: View {
             Text("This device is no admin of the group: the main device or an admin adds and removes devices.")
                 .font(.footnote).foregroundStyle(palette.textDim)
         }
-        if model.waiting.contains(d.id) {
+        if model.isWaiting(d) {
             // Asked and not yet answered: whom it waits for, and nothing to
             // send again until the answer.
             HStack(spacing: 8) {
@@ -314,7 +314,7 @@ struct DeviceDetail: View {
                 }
             }
             .glassTile(.card)
-            .disabled(model.busy || model.waiting.contains(d.id))
+            .disabled(model.busy || model.isWaiting(d))
         }
         if model.isAdmin, let message = model.message {
             Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)

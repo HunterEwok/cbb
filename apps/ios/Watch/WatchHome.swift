@@ -8,11 +8,14 @@ import SwiftUI
 struct WatchHome: View {
     @EnvironmentObject private var model: WatchModel
     @Environment(\.palette) private var palette
+    @State private var confirmLeave = false
 
     var body: some View {
         NavigationStack {
             List {
-                if model.state.hasGroup {
+                // The watch's own place, not its phone's: a watch in no
+                // group shows how to join, also while its phone is in one.
+                if model.state.hasGroup, model.admission != nil {
                     group
                 } else {
                     NavigationLink { WatchJoinView() } label: {
@@ -88,6 +91,20 @@ struct WatchHome: View {
         if model.isAdmin {
             Text("This watch is an admin of the group.").font(.caption2).foregroundStyle(palette.textDim)
         }
+        Section {
+            Button(role: .destructive) { confirmLeave = true } label: {
+                if model.leaving { ProgressView() } else { Text("Leave the group") }
+            }
+            .disabled(model.leaving)
+            if let note = model.leaveNote {
+                Text(verbatim: note).font(.caption2).foregroundStyle(palette.danger)
+            }
+        }
+        .confirmationDialog(Text("Leave the group?"), isPresented: $confirmLeave) {
+            Button(String(localized: "Leave the group"), role: .destructive) { Task { await model.leave() } }
+        } message: {
+            Text("The iPhone removes this watch from the group, and the watch deletes its keys.")
+        }
         if !model.reachable {
             Text("As the iPhone last said.").font(.caption2).foregroundStyle(palette.textDim)
         }
@@ -122,8 +139,8 @@ struct WatchHome: View {
 
 /// Join a group (D-155): the watch, which has no camera, shows its code;
 /// the iPhone it is paired with scans it on its Add a device screen and adds
-/// the watch over WatchConnectivity. The code works only while this screen
-/// is open.
+/// the watch over WatchConnectivity. The code stays the same until the
+/// watch is in a group or 10 minutes pass.
 struct WatchJoinView: View {
     @EnvironmentObject private var model: WatchModel
     @Environment(\.palette) private var palette
@@ -145,9 +162,6 @@ struct WatchJoinView: View {
         }
         .navigationTitle(Text("Join a group"))
         .onAppear { model.showJoinCode() }
-        .onDisappear { model.hideJoinCode() }
-        // Once in the group, the home page shows it.
-        .onChange(of: model.admission) { _, a in if a != nil { model.hideJoinCode() } }
     }
 }
 

@@ -441,6 +441,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var computers: [Computer] = []
     @Published private(set) var devices: [Computer] = [] {
         didSet {
+            // A change the card shows now waits no more.
+            let shown = expecting.filter { e in devices.first { $0.id == e.key }?.may.contains(e.value) == true }
+            if shown != expecting { expecting = shown }
             loadTiles()
             SyncSwitch.publish(group.hasGroup ? syncOff == nil : nil)
             PushSetup.shared.group(tag: group.groupTag, me: devices.first(where: \.isSelf)?.id, devices: devices.map(\.id),
@@ -478,6 +481,25 @@ final class AppModel: ObservableObject {
     /// answered yet: their card says "Waiting for … to confirm" and sends
     /// nothing again meanwhile (docs/apps.md, "Waiting for a device").
     @Published private(set) var waiting: Set<String> = []
+    /// A change the group took and the device has not shown yet, by the
+    /// action taken: until its card offers the opposite, or 30 seconds
+    /// pass, the card still waits, so that the same action cannot be sent
+    /// twice.
+    @Published private(set) var expecting: [String: String] = [:]
+
+    /// Whether a device's card waits: asked and not answered, or answered
+    /// and not yet shown.
+    func isWaiting(_ d: Computer) -> Bool {
+        waiting.contains(d.id) || expecting[d.id].map { d.may.contains($0) } == true
+    }
+
+    private func expect(_ id: String, _ action: String) {
+        expecting[id] = action
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(30))
+            if self?.expecting[id] == action { self?.expecting[id] = nil }
+        }
+    }
     @Published private(set) var pendingMute: [String: Bool] = [:]
     /// The bug report to ask about in release mode ("Oops, something
     /// broke"); in debug mode a break shows whole in `message` instead.
@@ -1131,18 +1153,26 @@ final class AppModel: ObservableObject {
     /// an app in the background cannot read itself. Returns what it says.
     func syncFromShortcut(text: String? = nil, wait: Duration = .seconds(5), progress: Progress? = nil) async -> String {
         defer { progress?.completedUnitCount = progress?.totalUnitCount ?? 0 }
+        // How long each step takes goes to the log, to tell a slow
+        // connection from a slow exchange.
+        let clock = ContinuousClock()
+        let start = clock.now
+        var connected: Bool?
         if group.hasGroup, !computers.contains(where: \.online) {
             let line = String(localized: "Connecting to the computers…", bundle: .app)
             progress?.localizedDescription = line
             Island.show(.exchange, line)
-            _ = await group.waitConnected(timeoutMS: Self.milliseconds(wait))
+            connected = await group.waitConnected(timeoutMS: Self.milliseconds(wait))
         }
         if group.hasGroup { await refresh() }
+        let ready = clock.now
         progress?.completedUnitCount = 1
         progress?.localizedDescription = String(localized: "Syncing…", bundle: .app)
         // Siri and the Shortcuts app may speak or show the answer on the
         // lock screen: it names the device, never the copy.
         await sync(board: text.map { Board(text: $0) }, preview: false)
+        let waited = connected.map { $0 ? "connected" : "not connected" } ?? "already connected"
+        log.info("shortcut sync: \(waited, privacy: .public) after \(Self.milliseconds(ready - start)) ms, exchange \(Self.milliseconds(clock.now - ready)) ms")
         return message ?? ""
     }
 
@@ -1493,6 +1523,7 @@ final class AppModel: ObservableObject {
         defer { waiting.remove(id) }
         do {
             try await group.unfreeze(id)
+            expect(id, "thaw")
             message = String(localized: "It is an admin again.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1508,6 +1539,7 @@ final class AppModel: ObservableObject {
         defer { waiting.remove(id) }
         do {
             try await group.freeze(id)
+            expect(id, "freeze")
             message = String(localized: "Frozen.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1523,6 +1555,7 @@ final class AppModel: ObservableObject {
         defer { waiting.remove(id) }
         do {
             try await group.stopHub(id)
+            expect(id, "stop_hub")
             message = String(localized: "It is no hub any more.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1537,6 +1570,7 @@ final class AppModel: ObservableObject {
         defer { waiting.remove(id) }
         do {
             try await group.takeAdmin(id)
+            expect(id, "take_admin")
             message = String(localized: "It is no admin any more: it stays in the group.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1552,6 +1586,7 @@ final class AppModel: ObservableObject {
         defer { waiting.remove(id) }
         do {
             try await group.makeHub(id)
+            expect(id, "make_hub")
             message = String(localized: "It is a hub now.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1661,6 +1696,8 @@ final class AppModel: ObservableObject {
     /// showing that code, makes a key. True once the watch is in the group.
     @discardableResult
     func addWatch(code: String? = nil) async -> Bool {
+        watchNote = nil
+        defer { watchNote = message }
         do {
             let request = try await WatchLink.shared.keyRequest(code: code)
             let admission = try await group.addWatch(request)
@@ -1683,11 +1720,11 @@ final class AppModel: ObservableObject {
             }
             return true
         } catch WatchLink.Failure.notThisWatch {
-            message = String(localized: "Only the iPhone this watch is paired with can add it.", bundle: .app)
-        } catch WatchLink.Failure.notReachable where code != nil {
-            message = String(localized: "Only the iPhone this watch is paired with can add it.", bundle: .app)
+            message = Self.describe(WatchLink.Failure.notThisWatch,
+                                    summary: String(localized: "Only the iPhone this watch is paired with can add it.", bundle: .app))
         } catch WatchLink.Failure.notReachable {
-            message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)
+            message = Self.describe(WatchLink.Failure.notReachable,
+                                    summary: String(localized: "Open CBB on the watch, then try again.", bundle: .app))
         } catch WatchLink.Failure.notProtected {
             message = String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on this iPhone.", bundle: .app)
         } catch WatchLink.Failure.noSecureEnclave {
@@ -1702,6 +1739,9 @@ final class AppModel: ObservableObject {
     /// True while the phone waits for the watch to take or forget the
     /// password: Settings says so under the switch.
     @Published private(set) var watchWaiting = false
+    /// What adding the watch or its switch said last: Settings shows it
+    /// under them, where the person looks, as well as at the top.
+    @Published var watchNote: String?
 
     /// Lets the paired watch approve this phone's actions, or stops it
     /// (Settings, Apple Watch, "Approve with Apple Watch"; D-145): the watch
@@ -1714,11 +1754,13 @@ final class AppModel: ObservableObject {
             try await WatchLink.shared.handPassword(on, self)
             message = on ? String(localized: "Your Apple Watch approves this iPhone's actions now.", bundle: .app) : nil
         } catch WatchLink.Failure.notReachable {
-            message = on ? String(localized: "Open CBB on the watch, then try again.", bundle: .app)
-                : String(localized: "This iPhone no longer takes the watch's approvals. Open CBB on the watch so that it forgets the password.", bundle: .app)
+            message = Self.describe(WatchLink.Failure.notReachable, summary: on
+                ? String(localized: "Open CBB on the watch, then try again.", bundle: .app)
+                : String(localized: "This iPhone no longer takes the watch's approvals. Open CBB on the watch so that it forgets the password.", bundle: .app))
         } catch {
             message = Self.describe(error)
         }
+        watchNote = message
         devices = group.devices
     }
 
@@ -1746,11 +1788,37 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Start's Create a group: makes the group and shows its recovery
+    /// sheet; the phone goes Home once the sheet is kept, and Add a device
+    /// is a button there (docs/apps.md, Start).
+    func createGroup() async {
+        guard !group.hasGroup, !busy else { return }
+        message = nil
+        busy = true
+        defer { busy = false }
+        do {
+            newSheet = try await group.newGroup()
+            madeOnStart = true
+            await refresh()
+            isAdmin = group.isAdmin
+        } catch is CancellationError {
+        } catch {
+            message = Self.describe(error)
+        }
+    }
+
+    /// The group was made by Create a group, not by Add a device's window,
+    /// which goes Home only once it ends.
+    private var madeOnStart = false
+
     /// The person kept the recovery sheet of the group just made: the
-    /// sheet goes and the group's making ends.
+    /// sheet goes, the group's making ends, and a group made on Start
+    /// goes Home.
     func sheetKept() {
         newSheet = nil
         group.sheetKept()
+        if madeOnStart && phase == .start && group.hasGroup { phase = .home }
+        madeOnStart = false
     }
 
     /// How long a copy and a secret live, in milliseconds (D-129).
@@ -1796,6 +1864,7 @@ final class AppModel: ObservableObject {
                 try await WatchLink.shared.admit(WatchState.Admission(device: id, group: group.groupID ?? ""))
             }
             try await group.makeAdmin(id)
+            expect(id, "make_admin")
             message = String(localized: "It is an admin now: it adds and removes devices with cbb pair and cbb remove.", bundle: .app)
         } catch WatchLink.Failure.notReachable {
             message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)

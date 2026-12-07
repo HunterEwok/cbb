@@ -37,10 +37,11 @@ When you open the app with no group configured, you have three choices:
   (Secure Enclave on iPhone, Keystore on Android, OP-TEE on Aurora OS 5, or HUKS on HarmonyOS)
   and asks you to confirm with your face, fingerprint, passcode, or (on Aurora OS) the app's own
   PIN. It then shows the group's **recovery key** once and offers **Write on a sheet**, **Write
-  to YubiKey** (over NFC or USB-C where supported), or both. After you save it, the app opens the
-  **Add a device** pairing window.
+  to YubiKey** (over NFC or USB-C where supported), or both. After you save it, the app opens
+  the **Add a device** pairing window; an iPhone opens **Home**, where an **Add a device** button
+  opens the camera.
 - **Join a group:** On an iPhone, shows this phone's code for a phone of the group to scan with
-  **Add a device**; **Is a computer accepting? Scan its code** scans the QR code an admin
+  **Add a device**; **Scan QR Code** scans the QR code an admin
   computer shows, and you can type its six digits. On Android, HarmonyOS and Aurora OS, scans the
   QR code shown by **Add a device** on an existing phone or admin computer on your home network,
   or lets you type its six digits. A phone always joins as a

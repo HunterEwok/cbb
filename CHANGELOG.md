@@ -7,6 +7,8 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The Apple Watch has **Leave the group**: after its passcode, its iPhone removes it from the
+  group, and the watch deletes its keys and shows **Join a group** again.
 - The Apple Watch joins and admits as any device without a camera: in no group it shows **Join a
   group**, a code its own iPhone scans on **Add a device**; a watch that approves its iPhone's
   actions shows **Add a device**, the code and six digits of a window its iPhone keeps open.
@@ -164,6 +166,13 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- On the iPhone, iPad and Mac every device tile is as high as the others: its marks are symbols
+  in one row, and a legend under the tiles names them; the servers the group uses outside home
+  stand small at the bottom of Home, the project's as `cbb.tools` with a seal, another by its
+  address and port.
+- On the iPhone **Create a group** makes the group and shows its recovery sheet first; Home then
+  offers **Add a device**, which opens the camera. **Join a group** offers **Scan QR Code** for a
+  computer's window, and the device card's confirmations are alerts of one size.
 - Everything is on when a device joins a group: remote paste with Enter and the text consoles,
   every quick action, being made a hub, and sync over the internet on every device that joins,
   phones and watches too. Each is turned off in the device's Settings; an admin still turns them
@@ -344,6 +353,14 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The iPhone and the Apple Watch tell a member key in the Secure Enclave by the key's keychain
+  item, so an iPhone that joins with its key there is offered **Make it an admin**.
+- After **Make it a hub**, **Make it an admin** and the other device actions on the iPhone and Mac,
+  the button stays as **Waiting for … to confirm** until the group's state shows the change, so a
+  second press cannot sign it again.
+- On the Mac **Leave the group** in Settings closes Settings and shows the start screen.
+- The Apple Watch keeps the code it shows on **Join a group** until it is in a group or 10 minutes
+  pass, and the iPhone names why it could not add the watch or turn on **Approve with Apple Watch**.
 - On the iPhone, Android and the Mac a failed action's message leaves the screen once things stand
   otherwise, instead of staying after its cause went.
 - **Add Apple Watch** also turns on **Approve with Apple Watch**; the watch's row in Settings opens

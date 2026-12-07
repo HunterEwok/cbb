@@ -284,6 +284,37 @@ extension WatchLink {
         }
     }
 
+    /// Removes the paired watch from the group as it asked (Leave the
+    /// group on the watch): with the phone's key, opened by the password
+    /// the watch sent where it keeps one (D-145), else after Face ID. Only
+    /// the watch's own device, and only by an admin phone.
+    func leave(_ data: Data) async -> [String: Any] {
+        do {
+            let ask = try JSONDecoder().decode(WatchState.Leave.self, from: data)
+            let model = AppModel.shared
+            let seen = UInt64(UserDefaults.standard.string(forKey: Self.counterKey) ?? "") ?? 0
+            guard ask.counter > seen, ask.device == watchDevice,
+                  model.devices.contains(where: { $0.id == ask.device && $0.role == "watch" }) else {
+                return [WatchState.refusedKey: String(localized: "The iPhone cannot do that now.", bundle: .app)]
+            }
+            guard model.isAdmin else {
+                return [WatchState.refusedKey: String(localized: "Only an admin removes the watch. Remove it on an admin's device.", bundle: .app)]
+            }
+            UserDefaults.standard.set(String(ask.counter), forKey: Self.counterKey)
+            if let p = ask.password, model.group.watchActsNear {
+                try await LiveGroup.$watchPassword.withValue(p) { try await model.group.remove(ask.device) }
+            } else {
+                try await model.group.remove(ask.device)
+            }
+            await model.refresh()
+            update(model)
+            return [WatchState.doneKey: true]
+        } catch {
+            log.error("watch not removed: \(String(reflecting: error), privacy: .public)")
+            return [WatchState.refusedKey: AppModel.describe(error)]
+        }
+    }
+
     /// Resumes a continuation once, from whichever comes first.
     @MainActor private final class Once {
         private var taken = false
@@ -454,6 +485,10 @@ extension WatchLink: WCSessionDelegate {
         }
         if let d = message[WatchState.windowKey] as? Data {
             Task { @MainActor in reply(await self.openWindow(d)) }
+            return
+        }
+        if let d = message[WatchState.leaveKey] as? Data {
+            Task { @MainActor in reply(await self.leave(d)) }
             return
         }
         if message[WatchState.closeWindowKey] != nil {

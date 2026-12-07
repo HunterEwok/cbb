@@ -205,6 +205,21 @@ struct WatchState: Codable, Equatable {
         var digits: String
     }
 
+    /// The watch's ask, a Leave, that its phone remove it from the group:
+    /// the watch cannot sign its own removal, so the phone does with its
+    /// root or admin key, opened by the password the watch sends where it
+    /// keeps one, else by Face ID. The phone answers with doneKey or
+    /// refusedKey; once done, the watch deletes its keys.
+    static let leaveKey = "leave"
+
+    struct Leave: Codable, Equatable {
+        /// The watch's device ID in the group.
+        var device: String
+        /// Higher than any the phone took from this watch before.
+        var counter: UInt64
+        var password: Data?
+    }
+
     /// The phone's ask, a Password, that the watch keep the password of the
     /// phone's root or admin key (D-145); the watch answers with
     /// passwordKey, true, or refusedKey. forgetKey, true, asks the watch to

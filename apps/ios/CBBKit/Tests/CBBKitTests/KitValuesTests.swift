@@ -136,11 +136,14 @@ final class KitValuesTests: XCTestCase {
         XCTAssertNil(try KeychainIdentity.loadKey(label: "cbb-test-no-such-key-\(UUID().uuidString)"))
     }
 
-    /// A software key is no Secure Enclave key: the phone's member key that
-    /// is one goes to the group as a key in a file, and is made again in the
-    /// enclave once the phone is in no group.
-    func testASoftwareKeyIsNoEnclaveKey() throws {
-        XCTAssertFalse(KeychainIdentity.inSecureEnclave(try KeychainIdentity.secKey(P256.Signing.PrivateKey())))
+    /// No key under a label is no Secure Enclave key, and the answer says
+    /// why for the log: the phone's member key that is none goes to the
+    /// group as a key in a file, and is made again in the enclave once the
+    /// phone is in no group.
+    func testNoKeyIsNoEnclaveKey() {
+        let got = KeychainIdentity.inSecureEnclave(label: "cbb-test-no-such-key-\(UUID().uuidString)")
+        XCTAssertFalse(got.yes)
+        XCTAssertTrue(got.found.hasPrefix("no key item"), got.found)
     }
 
     /// A key that needs its person opens by Face ID, Touch ID or the

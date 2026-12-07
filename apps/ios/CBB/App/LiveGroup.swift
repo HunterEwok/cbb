@@ -396,7 +396,9 @@ final class LiveGroup: GroupController {
         c.folderKey = AppFolder.key()
         // The group records where the key lives: a keychain key, as a
         // simulator's, is a key in a file to the group.
-        c.keysInFile = !KeychainIdentity.inSecureEnclave(member.key)
+        let enclave = KeychainIdentity.inSecureEnclave(label: Self.memberLabel)
+        keysLog.info("member key in the Secure Enclave: \(enclave.yes, privacy: .public) (\(enclave.found, privacy: .public))")
+        c.keysInFile = !enclave.yes
         c.host = ["recovery.card", "push"]
         // The app browses itself: the core's own mDNS would need the
         // multicast entitlement.
@@ -858,8 +860,8 @@ final class LiveGroup: GroupController {
     /// while the phone is in no group; in a group it stays, since the
     /// group knows the phone by it, until the phone leaves.
     private func memberSigner() throws -> SecKeySigner {
-        if Self.secureEnclave, !Shared.hasGroup, let k = try KeychainIdentity.loadKey(label: Self.memberLabel),
-           !KeychainIdentity.inSecureEnclave(k) {
+        if Self.secureEnclave, !Shared.hasGroup, try KeychainIdentity.loadKey(label: Self.memberLabel) != nil,
+           !KeychainIdentity.inSecureEnclave(label: Self.memberLabel).yes {
             KeychainIdentity.removeKey(label: Self.memberLabel)
         }
         return try SecKeySigner(key(label: Self.memberLabel, secureEnclave: Self.secureEnclave))

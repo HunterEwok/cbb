@@ -86,8 +86,8 @@ struct PhoneHome: View {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     GroupHeader()
                     WhyButton()
-                    ServersLine()
                     AlertsCard()
+                    FirstDeviceCard(adding: $adding)
                     FallbackPaste()
                     if let message = model.message {
                         Text(message).foregroundStyle(palette.textDim)
@@ -106,6 +106,7 @@ struct PhoneHome: View {
                         ArrangedDevices(layout: layout == .orbit ? .tiles : layout)
                     }
                     LostPhoneCard()
+                    HomeFooter()
                 }
                 .padding(Tokens.spacingLarge)
                 .environment(\.tileMetrics, TileMetrics(large: false, scale: scale))
@@ -141,6 +142,32 @@ struct PhoneHome: View {
             .keyboardShortcut(",")
         } label: {
             Image(systemName: "ellipsis").accessibilityLabel(Text("Menu"))
+        }
+    }
+}
+
+/// A group with this device alone, on an admin: Add a device as a button,
+/// which opens the camera (docs/apps.md, Home).
+struct FirstDeviceCard: View {
+    @Binding var adding: Bool
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        if model.isAdmin, model.group.hasGroup, !model.devices.contains(where: { !$0.isSelf }) {
+            VStack(spacing: Tokens.spacingMedium) {
+                Button { adding = true } label: {
+                    Label { Text("Add a device") } icon: { Image(systemName: "qrcode.viewfinder") }
+                }
+                .buttonStyle(AccentButtonStyle())
+                Text("Scan the code the new device shows: on it, choose Join a group.")
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(palette.textDim)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(Tokens.spacingMedium)
+            .glassCard()
         }
     }
 }
@@ -395,9 +422,11 @@ struct WhyButton: View {
     }
 }
 
-/// The group's blind relay on Home, since it concerns the whole group,
-/// with where this device stands there; nothing without one. Settings
-/// holds the choice (docs/apps.md, "The reference apps").
+/// The group's blind relay, small at the bottom of Home, since it concerns
+/// the whole group: the project's own (cbb.tools) with its seal, another by
+/// its address and port, the symbol in colour once connected; VoiceOver
+/// says where it stands. Nothing without one. Settings holds the choice
+/// (docs/apps.md, "The reference apps").
 struct ServersLine: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
@@ -405,21 +434,32 @@ struct ServersLine: View {
     var body: some View {
         if let r = model.blindRelay, let at = r.relay {
             let ok = r.status == .connected
-            HStack(spacing: Tokens.spacingSmall) {
-                Image(systemName: "point.3.connected.trianglepath.dotted")
-                    .foregroundStyle(ok ? palette.accent : palette.textDim).accessibilityHidden(true)
-                Text("Blind relay").font(.footnote).foregroundStyle(palette.text)
-                Text(verbatim: r.project ? "cbb.tools" : at.endpoint).font(.footnote.monospaced())
-                    .foregroundStyle(palette.textDim).lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: Tokens.spacingSmall)
-                (ok ? Text("Connected, \(r.online) devices there") : Text("Connecting to the relay…"))
-                    .font(.footnote).foregroundStyle(ok ? palette.text : palette.textDim).lineLimit(1)
+            let name = r.project ? "cbb.tools" : at.endpoint
+            let state = ok ? Text("Connected, \(r.online) devices there") : Text("Connecting to the relay…")
+            HStack(spacing: 4) {
+                Image(systemName: "point.3.connected.trianglepath.dotted").foregroundStyle(ok ? palette.accent : palette.textDim)
+                if r.project { Image(systemName: "checkmark.seal.fill").foregroundStyle(palette.accent) }
+                Text(verbatim: name).font(.caption.monospaced()).foregroundStyle(palette.textDim).lineLimit(1).truncationMode(.middle)
             }
-            .padding(Tokens.spacingMedium)
-            .glassCard()
-            .accessibilityElement(children: .combine)
+            .font(.caption)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Blind relay") + Text(verbatim: " \(name): ") + state)
             .accessibilityIdentifier("servers")
         }
+    }
+}
+
+/// Small at the bottom of Home: what the tiles' symbols mean, and the
+/// server the group meets at outside home.
+struct HomeFooter: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+            DeviceLegend(devices: model.devices)
+            ServersLine()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -502,10 +542,10 @@ extension EnvironmentValues {
 }
 
 /// A device as a tile: its icon and live dot, its name, its system or its
-/// mute, and its marks (This device, its role, a hub). Every tile is at
-/// least as high as the others, its content at the top; a tile grows
-/// with its marks when they wrap, and with its text at the accessibility
-/// sizes, instead of cutting them.
+/// mute, and its marks as symbols (This device, its role, a hub), which the
+/// legend under the tiles names. Every tile is as high as the others, its
+/// content at the top; at the accessibility sizes a tile grows with its
+/// text instead of cutting it.
 struct DeviceTile: View {
     let device: AppModel.Computer
     @EnvironmentObject private var model: AppModel
@@ -528,11 +568,14 @@ struct DeviceTile: View {
                 .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             DeviceSubtitle(device: device)
             Spacer(minLength: 0)
-            DeviceChips(device: device, hub: model.hubMark(device) != nil, large: metrics.large)
+            DeviceChips(device: device, hub: model.hubMark(device) != nil, large: metrics.large, words: false)
         }
         .padding(Tokens.spacingMedium)
-        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: .infinity, alignment: .topLeading)
-        .fixedSize(horizontal: false, vertical: true)
+        // Every tile as high as the others, its marks symbols in one row;
+        // at the accessibility sizes it grows with its text instead.
+        .frame(maxWidth: .infinity, minHeight: metrics.height,
+               maxHeight: textSize.isAccessibilitySize ? .infinity : metrics.height, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: textSize.isAccessibilitySize)
         .glassTile()
         // Muted, the tile's line turns dashed in the warning colour.
         .overlay {

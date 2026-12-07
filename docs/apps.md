@@ -41,9 +41,11 @@ In the user interface, the device that holds the group's root key is called the 
      "Processes") with a root key in hardware security storage (Secure Enclave on iPhone/iPad,
      StrongBox or TEE on Android, OP-TEE behind an app PIN on Aurora OS 5, HUKS on HarmonyOS; file
      keys on Aurora OS 4 and Sailfish OS). It displays the recovery
-     key screen once (**Write on a sheet** and **Write to YubiKey**). On iOS and Android it opens
-     the home pairing window behind the recovery sheet; on Aurora OS and HarmonyOS the user opens
-     the pairing window from **Add a device**. Because the recovery key is part of the group ID,
+     key screen once (**Write on a sheet** and **Write to YubiKey**). On iOS the phone goes
+     **Home** once the sheet is kept, where a group of this device alone shows an **Add a device**
+     button that opens the camera; on Android it opens the home pairing window behind the
+     recovery sheet; on Aurora OS and HarmonyOS the user opens the pairing window from **Add a
+     device**. Because the recovery key is part of the group ID,
      nothing replaces or removes it afterward; losing it prevents changing the main device, so
      recovery requires creating a new group (D-126).
    - **Join a group:** The new device always dials the admin's pairing window
@@ -51,7 +53,7 @@ In the user interface, the device that holds the group's root key is called the 
      group** shows this phone's own code (`cbb://joiner?...`, the engine's `join` with `own_code`;
      D-154), which a phone of the group scans on **Add a device**; the app browses Bonjour for the
      window that phone opens for it (the `i` the code's state names) and hands it to the engine
-     (`process.answer` `found`). **Is a computer accepting? Scan its code** opens the camera for a
+     (`process.answer` `found`). **Scan QR Code** opens the camera for a
      window's QR code, and a field takes 6 digits or a pasted `cbb://pair?...` link. On Android
      **Join a group** opens the camera to scan the window's QR code and accepts a 6-digit code or
      pasted `cbb://pair?...` link. When the user types 6 digits, the app browses Bonjour (iOS) or
@@ -387,8 +389,10 @@ their screens, words and behaviour. What they share:
 - **Words.** One label everywhere, from the termbase (`apps/l10n/terms.json`): **This device**
   for the device the app runs on (never This Mac or This phone), **Main device**, **Admin**,
   **Hub**, **Away from home**, **At home**.
-- **Tiles.** All tiles of a screen have one height, and a tile grows past it rather than cut
-  its chips: on the iPhone, iPad and Mac the chips wrap to a second line. This device always comes first and cannot be
+- **Tiles.** All tiles of a screen have one height. On the iPhone, iPad and Mac a tile shows its
+  chips as symbols in one row, and a legend under the tiles names the symbols the group's
+  devices carry; the device card shows the chips with their words; at the accessibility text
+  sizes an iPhone or iPad tile grows with its text. This device always comes first and cannot be
   moved ([Collections and the order of the tiles](#collections-and-the-order-of-the-tiles)). A
   tile shows the device's name, kind, online dot and chips for its role: **This device**, **Main
   device** or **Admin**, **Hub**, **Frozen**; a narrow tile in the other apps shows the chips as
@@ -426,7 +430,9 @@ their screens, words and behaviour. What they share:
   filled in, not edited) or **Your own server** (its address and key): on a Mac that is a hub,
   **Strict networks** and **Forwarder** (the project's from the start); the **Blind relay**
   (off by default), which the main device chooses and the others see. Home shows the hub's
-  forwarder and the relay with where each stands, since they concern the whole group. The other
+  forwarder and the relay small at its bottom, since they concern the whole group: the
+  project's server as `cbb.tools` with a seal, another by its address and port, the symbol in
+  color once it works, and where each stands in the pointer's help and VoiceOver. The other
   apps offer the same choices: the tray app in its Settings (**Advanced**, with the hub's strict
   networks and forwarder there rather than on its card), Android and HarmonyOS on their relay
   settings, Aurora OS on its relay page (`RelayPage.qml`).
@@ -712,15 +718,21 @@ device's (**Make it an admin**), its admin key. After the root took its rights b
 an admin** first asks the watch, whose app must be open, for a new key under its device ID
 (`WatchState.renewKey`, `WatchKey.renew`), which the phone hands the engine as the watch's offer
 (`devices.add_watch` with `watch`, D-144). When the phone leaves its group or joins a
-different group, `WatchModel` deletes the watch's key.
+different group, `WatchModel` deletes the watch's key. The watch's **Leave the group** asks for
+its passcode, then sends `WatchState.Leave` (its device ID, a counter higher than any before and,
+while it keeps one, the password); its iPhone, when it is an admin, removes the watch as its card's
+**Remove** does, and on done the watch deletes its key and password and shows **Join a group**.
+The iPhone and the watch tell a key in the Secure Enclave by its keychain item's
+`kSecAttrTokenID` (`KeychainIdentity.inSecureEnclave(label:)`), which the system sets when the key
+is made, and log what they found.
 
 A watch in no group shows **Join a group** (D-155): a QR code, `cbb://watch?n=<name>&c=<nonce>`
-(`WatchState.JoinCode`, a new 16-byte nonce each time the screen opens), which the core draws
+(`WatchState.JoinCode`, a 16-byte nonce kept until the watch is in a group or 10 minutes pass), which the core draws
 (`WatchCore.qr`, `cbb_qr_make`; watchOS has no QR code filter). The iPhone it is paired with scans
 it on **Add a device**, asks **Add <name>?** and adds it as **Add Apple Watch** does, with the
 nonce in its ask (`WatchState.codeKey`); the watch makes its key only while it shows that code and
 otherwise answers `notThisWatch`, and the iPhone then says that only the watch's own iPhone can add
-it. The code works only while the screen is open.
+it.
 
 A watch that approves its iPhone's actions shows **Add a device** (D-155): after its passcode it
 sends `WatchState.Near` with action `add_device` as `WatchState.windowKey`; the iPhone opens a

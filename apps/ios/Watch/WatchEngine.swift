@@ -72,7 +72,9 @@ final class WatchEngine {
         c.version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         c.deviceKey = member.publicKeyDER.suffix(65)
         c.folderKey = AppFolder.key()
-        c.keysInFile = !KeychainIdentity.inSecureEnclave(member.key)
+        let enclave = KeychainIdentity.inSecureEnclave(label: WatchKey.memberLabel)
+        log.info("member key in the Secure Enclave: \(enclave.yes, privacy: .public) (\(enclave.found, privacy: .public))")
+        c.keysInFile = !enclave.yes
         // No sockets but loopback on the watch (TN3135): no mDNS, nothing
         // at home; the hub through its forwarder only.
         c.noMdns = true

@@ -8652,52 +8652,6 @@
         }
       }
     },
-    "Is a computer accepting? Scan its code": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هل يقبلك حاسوب؟ امسح رمزه"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Te acepta un ordenador? Escanea su código"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מחשב מקבל? סריקת הקוד שלו"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कंप्यूटर जोड़ रहा है? उसका कोड स्कैन करें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Принимает компьютер? Сканировать его код"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kompyuta inakubali? Changanua msimbo wake"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "由电脑接纳？扫描它的二维码"
-          }
-        }
-      }
-    },
     "It can freeze an admin computer and turn remote paste and quick actions off. Open CBB on the watch first.": {
       "localizations": {
         "ar": {
@@ -9016,6 +8970,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "它再次成为管理员。"
+          }
+        }
+      }
+    },
+    "It is an admin now.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أصبح الآن مشرفًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora es administrador."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עכשיו הוא מנהל."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अब यह एडमिन है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Теперь это администратор."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sasa ni msimamizi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它现在是管理员。"
           }
         }
       }
@@ -14816,6 +14816,52 @@
         }
       }
     },
+    "Only an admin removes the watch. Remove it on an admin's device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يزيل الساعة إلا مشرف. أزلها من جهاز مشرف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo un administrador quita el reloj. Quítalo en el dispositivo de un administrador."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק מנהל מסיר את השעון. הסירו אותו במכשיר של מנהל."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी को केवल एडमिन हटाता है। इसे किसी एडमिन के डिवाइस पर हटाएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать часы может только администратор. Удалите их на устройстве администратора."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Msimamizi pekee ndiye huondoa saa. Iondoe kwenye kifaa cha msimamizi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有管理员可以移除手表。请在管理员的设备上移除。"
+          }
+        }
+      }
+    },
     "Only the group's main device sets the group's relay.": {
       "localizations": {
         "ar": {
@@ -18768,6 +18814,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "已保存。群组的每台设备都会遵循它。"
+          }
+        }
+      }
+    },
+    "Scan QR Code": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح رمز QR"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear código QR"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סריקת קוד QR"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR कोड स्कैन करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать QR-код"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changanua msimbo wa QR"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描二维码"
           }
         }
       }
@@ -29394,6 +29486,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "解冻管理员电脑"
+          }
+        }
+      }
+    },
+    "Unfrozen.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُلغي التجميد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descongelado."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הופשר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अनफ़्रीज़ किया गया।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разморожено."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imeyeyushwa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已解冻。"
           }
         }
       }

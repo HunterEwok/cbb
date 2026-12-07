@@ -314,8 +314,8 @@ struct PadDevices: View {
         let orbit = layout == .orbit && section == .all && !arrange.on && query.isEmpty
         VStack(alignment: .leading, spacing: Tokens.spacingMedium) {
             WhyButton()
-            ServersLine()
             AlertsCard()
+            FirstDeviceCard(adding: $adding)
             FallbackPaste()
             LastReceived()
             if let message = model.message {
@@ -336,6 +336,7 @@ struct PadDevices: View {
                 .environment(\.tileMetrics, metrics)
             }
             LostPhoneCard()
+            HomeFooter()
         }
         .padding(Tokens.spacingLarge)
         // Text or a picture dropped beside the tiles goes to the group, as

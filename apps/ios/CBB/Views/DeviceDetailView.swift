@@ -62,25 +62,25 @@ struct DeviceDetailView: View {
                 if let close { close() } else { dismiss() }
             }
         }
-        .confirmationDialog(Text("Remove \(device?.name ?? "")?"), isPresented: $removing, titleVisibility: .visible) {
+        .alert(Text("Remove \(device?.name ?? "")?"), isPresented: $removing) {
             Button(role: .destructive) {
                 Task { await model.remove(id) }
             } label: { Text("Remove") }
+            Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             Text("It will no longer sync with your devices. To add it again, scan its QR code again.")
         }
-        .confirmationDialog(Text("Make \(device?.name ?? "") an admin?"), isPresented: $promoting, titleVisibility: .visible) {
+        .alert(Text("Make \(device?.name ?? "") an admin?"), isPresented: $promoting) {
             Button {
                 Task { await model.makeAdmin(id) }
             } label: { Text("Make it an admin") }
+            Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             // A key in a file is never an admin's (D-151): no such device
             // offers the action.
-            if device?.role == "phone" {
-                Text("It can then add and remove devices.")
-            } else {
-                Text("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.")
-            }
+            device?.role == "phone"
+                ? Text("It can then add and remove devices.")
+                : Text("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.")
         }
         .alert(Text("Rename \(device?.name ?? "")"), isPresented: $renaming) {
             TextField(text: $newName) { Text("Name") }
@@ -94,59 +94,64 @@ struct DeviceDetailView: View {
         .sheet(isPresented: $pasting) {
             if let d = device { PasteView(device: d) }
         }
-        .confirmationDialog(Text("\(confirmingAction.map(Self.actionName) ?? "") \(device?.name ?? "")?"),
-                            isPresented: Binding { confirmingAction != nil } set: { if !$0 { confirmingAction = nil } },
-                            titleVisibility: .visible, presenting: confirmingAction) { name in
+        .alert(Text("\(confirmingAction.map(Self.actionName) ?? "") \(device?.name ?? "")?"),
+               isPresented: Binding { confirmingAction != nil } set: { if !$0 { confirmingAction = nil } },
+               presenting: confirmingAction) { name in
             Button(role: .destructive) {
                 Task { await model.runAction(id, name: name) }
             } label: { Text(verbatim: Self.actionName(name)) }
+            Button(role: .cancel) {} label: { Text("Cancel") }
         } message: { _ in
             Text("It happens a minute from now; until then, Cancel the reboot or shutdown stops it.")
         }
-        .confirmationDialog(Text("Turn off the quick actions on \(device?.name ?? "")?"), isPresented: $turningOff, titleVisibility: .visible) {
+        .alert(Text("Turn off the quick actions on \(device?.name ?? "")?"), isPresented: $turningOff) {
             Button(role: .destructive) {
                 Task { await model.actionsOff(id) }
             } label: { Text("Turn all off") }
+            Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             Text("No admin can run them there until its user turns them on again on the device itself.")
         }
-        .confirmationDialog(Text("Unfreeze \(device?.name ?? "")?"), isPresented: $thawing, titleVisibility: .visible) {
+        .alert(Text("Unfreeze \(device?.name ?? "")?"), isPresented: $thawing) {
             Button {
                 Task { await model.unfreeze(id) }
             } label: { Text("Unfreeze") }
+            Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             Text("Another admin froze this computer, as one does with a stolen one: it changes nothing and the others refuse it. Unfreeze it only if it is in safe hands; otherwise remove it.")
         }
-        .confirmationDialog(Text("Freeze \(device?.name ?? "")?"), isPresented: $freezing, titleVisibility: .visible) {
+        .alert(Text("Freeze \(device?.name ?? "")?"), isPresented: $freezing) {
             Button(role: .destructive) {
                 Task { await model.freeze(id) }
             } label: { Text("Freeze") }
+            Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             Text("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it.")
         }
-        .confirmationDialog(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting, titleVisibility: .visible) {
+        .alert(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting) {
             Button(role: .destructive) {
                 Task { await model.takeAdmin(id) }
             } label: { Text("Remove admin rights") }
+            Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             Text("It stays in the group and syncs as before, but no longer adds or removes devices.")
         }
-        .confirmationDialog(Text("Stop \(device?.name ?? "") being a hub?"), isPresented: $unhubbing, titleVisibility: .visible) {
+        .alert(Text("Stop \(device?.name ?? "") being a hub?"), isPresented: $unhubbing) {
             Button(role: .destructive) {
                 Task { await model.stopHub(id) }
             } label: { Text("Stop being a hub") }
+            Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             // The last hub: said plainly, as the Mac app says it.
-            if model.devices.contains(where: { $0.id != id && $0.hub }) {
-                Text("Your devices away from home then go through the group's next hub, if it has one.")
-            } else {
-                Text("The group has no other hub: your devices away from home stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
-            }
+            model.devices.contains(where: { $0.id != id && $0.hub })
+                ? Text("Your devices away from home then go through the group's next hub, if it has one.")
+                : Text("The group has no other hub: your devices away from home stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
         }
-        .confirmationDialog(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing, titleVisibility: .visible) {
+        .alert(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing) {
             Button {
                 Task { await model.makeHub(id) }
             } label: { Text("Make it a hub") }
+            Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             Text("Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools. Sync away from home must be on there already; only its own user turns it on.")
         }
@@ -257,7 +262,7 @@ struct DeviceDetailView: View {
     /// the dangerous ones last and red, as Find My lists a device's.
     @ViewBuilder private func actions(_ d: AppModel.Computer) -> some View {
         let rows = actionRows(d)
-        if model.waiting.contains(d.id) {
+        if model.isWaiting(d) {
             // Asked and not yet answered: whom it waits for, and nothing to
             // send again until the answer.
             HStack(spacing: 8) {
@@ -276,7 +281,7 @@ struct DeviceDetailView: View {
                 }
             }
             .glassTile(.card)
-            .disabled(model.busy || model.waiting.contains(d.id))
+            .disabled(model.busy || model.isWaiting(d))
         }
     }
 

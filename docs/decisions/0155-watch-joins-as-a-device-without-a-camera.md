@@ -7,8 +7,8 @@
 ## Decision
 
 The watch joins and admits as any device without a camera (the owner, 2026-12-07). A watch in no
-group shows **Join a group**, a QR code `cbb://watch?n=<name>&c=<nonce>` with 16 random bytes made
-each time the screen opens, drawn by the core (`cbb_qr_make`: watchOS has no QR code filter); the
+group shows **Join a group**, a QR code `cbb://watch?n=<name>&c=<nonce>` with 16 random bytes kept
+until the watch is in a group or 10 minutes pass, drawn by the core (`cbb_qr_make`: watchOS has no QR code filter); the
 iPhone it is paired with scans it on **Add a device**, asks "Add <name>?" and adds the watch over
 WatchConnectivity as **Add Apple Watch** does, sending the nonce, and the watch makes its key only
 while it shows that code, so a scan of another watch says that only its own iPhone adds it. A watch
