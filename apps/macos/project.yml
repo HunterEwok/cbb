@@ -63,6 +63,9 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: tools.cbb.mac.link
             CFBundleURLSchemes: [cbb]
+        # A Mac with a camera may scan a code instead of showing its own
+        # (Views/QRScanner.swift); macOS asks once.
+        NSCameraUsageDescription: CBB scans the QR code a device shows, to add it to your group or to join one.
         # The type of a dragged tile, which stays in the app (Views/Arrange.swift).
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: tools.cbb.mac.tile
@@ -70,6 +73,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tools.cbb.mac
+        # The camera, which the hardened runtime allows only with its right.
+        CODE_SIGN_ENTITLEMENTS: CBBMac/CBBMac.entitlements
         PRODUCT_NAME: CBB
         # Drawn by tools/icon.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

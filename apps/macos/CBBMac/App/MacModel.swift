@@ -783,7 +783,7 @@ final class MacModel: ObservableObject {
     /// (D-119). The device that joins is a plain member; the root makes it
     /// an admin later (D-148). Returns when the window closes: a device
     /// joined, it ran out, or the sheet closed it (closeWindow).
-    @discardableResult func openWindow() async -> Bool {
+    @discardableResult func openWindow(joiner: String = "") async -> Bool {
         guard !pairing else { return false }
         var joined = false
         pairing = true
@@ -794,7 +794,11 @@ final class MacModel: ObservableObject {
         }
         await act { [self] in
             var o = Cbb_Api_V1_ProcessOpen()
-            o.kind = .addDevice(Cbb_Api_V1_ProcessOpen.AddDevice())
+            // A joining device's scanned code (D-154): the window takes that
+            // device alone and shows nothing.
+            var a = Cbb_Api_V1_ProcessOpen.AddDevice()
+            a.joiner = joiner
+            o.kind = .addDevice(a)
             let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
             processes[.window] = opened.process
             let end = try await follow(opened.process, first: opened.state) { [weak self] st in

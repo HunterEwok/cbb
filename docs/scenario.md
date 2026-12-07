@@ -44,7 +44,7 @@ the screen reads them from the state.
 |---|---|---|
 | Kind: phone, tablet, computer, watch, small device | The layout; a computer may be a hub, a phone or a watch never | everyone |
 | Screen | Without one, the scenario runs in the console `cbb` with the same steps | not small devices or servers |
-| Camera | With one: scans another device's code. Without: shows its own code and digits | phones, tablets, some computers |
+| Camera | Phones and tablets open the camera at once on JN and AD; their own code by "Show QR Code". Every other kind, a computer among them, shows its own code (JN) or the window (AD) at once, and has "Scan QR Code" only when a camera physically exists | phones, tablets, some computers |
 | Hardware key with human confirmation | May create a group, become an admin or the main device | Secure Enclave, Android Keystore with biometrics, HUKS, TPM, YubiKey |
 | Key in a file | Member only; "Make it an admin" is unavailable with a reason | Linux without a TPM, Aurora OS 4, Sailfish OS |
 | Remote paste and quick actions | The device card has "Paste on NAME" and actions | computers, small devices |
@@ -112,9 +112,9 @@ Shows, step by step: human confirmation, the recovery key, done.
 
 ### JN. Join
 
-Shows: with a camera, "Scan QR Code" at once, a field for digits or a link, and "Show QR Code",
-which opens the device's own code (a QR code and six digits); without a camera, the own code at
-once. Before the screen, once, the "Before you join" sheet: from the join on, everything is
+Shows: on a phone or tablet, the camera at once, a field for digits or a link, and "Show QR Code",
+which opens the device's own code (a QR code and six digits); on every other kind of device the own
+code at once, with "Scan QR Code" only when a camera exists. Before the screen, once, the "Before you join" sheet: from the join on, everything is
 allowed on this device, and each permission turns off in Settings.
 
 | Row | Press or event | What happens |
@@ -122,7 +122,7 @@ allowed on this device, and each permission turns off in Settings.
 | JN1 | Sheet: "Continue" | JN opens |
 | JN2 | Sheet: "Cancel" | Back to ST |
 | JN3 | Sheet: "Don't show again" | The sheet no longer appears on this device |
-| JN4 | The screen opens without a camera, or "Show QR Code" | The own code shows (a QR code and six digits), and from now on the device looks for the window opened for it. With a camera, before the press, no code shows and no window is sought |
+| JN4 | The screen opens on a device that is no phone or tablet, or without a camera, or "Show QR Code" | The own code shows (a QR code and six digits), and from now on the device looks for the window opened for it. On a phone or tablet with a camera, before the press, no code shows and no window is sought |
 | JN5 | A device of the group scanned the code and confirmed | "Joining…", then JN9 |
 | JN6 | "Scan QR Code" | The camera; the group window's code leads to "Joining…" |
 | JN7 | Six digits typed | The window is sought on the home network, then "Joining…" |
@@ -179,12 +179,13 @@ the "+" button for the main device and admins.
 
 ### AD. Add a device
 
-Shows: with a camera, the camera at once and "Show QR Code"; without a camera, the window at once
-with a QR code and six digits. The window lives 5 minutes.
+Shows: on a phone or tablet with a camera, the camera at once and "Show QR Code"; on every other
+kind of device, or without a camera, the window at once with a QR code and six digits, and "Scan
+QR Code" only when a camera exists. The window lives 5 minutes.
 
 | Row | Press or event | What happens |
 |---|---|---|
-| AD1 | The screen opens, a camera present | The camera is open |
+| AD1 | The screen opens on a phone or tablet with a camera, or "Scan QR Code" | The camera is open |
 | AD2 | The joining device's code is scanned | "Add NAME?" |
 | AD3 | "Add" | Human confirmation, then "Waiting for NAME…" |
 | AD4 | "Cancel" in AD2 | The camera again |

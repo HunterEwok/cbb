@@ -50,7 +50,8 @@ case $bin in
 	# The deepest first, since signing a bundle seals what it holds.
 	find "$bin/Contents" -depth \( -name '*.dylib' -o -name '*.framework' -o -name '*.appex' -o -name '*.xpc' \) |
 		while read -r nested; do sign "$nested"; done
-	sign "$bin"
+	# The app's own entitlements (the camera, CBBMac.entitlements) stay.
+	sign "$bin" --preserve-metadata=entitlements
 	codesign --verify --deep --strict --verbose=2 "$bin"
 	codesign --display --verbose=2 "$bin" 2>&1 | grep -q 'flags=.*runtime'
 	exit 0

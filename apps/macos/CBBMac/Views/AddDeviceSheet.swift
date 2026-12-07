@@ -21,12 +21,30 @@ struct AddDeviceSheet: View {
     /// The window ended without a device: three wrong codes, or its time
     /// ran out.
     @State private var ended = false
+    /// The camera reads a joining device's code, on a Mac with one (AD1).
+    @State private var scanning = false
+    /// The joining device whose code was scanned, which the window takes alone.
+    @State private var joiner = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
             Text("Add a device").font(.title2.weight(.semibold))
             if model.isAdmin {
-                window
+                if scanning {
+                    QRScanner { text in scanned(text) }
+                        .frame(height: 260)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                    Text("Scan the code the new device shows: on it, choose Join a group.")
+                        .foregroundStyle(palette.textDim)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    window
+                }
+                // Only on a Mac with a camera: computers show the window by
+                // default (Capabilities).
+                if QRScanner.available, joiner.isEmpty {
+                    Button { scanning.toggle() } label: { Text(scanning ? "Show QR Code" : "Scan QR Code") }
+                }
                 Button {
                     dismiss()
                     Task { await model.invite() }
@@ -56,9 +74,19 @@ struct AddDeviceSheet: View {
                 while model.pairing, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
             }
             if Task.isCancelled { return }
-            if await model.openWindow() { dismiss() } else if !Task.isCancelled { ended = true }
+            if await model.openWindow(joiner: joiner) { dismiss() } else if !Task.isCancelled { ended = true }
         }
         .onDisappear { model.closeWindow() }
+    }
+
+    /// A scanned joining device's code: the open window gives way to one
+    /// for that device alone; any other code is passed over.
+    private func scanned(_ text: String) {
+        let code = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard joiner.isEmpty, code.lowercased().hasPrefix("cbb://joiner?") else { return }
+        joiner = code
+        scanning = false
+        opened += 1
     }
 
     @ViewBuilder private var window: some View {

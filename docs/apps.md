@@ -860,7 +860,9 @@ polls status and devices every 4 seconds.
   it in the menu bar.
 - **Start window:** When not in a group, offers **Create a group** (`cbb new`), **Join a group**
   (`JoinSheet.swift`: this Mac's own code, the API's `join` with `own_code`, beside a field for a
-  window's 6 digits or its pasted `cbb://pair?...` link), **Join with an invitation** (`JoinInviteSheet.swift`,
+  window's 6 digits or its pasted `cbb://pair?...` link, and **Scan QR Code** only on a Mac with a
+  camera, `QRScanner.swift`, which **Add a device** offers the same way for a joining device's
+  code), **Join with an invitation** (`JoinInviteSheet.swift`,
   `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
   joining), and **Restore a group** (`RecoverySheet` in no group: the recovery key, or a YubiKey).
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
