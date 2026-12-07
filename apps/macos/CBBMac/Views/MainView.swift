@@ -103,6 +103,7 @@ struct MainView: View {
                     UpdateCard()
                     GroupAlerts()
                     GroupNotices()
+                    LostPhoneCard()
                     VStack(spacing: Tokens.spacingMedium) { devices }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
@@ -522,5 +523,41 @@ struct WhyButton: View {
             .accessibilityIdentifier("why")
             .sheet(isPresented: $shown) { WhySheet().environmentObject(model).modifier(Themed()) }
         }
+    }
+}
+
+/// The one admin of the group is told, once, how not to lose the group
+/// with one device, with the guide (NT7): a card it closes for good.
+struct LostPhoneCard: View {
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.palette) private var palette
+    @AppStorage("LostPhoneCardClosed") private var closed = false
+
+    var body: some View {
+        if model.isAdmin, !closed, model.devices.filter({ $0.admin || $0.root }).count == 1 {
+            HStack(alignment: .top, spacing: Tokens.spacingSmall) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Lost a phone?").font(.headline)
+                    Link(destination: Self.guide) { Text("If a device is lost or stolen") }
+                }
+                Spacer()
+                Button { closed = true } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(palette.textDim)
+                    .help(Text("Close"))
+                    .accessibilityLabel(Text("Close"))
+            }
+            .padding(Tokens.spacingMedium)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard()
+        }
+    }
+
+    /// The guide on cbb.tools, in the app's language, or in English where
+    /// the site has none.
+    static var guide: URL {
+        let site = ["en", "ar", "es", "he", "hi", "ru", "sw", "zh"]
+        let app = String((Bundle.main.preferredLocalizations.first ?? "en").prefix(2))
+        return URL(string: "https://cbb.tools/\(site.contains(app) ? app : "en")/docs/guide/lost-device.html")!
     }
 }

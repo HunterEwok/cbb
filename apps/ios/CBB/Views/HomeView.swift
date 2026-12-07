@@ -306,6 +306,10 @@ struct LostPhoneCard: View {
                     Text("Make a second phone an admin: on it, tap Join a group, then scan its code here with +.")
                         .font(.footnote)
                         .foregroundStyle(palette.textDim)
+                    // The guide on cbb.tools, in the app's language (NT7).
+                    Link(destination: Self.guide) { Text("If a device is lost or stolen") }
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(palette.accent)
                 }
                 Spacer()
                 Button { closed = true } label: {
@@ -316,6 +320,14 @@ struct LostPhoneCard: View {
             .padding(Tokens.spacingMedium)
             .glassCard()
         }
+    }
+
+    /// The guide "If a device is lost or stolen" on cbb.tools, in the app's
+    /// language, or in English where the site has none.
+    static var guide: URL {
+        let site = ["en", "ar", "es", "he", "hi", "ru", "sw", "zh"]
+        let app = String((Bundle.main.preferredLocalizations.first ?? "en").prefix(2))
+        return URL(string: "https://cbb.tools/\(site.contains(app) ? app : "en")/docs/guide/lost-device.html")!
     }
 }
 
