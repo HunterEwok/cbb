@@ -41,6 +41,8 @@ struct HomeView: View {
         .sheet(isPresented: $inviting) { InviteSheet() }
         .sheet(isPresented: Binding(get: { pasteChoice == nil && model.phase == .home }, set: { _ in })) { PasteNote() }
         .sheet(isPresented: $adding) { AddDeviceView() }
+        // A joining device's code a link opened (AppModel.open).
+        .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
         .sheet(item: Binding(get: { arrange.pasting.flatMap { id in model.devices.first { $0.id == id } } },
                              set: { if $0 == nil { arrange.pasting = nil } })) { d in
             PasteView(device: d)
@@ -83,7 +85,6 @@ struct PhoneHome: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     GroupHeader()
-                    WhyButton()
                     AlertsCard()
                     FallbackPaste()
                     if let message = model.message {
@@ -103,6 +104,7 @@ struct PhoneHome: View {
                         ArrangedDevices(layout: layout == .orbit ? .tiles : layout)
                     }
                     LostPhoneCard()
+                    HomeFooter()
                 }
                 .padding(Tokens.spacingLarge)
                 .environment(\.tileMetrics, TileMetrics(large: false, scale: scale))
@@ -147,6 +149,7 @@ struct AddMenu: View {
     @Binding var adding: Bool
     @Binding var inviting: Bool
     @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
 
     var body: some View {
         if model.isAdmin {
@@ -158,10 +161,15 @@ struct AddMenu: View {
                     Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
                 }
             } label: {
-                Image(systemName: "plus").accessibilityLabel(Text("Add a device"))
+                Image(systemName: "plus").fontWeight(.semibold).accessibilityLabel(Text("Add a device"))
             } primaryAction: {
                 adding = true
             }
+            // In the accent colour, the screen's main action.
+            .menuStyle(.button)
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.circle)
+            .tint(palette.accent)
             .keyboardShortcut("n")
         }
     }
@@ -313,8 +321,9 @@ struct LostPhoneCard: View {
 }
 
 /// The two switches, as on the Mac (docs/apps.md, "The reference apps"):
-/// At home (Wi-Fi's symbol) turns sync on this phone on or off, Away from
-/// home (the globe) sync over the internet, which waits while sync is off.
+/// At home (Wi-Fi's symbol) turns sync on this phone on or off, Everywhere
+/// (the globe) sync over the internet: off and greyed while At home is off,
+/// which turns it off too.
 /// Sync off for a time comes from this device's tile; the switch then says
 /// until when.
 struct SyncSwitches: View {
@@ -334,18 +343,12 @@ struct SyncSwitches: View {
                 }
             }
             if let away = model.away {
-                let waits = off != nil && !away.on
-                VStack(alignment: .leading, spacing: 2) {
-                    Toggle(isOn: Binding(get: { away.on }, set: { on in
-                        if on { askingAway = true } else { Task { await model.setAway(false) } }
-                    })) {
-                        Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
-                    }
-                    .disabled(waits || model.busy)
-                    if waits {
-                        Text("Waits while sync is off").font(.caption).foregroundStyle(palette.textDim)
-                    }
+                Toggle(isOn: Binding(get: { away.on && off == nil }, set: { on in
+                    if on { askingAway = true } else { Task { await model.setAway(false) } }
+                })) {
+                    Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
                 }
+                .disabled(off != nil || model.busy)
             }
         }
         .tint(palette.accent)
@@ -363,9 +366,9 @@ struct SyncSwitches: View {
     }
 }
 
-/// Diagnostics on Home, only while something stops sync on this device, as
-/// Apple's Home shows No Response on an accessory: a tap opens why, with
-/// what to do (docs/apps.md, "Why it does not sync").
+/// Why it does not sync: a small symbol at the bottom of Home, only while
+/// something stops sync on this device; a tap opens why, with what to do
+/// (docs/apps.md, "Why it does not sync"). Nothing while sync works.
 struct WhyButton: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
@@ -373,22 +376,62 @@ struct WhyButton: View {
     var body: some View {
         if let first = model.warnings.first {
             NavigationLink { WhyScreen() } label: {
-                HStack(spacing: Tokens.spacingSmall) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.danger).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Why it does not sync").font(.headline).foregroundStyle(palette.text)
-                        WhyList.title(first).font(.footnote).foregroundStyle(palette.textDim).lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(palette.textDim)
+                HStack(spacing: 4) {
+                    Image(systemName: "wifi.exclamationmark").foregroundStyle(palette.danger).accessibilityHidden(true)
+                    WhyList.title(first).font(.caption).foregroundStyle(palette.textDim).lineLimit(1)
                 }
-                .padding(Tokens.spacingMedium)
-                .glassCard()
+                // A target a finger hits.
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text("Why it does not sync"))
             .accessibilityIdentifier("why")
         }
+    }
+}
+
+/// The group's blind relay, small at the bottom of Home, since it concerns
+/// the whole group: the project's own (cbb.tools) with its seal, another by
+/// its address and port, the symbol in colour once connected; VoiceOver
+/// says where it stands. Nothing without one. Settings holds the choice
+/// (docs/apps.md, "The reference apps").
+struct ServersLine: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        if let r = model.blindRelay, let at = r.relay {
+            let ok = r.status == .connected
+            let name = r.project ? "cbb.tools" : at.endpoint
+            let state = ok ? Text("Connected, \(r.online) devices there") : Text("Connecting to the relay…")
+            HStack(spacing: 4) {
+                Image(systemName: "point.3.connected.trianglepath.dotted").foregroundStyle(ok ? palette.accent : palette.textDim)
+                if r.project { Image(systemName: "checkmark.seal.fill").foregroundStyle(palette.accent) }
+                Text(verbatim: name).font(.caption.monospaced()).foregroundStyle(palette.textDim).lineLimit(1).truncationMode(.middle)
+            }
+            .font(.caption)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Blind relay") + Text(verbatim: " \(name): ") + state)
+            .accessibilityIdentifier("servers")
+        }
+    }
+}
+
+/// Small at the bottom of Home: what the tiles' symbols mean, and the
+/// server the group meets at outside home.
+struct HomeFooter: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+            DeviceLegend(devices: model.devices)
+            HStack(spacing: Tokens.spacingSmall) {
+                WhyButton()
+                ServersLine()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -471,9 +514,10 @@ extension EnvironmentValues {
 }
 
 /// A device as a tile: its icon and live dot, its name, its system or its
-/// mute, and its marks (This device, its role, a hub). Every tile is as
-/// high as the others, its content at the top; at the accessibility text
-/// sizes a tile grows with its text instead of cutting it.
+/// mute, and its marks as symbols (This device, its role, a hub), which the
+/// legend under the tiles names. Every tile is as high as the others, its
+/// content at the top; at the accessibility sizes a tile grows with its
+/// text instead of cutting it.
 struct DeviceTile: View {
     let device: AppModel.Computer
     @EnvironmentObject private var model: AppModel
@@ -496,11 +540,14 @@ struct DeviceTile: View {
                 .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             DeviceSubtitle(device: device)
             Spacer(minLength: 0)
-            DeviceChips(device: device, hub: model.hubMark(device) != nil, large: metrics.large)
+            DeviceChips(device: device, hub: model.hubMark(device) != nil, large: metrics.large, words: false)
         }
         .padding(Tokens.spacingMedium)
-        .frame(maxWidth: .infinity, minHeight: metrics.height,
-               maxHeight: textSize.isAccessibilitySize ? .infinity : metrics.height, alignment: .topLeading)
+        // Every tile as high as the others: each has the same rows, its
+        // marks symbols in one row kept even when it has none; at the
+        // accessibility sizes it grows with its text.
+        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: .infinity, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
         .glassTile()
         // Muted, the tile's line turns dashed in the warning colour.
         .overlay {

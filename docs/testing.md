@@ -122,7 +122,8 @@ permanent vector.
   - `next_link.rs`: Exercises `cbb next link` UART framing against a real echo server.
   - `phone_push.rs`: Runs `phone-on-linux` with `pushd` and real computer members to verify push
     registration, sealed push delivery, and re-registration requests.
-- **Container e2e (`tools/e2e/e2e.sh`)**: Runs the built `cbb` (and `cbb-helper` when present) as
+- **Container e2e (`tools/e2e/e2e.sh`)**: Runs the built `cbb` (a build with the feature
+  `testhooks`), and `cbb-helper` when present, as
   three members (`a`, `b`, `c`) plus a fourth member (`d`) and an `avahi-browse` container on a
   Docker network to test mDNS discovery, pairing with codes, clipboard and secret sync, and wrong
   pairing codes.

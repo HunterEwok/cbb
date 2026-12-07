@@ -247,6 +247,41 @@ pub fn find_window(wait: Duration, at: Option<SocketAddr>) -> crate::error::Resu
     }
 }
 
+/// The home window that this device's own code opened (D-154), found by
+/// its ID among the announcements: browsed in rounds of
+/// [`PAIRING_BROWSE`] until the window announces itself, `stop` says to
+/// give up, or `wait` passed. The ID comes from the code's secret, so no
+/// other window has it.
+pub fn find_window_by_id(id: [u8; 16], wait: Duration, stop: &dyn Fn() -> bool) -> crate::error::Result<Window> {
+    use crate::error::Error;
+    let until = std::time::Instant::now() + wait;
+    loop {
+        if stop() {
+            return Err(Error::msg(cbb_core::en!("joining was cancelled")));
+        }
+        if let Some(w) = window_by_id(id)? {
+            return Ok(w);
+        }
+        if std::time::Instant::now() >= until {
+            return Err(Error::msg(cbb_core::en!(
+                "no device scanned this device's code in time; show the code again, or type the digits of a pairing window"
+            )));
+        }
+    }
+}
+
+/// One round of [`find_window_by_id`]: the window with that ID, if one
+/// announced itself within [`PAIRING_BROWSE`].
+pub fn window_by_id(id: [u8; 16]) -> crate::error::Result<Option<Window>> {
+    use cbb_core::join::invitation::hex_bytes;
+    let open = browse_txt(PAIRING_BROWSE, |info| {
+        let i = info.get_property_val_str("i").and_then(hex_bytes::<16>)?;
+        let fp = info.get_property_val_str("f").and_then(hex_bytes::<32>).map(cbb_core::format::KeyHash);
+        (i == id && info.get_property_val_str("p") == Some("1")).then_some(fp)
+    })?;
+    Ok(open.into_iter().next().map(|(_, (addrs, fp))| Window { addrs, id, fp }))
+}
+
 /// Browses for up to wait for the members whose TXT pick takes, then a
 /// moment more for the others; by instance name, their addresses and what
 /// pick made of them.
@@ -679,6 +714,7 @@ pub fn listen_until<P: Peers>(
     };
     let port = ln.local_addr().map(|a| a.port()).unwrap_or(port);
     let busy = Arc::new(Mutex::new(Handshakes::default()));
+    let quiet = Arc::new(Mutex::new(Repeats::default()));
     std::thread::spawn(move || {
         for conn in ln.incoming() {
             if node.is_closed() || stop.load(Ordering::SeqCst) {
@@ -701,7 +737,8 @@ pub fn listen_until<P: Peers>(
             if !busy.lock().unwrap().take(addr.ip()) {
                 continue;
             }
-            let (node, busy, log, admit) = (node.clone(), busy.clone(), log.clone(), admit.clone());
+            let (node, busy, log, admit, quiet) =
+                (node.clone(), busy.clone(), log.clone(), admit.clone(), quiet.clone());
             std::thread::spawn(move || {
                 let mut slot = Some(busy);
                 let mut release = || {
@@ -716,12 +753,58 @@ pub fn listen_until<P: Peers>(
                 let res = node.accept_checked(sock, addr, &mut release, admit.as_ref());
                 release();
                 if let Err(e) = res {
-                    log(&cbb_core::said!("cbb: connection from {addr}: {}", e.for_log()));
+                    // A device of another group that keeps knocking says
+                    // the same each time: once in REPEAT_QUIET per address.
+                    let why = e.for_log();
+                    match quiet.lock().unwrap().note(addr.ip(), &why, Instant::now()) {
+                        Some(0) => log(&cbb_core::said!("cbb: connection from {addr}: {}", why)),
+                        Some(n) => log(&cbb_core::said!(
+                            "cbb: connection from {addr}: {} ({n} more like it since it was last said)",
+                            why
+                        )),
+                        None => {}
+                    }
                 }
             });
         }
     });
     Some(port)
+}
+
+/// How long the same refusal of a connection from one address stays out
+/// of the log after it was said.
+const REPEAT_QUIET: Duration = Duration::from_secs(600);
+
+/// The refusals of connections said lately, by address and reason, with
+/// how many more came since; at most [`MAX_REPEATS`] kept.
+#[derive(Default)]
+struct Repeats(HashMap<(IpAddr, String), (Instant, u32)>);
+
+const MAX_REPEATS: usize = 256;
+
+impl Repeats {
+    /// Notes a refusal at now: Some(n) when it is to be said, n the times
+    /// it came unsaid since it was last said; None while it stays quiet.
+    fn note(&mut self, ip: IpAddr, why: &str, now: Instant) -> Option<u32> {
+        let key = (ip, why.to_string());
+        if let Some((at, n)) = self.0.get_mut(&key) {
+            if now.duration_since(*at) < REPEAT_QUIET {
+                *n += 1;
+                return None;
+            }
+            let more = *n;
+            (*at, *n) = (now, 0);
+            return Some(more);
+        }
+        if self.0.len() >= MAX_REPEATS {
+            self.0.retain(|_, (at, _)| now.duration_since(*at) < REPEAT_QUIET);
+            if self.0.len() >= MAX_REPEATS {
+                return Some(0);
+            }
+        }
+        self.0.insert(key, (now, 0));
+        Some(0)
+    }
 }
 
 /// A member port a phone's app opened while it is in the front, so that
@@ -1547,6 +1630,30 @@ fn order(addrs: impl Iterator<Item = SocketAddr>) -> Vec<SocketAddr> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The same refusal from one address is said once in REPEAT_QUIET,
+    /// then with how many came meanwhile; another reason or address is
+    /// said at once.
+    #[test]
+    fn a_knocking_device_is_said_once_in_a_while() {
+        let mut r = Repeats::default();
+        let (a, b): (IpAddr, IpAddr) = ("192.0.2.1".parse().unwrap(), "192.0.2.2".parse().unwrap());
+        let t = Instant::now();
+        assert_eq!(r.note(a, "the handshake failed", t), Some(0));
+        assert_eq!(r.note(a, "the handshake failed", t + Duration::from_secs(5)), None);
+        assert_eq!(r.note(a, "the handshake failed", t + Duration::from_secs(9)), None);
+        assert_eq!(r.note(a, "another reason", t + Duration::from_secs(9)), Some(0));
+        assert_eq!(r.note(b, "the handshake failed", t + Duration::from_secs(9)), Some(0));
+        assert_eq!(r.note(a, "the handshake failed", t + REPEAT_QUIET + Duration::from_secs(1)), Some(2));
+        assert_eq!(r.note(a, "the handshake failed", t + REPEAT_QUIET + Duration::from_secs(2)), None);
+        // Full: old entries go to make room.
+        let mut r = Repeats::default();
+        for n in 0..MAX_REPEATS {
+            r.note(a, &n.to_string(), t);
+        }
+        assert_eq!(r.note(a, "new", t + REPEAT_QUIET), Some(0));
+        assert!(r.0.len() <= 1 + MAX_REPEATS);
+    }
 
     /// The tests that browse and announce by mDNS on the network take turns,
     /// across processes too (nextest runs each test in its own): one that

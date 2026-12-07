@@ -474,8 +474,10 @@ class GroupTest {
     }
 
     /**
-     * W42 and W5: a computer the phone made an admin is the hub; it admits a
-     * computer by itself, which the phone lists (G36); with sync away from
+     * W42 and W5: a computer is the hub. Its keys are in a file, so the phone
+     * never makes it an admin (D-151), but it may be made a hub from the
+     * join (D-152): the phone makes it one with a hub command and admits a
+     * second computer, which the hub learns of (G36); with sync away from
      * home on, the phone, which finds no hub on its network (the emulator
      * sees no mDNS) and whose direct connection the hub refuses then (the
      * bench's relay on the emulator's host would keep it at home), reaches
@@ -487,32 +489,28 @@ class GroupTest {
     fun c2_awayThroughHub() {
         val (hub, udp) = Bench.addHub()
         admit(hub)
-        // The button shows once the computer's hello offered its admin key.
+        // The button shows once the computer's hello offered its admin key;
+        // a key in a file is never an admin's.
         until(60, "$hub offers its admin key") { model.group.devices.any { it.name == hub && it.canMakeAdmin } }
         runBlocking { model.makeAdmin(idOf(hub)) }
-        assertEquals("making it an admin says ${model.message}", R.string.made_admin, model.message?.text)
+        assertEquals("making it an admin says ${model.message}", R.string.error_file_key, model.message?.text)
         Bench.run(hub, "cbb global on", stdin = "yes\n")
-        // The hub learns that it is an admin over its connection to the phone.
-        until(60, "$hub takes cbb global hub") {
-            runCatching { Bench.run(hub, "cbb global hub -port $udp -firewall no ${Bench.HOST}:$udp") }.isSuccess
+        runBlocking { model.makeHub(idOf(hub), listOf("${Bench.HOST}:$udp"), udp) }
+        assertEquals("making it a hub says ${model.message}", R.string.made_hub, model.message?.text)
+        // What the hub last said, for the failure's message.
+        var global = ""
+        try {
+            until(60, "$hub is the hub") {
+                global = Bench.run(hub, "cbb global")
+                global.contains("this device is the hub, on UDP port $udp") && global.contains("${Bench.HOST}:$udp")
+            }
+        } catch (e: AssertionError) {
+            throw AssertionError("${e.message}; cbb global on $hub says: $global", e)
         }
-        val global = Bench.run(hub, "cbb global")
-        assertTrue("cbb global on $hub:\n$global", global.contains("this device is the hub, on UDP port $udp") && global.contains("${Bench.HOST}:$udp"))
-        // G36: the computer the phone made an admin admits a computer by
-        // itself, and the phone, the root, takes its record and lists it.
+        // G36: the phone admits a second computer, which the hub lists.
         val guest = Bench.add()
-        val window = Bench.start(hub, "cbb pair </dev/null")
-        val code = window.line("Pairing code:").replace(" ", "")
-        // "cbb pair -code ADDRESS, and type this line instead of the code:"
-        val at = window.line("If it cannot find this one: cbb pair -code").substringBefore(",").trim()
-        val joined = Bench.run(guest, "cbb pair -code $at", stdin = "$code\n", seconds = 90)
-        assertTrue("cbb pair -code on $guest did not join:\n$joined", joined.contains("Joined the group"))
-        val admitted = window.finish(60)
-        assertTrue("cbb pair on $hub did not admit $guest:\n$admitted", admitted.contains("joined the group."))
-        until(60, "$guest, admitted by $hub, in the phone's devices: ${model.group.devices.map { it.name }}") {
-            runBlocking { model.sync() }
-            model.group.devices.any { it.name == guest }
-        }
+        admit(guest)
+        until(60, "$guest in $hub's devices") { Bench.run(hub, "cbb status").contains(guest) }
         assertEquals("off before it is turned on", AwayFromHome.Status.OFF, model.away?.status ?: AwayFromHome.Status.OFF)
         runBlocking { model.setAway(true) }
         assertEquals("turning it on says ${model.awayNote}", null, model.awayNote)

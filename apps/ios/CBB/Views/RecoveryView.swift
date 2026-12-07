@@ -5,23 +5,6 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// Settings' recovery key, on the root phone (docs/protocol.md, section 10,
-/// "The recovery key"): on a group of 0.6 the key is part of the group and
-/// its sheet is shown once, when the group is made, so Settings only says so.
-struct RecoverySection: View {
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        Section {
-            Text("Made with the group, and its sheet was shown once. Without the sheet the group's main device cannot change: if the sheet is lost, make a new group.")
-                .foregroundStyle(palette.textDim)
-        } header: {
-            Text("Recovery key")
-        }
-        .listRowBackground(palette.surface)
-    }
-}
-
 /// The group's recovery key, shown once after the group is made (docs/apps.md,
 /// "The recovery sheet (0.6)"): the person writes it on a sheet (printed or
 /// saved to Files), onto a YubiKey, or both; leaving with neither asks first.

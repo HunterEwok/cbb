@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # D-66: Group key level
 
-- Status: partly replaced by [D-84](0084-end-to-end-sealed-copies.md)
+- Status: partly replaced by [D-151](0151-best-key-store-and-no-file-key-admins.md)
 
 ## Decision
 

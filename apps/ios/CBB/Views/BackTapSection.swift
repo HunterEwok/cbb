@@ -9,15 +9,20 @@ import SwiftUI
 /// the phone sends what it copied or fetches what a computer copied,
 /// without opening the app. The share sheet hands the file to the
 /// Shortcuts app; iOS offers no way to open the Back Tap settings, so the
-/// footer names the way there.
+/// footer names the way there. iOS lets no app see the shortcuts or what
+/// Back Tap and the Action button run, so the section goes for good once
+/// the app's action ran from a shortcut.
 struct BackTapSection: View {
     @Environment(\.palette) private var palette
+    /// Set the first time Sync clipboard runs from a shortcut.
+    static let ranKey = "ShortcutRan"
+    @AppStorage(Self.ranKey) private var ran = false
 
     /// The signed shortcut in the app; nil in a build without it.
     static let file = Bundle.main.url(forResource: "CBB", withExtension: "shortcut")
 
     var body: some View {
-        if let file = Self.file {
+        if let file = Self.file, !ran {
             Section {
                 ShareLink(item: file, preview: SharePreview(Text(verbatim: "CBB"))) {
                     Label {

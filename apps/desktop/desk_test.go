@@ -69,6 +69,18 @@ func TestDescribe(t *testing.T) {
 	if got := d.describe(&control.RequestError{Msg: "refused", Detail: "why"}); got != "refused\n\nwhy" {
 		t.Errorf("refused: %q", got)
 	}
+	// In another language, a service's text the catalog has shows
+	// translated, and any other as the window's general text, with the
+	// service's English in the details.
+	d.lang = "ru"
+	d.tr = map[string]string{"refused": "R", "The service could not do it. Try again.": "G"}
+	if got := d.describe(&control.RequestError{Msg: "refused", Detail: "why"}); got != "R\n\nwhy" {
+		t.Errorf("translated: %q", got)
+	}
+	if got := d.describe(&control.RequestError{Msg: "the hub needs a forwarder", Detail: "x"}); got != "G\n\nthe hub needs a forwarder: x" {
+		t.Errorf("general: %q", got)
+	}
+	d.lang = ""
 	d.tr = map[string]string{"Something failed on this computer.": "X"}
 	if got := d.describe(errors.New("boom")); got != "X\n\nboom" {
 		t.Errorf("other: %q", got)
@@ -110,7 +122,7 @@ func TestTranslations(t *testing.T) {
 	}
 	var missing []string
 	for k := range keys {
-		if _, ok := ru[k]; !ok && !strings.HasPrefix(k, "pkexec is not installed") {
+		if _, ok := ru[k]; !ok {
 			missing = append(missing, k)
 		}
 	}
@@ -214,6 +226,9 @@ func TestDeskActions(t *testing.T) {
 		{d.CreateGroup, "new", "", "The group is made: this computer is its main device. Add a device with the + button."},
 		{func() { d.Leave(false) }, "leave -yes", "", "Left the group. This computer can join a group again."},
 		{func() { d.Leave(true) }, "leave -force -yes", "", "Left the group. Devices that were not connected keep the group until each one leaves it."},
+		{func() { d.SetRelay("off", "") }, "global relay off", "", "The group meets at no relay now."},
+		{func() { d.SetRelay("default", "") }, "global relay default -yes", "", "The group meets at the project's relay now."},
+		{func() { d.SetRelay("198.51.100.9:8765", "KEY") }, "global relay 198.51.100.9:8765 -key KEY -yes", "", "The group meets at this relay now."},
 		{func() { d.Freeze("mac") }, "freeze mac", "", "Frozen."},
 		{func() { d.Unfreeze("mac") }, "unfreeze mac", "", "Unfrozen."},
 		{func() { d.MakeHub("mac", false, true) }, "global hub -on mac -forward-only", "", "It is a hub now that only passes the copies on, and reads none of them."},
@@ -227,7 +242,7 @@ func TestDeskActions(t *testing.T) {
 		{func() { d.Recover("123456", []string{"a1b2c3d4"}, true) }, "recovery -leave a1b2c3d4 -yubikey", "123456\n", "This computer is the group's main device now."},
 		{func() { d.SetTTL(900000, 0) }, "ttl 900s -", "", "Saved. Every device of the group follows it."},
 		{func() { d.SetTTL(0, 15000) }, "ttl - 15s", "", "Saved. Every device of the group follows it."},
-		{func() { d.SetKeyLevel("files") }, "keys files", "", "Saved. Every device of the group follows it."},
+		{func() { d.SetKeyLevel("proven") }, "keys proven", "", "Saved. Every device of the group follows it."},
 		{d.Update, "update", "", "CBB is updated."},
 		{func() { d.Unmute("mac") }, "unmute -on mac", "", "It is no longer muted."},
 	} {

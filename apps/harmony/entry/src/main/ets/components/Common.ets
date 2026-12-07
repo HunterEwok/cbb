@@ -3,7 +3,7 @@
 
 // Small pieces every page shows: an error as Errors.shown gave it (its
 // details under it in debug mode, selectable to copy), the busy line, the
-// page's title and the note on how well this device guards the group.
+// cover while the phone leaves, the page's title and the note on how well this device guards the group.
 
 import { guardsLikeAPhone } from '../core/Keys';
 
@@ -33,6 +33,27 @@ export struct BusyLine {
         LoadingProgress().width(24).height(24).color($r('app.color.accent'))
         Text(this.label).fontColor($r('app.color.secondary'))
       }
+    }
+  }
+}
+
+// "Leaving the group…" with a spinner over the whole page while the phone
+// leaves: the old screen goes at once (AppModel.leavingNow).
+@ComponentV2
+export struct LeavingCover {
+  @Param shown: boolean = false;
+
+  build() {
+    if (this.shown) {
+      Column({ space: 12 }) {
+        LoadingProgress().width(40).height(40).color($r('app.color.accent'))
+        Text($r('app.string.leaving_now')).fontSize(18).fontWeight(FontWeight.Medium).fontColor($r('app.color.text'))
+      }
+      .width('100%')
+      .height('100%')
+      .justifyContent(FlexAlign.Center)
+      .backgroundColor($r('app.color.background'))
+      .accessibilityGroup(true)
     }
   }
 }

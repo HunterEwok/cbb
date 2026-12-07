@@ -141,7 +141,11 @@ fn window(r: &Phone) -> (String, api::process_state::ShowCode) {
     let R::HostListen(l) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
     assert_ne!(l.port, 0);
     let (p, st) = r
-        .open(Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0 }))
+        .open(Open::AddDevice(api::process_open::AddDevice {
+            addrs: vec!["127.0.0.1".into()],
+            expires_s: 0,
+            ..Default::default()
+        }))
         .unwrap();
     let Some(Ps::ShowCode(code)) = st.state else { panic!("no code: {st:?}") };
     (p, code)
@@ -259,7 +263,11 @@ fn a_dialer_that_sends_nothing_keeps_no_one_out() {
 fn a_window_needs_the_member_port_open() {
     let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("noport");
-    let add = Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0 });
+    let add = Open::AddDevice(api::process_open::AddDevice {
+        addrs: vec!["127.0.0.1".into()],
+        expires_s: 0,
+        ..Default::default()
+    });
     assert!(r.open(add).is_err());
 }
 
@@ -398,15 +406,19 @@ fn the_main_device_signs_its_own_records() {
     let _calm = crate::guard::no_panics_on_purpose();
     let (r, b, _) = two("records");
     let level = |p: &Phone, l: api::KeyLevel| p.c().call(Op::GroupKeyLevel(api::GroupKeyLevel { level: l as i32 }));
-    assert!(level(&b, api::KeyLevel::KeyFiles).unwrap_err().code.starts_with("rights/"), "only the main device");
+    assert!(level(&b, api::KeyLevel::KeyHardware).unwrap_err().code.starts_with("rights/"), "only the main device");
     assert!(level(&r, api::KeyLevel::Unspecified).is_err());
-    let R::GroupKeyLevel(below) = level(&r, api::KeyLevel::KeyFiles).unwrap() else { panic!() };
-    assert!(below.below.is_empty());
+    // A key in a file is never an admin's, so no group lets one in (D-151).
+    assert!(level(&r, api::KeyLevel::KeyFiles).is_err());
+    // The phone's key is in hardware by its own word, which attestation
+    // does not prove.
+    assert!(level(&r, api::KeyLevel::KeyProven).is_err());
+    let R::GroupKeyLevel(_) = level(&r, api::KeyLevel::KeyHardware).unwrap() else { panic!() };
     let snapshot = |p: &Phone| match p.c().ok(Op::GroupSnapshot(Default::default())) {
         R::GroupSnapshot(g) => g,
         r => panic!("{r:?}"),
     };
-    assert_eq!(snapshot(&r).key_level, api::KeyLevel::KeyFiles as i32);
+    assert_eq!(snapshot(&r).key_level, api::KeyLevel::KeyHardware as i32);
     r.c().ok(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(120_000), secret_ms: None }));
     r.c().ok(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: None, secret_ms: Some(30_000) }));
     let g = snapshot(&r);
@@ -762,7 +774,7 @@ fn a_member_phone_offers_its_admin_key_and_a_new_one_after_a_take_back() {
         let R::DevicesList(l) = r.c().ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
         l.devices.iter().find(|d| d.id == bid).is_some_and(|d| d.offers_admin)
     };
-    let make = |r: &Phone| r.c().call(Op::AdminsMake(api::AdminsMake { device: bid.clone(), allow_file_key: true }));
+    let make = |r: &Phone| r.c().call(Op::AdminsMake(api::AdminsMake { device: bid.clone() }));
     assert!(!offers(&r), "a phone that joined without one offers no admin key");
     assert!(make(&r).is_err());
 
@@ -793,7 +805,11 @@ fn a_phone_that_offers_its_admin_key_as_it_joins_is_a_member_until_the_root_make
     let (r, _) = root("later-root");
     let R::HostListen(_) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
     let (w, st) = r
-        .open(Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0 }))
+        .open(Open::AddDevice(api::process_open::AddDevice {
+            addrs: vec!["127.0.0.1".into()],
+            expires_s: 0,
+            ..Default::default()
+        }))
         .unwrap();
     let Some(Ps::ShowCode(code)) = st.state else { panic!("no code: {st:?}") };
     // The app hands its admin key over before it joins: the joiner offers it.
@@ -810,6 +826,62 @@ fn a_phone_that_offers_its_admin_key_as_it_joins_is_a_member_until_the_root_make
         l.devices.iter().find(|d| d.id == bid).is_some_and(|d| d.offers_admin)
     };
     r.until_true("the root keeps the offer", offers);
-    r.c().ok(Op::AdminsMake(api::AdminsMake { device: bid.clone(), allow_file_key: true }));
+    r.c().ok(Op::AdminsMake(api::AdminsMake { device: bid.clone() }));
     b.until_true("the phone an admin", |b| b.c().hello().role == Role::Admin as i32);
+}
+
+/// A phone that joins by its own code (D-154) shows cbb://joiner?…, and a
+/// phone of the group that scanned it opens a window for that key alone:
+/// no digits and no QR code, announced under the id the code gives. The
+/// joining phone's app finds that window itself (no_mdns) and hands it
+/// over; the phone then joins.
+#[test]
+fn a_phone_joins_by_its_own_code() {
+    let _calm = crate::guard::no_panics_on_purpose();
+    let (r, _) = root("own-code");
+    let b = Phone::new("own-code-tablet", "Tablet", false);
+    let own = Open::Join(api::process_open::Join {
+        code: Some(api::process_open::join::Code::OwnCode(api::process_open::join::OwnCode {})),
+        ..Default::default()
+    });
+    let (j, st) = b.open(own).unwrap();
+    let Some(Ps::ShowCode(shown)) = st.state else { panic!("no own code: {st:?}") };
+    assert!(shown.qr.starts_with("cbb://joiner?"), "{}", shown.qr);
+    assert!(!shown.modules.is_empty() && shown.digits.is_empty());
+    let link = cbb_core::join::invitation::JoinerLink::parse(&shown.qr).expect("the code reads back");
+    assert_eq!(link.name, "Tablet");
+    let look_for = shown.announce.expect("the app browses for the window itself").window;
+    assert_eq!(look_for, cbb_core::bytes::hex(&link.id()));
+
+    let R::HostListen(l) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
+    let add = |joiner: &str| {
+        r.open(Open::AddDevice(api::process_open::AddDevice {
+            addrs: vec!["127.0.0.1".into()],
+            joiner: joiner.into(),
+            ..Default::default()
+        }))
+    };
+    assert!(add("cbb://pair?x").is_err(), "a window's code is no joiner's code");
+    let (w, st) = add(&shown.qr).unwrap();
+    let Some(Ps::ShowCode(code)) = st.state else { panic!("no window: {st:?}") };
+    assert!(code.qr.is_empty() && code.digits.is_empty() && code.modules.is_empty(), "{code:?}");
+    let a = code.announce.expect("the phone announces the window itself");
+    assert_eq!(a.window, look_for, "the window goes by the code's id");
+
+    // What the joining phone's app found by its own browsing.
+    let found = |fingerprint: &str| {
+        b.answer(
+            &j,
+            api::process_answer::Answer::Found(api::process_answer::Found {
+                addrs: vec![format!("127.0.0.1:{}", l.port)],
+                fingerprint: fingerprint.into(),
+            }),
+        )
+    };
+    assert!(found("not hex").is_err());
+    found(&a.fingerprint).unwrap();
+    let e = b.end(&j);
+    assert!(matches!(e, Ps::Done(_)), "{e:?}");
+    assert!(matches!(r.end(&w), Ps::Done(_)));
+    assert_eq!(r.names(), ["Root phone", "Tablet"]);
 }

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 20a2e8abed24 -->
+<!-- source: eb0459b2ae48 -->
 # 不用应用
 
 写给只想用电脑、不使用手机应用来创建和管理 Connect Beyond Borders 群组的人。在本页中，你会在一台电脑上创建群组、添加家庭网络中的更多电脑、设置第二台管理员，并通过 SSH 或 VPN 从其他网络添加电脑。
@@ -20,7 +20,7 @@
 
 2. 保存屏幕上显示的**恢复单**——四行字母和数字以及一个二维码。将其打印或抄写下来，并与你的设备分开存放。
 
-**结果：**这台电脑成为群组的主设备。在配备 Apple 芯片或 T2 芯片的 Mac，或带有 TPM 2.0 的 Linux 或 Windows 电脑上，其密钥存放在安全硬件中；否则存放在受保护的文件中（`cbb keys` 初始为 `files`；见[密钥与认证](keys.md)）。没有任何地方会保留恢复单的副本——如果这台电脑丢失，它是迁移群组的唯一方式。
+**结果：**这台电脑成为群组的主设备。在配备 Apple 芯片或 T2 芯片的 Mac，或带有 TPM 2.0 的 Linux 或 Windows 电脑上，其密钥存放在安全硬件中；否则存放在受保护的文件中，`cbb new` 会对此发出警告（见[密钥与认证](keys.md)）。没有任何地方会保留恢复单的副本——如果这台电脑丢失，它是迁移群组的唯一方式。
 
 ## 2. 添加家庭网络中的电脑
 
@@ -48,19 +48,12 @@
 
 1. 运行 `cbb status` 查找该电脑的名称或设备 ID。
 2. 在主设备上提升该电脑：
-   - **带有 TPM 2.0 或 Secure Enclave 的电脑**：
 
-     ```sh
-     sudo cbb admin NAME
-     ```
+   ```sh
+   sudo cbb admin NAME
+   ```
 
-   - **密钥存放在文件中的电脑**（需要密钥级别为 `files`，可通过 `sudo cbb keys files` 设置）：
-
-     ```sh
-     sudo cbb admin -allow-file-key NAME
-     ```
-
-     任何复制了文件密钥管理员的密钥文件的人都可以冒充管理员行事，直到另一位管理员将该电脑移除，因此只对物理安全且磁盘已加密的电脑进行提升。
+   只有密钥存放在 TPM 2.0 或 Secure Enclave 中的电脑才能成为管理员；密钥存放在文件中的电脑仍可以作为中心节点（[密钥与认证](keys.md#admins-and-attestation)）。
 
 **结果：**`cbb status` 会将第二台电脑列为管理员，它可以对普通成员运行 `sudo cbb pair` 和 `sudo cbb remove NAME`。
 

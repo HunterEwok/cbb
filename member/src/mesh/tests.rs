@@ -681,6 +681,38 @@ fn the_groups_end_reaches_the_peers_connected_before_they_go() {
     b.close();
 }
 
+/// D-153: a device that leaves by itself says so; the peer takes the
+/// word, sends it back, lists the device no more and tells the person
+/// once (`notices`).
+#[test]
+fn a_device_that_leaves_says_so_and_the_group_lets_it_go() {
+    let (a, b, lines) = two_logged("left");
+    connect(&a, &b);
+    until("the sets to settle", || a.set().lock().unwrap().digest() == b.set().lock().unwrap().digest());
+    let name = a.state().device(&b.device()).unwrap().name.clone();
+    let told = b.say_left(Duration::from_secs(30)).unwrap();
+    assert_eq!(told, [a.device()], "a sent the word back");
+    until("a to let b go", || a.state().device(&b.device()).is_none());
+    assert!(a.state().revoked.contains(&b.own().hash()));
+    let notices = crate::notices::of(&a.set().lock().unwrap(), &a.device(), crate::uptime::wall_ms() as u64);
+    let left: Vec<&serde_json::Value> = notices.iter().filter(|n| n["kind"] == "device_left").collect();
+    assert_eq!(left.len(), 1, "{notices:?}");
+    assert_eq!(left[0]["args"]["name"], name.as_str());
+    assert_eq!(left[0]["dismissable"], true);
+    // Dismissed, it is not told again; the word stays.
+    let id = crate::notices::record_id(left[0]["id"].as_str().unwrap()).unwrap();
+    a.set().lock().unwrap().dismiss(&id);
+    let notices = crate::notices::of(&a.set().lock().unwrap(), &a.device(), crate::uptime::wall_ms() as u64);
+    assert!(notices.iter().all(|n| n["kind"] != "device_left"));
+    assert_eq!(a.set().lock().unwrap().lefts().count(), 1);
+    // b itself keeps nothing of its own word: it leaves as it is.
+    assert_eq!(b.set().lock().unwrap().lefts().count(), 0);
+    until("a to end the connection", || a.connected().is_empty());
+    assert!(lines.lock().unwrap().iter().any(|l| l.contains("left the group by itself")));
+    a.close();
+    b.close();
+}
+
 #[test]
 fn a_record_written_while_connected_reaches_the_peer_without_a_reconnect() {
     let (a, b, lines) = two_logged("written");

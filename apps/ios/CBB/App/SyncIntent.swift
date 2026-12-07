@@ -25,6 +25,8 @@ struct SyncClipboardIntent: AppIntent, ProgressReportingIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         progress.totalUnitCount = 2
+        // The shortcut is set up: Settings stop offering it (BackTapSection).
+        UserDefaults.standard.set(true, forKey: BackTapSection.ranKey)
         let said = await AppModel.shared.syncFromShortcut(text: text, progress: progress)
         return .result(dialog: "\(said)")
     }

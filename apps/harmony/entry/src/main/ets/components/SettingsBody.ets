@@ -24,7 +24,6 @@ import { WhySection } from './WhySection';
 
 // The languages of the apps (docs/apps.md, Languages), '' for the phone's.
 const LANGUAGES: string[] = ['', 'en', 'zh-Hans', 'es', 'ru', 'ar', 'sw', 'he', 'hi'];
-const KEY_LEVELS: string[] = ['proven', 'hardware', 'files'];
 // The lifetimes a copy and a secret may have (D-129), in milliseconds,
 // inside the core's bounds: 1 min to 1 h, and 5 s to 1 min.
 const TTL_CHOICES: number[] = [60000, 300000, 900000, 1800000, 3600000];
@@ -102,8 +101,9 @@ export struct SettingsBody {
     });
   }
 
-  // Leaves; the main device of a group with other devices asks once more,
-  // naming them, and removes them all.
+  // Leaves; the main device of a group with other devices named them in
+  // its one question and removes them all; if the engine names devices the
+  // list did not show, it asks about them.
   async leave(removingAll: boolean = false): Promise<void> {
     if (await app.leave(removingAll)) {
       router.clear();
@@ -216,29 +216,12 @@ export struct SettingsBody {
             })
           }
           if (app.isRoot() && app.member.running) {
-            Row() {
-              Column({ space: 2 }) {
-                Text($r('app.string.settings_key_level')).fontColor($r('app.color.text'))
-                if (app.belowLevel.length > 0) {
-                  Text($r('app.string.settings_key_level_below')).fontSize(12).fontColor($r('app.color.error'))
-                }
-              }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
-              Select([
-                { value: t('settings_level_proven') } as SelectOption, { value: t('settings_level_hardware') } as SelectOption,
-                { value: t('settings_level_files') } as SelectOption
-              ])
-                .selected(Math.max(KEY_LEVELS.indexOf(app.member.keyLevel), 0))
-                .value([t('settings_level_proven'), t('settings_level_hardware'),
-                  t('settings_level_files')][Math.max(KEY_LEVELS.indexOf(app.member.keyLevel), 0)])
-                .onSelect((index: number) => {
-                  if (KEY_LEVELS[index] !== app.member.keyLevel) {
-                    app.setGroupKeyLevel(KEY_LEVELS[index]);
-                  }
-                })
-            }
-            .width('100%')
+            // D-151: an admin's key is always in hardware; the root may
+            // require its maker's proof of it too.
+            this.switchRow(t('settings_require_attestation'), t('settings_require_attestation_note'),
+              app.member.keyLevel === 'proven', (on: boolean) => {
+                app.setGroupKeyLevel(on ? 'proven' : 'hardware');
+              })
           }
           if (app.isAdmin() && app.member.running) {
             Row() {
@@ -297,9 +280,16 @@ export struct SettingsBody {
             .fontColor($r('app.color.error'))
             .enabled(!app.busy)
             .onClick(() => {
-              this.confirm(app.isRoot() ? t('settings_leave_root_confirm') : t('settings_leave_confirm'), t('settings_leave'), () => {
-                this.leave();
-              });
+              const names = app.leaveNames();
+              if (names.length > 0) {
+                this.confirm(t('leave_remove_all_text', names.join(', ')), t('leave_remove_all'), () => {
+                  this.leave(true);
+                });
+              } else {
+                this.confirm(app.isRoot() ? t('settings_leave_root_confirm') : t('settings_leave_confirm'), t('settings_leave'), () => {
+                  this.leave();
+                });
+              }
             })
         }
 

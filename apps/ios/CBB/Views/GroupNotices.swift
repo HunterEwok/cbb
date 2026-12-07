@@ -5,13 +5,15 @@ import CBBKit
 import SwiftUI
 
 /// The member's notices about the group, on Home (docs/apps.md, "Notices"):
-/// each in a sentence, with a button that hides it when it may be hidden.
+/// one at a time, in a sentence, each with a close button; a notice the
+/// person closed never shows again on this device.
 struct NoticesCard: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
+    @AppStorage(NoticesClosed.key) private var closed = ""
 
     var body: some View {
-        let shown = model.notices.filter { Self.text($0, names: names) != nil }
+        let shown = model.notices.filter { !NoticesClosed.has($0.id, in: closed) && Self.text($0, names: names) != nil }.prefix(1)
         if !shown.isEmpty {
             VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
                 ForEach(shown) { n in
@@ -25,17 +27,19 @@ struct NoticesCard: View {
                         }
                         .foregroundStyle(palette.text)
                         Spacer()
-                        if n.dismissable {
-                            Button { Task { await model.dismiss(notice: n) } } label: {
-                                Image(systemName: "xmark")
-                                    // A target a finger hits: 44 points square.
-                                    .frame(minWidth: 44, minHeight: 44)
-                                    .contentShape(Rectangle())
-                                    .accessibilityLabel(Text("Hide"))
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(palette.textDim)
+                        Button {
+                            closed = NoticesClosed.adding(n.id, to: closed)
+                            if n.dismissable { Task { await model.dismiss(notice: n) } }
+                        } label: {
+                            Image(systemName: "xmark")
+                                // A target a finger hits: 44 points square.
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                                .accessibilityLabel(Text("Close"))
                         }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(palette.textDim)
+                        .accessibilityIdentifier("close-notice")
                     }
                 }
             }
@@ -70,6 +74,10 @@ struct NoticesCard: View {
             return String(localized: "The frozen admin \(device) holds removals back: unfreeze it or remove it.", bundle: .app)
         case "checkpoint_stuck":
             return String(localized: "The main device's records wait for records no device has passed on.", bundle: .app)
+        case "device_left":
+            // The device is gone from the list: its name comes with the notice.
+            let name = n.args["name"] ?? device
+            return String(localized: "\(name) left the group.", bundle: .app)
         case "returned_after_removal":
             return String(localized: "\(device) was removed before the main device changed, and counts again now: remove it again if it should not be in the group.", bundle: .app)
         case "recovery_not_saved":
@@ -119,5 +127,19 @@ struct RootChangedCard: View {
                 Text("Only the recovery key changes the main device, and nothing undoes it. Leave the group on each of your devices, then make a new group and join them to it.")
             }
         }
+    }
+}
+
+/// The notices the person closed on this device, by ID, one per line: none
+/// of them shows again.
+enum NoticesClosed {
+    static let key = "ClosedNotices"
+
+    static func has(_ id: String, in closed: String) -> Bool {
+        closed.split(separator: "\n").contains { $0 == id }
+    }
+
+    static func adding(_ id: String, to closed: String) -> String {
+        has(id, in: closed) ? closed : (closed.isEmpty ? id : closed + "\n" + id)
     }
 }

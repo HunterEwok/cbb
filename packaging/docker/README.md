@@ -26,13 +26,14 @@ network, since mDNS and the member port must be on the home network:
 
 ```sh
 docker compose -f compose.home.yaml up -d
-docker compose -f compose.home.yaml exec cbb cbb pair -code
+docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-The container is named `cbb`, so `docker exec -it cbb cbb pair -code` works
-too. Open a pairing window on the group's main device or an admin (`cbb pair`, or **Add a
-device** in the app), then type its 6-digit code here; the container finds the window on the
-home network. Join it as an ordinary member: the keys that admit devices belong
+The container is named `cbb`, so `docker exec -it cbb cbb pair` works too. It draws the
+container's code: scan it with **Add a device** on an iPhone of the group, and the container
+finds the window the phone opens for it on the home network. To use digits instead, open a
+pairing window on the group's main device or an admin (`cbb pair` there, or **Show digits** in
+the app) and run `cbb pair -code` here. Join it as an ordinary member: the keys that admit devices belong
 on the devices you hold, not on a server. The container cannot change the host's firewall;
 let the home network reach TCP 8764 (or `CBB_PORT`) and UDP 5353.
 
@@ -49,13 +50,9 @@ refuses to make a group, and it offers no admin key, so the root cannot make it 
 (the image sets `CBB_CONTAINER`). Make the group on the phone or on a computer you hold.
 
 It can still pass copies on for sync over the internet without reading them: on the main device,
-`sudo cbb global hub -on NAME -forward-only` makes it a forwarding-only hub. To be a full hub it
-has to be an admin, since the members take a full hub's offer from the root or an admin only.
-If you accept the risk and guard the volume,
-set `CBB_KEYS_IN_FILE: "yes"` in its `environment`, make it an admin (`cbb admin -allow-file-key NAME` on the
-root), turn on sync over the internet and run `cbb global hub -firewall no PUBLIC_ADDRESS:8764`
-(or with `-forwarder`), which prints the
-rule the host needs for its UDP port.
+`sudo cbb global hub -on NAME -forward-only` makes it a forwarding-only hub. It is never a full
+hub, which has to be an admin: its keys are in a file in its volume, and no root makes such a key
+an admin's.
 
 ## On a server
 

@@ -11,7 +11,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	mrand "math/rand/v2"
 	"net"
@@ -30,6 +29,36 @@ import (
 	"github.com/HunterEwok/cbb/internal/tunnel"
 	"github.com/HunterEwok/cbb/internal/vless/vlesstest"
 )
+
+// syncOverInternetOff turns sync over the internet off on s and takes back
+// the admins' leave to make it a hub, both on from the join (D-152), as
+// its user does.
+func syncOverInternetOff(t *testing.T, s *testService) {
+	t.Helper()
+	for _, h := range []control.Header{{Op: control.OpAway, Name: "off"}, {Op: "hub_allow", Name: "off"}} {
+		if _, err := s.do(t, h, ""); err != nil {
+			t.Fatalf("%s on %s: %v", h.Op, s.name, err)
+		}
+	}
+}
+
+// tunnelPaused reports whether s keeps its tunnel state with sync over the
+// internet off: the keys and the hubs' offers stay, marked paused (D-150).
+func tunnelPaused(t *testing.T, s *testService) bool {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(s.dir, tunnel.StateFile))
+	if err != nil {
+		t.Errorf("%s's tunnel state: %v", s.name, err)
+		return false
+	}
+	var kept struct {
+		Paused bool `json:"paused"`
+	}
+	if err := json.Unmarshal(raw, &kept); err != nil {
+		t.Errorf("%s's tunnel state: %v", s.name, err)
+	}
+	return kept.Paused
+}
 
 func tunnelState(t *testing.T, s *testService) *tunnel.State {
 	t.Helper()
@@ -188,8 +217,8 @@ func TestTunnelKeys(t *testing.T) {
 }
 
 // TestAwayOffCommand checks that an admin turns sync over the internet off on
-// another member with an away-off command (cbb global off -on), which
-// takes its keys too, and that a member that is no admin sends none.
+// another member with an away-off command (cbb global off -on), which keeps
+// its keys paused (D-150), and that a member that is no admin sends none.
 func TestAwayOffCommand(t *testing.T) {
 	var h hub
 	pi := startService(t, &h, "pi")
@@ -209,35 +238,45 @@ func TestAwayOffCommand(t *testing.T) {
 	if st := deck.status(t); st.Away != nil {
 		t.Errorf("away is still on on the deck: %+v", st.Away)
 	}
-	if _, err := os.Stat(filepath.Join(deck.dir, tunnel.StateFile)); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the deck's tunnel state is still there: %v", err)
+	if !tunnelPaused(t, deck) {
+		t.Error("the deck's tunnel state is not paused")
 	}
 }
 
-// TestTunnelOffByDefault checks that a member where sync over the internet is
-// off offers no key and makes no tunnel state, even when the group has a
-// hub.
+// TestTunnelOffByDefault checks a member where sync over the internet is
+// off (on from the join, D-152, until its user turns it off): it keeps its
+// tunnel keys paused and still offers its key to the group's hub, so that it
+// knows its hub when it is turned on again (D-150), yet shows sync over the
+// internet off and goes through no tunnel.
 func TestTunnelOffByDefault(t *testing.T) {
 	var h hub
 	pi := startService(t, &h, "pi")
 	deck := startService(t, &h, "deck")
 	turnTunnelOn(t, pi)
 	pairWith(t, pi, deck)
+	if _, err := deck.do(t, control.Header{Op: control.OpAway, Name: "off"}, ""); err != nil {
+		t.Fatal(err)
+	}
 
+	// The pi becomes a hub that holds no key yet, and meets the deck again.
 	pi.stop()
 	st := tunnelState(t, pi)
 	st.IsHub = true
+	st.Held = nil
 	if err := st.Save(pi.dir); err != nil {
 		t.Fatal(err)
 	}
 	pi = restartService(t, &h, pi)
-	waitFor(t, "the hub meets the deck", func() bool { return len(pi.status(t).Peers) > 0 })
-
-	if n := len(tunnelState(t, pi).Held); n != 0 {
-		t.Errorf("the hub keeps %d members, want none", n)
+	deckID := deck.status(t).Device
+	waitUpTo(t, 30*time.Second, "the hub holds the deck's key", func() bool {
+		_, ok := tunnelState(t, pi).Held[deckID]
+		return ok
+	})
+	if a := deck.status(t).Away; a != nil {
+		t.Errorf("sync over the internet shows on on the deck: %+v", a)
 	}
-	if _, err := os.Stat(filepath.Join(deck.dir, tunnel.StateFile)); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the deck made a tunnel state: %v", err)
+	if !tunnelPaused(t, deck) {
+		t.Error("the deck's tunnel state is not paused")
 	}
 }
 
@@ -299,7 +338,8 @@ func TestAwayFromHome(t *testing.T) {
 	}
 	waitFor(t, "the deck has it", func() bool { return deck.paste(t) == "from home" })
 
-	// Off: the keys are gone and the deck no longer reaches the pi.
+	// Off: the keys stay paused (D-150) and the deck no longer reaches the
+	// pi.
 	m, err = deck.do(t, control.Header{Op: control.OpAway, Name: "off"}, "")
 	if err != nil {
 		t.Fatal(err)
@@ -307,8 +347,8 @@ func TestAwayFromHome(t *testing.T) {
 	if m.Status.Away != nil {
 		t.Errorf("away is still on: %+v", m.Status.Away)
 	}
-	if _, err := os.Stat(filepath.Join(deck.dir, tunnel.StateFile)); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the tunnel state is still there: %v", err)
+	if !tunnelPaused(t, deck) {
+		t.Error("the tunnel state is not paused")
 	}
 	waitFor(t, "the deck is alone", func() bool { return len(deck.status(t).Peers) == 0 })
 }
@@ -336,7 +376,7 @@ func TestHubKeyRotation(t *testing.T) {
 		}
 	}
 	port := freeUDP(t)
-	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: port, Addrs: []string{fmt.Sprintf("127.0.0.1:%d", port)}}, ""); err != nil {
+	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: port, Addrs: []string{fmt.Sprintf("127.0.0.1:%d", port)}, ObfuscateOn: true}, ""); err != nil {
 		t.Fatal(err)
 	}
 	piID := pi.status(t).Device
@@ -400,9 +440,10 @@ func TestHubKeyRotation(t *testing.T) {
 	waitFor(t, "the pi has it", func() bool { return pi.paste(t) == "after the new period" })
 }
 
-// TestAwayObfuscated makes the pi an obfuscated hub: the deck gets its
-// AmneziaWG settings with the offer at home and syncs with it away, and
-// setting the hub again keeps the settings.
+// TestAwayObfuscated makes the pi a hub that serves plain WireGuard by
+// default and an obfuscated one when asked: the deck gets its AmneziaWG
+// settings with the offer at home and syncs with it away, and setting the
+// hub again, with no switch, keeps the settings.
 func TestAwayObfuscated(t *testing.T) {
 	t.Setenv("CBB_DEBUG", "1")
 	var h hub
@@ -419,6 +460,14 @@ func TestAwayObfuscated(t *testing.T) {
 	hubAt := control.Header{Op: control.OpAway, Name: "hub", Port: port, Addrs: []string{fmt.Sprintf("127.0.0.1:%d", port)}}
 	m, err := pi.do(t, hubAt, "")
 	if err != nil {
+		t.Fatal(err)
+	}
+	if a := m.Status.Away; a == nil || !a.Hub || a.Obfuscated {
+		t.Fatalf("a hub set with no switch serves plain WireGuard: %+v", a)
+	}
+	on := hubAt
+	on.ObfuscateOn = true
+	if m, err = pi.do(t, on, ""); err != nil {
 		t.Fatal(err)
 	}
 	if a := m.Status.Away; a == nil || !a.Hub || !a.Obfuscated {
@@ -478,39 +527,39 @@ func TestAwayObfuscated(t *testing.T) {
 
 // TestAwayThroughForwarder makes the pi a hub that only a forwarder
 // reaches, as behind carrier-grade NAT, and checks that the deck syncs with
-// it through the forwarder: with plain WireGuard, with AmneziaWG, and with
-// VLESS as a hub offers by default.
+// it through the forwarder: with plain WireGuard, as a hub serves by
+// default, with AmneziaWG, and with VLESS.
 func TestAwayThroughForwarder(t *testing.T) {
 	t.Run("plain", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{obfuscateOff: true, vlessOff: true})
+		testAwayThroughForwarder(t, awayWay{})
 	})
 	t.Run("obfuscated", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{vlessOff: true, obfuscated: true})
+		testAwayThroughForwarder(t, awayWay{obfuscateOn: true, obfuscated: true})
 	})
 	// VLESS comes with AmneziaWG, which goes first over UDP.
 	t.Run("vless", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{vless: "xhttp", obfuscated: true, overVLESS: true})
+		testAwayThroughForwarder(t, awayWay{vlessOn: true, vless: "xhttp", obfuscated: true, overVLESS: true})
 	})
 	// A forwarder without VLESS registers a hub that asked for it, which
 	// then offers AmneziaWG over UDP alone.
 	t.Run("a forwarder without VLESS", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{obfuscated: true})
+		testAwayThroughForwarder(t, awayWay{vlessOn: true, obfuscated: true})
 	})
 	// Where no UDP passes, the deck, whose hub hides its tunnel with
 	// AmneziaWG and tries UDP first, falls back to VLESS.
 	t.Run("vless without UDP", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{vless: "xhttp", obfuscated: true, overVLESS: true}, "CBB_TEST_DEAD_UDP="+deadUDP(t))
+		testAwayThroughForwarder(t, awayWay{vlessOn: true, vless: "xhttp", obfuscated: true, overVLESS: true}, "CBB_TEST_DEAD_UDP="+deadUDP(t))
 	})
-	// A hub set with no switch at all, at a forwarder behind a web server,
-	// is reached over XHTTP where no UDP passes.
-	t.Run("a default hub over XHTTP without UDP", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{vless: "xhttp", obfuscated: true, overVLESS: true}, "CBB_TEST_DEAD_UDP="+deadUDP(t))
+	// A hub set with no switch at all, at a forwarder that takes VLESS,
+	// serves plain WireGuard: strict networks are its user's choice.
+	t.Run("a default hub at a forwarder with VLESS", func(t *testing.T) {
+		testAwayThroughForwarder(t, awayWay{vless: "xhttp"})
 	})
 	// The hub moves to a new key, AmneziaWG settings and VLESS user ID with
 	// the period while the deck is off; the deck, which got the next ones
 	// ahead of time, reaches it over VLESS with them.
 	t.Run("vless without UDP across a new period", func(t *testing.T) {
-		testAwayThroughForwarder(t, awayWay{vless: "xhttp", obfuscated: true, overVLESS: true, rotate: true}, "CBB_TEST_DEAD_UDP="+deadUDP(t))
+		testAwayThroughForwarder(t, awayWay{vlessOn: true, vless: "xhttp", obfuscated: true, overVLESS: true, rotate: true}, "CBB_TEST_DEAD_UDP="+deadUDP(t))
 	})
 }
 
@@ -525,13 +574,13 @@ func deadUDP(t *testing.T) string {
 }
 
 // awayWay is how testAwayThroughForwarder's hub hides its tunnel: its
-// off-switches, the forwarder's VLESS ("" or "xhttp"), and what
-// the deck's offer then says.
+// switches, the forwarder's VLESS ("" or "xhttp"), and what the deck's
+// offer then says.
 type awayWay struct {
-	obfuscateOff, vlessOff bool
-	vless                  string
-	obfuscated, overVLESS  bool
-	rotate                 bool // the hub serves a new period while the deck is off
+	obfuscateOn, vlessOn  bool
+	vless                 string
+	obfuscated, overVLESS bool
+	rotate                bool // the hub serves a new period while the deck is off
 }
 
 // testAwayThroughForwarder runs the deck, with deckEnv, over the internet
@@ -604,7 +653,7 @@ func testAwayThroughForwarder(t *testing.T, way awayWay, deckEnv ...string) {
 		t.Error("a forwarder with a bad key")
 	}
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Forwarder: f.Addr().String(), ForwarderKey: forward.Pin(cert.Leaf),
-		ObfuscateOff: way.obfuscateOff, VLESSOff: way.vlessOff}, ""); err != nil {
+		ObfuscateOn: way.obfuscateOn, VLESSOn: way.vlessOn}, ""); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, "the hub registers with the forwarder", func() bool {
@@ -744,7 +793,7 @@ func TestHubVLESSIDTaken(t *testing.T) {
 		if _, err := s.do(t, control.Header{Op: control.OpAway, Name: "on", Consent: true}, ""); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Forwarder: f.Addr().String(), ForwarderKey: forward.Pin(cert.Leaf)}, ""); err != nil {
+		if _, err := s.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Forwarder: f.Addr().String(), ForwarderKey: forward.Pin(cert.Leaf), VLESSOn: true}, ""); err != nil {
 			t.Fatal(err)
 		}
 		var id string
@@ -1211,6 +1260,8 @@ func TestMakeHub(t *testing.T) {
 			t.Errorf("%s: may_hub %v", d.Name, d.MayHub)
 		}
 	}
+	syncOverInternetOff(t, mac)
+	syncOverInternetOff(t, deck)
 	port := freeUDP(t)
 	addr := []string{fmt.Sprintf("127.0.0.1:%d", port)}
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "mac", Addrs: addr}, ""); err == nil || !strings.Contains(err.Error(), "sync over the internet is off here") {
@@ -1265,9 +1316,10 @@ func TestMakeHub(t *testing.T) {
 		if tunnelState(t, pi).Hub(macID) == nil {
 			return false
 		}
-		held := tunnelState(t, mac).Held
-		_, ok := held[piID]
-		return len(held) == 1 && ok
+		// The deck, with sync over the internet off, offers its key too
+		// (D-150).
+		_, ok := tunnelState(t, mac).Held[piID]
+		return ok
 	})
 	// Both list the Mac as the group's hub, and only the Mac.
 	for _, s := range []*testService{pi, mac} {
@@ -1361,8 +1413,12 @@ func TestStopHub(t *testing.T) {
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub-off"}, ""); err == nil || !strings.Contains(err.Error(), "no hub") {
 		t.Errorf("a device that is no hub stopped being one: %v", err)
 	}
-	// The Mac turns sync over the internet on with its hub, by its user's
-	// word (cbb global hub -away-on), and not without it.
+	// The Mac, whose user turned sync over the internet off (on from the
+	// join, D-152), turns it on with its hub, by its user's word (cbb
+	// global hub -away-on), and not without it.
+	if _, err := mac.do(t, control.Header{Op: control.OpAway, Name: "off"}, ""); err != nil {
+		t.Fatal(err)
+	}
 	hubAt := func(port int) control.Header {
 		return control.Header{Op: control.OpAway, Name: "hub", Port: port, Addrs: []string{fmt.Sprintf("127.0.0.1:%d", port)}}
 	}
@@ -1399,11 +1455,16 @@ func TestStopHub(t *testing.T) {
 	waitUpTo(t, 30*time.Second, "the pi and the deck forget the Mac's offer", func() bool {
 		return tunnelState(t, pi).Hub(macID) == nil && tunnelState(t, deck).Hub(macID) == nil
 	})
-	for _, d := range deck.devices(t) {
-		if want := d.Name == "pi"; d.Hub != want {
-			t.Errorf("on the deck, %s: hub %v", d.Name, d.Hub)
+	// The deck's cards follow what the Mac says: that it stopped comes a
+	// moment after the offer that it moved.
+	waitUpTo(t, 30*time.Second, "the deck lists only the pi as a hub", func() bool {
+		for _, d := range deck.devices(t) {
+			if want := d.Name == "pi"; d.Hub != want {
+				return false
+			}
 		}
-	}
+		return true
+	})
 
 	// The pi is the only hub now.
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub-off"}, ""); err == nil || !strings.Contains(err.Error(), "no other hub") {

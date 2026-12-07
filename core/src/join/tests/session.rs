@@ -134,6 +134,64 @@ fn a_home_window_pairs_by_its_six_digits() {
     assert_eq!(pair(&g, &mut o, typed, "again", &w).err(), Some(PairError::Closed));
 }
 
+/// D-154: the joiner shows its own code, the admitting phone scans it
+/// and opens the window the code names; both ends derive one invitation
+/// from the code's secret, the window takes only the joiner's key, and
+/// the session runs as at any home window. The code's text reads back;
+/// a code of another key leaves the window closed to tv.
+#[test]
+fn a_joiners_own_code_opens_a_window_for_its_key_alone() {
+    let mut g = G::new();
+    let code = invitation::JoinerLink::new(fhash(&k("tv")), "Living-room TV ü");
+    let text = code.text();
+    assert!(text.starts_with("cbb://joiner?s="), "{text}");
+    let read = invitation::JoinerLink::parse(&text).unwrap();
+    assert_eq!(read, code);
+    assert_eq!(read.name, "Living-room TV ü");
+    assert_eq!(read.invitation(), code.invitation(), "both ends hold one invitation");
+    assert_ne!(code.invitation().secret, code.secret, "the window's secret is derived, not the code's own");
+    assert!(code.invitation().profile.home_only);
+    let (w, _) = admitted(&mut g);
+    // The window of a code that names another key refuses tv before CPace.
+    let other = invitation::JoinerLink::new(fhash(&k("stranger")), "tv");
+    let mut wrong = other.open(NOW - 1000, NOW + 600_000);
+    let (_, _, mut m, m64) = begin(&g, other.invitation());
+    assert_eq!(m.start_invited(&mut wrong, Network::Home, &m64, NOW).err(), Some(PairError::Refused));
+    assert_eq!(wrong.failures, 0, "a refused key spends no try");
+    // Its own code's window takes it.
+    let mut o = code.open(NOW - 1000, NOW + 600_000);
+    assert_eq!(o.name, "Living-room TV ü");
+    pair(&g, &mut o, read.invitation(), "own code", &w).unwrap();
+    assert!(o.used);
+}
+
+/// A joiner's code is read strictly: each key once, a secret of 32 bytes
+/// that is not zero, a key hash, a name of 1 to 128 bytes; other keys are
+/// skipped and the prefix may be in capitals, as a QR code's may be.
+#[test]
+fn a_joiners_code_reads_strictly() {
+    let code = invitation::JoinerLink::new(fhash(&k("tv")), &"n".repeat(200));
+    assert_eq!(code.name.len(), invitation::MAX_JOINER_NAME, "a long name is cut");
+    let t = code.text();
+    assert!(invitation::JoinerLink::parse(&t.replacen("cbb://joiner?", "CBB://JOINER?", 1)).is_some());
+    assert!(invitation::JoinerLink::parse(&format!("{t}&later=1")).is_some());
+    let s = crate::bytes::hex(&code.secret);
+    let fp = crate::bytes::hex(&code.fp.0);
+    for bad in [
+        format!("cbb://joiner?s={}&fp={fp}&n=tv", "00".repeat(32)),
+        format!("cbb://joiner?s={}&fp={fp}&n=tv", &s[..62]),
+        format!("cbb://joiner?s={s}&fp={fp}&n="),
+        format!("cbb://joiner?s={s}&fp={fp}"),
+        format!("cbb://joiner?s={s}&n=tv"),
+        format!("cbb://joiner?s={s}&s={s}&fp={fp}&n=tv"),
+        format!("cbb://joiner?s={s}&fp={fp}&n=%zz"),
+        format!("cbb://pair?s={s}&fp={fp}&n=tv"),
+        format!("cbb://joiner?s={s}&fp={fp}&n={}", "a".repeat(600)),
+    ] {
+        assert!(invitation::JoinerLink::parse(&bad).is_none(), "{bad}");
+    }
+}
+
 /// A joiner that takes the Welcome and never sends message 68 is in the
 /// group all the same: the Welcome closed the window, so its secret admits
 /// nobody else.

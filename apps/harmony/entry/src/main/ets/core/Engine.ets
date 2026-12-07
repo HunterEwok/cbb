@@ -10,6 +10,7 @@ import native, { Handle, Opened } from 'libcbb_napi.so';
 import { cbb } from '../api/cbb';
 import { Errors, Failure } from './Errors';
 import { Result } from './Core';
+import { t } from './Text';
 
 // The API version the app speaks (api/src/lib.rs).
 export const API: number = 1;
@@ -22,15 +23,46 @@ export interface EngineHost {
   log: (line: string) => void;
 }
 
-// An error answer as a failure to show: the engine's message, and its code,
-// kind and details underneath.
+// The app's own text for an engine's error, by its code and kind
+// (docs/api.md, "Errors and logs"), as the iPhone's and Android's: the
+// engine's message is an English fallback, which goes to the details.
+function ownText(code: string, kind: number, words: string): string {
+  // The core tells some failures in words only.
+  if (words.includes('the device is not connected')) {
+    return t('error_device_not_connected');
+  }
+  if (code === 'join/not_invite') {
+    return t('error_invite_not');
+  }
+  if (code.startsWith('rights/')) {
+    return t('error_only_admin');
+  }
+  if (code === 'group/refused') {
+    return t('error_group_refused');
+  }
+  if (kind === cbb.api.v1.Error.Kind.UNAVAILABLE) {
+    return t('error_unavailable_here');
+  }
+  if (kind === cbb.api.v1.Error.Kind.BUG) {
+    return t('error_broken');
+  }
+  return t('error_generic');
+}
+
+// An error answer as a failure to show: the app's own text by its code, and
+// its code, kind, English message and details underneath.
 export function failureOf(e: cbb.api.v1.IError, what: string): Failure {
   const kind = cbb.api.v1.Error.Kind[e.kind ?? 0] ?? String(e.kind ?? 0);
+  const english = e.message ?? '';
   let details = `${what}: ${e.code ?? ''} (${kind})`;
+  if (english.length > 0) {
+    details += `\n${english}`;
+  }
   if ((e.details ?? '').length > 0) {
     details += `\n${e.details}`;
   }
-  return new Failure((e.message ?? '').length > 0 ? e.message as string : BROKEN, details, e.code ?? '', e.details ?? '');
+  const message = english.length > 0 ? ownText(e.code ?? '', e.kind ?? 0, `${english} ${e.details ?? ''}`) : BROKEN;
+  return new Failure(message, details, e.code ?? '', e.details ?? '');
 }
 
 export class Engine {

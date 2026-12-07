@@ -4,6 +4,7 @@ import CryptoKit
 import Foundation
 import LocalAuthentication
 import os
+import Security
 import WatchConnectivity
 import WatchKit
 
@@ -15,7 +16,7 @@ private let log = Logger(subsystem: "tools.cbb.watch", category: "watch")
 /// is an admin (D-140).
 @MainActor
 final class WatchModel: NSObject, ObservableObject {
-    @Published private(set) var state = WatchState()
+    @Published private(set) var state = WatchState() { didSet { settle() } }
     /// Whether the phone answers now; the state may be old without it.
     @Published private(set) var reachable = false {
         didSet {
@@ -42,6 +43,10 @@ final class WatchModel: NSObject, ObservableObject {
     }
     /// Whether an action is on its way, and what the last one said.
     @Published private(set) var acting = false
+    /// The action each device waits for after the phone took it, by the
+    /// device's ID, until the phone's state shows it done or a minute
+    /// passed: its buttons wait meanwhile, as on the iPhone.
+    @Published private(set) var expecting: [String: (action: String, until: Date)] = [:]
     @Published private(set) var actionNote: String?
     @Published private(set) var actionDone = false
 
@@ -57,16 +62,57 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// Whether the watch keeps the password of its phone's key for the
     /// group the phone is in, and the phone answers (D-145).
-    var approves: Bool {
-        guard reachable, let p = WatchKey.password, let g = state.group else { return false }
+    var approves: Bool { reachable && keepsPassword }
+
+    /// Whether the watch keeps the password of its phone's key for this
+    /// group (D-145), whether the phone answers this moment or not: the
+    /// link comes and goes, and an action waits for it (send).
+    var keepsPassword: Bool {
+        guard let p = WatchKey.password, let g = state.group else { return false }
         return g.hasPrefix(p.group) || p.group.hasPrefix(g)
+    }
+
+    /// Whether the device still waits for the action the phone took.
+    func waits(_ id: String) -> Bool {
+        guard let e = expecting[id] else { return false }
+        return e.until > Date()
+    }
+
+    /// Forgets what each device waited for once the phone's state shows it
+    /// done, or its minute is up.
+    private func settle() {
+        let now = Date()
+        for (id, e) in expecting {
+            let d = state.devices.first { $0.id == id }
+            let done: Bool = switch e.action {
+            case "remove": d == nil
+            case "make_admin": d?.role == "admin"
+            case "take_admin": d?.role != "admin"
+            case "make_hub": d?.hub == true
+            case "stop_hub": d?.hub != true
+            case "freeze": d?.frozen == true
+            case "thaw": d?.frozen != true
+            default: true
+            }
+            if done || e.until <= now { expecting[id] = nil }
+        }
+    }
+
+    /// The action took: the device's buttons wait until the state shows it.
+    private func expect(_ action: String, on device: String) {
+        expecting[device] = (action, Date().addingTimeInterval(60))
+        settle()
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(61))
+            self?.settle()
+        }
     }
 
     /// What the watch offers on a device's card, in a steady order: near
     /// its phone, what the phone does with its own key (D-145), and what
     /// the watch signs itself while it is an admin (D-140).
     func actions(_ d: WatchState.Device) -> [String] {
-        let near = approves ? Set(d.near ?? []).intersection(WatchState.nearActions) : []
+        let near = keepsPassword ? Set(d.near ?? []).intersection(WatchState.nearActions) : []
         let own = isAdmin ? Set(d.can ?? []).intersection(WatchState.watchActions) : []
         return Self.order.filter { near.contains($0) || own.contains($0) }
     }
@@ -77,10 +123,15 @@ final class WatchModel: NSObject, ObservableObject {
     /// the phone's key when the phone offers it (D-145), else with the
     /// watch's own key.
     func run(_ action: String, on device: String) async {
-        if approves, state.devices.first(where: { $0.id == device })?.near?.contains(action) == true {
+        let d = state.devices.first { $0.id == device }
+        if keepsPassword, d?.near?.contains(action) == true {
             await runNear(action, on: device)
-        } else {
+        } else if isAdmin, d?.can?.contains(action) == true {
             await sign(action, on: device)
+        } else {
+            // Neither way takes it: the phone's own card does.
+            actionDone = false
+            actionNote = String(localized: "The iPhone cannot do that now.")
         }
     }
 
@@ -96,8 +147,37 @@ final class WatchModel: NSObject, ObservableObject {
         return next
     }
 
+    /// The passcode check on screen, which another step waits for: a
+    /// second check would cancel the first ("Canceled by another
+    /// authentication").
+    private var checking: Task<Bool, Error>?
+
+    /// When the person last passed a check.
+    private var approvedAt: Date?
+    /// How long one check counts (D-156), as LiveGroup.authorizedFor on
+    /// the iPhone and KEEP_SECS on computers: a step right after another
+    /// asks no second time.
+    static let approvalLasts: TimeInterval = 30
+
+    /// The person's passcode for an action (D-156), good for the next ten
+    /// seconds; a step that comes while a check is on screen takes that
+    /// check's answer.
+    private func approve(_ reason: String) async throws -> Bool {
+        if let at = approvedAt, case let age = Date().timeIntervalSince(at), age >= 0, age < Self.approvalLasts { return true }
+        if let pending = checking { return try await pending.value }
+        let check = Task { @MainActor () throws -> Bool in
+            try await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+        }
+        checking = check
+        defer { checking = nil }
+        let ok = try await check.value
+        if ok { approvedAt = Date() }
+        return ok
+    }
+
     /// Asks the phone to run the action with its own key (D-145): the
-    /// person confirms on the wrist first, and the watch sends the password
+    /// person enters the watch's passcode first, for each action as Face ID
+    /// is asked on the phone for each, and the watch sends the password
     /// it keeps, which opens the phone's key for this action alone while
     /// the phone may be locked in a pocket.
     private func runNear(_ action: String, on device: String) async {
@@ -107,8 +187,7 @@ final class WatchModel: NSObject, ObservableObject {
         defer { acting = false }
         do {
             guard let p = WatchKey.password else { throw WatchKey.Failure.noKey }
-            let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthenticationWithWristDetection,
-                                                          localizedReason: String(localized: "Approve the action with this watch"))
+            let ok = try await approve(String(localized: "Approve the action with this watch"))
             guard ok else { throw WatchKey.Failure.notProtected }
             let ask = WatchState.Near(action: action, device: device, counter: Self.nextCounter(), password: p.password)
             let reply = try await send([WatchState.nearKey: try JSONEncoder().encode(ask)])
@@ -117,6 +196,7 @@ final class WatchModel: NSObject, ObservableObject {
             }
             actionDone = true
             actionNote = String(localized: "Done.")
+            expect(action, on: device)
         } catch ActionFailure.refused(let why) {
             actionNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
         } catch let e as WatchKey.Failure {
@@ -131,8 +211,9 @@ final class WatchModel: NSObject, ObservableObject {
     /// Runs one of WatchState.watchActions with the watch's own key (D-140):
     /// the phone's engine writes the record or the command and hands each
     /// message to sign here; the watch reads it through its own core,
-    /// checks that it says what was asked, checks that it is on the wrist,
-    /// and signs in its Secure Enclave. The phone only passes the messages.
+    /// checks that it says what was asked, asks for the watch's passcode,
+    /// for each action as Face ID is asked on the phone, and signs in its
+    /// Secure Enclave. The phone only passes the messages.
     private func sign(_ action: String, on device: String) async {
         guard let a = admission else { return }
         acting = true
@@ -140,10 +221,6 @@ final class WatchModel: NSObject, ObservableObject {
         actionDone = false
         defer { acting = false }
         do {
-            guard WCSession.default.isReachable else {
-                actionNote = String(localized: "Open CBB on the iPhone, then try again.")
-                return
-            }
             guard let key = try WatchKey.adminKey() else { throw WatchKey.Failure.noKey }
             let point = key.publicKey.x963Representation
             var reply = try await send([WatchState.signKey: try JSONEncoder().encode(WatchState.Sign(action: action, device: device, watch: a.device, key: point))])
@@ -152,8 +229,7 @@ final class WatchModel: NSObject, ObservableObject {
                 let need = try JSONDecoder().decode(WatchState.Need.self, from: d)
                 try WatchCore.check(try WatchCore.describe(need.message, key: point), action: action, device: device, group: a.group)
                 if !confirmed {
-                    let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthenticationWithWristDetection,
-                                                                  localizedReason: String(localized: "Sign the action with this watch's key"))
+                    let ok = try await approve(String(localized: "Sign the action with this watch's key"))
                     guard ok else { throw WatchKey.Failure.notProtected }
                     confirmed = true
                 }
@@ -165,6 +241,7 @@ final class WatchModel: NSObject, ObservableObject {
             }
             actionDone = true
             actionNote = String(localized: "Done.")
+            expect(action, on: device)
         } catch ActionFailure.refused(let why) {
             actionNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
         } catch let e as WatchCore.Failure {
@@ -178,19 +255,130 @@ final class WatchModel: NSObject, ObservableObject {
         }
     }
 
+    /// The window the phone opened for the watch's Add a device (D-155),
+    /// while it is open; what its end said.
+    @Published private(set) var window: WatchState.Window?
+    @Published private(set) var opening = false
+    @Published private(set) var windowNote: String?
+    @Published private(set) var windowJoined = false
+    /// Whether the Add a device screen is still open: a window the phone
+    /// opens after it closed is closed at once.
+    private var windowWanted = false
+
+    /// Asks the phone to open a window with its own key (D-155), after the
+    /// watch's passcode, as for an action near the phone: the watch then
+    /// shows the window's QR code and digits, which the new device scans or
+    /// asks for, while the phone keeps the window open.
+    func openWindow() async {
+        guard window == nil, !opening else { return }
+        windowWanted = true
+        opening = true
+        windowNote = nil
+        windowJoined = false
+        defer { opening = false }
+        do {
+            guard let p = WatchKey.password else { throw WatchKey.Failure.noKey }
+            let ok = try await approve(String(localized: "Approve the action with this watch"))
+            guard ok else { throw WatchKey.Failure.notProtected }
+            let ask = WatchState.Near(action: WatchState.addDevice, device: "", counter: Self.nextCounter(), password: p.password)
+            let reply = try await send([WatchState.windowKey: try JSONEncoder().encode(ask)])
+            guard let d = reply[WatchState.windowKey] as? Data else {
+                throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
+            }
+            window = try JSONDecoder().decode(WatchState.Window.self, from: d)
+            if !windowWanted { closeWindow() }
+        } catch ActionFailure.refused(let why) {
+            windowNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
+        } catch let e as WatchKey.Failure {
+            log.error("window not approved: \(String(reflecting: e), privacy: .public)")
+            windowNote = detailed(String(localized: "The action was not approved. Keep the watch on your wrist, then try again."), e)
+        } catch {
+            log.error("window through the phone failed: \(String(reflecting: error), privacy: .public)")
+            windowNote = detailed(String(localized: "The iPhone did not answer. Try again."), error)
+        }
+    }
+
+    /// Closes the window when the screen closes; the phone closes it too
+    /// when its time is up.
+    func closeWindow() {
+        windowWanted = false
+        guard window != nil else { return }
+        window = nil
+        WCSession.default.sendMessage([WatchState.closeWindowKey: true], replyHandler: nil) { e in
+            log.error("window not closed: \(String(reflecting: e), privacy: .public)")
+        }
+    }
+
+    @Published private(set) var leaving = false
+    @Published private(set) var leaveNote: String?
+
+    /// Leaves the group (Leave the group on the watch): the phone removes
+    /// the watch with its key, after the watch's passcode where the watch
+    /// approves its actions, then the watch deletes its keys and can join
+    /// again.
+    func leave() async {
+        guard let a = admission, !leaving else { return }
+        leaving = true
+        leaveNote = nil
+        defer { leaving = false }
+        do {
+            var password: Data?
+            if let p = WatchKey.password {
+                let ok = try await approve(String(localized: "Approve the action with this watch"))
+                guard ok else { throw WatchKey.Failure.notProtected }
+                password = p.password
+            }
+            let ask = WatchState.Leave(device: a.device, counter: Self.nextCounter(), password: password)
+            let reply = try await send([WatchState.leaveKey: try JSONEncoder().encode(ask)])
+            guard reply[WatchState.doneKey] as? Bool == true else {
+                throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
+            }
+            WatchKey.forget()
+            WatchKey.forgetPassword()
+            admission = nil
+            log.notice("the watch left the group: its keys are deleted")
+        } catch ActionFailure.refused(let why) {
+            leaveNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
+        } catch {
+            log.error("leaving failed: \(String(reflecting: error), privacy: .public)")
+            leaveNote = detailed(String(localized: "The iPhone did not answer. Try again."), error)
+        }
+    }
+
+    /// What the phone tells without asking: the end of the window.
+    fileprivate func told(_ message: [String: Any]) {
+        guard let name = message[WatchState.windowEndKey] as? String else { return }
+        window = nil
+        if name.isEmpty {
+            windowNote = message[WatchState.refusedKey] as? String ?? String(localized: "The iPhone did not do it. Try again.")
+        } else {
+            windowJoined = true
+            windowNote = String(localized: "\(name) joined the group.")
+        }
+    }
+
     /// The message, with the error under it while the phone shows error
     /// details (its Settings' switch, on by default in a debug build).
     private func detailed(_ message: String, _ error: Error) -> String {
         state.details == true ? message + "\n" + String(reflecting: error) : message
     }
 
-    private func send(_ message: [String: Any]) async throws -> [String: Any] {
+    private func send(_ message: [String: Any], lookingFor: Duration = .seconds(10)) async throws -> [String: Any] {
         nonisolated(unsafe) let m = message
-        return try await withCheckedThrowingContinuation { (c: CheckedContinuation<[String: Any], Error>) in
-            WCSession.default.sendMessage(m, replyHandler: { reply in
-                nonisolated(unsafe) let r = reply
-                c.resume(returning: r)
-            }, errorHandler: { c.resume(throwing: $0) })
+        let end = ContinuousClock.now + lookingFor
+        while true {
+            do {
+                return try await withCheckedThrowingContinuation { (c: CheckedContinuation<[String: Any], Error>) in
+                    WCSession.default.sendMessage(m, replyHandler: { reply in
+                        nonisolated(unsafe) let r = reply
+                        c.resume(returning: r)
+                    }, errorHandler: { c.resume(throwing: $0) })
+                }
+            } catch let e as WCError where e.code == .notReachable && ContinuousClock.now < end {
+                // The link comes and goes: the phone is looked for a while.
+                log.notice("the iPhone is out of reach; trying again")
+                try await Task.sleep(for: .milliseconds(500))
+            }
         }
     }
 
@@ -244,10 +432,52 @@ final class WatchModel: NSObject, ObservableObject {
         })
     }
 
+    /// The code the Join a group screen shows (D-155): one nonce until the
+    /// watch is in a group or 10 minutes pass, so that the screen drawn
+    /// again as the phone's state comes shows the same code the phone may
+    /// have scanned a moment before.
+    @Published private(set) var joinCode: WatchState.JoinCode?
+    private var joinCodeMade = Date.distantPast
+
+    /// Shows the Join a group screen's code, a new one only when there is
+    /// none or it is older than 10 minutes.
+    func showJoinCode() {
+        if joinCode != nil, Date().timeIntervalSince(joinCodeMade) < 600 { return }
+        joinCodeMade = Date()
+        var nonce = [UInt8](repeating: 0, count: 16)
+        guard SecRandomCopyBytes(kSecRandomDefault, nonce.count, &nonce) == errSecSuccess else { return }
+        joinCode = WatchState.JoinCode(name: WKInterfaceDevice.current().name,
+                                       nonce: nonce.map { String(format: "%02x", $0) }.joined())
+    }
+
+    /// Says hello to the iPhone every two seconds while the Join a group
+    /// screen shows the code, until the screen goes: a message from the
+    /// watch wakes the iPhone's app and keeps the link awake, so that the
+    /// iPhone that scans the code reaches this watch at once.
+    func helloWhileShowing() async {
+        showJoinCode()
+        while !Task.isCancelled, joinCode != nil {
+            let session = WCSession.default
+            if session.activationState == .activated, session.isReachable {
+                session.sendMessage([WatchState.helloKey: true], replyHandler: nil) { e in
+                    log.debug("hello to the iPhone: \(String(reflecting: e), privacy: .public)")
+                }
+            } else {
+                log.info("the iPhone is not reachable while the code shows (session \(session.activationState.rawValue, privacy: .public))")
+            }
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
     /// Answers the root phone: a new key for the group, or the watch's
-    /// place in the group once it is in.
+    /// place in the group once it is in. An ask with the nonce of a scanned
+    /// code is answered only while this watch shows that code (D-155).
     fileprivate func answer(_ message: [String: Any]) -> [String: Any] {
         let renew = message[WatchState.renewKey] as? String
+        if let code = message[WatchState.codeKey] as? String, code != joinCode?.nonce {
+            log.error("asked with a code this watch does not show (shows one: \(self.joinCode != nil, privacy: .public))")
+            return [WatchState.refusedKey: WatchState.notThisWatch]
+        }
         if message[WatchState.certifyKey] != nil || renew != nil {
             do {
                 let name = WKInterfaceDevice.current().name
@@ -281,6 +511,7 @@ final class WatchModel: NSObject, ObservableObject {
             do {
                 try WatchKey.admit(try JSONDecoder().decode(WatchState.Admission.self, from: d))
                 admission = WatchKey.admission
+                joinCode = nil
                 return [WatchState.admittedKey: true]
             } catch {
                 log.error("admission not kept: \(String(reflecting: error), privacy: .public)")
@@ -380,6 +611,11 @@ extension WatchModel: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         nonisolated(unsafe) let m = message, reply = replyHandler
         Task { @MainActor in reply(self.answer(m)) }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        nonisolated(unsafe) let m = message
+        Task { @MainActor in self.told(m) }
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {

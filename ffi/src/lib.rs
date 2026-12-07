@@ -208,6 +208,45 @@ pub unsafe extern "C" fn cbb_qr_read(
     to_c(guard::answer(|| qr::read(frame, width, height, stride)), answer_len)
 }
 
+/// The QR code of `len` bytes of text at `text`, for an app that cannot
+/// draw one itself (an Apple Watch's): the answer is `{"ok": {"modules":
+/// [...]}}`, a string of '1' (dark) and '0' per row, or an error; null only when
+/// `answer_len` is null or `text` is null with a length.
+///
+/// # Safety
+///
+/// `text` must point to `len` readable bytes (or be null with `len` 0) and
+/// `answer_len` to a writable `size_t`, for the time of the call.
+#[cfg(feature = "join")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cbb_qr_make(text: *const u8, len: usize, answer_len: *mut usize) -> *mut u8 {
+    if text.is_null() && len != 0 {
+        return core::ptr::null_mut();
+    }
+    let bytes: &[u8] = if len == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller gives len readable bytes at text, not null.
+        unsafe { core::slice::from_raw_parts(text, len) }
+    };
+    to_c(guard::answer(|| qr_make(bytes)), answer_len)
+}
+
+/// What `cbb_qr_make` answers.
+#[cfg(feature = "join")]
+fn qr_make(text: &[u8]) -> Vec<u8> {
+    #[derive(serde::Serialize)]
+    struct Made {
+        modules: Vec<String>,
+    }
+    join::answer(
+        core::str::from_utf8(text)
+            .map_err(|_| cbb_core::error::Error::msg("the text is not UTF-8"))
+            .and_then(join::modules)
+            .map(|modules| Made { modules }),
+    )
+}
+
 /// What `cbb_group_new` answers for a request without the app's folder.
 #[cfg(feature = "join")]
 const NEW_GROUP_NEEDS_DIR: &str = "a new group needs the app's folder (dir): groups are 0.6 only";
@@ -893,6 +932,22 @@ mod tests {
             assert!(got.get("error").is_some(), "{got}");
             let got = error(cbb_qr_read(frame.as_ptr(), w, 2, isize::MAX as usize, &mut n), n);
             assert!(got.get("error").is_some(), "{got}");
+        }
+        // A code made here reads back as the text it was made of: a square
+        // of modules, each row as long as the code is tall.
+        // SAFETY: the texts live for each call; n is writable.
+        unsafe {
+            let text = b"cbb://watch?n=Watch&c=00ff";
+            let got = error(cbb_qr_make(text.as_ptr(), text.len(), &mut n), n);
+            let rows = got["ok"]["modules"].as_array().unwrap();
+            assert!(rows.len() >= 21, "{got}");
+            assert!(rows.iter().all(|r| r.as_str().unwrap().len() == rows.len()
+                && r.as_str().unwrap().bytes().all(|c| c == b'0' || c == b'1')));
+            let bad = [0xffu8, 0xfe];
+            let got = error(cbb_qr_make(bad.as_ptr(), bad.len(), &mut n), n);
+            assert_eq!(got["error"]["message"], "the text is not UTF-8");
+            assert!(cbb_qr_make(core::ptr::null(), 1, &mut n).is_null());
+            assert!(cbb_qr_make(text.as_ptr(), text.len(), core::ptr::null_mut()).is_null());
         }
         // SAFETY: req, ans and n live for each call; null joiners do nothing.
         unsafe {

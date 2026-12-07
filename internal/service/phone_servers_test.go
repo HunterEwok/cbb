@@ -234,7 +234,9 @@ func TestFFIAdminPhoneMakesAHubAndFreezes(t *testing.T) {
 		return next("PEERS ") == "1"
 	})
 
-	// With sync over the internet off on the computer, it refuses.
+	// With sync over the internet off on the computer, on from the join
+	// (D-152) until its user turns it off, it refuses.
+	syncOverInternetOff(t, box)
 	hubReq := map[string]any{"action": "hub", "device": "box", "forwarder": f.Addr().String(), "key": forward.Pin(cert.Leaf)}
 	var got map[string]any
 	waitUpTo(t, 30*time.Second, "the phone knows box as an admin", func() bool {

@@ -30,8 +30,9 @@ import kotlin.Unit
 import okio.ByteString
 
 /**
- * group.key_level (core 0.6, the main device): the lowest key level of
- * admins and hubs.
+ * group.key_level (core 0.6, the main device): KEY_PROVEN requires
+ * attestation of the main device's and admins' keys, KEY_HARDWARE does
+ * not; the main device's own key must pass it. Admins already made stay.
  */
 public class GroupKeyLevel(
   @field:WireField(

@@ -2,8 +2,9 @@
 // Copyright (C) 2026 HunterEwok
 
 //! Sync over the internet on the records of 0.6, the device's side: on each
-//! member connection with a device that may be its hub, while sync away
-//! from home is on here, this device sends `tunnel` (t 15) with its key
+//! member connection with a device that may be its hub, with sync over the
+//! internet on or off here (off, it keeps the offers but goes through no
+//! hub), this device sends `tunnel` (t 15) with its key
 //! toward that hub and the tag of the connection's pre-shared key; the
 //! hub's offer comes back in field 6 of a `result` (docs/protocol.md,
 //! section 11).
@@ -29,8 +30,9 @@ impl Live {
             if let Some(l) = w.upgrade() {
                 l.tunnel_toward(peer);
                 if l.hub.lock().unwrap().is_some() && l.handoff.lock().unwrap().is_none() {
-                    l.hubs_say(Some(peer), cbb_core::hubkey::HubSays::Serving);
+                    l.hubs_say(Some(peer), cbb_core::hubkey::HubSays::Serving, true);
                 }
+                l.hub_tell(peer);
             }
         }));
         let w: Weak<Live> = Arc::downgrade(self);
@@ -64,7 +66,14 @@ impl Live {
     ) -> crate::error::Result<()> {
         let me = cbb_core::certs::DeviceId::parse(&super::id_text(&self.mesh.device()))
             .map_err(|_| crate::error::Error::msg(cbb_core::en!("this device's ID does not read")))?;
-        self.with_away(Arc::new(Away::new(dir, self.tag(), me, log).via(via)));
+        let away = Arc::new(Away::new(dir, self.tag(), me, log.clone()).via(via));
+        // The keys are there from the start, with sync over the internet off,
+        // so that the device learns its hubs' offers whenever it meets them
+        // (D-150).
+        if let Err(e) = away.prepare() {
+            log(&cbb_core::said!("cbb: the tunnel's keys: {}", e.for_log()));
+        }
+        self.with_away(away);
         Ok(())
     }
 
@@ -150,7 +159,7 @@ impl Live {
     /// Sends `tunnel` again to the devices connected that may be hubs and
     /// whose offers are not held, RETUNNEL after it last went to each.
     fn tunnel_again(&self, away: &Away) {
-        if !away.is_on() {
+        if !away.has_keys() {
             return;
         }
         let connected = self.mesh.connected();
@@ -166,7 +175,8 @@ impl Live {
     }
 
     /// Sends `tunnel` to the device peer, connected now, if it may be a hub
-    /// and sync over the internet is on here.
+    /// and this device has its tunnel keys, with sync over the internet on or
+    /// off.
     fn tunnel_toward(&self, peer: &DeviceId) {
         let Some(away) = self.away.get() else { return };
         if !self.mesh.may_be_hub(peer) {
@@ -179,8 +189,10 @@ impl Live {
         };
         match away.tunnel_to(peer, psk) {
             Ok(Some(f)) => {
-                if self.mesh.send(peer, f) {
-                    self.toward.lock().unwrap().insert(*peer, Instant::now());
+                if self.mesh.send(peer, f) && self.toward.lock().unwrap().insert(*peer, Instant::now()).is_none() {
+                    // Once a connection: the steps toward the hub show in
+                    // the log (the offer kept, or why not, follows).
+                    self.logf(&cbb_core::said!("cbb: asked {} for its offer as a hub", id_text4(peer)));
                 }
             }
             Ok(None) => {}
@@ -226,16 +238,32 @@ impl Live {
         }
     }
 
-    /// Sends `hubs` (t 16) to the device to, or to every device connected
-    /// that may be a hub.
-    fn hubs_say(&self, to: Option<&DeviceId>, says: cbb_core::hubkey::HubSays) {
+    /// Sends `hubs` (t 16) to the device to, or to every device connected:
+    /// to those that may be hubs, which serve by it, and, unless only_hubs,
+    /// to the others too, whose cards show which devices are hubs.
+    fn hubs_say(&self, to: Option<&DeviceId>, says: cbb_core::hubkey::HubSays, only_hubs: bool) {
         let msg = cbb_core::hubkey::hubs_message(says);
         let Ok(v) = cbb_core::format::cbor::decode(&msg) else { return };
         let f = cbb_core::format::frame::write(&v);
         let peers = to.map_or_else(|| self.mesh.connected().into_iter().collect(), |p| vec![*p]);
-        for p in peers.iter().filter(|p| self.mesh.may_be_hub(p)) {
+        for p in peers.iter().filter(|p| !only_hubs || self.mesh.may_be_hub(p)) {
             self.mesh.send(p, f.clone());
         }
+    }
+
+    /// Tells a device connected that cannot be a hub that this device is
+    /// one, serving or standing by, so that its cards show it.
+    fn hub_tell(&self, peer: &DeviceId) {
+        if !self.mesh.may_be_hub(peer) && self.away.get().is_some_and(|a| a.is_hub_now()) {
+            self.hubs_say(Some(peer), cbb_core::hubkey::HubSays::Serving, false);
+        }
+    }
+
+    /// What the hub `id` last said on a connection with this device: true
+    /// for serving or standing by, false for stopped; None when it said
+    /// nothing.
+    pub(super) fn hub_said(&self, id: &DeviceId) -> Option<bool> {
+        self.ladder.lock().unwrap().said.get(id).copied()
     }
 
     /// Another hub said it serves, or that it stopped being a hub (mesh
@@ -243,14 +271,28 @@ impl Live {
     fn hubs_from(&self, peer: &DeviceId, msg: &[u8]) {
         match cbb_core::hubkey::read_hubs(msg) {
             Ok(cbb_core::hubkey::HubSays::Serving) => {
-                self.ladder.lock().unwrap().serving.insert(*peer);
+                let mut ladder = self.ladder.lock().unwrap();
+                ladder.serving.insert(*peer);
+                ladder.said.insert(*peer, true);
             }
             Ok(cbb_core::hubkey::HubSays::Stopped) => {
                 // A hub that says it stopped leaves no grace behind it, as
                 // a hub that moves away (D-122): the next one serves at once.
-                let mut ladder = self.ladder.lock().unwrap();
-                if ladder.serving.remove(peer) {
-                    (ladder.above, ladder.lost) = (false, None);
+                {
+                    let mut ladder = self.ladder.lock().unwrap();
+                    if ladder.serving.remove(peer) {
+                        (ladder.above, ladder.lost) = (false, None);
+                    }
+                    ladder.said.insert(*peer, false);
+                }
+                // A device that cannot be a hub hears it only from a hub
+                // that stopped for good, not one that moves away: its offer
+                // goes, so that the cards stop showing it as a hub.
+                if !self.mesh.may_be_hub(&self.mesh.device())
+                    && let Some(away) = self.away.get()
+                    && let Ok(id) = cbb_core::certs::DeviceId::parse(&super::id_text(peer))
+                {
+                    away.forget_hub(&id);
                 }
             }
             Err(e) => self.logf(&cbb_core::said!("cbb: ignored message hubs from {}: {e}", id_text4(peer))),
@@ -278,6 +320,21 @@ impl Live {
         above || ladder.lost.is_some_and(|t| t.elapsed() < again_after())
     }
 
+    /// The hub's offer changed (its next key, or its forwarder's VLESS):
+    /// each client connected gets the new one on its connection, which
+    /// stays up, confirming the key it sent there (a client that sent none
+    /// on it gets it with its next `tunnel`).
+    fn offer_again(&self, away: &Away) {
+        let connected = self.mesh.connected();
+        for d in away.held_devices().iter().filter(|d| connected.contains(d)) {
+            let Some(psk) = self.mesh.tunnel_psk(d, true) else { continue };
+            let Some(offer) = away.offer_encoding(&psk.confirm) else { continue };
+            if let Ok(f) = crate::away::offer_result(&self.mesh.device(), &psk.confirm, &offer) {
+                self.mesh.send(d, f);
+            }
+        }
+    }
+
     /// This hub of 0.6 stops being one: each client connected gets an offer
     /// that says the hub moved, so that it takes the next hub in the order,
     /// and then the hub's settings go; its tunnel stops, and it tells the
@@ -298,7 +355,20 @@ impl Live {
                 self.mesh.send(d, f);
             }
         }
-        away.unhub()
+        // The tunnel stops here, not at the loop's next turn: a hub made one
+        // again before that turn would serve on and never say so, and the
+        // hub below it would not give way. A hub that stood by never
+        // served; it says it stopped all the same, or the devices it told
+        // it is a hub (hub_tell) would show it as one still.
+        away.unhub()?;
+        let served = self.hub.lock().unwrap().take().is_some();
+        if served {
+            away.hub_stopped();
+            self.note_own_forwarder(away);
+            self.logf(&cbb_core::said!("cbb: the hub stopped"));
+        }
+        self.hubs_say(None, cbb_core::hubkey::HubSays::Stopped, false);
+        Ok(())
     }
 
     /// This hub moves to the hub `to`, which the order made one (option C
@@ -322,7 +392,7 @@ impl Live {
         if self.handoff.lock().unwrap().replace(to).is_some() {
             return Ok(());
         }
-        self.hubs_say(None, cbb_core::hubkey::HubSays::Stopped);
+        self.hubs_say(None, cbb_core::hubkey::HubSays::Stopped, true);
         let w = Arc::downgrade(self);
         std::thread::spawn(move || {
             let started = Instant::now();
@@ -471,7 +541,7 @@ fn reach_hubs(w: &Weak<Live>) {
         let (hubs, ids): (Vec<_>, Vec<_>) = kept.into_iter().map(|(_, h, id)| (h, id)).unzip();
         // A device that joined by invitation reaches the hub through the
         // invitation's guest tunnel until it holds the hub's offer.
-        if hubs.is_empty() && !l.is_paused() && l.through_guest(&away) {
+        if hubs.is_empty() && !l.is_paused() && away.is_on() && l.through_guest(&away) {
             continue;
         }
         let connected = l.mesh.connected();
@@ -480,7 +550,13 @@ fn reach_hubs(w: &Weak<Live>) {
             // wrong through the tunnel before is over.
             away.failed(None);
         }
-        if hubs.is_empty() || l.is_paused() || ids.iter().any(|id| connected.contains(id) || l.at_home(id)) {
+        // Off here (State::paused), it keeps the offers but goes through
+        // no hub.
+        if hubs.is_empty()
+            || l.is_paused()
+            || !away.is_on()
+            || ids.iter().any(|id| connected.contains(id) || l.at_home(id))
+        {
             drop(l);
             std::thread::sleep(Duration::from_secs(1));
             continue;
@@ -608,7 +684,7 @@ fn serve_hub(w: &Weak<Live>) {
                     l.logf(&cbb_core::said!("cbb: the hub stands by, since a hub above it serves"));
                 } else {
                     l.note_own_forwarder(&away);
-                    l.hubs_say(None, cbb_core::hubkey::HubSays::Stopped);
+                    l.hubs_say(None, cbb_core::hubkey::HubSays::Stopped, false);
                     l.logf(&cbb_core::said!("cbb: the hub stopped"));
                 }
             }
@@ -624,7 +700,7 @@ fn serve_hub(w: &Weak<Live>) {
                     // serves its clients but tells the other hubs nothing:
                     // it said it stopped, so that the new one serves.
                     if l.handoff.lock().unwrap().is_none() {
-                        l.hubs_say(None, cbb_core::hubkey::HubSays::Serving);
+                        l.hubs_say(None, cbb_core::hubkey::HubSays::Serving, false);
                     }
                     // The clients that asked before it served get the offer
                     // it serves with now.
@@ -644,32 +720,35 @@ fn serve_hub(w: &Weak<Live>) {
                     l.hub.lock().unwrap().take();
                 }
                 if changed {
-                    let connected = l.mesh.connected();
-                    for d in away.held_devices().iter().filter(|d| connected.contains(d)) {
-                        l.mesh.disconnect(d);
-                    }
+                    l.offer_again(&away);
                 }
+                // Each client's tunnel shows in the log as it begins and as
+                // it goes quiet.
+                let short = |key: &[u8; 32]| {
+                    away.held_name(key).map_or_else(|| "a client".to_string(), |n| n.chars().take(8).collect())
+                };
                 for (key, psk) in h.take_handshakes() {
+                    l.logf(&cbb_core::said!("cbb: the hub serves {} through its tunnel", short(&key)));
                     if let Err(e) = away.hub_handshaked(&key, &psk) {
                         l.logf(&cbb_core::said!("cbb: {}", e.for_log()));
                     }
                 }
+                for key in h.take_ended() {
+                    l.logf(&cbb_core::said!(
+                        "cbb: nothing came from {} through the hub's tunnel for 3 minutes",
+                        short(&key)
+                    ));
+                }
                 // The forwarder's VLESS settings change the offer: the
-                // clients connected connect again, and take it with their
-                // next `tunnel`.
+                // clients connected get it again on their connections,
+                // which stay up.
                 let r = report.and_then(|r| r.lock().ok().map(|r| r.clone()));
                 if r.as_ref().is_some_and(|r| away.hub_vless_taken(r)) {
                     // Registered again with the new user ID.
                     l.hub.lock().unwrap().take();
-                    let connected = l.mesh.connected();
-                    for d in away.held_devices().iter().filter(|d| connected.contains(d)) {
-                        l.mesh.disconnect(d);
-                    }
+                    l.offer_again(&away);
                 } else if r.is_some_and(|r| away.hub_learned(&r)) {
-                    let connected = l.mesh.connected();
-                    for d in away.held_devices().iter().filter(|d| connected.contains(d)) {
-                        l.mesh.disconnect(d);
-                    }
+                    l.offer_again(&away);
                 }
             }
             (None, None) => {}
@@ -721,6 +800,9 @@ fn again_after() -> Duration {
 #[derive(Default)]
 pub(super) struct Ladder {
     serving: std::collections::BTreeSet<DeviceId>,
+    /// What each hub last said, serving (or standing by) or stopped, as
+    /// the devices' cards show it.
+    said: std::collections::BTreeMap<DeviceId, bool>,
     above: bool,
     lost: Option<Instant>,
 }

@@ -121,6 +121,20 @@ fun Root(model: AppModel) {
                     AppModel.Phase.BEFORE_06 -> Before06Screen(model)
                 }
             }
+            // While the phone leaves, the old screen goes at once.
+            if (model.leavingNow) LeavingScreen()
+        }
+    }
+}
+
+/** "Leaving the group…" with a spinner, over the whole screen while the phone leaves. */
+@Composable
+private fun LeavingScreen() {
+    val palette = LocalPalette.current
+    Box(Modifier.fillMaxSize().background(palette.background).semantics(mergeDescendants = true) {}, contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
+            CircularProgressIndicator(color = palette.accent)
+            Text(stringResource(R.string.leaving_now), style = MaterialTheme.typography.titleMedium, color = palette.text)
         }
     }
 }
@@ -152,6 +166,12 @@ private fun StartScreen(model: AppModel) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var invited by rememberSaveable { mutableStateOf(false) }
+    val join = rememberJoinNotice { way ->
+        when (way) {
+            JoinWay.CODE -> model.startJoining()
+            JoinWay.INVITATION -> invited = true
+        }
+    }
     LaunchedEffect(Unit) { model.prepare() }
     model.pendingInvite?.let { p ->
         InvitationAnswerScreen(model, p)
@@ -193,7 +213,7 @@ private fun StartScreen(model: AppModel) {
             // A TV has no camera to scan a code: it types the six digits a
             // pairing window shows.
             Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
-            AccentButton(stringResource(R.string.join_tv), onClick = { model.startJoining() }, modifier = Modifier.widthIn(max = 480.dp))
+            AccentButton(stringResource(R.string.join_tv), onClick = { join(JoinWay.CODE) }, modifier = Modifier.widthIn(max = 480.dp))
             Text(stringResource(R.string.join_tv_hint), textAlign = TextAlign.Center, color = palette.textDim)
             model.message?.let { NoteText(it) }
             return@Column
@@ -201,8 +221,8 @@ private fun StartScreen(model: AppModel) {
         Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
         AccentButton(stringResource(R.string.create_group), onClick = { adding = true }, modifier = Modifier.widthIn(max = 480.dp))
         MainKeyNote(model)
-        QuietButton(stringResource(R.string.join_group), onClick = { model.startJoining() })
-        QuietButton(stringResource(R.string.invitation_join), onClick = { invited = true })
+        QuietButton(stringResource(R.string.join_group), onClick = { join(JoinWay.CODE) })
+        QuietButton(stringResource(R.string.invitation_join), onClick = { join(JoinWay.INVITATION) })
         model.message?.let { NoteText(it) }
     }
 }
@@ -760,6 +780,9 @@ private fun WatchSection(model: AppModel) {
     }
 }
 
+/** Where the group's devices meet without a hub: nowhere, the project's relay or the user's own. */
+private enum class RelayChoice { OFF, PROJECT, OWN }
+
 /**
  * The blind relay (docs/design.md, "Blind relay"): where the phone stands
  * there, its address and key, and what it learns, which the user reads and
@@ -771,6 +794,7 @@ private fun BlindRelaySection(model: AppModel, relay: AppModel.BlindRelay) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
+    var choice by remember(relay.relay, relay.project) { mutableStateOf<RelayChoice?>(null) }
     var address by rememberSaveable(relay.relay) { mutableStateOf(relay.relay?.endpoint ?: "") }
     var pin by rememberSaveable(relay.relay) { mutableStateOf(relay.relay?.pin ?: "") }
     fun save() {
@@ -800,37 +824,67 @@ private fun BlindRelaySection(model: AppModel, relay: AppModel.BlindRelay) {
                 Tip(R.string.relay_by_root)
                 return@Column
             }
-            OutlinedTextField(
-                value = address,
-                onValueChange = { address = it },
-                singleLine = true,
-                label = { Text(stringResource(R.string.relay_address)) },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = pin,
-                onValueChange = { pin = it },
-                singleLine = true,
-                label = { Text(stringResource(R.string.relay_key)) },
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            val empty = address.isBlank() && pin.isBlank()
-            val changed = address != (relay.relay?.endpoint ?: "") || pin != (relay.relay?.pin ?: "")
-            AccentButton(
-                stringResource(if (empty) R.string.relay_leave else R.string.relay_meet),
-                enabled = changed && !busy,
-                onClick = { if (empty) save() else asking = true },
-            )
+            // Off, the project's (cbb.tools, filled in) or the user's own,
+            // as the iPhone and the Mac offer it.
+            val current = when {
+                relay.relay == null -> RelayChoice.OFF
+                relay.project -> RelayChoice.PROJECT
+                else -> RelayChoice.OWN
+            }
+            val shown = choice ?: current
+            Choice(stringResource(R.string.server_off), shown == RelayChoice.OFF) {
+                choice = RelayChoice.OFF
+                if (current != RelayChoice.OFF) {
+                    address = ""
+                    pin = ""
+                    save()
+                }
+            }
+            Choice(stringResource(R.string.server_project), shown == RelayChoice.PROJECT) {
+                choice = RelayChoice.PROJECT
+                if (current != RelayChoice.PROJECT) {
+                    address = model.group.PROJECT
+                    pin = model.group.PROJECT
+                    asking = true
+                }
+            }
+            Choice(stringResource(R.string.server_own), shown == RelayChoice.OWN) { choice = RelayChoice.OWN }
+            if (shown == RelayChoice.PROJECT) Text("cbb.tools", fontFamily = FontFamily.Monospace, color = palette.textDim)
+            if (shown == RelayChoice.OWN) {
+                OutlinedTextField(
+                    value = address.takeIf { it != model.group.PROJECT } ?: "",
+                    onValueChange = { address = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.relay_address)) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = pin.takeIf { it != model.group.PROJECT } ?: "",
+                    onValueChange = { pin = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.relay_key)) },
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val changed = address != (relay.relay?.endpoint ?: "") || pin != (relay.relay?.pin ?: "")
+                AccentButton(
+                    stringResource(R.string.relay_meet),
+                    enabled = changed && !busy && address.isNotBlank() && pin.isNotBlank(),
+                    onClick = { asking = true },
+                )
+            }
             model.relayNote?.let { NoteText(it) }
             Tip(R.string.relay_body)
         }
     }
     if (asking) {
         Confirm(stringResource(R.string.relay_ask_title), stringResource(R.string.relay_ask_body), stringResource(R.string.relay_meet),
-            dismiss = { asking = false }, confirm = ::save)
+            dismiss = {
+                asking = false
+                choice = null
+            }, confirm = ::save)
     }
 }
 

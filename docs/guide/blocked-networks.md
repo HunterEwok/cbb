@@ -6,16 +6,17 @@ office networks, mobile operators, or countries with strict traffic filtering. O
 verify or change how your hub disguises its tunnel.
 
 Over the internet, your devices reach your hub through your group's WireGuard tunnel. By default, a
-hub uses both **AmneziaWG** and (when paired with a VLESS-capable forwarder) **VLESS** so your
-tunnel gets through filtering networks. Regardless of the disguise, your copies stay inside
+hub uses plain WireGuard. For networks that filter VPNs, you turn on **AmneziaWG** and, with a
+VLESS-capable forwarder, **VLESS** yourself; making a computer a hub again, from this computer or
+from another device, keeps what you chose. Regardless of the disguise, your copies stay inside
 WireGuard, mutual TLS 1.3, and end-to-end encryption; see
 [How it works](how-it-works.md#networks-that-block-vpns).
 
 | Transport | What the network sees | Requirements | Supported devices |
 |---|---|---|---|
-| **AmneziaWG** (on by default) | UDP packets with randomized headers and padding | Hub or forwarder | Computers, small devices (except MIPS routers), phones |
-| **VLESS** (on by default with a VLESS forwarder) | An HTTPS connection to the forwarder's website | Forwarder with VLESS enabled (the project's forwarder at `cbb.tools` has it) | Computers, small devices (except MIPS routers), phones |
-| **Plain WireGuard** (`-no-obfuscate -no-vless`) | Standard WireGuard UDP packets | Hub or forwarder | Computers, small devices (except MIPS routers), phones |
+| **AmneziaWG** (`-obfuscate`) | UDP packets with randomized headers and padding | Hub or forwarder | Computers, small devices (except MIPS routers), phones |
+| **VLESS** (`-vless`, with AmneziaWG) | An HTTPS connection to the forwarder's website | Forwarder with VLESS enabled (the project's forwarder at `cbb.tools` has it) | Computers, small devices (except MIPS routers), phones |
+| **Plain WireGuard** (the default) | Standard WireGuard UDP packets | Hub or forwarder | Computers, small devices (except MIPS routers), phones |
 
 ## How the devices choose
 
@@ -48,27 +49,21 @@ they meet at home.
 
 ## AmneziaWG
 
-Every hub enables AmneziaWG by default as soon as you set it up:
-
-```sh
-sudo cbb global hub 203.0.113.7:8764
-```
-
-The hub generates random AmneziaWG parameters for your group and rotates them automatically with
-each server-credential period (about once a month), sharing the next set ahead of time.
-
-To switch to plain WireGuard on networks where nothing blocks VPNs (which reduces packet overhead):
+To turn AmneziaWG on for networks that block VPNs:
 
 1. Run on the hub (use `-keep` to preserve the hub's existing addresses and forwarder):
 
    ```sh
-   sudo cbb global hub -keep -no-obfuscate -no-vless
+   sudo cbb global hub -keep -obfuscate
    ```
 
 2. Connect each laptop and phone outside the home network to your home network once (keep the phone app open briefly)
    so it receives the new settings.
 
-**Result:** Your devices use plain WireGuard once they pick up the updated offer at home.
+**Result:** The hub generates random AmneziaWG parameters for your group and rotates them
+automatically with each server-credential period (about once a month), sharing the next set ahead
+of time. To go back to plain WireGuard, which has less packet overhead, run
+`sudo cbb global hub -keep -no-obfuscate`; VLESS goes off with AmneziaWG.
 
 ## VLESS
 
@@ -104,11 +99,20 @@ that could otherwise stand out inside HTTPS.
    sudo cbb global hub -forwarder 198.51.100.9:8764 -forwarder-key KEY
    ```
 
-   **Result:** The hub requests VLESS automatically. If the forwarder supports VLESS, it sends the
-   hub its site name and path; otherwise the hub registers for UDP alone. To turn VLESS off while
-   keeping AmneziaWG, pass `-no-vless` (for example, `sudo cbb global hub -keep -no-vless`).
+   **Result:** The hub serves plain WireGuard through the forwarder.
 
-3. **Sync once at home:** Bring each laptop and phone onto your home network (and open the phone
+3. **Turn VLESS on:** On the hub, run:
+
+   ```sh
+   sudo cbb global hub -keep -vless
+   ```
+
+   **Result:** The hub turns AmneziaWG on with VLESS and requests VLESS from the forwarder. If the
+   forwarder supports VLESS, it sends the hub its site name and path; otherwise the hub registers
+   for UDP alone. To turn VLESS off while keeping AmneziaWG, pass `-no-vless` (for example,
+   `sudo cbb global hub -keep -no-vless`).
+
+4. **Sync once at home:** Bring each laptop and phone onto your home network (and open the phone
    app briefly) after changing hub settings.
 
    **Result:** Your devices receive the hub's VLESS offer and use it automatically whenever UDP is

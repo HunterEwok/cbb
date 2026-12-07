@@ -1,14 +1,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a4f63ce0cc9e -->
+<!-- source: 35214f934c45 -->
 # Pegado remoto
 
 Para cualquiera que quiera pegar texto, imágenes o archivos desde un teléfono o un ordenador administrador directamente en la app activa de otro ordenador —por ejemplo, una contraseña en un campo de inicio de sesión, un comando en una terminal o una captura de pantalla en un chat.
 
-Un administrador firma la solicitud de pegado, y el ordenador de destino coloca el contenido donde está el foco del teclado pegándolo o escribiéndolo tecla a tecla. El pegado remoto está desactivado en todos los ordenadores hasta que el propio usuario de ese ordenador lo activa localmente; nadie puede activarlo a distancia. Los teléfonos envían pegados remotos a los ordenadores y no reciben pegados remotos.
+Un administrador firma la solicitud de pegado, y el ordenador de destino coloca el contenido donde está el foco del teclado, pegándolo o escribiéndolo tecla a tecla. El pegado remoto está activado, con Intro y la consola de texto, desde el momento en que un ordenador se une a tu grupo; el propio usuario de ese ordenador lo desactiva localmente, y nadie puede activarlo a distancia. Los teléfonos envían pegados remotos a los ordenadores y no los reciben.
 
-## 1. Activa el pegado remoto en el ordenador de destino
+## 1. Configura el ordenador de destino
 
-Sigue la configuración del sistema operativo del ordenador de destino:
+Un ordenador que se unió a tu grupo ya tiene el pegado remoto activado, y el permiso de Accesibilidad de la fila de macOS es el único paso que queda allí. Si se desactivó, vuelve a activarlo según el sistema operativo del ordenador de destino:
 
 | Sistema de destino | Pasos de configuración | Dónde se pega |
 |---|---|---|
@@ -24,7 +24,7 @@ Opciones adicionales para `cbb paste-receive on`:
 - `-console`: Permite el pegado remoto en la consola de texto de Linux y en las sesiones de `tmux` de `root` (no disponible en instalaciones sin root).
 - `-no-lock-check`: En Linux y FreeBSD sin `logind`, permite el pegado remoto cuando el sistema no puede informar del estado de bloqueo de sesión (un bloqueador de pantalla activo sigue bloqueando los pegados).
 
-`-enter` y `-no-lock-check` también se guardan en tus propios ajustes de usuario (`paste-consent.json`), como tu usuario, incluso con `sudo`. La parte de Connect Beyond Borders que escribe en tu sesión pulsa Intro u omite la comprobación de bloqueo solo cuando tus propios ajustes también lo permiten, así que ejecuta `cbb paste-receive on` como el usuario cuya sesión recibe los pegados. Después de actualizar desde una versión anterior, ejecútalo una vez más con las opciones que uses.
+`-enter` y `-no-lock-check` también se guardan en tus propios ajustes de usuario (`paste-consent.json`), como tu usuario, incluso con `sudo`. La parte de Connect Beyond Borders que escribe en tu sesión pulsa Intro u omite la comprobación de bloqueo solo cuando tus propios ajustes también lo permiten, así que ejecuta `cbb paste-receive on` como el usuario cuya sesión recibe los pegados; `cbb pair` permite Intro allí para el usuario que une el ordenador al grupo. Después de actualizar desde una versión anterior, ejecútalo una vez más con las opciones que uses.
 
 **Resultado:** Ejecuta `cbb paste-receive` sin argumentos para confirmar que el pegado remoto está activado y ver qué opciones están activas.
 
@@ -95,7 +95,7 @@ El error devuelto al remitente indica el motivo.
 
 ## Seguridad y desactivar el pegado remoto
 
-- **Limita tus administradores:** Cualquier administrador de tu grupo puede escribir en un ordenador mientras el pegado remoto está activado. Activa el pegado remoto solo en los ordenadores donde lo necesites y mantén corta tu lista de administradores.
+- **Limita tus administradores:** Cualquier administrador de tu grupo puede escribir en un ordenador mientras el pegado remoto esté activado. Desactiva el pegado remoto en los ordenadores donde no lo necesites y mantén corta tu lista de administradores.
 - **Registro de auditoría de pegados:** Cada destino registra sus últimas 100 solicitudes de pegado (remitente, marca de tiempo, longitud, método y resultado; nunca el texto pegado). Los secretos no dejan rastro en el portapapeles del destino después de pegarse.
 - **Desactivar localmente:** Ejecuta `sudo cbb paste-receive off` en el ordenador de destino (desactivarlo también restablece `-enter`, `-console` y `-no-lock-check`).
 - **Desactivar a distancia desde cualquier administrador:** Ejecuta `sudo cbb paste-receive off -on DEVICE` (o `-all` para desactivar el pegado remoto en todos los ordenadores del grupo). Solo el propio usuario de cada ordenador puede volver a activarlo.

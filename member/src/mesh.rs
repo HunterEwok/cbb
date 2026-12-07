@@ -977,6 +977,17 @@ impl Mesh {
                 return Err(e);
             }
         };
+        let fw = self.farewell_wait(&peers, wait);
+        let reached: Vec<DeviceId> = peers
+            .into_iter()
+            .filter(|p| fw.told.contains(p) && (fw.answered.contains(p) || fw.gone.contains(p)))
+            .collect();
+        Ok((out, reached))
+    }
+
+    /// Waits until each of peers answered or hung up, or until wait
+    /// passed, and ends the farewell: what the peers did.
+    fn farewell_wait(&self, peers: &[DeviceId], wait: Duration) -> Farewell {
         let until = Instant::now().checked_add(wait).unwrap_or_else(Instant::now);
         let mut held = self.farewell.lock().unwrap();
         loop {
@@ -990,13 +1001,99 @@ impl Mesh {
             }
             held = self.farewell_moved.wait_timeout(held, left).unwrap().0;
         }
-        let fw = held.take().expect("the farewell runs");
-        drop(held);
-        let reached: Vec<DeviceId> = peers
-            .into_iter()
-            .filter(|p| fw.told.contains(p) && (fw.answered.contains(p) || fw.gone.contains(p)))
-            .collect();
-        Ok((out, reached))
+        held.take().expect("the farewell runs")
+    }
+
+    /// This device's word that it leaves the group (`cbb leave`, D-153),
+    /// signed with its member key and sent to every peer connected now,
+    /// which takes it out of the group and passes the word on, to the
+    /// devices away too when they connect. This waits until every one of
+    /// them sent the word back or hung up, or until wait passed, and gives
+    /// those that sent it back. The group's root says nothing (it leaves
+    /// alone or removes the others first, `farewell`), nor does a device the
+    /// records do not list. The caller closes the member then.
+    pub fn say_left(&self, wait: Duration) -> Result<Vec<DeviceId>> {
+        let st = self.state();
+        let me = self.device();
+        if st.root_device == Some(me) || st.device(&me).is_none() {
+            return Ok(Vec::new());
+        }
+        let now = crate::uptime::wall_ms().max(1) as u64;
+        let word = cbb_core::left::sign(&*self.own().member, &st.group, now)
+            .map_err(|e| Error::msg(cbb_core::en!("cannot sign the word that this device leaves: {}", e)))?;
+        let f = cbb_core::left::message(&word).map_err(|r| Error::msg(r.to_string()))?;
+        *self.farewell.lock().unwrap() = Some(Farewell::default());
+        let peers: Vec<DeviceId> = self.conns.lock().unwrap().keys().copied().collect();
+        self.broadcast(&f, None);
+        let fw = self.farewell_wait(&peers, wait);
+        Ok(peers.into_iter().filter(|p| fw.answered.contains(p)).collect())
+    }
+
+    /// The messages that carry the words of the devices that left, to pass
+    /// on.
+    fn left_messages(&self) -> Vec<Vec<u8>> {
+        let set = self.set.lock().unwrap();
+        set.lefts().filter_map(|(_, env)| cbb_core::left::message(env).ok()).collect()
+    }
+
+    /// A device's word that it left the group (D-153): taken when the
+    /// records list it and the word checks, kept with the set, and passed
+    /// on to every peer, the one it came from too, which so learns that it
+    /// arrived; the device goes from the group's state, so its connection
+    /// ends. This device's own word coming back tells that the peer took it
+    /// (`say_left`).
+    fn take_left(&self, conn: &Conn, msg: &[u8]) -> Result<()> {
+        let from = hex(&conn.peer.0[..4]);
+        let word = match cbb_core::left::of_message(msg) {
+            Ok(w) => w,
+            Err(e) => {
+                self.logf(&cbb_core::said!("ignored message {} from {}: {e}", m::T_LEFT, from));
+                return Ok(());
+            }
+        };
+        if cbb_core::left::read(&word).is_ok_and(|(l, _)| l.device() == self.device()) {
+            let peer = conn.peer;
+            self.farewell_note(|fw| {
+                fw.answered.insert(peer);
+            });
+            return Ok(());
+        }
+        let (device, new) = {
+            let mut set = self.set.lock().unwrap();
+            let device = cbb_core::left::read(&word)
+                .ok()
+                .and_then(|(l, _)| set.records_state().device(&l.device()).map(|d| d.name.clone()));
+            let new = match set.take_left(&word) {
+                Ok(n) => n,
+                Err(e) => {
+                    self.logf(&cbb_core::said!("ignored a word that a device left, from {}: {e}", from));
+                    return Ok(());
+                }
+            };
+            if new {
+                crate::set::save(&self.dir, &set, &self.local)?;
+                self.statements.lock().unwrap().prune(&set.state());
+                if let Some(f) = &*self.on_set.read().unwrap() {
+                    f(&set);
+                }
+                self.refresh_faces(&set.state());
+                self.push_events(&set);
+            }
+            (device.unwrap_or_default(), new)
+        };
+        if !new {
+            return Ok(());
+        }
+        self.logf(&cbb_core::said!("{} left the group by itself; the word came from {}", device, from));
+        if let Ok(f) = cbb_core::left::message(&word) {
+            // Back to the sender at once, before its connection ends below.
+            let _ = conn.write(&f);
+            self.broadcast(&f, Some(&conn.peer));
+        }
+        self.take_held_hubs();
+        self.reseal_for_new_readers();
+        self.drop_refused();
+        Ok(())
     }
 
     /// Notes what a peer did while the group ends (`farewell`).
@@ -1621,6 +1718,11 @@ impl Mesh {
         for f in self.statements.lock().unwrap().messages() {
             let _ = conn.tx.try_send(f);
         }
+        // The words of the devices that left by themselves (D-153), which
+        // a peer that was away has not heard.
+        for f in self.left_messages() {
+            let _ = conn.tx.try_send(f);
+        }
         // The current copy, after the statements, which a peer that reads
         // it may need first; one it has seen it drops.
         if let Some(f) = self.current_for(&peer) {
@@ -1943,6 +2045,7 @@ impl Mesh {
                 Ok(())
             }
             Some(m::T_REACH) => self.take_reach(&conn.peer, msg),
+            Some(m::T_LEFT) => self.take_left(conn, msg),
             Some(m::T_ADMIN_OFFER) => {
                 self.take_admin_offer(&conn.peer, msg);
                 Ok(())

@@ -26,6 +26,7 @@ pub const T_EVIDENCE: u64 = 19;
 pub const T_ENTRIES: u64 = 25;
 pub const T_WANT: u64 = 30;
 pub const T_ADMIN_OFFER: u64 = 31;
+pub const T_LEFT: u64 = 32;
 
 /// The most action names a hello offers.
 pub const MAX_ACTIONS: usize = 64;
@@ -163,6 +164,11 @@ pub static ADMIN_OFFER: Table = Table {
     ],
 };
 
+/// `left` (t 32): a device's own word that it left the group, signed with
+/// its member key (`crate::left`): every member keeps it and passes it on,
+/// and the device is gone from the group for each of them (D-153).
+pub static LEFT: Table = Table { shape: "left/shape", fields: &[f(2, "left/envelope", Ty::Envelope, true)] };
+
 /// `evidence` (t 19): an attestation of one of the sender's keys: its
 /// format, the hash of the key it attests (the sender's member key) and
 /// the format's data, a map of its own table ([`evidence_data`]).
@@ -264,7 +270,7 @@ pub fn evidence_data(format: u64, data: &[u8]) -> Result<crate::format::Value<'_
 }
 
 /// Every table of this file, for the vectors.
-pub static ALL: [&Table; 17] = [
+pub static ALL: [&Table; 18] = [
     &HELLO,
     &HELLO_DEVICE,
     &PING,
@@ -278,6 +284,7 @@ pub static ALL: [&Table; 17] = [
     &REACH,
     &EVIDENCE,
     &ADMIN_OFFER,
+    &LEFT,
     &EVIDENCE_ANDROID_DATA,
     &EVIDENCE_TPM_DATA,
     &EVIDENCE_CREDENTIAL_DATA,
@@ -299,6 +306,7 @@ pub fn of(t: u64) -> Option<&'static Table> {
         T_EVIDENCE => &EVIDENCE,
         T_ENTRIES => &ENTRIES,
         T_ADMIN_OFFER => &ADMIN_OFFER,
+        T_LEFT => &LEFT,
         _ => return None,
     })
 }

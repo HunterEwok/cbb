@@ -128,10 +128,6 @@ struct ManageArgs {
     enter: bool,
     #[serde(default)]
     kind: String,
-    /// With make_admin: the person consented to a device that keeps its
-    /// keys in a file, which the group's key level must allow too.
-    #[serde(default)]
-    allow_file_key: bool,
     /// With hubs: the devices the root names as the group's hubs, 1 to 16
     /// in their order, by name or device ID.
     #[serde(default)]
@@ -141,7 +137,7 @@ struct ManageArgs {
     /// none meets at no relay.
     #[serde(default)]
     relays: Vec<String>,
-    /// With key_level: proven, hardware or files.
+    /// With key_level: proven (attestation required) or hardware.
     #[serde(default)]
     level: String,
     /// With ttl: the group's lifetime of an ordinary copy, in
@@ -160,6 +156,11 @@ struct ManageArgs {
     forwarder: String,
     #[serde(default)]
     key: String,
+    /// With hub: the hub's one address on the internet, `host:port`, which
+    /// the command carries and the hub listens on the port of; with an
+    /// address and no forwarder named the hub has no forwarder.
+    #[serde(default)]
+    addrs: Vec<String>,
     /// With add_watch: the member key the watch made for its own network
     /// (D-146), a SubjectPublicKeyInfo in base64; empty for one nobody
     /// keeps.
@@ -1025,7 +1026,9 @@ impl Phone {
 
     /// The rule of a leave (`leave::others_of_root`): the other devices,
     /// by name, that the root's leave removes (`others`); none when this
-    /// device is not the root or is alone. With `force` the root removes
+    /// device is not the root or is alone. A device that is not the root
+    /// tells the group that it leaves (`Mesh::say_left`, D-153): `told`
+    /// counts the devices that took the word. With `force` the root removes
     /// them, signed with the app's root key, and the devices connected then
     /// take their removal (`Mesh::farewell`): `removed` and `reached` name
     /// them. The app stops the member and clears its files then.
@@ -1035,10 +1038,16 @@ impl Phone {
         let others: Vec<String> =
             cbb_member::leave::others_of_root(&st, &mesh.device()).iter().map(|d| d.name.clone()).collect();
         drop(st);
-        if others.is_empty() || !a.force {
+        let wait = if a.wait_ms == 0 { cbb_member::leave::FAREWELL_WAIT } else { Duration::from_millis(a.wait_ms) };
+        if others.is_empty() {
+            // Not the root: the group learns that it left (D-153); a word
+            // that no device took leaves it listed until an admin removes it.
+            let told = mesh.say_left(wait)?;
+            return Ok(json!({ "others": others, "removed": [], "reached": [], "told": told.len() }));
+        }
+        if !a.force {
             return Ok(json!({ "others": others, "removed": [], "reached": [] }));
         }
-        let wait = if a.wait_ms == 0 { cbb_member::leave::FAREWELL_WAIT } else { Duration::from_millis(a.wait_ms) };
         let (removed, reached) = mesh.farewell(Some(key), |set, k| writers::remove_all(set, k, now), wait)?;
         let names = |only: &dyn Fn(&cbb_core::records::DeviceId) -> bool| -> Vec<String> {
             removed.iter().filter(|d| only(&d.id)).map(|d| d.name.clone()).collect()
@@ -1078,15 +1087,28 @@ impl Phone {
             )));
         }
         drop(st);
-        let (fwd, fkey) = if a.forwarder.trim().is_empty() && a.key.is_empty() && !root_only {
-            (PROJECT_FORWARDER, "default")
+        if a.addrs.len() > 1 {
+            return Err(Error::msg("a hub command of 0.6 gives the new hub one address on the internet"));
+        }
+        let named = !a.forwarder.trim().is_empty() || !a.key.is_empty();
+        // A hub with an address of its own and no forwarder named has none,
+        // as the computers' service sends it; with neither, the project's.
+        let f = if !named && !a.addrs.is_empty() && !root_only {
+            None
         } else {
-            (a.forwarder.as_str(), a.key.as_str())
+            let (fwd, fkey) = if named || root_only {
+                (a.forwarder.as_str(), a.key.as_str())
+            } else {
+                (PROJECT_FORWARDER, "default")
+            };
+            Some(
+                cbb_member::forwarder_named(&resolve(fwd)?, fkey)?
+                    .ok_or_else(|| Error::msg("name the forwarder: its address with its key's pin, or default"))?,
+            )
         };
-        let f = cbb_member::forwarder_named(&resolve(fwd)?, fkey)?
-            .ok_or_else(|| Error::msg("name the forwarder: its address with its key's pin, or default"))?;
         let o = cbb_member::orders::Order::Hub(cbb_member::orders::Hub {
-            forwarders: vec![f.clone()],
+            hub: a.addrs.first().map(|e| (e.clone(), d.key.hash().0)),
+            forwarders: f.iter().cloned().collect(),
             ..Default::default()
         });
         let r = mesh
@@ -1097,7 +1119,7 @@ impl Phone {
             s if s == cbb_core::commands::STATUS_REFUSED => "refused",
             _ => "failed",
         };
-        if status == "done" && root {
+        if let (true, true, Some(f)) = (status == "done", root, f) {
             mesh.set_hub_forwarders(d.id, vec![cbb_member::faces::Server { pin: f.1, address: f.0 }])?;
         }
         Ok(json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason, "why": r.why }))
@@ -1137,15 +1159,10 @@ impl Phone {
         }
     }
 
-    /// The group's key level as the records set it.
-    fn level(&self) -> &'static str {
-        level_name(self.live.mesh.state().settings.level())
-    }
-
     /// The root's "Make it an admin", as the service's cbb admin: the
     /// device's record again with the admin key it offered when it paired
-    /// with this phone (`cbb_member::offered`), if the key level allows
-    /// where it keeps its keys.
+    /// with this phone (`cbb_member::offered`), if it keeps its keys in
+    /// hardware, proven so when the group requires attestation (D-151).
     fn make_admin(
         &self,
         a: &ManageArgs,
@@ -1181,38 +1198,30 @@ impl Phone {
             )));
         };
         let store = self.devices().into_iter().find(|x| x.id == id_text(&d.id)).map(|x| x.store).unwrap_or_default();
-        cbb_core::keylevel::allows(self.level(), &store, &d.name, "allow keys in a file for it", a.allow_file_key)?;
+        cbb_core::keylevel::allows(st.settings.proven(), &store, &d.name)?;
         Ok(mesh.write_by(key, |set, k| writers::make_admin(set, k, &a.device, &point, now))?.0)
     }
 
-    /// The root's key level, as the service's cbb keys: never one this
-    /// phone's own keys do not pass. Answers `{below}`, the admins and hubs
-    /// whose keys the new level would not let in, which stay until removed.
+    /// The root's key level, as the service's cbb keys: proven requires
+    /// attestation of the root's and admins' keys, this phone's own first;
+    /// admins already made stay (D-151).
     fn key_level(&self, a: &ManageArgs, key: &dyn ExternalKey, now: u64) -> Result<Value> {
-        use cbb_core::records::body::{LEVEL_FILES, LEVEL_HARDWARE, LEVEL_PROVEN};
-        let level = match a.level.as_str() {
-            "proven" => LEVEL_PROVEN,
-            "hardware" => LEVEL_HARDWARE,
-            "files" => LEVEL_FILES,
-            _ => return Err(Error::msg("the key level is proven, hardware or files")),
+        use cbb_core::records::body::LEVEL_PROVEN;
+        let proven = match a.level.as_str() {
+            "proven" => true,
+            "hardware" => false,
+            _ => return Err(Error::msg("the key level is proven or hardware")),
         };
         let mesh = &self.live.mesh;
-        let me = id_text(&mesh.device());
-        let devices = self.devices();
-        let own = devices.iter().find(|d| d.id == me).map(|d| d.store.clone()).unwrap_or_default();
-        cbb_core::keylevel::allows(&a.level, &own, "this phone, the group's root,", "", true)?;
+        if proven {
+            let me = id_text(&mesh.device());
+            let own = self.devices().into_iter().find(|d| d.id == me).map(|d| d.store).unwrap_or_default();
+            cbb_core::keylevel::allows(true, &own, "this phone, the group's root,")?;
+        }
         // The default, hardware, is written as no level at all (format 4.4).
-        let kept = if level == LEVEL_HARDWARE { 0 } else { level };
+        let kept = if proven { LEVEL_PROVEN } else { 0 };
         mesh.write_by(key, |set, k| writers::set_settings(set, k, |s| s.key_level = kept, now))?;
-        let st = mesh.state();
-        let below: Vec<String> = devices
-            .into_iter()
-            .filter(|d| d.id != me)
-            .filter(|d| d.admin || st.hubs.iter().any(|h| id_text(h) == d.id))
-            .filter(|d| cbb_core::keylevel::allows(&a.level, &d.store, &d.name, "", true).is_err())
-            .map(|d| d.name)
-            .collect();
-        Ok(json!({ "below": below }))
+        Ok(json!({}))
     }
 
     /// The command a manage request names, built and checked as the
@@ -1664,21 +1673,6 @@ fn deliver(ev: &Events, w: &Write) {
     });
 }
 
-/// The group's state as the apps show it (inventory 4.5): the group,
-/// its root, this device's place and the devices that count. A device is
-/// an admin when the admin key the records name for it is one of the
-/// group's admins. Removed devices are not listed: the apps get no more
-/// of the group than they show.
-/// A key level's name: proven, hardware (the default) or files.
-fn level_name(level: u64) -> &'static str {
-    use cbb_core::records::body::{LEVEL_FILES, LEVEL_PROVEN};
-    match level {
-        LEVEL_PROVEN => "proven",
-        LEVEL_FILES => "files",
-        _ => "hardware",
-    }
-}
-
 /// The file in the member's folder that keeps a phone's signed
 /// `admin-offer`: the key's point, then the frame.
 const ADMIN_OFFER_FILE: &str = "admin-offer";
@@ -1740,7 +1734,7 @@ fn group_view(set: &cbb_core::records::RecordSet, me: &cbb_core::records::Device
         "update_needed": st.update_needed,
         "too_old": st.too_old,
         "change_arriving": st.first_missing.is_some() || st.list_missing.is_some(),
-        "key_level": level_name(st.settings.level()),
+        "key_level": if st.settings.proven() { "proven" } else { "hardware" },
         "ttl_ms": st.ttl_ms,
         "secret_ttl_ms": st.secret_ttl_ms,
         "devices": devices,
@@ -1960,7 +1954,7 @@ mod tests {
         // The group's view names the key level and the window for incoming
         // copies, which an admin sets with a copies record.
         let g = ok(&call("group", Value::Null));
-        assert_eq!(g["key_level"], "files", "the test's group keeps its keys in files");
+        assert_eq!(g["key_level"], "hardware", "every group starts without attestation required (D-151)");
         assert_eq!((&g["ttl_ms"], &g["secret_ttl_ms"]), (&Value::Null, &Value::Null));
         let ttl = json!({ "action": "ttl", "ttl_ms": 120_000, "public": b64(&root.0.public()) });
         assert_eq!(ok(&m.manage(ttl.to_string().as_bytes(), sign, ctx(root)))["ttl_ms"], 120_000);

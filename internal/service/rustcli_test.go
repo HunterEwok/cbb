@@ -60,7 +60,7 @@ func TestRustCommandLine(t *testing.T) {
 	want("A copy lives 2m in the group and a secret 30s", "ttl")
 	misuse("ttl", "soon")
 	misuse("ttl", "30s")
-	want("Key level ", "keys")
+	want("Admins keep their keys in hardware", "keys")
 	misuse("keys", "a", "b")
 	want("max-copy-away", "config")
 	misuse("config", "max-copy")

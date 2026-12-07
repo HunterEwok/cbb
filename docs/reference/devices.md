@@ -10,8 +10,7 @@ locations. For the engineering capability matrix and platform gaps, see
 In the table below, **Computers** covers Linux, Windows, FreeBSD, OpenWrt, and OPNsense. Small
 devices such as Raspberry Pi boards and routers typically install `cbb` without `cbb-helper`
 (`get.sh --no-helper`; see [Small devices](../../member/README.md)): they store keys in files
-(requiring key level `files` for main device or admin roles, though a forwarding-only hub needs
-none), omit `cbb keyboard` and `cbb remote`, and on MIPS routers do not include the tunnel for sync
+(so they are never admins, though one can be a forwarding-only hub), omit `cbb keyboard` and `cbb remote`, and on MIPS routers do not include the tunnel for sync
 over the internet. Rootless Linux installs (`install.sh --rootless`) sync like any member but cannot be the
 main device, an admin, or a hub.
 

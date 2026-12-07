@@ -40,13 +40,16 @@ final class StartUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Settings"].exists)
     }
 
-    /// A14: "Join a group" shows the code a phone of the group scans and
-    /// the digits a computer types.
+    /// A14: "Join a group" says first what the phone allows once it joins
+    /// (D-152), then shows the code a phone of the group scans and the
+    /// digits a computer types.
     func testJoinFromStart() {
-        let app = launch()
+        let app = launch(["-JoinNoticeHidden", "NO"])
         let join = app.buttons["Join a group"]
         XCTAssertTrue(join.waitForExistence(timeout: 30))
         join.tap()
+        XCTAssertTrue(app.staticTexts["Before you join"].waitForExistence(timeout: 10))
+        app.buttons["Continue"].tap()
         XCTAssertTrue(app.staticTexts["Join a group"].waitForExistence(timeout: 10))
     }
 

@@ -103,7 +103,7 @@ SteamOS updates.
 
 - After you log out and back in, `cbb` is on your `PATH` in Konsole. Because `sudo` does not
   search `/opt/cbb/bin`, commands that require `sudo` must use the full path, such as
-  `sudo /opt/cbb/bin/cbb pair -code`.
+  `sudo /opt/cbb/bin/cbb pair`.
 - In Desktop Mode, the clipboard syncs as on any KDE Plasma desktop.
 - In Game Mode, there is no desktop clipboard, so nothing syncs there; the service stays running
   and catches up when you return to Desktop Mode.
@@ -236,11 +236,11 @@ member; create the group on your phone or on a computer you hold.
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/HunterEwok/cbb/main/packaging/docker/compose.home.yaml
 docker compose -f compose.home.yaml up -d
-docker compose -f compose.home.yaml exec cbb cbb pair -code
+docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-Open a pairing window on your phone or an admin computer first, then type the six digits when
-`cbb pair -code` prompts for them.
+`cbb pair` draws this device's code; scan it with **Add a device** on your iPhone. With a phone
+that shows six digits instead, run `cbb pair -code` and type them.
 
 ## The firewall
 
@@ -388,6 +388,9 @@ Run the uninstall command for your system:
 
 If you installed with Homebrew, run the uninstall script first and then run `brew uninstall cbb`.
 
+The installer warns when another `cbb` is on your `PATH`, such as an old Homebrew copy, since the
+`cbb` command may run it instead of the new one: remove the one you no longer use.
+
 Uninstalling removes the program, background service, clipboard agent, update timer, firewall
 rules added by the installer, and (on macOS) `/Applications/CBB.app` if installed from the
 `.pkg`. Your device's keys and group state stay on disk so reinstalling rejoins the same group.
@@ -399,3 +402,4 @@ rules added by the installer, and (on macOS) `/Applications/CBB.app` if installe
   Linux, or `cbb leave` in an administrator terminal on Windows). This deletes the device's keys
   and group files while keeping Connect Beyond Borders installed so the device can join a group
   again. On the main device, while other devices remain, add `-force`: it removes them all first.
+  Devices of the group that are on drop it from their lists at once.

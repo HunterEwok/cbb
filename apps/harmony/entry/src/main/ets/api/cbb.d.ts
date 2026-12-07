@@ -153,6 +153,8 @@ export namespace cbb {
                 consent?: (boolean|null);
                 force?: (boolean|null);
                 forwardOnly?: (boolean|null);
+                obfuscateOn?: (boolean|null);
+                vlessOn?: (boolean|null);
             }
 
             class AwayServe implements IAwayServe {
@@ -169,6 +171,8 @@ export namespace cbb {
                 public consent: boolean;
                 public force: boolean;
                 public forwardOnly: boolean;
+                public obfuscateOn: boolean;
+                public vlessOn: boolean;
                 public static create(properties?: cbb.api.v1.IAwayServe): cbb.api.v1.AwayServe;
                 public static encode(message: cbb.api.v1.IAwayServe, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.AwayServe;
@@ -2404,12 +2408,10 @@ export namespace cbb {
             }
 
             interface IGroupKeyLevelResult {
-                below?: (cbb.api.v1.IDeviceRef[]|null);
             }
 
             class GroupKeyLevelResult implements IGroupKeyLevelResult {
                 constructor(properties?: cbb.api.v1.IGroupKeyLevelResult);
-                public below: cbb.api.v1.IDeviceRef[];
                 public static create(properties?: cbb.api.v1.IGroupKeyLevelResult): cbb.api.v1.GroupKeyLevelResult;
                 public static encode(message: cbb.api.v1.IGroupKeyLevelResult, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.GroupKeyLevelResult;
@@ -2556,13 +2558,11 @@ export namespace cbb {
 
             interface IAdminsMake {
                 device?: (Uint8Array|null);
-                allowFileKey?: (boolean|null);
             }
 
             class AdminsMake implements IAdminsMake {
                 constructor(properties?: cbb.api.v1.IAdminsMake);
                 public device: Uint8Array;
-                public allowFileKey: boolean;
                 public static create(properties?: cbb.api.v1.IAdminsMake): cbb.api.v1.AdminsMake;
                 public static encode(message: cbb.api.v1.IAdminsMake, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.AdminsMake;
@@ -3850,12 +3850,14 @@ export namespace cbb {
                 interface IAddDevice {
                     expiresS?: (number|null);
                     addrs?: (string[]|null);
+                    joiner?: (string|null);
                 }
 
                 class AddDevice implements IAddDevice {
                     constructor(properties?: cbb.api.v1.ProcessOpen.IAddDevice);
                     public expiresS: number;
                     public addrs: string[];
+                    public joiner: string;
                     public static create(properties?: cbb.api.v1.ProcessOpen.IAddDevice): cbb.api.v1.ProcessOpen.AddDevice;
                     public static encode(message: cbb.api.v1.ProcessOpen.IAddDevice, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.AddDevice;
@@ -3866,6 +3868,7 @@ export namespace cbb {
                     qr?: (string|null);
                     digits?: (string|null);
                     invite?: (string|null);
+                    ownCode?: (cbb.api.v1.ProcessOpen.Join.IOwnCode|null);
                     name?: (string|null);
                     consent?: (boolean|null);
                 }
@@ -3875,13 +3878,28 @@ export namespace cbb {
                     public qr?: (string|null);
                     public digits?: (string|null);
                     public invite?: (string|null);
+                    public ownCode?: (cbb.api.v1.ProcessOpen.Join.IOwnCode|null);
                     public name: string;
                     public consent: boolean;
-                    public code?: ("qr"|"digits"|"invite");
+                    public code?: ("qr"|"digits"|"invite"|"ownCode");
                     public static create(properties?: cbb.api.v1.ProcessOpen.IJoin): cbb.api.v1.ProcessOpen.Join;
                     public static encode(message: cbb.api.v1.ProcessOpen.IJoin, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.Join;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                namespace Join {
+
+                    interface IOwnCode {
+                    }
+
+                    class OwnCode implements IOwnCode {
+                        constructor(properties?: cbb.api.v1.ProcessOpen.Join.IOwnCode);
+                        public static create(properties?: cbb.api.v1.ProcessOpen.Join.IOwnCode): cbb.api.v1.ProcessOpen.Join.OwnCode;
+                        public static encode(message: cbb.api.v1.ProcessOpen.Join.IOwnCode, writer?: $protobuf.Writer): $protobuf.Writer;
+                        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.Join.OwnCode;
+                        public static getTypeUrl(typeUrlPrefix?: string): string;
+                    }
                 }
 
                 interface IInvite {
@@ -4015,6 +4033,7 @@ export namespace cbb {
                 skip?: (boolean|null);
                 leaveOut?: (cbb.api.v1.ProcessAnswer.ILeaveOut|null);
                 signature?: (Uint8Array|null);
+                found?: (cbb.api.v1.ProcessAnswer.IFound|null);
                 version?: (number|null);
             }
 
@@ -4028,8 +4047,9 @@ export namespace cbb {
                 public skip?: (boolean|null);
                 public leaveOut?: (cbb.api.v1.ProcessAnswer.ILeaveOut|null);
                 public signature?: (Uint8Array|null);
+                public found?: (cbb.api.v1.ProcessAnswer.IFound|null);
                 public version: number;
-                public answer?: ("confirm"|"saved"|"sheet"|"card"|"skip"|"leaveOut"|"signature");
+                public answer?: ("confirm"|"saved"|"sheet"|"card"|"skip"|"leaveOut"|"signature"|"found");
                 public static create(properties?: cbb.api.v1.IProcessAnswer): cbb.api.v1.ProcessAnswer;
                 public static encode(message: cbb.api.v1.IProcessAnswer, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessAnswer;
@@ -4051,6 +4071,21 @@ export namespace cbb {
                     public static create(properties?: cbb.api.v1.ProcessAnswer.ISheet): cbb.api.v1.ProcessAnswer.Sheet;
                     public static encode(message: cbb.api.v1.ProcessAnswer.ISheet, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessAnswer.Sheet;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IFound {
+                    addrs?: (string[]|null);
+                    fingerprint?: (string|null);
+                }
+
+                class Found implements IFound {
+                    constructor(properties?: cbb.api.v1.ProcessAnswer.IFound);
+                    public addrs: string[];
+                    public fingerprint: string;
+                    public static create(properties?: cbb.api.v1.ProcessAnswer.IFound): cbb.api.v1.ProcessAnswer.Found;
+                    public static encode(message: cbb.api.v1.ProcessAnswer.IFound, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessAnswer.Found;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
                 }
 

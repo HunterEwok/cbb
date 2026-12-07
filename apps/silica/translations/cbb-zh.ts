@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>取消静音</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>正在等待 %1 确认…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>
@@ -577,6 +581,10 @@
         <translation>%1 上只打开了文本控制台，而那里关闭了向控制台粘贴。</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>只有管理员才能执行此操作。</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>只有管理员可以创建邀请：这里的管理员手机，或管理员电脑上的 cbb invite。</translation>
     </message>
@@ -609,6 +617,10 @@
         <translation>CBB 出了点问题，正在重新启动。</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>出了点问题。请重试。</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>YubiKey 的响应不符合预期。请重新插入后重试。</translation>
     </message>
@@ -635,6 +647,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>设备未接受该命令。</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>该设备未连接。请在它显示为已连接时重试。</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>群组目前不允许此操作。</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -737,6 +757,10 @@
         <translation>此 CBB 版本已损坏。</translation>
     </message>
     <message>
+        <source>This device cannot do this yet.</source>
+        <translation>此设备暂时无法执行此操作。</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>这不是 CBB 邀请。</translation>
     </message>
@@ -805,6 +829,10 @@
     <message>
         <source>%1 is now the group's main device, in place of %2.</source>
         <translation>%1 现在是群组的主设备，取代了 %2。</translation>
+    </message>
+    <message>
+        <source>%1 left the group.</source>
+        <translation>%1 已退出群组。</translation>
     </message>
     <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
@@ -963,6 +991,25 @@
     <message>
         <source>Try again</source>
         <translation>重试</translation>
+    </message>
+</context>
+<context>
+    <name>JoinNoticeDialog</name>
+    <message>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
+        <translation>群组中的所有设备都是你的，因此此设备从一开始就允许一切：通过互联网同步已开启，管理员可以管理它。你可以在设置中关闭其中任何一项。</translation>
+    </message>
+    <message>
+        <source>Before you join</source>
+        <translation>加入之前</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>继续</translation>
+    </message>
+    <message>
+        <source>Don't show again</source>
+        <translation>不再显示</translation>
     </message>
 </context>
 <context>
@@ -1631,24 +1678,28 @@
         <translation>正在连接中继…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>用于没有自己中心节点的群组：应用同步时，设备在中继处相遇，例如用 cbb relay 搭建的中继。剪贴板在设备之间保持加密，但中继会知道哪些设备在线及其地址，以及哪些设备彼此通信、何时以及通信多少。两个字段都留空即可停止。</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>适用于没有集线器的群组：设备通过互联网在中继相遇。默认关闭。</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>按 cbb relay 打印的格式填写中继的地址（含端口）和密钥，或两者都留空。</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>离开中继</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>在此中继相遇</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>关</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>关闭：这部手机不在中继处与任何设备相遇。</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>项目服务器</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1673,6 +1724,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>等待中：应用同步时中继才工作。</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>你自己的服务器</translation>
     </message>
 </context>
 <context>
@@ -1719,10 +1774,6 @@
     <message>
         <source>Act as a Bluetooth keyboard</source>
         <translation>充当蓝牙键盘</translation>
-    </message>
-    <message>
-        <source>Admin keys</source>
-        <translation>管理员密钥</translation>
     </message>
     <message>
         <source>Advanced settings</source>
@@ -1775,14 +1826,6 @@
     <message>
         <source>Group</source>
         <translation>群组</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>硬件</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>硬件或文件</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1892,8 @@
         <translation>开</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>仅限经认证的硬件密钥</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>只有制造商证明其密钥位于硬件中的设备，才能成为主设备或管理员。群组中已有的管理员保持不变。</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1902,10 @@
     <message>
         <source>Recovery key</source>
         <translation>恢复密钥</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>需要认证</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1922,6 @@
     <message>
         <source>Show error details</source>
         <translation>显示错误详情</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>部分管理员的密钥较弱；在被移除之前他们仍会保留</translation>
     </message>
     <message>
         <source>System</source>
@@ -2292,6 +2335,13 @@
     <message>
         <source>this phone</source>
         <translation>本机</translation>
+    </message>
+</context>
+<context>
+    <name>tools.cbb.aurora</name>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>正在退出群组…</translation>
     </message>
 </context>
 </TS>

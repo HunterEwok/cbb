@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # D-82: Consent once for sync away from home
 
-- Status: accepted
+- Status: partly replaced by [D-152](0152-everything-on-when-a-device-joins.md)
 
 ## Decision
 

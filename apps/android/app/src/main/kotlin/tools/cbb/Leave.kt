@@ -24,54 +24,47 @@ import kotlinx.coroutines.launch
 /**
  * Leaving the group (D-83, docs/design.md, "Leaving the group"): the
  * button and its question, in Settings and on the card of a removed phone;
- * why it did not leave shows under it.
+ * why it did not leave shows under it. The main device of a group with
+ * other devices names them in the same question, removes them all, then
+ * leaves: one dialog asks either way.
  */
 @Composable
 internal fun LeaveButton(model: AppModel) {
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf(false) }
-    var removing by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf<AppModel.Note?>(null) }
     QuietButton(stringResource(R.string.leave_group), enabled = !model.busy, onClick = { asking = true }, modifier = Modifier.fillMaxWidth())
     failed?.let { NoteText(it) }
-    // The main device of a group with other devices: the engine named them,
-    // and the person says whether all go.
-    if (removing) {
+    // The other devices this leave removes first: the main device names
+    // them from its list, or the engine named them when it refused a leave
+    // without removingAll.
+    val names = model.leaveRemoves.ifEmpty { if (model.isRoot) model.computers.map { it.name } else emptyList() }
+    if (asking || model.leaveRemoves.isNotEmpty()) {
+        val close = {
+            asking = false
+            model.leaveRemoves = emptyList()
+        }
         AlertDialog(
-            onDismissRequest = { removing = false },
-            title = { Text(stringResource(R.string.leave_remove_all_question)) },
-            text = { Text(stringResource(R.string.leave_remove_all_text, model.leaveRemoves.joinToString(", "))) },
-            confirmButton = {
-                TextButton(onClick = {
-                    removing = false
-                    scope.launch { failed = if (model.leave(removingAll = true)) null else model.message }
-                }) { Text(stringResource(R.string.leave_remove_all), color = palette.danger) }
+            onDismissRequest = close,
+            title = { Text(stringResource(if (names.isEmpty()) R.string.leave_question else R.string.leave_remove_all_question)) },
+            text = {
+                Text(if (names.isEmpty()) stringResource(R.string.leave_text) else stringResource(R.string.leave_remove_all_text, names.joinToString(", ")))
             },
-            dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(R.string.back)) } },
-            containerColor = palette.surface,
-            titleContentColor = palette.text,
-            textContentColor = palette.textDim,
-        )
-    }
-    if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.leave_question)) },
-            text = { Text(stringResource(R.string.leave_text)) },
             confirmButton = {
                 TextButton(onClick = {
-                    asking = false
+                    val all = names.isNotEmpty()
+                    close()
                     scope.launch {
                         failed = when {
-                            model.leave() -> null
-                            model.leaveRemoves.isNotEmpty() -> null.also { removing = true }
+                            model.leave(removingAll = all) -> null
+                            model.leaveRemoves.isNotEmpty() -> null
                             else -> model.message
                         }
                     }
-                }) { Text(stringResource(R.string.leave_group), color = palette.danger) }
+                }) { Text(stringResource(if (names.isEmpty()) R.string.leave_group else R.string.leave_remove_all), color = palette.danger) }
             },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.back)) } },
+            dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.back)) } },
             containerColor = palette.surface,
             titleContentColor = palette.text,
             textContentColor = palette.textDim,

@@ -32,6 +32,10 @@ impl Live {
 
     pub fn tunnel_to_hubs(&self) {}
 
+    pub(super) fn hub_said(&self, _id: &DeviceId) -> Option<bool> {
+        None
+    }
+
     pub fn start_away(
         self: &Arc<Self>,
         _dir: std::path::PathBuf,

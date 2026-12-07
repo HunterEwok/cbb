@@ -109,7 +109,21 @@ class AppModel(private val app: Context) {
         }
     }
     val computers: List<LiveGroup.Device> get() = devices.filter { !it.isSelf }
-    var message by mutableStateOf<Note?>(null)
+    private var shownMessage by mutableStateOf<Note?>(null)
+    var message: Note?
+        get() = shownMessage
+        set(value) {
+            shownMessage = value
+            messageIn = null
+        }
+
+    /** How things stood at the first update after the message came, which already shows what its action changed (a new hub stays a hub): once they stand otherwise, as when the hub that refused is a hub no more, update takes it off the screen. */
+    private var messageIn: String? = null
+
+    /** What a message may depend on: sync from the internet here and which devices are hubs. */
+    private fun situation(): String =
+        "${away?.on}|${away?.status}|" + devices.filter { it.hub != null }.joinToString(",") { it.id }
+
     var busy by mutableStateOf(false)
         private set
 
@@ -202,6 +216,8 @@ class AppModel(private val app: Context) {
         val editable: Boolean = true,
         /** On the root phone of a group of 0.6: the group's server credentials expired, so the relay and the hubs' forwarders take nobody until the root key renews them. */
         val periodOverdue: Boolean = false,
+        /** The relay is the project's (cbb.tools), named rather than shown by its address. */
+        val project: Boolean = false,
     )
 
     var blindRelay by mutableStateOf<BlindRelay?>(null)
@@ -659,6 +675,10 @@ class AppModel(private val app: Context) {
         val tag = withContext(Dispatchers.IO) { group.groupTag }
         withContext(Dispatchers.IO) { PushSetup.group(app, tag, d, group.pushFace, copyTtlMS = group.ttlMS.first) }
         update06(root)
+        if (shownMessage != null) {
+            val now = situation()
+            if (messageIn == null) messageIn = now else if (messageIn != now) message = null
+        }
         WatchLink.update(app, this)
     }
 
@@ -686,6 +706,7 @@ class AppModel(private val app: Context) {
             a?.relay?.online ?: 0,
             editable = root,
             periodOverdue = root && withContext(Dispatchers.IO) { group.periodOverdue06 },
+            project = a?.relay?.project == true,
         )
     }
 
@@ -696,8 +717,9 @@ class AppModel(private val app: Context) {
      */
     suspend fun setRelay(address: String, pin: String) {
         relayNote = try {
+            val project = address == group.PROJECT && pin == group.PROJECT
             if (address.isBlank() != pin.isBlank()) throw IllegalArgumentException("both or neither")
-            if (pin.isNotBlank() && !HubState.validPin(pin.trim())) throw IllegalArgumentException("not a pin")
+            if (!project && pin.isNotBlank() && !HubState.validPin(pin.trim())) throw IllegalArgumentException("not a pin")
             group.setGroupRelay(address, pin)
             null
         } catch (e: CancellationException) {
@@ -794,7 +816,20 @@ class AppModel(private val app: Context) {
     /** The other devices that the main device's leave removes first, as the engine named them when it refused a leave without removingAll; LeaveButton asks about them. */
     var leaveRemoves by mutableStateOf(emptyList<String>())
 
+    /** True while the phone leaves: Root shows "Leaving the group…" over everything instead of the old screen. */
+    var leavingNow by mutableStateOf(false)
+        private set
+
     suspend fun leave(removingAll: Boolean = false): Boolean {
+        leavingNow = true
+        try {
+            return leaveHere(removingAll)
+        } finally {
+            leavingNow = false
+        }
+    }
+
+    private suspend fun leaveHere(removingAll: Boolean): Boolean {
         busy = true
         leaveRemoves = emptyList()
         // Push off in this group while the phone still reaches its members.
@@ -838,7 +873,7 @@ class AppModel(private val app: Context) {
     }
 
     /** Gives a device another name. */
-    suspend fun rename(id: String, name: String) {
+    suspend fun rename(id: String, name: String) = waitingOn(id) {
         message = try {
             group.rename(id, name)
             Note(R.string.renamed)
@@ -984,7 +1019,7 @@ class AppModel(private val app: Context) {
     }
 
     /** Unfreezes an admin that another admin froze. */
-    suspend fun unfreeze(id: String) {
+    suspend fun unfreeze(id: String) = waitingOn(id) {
         message = try {
             group.unfreeze(id)
             Note(R.string.unfrozen)
@@ -997,7 +1032,7 @@ class AppModel(private val app: Context) {
     }
 
     /** Freezes a stolen admin: nothing it signs counts until an admin unfreezes it. */
-    suspend fun freeze(id: String) {
+    suspend fun freeze(id: String) = waitingOn(id) {
         message = try {
             group.freeze(id)
             Note(R.string.frozen_done)
@@ -1009,10 +1044,13 @@ class AppModel(private val app: Context) {
         update()
     }
 
-    /** Makes an admin computer a hub, through the project's forwarder, with a hub command (D-134). */
-    suspend fun makeHub(id: String) {
+    /**
+     * Makes a computer a hub with a hub command (D-134): through the project's
+     * forwarder, or at addrs, the hub's addresses from the internet, on port.
+     */
+    suspend fun makeHub(id: String, addrs: List<String> = emptyList(), port: Int = 0) = waitingOn(id) {
         message = try {
-            group.makeHub(id)
+            group.makeHub(id, addrs, port)
             Note(R.string.made_hub)
         } catch (e: CancellationException) {
             throw e
@@ -1023,7 +1061,7 @@ class AppModel(private val app: Context) {
     }
 
     /** Stops a computer being a hub with the hub command off. */
-    suspend fun stopHub(id: String) {
+    suspend fun stopHub(id: String) = waitingOn(id) {
         message = try {
             group.stopHub(id)
             Note(R.string.stopped_hub)
@@ -1036,6 +1074,19 @@ class AppModel(private val app: Context) {
     }
 
     /** The mutes asked for and not yet answered, by device: the tile shows the new state at once and goes back only when it is refused. */
+    /** The devices asked to change (hub, admin, freeze, name) that have not answered yet: their card says "Waiting for … to confirm" and sends nothing again meanwhile (docs/apps.md, "Waiting for a device"). */
+    val waiting = mutableStateMapOf<String, Boolean>()
+
+    private suspend fun waitingOn(id: String, change: suspend () -> Unit) {
+        if (waiting.containsKey(id)) return
+        waiting[id] = true
+        try {
+            change()
+        } finally {
+            waiting.remove(id)
+        }
+    }
+
     val pendingMute = mutableStateMapOf<String, Boolean>()
 
     /** Whether a device's tile shows it muted: the answer still awaited, else its mute; for this phone, its sync turned off. */
@@ -1198,10 +1249,10 @@ class AppModel(private val app: Context) {
         update()
     }
 
-    /** Makes a computer an admin, after the dialog that warns when its keys sit in a file. */
-    suspend fun makeAdmin(id: String) {
+    /** Makes a device an admin; never one whose key is in a file (D-151). */
+    suspend fun makeAdmin(id: String) = waitingOn(id) {
         message = try {
-            group.makeAdmin(id, allowFileKey = true)
+            group.makeAdmin(id)
             Note(R.string.made_admin)
         } catch (e: CancellationException) {
             throw e
@@ -1372,6 +1423,8 @@ class AppModel(private val app: Context) {
             is LiveGroup.Muted -> R.string.error_muted
             is LiveGroup.Unavailable, is LiveGroup.NotConnected -> R.string.error_image_unavailable
             is Engine.Failure -> when {
+                // The core tells this one in words only.
+                e.error.message.contains("the device is not connected") -> R.string.error_device_not_connected
                 e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code.startsWith("rights/") -> R.string.error_not_admin
                 e.code == "group/refused" -> R.string.error_group_refused
@@ -1382,7 +1435,7 @@ class AppModel(private val app: Context) {
                 else -> R.string.error_generic
             }
             is LiveGroup.FileKey -> R.string.error_file_key
-            is LiveGroup.BelowKeyLevel -> R.string.error_below_key_level
+            is LiveGroup.BelowKeyLevel -> R.string.key_level_own_key
             is LiveGroup.Rootless -> R.string.error_rootless
             is LiveGroup.Before06 -> R.string.before06_body
             is Keys.NoScreenLock -> R.string.error_no_screen_lock

@@ -301,6 +301,7 @@ pub struct Hub {
     dialed: Dialed,
     peers: Arc<Mutex<Option<Vec<Peer>>>>,
     handshakes: Handshakes,
+    ended: Ended,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
 }
@@ -308,6 +309,17 @@ pub struct Hub {
 /// The clients whose data came under another of their pre-shared keys
 /// than before, with that key, for the caller to note (`take_handshakes`).
 type Handshakes = Arc<Mutex<Vec<([u8; 32], [u8; 32])>>>;
+
+/// The clients, by key, whose data stopped coming for [`quiet_after`]
+/// (`take_ended`).
+type Ended = Arc<Mutex<Vec<[u8; 32]>>>;
+
+/// How long a client's tunnel carries no data before the hub counts it
+/// gone: WireGuard's REJECT_AFTER_TIME, past which its session is over; a
+/// second in the tests.
+fn quiet_after() -> Duration {
+    if cfg!(test) { Duration::from_secs(1) } else { Duration::from_secs(180) }
+}
 
 impl Hub {
     /// Starts the hub of the device `device` with its WireGuard private key,
@@ -361,6 +373,7 @@ impl Hub {
         let _ = iface.routes_mut().add_default_ipv6_route(own);
         let shared = Arc::new(Mutex::new(Some(peers)));
         let handshakes: Handshakes = Arc::default();
+        let ended: Ended = Arc::default();
         let stop = Arc::new(AtomicBool::new(false));
         let dialed: Dialed = Arc::default();
         let mut pump = Pump {
@@ -378,6 +391,7 @@ impl Hub {
             by_index: SessionIndices::default(),
             wanted: shared.clone(),
             handshakes: handshakes.clone(),
+            ended: ended.clone(),
             iface,
             dev,
             sockets: SocketSet::new(Vec::new()),
@@ -403,13 +417,20 @@ impl Hub {
             let stop = stop.clone();
             std::thread::spawn(move || pump.run(&stop))
         };
-        Ok(Hub { port, out, dialed, peers: shared, handshakes, stop, thread: Some(thread) })
+        Ok(Hub { port, out, dialed, peers: shared, handshakes, ended, stop, thread: Some(thread) })
     }
 
     /// The clients whose data came under another of their pre-shared keys
     /// since the last call, each with that key (its client's key first).
     pub fn take_handshakes(&self) -> Vec<([u8; 32], [u8; 32])> {
         self.handshakes.lock().map(|mut h| std::mem::take(&mut *h)).unwrap_or_default()
+    }
+
+    /// The clients, by key, whose data stopped coming since the last call:
+    /// none came for [`quiet_after`] after it had come. One that comes back
+    /// shows in take_handshakes again.
+    pub fn take_ended(&self) -> Vec<[u8; 32]> {
+        self.ended.lock().map(|mut e| std::mem::take(&mut *e)).unwrap_or_default()
     }
 
     /// The client's tunnel address a connection to a loopback port came
@@ -505,6 +526,8 @@ struct PeerState {
     /// goes to the client takes, and whether data came under it yet.
     active: usize,
     noted: bool,
+    /// When the client's data last came.
+    last_data: Option<Instant>,
     /// Where its datagrams last came from, where the hub's go.
     endpoint: Option<SocketAddr>,
     /// AmneziaWG to this client, for a group that hides its tunnel.
@@ -592,6 +615,7 @@ struct Pump {
     /// The clients set_peers asked for, taken by the pump's thread.
     wanted: Arc<Mutex<Option<Vec<Peer>>>>,
     handshakes: Handshakes,
+    ended: Ended,
     iface: Interface,
     dev: Queues,
     sockets: SocketSet<'static>,
@@ -686,7 +710,8 @@ impl Pump {
             }
             let tunns = p.psks().map(new_tunn).collect();
             let awg = self.obf.clone().map(|o| crate::awg::Awg::new(o, &p.key, self.public.as_bytes()));
-            self.peers.insert(k, PeerState { peer: p, tunns, active: 0, noted: false, endpoint: None, awg });
+            self.peers
+                .insert(k, PeerState { peer: p, tunns, active: 0, noted: false, last_data: None, endpoint: None, awg });
         }
         self.sources = self.peers.values().map(|s| (s.peer.addr, s.peer.source)).collect();
         if gone > 0 {
@@ -890,6 +915,7 @@ impl Pump {
                 }
                 TunnResult::WriteToTunnel(p) => {
                     s.endpoint = Some(from);
+                    s.last_data = Some(Instant::now());
                     if s.active != i || !s.noted {
                         if let (Some(psk), Ok(mut h)) = (s.peer.psks().nth(i), self.handshakes.lock()) {
                             h.push((s.peer.key, *psk));
@@ -923,6 +949,12 @@ impl Pump {
     fn timers(&mut self) {
         let mut out = Vec::new();
         for (k, s) in &mut self.peers {
+            if s.noted && s.last_data.is_some_and(|t| t.elapsed() >= quiet_after()) {
+                s.noted = false;
+                if let Ok(mut e) = self.ended.lock() {
+                    e.push(*k);
+                }
+            }
             for (i, t) in s.tunns.iter_mut().enumerate() {
                 if let Ok(Some(p)) = t.update_timers() {
                     out.push((*k, i, Packet::from(p).as_ref().to_vec()));
@@ -1472,6 +1504,17 @@ mod tests {
         assert!(reach(&g, Duration::from_secs(10)).is_ok(), "the guest reaches the hub");
         let m = link(&member_key, member_addr);
         assert!(reach(&m, Duration::from_secs(3)).is_err(), "a member's client does not");
+        // The guest's tunnel shows as it began, and as it went quiet once
+        // the guest is gone.
+        assert!(hub.take_handshakes().iter().any(|(k, _)| *k == guest.key), "the guest's handshake");
+        drop(g);
+        let start = Instant::now();
+        let mut ended = Vec::new();
+        while ended.is_empty() && start.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(100));
+            ended = hub.take_ended();
+        }
+        assert!(ended.contains(&guest.key), "the guest's tunnel went quiet: {ended:?}");
     }
 
     /// Initiations without a valid mac1 and initiations of strangers, sent

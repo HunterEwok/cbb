@@ -73,6 +73,12 @@ impl Away {
         }
     }
 
+    /// The device, as its ID in hex, of the client the hub knows by key.
+    pub fn held_name(&self, key: &[u8; 32]) -> Option<String> {
+        let cur = self.st.lock().unwrap();
+        cur.as_ref()?.held.iter().find(|(_, h)| h.key == key).map(|(n, _)| n.clone())
+    }
+
     /// A handshake from the client whose key is key answered under psk: the
     /// hub keeps it among the last handshakes' keys.
     pub fn hub_handshaked(&self, key: &[u8; 32], psk: &[u8; 32]) -> Result<()> {
@@ -421,8 +427,15 @@ impl Away {
         Some((f.endpoint.to_string(), super::serve::pin_bytes(&f.pin).ok()?))
     }
 
-    /// Whether sync over the internet is on here.
+    /// Whether sync over the internet is on here: the device goes through
+    /// its hubs.
     pub fn is_on(&self) -> bool {
+        self.st.lock().unwrap().as_ref().is_some_and(|s| !s.paused)
+    }
+
+    /// Whether the device has its tunnel keys, with sync over the internet on
+    /// or off: it asks the hubs it meets for their offers then.
+    pub fn has_keys(&self) -> bool {
         self.st.lock().unwrap().is_some()
     }
 

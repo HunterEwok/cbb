@@ -192,6 +192,11 @@ fn started(svc: &Svc) -> Value {
     )
 }
 
+/// Whether cbb new's recovery sheet says the root's key is in a file.
+fn root_in_file(sheet: &[u8]) -> Option<bool> {
+    serde_json::from_slice::<serde_json::Value>(sheet).ok()?["root_in_file"].as_bool()
+}
+
 fn timed<T>(f: impl FnOnce() -> T) -> (T, Duration) {
     let t = Instant::now();
     let v = f();
@@ -205,8 +210,9 @@ fn timed<T>(f: impl FnOnce() -> T) -> (T, Duration) {
 fn a_helper_that_never_starts() {
     for mode in ["crash", "garbage", "silent"] {
         let svc = with_helper(mode);
-        let (st, took) = timed(|| svc.ok(true, json!({"op": "new"})).h["status"].clone());
-        assert_eq!(st["key_level"], "files", "{mode}: {st}");
+        let (m, took) = timed(|| svc.ok(true, json!({"op": "new"})));
+        let st = m.h["status"].clone();
+        assert_eq!(root_in_file(&m.payload), Some(true), "{mode}: {st}");
         assert!(!st["key_problem"].as_str().unwrap_or("").is_empty(), "{mode}: {st}");
         // No longer than the helper's hello may take for the device key and
         // again for the sealing key, and a moment.
@@ -231,8 +237,9 @@ fn a_helper_that_hangs() {
     let (st, took) = timed(|| svc.status());
     assert!(st["keyboard"].is_null(), "{st}");
     assert!(took < Duration::from_secs(12), "status took {took:?}");
-    let (st, took) = timed(|| svc.ok(true, json!({"op": "new"})).h["status"].clone());
-    assert_eq!(st["key_level"], "files", "{st}");
+    let (m, took) = timed(|| svc.ok(true, json!({"op": "new"})));
+    let st = m.h["status"].clone();
+    assert_eq!(root_in_file(&m.payload), Some(true), "{st}");
     assert!(st["key_problem"].as_str().unwrap_or("").contains("in time"), "{st}");
     // The device key's request and the sealing key's, each up to 30 s.
     assert!(took < Duration::from_secs(70), "cbb new took {took:?}");

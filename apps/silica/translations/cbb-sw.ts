@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>Ondoa unyamazishaji</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>Inasubiri %1 kuthibitisha…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>
@@ -577,6 +581,10 @@
         <translation>Kwenye %1 kiweko cha maandishi pekee ndicho kimefunguliwa, na kubandika kwenye viweko kumezimwa huko.</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>Ni msimamizi pekee anayeweza kufanya hivi.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>Ni msimamizi pekee anayeunda mwaliko: simu ya msimamizi hapa, au cbb invite kwenye kompyuta ya msimamizi.</translation>
     </message>
@@ -609,6 +617,10 @@
         <translation>Kuna kitu kimeharibika katika CBB. Kinaanza upya.</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>Hitilafu imetokea. Jaribu tena.</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>YubiKey haikujibu kama ilivyotarajiwa. Ichomeke tena na ujaribu tena.</translation>
     </message>
@@ -635,6 +647,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>Kifaa hakikukubali amri.</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>Kifaa hakijaunganishwa. Jaribu tena kitakapoonekana kimeunganishwa.</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>Kikundi hakiruhusu hili sasa.</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -737,6 +757,10 @@
         <translation>Muundo huu wa CBB umeharibika.</translation>
     </message>
     <message>
+        <source>This device cannot do this yet.</source>
+        <translation>Kifaa hiki bado hakiwezi kufanya hivi.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Huu si mwaliko wa CBB.</translation>
     </message>
@@ -805,6 +829,10 @@
     <message>
         <source>%1 is now the group's main device, in place of %2.</source>
         <translation>%1 sasa ni kifaa kikuu cha kikundi, mahali pa %2.</translation>
+    </message>
+    <message>
+        <source>%1 left the group.</source>
+        <translation>%1 ameondoka kwenye kikundi.</translation>
     </message>
     <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
@@ -963,6 +991,25 @@
     <message>
         <source>Try again</source>
         <translation>Jaribu tena</translation>
+    </message>
+</context>
+<context>
+    <name>JoinNoticeDialog</name>
+    <message>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
+        <translation>Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: usawazishaji kupitia intaneti umewashwa, na wasimamizi wanaweza kukisimamia. Unaweza kuzima chochote kati ya hivi katika Mipangilio.</translation>
+    </message>
+    <message>
+        <source>Before you join</source>
+        <translation>Kabla ya kujiunga</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Endelea</translation>
+    </message>
+    <message>
+        <source>Don't show again</source>
+        <translation>Usionyeshe tena</translation>
     </message>
 </context>
 <context>
@@ -1631,24 +1678,28 @@
         <translation>Inaunganisha na relei…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>Kwa kikundi kisicho na kitovu chake: vifaa hukutana kwenye relei, kama ile iliyowekwa kwa cbb relay, wakati programu inasawazisha. Ubao wa kunakili unabaki umesimbwa kati ya vifaa, lakini relei hujua vipi viko mtandaoni na anwani zao, na vipi vinazungumza, lini na kwa kiasi gani. Acha sehemu zote mbili tupu ili kusimamisha.</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>Kwa kikundi kisicho na kitovu: vifaa hukutana kwenye kirelei kupitia intaneti. Kimezimwa kwa chaguomsingi.</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>Weka anwani ya relei pamoja na lango lake na ufunguo wake, kama cbb relay inavyozichapisha, au acha zote mbili tupu.</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>Ondoka kwenye relei</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>Kutana kwenye relei hii</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>Kimezimwa</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>Kimezimwa: simu hii haikutani na yeyote kwenye relei.</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>Seva ya mradi</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1673,6 +1724,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>Inasubiri: relei hufanya kazi wakati programu inasawazisha.</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>Seva yako mwenyewe</translation>
     </message>
 </context>
 <context>
@@ -1719,10 +1774,6 @@
     <message>
         <source>Act as a Bluetooth keyboard</source>
         <translation>Fanya kazi kama kibodi ya Bluetooth</translation>
-    </message>
-    <message>
-        <source>Admin keys</source>
-        <translation>Funguo za msimamizi</translation>
     </message>
     <message>
         <source>Advanced settings</source>
@@ -1775,14 +1826,6 @@
     <message>
         <source>Group</source>
         <translation>Kikundi</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>Maunzi</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>Maunzi au faili</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1892,8 @@
         <translation>Imewashwa</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>Maunzi yaliyothibitishwa tu</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>Kifaa ambacho mtengenezaji wake anathibitisha kuwa ufunguo wake uko kwenye maunzi pekee ndicho kinaweza kuwa kifaa kikuu au msimamizi. Wasimamizi ambao tayari wako kwenye kikundi wanabaki.</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1902,10 @@
     <message>
         <source>Recovery key</source>
         <translation>Ufunguo wa kurejesha</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>Hitaji uthibitisho</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1922,6 @@
     <message>
         <source>Show error details</source>
         <translation>Onyesha maelezo ya hitilafu</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>Baadhi ya wasimamizi wana funguo dhaifu zaidi; wanabaki hadi waondolewe</translation>
     </message>
     <message>
         <source>System</source>
@@ -2292,6 +2335,13 @@
     <message>
         <source>this phone</source>
         <translation>simu hii</translation>
+    </message>
+</context>
+<context>
+    <name>tools.cbb.aurora</name>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>Inaondoka kwenye kikundi…</translation>
     </message>
 </context>
 </TS>

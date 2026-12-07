@@ -1,14 +1,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a4f63ce0cc9e -->
+<!-- source: 35214f934c45 -->
 # Kubandika kwa mbali
 
 Kwa yeyote anayetaka kubandika maandishi, picha, au faili kutoka kwenye simu au kompyuta ya msimamizi moja kwa moja kwenye programu iliyolengwa kwenye kompyuta nyingine — kwa mfano, nywila kwenye sehemu ya kuingia, amri kwenye terminal, au picha ya skrini kwenye gumzo.
 
-Msimamizi hutia sahihi ombi la kubandika, na kompyuta lengwa huweka maudhui mahali ambapo lengo la kibodi yake lilipo kwa kubandika au kuandika kitufe kwa kitufe. Kubandika kwa mbali kumezimwa kwenye kila kompyuta hadi mtumiaji wa kompyuta hiyo mwenyewe akiwashe hapo; hakuna anayeweza kukiwasha kwa mbali. Simu hutuma ubandikaji wa mbali kwa kompyuta na hazipokei ubandikaji wa mbali.
+Msimamizi husaini ombi la kubandika, na kompyuta lengwa huweka maudhui mahali kibodi inapolenga, kwa kubandika au kuandika kitufe kwa kitufe. Kubandika kwa mbali kumewashwa, pamoja na Enter na koni ya maandishi, tangu kompyuta inapojiunga na kikundi chako; mtumiaji wa kompyuta hiyo mwenyewe hukuzima kwenye kompyuta hiyo, na hakuna anayeweza kukuwasha kwa mbali. Simu hutuma vibandiko vya mbali kwa kompyuta na hazipokei vibandiko vya mbali.
 
-## 1. Washa kubandika kwa mbali kwenye kompyuta lengwa
+## 1. Andaa kompyuta lengwa
 
-Endesha hatua za usanidi za mfumo wa uendeshaji wa kompyuta lengwa:
+Kompyuta iliyojiunga na kikundi chako tayari ina kubandika kwa mbali kumewashwa, na ruhusa ya Ufikivu katika safu ya macOS ndiyo hatua pekee iliyobaki hapo. Kikizimwa, kiwashe tena kulingana na mfumo wa uendeshaji wa kompyuta lengwa:
 
 | Mfumo lengwa | Hatua za usanidi | Mahali ubandikaji unapotua |
 |---|---|---|
@@ -24,7 +24,7 @@ Bendera za hiari za `cbb paste-receive on`:
 - `-console`: Huruhusu kubandika kwa mbali kwenye kiweko cha maandishi cha Linux na vipindi vya `tmux` vya `root` (haipatikani kwenye usakinishaji wa bila root).
 - `-no-lock-check`: Kwenye Linux na FreeBSD bila `logind`, huruhusu kubandika kwa mbali wakati mfumo hauwezi kuripoti hali ya kufungwa kwa kipindi (kifunga skrini kinachoendeshwa bado huzuia ubandikaji).
 
-`-enter` na `-no-lock-check` pia huhifadhiwa katika mipangilio yako mwenyewe ya mtumiaji (`paste-consent.json`), kama wewe, hata chini ya `sudo`. Sehemu ya Connect Beyond Borders inayoandika kwenye kipindi chako hubonyeza Enter au huruka ukaguzi wa hali ya kufungwa pale tu mipangilio yako mwenyewe inaporuhusu hilo pia, kwa hiyo endesha `cbb paste-receive on` kama mtumiaji ambaye kipindi chake kinapokea ubandikaji. Baada ya sasisho kutoka toleo la awali, iendeshe mara moja tena kwa bendera unazotumia.
+`-enter` na `-no-lock-check` pia huhifadhiwa katika mipangilio yako ya mtumiaji (`paste-consent.json`), kama wewe, hata chini ya `sudo`. Sehemu ya Connect Beyond Borders inayoandika kwenye kipindi chako hubonyeza Enter au huruka ukaguzi wa kufunga tu wakati mipangilio yako mwenyewe pia inaruhusu, kwa hivyo endesha `cbb paste-receive on` kama mtumiaji ambaye kipindi chake hupokea vibandiko; `cbb pair` huruhusu Enter hapo kwa mtumiaji anayeunganisha kompyuta na kikundi. Baada ya kusasisha kutoka toleo la awali, iendeshe tena mara moja kwa chaguo unazotumia.
 
 **Matokeo:** Endesha `cbb paste-receive` bila hoja zozote ili kuthibitisha kuwa kubandika kwa mbali kumewashwa na kuona ni chaguo zipi zinazotumika.
 
@@ -95,7 +95,7 @@ Hitilafu inayorudishwa kwa mtumaji hutaja sababu.
 
 ## Usalama na kuzima kubandika kwa mbali
 
-- **Weka kikomo kwa wasimamizi wako:** Msimamizi yeyote katika kikundi chako anaweza kuandika kwenye kompyuta wakati kubandika kwa mbali kumewashwa. Washa kubandika kwa mbali kwenye kompyuta unazohitaji pekee, na fanya orodha yako ya wasimamizi iwe fupi.
+- **Punguza wasimamizi wako:** Msimamizi yeyote katika kikundi chako anaweza kuandika kwenye kompyuta wakati kubandika kwa mbali kumewashwa. Zima kubandika kwa mbali kwenye kompyuta usizokihitaji, na uweke orodha yako ya wasimamizi fupi.
 - **Kumbukumbu ya ukaguzi wa kubandika:** Kila kifaa lengwa hurekodi maombi yake 100 ya mwisho ya kubandika (mtumaji, muhuri wa muda, urefu, njia, na matokeo — kamwe si maandishi yaliyobandikwa). Siri haziachi alama yoyote kwenye ubao wa kunakili wa kifaa lengwa baada ya kubandikwa.
 - **Zima moja kwa moja:** Endesha `sudo cbb paste-receive off` kwenye kompyuta lengwa (kukizima pia hurejesha `-enter`, `-console`, na `-no-lock-check` katika hali ya awali).
 - **Zima kwa mbali kutoka kwa msimamizi yeyote:** Endesha `sudo cbb paste-receive off -on DEVICE` (au `-all` ili kuzima kubandika kwa mbali kwenye kila kompyuta katika kikundi). Ni mtumiaji wa kila kompyuta pekee anayeweza kukiwasha tena.

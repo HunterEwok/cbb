@@ -340,6 +340,7 @@ LABELS = {
     "grant": "cbb grant v1",
     "beacon": "cbb beacon v1",
     "card": "cbb server card v1",
+    "left": "cbb left v1",
 }
 
 
@@ -3160,6 +3161,7 @@ TABLES5 = {
         (4, "evidence/data", "bytes 1..65536", True),
     ],
     "admin-offer": [(2, "admin-offer/admin", "key 1", True), (3, "admin-offer/pop", "bytes 64", True)],
+    "left": [(2, "left/envelope", "envelope", True)],
     # An evidence message's data, a map of the table of its format (1..4).
     "evidence/android": [
         (1, "evidence/android/group_tag", "bytes 8", False),
@@ -3184,7 +3186,8 @@ TABLES5 = {
 }
 EVIDENCE_FORMATS = {1: "evidence/android", 2: "evidence/tpm", 3: "evidence/credential", 4: "evidence/activated"}
 MESSAGE_TYPES5 = {1: "hello", 3: "ping", 4: "bye", 6: "have", 12: "release", 13: "get", 14: "missing",
-                  18: "reach", 19: "evidence", 25: "entries", 30: "want", 31: "admin-offer"}
+                  18: "reach", 19: "evidence", 25: "entries", 30: "want", 31: "admin-offer",
+                  32: "left"}
 TABLES.update(TABLES5)
 
 MEDIA_TYPES = 4
@@ -4031,6 +4034,10 @@ def wave5_vectors():
     bad("admin-offer without its proof", {0: 31, 2: ADMIN.key}, "admin-offer/pop")
     bad("admin-offer, a proof of 63 bytes", {**offer, 3: offer[3][:63]}, "admin-offer/pop")
     bad("admin-offer without its key", {0: 31, 3: offer[3]}, "admin-offer/admin")
+    word = dec(envelope("left", LAPTOP, {1: 1, 2: GROUP, 3: LAPTOP.hash, 6: T0})[0])
+    msg("left", {0: 32, 2: word}, "the laptop's word that it left the group, signed with its member key")
+    bad("left without its word", {0: 32}, "left/envelope")
+    bad("left, a word that is no envelope", {0: 32, 2: b"x"}, "left/envelope")
     msg("release", release, "the files are placeholders; their own reader checks them")
     bad("release without its channel file", {k: v for k, v in release.items() if k != 3}, "release/channel")
     msg("entries", {0: 25, 2: b"{}", 3: b"{}"})

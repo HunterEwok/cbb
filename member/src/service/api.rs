@@ -299,8 +299,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             let level = match api::KeyLevel::try_from(k.level) {
                 Ok(api::KeyLevel::KeyProven) => "proven",
                 Ok(api::KeyLevel::KeyHardware) => "hardware",
-                Ok(api::KeyLevel::KeyFiles) => "files",
-                _ => return Err(need("Say which key level.")),
+                _ => return Err(need("Say whether the group requires attestation.")),
             };
             (header(control::op::KEY_LEVEL, json!({ "value": level }))?, none())
         }
@@ -313,10 +312,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             }
             (header("rename", json!({ "device": dev(&d.device), "name": d.name }))?, none())
         }
-        Op::AdminsMake(a) => (
-            header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device), "allow_file_key": a.allow_file_key }))?,
-            none(),
-        ),
+        Op::AdminsMake(a) => (header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsTake(a) => (header(control::op::TAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsFreeze(a) => (header("freeze", json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsThaw(a) => (header("thaw", json!({ "device": dev(&a.device) }))?, none()),
@@ -370,10 +366,18 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             (header("hubs", json!({ "hubs": hubs }))?, none())
         }
         Op::AwayServe(a) => {
+            // A hub with no address of its own and no forwarder named is
+            // reached through the project's forwarder, as cbb global hub and
+            // a phone's "Make hub" have it.
+            let mut a = a.clone();
+            if a.on && a.addrs.is_empty() && a.forwarder.is_empty() && a.forwarder_key.is_empty() && !a.keep {
+                a.forwarder = "default".into();
+                a.forwarder_key = "default".into();
+            }
             let mut args = json!({
                 "name": if a.on { "hub" } else { "hub-off" }, "addrs": a.addrs, "port": a.port,
-                "forwarder": a.forwarder, "forwarder_key": a.forwarder_key, "obfuscate_off": a.obfuscate_off,
-                "vless_off": a.vless_off, "keep": a.keep, "consent": a.consent, "force": a.force,
+                "forwarder": a.forwarder, "forwarder_key": a.forwarder_key, "obfuscate_on": a.obfuscate_on,
+                "obfuscate_off": a.obfuscate_off, "vless_on": a.vless_on, "vless_off": a.vless_off, "keep": a.keep, "consent": a.consent, "force": a.force,
                 "forward_only": a.forward_only,
             });
             if !a.device.is_empty() {
@@ -441,6 +445,11 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         Op::ProcessOpen(o) => {
             use api::process_open::{Kind as Pk, join::Code};
             match o.kind.as_ref().ok_or_else(|| need("Say which process to open."))? {
+                // A computer has no camera: a joining device's code is
+                // scanned by a phone (D-154).
+                Pk::AddDevice(a) if !a.joiner.is_empty() => {
+                    return Err(error::unavailable("a window for a joining device's code: a phone scans it"));
+                }
                 Pk::AddDevice(_) => (header("pair", json!({}))?, none()),
                 Pk::Join(j) => {
                     let mut args = json!({});
@@ -449,7 +458,10 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                     }
                     match j.code.as_ref().ok_or_else(|| need("Say the code to join with."))? {
                         Code::Digits(d) => put(&mut args, "code", json!(d)),
-                        Code::Qr(q) => put(&mut args, "invite", json!(q)),
+                        Code::OwnCode(_) => put(&mut args, "kind", json!(super::on_live::OWN_CODE)),
+                        // A pairing window's link (cbb://pair?…) is read
+                        // where its digits are (joining::window_of).
+                        Code::Qr(q) => put(&mut args, "code", json!(q)),
                         Code::Invite(i) => {
                             if !j.consent {
                                 return Err(error::refused(
@@ -767,7 +779,6 @@ impl Conn {
         let level = match s.at("key_level").as_str() {
             Some("proven") => api::KeyLevel::KeyProven,
             Some("hardware") => api::KeyLevel::KeyHardware,
-            Some("files") => api::KeyLevel::KeyFiles,
             _ => api::KeyLevel::Unspecified,
         };
         let ttl = |v: &Value, default: u64| v.as_u64().filter(|&ms| ms > 0).unwrap_or(default);
@@ -881,13 +892,7 @@ impl Conn {
                 let g = self.snapshot()?;
                 R::GroupLifetimes(api::GroupLifetimesResult { copy_ms: g.copy_ttl_ms, secret_ms: g.secret_ttl_ms })
             }
-            Op::GroupKeyLevel(_) => R::GroupKeyLevel(api::GroupKeyLevelResult {
-                below: a
-                    .at("below")
-                    .as_array()
-                    .map(|b| b.iter().map(|n| convert::device_ref("", n.as_str().unwrap_or_default())).collect())
-                    .unwrap_or_default(),
-            }),
+            Op::GroupKeyLevel(_) => R::GroupKeyLevel(api::GroupKeyLevelResult {}),
             Op::MembersRemove(_) => R::MembersRemove(api::MembersRemoveResult { device: Some(named(a)) }),
             Op::AdminsMake(_) => R::AdminsMake(api::AdminsMakeResult { device: Some(named(a)) }),
             Op::AdminsTake(_) => R::AdminsTake(api::AdminsTakeResult { device: Some(named(a)) }),
@@ -1353,7 +1358,7 @@ fn start_stream(svc: &Arc<Service>, owner: Owner, first: Ps, m: Message) -> (Str
             let res = match op.as_str() {
                 "pair" => svc.started(|| svc.live()).and_then(|live| svc.live_pair_window(&live, r, &mut ans_w)),
                 "invite" => svc.started(|| svc.live()).and_then(|live| svc.live_invite(&live, &m, r, &mut ans_w)),
-                _ => svc.live_join(&m, &mut ans_w),
+                _ => svc.live_join_read(&m, r, &mut ans_w),
             };
             if let Err(e) = res {
                 (svc.log)(&cbb_core::said!("cbb: api: {op}: {}", e.for_log()));
@@ -1410,6 +1415,15 @@ fn follow(svc: &Service, p: &Proc, ans: PipeReader) {
             p.set(svc, failed(e, true), Waits::Nothing);
         } else if !h.fingerprint.is_empty() {
             p.set(svc, Ps::ShowFingerprint(ps::ShowFingerprint { fingerprint: h.fingerprint.clone() }), Waits::Nothing);
+        } else if h.kind == super::on_live::OWN_CODE && !h.invite.is_empty() {
+            // This computer's own code (D-154), for a phone to scan.
+            let expires_ms =
+                wall_ms().saturating_add(u64::try_from(crate::joining::OWN_CODE_WAIT.as_millis()).unwrap_or(u64::MAX));
+            p.set(
+                svc,
+                Ps::ShowCode(ps::ShowCode { qr: h.invite.clone(), expires_ms, ..Default::default() }),
+                Waits::Nothing,
+            );
         } else if !h.code.is_empty() || !h.invite.is_empty() {
             let expires_ms = wall_ms().saturating_add(u64::try_from(h.expires).unwrap_or(0).saturating_mul(1000));
             let code = if h.code.is_empty() {

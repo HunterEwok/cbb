@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 57b6e4e56079 -->
+<!-- source: 6d4d050b456e -->
 # התקנה
 
 למי שמתקין, מעדכן, מאמת או מסיר את Connect Beyond Borders במחשב, בנתב או בשרת ביתי. לאפליקציות לטלפון, לטאבלט, לשעון ולטלוויזיה, ראו [האפליקציות](apps.md).
@@ -75,7 +75,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 ‏SteamOS מחליפה את מערכת הקבצים הראשית שלה בכל עדכון מערכת, ולכן תוכנית ההתקנה ממקמת את Connect Beyond Borders ב-`/opt/cbb` במקום ב-`/usr/local` ורושמת את קובצי ההגדרות שלו ב-`/etc` בתוך `/etc/atomic-update.conf.d/cbb.conf`. ההתקנה והחברות שלכם בקבוצה נשמרות לאורך עדכוני SteamOS.
 
-- אחרי שתתנתקו ותתחברו מחדש, `cbb` נמצא ב-`PATH` שלכם ב-Konsole. מכיוון ש-`sudo` אינו מחפש ב-`/opt/cbb/bin`, פקודות שדורשות `sudo` חייבות להשתמש בנתיב המלא, כמו `sudo /opt/cbb/bin/cbb pair -code`.
+- אחרי שתתנתקו ותתחברו מחדש, `cbb` נמצא ב-`PATH` שלכם ב-Konsole. מכיוון ש-`sudo` אינו מחפש ב-`/opt/cbb/bin`, פקודות שדורשות `sudo` חייבות להשתמש בנתיב המלא, כמו `sudo /opt/cbb/bin/cbb pair`.
 - ב-Desktop Mode, לוח ההעתקה מסתנכרן כמו בכל שולחן עבודה של KDE Plasma.
 - ב-Game Mode, אין לוח העתקה של שולחן עבודה, ולכן שום דבר לא מסתנכרן שם; השירות ממשיך לרוץ ומשלים את הפער כשאתם חוזרים ל-Desktop Mode.
 - כדי להסיר אותו, הריצו `sudo sh /opt/cbb/share/uninstall.sh`.
@@ -179,10 +179,10 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/HunterEwok/cbb/main/packaging/docker/compose.home.yaml
 docker compose -f compose.home.yaml up -d
-docker compose -f compose.home.yaml exec cbb cbb pair -code
+docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-פתחו קודם חלון צימוד בטלפון שלכם או במחשב מנהל, ואז הקלידו את שש הספרות כש-`cbb pair -code` מבקש אותן.
+`cbb pair` מצייר את הקוד של המכשיר הזה; סרקו אותו ב**הוספת מכשיר** ב-iPhone שלכם. עם טלפון שמציג במקום זאת שש ספרות, הריצו `cbb pair -code` והקלידו אותן.
 
 ## חומת האש
 
@@ -281,7 +281,10 @@ docker compose -f compose.home.yaml exec cbb cbb pair -code
 
 אם התקנתם עם Homebrew, הריצו קודם את סקריפט ההסרה ואז הריצו `brew uninstall cbb`.
 
+המתקין מזהיר כשיש `cbb` נוסף ב-`PATH` שלכם, כמו עותק ישן של Homebrew, כי הפקודה `cbb` עלולה להריץ אותו במקום החדש: הסירו את זה שכבר אינכם משתמשים בו.
+
 הסרת ההתקנה מוחקת את התוכנה, את שירות הרקע, את סוכן הלוח, את מתזמן העדכונים, את כללי חומת האש שתוכנית ההתקנה הוסיפה, וב-macOS גם את `/Applications/CBB.app` אם הותקן מה-`.pkg`. המפתחות ומצב הקבוצה של המכשיר שלכם נשארים בדיסק כך שהתקנה מחדש מחזירה אותו לאותה קבוצה.
 
 - **מחיקת המפתחות ומצב הקבוצה גם כן:** הוסיפו `--purge` במערכות Unix, או הריצו `uninstall.ps1 -Purge` ב-PowerShell מנהל ב-Windows. אחר כך הסירו את המכשיר מהקבוצה במכשיר מנהל (`sudo cbb remove NAME` או באפליקציית הטלפון).
 - **עזיבת הקבוצה בלי הסרת ההתקנה:** הריצו `sudo cbb leave` (בלי `sudo` ב-Linux ללא root, או `cbb leave` במסוף מנהל ב-Windows). פעולה זו מוחקת את המפתחות ואת קובצי הקבוצה של המכשיר תוך השארת Connect Beyond Borders מותקן, כך שהמכשיר יכול להצטרף שוב לקבוצה. במכשיר הראשי, כל עוד נשארו מכשירים אחרים, הוסיפו `-force`: הוא מסיר קודם את כולם.
+  המכשירים הפעילים בקבוצה מסירים אותו מהרשימות שלהם מיד.

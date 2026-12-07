@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 57b6e4e56079 -->
+<!-- source: 6d4d050b456e -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -75,7 +75,7 @@ Tumia usakinishaji bila root pale tu usakinishaji wa kawaida hauwezekani. Kwa sa
 
 SteamOS hubadilisha mfumo wake mkuu wa faili kwenye kila sasisho la OS, kwa hiyo kisakinishi huweka Connect Beyond Borders katika `/opt/cbb` badala ya `/usr/local` na kusajili faili zake za usanidi za `/etc` katika `/etc/atomic-update.conf.d/cbb.conf`. Usakinishaji wako na uanachama wa kikundi hubaki baada ya masasisho ya SteamOS.
 
-- Baada ya kutoka na kuingia tena, `cbb` iko kwenye `PATH` yako katika Konsole. Kwa sababu `sudo` haitafuti `/opt/cbb/bin`, amri zinazohitaji `sudo` lazima zitumie njia kamili, kama `sudo /opt/cbb/bin/cbb pair -code`.
+- Baada ya kutoka na kuingia tena, `cbb` iko kwenye `PATH` yako katika Konsole. Kwa sababu `sudo` haitafuti `/opt/cbb/bin`, amri zinazohitaji `sudo` lazima zitumie njia kamili, kama `sudo /opt/cbb/bin/cbb pair`.
 - Katika Desktop Mode, ubao wa kunakili husawazisha kama kwenye eneo-kazi lolote la KDE Plasma.
 - Katika Game Mode, hakuna ubao wa kunakili wa eneo-kazi, kwa hiyo hakuna kinachosawazishwa huko; huduma hubaki ikifanya kazi na hukamata nakala unaporudi kwenye Desktop Mode.
 - Kuiondoa, endesha `sudo sh /opt/cbb/share/uninstall.sh`.
@@ -179,10 +179,10 @@ Kwa NAS au seva ya nyumbani inayowashwa kila wakati bila eneo-kazi (tazama [READ
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/HunterEwok/cbb/main/packaging/docker/compose.home.yaml
 docker compose -f compose.home.yaml up -d
-docker compose -f compose.home.yaml exec cbb cbb pair -code
+docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-Fungua dirisha la kuoanisha kwenye simu yako au kompyuta ya msimamizi kwanza, kisha andika tarakimu sita pale `cbb pair -code` inapokuuliza.
+`cbb pair` huchora msimbo wa kifaa hiki; uchanganue kwa **Ongeza kifaa** kwenye iPhone yako. Kwa simu inayoonyesha tarakimu sita badala yake, endesha `cbb pair -code` na uziandike.
 
 ## Ngome
 
@@ -281,7 +281,10 @@ Endesha amri ya kuondoa kwa mfumo wako:
 
 Ikiwa ulisakinisha kwa Homebrew, endesha hati ya kuondoa kwanza kisha uendeshe `brew uninstall cbb`.
 
+Kisakinishi kinaonya kunapokuwa na `cbb` nyingine kwenye `PATH` yako, kama nakala ya zamani ya Homebrew, kwa kuwa amri ya `cbb` inaweza kuiendesha badala ya mpya: ondoa ile usiyoitumia tena.
+
 Kuondoa hufuta programu, huduma ya chinichini, wakala wa ubao wa kunakili, kipima muda cha sasisho, kanuni za ngome zilizoongezwa na kisakinishi, na (kwenye macOS) `/Applications/CBB.app` ikiwa ilisakinishwa kutoka `.pkg`. Funguo za kifaa chako na hali ya kikundi hubaki kwenye diski ili kusakinisha upya kujiunge tena na kikundi kilekile.
 
 - **Futa funguo na hali ya kikundi pia:** Ongeza `--purge` kwenye mifumo ya Unix, au endesha `uninstall.ps1 -Purge` kwenye PowerShell ya msimamizi wa mfumo kwenye Windows. Baada ya hapo, ondoa kifaa kutoka kwenye kikundi ukitumia kifaa cha msimamizi (`sudo cbb remove NAME` au katika programu ya simu).
 - **Ondoka kwenye kikundi bila kuondoa usakinishaji:** Endesha `sudo cbb leave` (bila `sudo` kwenye Linux bila root, au `cbb leave` kwenye terminal ya msimamizi wa mfumo kwenye Windows). Hii hufuta funguo za kifaa na faili za kikundi huku ikibakiza Connect Beyond Borders ikiwa imesakinishwa ili kifaa kiweze kujiunga na kikundi tena. Kwenye kifaa kikuu, wakati bado kuna vifaa vingine, ongeza `-force`: huviondoa vyote kwanza.
+  Vifaa vya kikundi vilivyowashwa vinakiondoa kwenye orodha zao mara moja.

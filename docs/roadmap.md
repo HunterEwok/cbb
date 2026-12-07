@@ -139,8 +139,8 @@ documentation describes them.
   bought certificate. `cbb update` on Windows then installs only programs with the same signer.
 - **31.** **Key levels**: Built—hardware attestation evidence verification, key storage marks in
   `cbb status` and apps, the `key_level` group setting ([Protocol](protocol.md), section 10),
-  `cbb keys`, phone app **Admin keys** settings, and the daily Google attestation revocation mirror
-  (`site/deploy/cbb-attest.service`). Remaining: external Level 1 checks (Apple App Attest and
+  `cbb keys`, the apps' **Require attestation** switch, and the daily Google attestation revocation mirror
+  (`site/deploy/cbb-attest.service`). Remaining: external attestation checks (Apple App Attest and
   Intel/AMD TPM manufacturer EK certificate fetches) and storing a computer main device's root key
   in TPM or Secure Enclave. See [Key levels](#key-levels).
 - **35.** **Full documentation review against the code**: In progress.
@@ -195,9 +195,9 @@ documentation describes them.
   - Full physical testing on Aurora 5.1.5 (group creation, YubiKey over `pcscd`, sync over the
     internet).
   - Verifying clipboard, networking, and file-key fallback in the Aurora 5.2 SDK emulator, and
-    checking whether Aurora 5.2 adds hardware key attestation for Level 1.
-  - Community testing on physical Sailfish OS hardware (file key, Level 3).
-- **68.** **Fewer choices in the apps**: Built—**Advanced settings** toggle hiding key levels and
+    checking whether Aurora 5.2 adds hardware key attestation for **Require attestation**.
+  - Community testing on physical Sailfish OS hardware (file key).
+- **68.** **Fewer choices in the apps**: Built—**Advanced settings** toggle hiding the attestation switch and
   detailed internet-sync settings behind sensible defaults, and **The lab** framing for
   experimental hardware features ([App specification: the lab](apps.md#the-lab),
   [The lab](guide/lab.md)); freezing and removing an admin remain separate actions. Remaining:
@@ -516,28 +516,29 @@ Partly built (item 31, D-66, D-70). The main device and admins (including readin
 hardware-backed keys by default; forwarding-only hubs read no copies and need no hardware key
 (D-84).
 
-Three group levels selected on the main device:
+Every device keeps its keys in the best store it has; there is no choice of store. A device
+whose keys are in a file (a computer without TPM or Secure Enclave, a rootless install) is never
+made an admin, whatever its user says; it can still be a hub, which forwards only what is
+encrypted (D-151). One group switch remains on the main device:
 
-1. **Proven hardware only (Level 1)**: Main device and admins must prove via attestation that their
-   keys live in hardware (Android Key Attestation through Remote Key Provisioning, TPM with
-   manufacturer endorsement certificate, or Apple App Attest). Queries external services where
-   necessary (Apple for App Attest, Intel/AMD for firmware TPM certificates); Google's revoked
-   attestation key list is mirrored and signed daily on `cbb.tools` (`site/deploy/cbb-attest.service`)
-   so devices never query Google directly. Only exception to D-47, strictly opt-in.
-2. **Hardware (Level 2, default)**: Trusts the device's own report of hardware-backed keys (phones,
-   Mac Secure Enclave, TPM without external fetch) while also marking offline-verifiable proofs
-   (Android chains, on-chip TPM EK certificates) as **proven** without contacting outside servers
-   (D-70).
-3. **Files allowed (Level 3)**: Permits file-backed admin keys after an explicit warning per
-   promotion. Required for computer-only groups without hardware security chips (D-44).
+- **Require attestation** (off by default): the main device and admins must prove via
+  attestation that their keys live in hardware (Android Key Attestation through Remote Key
+  Provisioning, TPM with manufacturer endorsement certificate, or Apple App Attest). Queries
+  external services where necessary (Apple for App Attest, Intel/AMD for firmware TPM
+  certificates); Google's revoked attestation key list is mirrored and signed daily on
+  `cbb.tools` (`site/deploy/cbb-attest.service`) so devices never query Google directly. Only
+  exception to D-47, strictly opt-in.
+- **Off**: trusts the device's own report of hardware-backed keys (phones, Mac Secure Enclave,
+  TPM without external fetch) while also marking offline-verifiable proofs (Android chains,
+  on-chip TPM EK certificates) as **proven** without contacting outside servers (D-70).
 
 Current gaps and remaining work:
 
-- **External Level 1 checks**: Apple App Attest (noted in user docs as proving a genuine app on
+- **External attestation checks**: Apple App Attest (noted in user docs as proving a genuine app on
   Apple hardware rather than the specific key) and opt-in Intel/AMD firmware TPM EK fetches (with a
   privacy warning because the request identifies the TPM) are not yet built.
 - **Computer main-device root key**: On a computer created with `cbb new`, the root key still sits
-  in a file (starting the group at Level 3). Moving the computer root key into the TPM or Secure
+  in a file (`cbb new` warns). Moving the computer root key into the TPM or Secure
   Enclave so a computer main device qualifies as hardware remains open.
 - **Android attestation challenge**: Existing Android keys created without an attestation challenge
   must generate a new key to qualify as proven.

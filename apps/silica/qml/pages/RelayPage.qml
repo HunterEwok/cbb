@@ -90,23 +90,57 @@ Page {
                 wrapMode: Text.Wrap
                 color: Theme.secondaryHighlightColor
                 text: app.root
-                      ? qsTr("For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.")
+                      ? qsTr("For a group without a hub: the devices meet at the relay from the internet. Off by default.")
                       : qsTr("The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.")
+            }
+            // Off, the project's (cbb.tools, filled in) or the user's own,
+            // as the iPhone and the Mac offer it.
+            ComboBox {
+                id: choice
+                visible: app.root
+                width: parent.width
+                label: qsTr("Blind relay")
+                currentIndex: app.member.relayAt === "" ? 0 : app.member.relayProject ? 1 : 2
+                menu: ContextMenu {
+                    MenuItem {
+                        text: qsTr("Off")
+                        onClicked: if (app.member.relayAt !== "") app.setRelay("", "")
+                    }
+                    MenuItem {
+                        text: qsTr("Project server")
+                        onClicked: {
+                            if (app.member.relayProject)
+                                return
+                            pageStack.push(Qt.resolvedUrl("RelayDialog.qml")).accepted.connect(function() {
+                                app.setRelay("default", "default")
+                            })
+                        }
+                    }
+                    MenuItem { text: qsTr("Your own server") }
+                }
+            }
+            Label {
+                textFormat: Text.PlainText
+                visible: app.root && choice.currentIndex === 1
+                x: Theme.horizontalPageMargin
+                font.family: "monospace"
+                color: Theme.secondaryHighlightColor
+                text: "cbb.tools"
             }
             TextField {
                 id: address
-                visible: app.root
+                visible: app.root && choice.currentIndex === 2
                 width: parent.width
                 label: qsTr("Relay address, such as 198.51.100.9:8764")
                 placeholderText: label
-                text: app.member.relayAt
+                text: app.member.relayProject ? "" : app.member.relayAt
                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText | Qt.ImhUrlCharactersOnly
                 EnterKey.iconSource: "image://theme/icon-m-enter-next"
                 EnterKey.onClicked: key.focus = true
             }
             TextField {
                 id: key
-                visible: app.root
+                visible: app.root && choice.currentIndex === 2
                 width: parent.width
                 label: qsTr("Relay key, 44 characters")
                 placeholderText: label
@@ -133,25 +167,12 @@ Page {
                 color: Theme.errorColor
                 text: app.member.relayError
             }
-            Row {
-                visible: app.root
+            Button {
+                visible: app.root && choice.currentIndex === 2
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.paddingMedium
-                Button {
-                    enabled: !app.busy && app.member.running
-                    text: qsTr("Meet at this relay")
-                    onClicked: page.meet()
-                }
-                Button {
-                    visible: app.member.relayAt !== ""
-                    enabled: !app.busy
-                    text: qsTr("Leave the relay")
-                    onClicked: {
-                        address.text = ""
-                        key.text = ""
-                        app.setRelay("", "")
-                    }
-                }
+                enabled: !app.busy && app.member.running && address.text.trim() !== "" && key.text.trim() !== ""
+                text: qsTr("Meet at this relay")
+                onClicked: page.meet()
             }
             Label {
                 textFormat: Text.PlainText

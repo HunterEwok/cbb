@@ -69,6 +69,7 @@ mod identity;
 mod interfaces;
 mod inviter;
 pub mod join;
+pub mod joined;
 pub mod joining;
 mod keys;
 pub mod leave;
@@ -162,6 +163,7 @@ Usage: cbb <command> [arguments]
 
 Start
   new                  Create a group, with this computer as its main device
+  pair                 Join a group: show this device's code to a phone
   pair -code           Join a group: type the six digits a group device shows
   leave                Leave the group
 
@@ -251,6 +253,9 @@ fn help_all_first() -> &'static str {
 
 Start
   new                     Create a group with this computer as its main device.
+  pair [-name NAME] [-caps LIST]
+                          In no group: show this device's code (a QR code here) for a phone
+                          of the group to scan on Add a device; this device then joins.
   pair -code [ADDRESS:PORT] [-name NAME] [-caps LIST]
                           In no group: join a pairing window by its six digits, typed here;
                           -caps joins as a member that can do a comma-separated subset of
@@ -600,7 +605,7 @@ pub(crate) const OLD_INVITATION: &str = cbb_core::en!(
 
 /// cbb pair's usage in no group.
 fn pair_use() -> &'static str {
-    tr!("cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]")
+    tr!("cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]")
 }
 
 /// Joins a group: by a pairing window's six digits (-code) or by a remote
@@ -637,18 +642,19 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
                 }
             },
             Some("invite") => invite = Some(next()?),
-            // The desktop app's file for a join by invitation, which shows
-            // the fingerprint while cbb waits.
-            Some("app") if args.iter().any(|a| flag(a) == Some("invite")) => app = Some(next()?),
-            // The QR code a computer showed for a phone to dial it (D-119).
-            Some("app" | "port" | "addr") => return Err(Error::msg(join_by_window())),
+            // The desktop app's file: for a join by invitation, which shows
+            // the fingerprint while cbb waits, or by this computer's own
+            // code, which the app shows (D-154).
+            Some("app") => app = Some(next()?),
+            // A computer that waited for a phone to dial it (D-119).
+            Some("port" | "addr") => return Err(Error::msg(join_by_window())),
             _ => return Err(cli::usage(pair_use())),
         }
         i += 2;
     }
     // The code comes from standard input, never from the command line, and
     // an invitation brings its own way in.
-    if invite.is_some() && code_addr.is_some() {
+    if (invite.is_some() || app.is_some()) && code_addr.is_some() {
         return Err(cli::usage(pair_use()));
     }
     // As Go's joinWithCode: the service joins, by the window that mDNS finds
@@ -681,6 +687,7 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
             m = check(admit_cli::next(&mut r)?)?;
         }
         println!("{}", tr!("Joined the group."));
+        session_allows_all();
         return Ok(());
     }
     // With an address and no service running, cbb joins itself, into its
@@ -695,6 +702,7 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
         let addr = addrs.first().copied().ok_or_else(|| Error::msg(tr!("no address to dial")))?;
         joining::at_home(&g.state, addr, &me, invitation, fp)?;
         println!("{}", tr!("Joined the group."));
+        session_allows_all();
         return Ok(());
     }
     let invite = match invite {
@@ -710,6 +718,7 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
             let _ = std::fs::remove_file(path);
         }
         println!("{}", tr!("Joined the group."));
+        session_allows_all();
         wait_for_hub(g);
         return Ok(());
     }
@@ -717,9 +726,72 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
         // An invitation of a group made before 0.6, which joins only at home.
         return Err(Error::msg(OLD_INVITATION));
     }
+    // cbb pair alone (D-154): this computer shows its own code for a
+    // phone to scan, and dials the window the phone opens for it; through
+    // the service, which keeps the keys the code names.
+    if invite.is_none() && code_addr.is_none() && service_answers(g) {
+        return join_by_own_code(g, app.as_deref(), given_name, given_caps);
+    }
     // A device in no group waits for no group to dial it on 0.6 (D-119):
     // it dials a pairing window by its six digits.
     Err(Error::msg(join_by_window()))
+}
+
+/// cbb pair in no group (D-154): shows this computer's own code as a QR
+/// code and its text, waits while a phone of the group scans it and opens
+/// a window for this computer's key, and joins by that window. Ctrl+C
+/// gives up; cbb pair -code takes the digits of a window instead. With app
+/// (cbb pair -app FILE, the desktop app's), the code also goes as one line
+/// of JSON into the file, `{code}`, rewritten with done once the computer
+/// joined; removing the file gives up.
+fn join_by_own_code(
+    g: &Global,
+    app: Option<&str>,
+    given_name: Option<String>,
+    given_caps: Option<Vec<String>>,
+) -> Result<()> {
+    let out = app.map(open_app_file).transpose()?;
+    let write = |out: &Option<std::fs::File>, line: serde_json::Value| -> Result<()> {
+        let Some(mut f) = out.as_ref() else { return Ok(()) };
+        f.set_len(0)
+            .and_then(|_| std::io::Seek::rewind(&mut f))
+            .and_then(|_| f.write_all(format!("{line}\n").as_bytes()))
+            .and_then(|_| f.sync_all())
+            .context(tr!("cannot write the code for the app"))
+    };
+    if let Some(app) = app {
+        watch_app_file(app.to_string());
+    }
+    let h = control::Header {
+        op: "join".into(),
+        kind: service::on_live::OWN_CODE.into(),
+        name: given_name.unwrap_or_default(),
+        caps: given_caps,
+        ..Default::default()
+    };
+    let (_w, mut r, mut m) = admit_cli::stream(g, h)?;
+    let mut code = String::new();
+    loop {
+        if m.header.kind == service::on_live::OWN_CODE && !m.header.invite.is_empty() {
+            code = m.header.invite.clone();
+            write(&out, serde_json::json!({ "code": code }))?;
+            println!("{}", tr!("Scan this code with the Add a device screen of a phone in the group:"));
+            print!("{}", qr(&m.header.invite));
+            println!("{}", m.header.invite);
+            println!(
+                "{}",
+                tr!("Waiting for the phone; press Ctrl+C to give up. Joining through a computer: cbb pair -code here.")
+            );
+            std::io::stdout().flush().ok();
+        }
+        if m.header.done {
+            write(&out, serde_json::json!({ "code": code, "done": true }))?;
+            println!("{}", tr!("Joined the group."));
+            session_allows_all();
+            return Ok(());
+        }
+        m = check(admit_cli::next(&mut r)?)?;
+    }
 }
 
 /// Joins a group of 0.6 by a remote invitation (cbb pair -invite): through
@@ -1338,16 +1410,14 @@ Leave the group? [y/N] ",
 }
 
 /// The other devices a running service's leave removes, by its device
-/// list: every device the records list when this device is the root.
+/// list: every other device when this device is the root, as the
+/// service's own rule counts them (`leave::others_of_root`), so that the
+/// question names the devices the leave removes.
 fn others_by_service(g: &Global) -> Result<Vec<String>> {
     let m =
         request(g, &control::Message::new(control::Header { op: "devices".into(), ..Default::default() }, Vec::new()))?;
     let root = m.header.devices.iter().any(|d| d.this && d.root);
-    Ok(if root {
-        m.header.devices.iter().filter(|d| !d.this && d.listed).map(|d| d.name.clone()).collect()
-    } else {
-        Vec::new()
-    })
+    Ok(if root { m.header.devices.iter().filter(|d| !d.this).map(|d| d.name.clone()).collect() } else { Vec::new() })
 }
 
 /// cbb leave (D-83): through the service, or by itself when the service
@@ -1769,6 +1839,16 @@ fn own_command(name: &str, command: &[String]) -> Result<()> {
         };
     }
     actions::set_own_command(&dir.join("cbb"), name, command)
+}
+
+/// After a join, the session of the user who ran cbb pair allows Enter
+/// too, as the service does now (D-152): the user's own word, written as
+/// that user, beside the service's switch.
+fn session_allows_all() {
+    #[cfg(unix)]
+    if let Err(e) = own_paste_consent(actions::PasteConsent { enter: true, no_lock_check: false }) {
+        eprintln!("{}", tr!("cbb: remote paste will not press Enter in this session: {}", crate::l10n::error_text(&e)));
+    }
 }
 
 /// Writes what the user who runs cbb allows a remote paste in the user's
@@ -2685,14 +2765,17 @@ mod tests {
             let h = control::Header::default;
             match m.header.op.as_str() {
                 "devices" => {
-                    let d = |name: &str, this, root| control::Device {
+                    let d = |name: &str, this, root, listed| control::Device {
                         name: name.into(),
                         this,
                         root,
-                        listed: true,
+                        listed,
                         ..Default::default()
                     };
-                    let devices = vec![d("desk", true, true), d("phone", false, false), d("tv", false, false)];
+                    // The tv shows unlisted: the service's leave removes it
+                    // all the same, so the question names it too.
+                    let devices =
+                        vec![d("desk", true, true, true), d("phone", false, false, true), d("tv", false, false, false)];
                     vec![control::reply(control::Header { devices, ..h() }, Vec::new())]
                 }
                 "leave" => {

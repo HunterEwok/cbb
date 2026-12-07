@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # D-83: Device leaves its group by itself
 
-- Status: partly replaced by [D-138](0138-root-leaves-removing-other-devices.md)
+- Status: partly replaced by [D-153](0153-device-that-leaves-goes-from-every-list.md)
 
 ## Decision
 

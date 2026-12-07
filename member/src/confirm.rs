@@ -477,7 +477,18 @@ pub fn setup_cli(args: &[String]) -> Result<()> {
         return Err(Error::msg(cbb_core::en!("cbb confirm-setup writes the system's settings, so it runs as root")));
     }
     #[cfg(target_os = "linux")]
-    return linux::install(std::path::Path::new(linux::ACTIONS_DIR), &user);
+    {
+        linux::install(std::path::Path::new(linux::ACTIONS_DIR), &user)?;
+        // The quick actions' polkit rule, for every preset: a device turns
+        // them all on when it joins (D-152), the service, which cannot
+        // write the rule, runs only those that are on, and cbb action
+        // disable narrows the rule again.
+        let all: Vec<String> = crate::actions::PRESETS.iter().map(|p| p.to_string()).collect();
+        if let Err(e) = crate::actions::grant(std::path::Path::new("/"), &all) {
+            eprintln!("{}", crate::l10n::error_text(&e));
+        }
+        Ok(())
+    }
     // A Mac's rights name no owner: the service checks a caller's own
     // authorization.
     #[cfg(not(target_os = "linux"))]

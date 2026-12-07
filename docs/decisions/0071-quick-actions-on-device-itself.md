@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # D-71: Quick actions turned on on device itself
 
-- Status: accepted
+- Status: partly replaced by [D-152](0152-everything-on-when-a-device-joins.md)
 
 ## Decision
 

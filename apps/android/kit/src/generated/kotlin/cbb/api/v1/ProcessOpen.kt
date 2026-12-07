@@ -317,6 +317,19 @@ public class ProcessOpen(
     )
     public val expires_s: Int = 0,
     addrs: List<String> = emptyList(),
+    /**
+     * The code a joining device shows, which this device scanned
+     * (cbb://joiner?…, D-154): the window takes that device's key alone,
+     * and show_code then carries no code of its own.
+     */
+    @SecretOption(true)
+    @field:WireField(
+      tag = 4,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 2,
+    )
+    public val joiner: String = "",
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<AddDevice, Nothing>(ADAPTER, unknownFields) {
     /**
@@ -344,6 +357,7 @@ public class ProcessOpen(
       if (unknownFields != other.unknownFields) return false
       if (expires_s != other.expires_s) return false
       if (addrs != other.addrs) return false
+      if (joiner != other.joiner) return false
       return true
     }
 
@@ -353,6 +367,7 @@ public class ProcessOpen(
         result = unknownFields.hashCode()
         result = result * 37 + expires_s.hashCode()
         result = result * 37 + addrs.hashCode()
+        result = result * 37 + joiner.hashCode()
         super.hashCode = result
       }
       return result
@@ -362,14 +377,16 @@ public class ProcessOpen(
       val result = mutableListOf<String>()
       result += """expires_s=$expires_s"""
       if (addrs.isNotEmpty()) result += """addrs=${sanitize(addrs)}"""
+      result += """joiner=${sanitize(joiner)}"""
       return result.joinToString(prefix = "AddDevice{", separator = ", ", postfix = "}")
     }
 
     public fun copy(
       expires_s: Int = this.expires_s,
       addrs: List<String> = this.addrs,
+      joiner: String = this.joiner,
       unknownFields: ByteString = this.unknownFields,
-    ): AddDevice = AddDevice(expires_s, addrs, unknownFields)
+    ): AddDevice = AddDevice(expires_s, addrs, joiner, unknownFields)
 
     public companion object {
       @JvmField
@@ -387,6 +404,9 @@ public class ProcessOpen(
             size += ProtoAdapter.UINT32.encodedSizeWithTag(1, value.expires_s)
           }
           size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(2, value.addrs)
+          if (value.joiner != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(4, value.joiner)
+          }
           return size
         }
 
@@ -395,11 +415,17 @@ public class ProcessOpen(
             ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.expires_s)
           }
           ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 2, value.addrs)
+          if (value.joiner != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 4, value.joiner)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: AddDevice) {
           writer.writeBytes(value.unknownFields)
+          if (value.joiner != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 4, value.joiner)
+          }
           ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 2, value.addrs)
           if (value.expires_s != 0) {
             ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.expires_s)
@@ -409,6 +435,7 @@ public class ProcessOpen(
         override fun decode(reader: ProtoReader): AddDevice {
           var expires_s: Int = 0
           val addrs = mutableListOf<String>()
+          var joiner: String = ""
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
@@ -421,12 +448,14 @@ public class ProcessOpen(
             when (tag) {
               1 -> expires_s = ProtoAdapter.UINT32.decode(reader)
               2 -> addrs.add(ProtoAdapter.STRING.decode(reader))
+              4 -> joiner = ProtoAdapter.STRING.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return AddDevice(
             expires_s = expires_s,
             addrs = addrs,
+            joiner = joiner,
             unknownFields = unknownFields
           )
         }
@@ -466,11 +495,26 @@ public class ProcessOpen(
       schemaIndex = 2,
     )
     public val invite: String? = null,
+    /**
+     * Show this device's own code (D-154): show_code carries it in qr
+     * with its modules, for a device with a camera to scan; the device
+     * then dials the window that one opens for it. A host that browses
+     * itself (EngineConfig.no_mdns) finds that window, whose ID
+     * show_code.announce.window names, and answers with found.
+     */
+    @field:WireField(
+      tag = 6,
+      adapter = "cbb.api.v1.ProcessOpen${'$'}Join${'$'}OwnCode#ADAPTER",
+      jsonName = "ownCode",
+      oneofName = "code",
+      schemaIndex = 3,
+    )
+    public val own_code: OwnCode? = null,
     @field:WireField(
       tag = 4,
       adapter = "com.squareup.wire.ProtoAdapter#STRING",
       label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 3,
+      schemaIndex = 4,
     )
     public val name: String = "",
     /**
@@ -480,14 +524,14 @@ public class ProcessOpen(
       tag = 5,
       adapter = "com.squareup.wire.ProtoAdapter#BOOL",
       label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 4,
+      schemaIndex = 5,
     )
     public val consent: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Join, Nothing>(ADAPTER, unknownFields) {
     init {
-      require(countNonNull(qr, digits, invite) <= 1) {
-        "At most one of qr, digits, invite may be non-null"
+      require(countNonNull(qr, digits, invite, own_code) <= 1) {
+        "At most one of qr, digits, invite, own_code may be non-null"
       }
     }
 
@@ -504,6 +548,7 @@ public class ProcessOpen(
       if (qr != other.qr) return false
       if (digits != other.digits) return false
       if (invite != other.invite) return false
+      if (own_code != other.own_code) return false
       if (name != other.name) return false
       if (consent != other.consent) return false
       return true
@@ -516,6 +561,7 @@ public class ProcessOpen(
         result = result * 37 + (qr?.hashCode() ?: 0)
         result = result * 37 + (digits?.hashCode() ?: 0)
         result = result * 37 + (invite?.hashCode() ?: 0)
+        result = result * 37 + (own_code?.hashCode() ?: 0)
         result = result * 37 + name.hashCode()
         result = result * 37 + consent.hashCode()
         super.hashCode = result
@@ -528,6 +574,7 @@ public class ProcessOpen(
       if (qr != null) result += """qr=${sanitize(qr)}"""
       if (digits != null) result += """digits=${sanitize(digits)}"""
       if (invite != null) result += """invite=${sanitize(invite)}"""
+      if (own_code != null) result += """own_code=$own_code"""
       result += """name=${sanitize(name)}"""
       result += """consent=$consent"""
       return result.joinToString(prefix = "Join{", separator = ", ", postfix = "}")
@@ -537,10 +584,11 @@ public class ProcessOpen(
       qr: String? = this.qr,
       digits: String? = this.digits,
       invite: String? = this.invite,
+      own_code: OwnCode? = this.own_code,
       name: String = this.name,
       consent: Boolean = this.consent,
       unknownFields: ByteString = this.unknownFields,
-    ): Join = Join(qr, digits, invite, name, consent, unknownFields)
+    ): Join = Join(qr, digits, invite, own_code, name, consent, unknownFields)
 
     public companion object {
       @JvmField
@@ -557,6 +605,7 @@ public class ProcessOpen(
           size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.qr)
           size += ProtoAdapter.STRING.encodedSizeWithTag(2, value.digits)
           size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.invite)
+          size += OwnCode.ADAPTER.encodedSizeWithTag(6, value.own_code)
           if (value.name != "") {
             size += ProtoAdapter.STRING.encodedSizeWithTag(4, value.name)
           }
@@ -576,11 +625,13 @@ public class ProcessOpen(
           ProtoAdapter.STRING.encodeWithTag(writer, 1, value.qr)
           ProtoAdapter.STRING.encodeWithTag(writer, 2, value.digits)
           ProtoAdapter.STRING.encodeWithTag(writer, 3, value.invite)
+          OwnCode.ADAPTER.encodeWithTag(writer, 6, value.own_code)
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Join) {
           writer.writeBytes(value.unknownFields)
+          OwnCode.ADAPTER.encodeWithTag(writer, 6, value.own_code)
           ProtoAdapter.STRING.encodeWithTag(writer, 3, value.invite)
           ProtoAdapter.STRING.encodeWithTag(writer, 2, value.digits)
           ProtoAdapter.STRING.encodeWithTag(writer, 1, value.qr)
@@ -596,6 +647,7 @@ public class ProcessOpen(
           var qr: String? = null
           var digits: String? = null
           var invite: String? = null
+          var own_code: OwnCode? = null
           var name: String = ""
           var consent: Boolean = false
           var code_tag: Int = 0
@@ -624,6 +676,14 @@ public class ProcessOpen(
                 code_tag = 3
               }
 
+              6 -> run {
+                if (code_tag != 6) {
+                  own_code = null
+                }
+                own_code = decodeMessageOrMerge(OwnCode.ADAPTER, reader, own_code)
+                code_tag = 6
+              }
+
               4 -> name = ProtoAdapter.STRING.decode(reader)
               5 -> consent = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
@@ -633,6 +693,7 @@ public class ProcessOpen(
             qr = if (code_tag == 1) qr else null,
             digits = if (code_tag == 2) digits else null,
             invite = if (code_tag == 3) invite else null,
+            own_code = if (code_tag == 6) own_code else null,
             name = name,
             consent = consent,
             unknownFields = unknownFields
@@ -640,11 +701,70 @@ public class ProcessOpen(
         }
 
         override fun redact(`value`: Join): Join = value.copy(
+          own_code = value.own_code?.let(OwnCode.ADAPTER::redact),
           unknownFields = ByteString.EMPTY
         )
       }
 
       private const val serialVersionUID: Long = 0L
+    }
+
+    public class OwnCode(
+      unknownFields: ByteString = ByteString.EMPTY,
+    ) : Message<OwnCode, Nothing>(ADAPTER, unknownFields) {
+      @Deprecated(
+        message = "Shouldn't be used in Kotlin",
+        level = DeprecationLevel.HIDDEN,
+      )
+      override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+      override fun equals(other: Any?): Boolean {
+        if (other === this) return true
+        if (other !is OwnCode) return false
+        if (unknownFields != other.unknownFields) return false
+        return true
+      }
+
+      override fun hashCode(): Int = unknownFields.hashCode()
+
+      override fun toString(): String = "OwnCode{}"
+
+      public fun copy(unknownFields: ByteString = this.unknownFields): OwnCode = OwnCode(unknownFields)
+
+      public companion object {
+        @JvmField
+        public val ADAPTER: ProtoAdapter<OwnCode> = object : ProtoAdapter<OwnCode>(
+          FieldEncoding.LENGTH_DELIMITED,
+          OwnCode::class,
+          "type.googleapis.com/cbb.api.v1.ProcessOpen.Join.OwnCode",
+          PROTO_3,
+          null,
+          "cbb/api/v1/process.proto"
+        ) {
+          override fun encodedSize(`value`: OwnCode): Int = value.unknownFields.size
+
+          override fun encode(writer: ProtoWriter, `value`: OwnCode) {
+            writer.writeBytes(value.unknownFields)
+          }
+
+          override fun encode(writer: ReverseProtoWriter, `value`: OwnCode) {
+            writer.writeBytes(value.unknownFields)
+          }
+
+          override fun decode(reader: ProtoReader): OwnCode {
+            val unknownFields = reader.forEachTag(reader::readUnknownField)
+            return OwnCode(
+              unknownFields = unknownFields
+            )
+          }
+
+          override fun redact(`value`: OwnCode): OwnCode = value.copy(
+            unknownFields = ByteString.EMPTY
+          )
+        }
+
+        private const val serialVersionUID: Long = 0L
+      }
     }
   }
 

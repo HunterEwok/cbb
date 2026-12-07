@@ -9,6 +9,7 @@ import (
 	"encoding/pem"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/HunterEwok/cbb/internal/control"
@@ -53,12 +54,12 @@ func TestTPMEvidenceUnknownMaker(t *testing.T) {
 	})
 }
 
-// TestRootKeyLevelFollowsItsStore checks the key level a computer root
-// starts its group at on the records of 0.6, where the weakest of its keys
-// decides: with a TPM both its member key and its root key are in the TPM
-// (keys.json), so cbb new starts the group at the level hardware and lists
-// the root's keys as hardware; with no TPM both keys are files, so the
-// group starts at the level files, and the level hardware is refused.
+// TestRootKeyLevelFollowsItsStore checks where a computer root keeps its
+// keys on the records of 0.6: with a TPM both its member key and its root
+// key are in the TPM (keys.json), and cbb new lists the root's keys as
+// hardware; with no TPM both keys are files, which cbb new says, and the
+// root cannot require attestation (D-151). Every group starts at the level
+// hardware.
 func TestRootKeyLevelFollowsItsStore(t *testing.T) {
 	tpmtest.Start(t)
 	sim := tpmOnlyFor(t)
@@ -84,16 +85,16 @@ func TestRootKeyLevelFollowsItsStore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.Status == nil || m.Status.KeyLevel != "files" {
-		t.Fatalf("the new group's key level with its root key in a file: %+v", m.Status)
+	if m.Status == nil || m.Status.KeyLevel != "hardware" || !strings.Contains(string(m.Payload), `"root_in_file":true`) {
+		t.Fatalf("the new group with its root key in a file: %+v %s", m.Status, m.Payload)
 	}
 	for _, d := range files.devices(t) {
 		if d.Name == "box" && d.Store != group.StoreFile {
 			t.Errorf("the root's keys in files are listed as %s", d.Store)
 		}
 	}
-	if _, err := files.do(t, control.Header{Op: control.OpKeyLevel, Value: "hardware"}, ""); err == nil {
-		t.Error("a root with its keys in files set the level hardware")
+	if _, err := files.do(t, control.Header{Op: control.OpKeyLevel, Value: "proven"}, ""); err == nil {
+		t.Error("a root with its keys in files required attestation")
 	}
 }
 

@@ -53,10 +53,10 @@ const (
 	OpView        = "view"           // client → service: the tiles to draw (docs/apps.md, "What the member shows")
 	OpArrange     = "arrange"        // client → service: the user's change of the tiles' order (Header.Arrange), answered as view
 	OpNetwork     = "network"        // client → service: take the networks this device is on now as known
-	OpMakeAdmin   = "make_admin"     // client → service: on the root, make the device Device names an admin (AllowFileKey: even with its keys in a file)
+	OpMakeAdmin   = "make_admin"     // client → service: on the root, make the device Device names an admin (never one whose keys are in a file)
 	OpTakeOver    = "take_over"      // client → service: on an admin, take the group over from the lost root Device names
 	OpDelay       = "takeover_delay" // client → service: on the root, set how long a claim waits to Value, a duration
-	OpKeyLevel    = "key_level"      // client → service: on the root, set the group's key level to Value (proven, hardware or files); answer: Below
+	OpKeyLevel    = "key_level"      // client → service: on the root, set the group's key level to Value (proven or hardware)
 	OpTTL         = "ttl"            // client → service: on the root or an admin, set how long a copy and a secret live in the group to Value, "COPY [SECRET]", durations, "-" keeping one
 	OpRecover     = "recover"        // client → service: claim the group with its recovery key, the payload the sheet's text or QR code, or with Name RecoveryCard the YubiKey's PIN
 	OpHandOver    = "hand_over"      // client → service: on the root, hand the group to the admin Device names, whose claim then takes effect at once
@@ -172,9 +172,6 @@ type Header struct {
 	// Hubs, in hubs, are the group's main hubs in the order they serve, by
 	// name or device ID.
 	Hubs []string `json:"hubs,omitempty"`
-	// Below names, in the answer to key-level, the admins and hubs whose
-	// keys the new level would not let in: they stay until removed.
-	Below []string `json:"below,omitempty"`
 	// Leave, in recover, names the devices that do not stay in the group,
 	// by name or device ID, such as a lost root.
 	Leave []string `json:"leave,omitempty"`
@@ -197,8 +194,10 @@ type Header struct {
 	Relay        string   `json:"relay,omitempty"` // away relay: the relay's address, with its key in RelayKey
 	RelayKey     string   `json:"relay_key,omitempty"`
 	Relays       []string `json:"relays,omitempty"`        // away relay: the relays after the first, each "address pin", which only the root of a group of 0.6 takes
-	ObfuscateOff bool     `json:"obfuscate_off,omitempty"` // away hub: plain WireGuard, without the AmneziaWG a hub offers by default
-	VLESSOff     bool     `json:"vless_off,omitempty"`     // away hub: no VLESS at the forwarder, which a hub with one asks for by default
+	ObfuscateOn  bool     `json:"obfuscate_on,omitempty"`  // away hub: AmneziaWG on; a hub serves plain WireGuard unless asked, and one set again keeps what it had
+	ObfuscateOff bool     `json:"obfuscate_off,omitempty"` // away hub: plain WireGuard, AmneziaWG and VLESS off
+	VLESSOn      bool     `json:"vless_on,omitempty"`      // away hub: VLESS at the forwarder on, AmneziaWG with it
+	VLESSOff     bool     `json:"vless_off,omitempty"`     // away hub: no VLESS at the forwarder
 	Keep         bool     `json:"keep,omitempty"`          // away hub: keep the hub's addresses, port and forwarder where the message gives none
 	ForwardOnly  bool     `json:"forward_only,omitempty"`  // away hub with a device: make it a hub that only passes copies on, reading none
 	Consent      bool     `json:"consent,omitempty"`       // away on, join with an invitation, admin of a device with file keys: the user agreed to what the warning says; answer: yes
@@ -221,10 +220,8 @@ type Header struct {
 	Value string `json:"value,omitempty"`
 	// ForMS, in mute, is how long, 0 for until unmute.
 	ForMS int64 `json:"for_ms,omitempty"`
-	// On is sync's on or off; AllowFileKey lets make_admin take an admin
-	// key in a file after the warning.
-	On           *bool `json:"on,omitempty"`
-	AllowFileKey bool  `json:"allow_file_key,omitempty"`
+	// On is sync's on or off.
+	On *bool `json:"on,omitempty"`
 	// SyncOff, SyncOffMS, Muted and MutedMS answer sync and muted: where
 	// sync and an admin's mute stand, how long each lasts, 0 for until
 	// it is lifted.
@@ -258,10 +255,10 @@ type Release struct {
 
 // Notice is one of the member's notices about the group: its ID, its kind
 // (change_arriving, removals_waiting, root_room_waiting, ack_owed,
-// frozen_holding, checkpoint_stuck, returned_after_removal, or refused: a
-// command this device refused for a switch its user can turn on, with why,
-// by and at_ms) with its arguments (device, devices, percent, removals,
-// days_left), and whether the user may hide it.
+// frozen_holding, checkpoint_stuck, device_left, returned_after_removal, or
+// refused: a command this device refused for a switch its user can turn on,
+// with why, by and at_ms) with its arguments (device, devices, name, percent,
+// removals, days_left), and whether the user may hide it.
 type Notice struct {
 	ID          string         `json:"id"`
 	Kind        string         `json:"kind"`
@@ -308,8 +305,8 @@ type Status struct {
 	// the service started, since 0.6 does not read its records: the group
 	// is set up again.
 	LeftOldGroup bool `json:"left_old_group,omitempty"`
-	// KeyLevel is the group's key level: which keys may be its root, an
-	// admin or a hub (proven, hardware or files).
+	// KeyLevel is the group's key level: proven when it requires
+	// attestation of its root's and admins' keys, else hardware (D-151).
 	KeyLevel string `json:"key_level,omitempty"`
 	// TTLMS is how long a copy lives in the group, as the group's records
 	// set it (five minutes by default); every device's copies carry it.
@@ -508,8 +505,9 @@ type Forwarder struct {
 	// device holds no signed entry points that have not expired, so a new
 	// list may be what it needs (docs/protocol.md, section 16).
 	EntriesStale bool   `json:"entries_stale,omitempty"`
-	Error        string `json:"error,omitempty"`  // why the hub is not registered
-	Detail       string `json:"detail,omitempty"` // the underlying error, for debugging
+	Project      bool   `json:"project,omitempty"` // the project's own forwarder, which the apps name
+	Error        string `json:"error,omitempty"`   // why the hub is not registered
+	Detail       string `json:"detail,omitempty"`  // the underlying error, for debugging
 }
 
 // Relay describes a device's link to its blind relay.
@@ -517,6 +515,7 @@ type Relay struct {
 	Endpoint  string   `json:"endpoint"`
 	Connected bool     `json:"connected,omitempty"` // registered, with its tunnel
 	Online    []string `json:"online,omitempty"`    // the other devices of the group on the relay
+	Project   bool     `json:"project,omitempty"`   // the project's own relay, which the apps name
 	Error     string   `json:"error,omitempty"`     // why it is not connected
 	Detail    string   `json:"detail,omitempty"`    // the underlying error, for debugging
 }

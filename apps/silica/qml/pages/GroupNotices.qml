@@ -47,6 +47,8 @@ Column {
         case "ack_owed": return qsTr("This phone has a removal to confirm; it does so with your next admin action.")
         case "frozen_holding": return qsTr("The frozen admin %1 holds removals back: unfreeze it or remove it.").arg(device)
         case "checkpoint_stuck": return qsTr("The main device's records wait for records no device has passed on.")
+        // The device is gone from the list: its name comes with the notice.
+        case "device_left": return qsTr("%1 left the group.").arg(args.name || device)
         case "returned_after_removal":
             return qsTr("%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.").arg(device)
         case "recovery_not_saved":

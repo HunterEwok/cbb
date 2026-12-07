@@ -162,6 +162,9 @@ impl Svc {
             .args(extra)
             .env("CBB_HELPER", "")
             .env("CBB_DEBUG", "1")
+            // The tests' computers keep their keys in files, which a root
+            // never makes admins (D-151); a test build's root does here.
+            .env("CBB_TEST_ADMIN_IN_FILE", "yes")
             .env_remove("CBB_CONTAINER")
             .env_remove("CBB_ROOTLESS")
             .env_remove("CBB_STATE")

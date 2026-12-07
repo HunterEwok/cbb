@@ -8,7 +8,9 @@
 #
 #   sh tools/e2e/e2e.sh path/to/cbb
 #
-# path/to/cbb is the service, a Linux binary of the Rust program (member/);
+# path/to/cbb is the service, a Linux binary of the Rust program (member/)
+# built with the feature testhooks: its root then makes the members, whose
+# keys are in files, admins (CBB_TEST_ADMIN_IN_FILE);
 # cbb-helper, the Go helper it starts for what needs Go, goes into the
 # containers too when it is beside it. The members run as computers
 # (-full).
@@ -79,10 +81,12 @@ eventually() {
 
 say "starting three members"
 docker network create "$net" >/dev/null
+# The members keep their keys in files, which a root never makes admins
+# (D-151); the test build's root does with CBB_TEST_ADMIN_IN_FILE.
 for m in $members; do
 	# shellcheck disable=SC2046 # mounts prints several flags
 	docker run -d --rm --name "$run-$m" --hostname "host-$m" --network "$net" \
-		-e CBB_SOCKET=/tmp/c.sock $(mounts) -v "$cover:/cover" -e GOCOVERDIR=/cover "$image" \
+		-e CBB_SOCKET=/tmp/c.sock -e CBB_TEST_ADMIN_IN_FILE=yes $(mounts) -v "$cover:/cover" -e GOCOVERDIR=/cover "$image" \
 		/cb/cbb service -state /tmp -socket /tmp/c.sock >/dev/null
 done
 for m in $members; do
@@ -100,7 +104,7 @@ pair() { # admin, joiner
 say "pairing: a creates the group and admits b, makes b an admin; b admits c"
 cb a new >/dev/null || fail "a could not create the group"
 pair a b
-eventually "a makes b an admin" cb a admin -allow-file-key host-b
+eventually "a makes b an admin" cb a admin host-b
 is_admin() { cb "$1" status | grep '(this device)' | grep -q ' admin '; }
 eventually "b is an admin" is_admin b
 pair b c

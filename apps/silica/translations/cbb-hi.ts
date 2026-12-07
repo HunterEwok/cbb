@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>म्यूट हटाएँ</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>%1 की पुष्टि का इंतज़ार…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>
@@ -577,6 +581,10 @@
         <translation>%1 पर केवल टेक्स्ट कंसोल खुला है, और वहाँ कंसोल में पेस्ट बंद है।</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>यह केवल एडमिन कर सकता है।</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>निमंत्रण केवल एडमिन बनाता है: यहाँ एक एडमिन फ़ोन, या एडमिन कंप्यूटर पर cbb invite।</translation>
     </message>
@@ -609,6 +617,10 @@
         <translation>CBB में कुछ टूट गया। यह फिर से शुरू हो रहा है।</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>कुछ गड़बड़ हो गई। दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>YubiKey ने अपेक्षित जवाब नहीं दिया। उसे फिर से लगाएँ और दोबारा कोशिश करें।</translation>
     </message>
@@ -635,6 +647,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>डिवाइस ने आदेश स्वीकार नहीं किया।</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>डिवाइस कनेक्ट नहीं है। जब वह कनेक्ट दिखे, तब फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>समूह अभी इसकी अनुमति नहीं देता।</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -737,6 +757,10 @@
         <translation>CBB का यह बिल्ड खराब है।</translation>
     </message>
     <message>
+        <source>This device cannot do this yet.</source>
+        <translation>यह डिवाइस अभी यह नहीं कर सकता।</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>यह CBB निमंत्रण नहीं है।</translation>
     </message>
@@ -805,6 +829,10 @@
     <message>
         <source>%1 is now the group's main device, in place of %2.</source>
         <translation>%1 अब %2 की जगह समूह का मुख्य डिवाइस है।</translation>
+    </message>
+    <message>
+        <source>%1 left the group.</source>
+        <translation>%1 ने समूह छोड़ दिया।</translation>
     </message>
     <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
@@ -963,6 +991,25 @@
     <message>
         <source>Try again</source>
         <translation>फिर से कोशिश करें</translation>
+    </message>
+</context>
+<context>
+    <name>JoinNoticeDialog</name>
+    <message>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
+        <translation>आपके समूह के सभी डिवाइस आपके हैं, इसलिए यह डिवाइस शुरू से ही सब कुछ अनुमति देता है: इंटरनेट पर सिंक चालू है, और व्यवस्थापक इसे प्रबंधित कर सकते हैं। आप इनमें से कुछ भी सेटिंग्स में बंद कर सकते हैं।</translation>
+    </message>
+    <message>
+        <source>Before you join</source>
+        <translation>शामिल होने से पहले</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>जारी रखें</translation>
+    </message>
+    <message>
+        <source>Don't show again</source>
+        <translation>फिर से न दिखाएँ</translation>
     </message>
 </context>
 <context>
@@ -1631,24 +1678,28 @@
         <translation>रिले से जुड़ रहा है…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>ऐसे समूह के लिए जिसका अपना हब नहीं है: ऐप के सिंक करते समय डिवाइस एक रिले पर मिलते हैं, जैसे cbb relay से बनाया गया रिले। क्लिपबोर्ड डिवाइसों के बीच एन्क्रिप्टेड रहता है, पर रिले जानता है कि कौन-से डिवाइस ऑनलाइन हैं और उनके पते क्या हैं, और कौन किससे, कब और कितनी बात करता है। रोकने के लिए दोनों फ़ील्ड खाली छोड़ें।</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>बिना हब वाले समूह के लिए: डिवाइस इंटरनेट से रिले पर मिलते हैं। डिफ़ॉल्ट रूप से बंद।</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>रिले का पता उसके पोर्ट के साथ और उसकी कुंजी दें, जैसे cbb relay उन्हें छापता है, या दोनों खाली छोड़ें।</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>रिले छोड़ें</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>इस रिले पर मिलें</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>बंद</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>बंद: यह फ़ोन किसी रिले पर किसी से नहीं मिलता।</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>प्रोजेक्ट का सर्वर</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1673,6 +1724,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>इंतज़ार: ऐप के सिंक करते समय रिले काम करता है।</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>आपका अपना सर्वर</translation>
     </message>
 </context>
 <context>
@@ -1719,10 +1774,6 @@
     <message>
         <source>Act as a Bluetooth keyboard</source>
         <translation>ब्लूटूथ कीबोर्ड की तरह काम करें</translation>
-    </message>
-    <message>
-        <source>Admin keys</source>
-        <translation>एडमिन कुंजियाँ</translation>
     </message>
     <message>
         <source>Advanced settings</source>
@@ -1775,14 +1826,6 @@
     <message>
         <source>Group</source>
         <translation>समूह</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>हार्डवेयर</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>हार्डवेयर या फ़ाइल</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1892,8 @@
         <translation>चालू</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>केवल प्रमाणित हार्डवेयर</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>केवल वही डिवाइस मुख्य डिवाइस या एडमिन हो सकता है जिसका निर्माता प्रमाणित करे कि उसकी कुंजी हार्डवेयर में है। समूह में पहले से मौजूद एडमिन बने रहते हैं।</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1902,10 @@
     <message>
         <source>Recovery key</source>
         <translation>रिकवरी कुंजी</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>सत्यापन आवश्यक करें</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1922,6 @@
     <message>
         <source>Show error details</source>
         <translation>त्रुटि का विवरण दिखाएँ</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>कुछ एडमिन की कुंजियाँ कमज़ोर हैं; हटाए जाने तक वे बने रहते हैं</translation>
     </message>
     <message>
         <source>System</source>
@@ -2292,6 +2335,13 @@
     <message>
         <source>this phone</source>
         <translation>यह फ़ोन</translation>
+    </message>
+</context>
+<context>
+    <name>tools.cbb.aurora</name>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>समूह छोड़ा जा रहा है…</translation>
     </message>
 </context>
 </TS>

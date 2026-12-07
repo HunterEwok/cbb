@@ -39,9 +39,10 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
         return w;
     }
     let _ = writeln!(w, "{}", tr!("Device {} ({}, {}), group {}", st.device, os_name(&st.os), st.role, st.group));
-    let level = crate::cli::key_level_line(&st.key_level);
-    if !level.is_empty() {
-        let _ = writeln!(w, "{level}");
+    // Only a group that requires attestation says so: an admin's key in
+    // hardware is every group's rule (D-151).
+    if st.key_level == "proven" {
+        let _ = writeln!(w, "{}", crate::cli::key_level_line(&st.key_level));
     }
     if st.removed {
         w.push_str(tr!("This device was removed from the group: its members refuse it. To join this group again or another one, leave it here first: sudo cbb leave, then cbb pair.\n"));
@@ -959,7 +960,8 @@ mod tests {
             ..Default::default()
         };
         let w = |st: &Status| write_status(st, &[], 0, "");
-        assert!(w(&Status { key_level: "hardware".into(), ..base.clone() }).contains("Key level hardware"));
+        assert!(!w(&Status { key_level: "hardware".into(), ..base.clone() }).contains("hardware"));
+        assert!(w(&Status { key_level: "proven".into(), ..base.clone() }).contains("Attestation required"));
         let away = crate::control::Away {
             hub: true,
             forwarder: Some(crate::control::Forwarder {

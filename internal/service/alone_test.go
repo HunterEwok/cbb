@@ -502,18 +502,19 @@ func TestFFIPhoneAway(t *testing.T) {
 		return a
 	}
 
-	// At home: off until the user turns it on; then, on the next
-	// connection, the hub's offer comes.
+	// At home: on from the join (D-152); turning it on again keeps it so;
+	// on the next connection, the hub's offer comes.
 	call("found", map[string]any{"key": "pi", "addrs": []string{pi.addr()}})
 	waitFor(t, "the phone connected", func() bool { return peers() == 1 })
-	if a := away(); a != nil {
-		t.Fatalf("sync over the internet is on before it was turned on: %v", a)
-	}
+	joinedOn := away() != nil
 	if _, e := try("away", map[string]any{"on": true}); e != nil {
 		if strings.Contains(fmt.Sprint(e), "no tunnel") {
 			t.Skip("phone-on-linux was built without the feature tunnel")
 		}
 		t.Fatalf("away: %v", e)
+	}
+	if !joinedOn {
+		t.Error("sync over the internet was off after the join")
 	}
 	call("pause", nil)
 	waitFor(t, "the phone let go", func() bool { return peers() == 0 })
@@ -543,12 +544,20 @@ func TestFFIPhoneAway(t *testing.T) {
 		return c != nil && c["text"] == "to the phone, away"
 	})
 
-	// Off: the keys are gone, and so is the connection through the tunnel.
+	// Off: the connection through the tunnel is gone; the keys and the
+	// hub's offer stay, so that the phone knows its hub when it is turned
+	// on again (docs/protocol.md, section 11).
 	if a := call("away", map[string]any{"on": false})["away"]; a != nil {
 		t.Fatalf("still on after turning it off: %v", a)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "tunnel.json")); !os.IsNotExist(err) {
+	var kept struct {
+		Paused bool              `json:"paused"`
+		Hubs   []json.RawMessage `json:"hubs"`
+	}
+	if raw, err := os.ReadFile(filepath.Join(dir, "tunnel.json")); err != nil {
 		t.Errorf("tunnel.json after turning it off: %v", err)
+	} else if err := json.Unmarshal(raw, &kept); err != nil || !kept.Paused || len(kept.Hubs) != 1 {
+		t.Errorf("tunnel.json after turning it off: %v %s", err, raw)
 	}
 	waitFor(t, "the phone syncs at home only", func() bool { return peers() == 0 })
 }
@@ -770,11 +779,8 @@ func adminPhone(t *testing.T, bin string, h *hub) (pi *testService, next func(pr
 	})
 	// On 0.6 no key a phone holds counts as proven without its
 	// attestation (TestFFIPhoneAttest): its keys are "file", which the
-	// root makes an admin only when told so.
-	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "member phone"}, ""); err == nil || !strings.Contains(err.Error(), "-allow-file-key") {
-		t.Fatalf("made a phone with keys in a file an admin unasked: %v", err)
-	}
-	m, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "member phone", AllowFileKey: true}, "")
+	// tests' root counts as in hardware (TestMain; D-151).
+	m, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "member phone"}, "")
 	if err != nil || m.Name != "member phone" {
 		t.Fatalf("making the phone an admin: %+v, %v", m, err)
 	}
@@ -834,13 +840,13 @@ func TestFFIJoinerMadeAdmin(t *testing.T) {
 		}
 		return slices.ContainsFunc(devs, func(d struct{ Admin, Self bool }) bool { return d.Self && d.Admin })
 	})
-	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "member phone", AllowFileKey: true}, ""); err == nil {
+	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "member phone"}, ""); err == nil {
 		t.Fatal("the root made the phone an admin twice")
 	}
 
 	// A phone that offered no admin key is never made an admin.
 	phoneJoins(t, bin, pi, "-name", "plain phone", "-keys", "1", "-dir", t.TempDir(), "-peer", pi.addr())
-	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "plain phone", AllowFileKey: true}, ""); err == nil || !strings.Contains(err.Error(), "offered this device no admin key") {
+	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "plain phone"}, ""); err == nil || !strings.Contains(err.Error(), "offered this device no admin key") {
 		t.Fatalf("made a phone an admin that offered no key: %v", err)
 	}
 }
@@ -948,28 +954,21 @@ func TestFFIPhoneRoot(t *testing.T) {
 		t.Fatalf("the phone muting itself by a command: %s", got)
 	}
 
-	// The root's key level and "Make it an admin", by the core's key level
-	// rule (cbb_core::keylevel). Neither the phone's keys nor the
-	// computer's count as proven in this test: both are "file", which only
-	// the level files lets be the root or an admin.
+	// The root's key level and "Make it an admin", by the core's rule
+	// (cbb_core::keylevel; D-151). Neither the phone's keys nor the
+	// computer's count as proven in this test, and the computer's are in a
+	// file, which is never an admin's: the phone's core reads no test hook.
 	if got := manage(`{"action":"key_level","level":"proven"}`); !strings.Contains(got, "error") {
-		t.Fatalf("the root phone set a key level its own keys do not pass: %s", got)
+		t.Fatalf("the root phone required attestation its own keys do not pass: %s", got)
 	}
-	if got := manage(`{"action":"make_admin","device":"` + admitted + `","allow_file_key":true}`); !strings.Contains(got, "key level") {
-		t.Fatalf("made a computer with keys in a file an admin at the level hardware: %s", got)
+	if got := manage(`{"action":"key_level","level":"files"}`); !strings.Contains(got, "proven or hardware") {
+		t.Fatalf("the root phone set the key level files: %s", got)
 	}
-	if got := manage(`{"action":"key_level","level":"files"}`); got != `{"ok":{"below":[]}}` {
+	if got := manage(`{"action":"key_level","level":"hardware"}`); got != `{"ok":{}}` {
 		t.Fatalf("setting the key level: %s", got)
 	}
-	if got := manage(`{"action":"make_admin","device":"` + admitted + `"}`); !strings.Contains(got, "allow keys in a file") {
-		t.Fatalf("made a computer with keys in a file an admin unasked: %s", got)
-	}
-	if got := manage(`{"action":"make_admin","device":"` + admitted + `","allow_file_key":true}`); !strings.Contains(got, `"ok"`) {
-		t.Fatalf("making the computer an admin: %s", got)
-	}
-	waitFor(t, "the computer is an admin", func() bool { return laptop.isAdmin(t) })
-	if got := manage(`{"action":"make_admin","device":"` + admitted + `","allow_file_key":true}`); !strings.Contains(got, "already an admin") {
-		t.Fatalf("making the computer an admin twice: %s", got)
+	if got := manage(`{"action":"make_admin","device":"` + admitted + `"}`); !strings.Contains(got, "keeps its keys in a file") {
+		t.Fatalf("made a computer with keys in a file an admin: %s", got)
 	}
 
 	if got := manage(`{"action":"remove","device":"` + made[0] + `"}`); !strings.Contains(got, "cannot remove itself") {
@@ -1227,6 +1226,10 @@ func TestAloneRemotePaste(t *testing.T) {
 		}
 		clock.nextSecond(t) // one paste a second from one sender
 	}
+	// Remote paste is on from the join (D-152): its user turns it off.
+	if m, err := small.do(t, control.Header{Op: control.OpReceive, Name: "off"}, ""); err != nil || m.Status == nil || m.Status.Paste == nil || m.Status.Paste.On {
+		t.Fatalf("paste-receive off: %+v, %v", m, err)
+	}
 	wantRefused("off", "ls", control.Header{}, "remote paste is off on this device")
 	if m, err := small.do(t, control.Header{Op: control.OpReceive, Name: "on"}, ""); err != nil || m.Status == nil || m.Status.Paste == nil || !m.Status.Paste.On {
 		t.Fatalf("paste-receive on: %+v, %v", m, err)
@@ -1428,6 +1431,10 @@ func TestAloneQuickActions(t *testing.T) {
 		}
 	}
 
+	// Every action is on from the join (D-152): its user turns them off.
+	for _, name := range actions.Presets {
+		set(control.Action{Name: name})
+	}
 	wantRefused(actions.Restart, "the action restart is off on this device")
 	wantRefused(actions.Lock, "the action lock is off on this device")
 	wantRefused("backup", "this device has no action")
@@ -1544,7 +1551,7 @@ func TestAloneMemberAwayXHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Forwarder: f.Addr().String(),
-		ForwarderKey: forward.Pin(cert.Leaf)}, ""); err != nil {
+		ForwarderKey: forward.Pin(cert.Leaf), VLESSOn: true}, ""); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, "the hub registers with the forwarder", func() bool {
@@ -1695,8 +1702,12 @@ func TestFFIPhoneRemoves(t *testing.T) {
 		return next("MANAGED ")
 	}
 	// A remote paste the root phone signs (the HarmonyOS and Aurora apps'
-	// paste): the computer refuses it while its user has not turned remote
-	// paste on, and takes the order to turn it off.
+	// paste): the computer refuses it while its user has remote paste off
+	// (on from the join, D-152, and turned off here), and takes the order
+	// to turn it off.
+	if _, err := pc.do(t, control.Header{Op: control.OpReceive, Name: "off"}, ""); err != nil {
+		t.Fatal(err)
+	}
 	if got := manage(`{"action":"paste","device":"` + pcID + `","method":"type","text":"hello","enter":true}`); !strings.Contains(got, `"status":"refused"`) || !strings.Contains(got, "remote paste is off") {
 		t.Fatalf("a paste on a computer with remote paste off: %s", got)
 	}

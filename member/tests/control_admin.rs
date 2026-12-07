@@ -67,7 +67,7 @@ fn a_member_is_no_admin() {
         (json!({"op": "freeze", "device": "root"}), "only an admin can change the devices list"),
         (json!({"op": "resolve"}), "only an admin can change the devices list"),
         (json!({"op": "make_admin", "device": "root"}), "only the group's root makes admins"),
-        (json!({"op": "key_level", "value": "files"}), "only the group's root sets the key level"),
+        (json!({"op": "key_level", "value": "proven"}), "only the group's root sets the key level"),
         (json!({"op": "takeover_delay", "value": "1h"}), "changes only with its recovery key"),
         (json!({"op": "ttl", "value": "1m"}), "only the group's root or an admin sets"),
         (json!({"op": "hubs", "hubs": ["root"]}), "only the group's root or an admin that may be a hub"),
@@ -103,12 +103,12 @@ fn a_member_is_no_admin() {
 fn the_roots_settings() {
     let g = group(&["root", "desk"]);
     let (root, desk) = (&g[0], &g[1]);
-    has(&root.err(true, json!({"op": "key_level", "value": "maybe"})), "proven, hardware or files");
-    // The root's own keys are in a file, below the level hardware.
-    assert!(!root.err(true, json!({"op": "key_level", "value": "hardware"})).is_empty());
-    let m = root.ok(true, json!({"op": "key_level", "value": "files"}));
-    assert!(m.h["below"].as_array().is_none_or(Vec::is_empty), "{:?}", m.h);
-    assert_eq!(root.status()["key_level"], "files");
+    has(&root.err(true, json!({"op": "key_level", "value": "maybe"})), "proven or hardware");
+    has(&root.err(true, json!({"op": "key_level", "value": "files"})), "proven or hardware");
+    // The root's own keys are in a file, which attestation never proves.
+    has(&root.err(true, json!({"op": "key_level", "value": "proven"})), "the group's root");
+    root.ok(true, json!({"op": "key_level", "value": "hardware"}));
+    assert_eq!(root.status()["key_level"], "hardware");
 
     // A claim's delay is gone on the records of 0.6: the root changes only
     // with the recovery key (rule 33).
@@ -134,17 +134,19 @@ fn the_roots_settings() {
 
 /// Making a computer an admin, freezing and unfreezing it, and handing the
 /// group over to it.
+// The tests' computers keep their keys in files, which a root makes
+// admins only in a build that reads the tests' hooks
+// (CBB_TEST_ADMIN_IN_FILE, D-151): the service tests' job runs this one.
+#[cfg(feature = "testhooks")]
 #[test]
 fn makes_an_admin_and_hands_the_group_over() {
     let g = group(&["root", "desk", "lap"]);
     let (root, desk, lap) = (&g[0], &g[1], &g[2]);
-    // Its keys are in a file: only with the user's consent.
-    has(&root.err(true, json!({"op": "make_admin", "device": "desk"})), "allow-file-key");
     has(&root.err(true, json!({"op": "make_admin", "device": "root"})), "more than an admin");
     has(&root.err(true, json!({"op": "hand_over", "device": "desk"})), "changes only with its recovery key");
-    let m = root.ok(true, json!({"op": "make_admin", "device": "desk", "allow_file_key": true}));
+    let m = root.ok(true, json!({"op": "make_admin", "device": "desk"}));
     assert_eq!(m.s("name"), "desk");
-    has(&root.err(true, json!({"op": "make_admin", "device": "desk", "allow_file_key": true})), "already an admin");
+    has(&root.err(true, json!({"op": "make_admin", "device": "desk"})), "already an admin");
     // The admin CA reaches it over its connection; then it signs.
     wait_for(
         "desk signs as an admin",
@@ -213,28 +215,22 @@ fn makes_an_admin_and_hands_the_group_over() {
 /// An admin does not take the group over from its lost root on the records
 /// of 0.6, whatever delay: the root changes only with the recovery key
 /// (rule 33).
+// The tests' computers keep their keys in files, which a root makes
+// admins only in a build that reads the tests' hooks
+// (CBB_TEST_ADMIN_IN_FILE, D-151): the service tests' job runs this one.
+#[cfg(feature = "testhooks")]
 #[test]
 fn an_admin_does_not_take_the_group_over() {
     let mut g = group(&["root", "desk", "lap"]);
     has(&g[0].err(true, json!({"op": "takeover_delay", "value": "0s"})), "changes only with its recovery key");
     wait_for(
         "the root makes desk an admin",
-        || {
-            g[0].ask(true, json!({"op": "make_admin", "device": "desk", "allow_file_key": true}), b"")
-                .error()
-                .is_empty()
-                .then_some(())
-        },
+        || g[0].ask(true, json!({"op": "make_admin", "device": "desk"}), b"").error().is_empty().then_some(()),
         || g[0].log(),
     );
     wait_for(
         "the root makes lap an admin",
-        || {
-            g[0].ask(true, json!({"op": "make_admin", "device": "lap", "allow_file_key": true}), b"")
-                .error()
-                .is_empty()
-                .then_some(())
-        },
+        || g[0].ask(true, json!({"op": "make_admin", "device": "lap"}), b"").error().is_empty().then_some(()),
         || g[0].log(),
     );
     let desk_id = g[1].device();
@@ -320,9 +316,12 @@ fn hub_commands_reach_a_member() {
     let g = group(&["root", "desk"]);
     let (root, desk) = (&g[0], &g[1]);
     let port = || std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    // The root names desk among its hubs as it makes it one (D-141); desk
-    // has sync over the internet off: it refuses, with why, once it took the
+    // The root names desk among its hubs as it makes it one (D-141); desk,
+    // whose user turned sync over the internet and being made a hub off (both
+    // are on from the join, D-152), refuses, with why, once it took the
     // hubs record.
+    desk.ok(true, json!({"op": "away", "name": "off"}));
+    desk.ok(true, json!({"op": "hub_allow", "name": "off"}));
     let off = json!({"op": "away", "name": "hub", "device": "desk", "addrs": [format!("127.0.0.1:{}", port())]});
     wait_for(
         "desk refuses for sync over the internet",
@@ -428,7 +427,8 @@ fn a_qr_admission_is_gone() {
 
 /// What the root answers of a QR code and refuses of a recovery; and that on the
 /// records of 0.6 it makes a device that is not connected an admin, as the
-/// device's record carries the admin key it offered when it paired.
+/// device's record carries the admin key it offered when it paired; a
+/// device whose keys are in a file only in a test build (D-151).
 #[test]
 fn refuses_bad_admissions_and_recoveries() {
     let mut g = group(&["root", "desk"]);
@@ -464,8 +464,14 @@ fn refuses_bad_admissions_and_recoveries() {
         || root.status()["peers"].as_array().is_none_or(|p| p.is_empty()).then_some(()),
         || root.log(),
     );
-    let m = root.ok(true, json!({"op": "make_admin", "device": "desk", "allow_file_key": true}));
-    assert_eq!(m.s("name"), "desk");
+    // Its keys are in a file: a root makes it an admin only in a build
+    // that reads the tests' hooks (D-151).
+    if cfg!(feature = "testhooks") {
+        let m = root.ok(true, json!({"op": "make_admin", "device": "desk"}));
+        assert_eq!(m.s("name"), "desk");
+    } else {
+        has(&root.err(true, json!({"op": "make_admin", "device": "desk"})), "never an admin");
+    }
     let _ = &mut g;
 }
 
@@ -554,7 +560,7 @@ fn recovers_without_the_lost_root() {
 }
 
 /// Leaving: the root only alone; a member leaves and its service stops,
-/// with its group's files deleted.
+/// with its group's files deleted, and it is gone from the root's list.
 #[test]
 fn leaves_the_group() {
     let mut g = group(&["root", "desk"]);
@@ -566,7 +572,9 @@ fn leaves_the_group() {
     g[1].restart(&[], &[]);
     assert_eq!(g[1].status()["group"], serde_json::Value::Null);
     has(&g[1].err(true, json!({"op": "leave"})), "");
-    g[0].ok(true, json!({"op": "remove", "device": "desk"}));
+    // It said it left (D-153): it is gone from the root's list, so the
+    // root, alone now, leaves without removing it.
+    wait_for("desk is gone from the root's list", || g[0].find("desk").is_none().then_some(()), || g[0].log());
     g[0].ok(true, json!({"op": "leave"}));
     g[0].wait_exit(Duration::from_secs(20));
     assert!(!g[0].state().join("identity.json").exists());

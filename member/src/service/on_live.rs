@@ -402,12 +402,7 @@ impl Service {
             removed: mine.is_none(),
             frozen: mine.is_some_and(|d| d.frozen),
             media: Some(self.media_status()),
-            key_level: match st.settings.level() {
-                cbb_core::records::body::LEVEL_PROVEN => "proven",
-                cbb_core::records::body::LEVEL_FILES => "files",
-                _ => "hardware",
-            }
-            .into(),
+            key_level: if st.settings.proven() { "proven" } else { "hardware" }.into(),
             ttl_ms: st.ttl_ms.unwrap_or(DEFAULT_COPY_TTL_MS) as i64,
             secret_ttl_ms: st.secret_ttl_ms.unwrap_or(DEFAULT_SECRET_TTL_MS) as i64,
             unreached: live.unreached(),
@@ -777,39 +772,31 @@ impl Service {
         Ok(control::reply(Header::default(), Vec::new()))
     }
 
-    /// cbb keys: the group's key level, on its root, which its own keys
-    /// must meet; the answer names the admins and hubs below it, which
-    /// stay until the user removes them.
+    /// cbb keys: whether the group requires attestation of its root's and
+    /// admins' keys (proven) or not (hardware), on its root, whose own key
+    /// must pass it (D-151). Admins already made stay until the root takes
+    /// their rights back.
     fn live_key_level(&self, live: &Live, value: &str) -> Result<Message> {
-        use cbb_core::records::body::{LEVEL_FILES, LEVEL_HARDWARE, LEVEL_PROVEN};
-        let level = match value {
-            "proven" => LEVEL_PROVEN,
-            "hardware" => LEVEL_HARDWARE,
-            "files" => LEVEL_FILES,
-            _ => return Err(Error::msg(cbb_core::en!("the key level is proven, hardware or files"))),
+        use cbb_core::records::body::LEVEL_PROVEN;
+        let proven = match value {
+            "proven" => true,
+            "hardware" => false,
+            _ => return Err(Error::msg(cbb_core::en!("the key level is proven or hardware"))),
         };
-        let own = live.mesh.own();
-        let root_store = match own.root.as_ref().and_then(|k| k.held()) {
-            Some(_) => "hardware",
-            None => "file",
-        };
-        crate::admin::level_allows(value, root_store, "this device, the group's root,", "", true)?;
+        if proven {
+            let own = live.mesh.own();
+            let root_store = match own.root.as_ref().and_then(|k| k.held()) {
+                Some(_) => "hardware",
+                None => "file",
+            };
+            cbb_core::keylevel::allows(true, root_store, "this device, the group's root,")?;
+        }
         let now = uptime::wall_ms().max(0) as u64;
         // The default, hardware, is written as no level at all (format 4.4).
-        let kept = if level == LEVEL_HARDWARE { 0 } else { level };
+        let kept = if proven { LEVEL_PROVEN } else { 0 };
         live.mesh.write(|set, k| writers::set_settings(set, k, |s| s.key_level = kept, now))?;
         (self.log)(&cbb_core::said!("cbb: the group's key level is {value} now"));
-        let st = live.mesh.state();
-        let me = live.mesh.device();
-        let below = self
-            .live_devices(live)
-            .into_iter()
-            .filter(|d| d.id != id_text(&me))
-            .filter(|d| d.admin || st.hubs.iter().any(|h| id_text(h) == d.id))
-            .filter(|d| crate::admin::level_allows(value, &d.store, &d.name, "", true).is_err())
-            .map(|d| d.name)
-            .collect();
-        Ok(control::reply(Header { below, done: true, ..Default::default() }, Vec::new()))
+        Ok(control::reply(Header { done: true, ..Default::default() }, Vec::new()))
     }
 
     /// cbb global relay: the group's own relay, which the root signs in the
@@ -871,14 +858,7 @@ impl Service {
         };
         let shown = self.live_devices(live).into_iter().find(|x| x.id == id_text(&d.id));
         let store = shown.map(|x| x.store).unwrap_or_default();
-        let level = self.live_status(live).key_level;
-        crate::admin::level_allows(
-            &level,
-            &store,
-            &d.name,
-            &format!("run cbb admin -allow-file-key {}", h.device),
-            h.allow_file_key,
-        )?;
+        cbb_core::keylevel::allows(live.mesh.state().settings.proven(), &admin_store(store), &d.name)?;
         let now = uptime::wall_ms().max(0) as u64;
         let (d, _) = live.mesh.write(|set, k| writers::make_admin(set, k, &h.device, &point, now))?;
         (self.log)(&cbb_core::said!("cbb: made {} ({}) an admin of the group", d.name, id_text(&d.id)));
@@ -998,6 +978,7 @@ impl Service {
         let st = live.mesh.state();
         let me = live.mesh.device();
         let others = crate::leave::others_of_root(&st, &me);
+        let alone_or_member = others.is_empty();
         let mut answer = Header::default();
         if !others.is_empty() {
             if !force {
@@ -1025,6 +1006,19 @@ impl Service {
                     format!("not connected, they keep the group until each leaves it: {}", missed.join(", "))
                 }
             ));
+        }
+        if alone_or_member {
+            // Not the root: the group learns that it left (D-153).
+            match live.mesh.say_left(crate::leave::FAREWELL_WAIT) {
+                Ok(told) if !told.is_empty() => (self.log)(&cbb_core::said!(
+                    "cbb: this device told the group that it leaves: {} connected devices took the word",
+                    told.len()
+                )),
+                Ok(_) => (self.log)(
+                    "cbb: this device told no device that it leaves: none took the word, so the group lists it until an admin removes it",
+                ),
+                Err(e) => (self.log)(&cbb_core::said!("cbb: {}", e.for_log())),
+            }
         }
         live.close();
         let res = crate::leave::leave_group(&self.state_dir);
@@ -1346,15 +1340,89 @@ impl Service {
     /// found by mDNS (at `address` when given), or the window's QR code
     /// text, which names its addresses, ID and member key. Answers done;
     /// the service starts in the group it kept.
+    /// A join by this computer's own code (D-154): the code goes to the
+    /// client in a partial answer (`invite`), for it to show as a QR code;
+    /// then the window a device with a camera opens for it is looked for by
+    /// its ID until it announces itself, the client hangs up (`hung`, or a
+    /// keepalive partial that cannot be written), or
+    /// `joining::OWN_CODE_WAIT` passed.
+    /// Gives the window to dial.
+    fn own_code_window(
+        &self,
+        name: &str,
+        hung: Option<&AtomicBool>,
+        out: &mut impl std::io::Write,
+    ) -> Result<(Vec<std::net::SocketAddr>, cbb_core::join::invitation::Invitation, Option<cbb_core::format::KeyHash>)>
+    {
+        let link = crate::joining::own_code(&self.state_dir, name)?;
+        control::write(
+            out,
+            &control::partial(Header { kind: OWN_CODE.into(), invite: link.text(), ..Default::default() }),
+        )?;
+        (self.log)("cbb: showing this device's own code: waiting for a device with a camera to scan it");
+        let until = crate::uptime::now().saturating_add(crate::joining::OWN_CODE_WAIT);
+        loop {
+            if let Some(w) = crate::discovery::window_by_id(link.id())? {
+                return Ok((w.addrs, link.invitation(), w.fp));
+            }
+            if hung.is_some_and(|h| h.load(Ordering::SeqCst))
+                || control::write(out, &control::partial(Header::default())).is_err()
+            {
+                return Err(Error::msg(cbb_core::en!("the join by this device's code ended: its cbb pair ended")));
+            }
+            if crate::uptime::now() >= until {
+                return Err(Error::msg(cbb_core::en!(
+                    "no device scanned this device's code in time; show the code again, or type the digits of a pairing window"
+                )));
+            }
+        }
+    }
+
     pub(super) fn live_join(&self, m: &Message, out: &mut impl std::io::Write) -> Result<()> {
+        self.live_join_until(m, None, out)
+    }
+
+    /// live_join, with the request's reader for a join by this device's own
+    /// code, whose end says the client gave up (Ctrl+C, or the app's
+    /// process.close).
+    pub(super) fn live_join_read(
+        &self,
+        m: &Message,
+        mut r: control::Reader<impl std::io::Read + Send + 'static>,
+        out: &mut impl std::io::Write,
+    ) -> Result<()> {
+        if m.header.kind != OWN_CODE {
+            return self.live_join(m, out);
+        }
+        let hung = Arc::new(AtomicBool::new(false));
+        {
+            let hung = hung.clone();
+            std::thread::spawn(move || {
+                while let Ok(Some(_)) = r.read() {}
+                hung.store(true, Ordering::SeqCst);
+            });
+        }
+        self.live_join_until(m, Some(hung), out)
+    }
+
+    fn live_join_until(&self, m: &Message, hung: Option<Arc<AtomicBool>>, out: &mut impl std::io::Write) -> Result<()> {
         let h = &m.header;
         if in_group(&self.state_dir) {
             return Err(Error::msg(cbb_core::en!("this device is already in a group")));
         }
-        let _one = self
-            .creating
-            .try_lock()
-            .map_err(|_| Error::msg(cbb_core::en!("a join or a pairing is already running here")))?;
+        // A join by digits or a link right after the client gave up showing
+        // this device's own code waits for that wait to see the hang-up
+        // (`own_code_window`), a round of mDNS at most.
+        let until = crate::uptime::now().saturating_add(std::time::Duration::from_secs(10));
+        let _one = loop {
+            match self.creating.try_lock() {
+                Ok(g) => break g,
+                Err(_) if h.kind != OWN_CODE && crate::uptime::now() < until => {
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                }
+                Err(_) => return Err(Error::msg(cbb_core::en!("a join or a pairing is already running here"))),
+            }
+        };
         // cbb pair's -name and -caps, when it gave them, else the service's.
         let name = if h.name.is_empty() { self.name.clone() } else { h.name.clone() };
         let caps = match &h.caps {
@@ -1386,8 +1454,12 @@ impl Service {
             (self.log)(&cbb_core::said!("cbb: joined a group of 0.6 with an invitation as {name}"));
             return control::write(out, &control::reply(Header { done: true, ..Default::default() }, Vec::new()));
         }
-        let at = if h.address.is_empty() { None } else { Some(crate::resolve(&h.address)?) };
-        let (addrs, invitation, fp) = crate::joining::window_of(&h.code, at)?;
+        let (addrs, invitation, fp) = if h.kind == OWN_CODE {
+            self.own_code_window(&name, hung.as_deref(), out)?
+        } else {
+            let at = if h.address.is_empty() { None } else { Some(crate::resolve(&h.address)?) };
+            crate::joining::window_of(&h.code, at)?
+        };
         let mut last = Error::msg(cbb_core::en!("no address to dial"));
         for a in addrs {
             match crate::joining::at_home(&self.state_dir, a, &me, invitation.clone(), fp) {
@@ -1481,6 +1553,10 @@ fn writes(h: &Header, other: bool) -> bool {
         _ => false,
     }
 }
+
+/// The kind of a join by this computer's own code, in the request and in
+/// the partial answer that carries the code (D-154).
+pub const OWN_CODE: &str = "own_code";
 
 /// What cbb pair -qr answers on the records of 0.6: a device that waits
 /// for the group to dial it is gone (D-119).
@@ -1607,6 +1683,18 @@ fn self_named(live: &Live, target: &str) -> bool {
 /// 17): `rootless` for an install without root, `file` while it holds the
 /// group's root key (the CA key is a file) or its member key is in one,
 /// else `hardware`.
+/// Where the root counts a device's keys for cbb admin: where the device
+/// says, except that a test build's hook CBB_TEST_ADMIN_IN_FILE=yes counts
+/// a key in a file as one in hardware, for the tests' computers, which have
+/// no TPM; a release reads no hook (`crate::testbuild`).
+fn admin_store(store: String) -> String {
+    if store == "file" && crate::testbuild::env("CBB_TEST_ADMIN_IN_FILE").as_deref() == Some("yes") {
+        "hardware".into()
+    } else {
+        store
+    }
+}
+
 fn own_store(own: &Own) -> u64 {
     crate::own::store_word(own)
 }

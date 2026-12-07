@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 74419cdf369c -->
+<!-- source: 2ccf2049ead9 -->
 # Inicio rápido
 
 Para cualquiera que configure Connect Beyond Borders por primera vez con un teléfono y un ordenador en una red doméstica. En cuatro pasos, instalas la app del teléfono, creas un grupo, añades tu primer ordenador y compartes tu portapapeles entre ellos.
@@ -8,7 +8,7 @@ Connect Beyond Borders comparte un único portapapeles cifrado entre tus propios
 
 ![Un teléfono que guarda la clave del grupo se conecta con ordenadores Linux, Mac y Windows para que cada dispositivo comparta un único portapapeles directamente en tu red doméstica](../images/group.svg)
 
-Si quieres iniciar un grupo sin una app de teléfono (usando solo ordenadores), sigue [Sin la app](without-app.md). Si solo tienes teléfonos, sáltate los pasos 2 y 3, toca **+** en el primer teléfono y toca **Unirse a un grupo** en cada teléfono adicional para escanear su código QR (consulta [dos tipos de grupo](how-it-works.md#two-kinds-of-group)).
+Si quieres iniciar un grupo sin una app de teléfono (usando solo ordenadores), sigue [Sin la app](without-app.md). Si solo tienes teléfonos, sáltate los pasos 2 y 3, toca **Unirse a un grupo** en cada teléfono adicional y escanea su código con **+** en el primer teléfono (consulta [dos tipos de grupo](how-it-works.md#two-kinds-of-group)).
 
 ## 1. Instala la app y crea un grupo en tu teléfono
 
@@ -51,15 +51,17 @@ En Linux, cierra sesión y vuelve a iniciarla una vez para que tu cuenta pueda e
 
 ## 3. Añade el ordenador a tu grupo
 
-1. En tu teléfono, asegúrate de que **Añadir un dispositivo** esté abierto. Si estás en **Inicio**, toca **+** y elige **Añadir un dispositivo**. La pantalla muestra un código QR y seis dígitos, y espera durante cinco minutos.
-2. En tu ordenador, únete usando una terminal o la app de escritorio:
-   - **En una terminal (Linux y macOS):** ejecuta `sudo cbb pair -code` y escribe los seis dígitos que muestra tu teléfono.
-   - **En una terminal (Windows):** abre una terminal como administrador, ejecuta `cbb pair -code` y escribe los seis dígitos.
-   - **En la app de escritorio (app de bandeja en Linux, app de bandeja en Windows o app de la barra de menús en macOS):** abre **CBB**, selecciona **Unirse a un grupo**, escribe los seis dígitos y confirma con tu contraseña de administrador cuando te lo pida.
+1. En tu ordenador, muestra su código usando una terminal o la app de escritorio:
+   - **En una terminal (Linux y macOS):** ejecuta `sudo cbb pair`. Dibuja un código QR.
+   - **En una terminal (Windows):** abre una terminal como administrador y ejecuta `cbb pair`.
+   - **En la app de escritorio (app de bandeja en Linux, app de bandeja en Windows o app de la barra de menús en macOS):** abre **CBB**, selecciona **Unirse a un grupo** y confirma con tu contraseña de administrador cuando te lo pida.
+2. En tu iPhone, asegúrate de que **Añadir un dispositivo** esté abierto. Si estás en **Inicio**, toca **+** y elige **Añadir un dispositivo**. Escanea el código del ordenador y toca **Añadir**.
+
+Si tu teléfono muestra en cambio un código QR y seis dígitos (un teléfono Android, HarmonyOS o Aurora OS, o tras **Mostrar código QR** en un iPhone), escribe los seis dígitos en el ordenador: ejecuta `sudo cbb pair -code` (como administrador en Windows) y escríbelos, o escríbelos en **Unirse a un grupo** de la app de escritorio.
 
 **Qué verás:** Tu ordenador confirma que se unió al grupo y la pantalla **Añadir un dispositivo** se cierra en tu teléfono. En la pantalla **Inicio** de tu teléfono, el ordenador aparece en tu lista de dispositivos y se muestra en línea.
 
-Añade cualquier otro ordenador de la misma manera: instala Connect Beyond Borders, abre **Añadir un dispositivo** en tu teléfono y ejecuta `cbb pair -code` (o usa **Unirse a un grupo** en la app de escritorio).
+Añade cualquier otro ordenador de la misma manera: instala Connect Beyond Borders, ejecuta `cbb pair` (o usa **Unirse a un grupo** en la app de escritorio) y escanea su código con **Añadir un dispositivo** en tu teléfono.
 
 ## 4. Copia en uno, pega en otro
 
@@ -80,8 +82,8 @@ Para ver todas las funciones y gestos de las apps en todas las plataformas, cons
 
 Cuando tu primer teléfono y tu ordenador ya estén sincronizando, considera estas dos mejoras:
 
-- **Convertir un ordenador siempre encendido en administrador y hub:** Si tienes un ordenador que permanece encendido (como un sobremesa, un servidor doméstico o una Raspberry Pi), ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador**. Un ordenador administrador puede añadir y quitar dispositivos (`sudo cbb pair` y `sudo cbb remove NAME`) cuando no tienes el teléfono a mano. Si el ordenador no tiene un chip de seguridad por hardware (TPM o Secure Enclave), sus claves se guardan en un archivo y la app te avisa antes de confirmar ([Claves y atestación](keys.md#the-three-levels)). También puedes convertir un ordenador siempre encendido en el **hub** de tu grupo para que tus dispositivos sigan sincronizando por internet; consulta [Por internet](over-the-internet.md).
-- **Añadir un segundo teléfono:** Toca **+** en tu teléfono principal, luego toca **Unirse a un grupo** en el segundo teléfono y escanea el código QR. El segundo teléfono se une como miembro. Para permitir que también gestione dispositivos, ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador**. Guarda a buen recaudo tu clave de recuperación por si alguna vez necesitas mover el grupo a otro dispositivo principal ([Si se pierde un dispositivo](lost-device.md)).
+- **Convertir un ordenador siempre encendido en administrador y hub:** Si tienes un ordenador que permanece encendido (como un sobremesa, un servidor doméstico o una Raspberry Pi), ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador**. Un ordenador administrador puede añadir y quitar dispositivos (`sudo cbb pair` y `sudo cbb remove NAME`) cuando no tienes el teléfono a mano. Un ordenador sin chip de seguridad por hardware (TPM o Secure Enclave) guarda sus claves en un archivo y no puede ser administrador, pero sí hub ([Claves y atestación](keys.md#admins-and-attestation)). También puedes convertir un ordenador siempre encendido en el **hub** de tu grupo para que tus dispositivos sigan sincronizando por internet; consulta [Por internet](over-the-internet.md).
+- **Añadir un segundo teléfono:** Toca **Unirse a un grupo** en el segundo teléfono, luego toca **+** en tu teléfono principal y escanea el código que muestra el segundo teléfono (con un teléfono principal Android, HarmonyOS o Aurora OS, es el segundo teléfono el que escanea el código del principal). El segundo teléfono se une como miembro. Para permitir que también gestione dispositivos, ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador**. Guarda a buen recaudo tu clave de recuperación por si alguna vez necesitas mover el grupo a otro dispositivo principal ([Si se pierde un dispositivo](lost-device.md)).
 
 ## Qué sigue
 

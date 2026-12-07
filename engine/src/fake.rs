@@ -492,14 +492,21 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
     let pixel = api::DeviceRef { id: id(st.next_device.wrapping_add(1)), name: "Pixel".into() };
     let me = st.me().r();
     Ok(match kind {
-        K::AddDevice(_) => {
+        K::AddDevice(a) => {
             st.admin()?;
-            let code = Ps::ShowCode(s::ShowCode {
-                qr: "cbb://pair?fake".into(),
-                digits: "123456".into(),
-                expires_ms: NOW_MS + 300_000,
-                ..Default::default()
-            });
+            // A window for a joining device's own code (D-154) shows nothing.
+            let code = if a.joiner.is_empty() {
+                Ps::ShowCode(s::ShowCode {
+                    qr: "cbb://pair?fake".into(),
+                    digits: "123456".into(),
+                    expires_ms: NOW_MS + 300_000,
+                    ..Default::default()
+                })
+            } else if a.joiner.starts_with("cbb://joiner?") {
+                Ps::ShowCode(s::ShowCode { expires_ms: NOW_MS + 300_000, ..Default::default() })
+            } else {
+                return Err(error::refused("api/args", "This is not the code of a joining device."));
+            };
             let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
             let added = done(pixel, Some(me), st.root_generation);
             (Kind::AddDevice, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
@@ -523,10 +530,19 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 return Err(error::refused("api/args", "Give the code to join with."));
             }
             let mac = api::DeviceRef { id: id(2), name: "Mac".into() };
+            // By its own code (D-154) the device shows it first.
+            let first = match j.code {
+                Some(api::process_open::join::Code::OwnCode(_)) => Ps::ShowCode(s::ShowCode {
+                    qr: "cbb://joiner?s=fake".into(),
+                    expires_ms: NOW_MS + 600_000,
+                    ..Default::default()
+                }),
+                _ => Ps::Starting(s::Starting {}),
+            };
             (
                 Kind::Join,
                 vec![
-                    step(Ps::Starting(s::Starting {})),
+                    step(first),
                     step(Ps::Connecting(s::Connecting { name: "Mac".into() })),
                     step(Ps::ShowFingerprint(s::ShowFingerprint { fingerprint: FINGERPRINT.into() })),
                     step(done(me, Some(mac), 1)),

@@ -67,11 +67,11 @@ final class LiveGroup: GroupController {
         case notConnected
         /// An admin muted this phone: its copies do not reach the group.
         case muted
-        /// The computer keeps its keys in a file, or is a rootless install,
-        /// which is never an admin (D-79).
+        /// The device keeps its keys in a file (D-151), or is a rootless
+        /// install (D-79): it is never an admin.
         case fileKey, rootless
-        /// The group's key level does not let the device's keys be an admin
-        /// or the root; the root sets another level first.
+        /// The group requires attestation, which this phone's own key does
+        /// not pass.
         case belowKeyLevel
     }
 
@@ -396,7 +396,9 @@ final class LiveGroup: GroupController {
         c.folderKey = AppFolder.key()
         // The group records where the key lives: a keychain key, as a
         // simulator's, is a key in a file to the group.
-        c.keysInFile = !KeychainIdentity.inSecureEnclave(member.key)
+        let enclave = KeychainIdentity.inSecureEnclave(label: Self.memberLabel)
+        keysLog.info("member key in the Secure Enclave: \(enclave.yes, privacy: .public) (\(enclave.found, privacy: .public))")
+        c.keysInFile = !enclave.yes
         c.host = ["recovery.card", "push"]
         // The app browses itself: the core's own mDNS would need the
         // multicast entitlement.
@@ -727,7 +729,6 @@ final class LiveGroup: GroupController {
         guard isRoot else { return nil }
         switch snapshot?.keyLevel {
         case .keyProven: return Records.proven
-        case .keyFiles: return Records.levelFiles
         default: return Records.hardware
         }
     }
@@ -821,14 +822,35 @@ final class LiveGroup: GroupController {
     }
 
     /// A context the person passed by Face ID, Touch ID or the passcode,
-    /// asked once and good for the next few seconds.
+    /// asked once and good for the next few seconds. While one check is on
+    /// screen, every other step that needs one waits for it: a second check
+    /// would cancel the first ("Canceled by another authentication").
     private func authorized(reason: String) async throws -> LAContext {
         if let c = authorization.context() { return c }
-        let context = LAContext()
-        try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
-        authorization.keep(context)
-        return context
+        if let pending = checking {
+            keysLog.info("waiting for the Face ID check on screen, for: \(reason, privacy: .public)")
+            return try await pending.value
+        }
+        keysLog.info("asking Face ID, for: \(reason, privacy: .public)")
+        let check = Task { @MainActor () throws -> LAContext in
+            let context = LAContext()
+            try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+            return context
+        }
+        checking = check
+        defer { checking = nil }
+        do {
+            let context = try await check.value
+            authorization.keep(context)
+            return context
+        } catch {
+            keysLog.error("Face ID check failed: \(String(reflecting: error), privacy: .public)")
+            throw error
+        }
     }
+
+    /// The Face ID check on screen, which the other steps wait for.
+    private var checking: Task<LAContext, Error>?
 
     /// Runs body while the group's key, unlocked by Face ID for the action
     /// the user asked for (reason), signs for the engine.
@@ -859,8 +881,8 @@ final class LiveGroup: GroupController {
     /// while the phone is in no group; in a group it stays, since the
     /// group knows the phone by it, until the phone leaves.
     private func memberSigner() throws -> SecKeySigner {
-        if Self.secureEnclave, !Shared.hasGroup, let k = try KeychainIdentity.loadKey(label: Self.memberLabel),
-           !KeychainIdentity.inSecureEnclave(k) {
+        if Self.secureEnclave, !Shared.hasGroup, try KeychainIdentity.loadKey(label: Self.memberLabel) != nil,
+           !KeychainIdentity.inSecureEnclave(label: Self.memberLabel).yes {
             KeychainIdentity.removeKey(label: Self.memberLabel)
         }
         return try SecKeySigner(key(label: Self.memberLabel, secureEnclave: Self.secureEnclave))
@@ -950,7 +972,11 @@ final class LiveGroup: GroupController {
     /// that dials proves the digits; nobody is asked. Returns the name of
     /// the device that joined; the window closes when it does, when its
     /// time is up, after three wrong codes, or when the task is cancelled.
-    func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
+    ///
+    /// With joiner, the code of a joining device this phone scanned
+    /// (cbb://joiner?…, D-154), the window takes that device's key alone and
+    /// shows nothing: shown gets empty texts once it is announced.
+    func openWindow(joiner: String = "", shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
         guard inGroup, isAdmin else { throw Failure.noGroup }
         // The device that joins gets its record signed with the group's
         // key, while the window is open.
@@ -960,6 +986,7 @@ final class LiveGroup: GroupController {
             guard !hosts.isEmpty else { throw Failure.noNetwork }
             var open = Cbb_Api_V1_ProcessOpen()
             open.addDevice.addrs = hosts
+            open.addDevice.joiner = joiner
             let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
             let p = opened.process
             var announced: BonjourPublisher?
@@ -1031,6 +1058,81 @@ final class LiveGroup: GroupController {
         try await offeringAdminKey {
             let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
             try await follow(opened.process, opened.state, invite: false) { _ in }
+        }
+    }
+
+    /// Joins a group of 0.6 by this phone's own code (D-154): shown gets
+    /// the code's text while the screen shows it, for a device of the group
+    /// with a camera to scan; that device opens a window for this phone
+    /// alone, which the app finds by Bonjour (the core's own mDNS would need
+    /// the multicast entitlement) and hands to the engine, and this phone
+    /// dials it. The screen runs it, so leaving it cancels it.
+    func joinByOwnCode(shown: @escaping @MainActor (String) -> Void) async throws {
+        guard !inGroup else { return }
+        var open = Cbb_Api_V1_ProcessOpen()
+        open.join.ownCode = Cbb_Api_V1_ProcessOpen.Join.OwnCode()
+        open.join.name = Self.validName(UIDevice.current.name)
+        try await offeringAdminKey {
+            let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+            let p = opened.process
+            defer { closeProcess(p) }
+            var st = opened.state
+            var browsing: Task<Void, Never>?
+            defer { browsing?.cancel() }
+            while true {
+                try Task.checkCancellation()
+                switch st.state {
+                case let .showCode(c)?:
+                    if browsing == nil, !c.qr.isEmpty {
+                        shown(c.qr)
+                        let window = c.announce.window
+                        let version = st.version
+                        browsing = Task { [weak self] in await self?.handOver(window: window, to: p, at: version) }
+                    }
+                case .done?:
+                    try modeBox.newDevice()
+                    joined()
+                    return
+                case let .failed(f)?:
+                    if !f.retry { throw Engine.Failure(f.error) }
+                case .closed?:
+                    throw Failure.timedOut
+                default:
+                    break
+                }
+                st = try await next(p, st.version)
+            }
+        }
+    }
+
+    /// Browses for the window whose ID is window (TXT i) and hands it to
+    /// the joining process p; gives up when cancelled.
+    private func handOver(window: String, to p: String, at version: UInt64) async {
+        let found = OSAllocatedUnfairLock<FoundMember?>(initialState: nil)
+        let b = BonjourBrowser { all in
+            found.withLock { $0 = all.first { $0.pairing && $0.windowID?.lowercased() == window.lowercased() && $0.fingerprint != nil } }
+        }
+        b.start()
+        defer { b.stop() }
+        while !Task.isCancelled {
+            if let w = found.withLock({ $0 }), let fp = w.fingerprint {
+                let addrs = await b.addresses(of: w.device)
+                if !addrs.isEmpty {
+                    var a = Cbb_Api_V1_ProcessAnswer()
+                    a.process = p
+                    a.version = version
+                    a.found.addrs = addrs
+                    a.found.fingerprint = fp
+                    do {
+                        try await call(.processAnswer(a))
+                        pairLog.notice("handed over the window found for this phone's own code")
+                        return
+                    } catch {
+                        pairLog.error("the window found was not taken: \(String(reflecting: error), privacy: .public)")
+                    }
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(200))
         }
     }
 
@@ -1355,6 +1457,30 @@ final class LiveGroup: GroupController {
         }
     }
 
+    /// The hub whose offer this phone keeps and how its tunnel hides, as
+    /// the member's away status says; nil while sync over the internet is off
+    /// or no hub is known.
+    func hubTunnel() async -> (hub: String, obfuscated: Bool, vless: Bool)? {
+        guard let a = await awayState(), a.on else { return nil }
+        let id = a.hub.id.hex
+        return id.isEmpty ? nil : (id, a.obfuscated, a.vless)
+    }
+
+    /// Sets how the hub id hides its tunnel on strict networks: the hub
+    /// command on again, keeping its addresses and forwarder, with AmneziaWG
+    /// and VLESS each on or off; the hub answers.
+    func setHubTunnel(_ id: String, obfuscate: Bool, vless: Bool) async throws {
+        var s = Cbb_Api_V1_AwayServe()
+        (s.device, s.on, s.keep) = (Data(hex: id) ?? Data(), true, true)
+        (s.obfuscateOn, s.obfuscateOff) = (obfuscate, !obfuscate)
+        (s.vlessOn, s.vlessOff) = (vless, !vless)
+        do {
+            try await admin(String(localized: "Make a computer a hub", bundle: .app), .awayServe(s))
+        } catch let f as Engine.Failure where f.code == "commands/not_done" || f.code.hasPrefix("command/") {
+            throw refused(f, id)
+        }
+    }
+
     /// Stops a computer being a hub: the hub command off, which the
     /// computer answers.
     func stopHub(_ id: String) async throws {
@@ -1479,23 +1605,16 @@ final class LiveGroup: GroupController {
 
     /// Makes a phone or a computer an admin (docs/protocol.md, section 10,
     /// "Admins"): the root key, after Face ID, certifies the admin key the
-    /// device offers. The dialog before it warned when the computer's keys
-    /// sit in a file, and that consent lets the group take keys in files
-    /// too; a rootless install never (Failure.rootless).
+    /// device offers. A key in a file is never an admin's (Failure.fileKey;
+    /// D-151), nor a rootless install's (Failure.rootless).
     func makeAdmin(_ id: String) async throws {
         guard isRoot else { throw Failure.notAdmin }
         let d = list.first { $0.id.hex == id }
-        let phone = d?.kind == .phone
-        if !phone, d?.rootless == true { throw Failure.rootless }
-        let inFile = !phone && d?.key == .keyFiles
+        if d?.kind != .phone, d?.rootless == true { throw Failure.rootless }
+        if d?.key == .keyFiles { throw Failure.fileKey }
         try await asking(String(localized: "Make a device an admin", bundle: .app)) {
-            if inFile, snapshot?.keyLevel != .keyFiles {
-                var l = Cbb_Api_V1_GroupKeyLevel()
-                l.level = .keyFiles
-                try await call(.groupKeyLevel(l))
-            }
             var m = Cbb_Api_V1_AdminsMake()
-            (m.device, m.allowFileKey) = (Data(hex: id) ?? Data(), true)
+            m.device = Data(hex: id) ?? Data()
             try await call(.adminsMake(m))
         }
         await refresh()
@@ -1511,16 +1630,17 @@ final class LiveGroup: GroupController {
         try await admin(String(localized: "Change how long copies and secrets last", bundle: .app), .groupLifetimes(l))
     }
 
-    /// Sets the group's key level (docs/guide/keys.md, "The three levels"):
-    /// a settings record, signed with the root key after Face ID.
+    /// Requires attestation of the root's and admins' keys, or not
+    /// (docs/guide/keys.md; D-151): a settings record, signed with the root
+    /// key after Face ID.
     func setKeyLevel(_ level: String) async throws {
         guard isRoot else { throw Failure.notRoot }
         // The engine refuses it too; asked here first, the screen says why
         // before Face ID. A phone's keys are in its hardware.
-        guard Records.levelAllows(level, store: Records.hardware, consent: true) else { throw Failure.belowKeyLevel }
+        guard Records.levelAllows(level, store: Records.hardware) else { throw Failure.belowKeyLevel }
         var l = Cbb_Api_V1_GroupKeyLevel()
-        l.level = level == Records.proven ? .keyProven : level == Records.levelFiles ? .keyFiles : .keyHardware
-        try await admin(String(localized: "Change which keys may be admins", bundle: .app), .groupKeyLevel(l))
+        l.level = level == Records.proven ? .keyProven : .keyHardware
+        try await admin(String(localized: "Change whether the group requires attestation", bundle: .app), .groupKeyLevel(l))
     }
 
     /// Adds the group's watch with its key (docs/protocol.md, section 10,
@@ -1757,6 +1877,7 @@ final class LiveGroup: GroupController {
         let (status, error) = AwayOn06.relayStatus(a)
         let relay = a.flatMap { $0.hasRelay && !$0.relay.endpoint.isEmpty ? HubState.Forwarder(endpoint: $0.relay.endpoint, pin: "") : nil }
         var r = AppModel.BlindRelay(status: status, error: error, relay: relay, online: Int(a?.relay.online ?? 0))
+        r.project = a?.relay.project == true
         r.editable = isRoot
         r.periodOverdue = isRoot && a?.periodOverdue == true
         return r
@@ -1770,7 +1891,10 @@ final class LiveGroup: GroupController {
         guard isRoot else { throw Failure.needsRoot }
         let a = address.trimmingCharacters(in: .whitespaces), p = pin.trimmingCharacters(in: .whitespaces)
         var r = Cbb_Api_V1_AwayRelays()
-        if !a.isEmpty || !p.isEmpty {
+        if a == "default", p == "default" {
+            // The project's relay, by name: the engine knows its address and key.
+            r.relays = ["default default"]
+        } else if !a.isEmpty || !p.isEmpty {
             guard let ep = HubState.endpoint(a), !p.isEmpty else { throw RelayOnPhone.Failure.badRelay }
             r.relays = ["\(ep) \(p)"]
         }

@@ -82,17 +82,15 @@ func TestComputerAdmin(t *testing.T) {
 	waitFor(t, "the laptop is cut off", func() bool { return len(c.status(t).Peers) == 0 })
 }
 
-// The root makes a computer whose keys sit in a file an admin only when
-// the user allows it, and its record says where its keys live.
+// A computer whose keys sit in a file is never an admin (D-151): the
+// tests' root counts its key as in hardware (TestMain), and its record
+// still says where its keys live.
 func TestAdminOfFileKeys(t *testing.T) {
 	var h hub
 	pi := startService(t, &h, "pi")
 	deck := startService(t, &h, "deck")
 	pairWith(t, pi, deck)
 	waitFor(t, "deck is connected to the root", func() bool { return len(pi.status(t).Peers) == 1 })
-	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "deck"}, ""); err == nil || !strings.Contains(err.Error(), "-allow-file-key") {
-		t.Fatalf("admin without consent: %v", err)
-	}
 	makeAdmin(t, pi, deck)
 	for _, d := range pi.devices(t) {
 		if d.Name == "deck" && (!d.Admin || d.Store != group.StoreFile) {
@@ -101,27 +99,33 @@ func TestAdminOfFileKeys(t *testing.T) {
 	}
 }
 
-// A group whose root keeps its key in a file starts at the key level
-// files; only its root sets the level, never above its own key, and a new
-// takeover delay keeps the level.
+// TestKeyLevelSetting checks the group's key level on the records of 0.6
+// (D-151): hardware by default, proven when the root requires attestation,
+// files never; only its root sets it, never above its own key, and a new
+// setting keeps it.
 func TestKeyLevelSetting(t *testing.T) {
 	var h hub
 	pi := startService(t, &h, "pi")
 	deck := startService(t, &h, "deck")
 	pairWith(t, pi, deck)
 	waitFor(t, "deck is connected to the root", func() bool { return len(pi.status(t).Peers) == 1 })
-	if l := pi.status(t).KeyLevel; l != "files" {
-		t.Fatalf("the level of a group with a root key in a file: %q", l)
+	if l := pi.status(t).KeyLevel; l != "hardware" {
+		t.Fatalf("the level of a new group: %q", l)
 	}
-	waitFor(t, "deck has the level", func() bool { return deck.status(t).KeyLevel == "files" })
-	if _, err := deck.do(t, control.Header{Op: control.OpKeyLevel, Value: "files"}, ""); err == nil || !strings.Contains(err.Error(), "only the group's root") {
+	waitFor(t, "deck has the level", func() bool { return deck.status(t).KeyLevel == "hardware" })
+	if _, err := deck.do(t, control.Header{Op: control.OpKeyLevel, Value: "hardware"}, ""); err == nil || !strings.Contains(err.Error(), "only the group's root") {
 		t.Errorf("the level set on a member: %v", err)
 	}
-	if _, err := pi.do(t, control.Header{Op: control.OpKeyLevel, Value: "any"}, ""); err == nil || !strings.Contains(err.Error(), "proven, hardware or files") {
-		t.Errorf("an unknown level: %v", err)
+	for _, v := range []string{"any", "files"} {
+		if _, err := pi.do(t, control.Header{Op: control.OpKeyLevel, Value: v}, ""); err == nil || !strings.Contains(err.Error(), "proven or hardware") {
+			t.Errorf("the level %s: %v", v, err)
+		}
 	}
-	if _, err := pi.do(t, control.Header{Op: control.OpKeyLevel, Value: "hardware"}, ""); err == nil || !strings.Contains(err.Error(), "the group's root, keeps its keys in a file") {
-		t.Errorf("a level above the root's own key: %v", err)
+	if _, err := pi.do(t, control.Header{Op: control.OpKeyLevel, Value: "proven"}, ""); err == nil || !strings.Contains(err.Error(), "the group's root, keeps its key in hardware") {
+		t.Errorf("attestation required above the root's own key: %v", err)
+	}
+	if _, err := pi.do(t, control.Header{Op: control.OpKeyLevel, Value: "hardware"}, ""); err != nil {
+		t.Errorf("the level hardware: %v", err)
 	}
 	// On the records of 0.6 a claim has no delay to set (cbb recovery
 	// changes the root); another setting the root signs keeps the level.
@@ -133,7 +137,7 @@ func TestKeyLevelSetting(t *testing.T) {
 	}
 	waitFor(t, "deck takes the new setting", func() bool { return deck.status(t).TTLMS == 120_000 })
 	for _, s := range []*testService{pi, deck} {
-		if l := s.status(t).KeyLevel; l != "files" {
+		if l := s.status(t).KeyLevel; l != "hardware" {
 			t.Errorf("the level on %s after a new setting: %q", s.name, l)
 		}
 	}

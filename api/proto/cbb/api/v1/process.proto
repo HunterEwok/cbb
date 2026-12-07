@@ -36,6 +36,10 @@ message ProcessOpen {
     // QR code names with the member port's: a phone's app knows them, and
     // opens the port first (host.listen).
     repeated string addrs = 2;
+    // The code a joining device shows, which this device scanned
+    // (cbb://joiner?…, D-154): the window takes that device's key alone,
+    // and show_code then carries no code of its own.
+    string joiner = 4 [(cbb.api.v1.secret) = true];
   }
 
   // Join a group from this device.
@@ -44,10 +48,18 @@ message ProcessOpen {
       string qr = 1;
       string digits = 2;
       string invite = 3 [(cbb.api.v1.secret) = true];
+      // Show this device's own code (D-154): show_code carries it in qr
+      // with its modules, for a device with a camera to scan; the device
+      // then dials the window that one opens for it. A host that browses
+      // itself (EngineConfig.no_mdns) finds that window, whose ID
+      // show_code.announce.window names, and answers with found.
+      OwnCode own_code = 6;
     }
     string name = 4;
     // The person agreed to reach a server outside home (an invitation).
     bool consent = 5;
+
+    message OwnCode {}
   }
 
   // Invite a device from afar through a hub.
@@ -140,6 +152,9 @@ message ProcessAnswer {
     // need_signature: the watch's signature of the message, ECDSA P-256
     // with SHA-256 in DER.
     bytes signature = 9;
+    // show_code of a join by this device's own code, on a host that
+    // browses itself: the window it found.
+    Found found = 10;
   }
   // The version of the state the answer is to (ProcessState.version). A
   // confirm whose version is not the process's now is refused
@@ -152,6 +167,13 @@ message ProcessAnswer {
       string text = 1 [(cbb.api.v1.secret) = true];
       string qr = 2 [(cbb.api.v1.secret) = true];
     }
+  }
+  message Found {
+    // Where the window listens, host:port each.
+    repeated string addrs = 1;
+    // The hash of its member's key in hex, as its announcement gives it
+    // (TXT f).
+    string fingerprint = 2;
   }
   message Card {
     string pin = 1 [(cbb.api.v1.secret) = true];

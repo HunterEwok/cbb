@@ -3,7 +3,8 @@
 
 //! The quick actions (docs/design.md, "Quick actions"), as the full
 //! member's internal/actions, in the same files: the presets and the user's
-//! own actions. Each is off until the device's own user turns it on there;
+//! own actions. Each is on once the device joins a group (D-152) and its
+//! own user turns it off there;
 //! the checks of the signer, the polkit rule that lets the service ask
 //! logind, and the log of the last ones.
 
@@ -732,14 +733,40 @@ pub fn own_settings_dir() -> Option<PathBuf> {
     user_config_dir().map(|d| d.join("cbb"))
 }
 
-/// The user who ran cbb with sudo, when cbb runs as root: the user's id,
+/// The user who ran cbb with sudo or pkexec, when cbb runs as root: the user's id,
 /// group and home.
 #[cfg(unix)]
 pub fn sudo_user() -> Option<(u32, u32, PathBuf)> {
     let id = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<u32>().ok());
-    let (uid, gid) = (id("SUDO_UID")?, id("SUDO_GID")?);
-    (uid != 0).then_some(())?;
-    Some((uid, gid, sudo_home()?))
+    if let (Some(uid), Some(gid)) = (id("SUDO_UID"), id("SUDO_GID")) {
+        (uid != 0).then_some(())?;
+        return Some((uid, gid, sudo_home()?));
+    }
+    // pkexec, through which the tray runs cbb, names the user by its ID
+    // alone.
+    pkexec_user(id("PKEXEC_UID")?)
+}
+
+/// The group and home of the user uid who ran cbb through pkexec, while
+/// cbb runs as root.
+#[cfg(unix)]
+fn pkexec_user(uid: u32) -> Option<(u32, u32, PathBuf)> {
+    // SAFETY: geteuid has no preconditions and cannot fail.
+    if uid == 0 || unsafe { libc::geteuid() } != 0 {
+        return None;
+    }
+    // SAFETY: getpwuid_r writes into pw and buf, which live for the call;
+    // the home it points at lies in buf.
+    unsafe {
+        let mut pw: libc::passwd = std::mem::zeroed();
+        let mut buf = vec![0 as libc::c_char; 4096];
+        let mut out: *mut libc::passwd = std::ptr::null_mut();
+        if libc::getpwuid_r(uid, &mut pw, buf.as_mut_ptr(), buf.len(), &mut out) != 0 || out.is_null() {
+            return None;
+        }
+        let home = std::ffi::CStr::from_ptr(pw.pw_dir).to_string_lossy().into_owned();
+        (!home.is_empty()).then(|| (uid, pw.pw_gid, PathBuf::from(home)))
+    }
 }
 
 #[cfg(test)]

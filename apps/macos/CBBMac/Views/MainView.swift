@@ -55,7 +55,15 @@ struct MainView: View {
     @State private var windowHeight: CGFloat = 0
     @FocusState private var findFocused: Bool
     @State private var removingSelected = false
-    @State private var selected: String?
+    /// The device the person chose last; its details stand beside the
+    /// devices for as long as it is in the group.
+    @State private var chosen: String?
+    /// The device whose details show: the one chosen, else this Mac, so
+    /// one is always chosen (docs/apps.md, "The reference apps").
+    private var selected: String? {
+        if let id = chosen, model.devices.contains(where: { $0.id == id }) { return id }
+        return model.this?.id
+    }
     @State private var leaving = false
     @State private var recovering = false
     @State private var joining = false
@@ -92,7 +100,6 @@ struct MainView: View {
                     StartView(recovering: $recovering, joining: $joining, joiningByInvite: $joiningByInvite)
                 } else {
                     header
-                    WhyButton()
                     UpdateCard()
                     GroupAlerts()
                     GroupNotices()
@@ -104,19 +111,38 @@ struct MainView: View {
                         Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    // Small at the bottom: what the tiles' symbols mean,
+                    // and the servers the group uses outside home.
+                    HStack(alignment: .firstTextBaseline, spacing: Tokens.spacingMedium) {
+                        WhyButton()
+                        DeviceLegend(devices: model.devices)
+                        Spacer(minLength: Tokens.spacingSmall)
+                        ServersLine()
+                    }
                 }
             }
             .padding(Tokens.spacingLarge)
             .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-            if let id = selected {
-                DeviceDetail(id: id) { selected = nil }
+            if model.inGroup, model.status?.removed != true, let id = selected {
+                DeviceDetail(id: id)
                     .frame(width: 360)
-                    .transition(.move(edge: .trailing))
             }
         }
         .background(AppBackground())
+        // While a change of the whole window runs, such as leaving, the
+        // old screen goes at once: the step and a spinner cover it.
+        .overlay {
+            if let cover = model.covering {
+                VStack(spacing: Tokens.spacingMedium) {
+                    ProgressView()
+                    Text(verbatim: cover).font(.title3.weight(.semibold)).foregroundStyle(palette.text)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(AppBackground())
+                .accessibilityElement(children: .combine)
+            }
+        }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { windowHeight = $0 }
-        .animation(.snappy, value: selected)
         .toolbar {
             if model.inGroup {
                 ToolbarItem {
@@ -192,10 +218,10 @@ struct MainView: View {
         if others.isEmpty {
             Notice(symbol: "plus.circle", title: "No other devices yet", text: Text("Add one with the + button."))
         } else if let id = arrange.opened {
-            CollectionPage(id: id, layout: shown == .list ? .list : .tiles, selected: selected) { selected = $0 }
+            CollectionPage(id: id, layout: shown == .list ? .list : .tiles, selected: selected) { chosen = $0 }
         } else if !searching && (shown != .orbit || arrange.on) {
             if many { DeviceSearchBar(query: $query, filter: $filter, focused: $findFocused) }
-            ArrangedDevices(layout: shown == .list ? .list : .tiles, selected: selected) { selected = $0 }
+            ArrangedDevices(layout: shown == .list ? .list : .tiles, selected: selected) { chosen = $0 }
         } else if searching && found.isEmpty {
             DeviceSearchBar(query: $query, filter: $filter, focused: $findFocused)
             Text("No devices match.").foregroundStyle(palette.textDim).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -209,7 +235,7 @@ struct MainView: View {
                 ScrollView {
                     LazyVGrid(columns: metrics.columns, spacing: Tokens.spacingMedium) {
                         ForEach(list) { d in
-                            Button { selected = d.id } label: { DeviceTile(device: d, selected: d.id == selected) }
+                            Button { chosen = d.id } label: { DeviceTile(device: d, selected: d.id == selected) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -221,14 +247,14 @@ struct MainView: View {
                     VStack(spacing: 0) {
                         ForEach(Array(list.enumerated()), id: \.element.id) { i, d in
                             if i > 0 { Divider().overlay(palette.line) }
-                            Button { selected = d.id } label: { DeviceRow(device: d, selected: d.id == selected) }
+                            Button { chosen = d.id } label: { DeviceRow(device: d, selected: d.id == selected) }
                                 .buttonStyle(.plain)
                         }
                     }
                     .glassTile(.card)
                 }
             case .orbit:
-                OrbitView(devices: list, me: model.this, selected: selected) { selected = $0 }
+                OrbitView(devices: list, me: model.this, selected: selected) { chosen = $0 }
             }
         }
     }
@@ -249,9 +275,9 @@ struct MainView: View {
 }
 
 /// A tile: the icon and whether it is online, the name, the system or the
-/// mute, and the device's marks (This device, its role, a hub). Every tile
-/// is as high as the others, its content at the top (docs/apps.md, "The
-/// reference apps").
+/// mute, and the device's marks as symbols (This device, its role, a hub),
+/// which the legend under the tiles names. Every tile is as high as the
+/// others, its content at the top (docs/apps.md, "The reference apps").
 struct DeviceTile: View {
     let device: Device
     let selected: Bool
@@ -282,10 +308,13 @@ struct DeviceTile: View {
             .font(metrics.detail)
             .lineLimit(1)
             Spacer(minLength: 0)
-            DeviceChips(device: device, large: metrics.large)
+            DeviceChips(device: device, large: metrics.large, words: false)
         }
         .padding(Tokens.spacingMedium)
-        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: metrics.height, alignment: .topLeading)
+        // Every tile as high as the others: each has the same rows, its
+        // marks symbols in one row kept even when it has none.
+        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: .infinity, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
         .glassTile()
         // Muted, the tile's line turns dashed in the warning colour.
         .overlay {
@@ -440,29 +469,40 @@ private struct LeaveDialog: ViewModifier {
     @Binding var isPresented: Bool
     @EnvironmentObject private var model: MacModel
 
+    /// The other devices this leave removes first: the main device of a
+    /// group names them from its list before asking, or the service named
+    /// them when it refused a leave without removingAll. One dialog asks
+    /// either way: a second dialog opened from the first never shows.
+    private var removes: [String] {
+        if !model.leaveRemoves.isEmpty { return model.leaveRemoves }
+        return model.isRoot ? model.others.map(\.name) : []
+    }
+
     func body(content: Content) -> some View {
-        content.confirmationDialog(Text("Leave the group?"), isPresented: $isPresented) {
-            Button(role: .destructive) { Task { await model.leave() } } label: { Text("Leave") }
+        let names = removes
+        return content.confirmationDialog(names.isEmpty ? Text("Leave the group?") : Text("Remove every device and leave?"), isPresented: shown) {
+            if names.isEmpty {
+                Button(role: .destructive) { Task { await model.leave() } } label: { Text("Leave") }
+            } else {
+                Button(role: .destructive) { Task { await model.leave(removingAll: true) } } label: { Text("Remove all and leave") }
+            }
         } message: {
-            Text("This Mac's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
-        }
-        // The main device of a group with other devices: the service named
-        // them, and the person says whether all go.
-        .confirmationDialog(Text("Remove every device and leave?"), isPresented: removing) {
-            Button(role: .destructive) { Task { await model.leave(removingAll: true) } } label: { Text("Remove all and leave") }
-        } message: {
-            Text("This device is the group's main device, so leaving removes every other device first: \(model.leaveRemoves.formatted(.list(type: .and))). Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.")
+            if names.isEmpty {
+                Text("This Mac's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
+            } else {
+                Text("This device is the group's main device, so leaving removes every other device first: \(names.formatted(.list(type: .and))). Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.")
+            }
         }
     }
 
-    private var removing: Binding<Bool> {
-        Binding(get: { !model.leaveRemoves.isEmpty }, set: { if !$0 { model.leaveRemoves = [] } })
+    private var shown: Binding<Bool> {
+        Binding(get: { isPresented || !model.leaveRemoves.isEmpty }, set: { if !$0 { isPresented = false; model.leaveRemoves = [] } })
     }
 }
 
-/// Why it does not sync, as a button under the switches only while
-/// something is wrong (a warning or worse), as Apple's Home shows No
-/// Response on an accessory; it opens the reasons.
+/// Why it does not sync: a small symbol at the bottom of the window, only
+/// while something is wrong (a warning or worse); hovering shows the reason,
+/// a click opens them all. Nothing while sync works.
 struct WhyButton: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
@@ -471,20 +511,11 @@ struct WhyButton: View {
     var body: some View {
         if let first = model.status?.why.first(where: { $0.level != "info" }) {
             Button { shown = true } label: {
-                HStack(spacing: Tokens.spacingSmall) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.danger).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Why it does not sync").font(.headline).foregroundStyle(palette.text)
-                        WhyList.title(first).font(.callout).foregroundStyle(palette.textDim).lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").foregroundStyle(palette.textDim).accessibilityHidden(true)
-                }
-                .padding(Tokens.spacingMedium)
-                .glassCard()
-                .contentShape(Rectangle())
+                Image(systemName: "wifi.exclamationmark").foregroundStyle(palette.danger)
             }
             .buttonStyle(.plain)
+            .help(WhyList.title(first))
+            .accessibilityLabel(Text("Why it does not sync"))
             .accessibilityIdentifier("why")
             .sheet(isPresented: $shown) { WhySheet().environmentObject(model).modifier(Themed()) }
         }

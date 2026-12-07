@@ -172,8 +172,8 @@ pub struct Live {
     /// once it serves, with its keys for the period made.
     #[cfg(feature = "tunnel")]
     early_tunnels: Mutex<HashMap<DeviceId, Vec<u8>>>,
-    /// The hub this one moves to, while it still serves its clients away
-    /// from home (`Live::hand_hub_to`).
+    /// The hub this one moves to, while it still serves its clients over the
+    /// internet (`Live::hand_hub_to`).
     #[cfg(feature = "tunnel")]
     handoff: Mutex<Option<DeviceId>>,
     /// A thread signs again what a resolve voided (`resign_soon`).
@@ -862,18 +862,28 @@ impl Peers for Live {
 
 impl Live {
     /// Marks the hubs of list as this device knows them
-    /// (`control::Device::hub`), on a computer and a phone alike: with sync
-    /// over the internet on, itself while it serves and every device whose hub
-    /// offer it keeps, which a hub command made a hub as much as the root's
-    /// hubs record; with it off, the devices the root's hubs record names,
-    /// as roster::devices left them. A phone never serves, so only the
-    /// offers count there.
+    /// (`control::Device::hub`), on a computer and a phone alike, with sync
+    /// over the internet on or off: itself while it is a hub; another device
+    /// as it last said in message `hubs` on a connection with this one
+    /// (serving or standing by, or stopped); else a device whose hub offer
+    /// it keeps, which a hub command made a hub as much as the root's hubs
+    /// record, or one the root's hubs record names, as roster::devices left
+    /// it. A phone never serves.
     pub fn mark_hubs(&self, list: &mut [crate::control::Device]) {
-        if let Some(a) = self.away().filter(|a| a.is_on()) {
-            let (serving, held) = (a.is_hub_now(), a.held_hubs());
-            for d in list {
-                d.hub = if d.this { serving } else { held.contains(&d.id) };
-            }
+        let Some(a) = self.away() else { return };
+        let (serving, held) = (a.is_hub_now(), a.held_hubs());
+        for d in list {
+            d.hub = if d.this {
+                serving
+            } else if let Some(said) = id_of_hex(&d.id).and_then(|id| self.hub_said(&id)) {
+                // What the hub itself said on a connection with this device
+                // wins: it is no hub any more, or it is one, standing by too.
+                said
+            } else {
+                // Else a hub whose offer it keeps, with sync over the internet
+                // on or off, or one the records name (roster).
+                d.hub || held.contains(&d.id)
+            };
         }
     }
 }

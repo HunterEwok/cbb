@@ -33,6 +33,13 @@ confidence-threshold = 0.9
 # One list for both workspaces, so a license only one of them uses is fine.
 unused-allowed-license = "allow"
 
+# The Mozilla roots as data, which rustls-platform-verifier takes only on
+# wasm32, a target no build of ours has: the graph counts every target, so
+# the crate is named here alone, under its data license.
+[[licenses.exceptions]]
+crate = "webpki-root-certs"
+allow = ["CDLA-Permissive-2.0"]
+
 [bans]
 # Two versions of one crate cost size, not safety (the crypto crates move between
 # majors slowly), so they are not reported.

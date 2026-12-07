@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit
 
 /// No group yet: settings and the language at the top, the name, and the
-/// ways in: Create a group (this phone becomes its root and adds a device
-/// at once), Join a group (this phone shows its QR code and six digits),
+/// ways in: Create a group (this phone becomes its root and shows the
+/// recovery sheet; Home then offers Add a device), Join a group (this phone shows its QR code and six digits),
 /// Join with an invitation (from afar: its QR code, file or text, accepted
 /// or declined first), and the recovery key, small (docs/apps.md, Start).
 struct StartView: View {
@@ -14,6 +14,14 @@ struct StartView: View {
     @State private var adding = false
     @State private var invited = false
     @State private var settings = false
+    /// The way in that waits for the notice of what a device allows.
+    @State private var notice: Way?
+    @AppStorage(JoinNotice.key) private var noticeHidden = false
+
+    private enum Way: Identifiable {
+        case code, invitation
+        var id: Self { self }
+    }
     @Environment(\.horizontalSizeClass) private var sizeClass
     @AppStorage(LanguageChoice.key) private var language = LanguageChoice.system
 
@@ -33,13 +41,43 @@ struct StartView: View {
         }
         .task { model.prepare() }
         .sheet(isPresented: $adding) { AddDeviceView() }
+        // A link opened in the app (AppModel.open): a joining device's code
+        // opens Add a device, a window's link the join screen.
+        .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
+        .onChange(of: model.linkedWindow, initial: true) { _, w in if w != nil { join(.code) } }
         .sheet(isPresented: $invited) { InvitationView() }
+        // The group just made: its recovery sheet, once; Home comes after.
+        .fullScreenCover(item: Binding(get: { adding ? nil : model.newSheet.map(NewSheet.init) }, set: { if $0 == nil { model.sheetKept() } })) { s in
+            RecoverySheetView(sheet: s.sheet, group: model.group.groupTag, made: Date()) { model.sheetKept() }
+        }
+        .sheet(item: $notice) { way in
+            JoinNotice(go: { notice = nil; enter(way) }, cancel: { notice = nil })
+        }
         .sheet(item: $model.pendingInvite) { p in InvitationAnswerView(invite: p) }
         // Settings cover the whole screen on an iPad, as a sheet does on a
         // phone: a sheet in the middle of an iPad's screen cut its list's
         // last row at its lower edge, in view.
         .sheet(isPresented: Binding(get: { settings && sizeClass != .regular }, set: { settings = $0 })) { settingsPage }
         .fullScreenCover(isPresented: Binding(get: { settings && sizeClass == .regular }, set: { settings = $0 })) { settingsPage }
+    }
+
+    private struct NewSheet: Identifiable {
+        let sheet: RecoverySheet
+        var id: String { sheet.qr }
+    }
+
+    /// Joins the way chosen, after the notice unless it was hidden.
+    private func join(_ way: Way) {
+        if noticeHidden { enter(way) } else { notice = way }
+    }
+
+    private func enter(_ way: Way) {
+        switch way {
+        case .code: model.startJoining()
+        case .invitation:
+            // The notice's sheet goes first; the invitation's opens after.
+            DispatchQueue.main.async { invited = true }
+        }
     }
 
     private var settingsPage: some View {
@@ -90,8 +128,11 @@ struct StartView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.textDim)
             Spacer()
-            Button { adding = true } label: { Text("Create a group") }
-                .buttonStyle(AccentButtonStyle())
+            Button { Task { await model.createGroup() } } label: {
+                if model.busy { ProgressView() } else { Text("Create a group") }
+            }
+            .buttonStyle(AccentButtonStyle())
+            .disabled(model.busy)
             // An iPad may make the group as a phone does; the group's key is
             // best on the device that is always at hand.
             if UIDevice.current.userInterfaceIdiom == .pad {
@@ -102,9 +143,9 @@ struct StartView: View {
                     // Wraps instead of standing on one clipped line.
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button { model.startJoining() } label: { Text("Join a group") }
+            Button { join(.code) } label: { Text("Join a group") }
                 .buttonStyle(GlassButtonStyle())
-            Button { invited = true } label: { Text("Join with an invitation") }
+            Button { join(.invitation) } label: { Text("Join with an invitation") }
                 .buttonStyle(GlassButtonStyle())
             // Why the phone is here again, as when the group removed it.
             if let message = model.message {

@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 0e119fd5f421 -->
+<!-- source: 9c424bd98bf1 -->
 # Funguo na uthibitisho
 
-Kwa yeyote anayetaka kuelewa kila kifaa kinahifadhi wapi funguo zake za kriptografia, jinsi vifaa vinavyothibitisha kuwa funguo zao ziko kwenye maunzi ya usalama, na **kiwango gani cha funguo** cha kuchagua kwa kikundi chake. Kwa vipimo kamili vya mtandao, tazama [Itifaki](../protocol.md), sehemu ya 17, na [Kriptografia](../cryptography.md).
+Kwa yeyote anayetaka kuelewa kila kifaa kinahifadhi wapi funguo zake za kriptografia, jinsi vifaa vinavyothibitisha kuwa funguo zao ziko kwenye maunzi ya usalama, na lini **kuhitaji uthibitisho** katika kikundi chake. Kwa vipimo kamili vya mtandao, tazama [Itifaki](../protocol.md), sehemu ya 17, na [Kriptografia](../cryptography.md).
 
 Kila kifaa katika kikundi hushikilia **ufunguo wa mwanachama** unaothibitisha utambulisho wake kwa vifaa vyako vingine. **Kifaa kikuu** (kinachoitwa *root* kwenye zana za mstari wa amri) hushikilia ufunguo mkuu wa kikundi, na kila **msimamizi** hushikilia ufunguo wa msimamizi unaotia sahihi mabadiliko ya kikundi na amri. Mahali kifaa kinapohifadhi funguo hizo huamua mshambuliaji anaweza kutoa nini ikiwa kifaa kitaibwa.
 
@@ -41,30 +41,29 @@ Kifaa chochote kinaweza kuripoti kuwa ufunguo wake uko kwenye maunzi, na program
 - **Funguo za uthibitisho za Android zilizobatilishwa:** Google huchapisha orodha ya vifaa ambavyo funguo zao za uthibitisho wa maunzi ziliathiriwa. Seva ya mradi kwenye `cbb.tools` huleta orodha hiyo mara moja kwa siku na kutoa nakala iliyotiwa sahihi (`https://cbb.tools/attest/`). Kifaa kikuu huleta nakala iliyotiwa sahihi kutoka `cbb.tools`, kwa hiyo vifaa vyako haviwasiliani na Google kamwe. Simu yoyote ambayo nambari ya mfululizo ya cheti chake inaonekana kwenye orodha hushuka kutoka **iliyothibitishwa** hadi **maunzi**.
 - **Uthibitisho wa TPM 2.0 kwenye kompyuta:** Kompyuta ya Linux au Windows yenye TPM 2.0 na `cbb-helper` huhifadhi funguo zake kwenye TPM. Wakati TPM ina cheti cha Endorsement Key (EK) ndani ya chipu kutoka kwa mtengenezaji wake (jambo la kawaida kwenye chipu tofauti za TPM za Infineon, ST, na Nuvoton, kama bodi za TPM za Raspberry Pi), kifaa kikuu huhakiki uwashaji wa kitambulisho cha TPM nje ya mtandao bila kuwasiliana na seva yoyote ya nje na hurekodi kompyuta kuwa **iliyothibitishwa**. TPM za programu dhibiti (zinazopatikana sana kwenye CPU za Intel na AMD) mara nyingi huacha cheti cha EK ndani ya chipu na kwa hiyo hubaki **maunzi**.
 
-## Viwango vitatu
+## Wasimamizi na uthibitisho
 
-**Kiwango cha funguo** cha kikundi chako huweka ngazi ya chini zaidi ya hifadhi ya funguo inayohitajika ili kifaa kitende kama **kifaa kikuu**, **msimamizi**, au **kitovu kinachosoma nakala**.
+Kila kifaa huhifadhi funguo zake kwenye hifadhi bora kilicho nayo, na hukaa hapo: ufunguo ulioundwa kwenye maunzi hauhamii kamwe kwenye faili, na ufunguo ulio kwenye faili hauhamii kamwe kwenye maunzi. Ni ufunguo ulio kwenye maunzi tu (`hardware` au `proven`) unaoweza kuwa wa **msimamizi** au wa **kitovu kinachosoma nakala**: kifaa ambacho funguo zake ziko kwenye faili kinaweza kuwa mwanachama au **kitovu kinachopitisha nakala tu**, lakini kamwe si msimamizi. **Mwanachama wa bila root** hawezi kamwe kuwa kifaa kikuu, msimamizi, wala kitovu.
 
-**Kitovu kinachopitisha nakala tu** hakihitaji kiwango cha funguo kwa sababu kila nakala imefungwa mwisho hadi mwisho ikikipita: mshambuliaji anayenakili funguo zake anaweza kuchelewesha trafiki na kuona metadata (tazama [Faragha: vifaa vilivyo katikati vinaona nini](privacy.md#what-the-devices-in-between-see)), lakini hawezi kusoma wala kughushi nakala. **Mwanachama wa bila root** hawezi kamwe kuwa kifaa kikuu, msimamizi, wala kitovu katika kiwango chochote cha funguo.
+Kitovu kinachopitisha nakala tu hakihitaji ufunguo kwenye maunzi kwa sababu kila nakala imefungwa mwisho hadi mwisho ikikipita: mshambuliaji anayenakili funguo zake anaweza kuchelewesha trafiki na kuona metadata (tazama [Faragha: vifaa vilivyo katikati vinaona nini](privacy.md#what-the-devices-in-between-see)), lakini hawezi kusoma wala kughushi nakala.
 
-1. **Maunzi yaliyothibitishwa pekee (`proven`):** Ni vifaa tu ambavyo funguo zao zimethibitishwa kwa uthibitisho wa maunzi (`proven`) vinavyoweza kuwa kifaa kikuu, msimamizi, au kitovu kinachosoma nakala. Kwenye Android, uhakiki mkali unahitaji minyororo iliyotolewa kupitia Remote Key Provisioning (RKP) ya Google. Kifaa kikuu ambacho ufunguo wake wenyewe si `proven` hakiwezi kuweka kikundi katika kiwango hiki.
-2. **Funguo kwenye maunzi (`hardware`, chaguo-msingi na kinachopendekezwa):** Kifaa chochote ambacho funguo zake ziko kwenye maunzi ya usalama (`hardware` au `proven`) kinaweza kuwa kifaa kikuu, msimamizi, au kitovu kinachosoma nakala. Uthibitisho wa nje ya mtandao (Android Key Attestation na TPM zenye vyeti vya EK ndani ya chipu) bado unahakikiwa na kuonyeshwa, na hakuna taarifa ya kifaa inayoondoka kwenye mtandao wako wa nyumbani zaidi ya kuleta orodha ya pamoja ya ubatilishaji kutoka `cbb.tools`.
-3. **Funguo pia kwenye faili (`files`):** Huruhusu pia vifaa ambavyo funguo zao ziko kwenye faili (`file`) kuwa kifaa kikuu, msimamizi, au kitovu kinachosoma nakala, baada ya onyo wazi kila mara (`cbb admin -allow-file-key` kwenye terminal, au kisanduku cha onyo kwenye programu). Kikundi kilichoundwa kwenye kompyuta isiyo na TPM au Secure Enclave huanza kwenye `files`.
+Kikundi kilichoundwa kwenye kompyuta isiyo na TPM au Secure Enclave huhifadhi ufunguo wa kifaa chake kikuu kwenye faili: `cbb new` huonya kuhusu hilo, na kompyuta hiyo inahitaji uangalifu ule ule kama faili lenyewe.
 
-### Tazama au badilisha kiwango cha funguo
+### Hitaji uthibitisho
 
-Ni **kifaa kikuu** cha kikundi pekee kinachoweza kubadilisha kiwango cha funguo:
+Mpangilio mmoja wa kikundi huenda mbali zaidi: **Hitaji uthibitisho** (`proven`). Ukiwa umewashwa, ni vifaa tu ambavyo funguo zao zimethibitishwa kwa uthibitisho wa maunzi (`proven`) vinavyoweza kuwa kifaa kikuu au msimamizi. Kwenye Android, uhakiki mkali unahitaji minyororo iliyotolewa kupitia Remote Key Provisioning (RKP) ya Google. Kifaa kikuu ambacho ufunguo wake wenyewe si `proven` hakiwezi kuuwasha. Ukiwa umezimwa (chaguo-msingi), uthibitisho wa nje ya mtandao (Android Key Attestation na TPM zenye vyeti vya EK ndani ya chipu) bado unahakikiwa na kuonyeshwa, na hakuna taarifa ya kifaa inayoondoka kwenye mtandao wako wa nyumbani zaidi ya kuleta orodha ya pamoja ya ubatilishaji kutoka `cbb.tools`.
 
-- **Kwenye programu ya simu au kompyuta:** Fungua **Mipangilio**, washa **Mipangilio ya kina**, kisha nenda **Kikundi > Funguo za msimamizi**.
-- **Kwenye terminal kwenye kompyuta kuu:** Endesha `cbb keys` ili kutazama kiwango cha sasa, au kiweke kwa:
+Ni **kifaa kikuu** cha kikundi pekee kinachoubadilisha:
+
+- **Kwenye programu ya simu au kompyuta:** Fungua **Mipangilio**, washa **Mipangilio ya kina**, kisha washa **Kikundi > Hitaji uthibitisho**.
+- **Kwenye terminal kwenye kompyuta kuu:** Endesha `cbb keys` ili kuuona, au uweke kwa:
 
   ```sh
   sudo cbb keys proven
   sudo cbb keys hardware
-  sudo cbb keys files
   ```
 
-Wasimamizi na vitovu ambavyo tayari viko kwenye kikundi vikiwa na funguo dhaifu zaidi huendelea kufanya kazi hadi uviondoe, na Connect Beyond Borders hukuonya ni vifaa vipi vinavyoshuka chini ya kiwango kipya.
+Wasimamizi ambao tayari wako kwenye kikundi hubaki hadi utakapowanyang'anya haki zao au kuwaondoa.
 
 ## Kifaa kikipotea
 

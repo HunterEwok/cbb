@@ -133,30 +133,101 @@ impl Away {
     /// returns them.
     pub fn turn_on(&self) -> Result<(Vec<u8>, Vec<u8>)> {
         let mut st = self.st.lock().unwrap();
-        if st.is_none() {
-            let mut next = State::new(&self.group)?;
-            next.save(&self.dir)?;
-            *st = Some(next);
-            (self.log)(&cbb_core::said!("cbb: sync over the internet is on"));
+        match st.as_mut() {
+            None => {
+                let mut next = State::new(&self.group)?;
+                next.save(&self.dir)?;
+                *st = Some(next);
+                (self.log)(&cbb_core::said!("cbb: sync over the internet is on"));
+            }
+            Some(cur) if cur.paused => {
+                let mut next = cur.clone();
+                next.paused = false;
+                next.save(&self.dir)?;
+                *cur = next;
+                (self.log)(&cbb_core::said!("cbb: sync over the internet is on"));
+            }
+            Some(_) => {}
         }
         *self.error.lock().unwrap() = None;
         let st = st.as_ref().unwrap();
         Ok((st.public_key(), st.psk.clone()))
     }
 
-    /// Turns sync over the internet off and forgets its keys.
+    /// Turns sync over the internet off: the device keeps its keys and the
+    /// hubs' offers, and goes on asking the hubs it meets for theirs, but
+    /// goes through none (State::paused). A hub stops being one, as with
+    /// cbb global hub off.
     pub fn turn_off(&self) -> Result<()> {
         let mut st = self.st.lock().unwrap();
-        State::remove(&self.dir)?;
-        if st.take().is_some() {
+        if let Some(cur) = st.as_mut().filter(|s| !s.paused) {
+            let mut next = cur.clone();
+            next.paused = true;
+            if next.is_hub {
+                next.is_hub = false;
+                next.retired = true;
+                next.endpoints.clear();
+                next.listen_port = 0;
+                next.held.clear();
+                next.forwarder = None;
+                next.obfuscation = None;
+            }
+            next.save(&self.dir)?;
+            *cur = next;
+            self.through.store(false, std::sync::atomic::Ordering::SeqCst);
             (self.log)(&cbb_core::said!("cbb: sync over the internet is off"));
         }
         *self.error.lock().unwrap() = None;
         Ok(())
     }
 
-    /// Keeps an offer the group's root or an admin sent, if sync away from
-    /// home is on: the sender's own, or that of another of the group's hubs
+    /// Makes the keys of a device with no tunnel state yet, with sync over the
+    /// internet off, so that it asks the hubs it meets for their offers
+    /// from the start and knows its hubs before its user turns sync over the
+    /// internet on (State::paused, D-150); on at once on a device that has
+    /// just joined (D-152). A state that did not read stays as it is, and
+    /// cbb global says why.
+    pub fn prepare(&self) -> Result<()> {
+        let mut st = self.st.lock().unwrap();
+        if st.is_some() || self.error.lock().unwrap().is_some() {
+            return Ok(());
+        }
+        let mut next = State::new(&self.group)?;
+        // A device that has just joined starts with sync over the internet
+        // on (D-152); any other start keeps it off until its user or an
+        // admin turns it on.
+        let on = crate::joined::take_away_on(&self.dir);
+        next.paused = !on;
+        next.save(&self.dir)?;
+        *st = Some(next);
+        if on {
+            (self.log)(&cbb_core::said!("cbb: sync over the internet is on"));
+        }
+        Ok(())
+    }
+
+    /// Forgets the offer of the hub `hub`, which said it is no hub any
+    /// more; true when one was kept.
+    pub fn forget_hub(&self, hub: &DeviceId) -> bool {
+        let mut st = self.st.lock().unwrap();
+        let Some(cur) = st.as_mut() else { return false };
+        let name = hub.as_str();
+        if !cur.hubs.iter().any(|h| h.device == name) {
+            return false;
+        }
+        let mut next = cur.clone();
+        next.hubs.retain(|h| h.device != name);
+        if let Err(e) = next.save(&self.dir) {
+            (self.log)(&cbb_core::said!("cbb: forgetting the offer of hub {hub}: {}", e.for_log()));
+            return false;
+        }
+        *cur = next;
+        (self.log)(&cbb_core::said!("cbb: forgot the offer of {hub}, which is no hub any more"));
+        true
+    }
+
+    /// Keeps an offer the group's root or an admin sent, while this device
+    /// has its tunnel keys, with sync over the internet on or off: the sender's own, or that of another of the group's hubs
     /// the sender passes on, one per hub. One passed on when the sender
     /// moved the hub elsewhere (`moved`) makes it forget the sender's own.
     /// An offer naming a device `may_host` does not take, and one that does
@@ -337,8 +408,50 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    /// A hub with a forwarder offers VLESS (docs/protocol.md, section 11,
-    /// "VLESS"): its offer waits for the forwarder's VLESS settings, then
+    /// A hub serves plain WireGuard unless asked for AmneziaWG or VLESS;
+    /// set again with no switch, as another device's hub command sets it,
+    /// it keeps what it had; a switch off turns it off, and VLESS goes off
+    /// with AmneziaWG.
+    #[test]
+    fn a_hub_hides_its_tunnel_only_when_asked_and_keeps_it() {
+        let dir = std::env::temp_dir().join(format!("cbb-away-strict-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let me = DeviceId::parse(&"e".repeat(32)).unwrap();
+        let away = Away::new(dir.clone(), "g".into(), me, Arc::new(|_: &str| {}));
+        let base = crate::control::Header {
+            forwarder: "192.0.2.9:8764".into(),
+            forwarder_key: "default".into(),
+            consent: true,
+            ..Default::default()
+        };
+        let hidden = || {
+            let st = away.st.lock().unwrap();
+            let st = st.as_ref().unwrap();
+            (st.obfuscation.is_some(), st.forwarder.as_ref().is_some_and(|f| !f.vless_id.is_empty()))
+        };
+        away.make_hub(&base).unwrap();
+        assert_eq!(hidden(), (false, false), "a hub set with no switch serves plain WireGuard");
+        away.make_hub(&crate::control::Header { vless_on: true, ..base.clone() }).unwrap();
+        assert_eq!(hidden(), (true, true), "VLESS comes with AmneziaWG");
+        let obf = away.st.lock().unwrap().as_ref().unwrap().obfuscation.clone();
+        away.make_hub(&base).unwrap();
+        assert_eq!(hidden(), (true, true), "set again with no switch, it keeps both");
+        assert_eq!(away.st.lock().unwrap().as_ref().unwrap().obfuscation, obf, "and the same settings");
+        away.make_hub(&crate::control::Header { vless_off: true, ..base.clone() }).unwrap();
+        assert_eq!(hidden(), (true, false), "VLESS off keeps AmneziaWG");
+        away.make_hub(&crate::control::Header { vless_on: true, ..base.clone() }).unwrap();
+        away.make_hub(&crate::control::Header { obfuscate_off: true, ..base.clone() }).unwrap();
+        assert_eq!(hidden(), (false, false), "AmneziaWG off takes VLESS with it");
+        assert!(
+            away.make_hub(&crate::control::Header { obfuscate_off: true, vless_on: true, ..base.clone() }).is_err()
+        );
+        assert!(away.make_hub(&crate::control::Header { obfuscate_on: true, obfuscate_off: true, ..base }).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A hub with a forwarder offers VLESS when asked (docs/protocol.md,
+    /// section 11, "VLESS"): its offer waits for the forwarder's VLESS settings, then
     /// carries them (field 4); a VLESS user ID another group registered is
     /// replaced; a forwarder that registers the hub without VLESS takes
     /// VLESS out of the offer.
@@ -356,6 +469,7 @@ mod tests {
             forwarder: "192.0.2.9:8764".into(),
             forwarder_key: "default".into(),
             consent: true,
+            vless_on: true,
             ..Default::default()
         };
         away.make_hub(&h).unwrap();
@@ -406,7 +520,7 @@ mod tests {
 
     /// The tunnel state a service starts with: its own group's; one made in
     /// no group takes this group; another group's is removed; a damaged one
-    /// leaves sync over the internet off and says why. Turning it off forgets
+    /// leaves sync over the internet off and says why. Turning it off keeps
     /// the keys; an offer that does not decode, or that the hub's settings
     /// refuse, is ignored and said.
     #[test]
@@ -467,13 +581,80 @@ mod tests {
         assert!(said("settings for its next key without the key"));
         assert_eq!(logged.lock().unwrap().len(), n + 2);
 
+        // Off: the keys stay, so that the hubs' offers keep coming, but it
+        // goes through no hub and its status says off.
+        let key = broken.key();
         broken.turn_off().unwrap();
-        assert!(broken.key().is_none() && State::load(&dir).unwrap().is_none());
+        assert!(!broken.is_on() && broken.has_keys() && broken.live_status().is_none());
+        assert_eq!(broken.key(), key, "off keeps the keys");
+        assert!(State::load(&dir).unwrap().unwrap().paused);
         assert!(said("sync over the internet is off"));
         let n = logged.lock().unwrap().len();
         broken.turn_off().unwrap();
         assert_eq!(logged.lock().unwrap().len(), n, "off again says nothing");
-        assert_eq!(broken.offered(&pi, &serde_json::json!({}), &|_| true), None, "off: no offer is kept");
+        assert_eq!(broken.offered(&pi, &serde_json::json!({}), &|_| true), None, "an offer that does not decode");
+        // On again: the same keys.
+        broken.turn_on().unwrap();
+        assert!(broken.is_on() && broken.key() == key && !State::load(&dir).unwrap().unwrap().paused);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A device gets its keys at the start with sync over the internet off,
+    /// and turned off it keeps them and the hubs' offers, and goes on
+    /// keeping new ones, but is not on, and its status says off; a hub that said it stopped is forgotten; turning it on again
+    /// keeps the keys and the offers.
+    #[test]
+    fn a_device_that_has_just_joined_starts_on() {
+        let dir = std::env::temp_dir().join(format!("cbb-away-joined-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        crate::joined::away_on_start(&dir).unwrap();
+        let me = DeviceId::parse(&"e".repeat(32)).unwrap();
+        let away = Away::new(dir.clone(), "g".into(), me.clone(), Arc::new(|_: &str| {}));
+        away.prepare().unwrap();
+        assert!(away.is_on(), "on from the start");
+        assert!(!dir.join(crate::joined::AWAY_ON).exists(), "the mark is used up");
+        // Turned off by its user, it stays off when the member starts again.
+        away.turn_off().unwrap();
+        let again = Away::new(dir.clone(), "g".into(), me, Arc::new(|_: &str| {}));
+        again.prepare().unwrap();
+        assert!(!again.is_on());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn keys_and_offers_are_kept_with_sync_away_off() {
+        let dir = std::env::temp_dir().join(format!("cbb-away-paused-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let id = |c: char| DeviceId::parse(&c.to_string().repeat(32)).unwrap();
+        let (me, pi) = (id('d'), id('a'));
+        let away = Away::new(dir.clone(), "g".into(), me.clone(), Arc::new(|_: &str| {}));
+        assert!(!away.has_keys());
+        away.prepare().unwrap();
+        assert!(away.has_keys() && !away.is_on() && away.live_status().is_none(), "keys from the start, off");
+        let key = away.key();
+        away.prepare().unwrap();
+        assert_eq!(away.key(), key, "prepared again: the same keys");
+        away.turn_on().unwrap();
+        away.turn_off().unwrap();
+        assert!(away.has_keys() && !away.is_on() && away.key() == key);
+        let offer = serde_json::to_value(TunnelOffer {
+            hub_key: vec![1; 32],
+            psk: vec![9; 32],
+            endpoints: vec!["192.0.2.1:8764".into()],
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(away.offered(&pi, &offer, &|_| true), Some(pi.clone()), "kept while off");
+        assert_eq!(away.held_hubs(), vec![pi.to_string()]);
+        let again = Away::new(dir.clone(), "g".into(), me.clone(), Arc::new(|_: &str| {}));
+        assert!(!again.is_on() && again.key() == key && again.held_hubs().len() == 1, "read back off");
+        assert!(away.forget_hub(&pi) && away.held_hubs().is_empty());
+        assert!(!away.forget_hub(&pi), "none left to forget");
+        away.offered(&pi, &offer, &|_| true);
+        away.turn_on().unwrap();
+        assert!(away.is_on() && away.key() == key && away.held_hubs().len() == 1 && away.live_status().is_some());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

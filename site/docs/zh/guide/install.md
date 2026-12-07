@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 57b6e4e56079 -->
+<!-- source: 6d4d050b456e -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -75,7 +75,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 SteamOS 每次系统更新都会替换根文件系统，因此安装程序会把 Connect Beyond Borders 安装在 `/opt/cbb` 而非 `/usr/local`，并将 `/etc` 下的配置文件登记在 `/etc/atomic-update.conf.d/cbb.conf` 中。你的安装和群组成员身份在 SteamOS 更新后会继续保留。
 
-- 注销并重新登录后，`cbb` 会位于 Konsole 的 `PATH` 中。由于 `sudo` 不会搜索 `/opt/cbb/bin`，需要 `sudo` 的命令必须使用完整路径，例如 `sudo /opt/cbb/bin/cbb pair -code`。
+- 注销并重新登录后，`cbb` 会位于 Konsole 的 `PATH` 中。由于 `sudo` 不会搜索 `/opt/cbb/bin`，需要 `sudo` 的命令必须使用完整路径，例如 `sudo /opt/cbb/bin/cbb pair`。
 - 在桌面模式下，剪贴板同步方式与其他任何 KDE Plasma 桌面相同。
 - 在游戏模式下没有桌面剪贴板，因此不会同步；服务会继续运行，并在你回到桌面模式时追上进度。
 - 要卸载，请运行 `sudo sh /opt/cbb/share/uninstall.sh`。
@@ -179,10 +179,10 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/HunterEwok/cbb/main/packaging/docker/compose.home.yaml
 docker compose -f compose.home.yaml up -d
-docker compose -f compose.home.yaml exec cbb cbb pair -code
+docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-先在手机或管理员电脑上打开配对窗口，然后在 `cbb pair -code` 提示时输入这六位数字。
+`cbb pair` 会画出此设备的二维码；在 iPhone 上用**添加设备**扫描它。如果手机显示的是六位数字，请运行 `cbb pair -code` 并输入它们。
 
 ## 防火墙
 
@@ -281,7 +281,10 @@ Connect Beyond Borders 需要传入的 **TCP 端口 8764**（或你自定义的�
 
 如果是通过 Homebrew 安装的，请先运行卸载脚本，再运行 `brew uninstall cbb`。
 
+当你的 `PATH` 中还有另一个 `cbb`（例如旧的 Homebrew 副本）时，安装程序会发出提醒，因为 `cbb` 命令可能会运行它而不是新的那个：请删除不再使用的那个。
+
 卸载会移除程序、后台服务、剪贴板代理、更新定时器、安装程序添加的防火墙规则，以及（在 macOS 上）通过 `.pkg` 安装的 `/Applications/CBB.app`。你设备的密钥和群组状态会保留在磁盘上，这样重新安装即可重新加入同一个群组。
 
 - **同时删除密钥和群组状态**：在 Unix 系统上加上 `--purge`，或在 Windows 上以管理员身份在 PowerShell 中运行 `uninstall.ps1 -Purge`。之后，请在管理员设备上将该设备从群组中移除（`sudo cbb remove NAME` 或在手机应用中操作）。
 - **退出群组但不卸载**：运行 `sudo cbb leave`（无 root 的 Linux 不加 `sudo`，Windows 上在管理员终端中运行 `cbb leave`）。这会删除设备的密钥和群组文件，同时保留 Connect Beyond Borders 已安装，使该设备可以再次加入群组。在主设备上，如果群组中还有其他设备，请加上 `-force`：它会先将它们全部移除。
+  群组中开着的设备会立即将它从列表中移除。

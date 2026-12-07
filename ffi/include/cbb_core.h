@@ -176,6 +176,13 @@ int32_t cbb_member_set_web(const cbb_web *web);
 uint8_t *cbb_qr_read(const uint8_t *gray, size_t width, size_t height, size_t stride, size_t *answer_len);
 
 /*
+ * The QR code of len bytes of UTF-8 text, only with the feature join, for an
+ * app that cannot draw one (an Apple Watch's): the answer is {"ok":
+ * {"modules":[...]}}, a string of '1' (dark) and '0' per row.
+ */
+uint8_t *cbb_qr_make(const uint8_t *text, size_t len, size_t *answer_len);
+
+/*
  * A group the phone makes, its root key the app's (src/found.rs), only with
  * the feature member: the request is {"dir","name","os","store":"hardware"|
  * "file","root_public","public"}, the keys' points base64, and sign the root

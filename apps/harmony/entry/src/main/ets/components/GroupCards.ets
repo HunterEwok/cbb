@@ -41,6 +41,9 @@ export function noticeText(n: Notice): string {
       return t('notice_frozen_holding', device);
     case 'checkpoint_stuck':
       return t('notice_checkpoint_stuck');
+    case 'device_left':
+      // The device is gone from the list: its name comes with the notice.
+      return t('notice_device_left', args['name'] ?? device);
     case 'returned_after_removal':
       return t('notice_returned_after_removal', device);
     case 'recovery_not_saved':
@@ -54,8 +57,8 @@ export function noticeText(n: Notice): string {
 export struct GroupCards {
   @Local notMe: boolean = false;
 
-  // Leaves; the main device of a group with other devices asks once more,
-  // naming them, and removes them all.
+  // Leaves; if the engine names devices the list did not show, it asks
+  // about them.
   async leaveNow(removingAll: boolean): Promise<void> {
     if (await app.leave(removingAll)) {
       router.clear();
@@ -71,13 +74,18 @@ export struct GroupCards {
     }
   }
 
+  // One question: the main device of a group with other devices names
+  // them in it.
   leave(): void {
+    const names = app.leaveNames();
+    const all = names.length > 0;
     this.getUIContext().showAlertDialog({
-      message: app.isRoot() ? t('settings_leave_root_confirm') : t('settings_leave_confirm'),
+      message: all ? t('leave_remove_all_text', names.join(', ')) :
+        (app.isRoot() ? t('settings_leave_root_confirm') : t('settings_leave_confirm')),
       primaryButton: { value: t('cancel'), action: () => {} },
-      secondaryButton: { value: t('settings_leave'), fontColor: $r('app.color.error'), action: async () => {
+      secondaryButton: { value: all ? t('leave_remove_all') : t('settings_leave'), fontColor: $r('app.color.error'), action: async () => {
         await app.member.rootChangeSeen();
-        await this.leaveNow(false);
+        await this.leaveNow(all);
       } }
     });
   }

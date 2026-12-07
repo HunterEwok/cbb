@@ -283,9 +283,16 @@ describe('the engine\'s handle', () => {
     return () => { napi[name] = kept; };
   }
 
-  it('says an error the engine gave as its message, with its code and kind under it', () => {
+  it('says an error in the app\'s words by its code, with its code, kind and English under it', () => {
     const f = E.failureOf({ code: 'group/refused', kind: V1.Error.Kind.REFUSED, message: 'No.', details: 'why' }, 'manage');
-    assert.deepStrictEqual([f.message, f.details, f.code, f.engineDetails], ['No.', 'manage: group/refused (REFUSED)\nwhy', 'group/refused', 'why']);
+    assert.deepStrictEqual([f.message, f.details, f.code, f.engineDetails], ['error_group_refused', 'manage: group/refused (REFUSED)\nNo.\nwhy', 'group/refused', 'why']);
+    const words = (code, kind, message) => E.failureOf({ code, kind, message }, 'x').message;
+    assert.strictEqual(words('core/failed', V1.Error.Kind.FAILED, 'Desk: the device is not connected'), 'error_device_not_connected');
+    assert.strictEqual(words('join/not_invite', V1.Error.Kind.REFUSED, 'no'), 'error_invite_not');
+    assert.strictEqual(words('rights/admin', V1.Error.Kind.REFUSED, 'no'), 'error_only_admin');
+    assert.strictEqual(words('engine/unavailable', V1.Error.Kind.UNAVAILABLE, 'no'), 'error_unavailable_here');
+    assert.strictEqual(words('engine/bug', V1.Error.Kind.BUG, 'no'), 'error_broken');
+    assert.strictEqual(words('core/failed', V1.Error.Kind.FAILED, 'no'), 'error_generic');
     const bare = E.failureOf({ kind: 9 }, 'x');
     assert.deepStrictEqual([bare.message, bare.details, bare.code], [BROKEN, 'x:  (9)', '']);
   });
@@ -311,7 +318,7 @@ describe('the engine\'s handle', () => {
     restore = swap('engineOpen', async () => ({ handle: null, answer: err({ code: 'engine/locked', kind: 2, message: 'Locked.' }) }));
     try {
       const f = (await E.Engine.open({}, new Uint8Array(0), new Uint8Array(0), host([], []))).failure;
-      assert.deepStrictEqual([f.message, f.details], ['Locked.', 'engine: open: engine/locked (FAILED)']);
+      assert.deepStrictEqual([f.message, f.details], ['error_generic', 'engine: open: engine/locked (FAILED)\nLocked.']);
     } finally {
       restore();
     }
@@ -348,7 +355,7 @@ describe('the engine\'s handle', () => {
       answer = () => new Uint8Array([0xff, 0xff]).buffer;
       assert.match((await e.call({}, 'x')).failure.details, /^x: the answer does not read/);
       answer = () => err({ code: 'clip/muted', kind: 1, message: 'Muted.' });
-      assert.strictEqual((await e.call({}, 'clip')).failure.message, 'Muted.');
+      assert.strictEqual((await e.call({}, 'clip')).failure.message, 'error_generic');
       answer = () => { throw new Error('gone'); };
       assert.strictEqual((await e.call({}, 'x')).failure.details, 'Error: gone');
       e.keys(new Uint8Array(65), new Uint8Array(65));

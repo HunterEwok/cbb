@@ -41,13 +41,20 @@ In the user interface, the device that holds the group's root key is called the 
      "Processes") with a root key in hardware security storage (Secure Enclave on iPhone/iPad,
      StrongBox or TEE on Android, OP-TEE behind an app PIN on Aurora OS 5, HUKS on HarmonyOS; file
      keys on Aurora OS 4 and Sailfish OS). It displays the recovery
-     key screen once (**Write on a sheet** and **Write to YubiKey**). On iOS and Android it opens
-     the home pairing window behind the recovery sheet; on Aurora OS and HarmonyOS the user opens
-     the pairing window from **Add a device**. Because the recovery key is part of the group ID,
+     key screen once (**Write on a sheet** and **Write to YubiKey**). On iOS the phone goes
+     **Home** once the sheet is kept, where **+** (**Add a device**, in the accent color) opens
+     the camera; on Android it opens the home pairing window behind the
+     recovery sheet; on Aurora OS and HarmonyOS the user opens the pairing window from **Add a
+     device**. Because the recovery key is part of the group ID,
      nothing replaces or removes it afterward; losing it prevents changing the main device, so
      recovery requires creating a new group (D-126).
    - **Join a group:** The new device always dials the admin's pairing window
-     ([protocol.md](protocol.md), section 6, "The window and who dials"; D-119). On iOS and Android,
+     ([protocol.md](protocol.md), section 6, "The window and who dials"; D-119). On iOS **Join a
+     group** shows this phone's own code (`cbb://joiner?...`, the engine's `join` with `own_code`;
+     D-154), which a phone of the group scans on **Add a device**; the app browses Bonjour for the
+     window that phone opens for it (the `i` the code's state names) and hands it to the engine
+     (`process.answer` `found`). **Scan QR Code** opens the camera for a
+     window's QR code, and a field takes 6 digits or a pasted `cbb://pair?...` link. On Android
      **Join a group** opens the camera to scan the window's QR code and accepts a 6-digit code or
      pasted `cbb://pair?...` link. When the user types 6 digits, the app browses Bonjour (iOS) or
      NSD (Android) for `_cbb._tcp` records carrying `p=1`, `f`, and `i` (never the digits) and
@@ -80,11 +87,13 @@ In the user interface, the device that holds the group's root key is called the 
      both ways. Sync mode is persisted in `mode`, and timed pause or mute expiries in `mute.json`
      ([design.md](design.md), "Sync on and off").
    - **Everywhere** (globe icon): Toggles syncing over the internet. Turning it on prompts once for
-     consent; while **Sync** is off, **Everywhere** waits in a disabled state.
+     consent; while **Sync** is off, **Everywhere** waits in a disabled state. In the Apple apps it
+     shows off then: turning **At home** off turns **Everywhere** off too, and it turns on only while
+     **At home** is on.
    - On the iPhone and iPad, the reference ([The reference apps](#the-reference-apps)), the two
-     are switches named **At home** (Wi-Fi symbol, with times to turn sync off for) and
-     **Everywhere** (globe), and Home shows **Why it does not sync** under them while something is wrong;
-     the other phone apps follow them.
+     are switches named **At home** (Wi-Fi symbol, with times to turn sync off for) and 
+     **Everywhere** (globe), and while something is wrong a small symbol at the bottom of Home opens **Why
+     it does not sync**; the other phone apps follow them.
    - **Opening-app sync rule (D-128):** Home has no manual Send button. On launch or return from the
      background (ignoring system sheets or screen rotation), the app sends the clipboard if it
      changed since the app last saw it, or fetches the group's current copy if not, without
@@ -104,7 +113,8 @@ In the user interface, the device that holds the group's root key is called the 
        sends what the phone copied or fetches the latest copy without opening the app; the
        action alone cannot read the clipboard from the background. **Settings → Add the Back Tap
        shortcut** hands the file to the Shortcuts app through the share sheet, and its footer
-       names the way to Back Tap, which iOS offers no link to. The **Sync clipboard**
+       names the way to Back Tap, which iOS offers no link to. iOS shows no app its shortcuts or
+       what Back Tap runs, so the section goes once **Sync clipboard** first runs. The **Sync clipboard**
        home-screen widget (`SyncWidget`) opens the app briefly to swap the clipboard. The **Sync** Control Center control (`SyncControl`, iOS 18 and later) toggles
        **Sync** when in a group (it has no long press and does nothing without a group).
        **Share > Connect Beyond Borders** (`ShareViewController.swift`) accepts text, links, images,
@@ -162,13 +172,20 @@ In the user interface, the device that holds the group's root key is called the 
    (`PairingView.swift` / `AddDeviceView.swift`, `Pairing06.kt`, `WindowPage.qml`,
    `OpenWindow.ets`), showing a QR code and 6 digits while announcing `_cbb._tcp` (`p=1`, `f`, `i`)
    on the home network. The joining device scans the QR code or enters the 6 digits and joins
-   directly without a second confirmation prompt.
+   directly without a second confirmation prompt. On iOS the screen opens the camera first: a
+   joining device's own code (D-154) asks **Add <name>?**, and on yes the window opens for that
+   device alone (`AddDevice.joiner`), showing nothing while it dials; **Show QR Code** opens the
+   window above, which a phone without a camera starts with.
    The window's page, the joining page and an invitation's QR code are kept out of screenshots,
    screen recordings and the recent apps' preview, as the recovery sheet is: `FLAG_SECURE` on
    Android, the window's privacy mode on HarmonyOS (`common/Private.ets`). iOS lets no app refuse
    a screenshot, so there those pages and the recovery sheet only go blank in the app switcher
    (`Shielded.swift`); Aurora OS shows the app's cover there, never a page, and has no way to
    refuse a screenshot either.
+   The iPhone and Mac apps open `cbb://` links (`CFBundleURLTypes`): on iOS an invitation (`cbb://join#...`) opens the screen
+   that accepts it, a window's link (`cbb://pair?...`) the join screen, which dials it, and a
+   joining device's code (`cbb://joiner?...`) **Add a device**, which asks about it
+   (`AppModel.open`); the Mac joins by a window's link in no group (`MacModel.open`).
 
 4. **Devices** (tiles on Home and each device's detail card). Each tile shows the device glyph
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,
@@ -215,8 +232,8 @@ In the user interface, the device that holds the group's root key is called the 
    - **Basic settings:** Appearance (**System**, **Dark**, **Light**) icons, language selector, and
      the **11 themes** (iOS and Android; Aurora OS follows system ambience and omits the theme
      selector), **Notifications**, **Apple Watch** / **Wear OS watch** (on main device when
-     applicable), **Recovery key** (main device) or **Move the group to this phone** (other
-     devices), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
+     applicable), **Recovery key** (main device, Android and HarmonyOS; the iPhone shows the key
+     only once, when the group is made) or **Move the group to this phone** (other devices), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
      [The admin PIN on Aurora](#the-admin-pin-on-aurora)), **Leave the group**, and **About**.
      Tapping the version row 7 times reveals **Show error details**, which prints the underlying
      error under each user-facing message (enabled by default in debug builds; overridden by launch
@@ -224,14 +241,15 @@ In the user interface, the device that holds the group's root key is called the 
      `CBB_ERROR_DETAILS` on Aurora OS).
    - **iPhone and iPad:** the main page's **Notifications** has only **Push notifications** and
      **Notification settings in iOS**; **Advanced settings** has the event switches (**Notify me
-     when**) and **Relay and forwarder**, a switch that shows **Everywhere** and **Blind relay**
-     (on the iPad, the sidebar's **Everywhere** part shows them at once). Why it does not sync
+     when**), the group's settings and, last, **Servers and networks** (the main device and admins),
+     a switch that shows **Everywhere**, **Strict networks** (the group's hub) and **Blind
+     relay** (on the iPad, the sidebar's **Everywhere** part shows them at once). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
    - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Everywhere** and
      **Blind relay** (on Android, the Settings section shows **Blind relay** while the
      internet-sync status appears on Home; on Aurora OS, Group and Blind relay stay visible outside **Advanced
      settings**), **Group** (admins: **Copy lifetime** and **Secret lifetime**, D-129; main device:
-     **Admin keys**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
+     **Require attestation**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
    - **Over the internet and blind relay:** The Rust member (`member/src/live/away.rs`) manages tunnel
      keys, hub offers, and blind relay connections in user space inside the app process, trying
@@ -253,11 +271,14 @@ In the user interface, the device that holds the group's root key is called the 
    - **Leave the group** (D-83; [design.md](design.md), "Leaving the group"): Asks once, stops
      syncing, deletes all device keys, group files, and tunnel state, keeps UI preferences, and
      returns to **Start**. When the phone is the group's main device and other devices remain, its
-     watch among them, every app asks a second time, naming them: **Remove every device and
-     leave?** (D-138). The phone removes them all with its root key (Face ID, BiometricPrompt, the
+     watch among them, the one question names them instead: **Remove every device and leave?**
+     (D-138); one dialog either way, since a second one opened from the first does not show on
+     every system. The phone removes them all with its root key (Face ID, BiometricPrompt, the
      HarmonyOS prompt or the Aurora admin PIN), the devices connected at that moment learn it, and
      the app says which devices were off and keep the group until each one leaves it. The Mac app
-     and the tray app ask the same. If leaving fails, the app shows why. When group
+     and the tray app ask the same, in their Settings. From the answer until it is done,
+     **Leaving the group…** with a spinner covers the whole window, so the old screen never
+     stays in sight. If leaving fails, the app shows why. When group
      records revoke this phone, the app leaves the group by itself once two reads in a row show it
      (D-141), and the start screen says **This phone was removed from the group. It can join a
      group again.** Only when that leave fails does Home display **This phone was removed from the
@@ -280,13 +301,46 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `ack_owed` | `removals`, `days_left` | no | This admin device has a removal to confirm on its next admin action. |
 | `frozen_holding` | `device` | no | A frozen admin is holding removals back until unfrozen or removed. |
 | `checkpoint_stuck` | none | no | A checkpoint is waiting for records that no peer has offered. |
+| `device_left` | `device`, `name` | yes | The device left the group by itself and is gone from the list (D-153): "X left the group.", by the name that comes with the notice. |
 | `returned_after_removal` | `device`, `devices` | yes | A device removed before a main-device change counts again and can be removed again. |
 | `refused` | `why`, `by`, `at_ms`, `action` | yes | On a computer: it refused a command for a switch its user can turn on here ([Refused commands](#refused-commands)). |
 
 The phone apps also include UI text for `admins_silent` and `recovery_not_saved` if supplied.
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
 without administrator elevation; non-dismissable notices stay until the condition clears. Unknown
-notice kinds are ignored.
+notice kinds are ignored. The Apple apps show one notice at a time, each with a close button: a
+closed notice never shows again on that device (its ID kept in `ClosedNotices`), and a dismissable
+one is also sent `dismiss`.
+
+### Before you join
+
+**Join a group** and **Join with an invitation** first show **Before you join**, in every app that
+joins (iPhone and iPad, Mac, Android, HarmonyOS, Aurora OS, the tray): one notice that the device
+allows everything from the moment it joins (D-152), and that each part is turned off in Settings.
+On a computer it names remote paste with Enter, the quick actions such as restart and shut down,
+and being made a hub; on a phone, that admins can manage it. Both say that sync over the internet
+is on. It is a notice, not a list of consents: **Continue** goes on to the code, the digits or the
+invitation, **Cancel** stays on Start, and **Don't show again** keeps it away on that device
+(`JoinNoticeHidden` in the Apple apps, the `tips` preferences on Android, HarmonyOS and Aurora OS,
+`join_notice_hidden` in the tray's `desktop.json`).
+
+### Waiting for a device
+
+A change that a device must take before it holds (**Make it a hub**, **Stop being a hub**, **Make
+it an admin**, **Remove admin rights**, **Freeze**, **Unfreeze**, **Rename**) shows **Waiting for
+NAME to confirm…** with a small spinner on the device's card from the moment it is sent until the
+answer comes, in every app (iPhone and iPad, Mac, Android, HarmonyOS, Aurora OS, the tray). While it
+waits, the card's actions are off, so the same change cannot go twice and its opposite cannot cross
+it; the answer brings the new state or the reason it was refused (see "Refused commands"). Mute
+stays as it is: its tile shows the new state at once and goes back only on a refusal.
+
+### A message that no longer holds
+
+A failed action's message says how things stood. The iPhone, Android and Mac apps note what it may
+depend on when it shows (sync from the internet here and which devices are hubs; on the Mac
+also why it does not sync) and take it off the screen once that changes, as when the forwarder a
+hub lacked came. Every other message stays until the next one replaces it or the person closes
+it.
 
 ### Refused commands
 
@@ -341,10 +395,14 @@ their screens, words and behaviour. What they share:
 - **Words.** One label everywhere, from the termbase (`apps/l10n/terms.json`): **This device**
   for the device the app runs on (never This Mac or This phone), **Main device**, **Admin**,
   **Hub**, **Everywhere**, **At home**.
-- **Tiles.** All tiles of a screen have one height. This device always comes first and cannot be
+- **Tiles.** All tiles of a screen have one height. On the iPhone, iPad and Mac a tile shows its
+  chips as symbols in one row, and a legend under the tiles names the symbols the group's
+  devices carry; the device card shows the chips with their words; at the accessibility text
+  sizes an iPhone or iPad tile grows with its text. This device always comes first and cannot be
   moved ([Collections and the order of the tiles](#collections-and-the-order-of-the-tiles)). A
   tile shows the device's name, kind, online dot and chips for its role: **This device**, **Main
-  device** or **Admin**, **Hub**, **Frozen**; a narrow tile shows the chips as icons only. Tiles
+  device** or **Admin**, **Hub**, **Frozen**; a narrow tile in the other apps shows the chips as
+  icons only. Tiles
   come in two sizes, as Apple's Home has them: large while every device fits the space as a large
   tile (on the iPhone and iPad, while two large tiles fit a row), normal otherwise. A tile is never
   wider than 320 points (growing with the text size on the iPhone and iPad), and the grid is
@@ -359,22 +417,33 @@ their screens, words and behaviour. What they share:
   **Make it an admin** and **Remove admin rights** (`admins.take`, `cbb admin -revoke`), **Make it
   a hub** and **Stop being a hub**, **Freeze** and **Unfreeze**. A phone or a watch is never
   offered **Make it a hub**. An action that is possible but waits for something (a frozen device's
-  hub switch) is greyed with its reason. **More** lists type, role, MAC address, copies, sync over
-  the internet and last seen in rows that never wrap, and the device ID on one line, shortened in the
+  hub switch) is greyed with its reason. **More**, under the buttons and open at first, lists type, role, MAC address, copies, over the
+  internet and last seen in rows that never wrap, and the device ID on one line, shortened in the
   middle, whole on hover, copied with a click. Muting another device offers **For an hour**, **For
   8 hours**, **Until tomorrow** (8 in the morning) and **Until I turn it back on**, as Slack pauses
   its notifications (`MuteTime`); a muted device's card says **Muted until …** with **Unmute**. An
   offline device cannot be muted and says why.
-- **Why it does not sync** is no setting: a button under the switches shows the first warning or
-  stop while there is one, as Home shows No Response on an accessory, and opens the reasons
+- **Why it does not sync** is no setting: while there is a warning or a stop, a small symbol
+  (`wifi.exclamationmark`) at the bottom of Home or the window shows the first one (on the Mac when
+  the pointer rests on it) and opens the reasons; nothing shows while sync works
   ([Why it does not sync](#why-it-does-not-sync)).
 - **Settings** (the iPhone's, which the Mac's sheet follows): the look (light or dark and the
   color), the language in a row of its own (**Language**), **Push notifications** with
   a link to the system's notification settings (iPhone), moving the group to this device with the
   recovery key, then **Advanced settings**: the switches for each kind of event (**Notify me
-  when**), **Relay and forwarder** behind its own switch (where this device stands with the hub's
-  forwarder and the blind relay, the relay's address), remote paste (Mac), the group's lifetimes
-  and admin keys, and **About**.
+  when**), remote paste (Mac), the group's lifetimes and admin keys, and last, for the main device
+  and admins, **Servers and networks** behind its own switch (where this device stands with the
+  hub's forwarder and the blind relay, the hub's strict networks, the relay's address), then
+  **About**. Each server outside home is **Project server** (cbb.tools, filled in, not edited) or
+  **Your own server** (its address and key): **Strict networks** (on the iPhone the group's hub,
+  on a Mac that is a hub its own) and, on that Mac, **Forwarder** (the project's from the start); the **Blind relay**
+  (off by default), which the main device chooses and the others see. Home shows the hub's
+  forwarder and the relay small at its bottom, since they concern the whole group: the
+  project's server as `cbb.tools` with a seal, another by its address and port, the symbol in
+  color once it works, and where each stands in the pointer's help and VoiceOver. The other
+  apps offer the same choices: the tray app in its Settings (**Advanced**, with the hub's strict
+  networks and forwarder there rather than on its card), Android and HarmonyOS on their relay
+  settings, Aurora OS on its relay page (`RelayPage.qml`).
 - **iPad.** The sidebar stays, as Apple lays out an iPad app; the content is the iPhone's, with
   tiles chosen by the space beside the card.
 - **Apple Watch.** Every device opens its card; the iPhone's admin and hub actions are there and
@@ -438,7 +507,8 @@ from computers, and Bluetooth keyboard emulation on Linux, Android, Aurora OS, a
 outside the core 1.0 guarantee. In the phone apps that support Bluetooth keyboard emulation
 (Android, Aurora OS, HarmonyOS), its screen lives in a **Lab** section at the bottom of
 **Advanced settings**. On macOS and the tray app, non-hub hub controls and hub tunnel/forwarder
-settings are also gated behind **Advanced settings**.
+settings are also gated behind **Advanced settings** (on macOS in Settings, not on the device's
+card).
 
 ## Big screens
 
@@ -457,7 +527,7 @@ phone-level trust; without both, the device warns before creating a group.
     key, Over the internet [status and blind relay], Group rules for admins, and About with Leave). Each settings section opens directly in the detail column without an
     **Advanced settings** switch. Below 1100 pt window width, the sidebar collapses behind its
     toggle button; **+** always resides in the detail toolbar.
-  - **Devices column and detail pane:** **Why it does not sync** while something is wrong, notices
+  - **Devices column and detail pane:** notices
     and last received copy above tiles (default), list, or orbit (orbit for **All devices** only),
     with toolbar search. The toolbar's **View** menu chooses the layout and the tile size; the
     tiles take the size the column leaves them ([The reference apps](#the-reference-apps)). Selecting a device opens its
@@ -593,14 +663,15 @@ member key it made in its Secure Enclave when its iPhone added it, reaching its 
 forwarder the group's records name: the member's XHTTP goes through URLSession (`WatchWeb`,
 `cbb_member_set_web`), which wakes the watch's Wi-Fi or cellular network for each request (D-146).
 Once the iPhone is in reach again the engine stops. A watch added before it made such a key goes
-only through its iPhone. The engine runs while the app does.
+only through its iPhone. The engine runs while the app does. When the watch's engine breaks or does
+not start, the watch hands the break to its iPhone (`WatchState.bugKey`, queued until the iPhone is
+in reach), which files the bug report and offers it as for its own breaks.
 Using the phone's dark theme palette, it displays:
 
 - Online device count and each device with its icon, live status dot and its role under its name
   (**Main device**, **Admin**, **Hub**, **Frozen**), grouped by the phone's collections.
 - The phone's **At home** (Wi-Fi symbol) and **Everywhere** (globe) switches, plus where sync
   over the internet stands.
-- Recent group events.
 
 Online follows one rule on every device (`host.near` in [api.md](api.md)): a device this one
 reaches now, without a push. The watch shows its iPhone online while WatchConnectivity reaches
@@ -615,8 +686,8 @@ watch is an admin, what the watch may do to it (`WatchState.Device.can`, of
 ([api.md](api.md), "Processes") and hands each message the engine needs signed to the watch as a
 `WatchState.Need`; the watch reads it through its own core (`WatchCore`, `describe_signed`, from
 `ffi/bind.sh watch`), checks that it is signed by its key, in its group and of the kind
-the action writes to that device, asks for the wrist (`deviceOwnerAuthenticationWithWristDetection`)
-and signs with its Secure Enclave key; the phone passes the signature back and answers done or why
+the action writes to that device, asks for the watch's passcode (`deviceOwnerAuthentication`,
+for each action, D-145) and signs with its Secure Enclave key; the phone passes the signature back and answers done or why
 not. The phone computes `can` from its own card's `Device.actions`: an admin watch has an admin
 phone's grants and is never the main device, so it makes and takes no admins, thaws nothing and
 removes no admin; the engine checks each action again.
@@ -634,13 +705,16 @@ lists for each device what its card offers, of `WatchState.nearActions` (**Make 
 **Remove admin rights**, **Make it a hub**, **Stop being a hub**, **Mute**, **Unmute**,
 **Unfreeze**, **Freeze**, **Remove**), as `WatchState.Device.near`, never for itself or for a watch,
 and never **Make it an admin** for a computer whose keys sit in a file or a rootless one, which the
-phone's card warns of first. When the phone answers, the watch's card offers these too: after a tap
-that confirms it and the wrist (`deviceOwnerAuthenticationWithWristDetection`), the watch sends
+phone's card warns of first. While the watch keeps the password, its card offers these too, whether
+the phone answers that moment or not (the watch looks for it for ten seconds): after a tap
+that confirms it and the watch's passcode (`deviceOwnerAuthentication`), the watch sends
 `WatchState.Near` with the action, the device, a counter higher than any before and the password;
 the phone refuses a counter it saw or an older one, runs the action as its own card does with the
 key opened by the password (`LiveGroup.watchPassword`), asking no one, also while it is locked, in a
 background task when the watch woke the app. An action the phone does not offer goes the watch's own
-way above. A key made before has no password and cannot get one: Settings says so, and the watch can
+way above, and one neither way takes is refused on the watch. Once the phone took an action, the
+card's buttons wait with "Waiting for … to confirm…" until the phone's state shows it, or for a
+minute, as on the iPhone. A key made before has no password and cannot get one: Settings says so, and the watch can
 approve once the key is made again. The iPad makes its keys the same way, but no watch pairs with
 it.
 
@@ -656,7 +730,36 @@ device's (**Make it an admin**), its admin key. After the root took its rights b
 an admin** first asks the watch, whose app must be open, for a new key under its device ID
 (`WatchState.renewKey`, `WatchKey.renew`), which the phone hands the engine as the watch's offer
 (`devices.add_watch` with `watch`, D-144). When the phone leaves its group or joins a
-different group, `WatchModel` deletes the watch's key.
+different group, `WatchModel` deletes the watch's key. The watch's **Leave the group** asks for
+its passcode, then sends `WatchState.Leave` (its device ID, a counter higher than any before and,
+while it keeps one, the password); its iPhone, when it is an admin, removes the watch as its card's
+**Remove** does, and on done the watch deletes its key and password and shows **Join a group**.
+The iPhone and the watch tell a key in the Secure Enclave by its keychain item's
+`kSecAttrTokenID` (`KeychainIdentity.inSecureEnclave(label:)`), which the system sets when the key
+is made, and log what they found.
+
+A watch in no group shows **Join a group** (D-155): a QR code, `cbb://watch?n=<name>&c=<nonce>`
+(`WatchState.JoinCode`, a 16-byte nonce kept until the watch is in a group or 10 minutes pass), which the core draws
+(`WatchCore.qr`, `cbb_qr_make`; watchOS has no QR code filter). The iPhone it is paired with scans
+it on **Add a device**, asks **Add <name>?** and adds it as **Add Apple Watch** does, with the
+nonce in its ask (`WatchState.codeKey`); the watch makes its key only while it shows that code and
+otherwise answers `notThisWatch`, and the iPhone then says that only the watch's own iPhone can add
+it.
+
+A watch that approves its iPhone's actions shows **Add a device** (D-155): after its passcode it
+sends `WatchState.Near` with action `add_device` as `WatchState.windowKey`; the iPhone opens a
+window as its own **Add a device** does, with the key opened by the password the watch sent, and
+answers with the window's QR code and digits (`WatchState.Window`), which the watch shows while the
+iPhone keeps the window open in a background task. The new device scans the code or asks for the
+six digits; the iPhone tells the end with `WatchState.windowEndKey` (the device that joined, or why
+not), and leaving the screen closes the window (`WatchState.closeWindowKey`).
+
+**Add Apple Watch** is one step for the person: once the watch is in the group, the phone also
+turns on **Approve with Apple Watch** (D-145), which hands the watch the password of the phone's
+key after Face ID; if that fails, the message says to turn it on in Settings. The phone checks
+that the watch answers before it asks for Face ID, and the switch says **Waiting for the watch…**
+until the watch answers. The watch's row in Settings opens its card. Settings shows the message
+of its own changes at its top, as the Mac app's Settings do, rather than only on Home behind it.
 
 ## Wear OS
 
@@ -694,19 +797,24 @@ polls status and devices every 4 seconds.
   times), **Everywhere** (turning it on opens the window for consent), **Open CBB**, **Settings**,
   any available update, and **Quit**. Uses template SVG images generated by `tools/icon` in three
   states (no group or problem, in group, another device online). Registers as a login item on first
-  launch via `SMAppService.mainApp`, toggled by **Open at sign-in**. Launches with no window when
-  already in a group, and opens the main window automatically once if not in a group.
+  launch via `SMAppService.mainApp`, toggled by **Open at sign-in**. Opened by the user (Finder,
+  Launchpad, Spotlight, or opened again while it runs) it shows the main window; started at sign-in
+  it stays in the menu bar, and opens the window once if not in a group. Closing the window leaves
+  it in the menu bar.
 - **Start window:** When not in a group, offers **Create a group** (`cbb new`), **Join a group**
-  (`JoinSheet.swift`, `cbb pair -code`), **Join with an invitation** (`JoinInviteSheet.swift`,
+  (`JoinSheet.swift`: this Mac's own code, the API's `join` with `own_code`, beside a field for a
+  window's 6 digits or its pasted `cbb://pair?...` link), **Join with an invitation** (`JoinInviteSheet.swift`,
   `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
   joining), and **Recovery key**.
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
   header with the **At home** switch (direct control socket `sync`) and the **Everywhere**
-  switch (`cbb global`), the **Why it does not sync** button while something is wrong, update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
+  switch (`cbb global`), update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
   with `cbb resolve` / `cbb remove` on main device, local mute banner, newer records), group notices
-  with **Hide** (`dismiss` over the control socket), crash bug-report prompt (`BugSheet.swift`),
+  one at a time with a close button (`dismiss` over the control socket when dismissable), the **Why it
+  does not sync** symbol at the bottom while something is wrong, crash bug-report prompt (`BugSheet.swift`),
   and devices as tiles, list, or orbit around this Mac ([The reference apps](#the-reference-apps)).
-  A detail pane opens beside the list; search and filters appear with more than 12 other devices
+  The detail pane always stands beside the devices: this Mac's at first, then the device chosen
+  last, with no close button; search and filters appear with more than 12 other devices
   or with **Edit**, **Find Devices** (`Command-F`). Every tile includes the corner mute button
   (`MuteCorner`); arranging the tiles is in a tile's context menu. The toolbar has **+** and
   **Settings**; the **View** menu chooses **as Tiles**, **as List** or **as Orbit** (`Command-1`
@@ -714,11 +822,11 @@ polls status and devices every 4 seconds.
   removes the selected device after the card's question.
 - **Device card (`DeviceDetail.swift`):** Shows name, online dot, chips (**This device**, **Main
   device**, **Admin**, **Hub**, **Frozen**), OS, CBB version and where its keys are, the mute card
-  for other devices (`cbb mute -on` / `cbb unmute -on`), **More** (type, role, MAC address,
-  copies, over the internet, last seen, device ID), and the buttons the service lists for the device
-  (`Device.actions`, [The reference apps](#the-reference-apps)): **Rename**, **Make it an admin**
-  or **Remove admin rights** (`cbb admin -revoke`), **Make it a hub** or **Stop being a hub**,
-  **Freeze** or **Unfreeze**, **Remove** (or **Leave the group** on this Mac's own card).
+  for other devices (`cbb mute -on` / `cbb unmute -on`), the buttons the service lists for the device
+  (`Device.actions`, [The reference apps](#the-reference-apps): **Rename**, **Make it an admin** or
+  **Remove admin rights** (`cbb admin -revoke`), **Make it a hub** or **Stop being a hub**,
+  **Freeze** or **Unfreeze**, **Remove**), and under them **More**, open at first (type, role, MAC
+  address, copies, over the internet, last seen, device ID). This Mac leaves in **Settings**, as the phones do.
 - **Hub controls:** **Stop being a hub** runs `cbb global hub off -yes`, with `-on <id>` for
   another device, after a question. **Make it a hub**
   (`cbb global hub -firewall no` with `-away-on` if sync over the internet is off on this Mac; or
@@ -740,7 +848,7 @@ polls status and devices every 4 seconds.
   (`AppleLanguages`, applied on reopen), **Open at sign-in**, **Move the group to this Mac** via
   `cbb recovery -leave … -yubikey` when it is not the main device, **Advanced settings** (remote
   paste permission status, and for admins **Copy lifetime**, **Secret lifetime** [`cbb ttl`], and
-  **Admin keys** [`cbb keys`]), and
+  on the main device **Require attestation** [`cbb keys`]), and
   **About** (7 clicks reveal **Show error details**, also controlled by `ShowErrorDetails` default
   and passed as `CBB_DEBUG=1`).
 - **Privilege confirmation (`Admin.swift`):** Runs `cbb` as the regular user first for group
@@ -798,8 +906,8 @@ clipboard agent keep syncing independently.
   autostart directory on Linux; `StartupApproved\Run` `"cbb tray"` on Windows), **Advanced
   settings** (Why it does not sync, hub and tunnel settings on this computer's card, **Move the
   group to this computer** via `cbb recovery -leave … -yubikey`, and for admins **Copy lifetime**,
-  **Secret lifetime** [`cbb ttl`], and **Admin keys** [`cbb keys`]), and **About** (7 clicks reveal
-  **Show error details**, matching `CBB_DEBUG=1`/`0` or non-release builds).
+  **Secret lifetime** [`cbb ttl`], and on the main device **Require attestation** [`cbb keys`]),
+  and **About** (7 clicks reveal **Show error details**, matching `CBB_DEBUG=1`/`0` or non-release builds).
 - **Privilege confirmation (`admin.go`, `admin_linux.go`, `admin_windows.go`):** Runs `cbb` as the
   regular user first (`userConfirms = true`) so the service confirms through polkit (Linux) or
   Windows Hello (Windows). Falls back to administrator elevation—`pkexec` without a shell on Linux,
@@ -810,7 +918,9 @@ clipboard agent keep syncing independently.
   `cbb pair -app FILE` and reads the status JSON (`code`, `qr`,
   `address`, `expires`, `refused`, `done`, `name`); on Linux `cbb` overwrites the pre-created file
   with `O_NOFOLLOW` without creating files in `/tmp`. **Send an invitation** runs
-  `cbb invite -for 1h -app FILE -answers FILE`. **Join a group** runs `cbb pair -code`, and
+  `cbb invite -for 1h -app FILE -answers FILE`. **Join a group** runs `cbb pair -app FILE` in no group, showing this computer's own code from
+  the file's `code` (D-154) beside a field for a window's 6 digits or link, which runs
+  `cbb pair -code`; and
   **Join with an invitation** runs `cbb pair -invite - -app FILE`.
 
 CI vets, tests, and builds `cbb-desktop` in the `tray app` jobs on Linux and Windows. Windows

@@ -216,7 +216,9 @@ install -d -m 0755 "${cbb%/*}"
 install -m 0755 "$bin" "$cbb"
 # The polkit actions that confirm an admin action of a user at the screen
 # (docs/design.md, "Confirming admin actions"): the service, as cbb, cannot
-# write them, and they let it ask polkit about the user's process.
+# write them, and they let it ask polkit about the user's process. The
+# quick actions' rule comes with them, for every preset, which the service
+# runs only while each is on (D-152).
 "$cbb" confirm-setup cbb || note install.sh "the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead"
 # cbb-helper goes beside cbb, where cbb looks for it; root owns both, as
 # cbb requires of its helper's program and folder.

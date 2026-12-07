@@ -4,18 +4,25 @@ import SwiftUI
 
 /// The one page: how many devices are online, the two switches of the
 /// phone (at home, sync; the globe, over the internet), the devices, each
-/// opening its card, and the latest events.
+/// opening its card.
 struct WatchHome: View {
     @EnvironmentObject private var model: WatchModel
     @Environment(\.palette) private var palette
+    @State private var confirmLeave = false
 
     var body: some View {
         NavigationStack {
             List {
-                if model.state.hasGroup {
+                // The watch's own place, not its phone's: a watch in no
+                // group shows how to join, also while its phone is in one.
+                if model.state.hasGroup, model.admission != nil {
                     group
                 } else {
-                    Text("Open CBB on the iPhone to make or join a group.")
+                    NavigationLink { WatchJoinView() } label: {
+                        Label { Text("Join a group") } icon: { Image(systemName: "qrcode") }
+                    }
+                    Text("Or open CBB on the iPhone to make a group.")
+                        .font(.caption2)
                         .foregroundStyle(palette.textDim)
                 }
             }
@@ -35,14 +42,21 @@ struct WatchHome: View {
                 .disabled(model.switching)
             }
             if let away = model.state.away {
-                Toggle(isOn: Binding(get: { away != .off }, set: { model.setAway($0) })) {
+                // Off and greyed while At home is off, as on the iPhone.
+                Toggle(isOn: Binding(get: { away != .off && model.state.sync != false }, set: { model.setAway($0) })) {
                     Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
                 }
-                .disabled(model.switching || (model.state.sync == false && away == .off))
+                .disabled(model.switching || model.state.sync == false)
                 awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)
             }
             if let note = model.note {
                 Text(verbatim: note).font(.caption2).foregroundStyle(palette.danger)
+            }
+            // The phone near opens the window with its own key (D-155).
+            if model.approves {
+                NavigationLink { WatchAddView() } label: {
+                    Label { Text("Add a device") } icon: { Image(systemName: "plus") }
+                }
             }
         }
         // The devices in no collection, then each of the phone's collections.
@@ -57,15 +71,6 @@ struct WatchHome: View {
                 }
             }
         }
-        if !model.state.events.isEmpty {
-            Section {
-                ForEach(Array(model.state.events.enumerated()), id: \.offset) { _, e in
-                    Text(verbatim: e).font(.caption)
-                }
-            } header: {
-                Text("Latest")
-            }
-        }
         if model.admission != nil {
             Section {
                 Toggle(isOn: Binding(get: { model.ownNetwork }, set: { model.setOwnNetwork($0) })) {
@@ -77,6 +82,20 @@ struct WatchHome: View {
         }
         if model.isAdmin {
             Text("This watch is an admin of the group.").font(.caption2).foregroundStyle(palette.textDim)
+        }
+        Section {
+            Button(role: .destructive) { confirmLeave = true } label: {
+                if model.leaving { ProgressView() } else { Text("Leave the group") }
+            }
+            .disabled(model.leaving)
+            if let note = model.leaveNote {
+                Text(verbatim: note).font(.caption2).foregroundStyle(palette.danger)
+            }
+        }
+        .confirmationDialog(Text("Leave the group?"), isPresented: $confirmLeave) {
+            Button(String(localized: "Leave the group"), role: .destructive) { Task { await model.leave() } }
+        } message: {
+            Text("The iPhone removes this watch from the group, and the watch deletes its keys.")
         }
         if !model.reachable {
             Text("As the iPhone last said.").font(.caption2).foregroundStyle(palette.textDim)
@@ -107,5 +126,97 @@ struct WatchHome: View {
         case .connected: Text("Through your hub.")
         case .waiting: Text("Waiting for the hub.")
         }
+    }
+}
+
+/// Join a group (D-155): the watch, which has no camera, shows its code;
+/// the iPhone it is paired with scans it on its Add a device screen and adds
+/// the watch over WatchConnectivity. The code stays the same until the
+/// watch is in a group or 10 minutes pass.
+struct WatchJoinView: View {
+    @EnvironmentObject private var model: WatchModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                if let code = model.joinCode, let rows = WatchCore.qr(code.text) {
+                    QRModules(rows: rows)
+                        .frame(maxWidth: .infinity)
+                        .aspectRatio(1, contentMode: .fit)
+                        .accessibilityLabel(Text("QR code to join the group"))
+                }
+                Text("On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code.")
+                    .font(.caption2)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(palette.textDim)
+            }
+        }
+        .navigationTitle(Text("Join a group"))
+        .onAppear { model.showJoinCode() }
+        .task { await model.helloWhileShowing() }
+    }
+}
+
+/// A QR code drawn from its modules, black on a white square with the quiet
+/// zone around it.
+struct QRModules: View {
+    let rows: [String]
+
+    var body: some View {
+        Canvas { context, size in
+            let n = rows.count + 8
+            let cell = min(size.width, size.height) / CGFloat(n)
+            context.fill(Path(CGRect(origin: .zero, size: CGSize(width: cell * CGFloat(n), height: cell * CGFloat(n)))), with: .color(.white))
+            for (y, row) in rows.enumerated() {
+                for (x, c) in row.enumerated() where c == "1" {
+                    context.fill(Path(CGRect(x: CGFloat(x + 4) * cell, y: CGFloat(y + 4) * cell, width: cell, height: cell)), with: .color(.black))
+                }
+            }
+        }
+    }
+}
+
+/// Add a device (D-155): the watch, which has no camera, shows the code of a
+/// window the iPhone near it opens with its own key after the watch's
+/// passcode; the new device scans the QR code, or a computer asks for the
+/// six digits. Leaving the screen closes the window.
+struct WatchAddView: View {
+    @EnvironmentObject private var model: WatchModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                if let w = model.window {
+                    if let rows = WatchCore.qr(w.qr) {
+                        QRModules(rows: rows)
+                            .frame(maxWidth: .infinity)
+                            .aspectRatio(1, contentMode: .fit)
+                            .accessibilityLabel(Text("QR code to join the group"))
+                    }
+                    if w.digits.count == 6 {
+                        Text(verbatim: "\(w.digits.prefix(3)) \(w.digits.suffix(3))")
+                            .font(.system(.title3, design: .monospaced).weight(.bold))
+                            .accessibilityLabel(Text(verbatim: w.digits.map(String.init).joined(separator: " ")))
+                    }
+                    Text("On the new device, choose Join a group and scan this code, or type these digits. Keep this screen open.")
+                        .font(.caption2)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(palette.textDim)
+                } else if model.opening {
+                    ProgressView()
+                }
+                if let note = model.windowNote {
+                    Text(verbatim: note)
+                        .font(.caption2)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(model.windowJoined ? palette.accent : palette.danger)
+                }
+            }
+        }
+        .navigationTitle(Text("Add a device"))
+        .task { await model.openWindow() }
+        .onDisappear { model.closeWindow() }
     }
 }

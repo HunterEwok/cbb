@@ -45,7 +45,7 @@ final class PadUITests: XCTestCase {
         let app = try launch()
         XCTAssertTrue(app.staticTexts["All devices"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["Needs attention"].exists, "a frozen device needs attention")
-        XCTAssertTrue(app.staticTexts["Recovery key"].exists, "the root has the recovery key")
+        XCTAssertFalse(app.staticTexts["Recovery key"].exists, "the root's settings have no recovery key part")
         picture("pad-home")
 
         let mac = app.buttons.containing(NSPredicate(format: "label CONTAINS 'studio-mac'")).firstMatch

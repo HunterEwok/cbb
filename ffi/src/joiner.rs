@@ -35,7 +35,7 @@ use cbb_core::format::{KeyHash, frame};
 use cbb_core::identity::ExternalKey;
 use cbb_core::join::PairError;
 use cbb_core::join::info::Info;
-use cbb_core::join::invitation::{Invitation, JoinerAttempts, WINDOW_PREFIX, WindowLink, home_secret};
+use cbb_core::join::invitation::{Invitation, JoinerAttempts, JoinerLink, WINDOW_PREFIX, WindowLink, home_secret};
 use cbb_core::join::session::{Joined, JoinerSession, error_frame};
 use cbb_core::join::welcome::Joining as WelcomeJoining;
 use cbb_core::records::Key;
@@ -80,15 +80,41 @@ struct NewArgs {
     /// takes its word for its first record. Empty says nothing.
     #[serde(default)]
     store: String,
+    /// Show this phone's own code (D-154) for a device with a camera to
+    /// scan: the answer gives its text and modules, and the phone then
+    /// finds the window that device opens for it and dials it.
+    #[serde(default)]
+    show: bool,
+    /// Whether the core finds that window by mDNS; a host that browses
+    /// itself (EngineConfig.no_mdns) says false, finds the window the
+    /// state's `window` names and hands it over (Joiner::found).
+    #[serde(default = "yes")]
+    mdns: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Clone, Serialize)]
 struct StateAnswer {
     version: u64,
-    /// dialing (finding the window, dialing it and proving its digits),
-    /// done (in the group: group, device, and name, the member that let
-    /// the phone in) or failed (error).
+    /// showing (the phone's own code is shown: qr and modules; it waits for
+    /// a device to scan it and open its window), dialing (finding the
+    /// window, dialing it and proving its digits), done (in the group:
+    /// group, device, and name, the member that let the phone in) or
+    /// failed (error).
     state: &'static str,
+    /// While showing: the phone's own code, cbb://joiner?…, and its QR
+    /// code's modules, a row of '1' and '0' each.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    qr: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    modules: Vec<String>,
+    /// While showing on a host that browses itself: the ID, in hex, of the
+    /// window to look for (TXT `i`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    window: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     group: String,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -110,6 +136,9 @@ struct Shared {
     st: Mutex<StateAnswer>,
     changed: Condvar,
     cancelled: AtomicBool,
+    /// The window the host found for the own code (Joiner::found): its
+    /// addresses and the hash of its member's key.
+    found: Mutex<Option<(Vec<SocketAddr>, KeyHash)>>,
 }
 
 impl Shared {
@@ -184,7 +213,10 @@ impl Joiner {
             _ => return Err(Error::msg("the admin key needs both its public key and its callback")),
         };
         let invite = a.invite.trim().to_string();
-        let code = if !invite.is_empty() {
+        let shown = a.show.then(|| JoinerLink::new(Key::es256(a.public.clone()).hash(), &a.name));
+        let code = if shown.is_some() {
+            Err(String::new())
+        } else if !invite.is_empty() {
             // A text that is no invitation fails here, as wrong digits do,
             // not on the joiner's thread.
             Invitation::parse(&invite).map_err(|r| Error::msg(format!("this is not an invitation: {r}")))?;
@@ -210,10 +242,22 @@ impl Joiner {
             cbb_core::bytes::b64::encode(&Key::es256(a.public.clone()).hash().0)
         };
         let key: Arc<dyn ExternalKey> = Arc::new(AppKey { public: a.public, sign, ctx });
+        let (qr, modules, window) = match &shown {
+            Some(l) => {
+                let t = l.text();
+                let m = crate::join::modules(&t)?;
+                (t, m, if a.mdns { String::new() } else { cbb_core::bytes::hex(&l.id()) })
+            }
+            None => (String::new(), Vec::new(), String::new()),
+        };
+        let mdns = a.mdns;
         let shared = Arc::new(Shared {
             st: Mutex::new(StateAnswer {
                 version: 1,
-                state: "dialing",
+                state: if shown.is_some() { "showing" } else { "dialing" },
+                qr,
+                modules,
+                window,
                 group: String::new(),
                 device: String::new(),
                 name: String::new(),
@@ -223,6 +267,7 @@ impl Joiner {
             }),
             changed: Condvar::new(),
             cancelled: AtomicBool::new(false),
+            found: Mutex::new(None),
         });
         let sh = shared.clone();
         // A phone's app runs in a sandbox: it never serves as a hub, and it
@@ -237,12 +282,20 @@ impl Joiner {
         std::thread::Builder::new()
             .name("pair-join".into())
             .spawn(move || {
-                let got = if invite.is_empty() {
-                    code.or_else(|digits| find(&digits)).and_then(|t| {
-                        run(t, key, admin, info, &sh, &Opts::HOME, &|a| cbb_member::set::save(&dir, &a.set, &local))
-                    })
+                // The set, then sync over the internet on from the phone's
+                // first start in the group (D-152); the join stands even
+                // when the mark is not written.
+                let keep = |a: &cbb_core::join::session::Admitted| {
+                    cbb_member::set::save(&dir, &a.set, &local)?;
+                    let _ = cbb_member::joined::away_on_start(&dir);
+                    Ok(())
+                };
+                let got = if let Some(link) = &shown {
+                    shown_found(link, mdns, &sh).and_then(|t| run(t, key, admin, info, &sh, &Opts::HOME, &keep))
+                } else if invite.is_empty() {
+                    code.or_else(|digits| find(&digits)).and_then(|t| run(t, key, admin, info, &sh, &Opts::HOME, &keep))
                 } else {
-                    by_invite(&invite, &dir, key, admin, info, &sh, &|a| cbb_member::set::save(&dir, &a.set, &local))
+                    by_invite(&invite, &dir, key, admin, info, &sh, &keep)
                 };
                 match got {
                     Ok((group, device, name)) => sh.set(|s| {
@@ -276,6 +329,34 @@ impl Joiner {
         }
         answer(Ok(st.clone()))
     }
+
+    /// The window the host found for this phone's own code on a host that
+    /// browses itself: its addresses, host:port each, and the hash of its
+    /// member's key in hex (TXT `f`). Taken while showing, once.
+    pub fn found(&self, addrs: &[String], fingerprint: &str) -> Result<()> {
+        let fp = cbb_core::join::invitation::hex_bytes::<32>(fingerprint.trim())
+            .map(KeyHash)
+            .ok_or_else(|| Error::msg("the window's fingerprint is not 32 bytes in hex"))?;
+        let addrs: Vec<SocketAddr> =
+            addrs.iter().filter_map(|a| a.to_socket_addrs().ok().and_then(|mut i| i.next())).take(4).collect();
+        if addrs.is_empty() {
+            return Err(Error::msg("the window has no address to dial"));
+        }
+        let st = self.shared.lock();
+        if st.state != "showing" || st.window.is_empty() {
+            return Err(Error::msg("this join is not waiting for a window"));
+        }
+        drop(st);
+        *self.shared.found.lock().unwrap_or_else(|e| e.into_inner()) = Some((addrs, fp));
+        self.shared.changed.notify_all();
+        Ok(())
+    }
+
+    /// Gives up: the joiner dials nothing more.
+    pub fn cancel(&self) {
+        self.shared.cancelled.store(true, Ordering::SeqCst);
+        self.shared.changed.notify_all();
+    }
 }
 
 impl Drop for Joiner {
@@ -287,6 +368,46 @@ impl Drop for Joiner {
 
 /// How long a phone without a camera browses for an open window.
 const BROWSE: Duration = Duration::from_secs(10);
+/// How long a phone shows its own code and waits for its window.
+const SHOW: Duration = Duration::from_secs(600);
+
+/// The window a device opened for this phone's own code (D-154), found
+/// by its ID while the app shows the code; the state turns to dialing
+/// then.
+fn shown_found(link: &JoinerLink, mdns: bool, sh: &Shared) -> Result<Target> {
+    let (addrs, fp) = if mdns {
+        let w = cbb_member::discovery::find_window_by_id(link.id(), SHOW, &|| sh.cancelled.load(Ordering::SeqCst))?;
+        (w.addrs, w.fp)
+    } else {
+        let (addrs, fp) = handed(sh, SHOW)?;
+        (addrs, Some(fp))
+    };
+    sh.set(|s| {
+        s.state = "dialing";
+        s.qr.clear();
+        s.modules.clear();
+        s.window.clear();
+    });
+    Ok(Target { addrs, invitation: link.invitation(), fp })
+}
+
+/// The window the host hands over (Joiner::found) within wait, unless the
+/// join is given up first.
+fn handed(sh: &Shared, wait: Duration) -> Result<(Vec<SocketAddr>, KeyHash)> {
+    let until = Instant::now().checked_add(wait).unwrap_or_else(Instant::now);
+    loop {
+        if sh.cancelled.load(Ordering::SeqCst) {
+            return Err(Error::msg("joining was given up"));
+        }
+        if let Some(w) = sh.found.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            return Ok(w);
+        }
+        if Instant::now() >= until {
+            return Err(Error::msg("no device of the group opened a window for this code in time"));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
 
 /// The one home window open on the network, found by mDNS, whose digits
 /// the person typed.

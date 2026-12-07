@@ -39,26 +39,19 @@ func TestRestoredAdminSignsAgain(t *testing.T) {
 		backup[f] = data
 	}
 	aID, piID := a.status(t).Device, pi.status(t).Device
-	// The hubs record of s's records: the devices it names.
-	hubs := func(s *testService) []string {
-		var out []string
+	// The first of the group's hubs in s's records: the first the hubs
+	// table names, else the root (a device's hub mark says whether it
+	// serves, not what the records name).
+	first := func(s *testService) string {
 		for _, d := range s.devices(t) {
-			if d.Hub {
-				out = append(out, d.ID)
+			if d.HubRank == 1 {
+				return d.ID
 			}
 		}
-		return out
+		return ""
 	}
 	only := func(s *testService, id string) func() bool {
-		return func() bool {
-			hs := hubs(s)
-			return len(hs) == 1 && hs[0] == id
-		}
-	}
-	// The table after the backup names the root, the one after the
-	// restore names the admin.
-	if hs := hubs(pi); len(hs) != 0 {
-		t.Fatalf("the group has hubs before any table: %v", hs)
+		return func() bool { return first(s) == id }
 	}
 	if _, err := a.do(t, control.Header{Op: control.OpHubs, Hubs: []string{piID}}, ""); err != nil {
 		t.Fatal(err)

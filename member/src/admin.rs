@@ -48,25 +48,3 @@ pub(crate) fn keys_allowed() -> Result<()> {
     }
     Ok(())
 }
-
-/// Whether the group's key level lets a device whose key is in store be
-/// its root, an admin or a hub: the core's rule (`cbb_core::keylevel`),
-/// which the phones' apps share.
-pub(crate) fn level_allows(level: &str, store: &str, name: &str, hint: &str, consent: bool) -> Result<()> {
-    cbb_core::keylevel::allows(level, store, name, hint, consent)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn levels_as_go() {
-        assert!(level_allows("hardware", "hardware", "a", "", false).is_ok());
-        assert!(level_allows("hardware", "file", "a", "", true).is_err());
-        assert!(level_allows("files", "file", "a", "h", false).unwrap_err().to_string().contains("h"));
-        assert!(level_allows("files", "file", "a", "", true).is_ok());
-        assert!(level_allows("proven", "hardware", "a", "", true).is_err());
-        assert!(level_allows("files", "rootless", "a", "", true).is_err());
-    }
-}

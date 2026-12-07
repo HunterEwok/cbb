@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2424dc0d0064 -->
+<!-- source: 20575065f2c6 -->
 # Acciones rápidas
 
 Para cualquiera que quiera bloquear, suspender, reiniciar, apagar o ejecutar un programa fijo en un ordenador desde un teléfono administrador u otro ordenador administrador del grupo.
 
-Un **administrador** ejecuta una acción rápida con un toque o un comando, y el ordenador de destino solo la ejecuta si el propio usuario de ese ordenador activó esa acción localmente. Todas las acciones rápidas empiezan desactivadas por defecto, y nadie puede activar una acción a distancia.
+Un **administrador** ejecuta una acción rápida con un toque o un comando, y el ordenador de destino la ejecuta solo mientras esa acción esté activada en él. Todas las acciones rápidas están activadas desde el momento en que el ordenador se une a tu grupo; su propio usuario desactiva cualquiera de ellas localmente, y nadie puede activar una acción a distancia.
 
 ## Acciones integradas
 
@@ -22,9 +22,9 @@ Una espera de 1 minuto antes de `reboot` o `shutdown` da a quien esté ante el o
 
 En macOS y Windows, las acciones de sesión (`lock`, `sleep` y las acciones propias) se ejecutan mediante el agente del portapapeles del usuario con sesión iniciada, así que alguien debe tener la sesión abierta. En macOS, `lock` requiere que **Ajustes del Sistema > Pantalla de bloqueo > Solicitar contraseña tras iniciarse el salvapantallas o apagarse la pantalla** esté configurado en **Inmediatamente**.
 
-## 1. Activa una acción integrada
+## 1. Desactiva o activa una acción integrada
 
-Ejecuta estos comandos en el ordenador de destino (usa `sudo` en Linux, macOS y FreeBSD; usa una terminal de administrador sin `sudo` en Windows):
+Un ordenador que se une a tu grupo tiene todas las acciones integradas activadas. Para verlas, o para volver a activar una que se desactivó, ejecuta estos comandos en el ordenador de destino (usa `sudo` en Linux, macOS y FreeBSD; usa una terminal de administrador sin `sudo` en Windows):
 
 1. Lista todas las acciones y comprueba quién tiene permiso para ejecutar cada una:
 

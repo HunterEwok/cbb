@@ -38,12 +38,18 @@ use crate::error::{Context, Error, Result};
 
 /// The CA bundles of the common Linux systems, the first that exists
 /// taken, unless SSL_CERT_FILE names one.
+#[cfg(not(any(target_vendor = "apple", windows)))]
 const ROOTS: &[&str] = &[
     "/etc/ssl/certs/ca-certificates.crt",
     "/etc/pki/tls/certs/ca-bundle.crt",
     "/etc/ssl/ca-bundle.pem",
     "/etc/ssl/cert.pem",
 ];
+
+/// Android's CA folders: the one the system updates (Android 14 and
+/// later), then the one the system image holds.
+#[cfg(not(any(target_vendor = "apple", windows)))]
+const ROOT_DIRS: &[&str] = &["/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts"];
 
 /// How long a connection or a request may take.
 const TIMEOUT: Duration = Duration::from_secs(10);
@@ -237,23 +243,61 @@ fn carry(ctx: &Arc<Ctx>, tcp: &TcpStream) {
     ctx.stop.store(true, Ordering::SeqCst);
 }
 
-/// The TLS of the web server: TLS 1.3, HTTP/1.1, the roots of the system.
+/// The TLS of the web server: TLS 1.3, HTTP/1.1, the trust of the system:
+/// the CA file SSL_CERT_FILE names; else, on Apple's systems and Windows,
+/// which keep no CA file that every app may read, the system's own check;
+/// else the system's CA files (Linux's bundles, Android's folders).
 fn tls_config() -> Result<ClientConfig> {
-    let (path, certs) = match std::env::var_os("SSL_CERT_FILE") {
+    let builder = ClientConfig::builder_with_provider(Arc::new(cbb_core::tls::web::provider()))
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .context(cbb_core::en!("cannot set up the TLS of the way over VLESS"))?;
+    let mut config = match std::env::var_os("SSL_CERT_FILE") {
         Some(p) => {
-            let p = std::path::PathBuf::from(p);
-            let certs = read_roots(&p)?;
-            (p, certs)
+            builder.with_root_certificates(roots_of(std::path::Path::new(&p), read_roots(std::path::Path::new(&p))?)?)
         }
-        None => {
-            let p = ROOTS.iter().map(std::path::Path::new).find(|p| p.exists()).ok_or_else(|| {
-                Error::msg(cbb_core::en!(
-                    "the system has no CA certificates for the way over VLESS; install them or set SSL_CERT_FILE"
-                ))
-            })?;
-            (p.to_path_buf(), read_roots(p)?)
+        None => system_trust(builder)?,
+    }
+    .with_no_client_auth();
+    config.alpn_protocols = vec![b"http/1.1".to_vec()];
+    Ok(config)
+}
+
+type Builder = rustls::ConfigBuilder<ClientConfig, rustls::WantsVerifier>;
+type WithTrust = rustls::ConfigBuilder<ClientConfig, rustls::client::WantsClientCert>;
+
+/// The system's own check of a certificate, on Apple's systems and Windows.
+#[cfg(any(target_vendor = "apple", windows))]
+fn system_trust(builder: Builder) -> Result<WithTrust> {
+    let verifier = rustls_platform_verifier::Verifier::new(Arc::new(cbb_core::tls::web::provider()))
+        .map_err(|e| Error::msg(cbb_core::en!("the system's check of certificates for the way over VLESS: {}", e)))?;
+    Ok(builder.dangerous().with_custom_certificate_verifier(Arc::new(verifier)))
+}
+
+/// The system's CA files: the first of Linux's bundles that exists, else
+/// the folders of Android, one certificate in each file.
+#[cfg(not(any(target_vendor = "apple", windows)))]
+fn system_trust(builder: Builder) -> Result<WithTrust> {
+    if let Some(p) = ROOTS.iter().map(std::path::Path::new).find(|p| p.exists()) {
+        return Ok(builder.with_root_certificates(roots_of(p, read_roots(p)?)?));
+    }
+    let mut certs = Vec::new();
+    for dir in ROOT_DIRS.iter().map(std::path::Path::new) {
+        let Ok(entries) = std::fs::read_dir(dir) else { continue };
+        for e in entries.flatten() {
+            certs.extend(read_roots(&e.path()).unwrap_or_default());
         }
-    };
+        if !certs.is_empty() {
+            return Ok(builder.with_root_certificates(roots_of(dir, certs)?));
+        }
+    }
+    Err(Error::msg(cbb_core::en!(
+        "the system has no CA certificates for the way over VLESS; install them or set SSL_CERT_FILE"
+    )))
+}
+
+/// The roots from certs, read at path, with the bench's own CA in the
+/// time-scaled bench build.
+fn roots_of(path: &std::path::Path, certs: Vec<CertificateDer<'static>>) -> Result<RootCertStore> {
     let mut roots = RootCertStore::empty();
     roots.add_parsable_certificates(certs);
     // The time-scaled bench build only, never a release: the CA of the
@@ -269,13 +313,7 @@ fn tls_config() -> Result<ClientConfig> {
     if roots.is_empty() {
         return Err(Error::msg(cbb_core::en!("{} has no CA certificates", path.display())));
     }
-    let mut config = ClientConfig::builder_with_provider(Arc::new(cbb_core::tls::web::provider()))
-        .with_protocol_versions(&[&rustls::version::TLS13])
-        .context(cbb_core::en!("cannot set up the TLS of the way over VLESS"))?
-        .with_root_certificates(roots)
-        .with_no_client_auth();
-    config.alpn_protocols = vec![b"http/1.1".to_vec()];
-    Ok(config)
+    Ok(roots)
 }
 
 fn read_roots(path: &std::path::Path) -> Result<Vec<CertificateDer<'static>>> {

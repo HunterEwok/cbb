@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>إلغاء الكتم</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>في انتظار تأكيد %1…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>
@@ -577,6 +581,10 @@
         <translation>على %1 وحدة تحكم نصية مفتوحة فقط، واللصق في وحدات التحكم متوقف هناك.</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>لا يستطيع ذلك إلا مشرف.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>لا ينشئ الدعوة إلا مشرف: هاتف مشرف هنا، أو cbb invite على حاسوب مشرف.</translation>
     </message>
@@ -609,6 +617,10 @@
         <translation>حدث عطل في CBB. يُعاد تشغيله الآن.</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>حدث خطأ ما. حاول مرة أخرى.</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>لم يستجب YubiKey كما هو متوقع. أعد توصيله وحاول مرة أخرى.</translation>
     </message>
@@ -635,6 +647,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>لم يقبل الجهاز الأمر.</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا.</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>لا تسمح المجموعة بهذا الآن.</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -737,6 +757,10 @@
         <translation>هذا الإصدار من CBB معطوب.</translation>
     </message>
     <message>
+        <source>This device cannot do this yet.</source>
+        <translation>لا يستطيع هذا الجهاز فعل ذلك بعد.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>هذه ليست دعوة CBB.</translation>
     </message>
@@ -805,6 +829,10 @@
     <message>
         <source>%1 is now the group's main device, in place of %2.</source>
         <translation>أصبح %1 الآن الجهاز الرئيسي للمجموعة بدلًا من %2.</translation>
+    </message>
+    <message>
+        <source>%1 left the group.</source>
+        <translation>غادر %1 المجموعة.</translation>
     </message>
     <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
@@ -963,6 +991,25 @@
     <message>
         <source>Try again</source>
         <translation>حاول مجددًا</translation>
+    </message>
+</context>
+<context>
+    <name>JoinNoticeDialog</name>
+    <message>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
+        <translation>كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: المزامنة عبر الإنترنت مُفعّلة، ويمكن للمسؤولين إدارته. يمكنك إيقاف أي من ذلك في الإعدادات.</translation>
+    </message>
+    <message>
+        <source>Before you join</source>
+        <translation>قبل الانضمام</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>متابعة</translation>
+    </message>
+    <message>
+        <source>Don't show again</source>
+        <translation>عدم الإظهار مرة أخرى</translation>
     </message>
 </context>
 <context>
@@ -1631,24 +1678,28 @@
         <translation>جارٍ الاتصال بالمُرحِّل…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>لمجموعة ليس لها محور خاص بها: تلتقي الأجهزة عند مُرحِّل، مثل مُرحِّل مُعدّ باستخدام cbb relay، أثناء مزامنة التطبيق. تبقى الحافظة مشفّرة بين الأجهزة، لكن المُرحِّل يعرف أيّها متصل وعناوينها، وأيّها يتحدث مع الآخر، ومتى وبأي قدر. اترك الحقلين فارغين للإيقاف.</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>لمجموعة بلا محور: تلتقي الأجهزة عند المُرحِّل عبر الإنترنت. متوقف افتراضياً.</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>أدخل عنوان المُرحِّل مع منفذه ومفتاحه، كما يطبعهما cbb relay، أو اترك الاثنين فارغين.</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>مغادرة المُرحِّل</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>الالتقاء عند هذا المُرحِّل</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>متوقف</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>متوقف: لا يلتقي هذا الهاتف بأحد عند مُرحِّل.</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>خادم المشروع</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1673,6 +1724,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>في الانتظار: يعمل المُرحِّل أثناء مزامنة التطبيق.</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>خادمك الخاص</translation>
     </message>
 </context>
 <context>
@@ -1719,10 +1774,6 @@
     <message>
         <source>Act as a Bluetooth keyboard</source>
         <translation>العمل كلوحة مفاتيح بلوتوث</translation>
-    </message>
-    <message>
-        <source>Admin keys</source>
-        <translation>مفاتيح المشرفين</translation>
     </message>
     <message>
         <source>Advanced settings</source>
@@ -1775,14 +1826,6 @@
     <message>
         <source>Group</source>
         <translation>المجموعة</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>عتاد</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>عتاد أو ملف</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1892,8 @@
         <translation>يعمل</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>عتاد مُثبَت فقط</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>لا يكون الجهاز الرئيسي أو مشرفًا إلا جهازٌ تُثبت الشركة المصنّعة أن مفتاحه في العتاد. يبقى المشرفون الموجودون في المجموعة.</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1902,10 @@
     <message>
         <source>Recovery key</source>
         <translation>مفتاح الاسترداد</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>طلب الإثبات</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1922,6 @@
     <message>
         <source>Show error details</source>
         <translation>إظهار تفاصيل الأخطاء</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>بعض المشرفين يحفظون مفاتيح أضعف؛ ويبقون حتى تتم إزالتهم</translation>
     </message>
     <message>
         <source>System</source>
@@ -2292,6 +2335,13 @@
     <message>
         <source>this phone</source>
         <translation>هذا الهاتف</translation>
+    </message>
+</context>
+<context>
+    <name>tools.cbb.aurora</name>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>جارٍ مغادرة المجموعة…</translation>
     </message>
 </context>
 </TS>
