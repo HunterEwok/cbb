@@ -8,7 +8,9 @@
 #
 #   sh tools/e2e/e2e.sh path/to/cbb
 #
-# path/to/cbb is the service, a Linux binary of the Rust program (member/);
+# path/to/cbb is the service, a Linux binary of the Rust program (member/)
+# built with the feature testhooks: its root then makes the members, whose
+# keys are in files, admins (CBB_TEST_ADMIN_IN_FILE);
 # cbb-helper, the Go helper it starts for what needs Go, goes into the
 # containers too when it is beside it. The members run as computers
 # (-full).

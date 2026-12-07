@@ -377,6 +377,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- CI's container e2e runs a build for tests, whose root makes the members, with their keys in
+  files, admins; a release build refused them as it should.
 - On the Apple Watch an action through the iPhone (such as **Remove admin rights** or **Stop being
   a hub**) no longer fails when the link to the iPhone drops for a moment: the watch looks for the
   iPhone for ten seconds instead of trying its own key, which cannot do it. After the iPhone took an
