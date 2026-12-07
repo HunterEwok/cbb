@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a50657682f50 -->
+<!-- source: 5e0a656abc7c -->
 # Faragha: nani anaona nini
 
 Kwa yeyote anayetaka kujua data gani inaondoka kwenye vifaa vyake, kile ambacho kila seva na jukwaa vinaweza kuona, na jinsi ya kupunguza au kuzima kila ufichuzi.
@@ -12,13 +12,13 @@ Kila nakala — maandishi matupu, siri, maandishi yenye muundo, picha, na faili 
 
 1. Kifaa kinachonakili hutengeneza ufunguo mpya wa baiti 32 kwa ajili ya nakala hiyo moja na kusimba maudhui kwa ChaCha20-Poly1305.
 2. Hufunga ufunguo huo kipekee kwa kila kifaa kinachosoma katika kikundi chako kwa kutumia HPKE na **X-Wing** (inayounganisha X25519 na ML-KEM-768 sugu kwa kompyuta za kwantamu) na kutia sahihi nakala hiyo kwa ufunguo wake wa mwanachama (ECDSA P-256).
-3. Nakala iliyofungwa husafiri ndani ya muunganisho wa **TLS 1.3** wa pande zote mbili kwa kutumia funguo za vifaa vya kikundi chako, na ukiwa mbali na nyumbani pia ndani ya handaki la **WireGuard** la kikundi chako.
+3. Nakala iliyofungwa husafiri ndani ya muunganisho wa **TLS 1.3** wa pande zote mbili kwa kutumia funguo za vifaa vya kikundi chako, na kupitia intaneti pia ndani ya handaki la **WireGuard** la kikundi chako.
 
 Hakuna seva, mtandao, mtoa huduma wa intaneti, wala kifaa cha katikati kisicho na ufunguo wa kusoma kinachoweza kusoma, kubadilisha, au kughushi nakala. Kifaa kilichoondolewa hakipokei nakala za baadaye, na kifaa kilichojiunga upya hakiwezi kusimbua nakala zilizofanywa kabla hakijajiunga.
 
 ## Vifaa vilivyo katikati vinaona nini
 
-Nakala inaweza kupitia kifaa kingine katika kikundi chako kabla ya kufika inakoenda — kwa mfano, kupitia kitovu chako ukiwa mbali na nyumbani au kupitia mwanachama mwingine kwenye mtandao wako wa nyumbani. Kifaa kinachopitisha nakala tu hakiwezi kufungua muhuri, kwa hiyo huona tu metadata ya bahasha inayohitajika kwa uwasilishaji:
+Nakala inaweza kupitia kifaa kingine katika kikundi chako kabla ya kufika inakoenda — kwa mfano, kupitia kitovu chako kupitia intaneti au kupitia mwanachama mwingine kwenye mtandao wako wa nyumbani. Kifaa kinachopitisha nakala tu hakiwezi kufungua muhuri, kwa hiyo huona tu metadata ya bahasha inayohitajika kwa uwasilishaji:
 
 - **Mtumaji na muhuri wa muda:** Kifaa kipi kilinakili kipengee na lini (inahitajika kuamua nakala ipi ni mpya zaidi).
 - **Orodha ya wapokeaji:** Nakala imefungwa kwa ajili ya vifaa vipi (tayari inajulikana na wanachama wa kikundi kutoka kwenye rekodi za vifaa za kikundi).
@@ -31,13 +31,13 @@ Vifaa vya katikati havioni kamwe kama nakala ni maandishi matupu, siri, picha, a
 Baadhi ya vipengele vinahusisha njia zilizo nje ya muhuri wa mwisho hadi mwisho wa Connect Beyond Borders. Kila kimoja kinahitaji chaguo lako wazi:
 
 - **Rimoti ya televisheni ya Roku (`cbb remote add -roku -consent`):** Itifaki ya Udhibiti wa Nje ya Roku hutumia HTTP isiyosimbwa kwenye mtandao wako wa nyumbani. Usitume nywila kwa Roku ([Kibodi na televisheni](keyboards-and-tvs.md#a-computer-as-the-tvs-remote)).
-- **Kitovu kinachosoma nakala:** Kifaa kikuu au kompyuta ya msimamizi inayofanya kazi kama kitovu hupokea nakala zilizofungwa kwa ajili yake kama kifaa kingine chochote kinachosoma. Ikiwa kitovu chako kinachowashwa kila wakati huhifadhi funguo kwenye faili (kama Raspberry Pi au NAS), kisanidi kama **kitovu kinachopitisha nakala tu** ili nakala zisifungwe kamwe kwa ajili yake ([Mbali na nyumbani](away-from-home.md)). Amri zilizotiwa sahihi (kama kubandika kwa mbali na vitendo vya haraka) hufungwa kila wakati kwa ajili ya kifaa chake kimoja lengwa pekee.
+- **Kitovu kinachosoma nakala:** Kifaa kikuu au kompyuta ya msimamizi inayofanya kazi kama kitovu hupokea nakala zilizofungwa kwa ajili yake kama kifaa kingine chochote kinachosoma. Ikiwa kitovu chako kinachowashwa kila wakati huhifadhi funguo kwenye faili (kama Raspberry Pi au NAS), kisanidi kama **kitovu kinachopitisha nakala tu** ili nakala zisifungwe kamwe kwa ajili yake ([Kupitia intaneti](over-the-internet.md)). Amri zilizotiwa sahihi (kama kubandika kwa mbali na vitendo vya haraka) hufungwa kila wakati kwa ajili ya kifaa chake kimoja lengwa pekee.
 - **Saa zilizooanishwa (Apple Watch, Wear OS, saa ya HarmonyOS):** Saa huwasiliana na simu iliyooanishwa nayo kupitia njia iliyosimbwa ya mfumo wa uendeshaji kati ya simu na saa (WatchConnectivity, Wearable Data Layer, au Wear Engine) na huonyesha hali ya vifaa, matukio, na swichi badala ya maudhui ya ubao wako wa kunakili.
 - **Kibodi za Bluetooth na USB:** Maandishi yanayoandikwa kupitia simu, kompyuta ya Linux, au kibodi ya Arduino Nano ESP32 husafiri kupitia Bluetooth au USB moja kwa moja kwenda kifaa lengwa kilichooanishwa.
 
 ## Kila mtu aliye nje ya kikundi chako
 
-Kusawazisha ukiwa mbali na nyumbani kukiwa kumezimwa, huduma ya chinichini huwasiliana kwenye mtandao wako wa nyumbani pekee. Kusawazisha ukiwa mbali na nyumbani kukiwa kumewashwa, huduma huwasiliana tu na mtandao wako wa nyumbani na kitovu, kisambazaji, na relei ya kikundi chako mwenyewe (inavyosimamiwa katika msimbo kwenye kila mfumo wa uendeshaji na kwa kanuni za ngome/sandbox za mfumo kwenye Linux na Windows).
+Kusawazisha kupitia intaneti kukiwa kumezimwa, huduma ya chinichini huwasiliana kwenye mtandao wako wa nyumbani pekee. Kusawazisha kupitia intaneti kukiwa kumewashwa, huduma huwasiliana tu na mtandao wako wa nyumbani na kitovu, kisambazaji, na relei ya kikundi chako mwenyewe (inavyosimamiwa katika msimbo kwenye kila mfumo wa uendeshaji na kwa kanuni za ngome/sandbox za mfumo kwenye Linux na Windows).
 
 Wala kisambazaji wala relei pofu havioni kamwe orodha ya vifaa vya kikundi chako, majina ya vifaa, au vitambulisho vya kudumu vya vifaa. Badala yake, kikundi chako hutengeneza **vitambulisho vya seva** vya muda tofauti kwa kila seva na kuvibadilisha kila baada ya siku 30 (na kifaa kinapoondolewa), ili seva mbili zisiweze kuunganisha trafiki ya kikundi chako pamoja.
 
@@ -46,7 +46,7 @@ Jedwali hapa chini linaorodhesha kila upande nje ya kikundi chako unaoweza kuona
 | Upande | Wanachoweza kuona | Jinsi ya kuepuka au kupunguza |
 |---|---|---|
 | **Vifaa vingine kwenye mtandao wako wa nyumbani** | Matangazo ya mDNS yanayoonyesha kuwa vifaa vinaendesha Connect Beyond Borders, vitambulisho vyao vya kifaa vya nasibu, lebo ya kikundi, na mlango; anwani zipi za IP za ndani zinaunganisha na kiasi gani cha data kinapita. Kamwe si majina ya vifaa wala maudhui ya ubao wa kunakili | Kompyuta hutangaza kwenye mitandao ya nyumbani inayojulikana pekee na hukaa kimya kwenye Wi-Fi isiyojulikana |
-| **Mitandao ukiwa mbali na nyumbani** (mkahawa, hoteli, mwendeshaji wa simu, ISP) | Pakiti za UDP za WireGuard/AmneziaWG zilizosimbwa — au kwa VLESS, muunganisho wa HTTPS kwenda kikoa cha kisambazaji (inayoonekana katika TLS SNI) — pamoja na nyakati na kiasi cha trafiki | Endesha VPN ya mfumo kwenye kifaa chako ili kuficha vituo na nyakati |
+| **Mitandao mingine** (mkahawa, hoteli, mwendeshaji wa simu, ISP) | Pakiti za UDP za WireGuard/AmneziaWG zilizosimbwa — au kwa VLESS, muunganisho wa HTTPS kwenda kikoa cha kisambazaji (inayoonekana katika TLS SNI) — pamoja na nyakati na kiasi cha trafiki | Endesha VPN ya mfumo kwenye kifaa chako ili kuficha vituo na nyakati |
 | **Kisambazaji** (cha mradi kwenye `cbb.tools`, au chako mwenyewe) | Anwani za IP zinazobadilishana pakiti zilizosimbwa za WireGuard na kitovu chako, nyakati za pakiti, na ukubwa wa pakiti; lebo za vitambulisho vya seva zinazobadilika pekee, kamwe si majina ya vifaa, uanachama wa kikundi, wala maudhui ya ubao wa kunakili | Elekeza mlango wa UDP 8764 moja kwa moja kwenye kitovu chako ili kisambazaji kisitumike, au [endesha kisambazaji chako mwenyewe](../admin/self-hosting.md#a-forwarder) |
 | **Relei pofu** (ya mradi kwenye `cbb.tools`, au yako mwenyewe) | Majina bandia yanayobadilika ya vifaa vilivyo mtandaoni kwa wakati mmoja, anwani zao za IP, majina bandia yapi yanazungumza, nyakati, na kiasi (huhifadhiwa kwenye kumbukumbu pekee, kamwe hayaandikwi kwenye kumbukumbu za faili). Kamwe si maudhui ya ubao wa kunakili wala majina ya vifaa | Tumia kitovu chako mwenyewe badala ya relei pofu, au [endesha relei yako mwenyewe](../admin/self-hosting.md#a-blind-relay) |
 | **Mtoa huduma wa upangishaji wa kisambazaji au relei** | Anwani za IP zinazounganisha na seva, nyakati za muunganisho, na kiasi cha trafiki | Tumia VPN ya mfumo kwenye vifaa vyako, au panga seva mwenyewe kwa mtoa huduma unayemchagua |

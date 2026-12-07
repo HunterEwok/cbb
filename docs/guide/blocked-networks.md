@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Networks that block VPNs
 
-For anyone syncing away from home on networks that filter or block WireGuard, such as hotel Wi-Fi,
+For anyone syncing over the internet on networks that filter or block WireGuard, such as hotel Wi-Fi,
 office networks, mobile operators, or countries with strict traffic filtering. On this page, you
 verify or change how your hub disguises its tunnel.
 
-Away from home, your devices reach your hub through your group's WireGuard tunnel. By default, a
+Over the internet, your devices reach your hub through your group's WireGuard tunnel. By default, a
 hub uses both **AmneziaWG** and (when paired with a VLESS-capable forwarder) **VLESS** so your
 tunnel gets through filtering networks. Regardless of the disguise, your copies stay inside
 WireGuard, mutual TLS 1.3, and end-to-end encryption; see
@@ -19,7 +19,7 @@ WireGuard, mutual TLS 1.3, and end-to-end encryption; see
 
 ## How the devices choose
 
-When a hub uses a VLESS-capable forwarder, away devices try **AmneziaWG** over UDP first because
+When a hub uses a VLESS-capable forwarder, devices outside the home network try **AmneziaWG** over UDP first because
 UDP is faster where the network allows it. If UDP is blocked—as on networks that allow only web
 traffic—they switch automatically to **VLESS** over HTTPS (TCP port 443) to the forwarder and stay
 on the transport that succeeded.
@@ -65,7 +65,7 @@ To switch to plain WireGuard on networks where nothing blocks VPNs (which reduce
    sudo cbb global hub -keep -no-obfuscate -no-vless
    ```
 
-2. Connect each away laptop and phone to your home network once (keep the phone app open briefly)
+2. Connect each laptop and phone outside the home network to your home network once (keep the phone app open briefly)
    so it receives the new settings.
 
 **Result:** Your devices use plain WireGuard once they pick up the updated offer at home.
@@ -130,4 +130,4 @@ that could otherwise stand out inside HTTPS.
   STRING`.
 - **Inspect failures:** Run `cbb global` on a laptop to see why the tunnel failed, and enable
   `CBB_DEBUG=1` on the service to view WireGuard handshake logs
-  ([Troubleshooting: sync away from home](troubleshooting.md#sync-away-from-home)).
+  ([Troubleshooting: sync over the internet](troubleshooting.md#sync-over-the-internet)).

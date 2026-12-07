@@ -7,7 +7,7 @@ How it works
 • The app's cover shows sync and the connected devices, and pauses sync.
 
 Your network only
-• At home the devices talk to each other directly. Away from home they reach a computer of yours at home, and nothing in between can read the copies.
+• At home the devices talk to each other directly. Over the internet they reach a computer of yours at home, and nothing in between can read the copies.
 • All traffic is encrypted end to end, and a device talks only to the devices of its group.
 • No telemetry, no ads, no account.
 

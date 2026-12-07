@@ -13,7 +13,7 @@ Before changing settings, check what Connect Beyond Borders reports:
   errors under short messages, tap **Version** seven times in **Settings** and turn on **Show
   error details**.
 - **In a terminal:** Run `cbb status` to see whether the service is running, your group status,
-  connected devices, and away-from-home state. Prefix any command with `CBB_DEBUG=1` (on Windows
+  connected devices, and internet-sync state. Prefix any command with `CBB_DEBUG=1` (on Windows
   PowerShell, run `$env:CBB_DEBUG = "1"` first) to print the underlying error:
 
   ```sh
@@ -65,7 +65,7 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 - **Cause:** Local network discovery (mDNS) does not cross routers between separate subnets (for
   example, `192.168.0.x` and `192.168.20.x`).
-- **Fix:** Connect both networks through a hub ([Away from home](away-from-home.md)), run `cbb` on
+- **Fix:** Connect both networks through a hub ([Over the internet](over-the-internet.md)), run `cbb` on
   a router connected to both subnets, or pass `-peer HOST:PORT` to the service on a small device
   ([Small devices](../../member/README.md#install)).
 
@@ -109,23 +109,23 @@ Before changing settings, check what Connect Beyond Borders reports:
   2. Verify the computer's firewall allows TCP port 8764 ([the firewall](install.md#the-firewall)).
   3. On iPhone, enable **Settings > Privacy & Security > Local Network > CBB**.
 
-## Sync away from home
+## Sync over the internet
 
-### Away device cannot connect to the hub
+### A device outside the home network cannot connect to the hub
 
 - **Cause:** One of four common issues:
   - Your router does not forward UDP port 8764 to the hub, the hub's firewall drops it, or the
     public address given to `cbb global hub` is behind carrier-grade NAT.
-  - The away device has not met the hub on your home network since syncing away from home was
+  - The device outside the home network has not met the hub on your home network since syncing over the internet was
     turned on or since the hub changed its tunnel settings (`-no-obfuscate`, `-no-vless`).
   - Your home IP address changed and the computer's system outbound rule still allows only the old
     address.
   - The network you are visiting blocks WireGuard or UDP traffic.
 - **Fix:**
-  1. Run `cbb global` on both the away device and the hub to read the exact failure.
+  1. Run `cbb global` on both the device outside the home network and the hub to read the exact failure.
   2. If your home is behind carrier-grade NAT or port forwarding fails, switch the hub to a
      forwarder (`sudo cbb global hub` for the project's forwarder; see
-     [Away from home](away-from-home.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)).
+     [Over the internet](over-the-internet.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)).
   3. If `cbb global` says the system's outbound network rule lags behind, run `sudo cbb global
      allow` on that computer.
   4. If the device never met the hub at home after a settings change, connect it to your home
@@ -182,7 +182,7 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 Open a [GitHub issue](https://github.com/HunterEwok/cbb/issues) and include:
 
-- The output of `CBB_DEBUG=1 cbb status` (and `cbb global` for away-from-home problems)
+- The output of `CBB_DEBUG=1 cbb status` (and `cbb global` for problems over the internet)
 - The relevant lines from the service or app log
 - The operating systems and Connect Beyond Borders versions involved
 

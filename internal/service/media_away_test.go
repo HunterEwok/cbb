@@ -18,7 +18,7 @@ import (
 )
 
 // TestMediaAway: the hub passes images and files between the members at
-// home and the one away from home, which reaches only the hub, even in a
+// home and the one over the internet, which reaches only the hub, even in a
 // mode that keeps the hub's clipboard to itself; the hub's limit away from
 // home caps what goes through its tunnel.
 func TestMediaAway(t *testing.T) {
@@ -119,7 +119,7 @@ func TestMediaAway(t *testing.T) {
 	}
 	arrives(mac, fromDeck)
 
-	// Over the hub's limit away from home: the Mac's copy stays at home.
+	// Over the hub's limit over the internet: the Mac's copy stays at home.
 	if _, err := pi.do(t, control.Header{Op: control.OpConfig, Name: "max-copy-away", Value: "1MiB"}, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestMediaAway(t *testing.T) {
 	waitFor(t, "the deck sees the copy", func() bool { return deck.paste(t) == "large.bin" })
 	time.Sleep(3 * time.Second)
 	if has(pi, large.data) || has(deck, large.data) {
-		t.Errorf("a copy over the hub's limit away from home went on: the hub has it %v, the deck %v", has(pi, large.data), has(deck, large.data))
+		t.Errorf("a copy over the hub's limit over the internet went on: the hub has it %v, the deck %v", has(pi, large.data), has(deck, large.data))
 	}
 	// One within it still goes.
 	small := file("small.bin", randomBytes(512<<10))
@@ -140,7 +140,7 @@ func TestMediaAway(t *testing.T) {
 	arrives(deck, small)
 
 	// A hub with sync on fetches it, but still serves through
-	// its tunnel only what is within its limit away from home.
+	// its tunnel only what is within its limit over the internet.
 	if _, err := pi.do(t, control.Header{Op: control.OpSync, On: control.Bool(true)}, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -151,6 +151,6 @@ func TestMediaAway(t *testing.T) {
 	waitUpTo(t, 30*time.Second, "the hub fetches the copy", func() bool { return has(pi, large.data) })
 	time.Sleep(3 * time.Second)
 	if has(deck, large.data) {
-		t.Error("the hub served a copy over its limit away from home through its tunnel")
+		t.Error("the hub served a copy over its limit over the internet through its tunnel")
 	}
 }

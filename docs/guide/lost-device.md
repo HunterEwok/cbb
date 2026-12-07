@@ -115,7 +115,7 @@ from another device:
 |---|---|---|
 | [Remote paste](remote-paste.md) | `sudo cbb paste-receive off -on DEVICE` (or `-all`) | Open the device page and turn remote paste off |
 | [Quick actions](quick-actions.md) | `sudo cbb action off -on DEVICE` (or `-all`) | Open the device page and tap **Turn all off** |
-| [Sync away from home](away-from-home.md) | `sudo cbb global off -on DEVICE` | Open the device page and turn syncing away from home off |
+| [Sync over the internet](over-the-internet.md) | `sudo cbb global off -on DEVICE` | Open the device page and turn syncing over the internet off |
 
 **Result:** The affected devices disable those features immediately. Only each device's own user
 can turn them back on locally.

@@ -11,8 +11,8 @@ In the table below, **Computers** covers Linux, Windows, FreeBSD, OpenWrt, and O
 devices such as Raspberry Pi boards and routers typically install `cbb` without `cbb-helper`
 (`get.sh --no-helper`; see [Small devices](../../member/README.md)): they store keys in files
 (requiring key level `files` for main device or admin roles, though a forwarding-only hub needs
-none), omit `cbb keyboard` and `cbb remote`, and on MIPS routers do not include the away-from-home
-tunnel. Rootless Linux installs (`install.sh --rootless`) sync like any member but cannot be the
+none), omit `cbb keyboard` and `cbb remote`, and on MIPS routers do not include the tunnel for sync
+over the internet. Rootless Linux installs (`install.sh --rootless`) sync like any member but cannot be the
 main device, an admin, or a hub.
 
 | Capability | Computers | macOS | Android | iPhone | Aurora OS / Sailfish OS | HarmonyOS |
@@ -24,7 +24,7 @@ main device, an admin, or a hub.
 | Main device (*root*) | Yes ([Without the app](../guide/without-app.md)) | Yes | Yes | Yes | Yes | Yes |
 | Admin | Yes | Yes | Yes | Yes | Yes | Yes |
 | Hub | Yes (except rootless Linux and MIPS routers) | Yes | No | No | No | No |
-| Sync away from home (**Everywhere**) | Yes (except MIPS routers) | Yes | Yes (including background) | While app is open | While app runs | While app runs (or continuous task) |
+| Sync over the internet (**Everywhere**) | Yes (except MIPS routers) | Yes | Yes (including background) | While app is open | While app runs | While app runs (or continuous task) |
 | AmneziaWG and VLESS | Yes (except MIPS routers) | Yes | Yes | Yes | Yes | Yes |
 | Join from afar by invitation | Yes | Yes | Yes | Yes | Yes | Yes |
 | Use a blind relay | Yes | Yes | Yes | Yes | Yes | Yes |
@@ -44,7 +44,7 @@ quick actions remain disabled on every device until that device's own user enabl
 |---|---|---|---|
 | TCP `8764` | Every computer and small device | Home network | Member-to-member TLS connections (`cbb/4`) and home pairing (`cbb-pair/3`). Configurable via `--port` / `CBB_PORT`. |
 | UDP `5353` | Every device | Home network | Local network discovery (mDNS). |
-| UDP `8764` | Hub | Internet | Away-from-home WireGuard/AmneziaWG tunnel (requires router port forwarding or IPv6 when reached directly). |
+| UDP `8764` | Hub | Internet | WireGuard/AmneziaWG tunnel for sync over the internet (requires router port forwarding or IPv6 when reached directly). |
 | UDP and TCP `8764` | Forwarder (`cbb forward`) or blind relay (`cbb relay`) | Internet | Self-hosted forwarder or blind relay ([Running your own servers](../admin/self-hosting.md)). |
 | UDP and TCP `8765` | Project open blind relay (`cbb.tools:8765`) | Internet | Default open blind relay for groups without a hub. |
 | TCP `443` | Web server in front of a forwarder with VLESS | Internet | VLESS over XHTTP disguised as HTTPS. |

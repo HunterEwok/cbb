@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ee7b34adad9e -->
+<!-- source: 1911fa3e8dd0 -->
 # Picha, faili na maandishi yenye muundo
 
 Kwa yeyote anayenakili zaidi ya maandishi matupu. Kwenye ukurasa huu, unajifunza aina zipi za maudhui husawazishwa kati ya kompyuta na simu, jinsi ya kutuma na kuhifadhi picha na faili kutoka kwenye mstari wa amri au simu, na jinsi ya kubadilisha mipaka ya ukubwa kwa kila kifaa.
@@ -59,7 +59,7 @@ Endesha amri hizi kwenye kompyuta yoyote au kifaa kidogo bila `sudo`:
 
 ## Badilisha mipaka ya ukubwa
 
-Kila kifaa hutekeleza mipaka yake ya ukubwa kwa picha na faili. Ukiwa mbali na nyumbani, mpaka wa `max-copy-away` wa kitovu huweka ukomo kwa kila kifaa kinachounganishwa kupitia kitovu hicho.
+Kila kifaa hutekeleza mipaka yake ya ukubwa kwa picha na faili. Kupitia intaneti, mpaka wa `max-copy-away` wa kitovu huweka ukomo kwa kila kifaa kinachounganishwa kupitia kitovu hicho.
 
 | Wigo | Chaguo-msingi | Masafa yanayoruhusiwa | Jinsi ya kubadilisha |
 |---|---|---|---|
@@ -75,7 +75,7 @@ Kuona au kubadilisha mipaka kwenye kompyuta:
    cbb config
    ```
 
-2. Pandisha au shusha mpaka (kwa mfano, hadi MiB 250 nyumbani au MiB 50 ukiwa mbali na nyumbani):
+2. Pandisha au shusha mpaka (kwa mfano, hadi MiB 250 nyumbani au MiB 50 kupitia intaneti):
 
    ```sh
    cbb config max-copy 250MiB

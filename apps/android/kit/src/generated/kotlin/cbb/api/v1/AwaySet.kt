@@ -30,7 +30,7 @@ import kotlin.Unit
 import okio.ByteString
 
 /**
- * away.set: this device's away-from-home sync on or off.
+ * away.set: this device's sync over the internet on or off.
  */
 public class AwaySet(
   @field:WireField(

@@ -203,7 +203,7 @@ fn a_window_takes_one_attempt_at_a_time() {
     assert_eq!(m.start_invited(&mut o, Network::Guest, &m64, NOW).err(), Some(PairError::Refused));
 }
 
-/// A QR code's invitation away from home: the same session, and no proof
+/// A QR code's invitation over the internet: the same session, and no proof
 /// of the member for a guarded leaf, which only a home window gives.
 #[test]
 fn a_pairing_by_a_qr_invitation_proves_nothing_for_a_leaf() {

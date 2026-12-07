@@ -4,7 +4,7 @@
 // The phone's side of its HarmonyOS watch (docs/apps.md, "HarmonyOS
 // watches"), as Android's WatchLink: while a watch with CBB is connected,
 // it tells the watch the group as the phone sees it whenever that changes,
-// and turns the phone's sync or sync away from home on or off when the
+// and turns the phone's sync or sync over the internet on or off when the
 // watch asks, as Home's switches do. The root makes the watch an admin with
 // a key the watch makes and keeps; the HarmonyOS watch signs nothing from
 // the wrist yet, which the Apple Watch app does (D-140), so it offers no

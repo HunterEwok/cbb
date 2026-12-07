@@ -5,7 +5,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // The group's blind relay, as the other phones show it (docs/apps.md,
-// "Away from home"): where the devices meet when the group has no hub, a
+// "Everywhere"): where the devices meet when the group has no hub, a
 // computer, a router or a board. The root sets it once the user read what
 // a relay learns, and renews the group's keys for it; the others see
 // where it stands.
@@ -74,13 +74,13 @@ Page {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 color: Theme.errorColor
-                text: qsTr("The group's keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device's key.")
+                text: qsTr("The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.")
             }
             Button {
                 visible: app.root && (app.member.periodDue || app.member.periodOverdue)
                 anchors.horizontalCenter: parent.horizontalCenter
                 enabled: !app.busy && app.member.running
-                text: qsTr("Renew the group's keys for sync away from home")
+                text: qsTr("Renew the group's keys for sync over the internet")
                 onClicked: app.renewPeriod()
             }
             Label {
@@ -91,7 +91,7 @@ Page {
                 color: Theme.secondaryHighlightColor
                 text: app.root
                       ? qsTr("For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.")
-                      : qsTr("The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on.")
+                      : qsTr("The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.")
             }
             TextField {
                 id: address

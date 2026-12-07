@@ -15,7 +15,7 @@ import (
 
 var fingerprintRE = regexp.MustCompile(`fingerprint:\s+(\S.*\S)`)
 
-// awayOnly returns the devices that are only away from home.
+// awayOnly returns the devices that are only over the internet.
 func awayOnly(devices []*Device) []*Device {
 	var out []*Device
 	for _, d := range devices {
@@ -40,7 +40,7 @@ func globalShows(ctx context.Context, d *Device, want string, timeout time.Durat
 	})
 }
 
-// Away runs sync away from home (docs/maintainers/testbench-cases.md): the hub serves
+// Away runs sync over the internet (docs/maintainers/testbench-cases.md): the hub serves
 // through the forwarder, each away device joins by invitation (P11) and
 // syncs both ways, also after cbb global off and on; with the hub's service
 // stopped it says so and sends nothing another way (F6). Then the hub moves
@@ -94,7 +94,7 @@ func Away(ctx context.Context, r *Report, inv *Inventory, devices []*Device, tim
 	var synced []*Device
 	for _, d := range joined {
 		if !bothWays(ctx, r, g, "away/P11/"+d.Name+"/sync/", d, timeout) {
-			r.Skip("away/"+d.Name+"/rest", "it did not sync away from home (P11), so F6, P37, P36 and F7 leave it out")
+			r.Skip("away/"+d.Name+"/rest", "it did not sync over the internet (P11), so F6, P37, P36 and F7 leave it out")
 			continue
 		}
 		synced = append(synced, d)
@@ -325,13 +325,13 @@ func Relay(ctx context.Context, r *Report, inv *Inventory, devices []*Device, ti
 	defer g.end(ctx, r)
 	var met []*Device
 	for _, d := range g.members {
-		// The container has no sync away from home without keys in files,
+		// The container has no sync over the internet without keys in files,
 		// and a build without the tunnel (MIPS) has none at all.
 		if d.OS == "docker" || noTunnel(ctx, d) {
 			continue
 		}
 		if r.Do("relay/P12/"+d.Name+"/on", func() error {
-			// cbb global relay turns sync away from home on too; -yes agrees
+			// cbb global relay turns sync over the internet on too; -yes agrees
 			// to both.
 			_, err := Run(ctx, d, adminCmd(d)+" global relay "+rel.Address+" -key "+rel.Key+" -yes", "")
 			if err == nil {

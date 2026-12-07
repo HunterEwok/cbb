@@ -5,7 +5,7 @@
 //! those this device's root or admin key sends to another device (mute,
 //! sync, remote paste, quick actions and turning them off), and those it
 //! takes and carries out, with the same checks of its user's switches as
-//! on the old records. Away-off turns sync away from home off here, and a
+//! on the old records. Away-off turns sync over the internet off here, and a
 //! hub command makes this device a hub or stops it being one; a small
 //! device's own command is refused, since this device has none.
 
@@ -152,7 +152,7 @@ impl Service {
             }
             Order::AwayOff => {
                 live.away_off(Duration::from_millis(500))?;
-                (self.log)(&cbb_core::said!("cbb: {who} turned sync away from home off here"));
+                (self.log)(&cbb_core::said!("cbb: {who} turned sync over the internet off here"));
                 Ok(())
             }
             Order::Hub(h) => self.live_take_hub(live, who, &h),
@@ -166,12 +166,12 @@ impl Service {
     }
 
     /// Carries out a hub command: stop being a hub, or become one at the
-    /// address away from home and with the first forwarder it names, when
+    /// address on the internet and with the first forwarder it names, when
     /// it names this device as the hub (field 10, the address and the hash
     /// of the hub's member key).
     fn live_take_hub(&self, live: &Live, who: &str, h: &crate::orders::Hub) -> Result<()> {
         use base64::Engine as _;
-        let away = live.away().ok_or_else(|| refuse("sync away from home did not start on this device"))?;
+        let away = live.away().ok_or_else(|| refuse("sync over the internet did not start on this device"))?;
         if h.stop {
             if !away.is_hub_now() {
                 return Err(refuse("this device is no hub of the group"));
@@ -198,17 +198,17 @@ impl Service {
             .unwrap_or_default();
         // A hub set again keeps the UDP port it listens on; a new one
         // listens on the port of the address it is reached at, which the
-        // router away from home forwards.
+        // router over the internet forwards.
         let given = h.hub.as_ref().and_then(|(e, _)| e.parse::<std::net::SocketAddr>().ok()).map_or(0, |a| a.port());
         let port = away.hub_settings().map_or(i64::from(given), |(_, _, port)| i64::from(port));
-        // Sync away from home off here: only its user's leave ahead
+        // Sync over the internet off here: only its user's leave ahead
         // (cbb global hub -allow on, the apps' Can be made a hub) turns it
         // on for the hub; without it the sender is told what to ask for.
         let allowed = crate::huballow::on(&self.state_dir);
         if !away.is_on() && !allowed {
             return Err(refuse_as(
                 cbb_core::wire::why::HUB_OFF,
-                "sync away from home is off here, and its user has not let admins make it a hub; its user turns sync away from home on, or allows it with cbb global hub allow on",
+                "sync over the internet is off here, and its user has not let admins make it a hub; its user turns sync over the internet on, or allows it with cbb global hub allow on",
             ));
         }
         let hdr = Header {
@@ -236,14 +236,16 @@ impl Service {
             )));
         }
         if addrs.len() > 1 {
-            return Err(Error::msg(cbb_core::en!("a hub command of 0.6 gives the new hub one address away from home")));
+            return Err(Error::msg(cbb_core::en!(
+                "a hub command of 0.6 gives the new hub one address on the internet"
+            )));
         }
         let forwarder = match crate::away::forwarder_named(fwd.0, fwd.1)? {
             Some(f) => Some(f),
             None => live.away().and_then(|a| a.own_forwarder()),
         };
         if addrs.is_empty() && forwarder.is_none() {
-            return Err(Error::msg(cbb_core::en!("the hub needs an address away from home or a forwarder")));
+            return Err(Error::msg(cbb_core::en!("the hub needs an address on the internet or a forwarder")));
         }
         Ok(Order::Hub(crate::orders::Hub {
             hub: addrs.first().map(|a| (a.clone(), d.key.hash().0)),

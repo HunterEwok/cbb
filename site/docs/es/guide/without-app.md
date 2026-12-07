@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f59470cc5a63 -->
+<!-- source: 20a2e8abed24 -->
 # Sin la app
 
 Para cualquiera que quiera crear y gestionar un grupo de Connect Beyond Borders usando solo ordenadores, sin una app de teléfono. En esta página creas un grupo en un ordenador, añades más ordenadores en tu red doméstica, configuras un segundo administrador y añades ordenadores desde otra red por SSH o por una VPN.
@@ -74,7 +74,7 @@ Luego escribe la clave de recuperación de la hoja cuando te la pida (o pasa `-y
 
 ## Unirse desde otra red
 
-Para añadir un ordenador que no está en tu red doméstica, puedes enviar una [invitación a través de un hub](away-from-home.md#a-computer-that-is-not-at-home-an-invitation), o emparejar a través de un túnel SSH o de tu propia VPN.
+Para añadir un ordenador que no está en tu red doméstica, puedes enviar una [invitación a través de un hub](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation), o emparejar a través de un túnel SSH o de tu propia VPN.
 
 ### Por SSH
 
@@ -112,4 +112,4 @@ Para añadir un ordenador que no está en tu red doméstica, puedes enviar una [
 
 **Resultado:** El ordenador nuevo se une a tu grupo por la VPN dentro de TLS 1.3.
 
-El secreto de emparejamiento nunca viaja en claro: ambos ordenadores derivan la prueba de sesión dentro de TLS 1.3. El ordenador nuevo sigue sincronizando por la ruta temporal de emparejamiento hasta que su servicio se reinicia; para seguir sincronizando de forma permanente después de cerrar SSH o tu VPN, configura antes la [sincronización fuera de casa](away-from-home.md) en ambos dispositivos.
+El secreto de emparejamiento nunca viaja en claro: ambos ordenadores derivan la prueba de sesión dentro de TLS 1.3. El ordenador nuevo sigue sincronizando por la ruta temporal de emparejamiento hasta que su servicio se reinicia; para seguir sincronizando de forma permanente después de cerrar SSH o tu VPN, configura antes la [sincronización por internet](over-the-internet.md) en ambos dispositivos.

@@ -20,7 +20,7 @@ Use GitHub private vulnerability reporting: open the
 Include, if you can:
 
 - the affected component (the service on Linux, macOS, Windows, FreeBSD or OpenWrt, the
-  desktop connector, the clipboard agents, remote paste, quick actions, sync away from home,
+  desktop connector, the clipboard agents, remote paste, quick actions, sync over the internet,
   the forwarder or the relay, `cbb update`, the iPhone, Android, watch, Mac or tray app, or
   `cbb` on a small device) and the version or commit;
 - the steps to reproduce;

@@ -237,7 +237,7 @@ pub struct Endpoint {
 /// away.status
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AwayStatus {}
-/// away.set: this device's away-from-home sync on or off.
+/// away.set: this device's sync over the internet on or off.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AwaySet {
     #[prost(bool, tag = "1")]
@@ -658,7 +658,7 @@ pub struct ComputerPasteReceiveResult {
     pub state: ::core::option::Option<ComputerPasteReceive>,
 }
 /// computer.hub_allow: whether the group's admins may make this computer a
-/// hub while sync away from home is off here, which turns it on for the hub.
+/// hub while sync over the internet is off here, which turns it on for the hub.
 /// Only this computer's own user sets it; absent reads it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ComputerHubAllow {
@@ -1066,7 +1066,7 @@ pub struct Settings {
     /// Largest copy, in bytes, this device sends or fetches at home.
     #[prost(uint64, tag = "1")]
     pub max_copy: u64,
-    /// The same away from home.
+    /// The same over the internet.
     #[prost(uint64, tag = "2")]
     pub max_copy_away: u64,
 }

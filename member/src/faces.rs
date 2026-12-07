@@ -877,7 +877,7 @@ pub fn project_servers(entries: Option<&crate::entries::Entries>, now_ms: i64) -
 /// and a hub registers with the project's forwarder.
 pub fn group_servers(state: &State, project: Vec<Server>, forwarders: Vec<Server>) -> Vec<Server> {
     if cfg!(not(feature = "tunnel")) {
-        // Without sync away from home a group meets no server.
+        // Without sync over the internet a group meets no server.
         return Vec::new();
     }
     let mut out = project;

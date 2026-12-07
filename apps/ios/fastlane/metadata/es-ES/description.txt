@@ -8,7 +8,7 @@ CÓMO FUNCIONA
 
 PRIVADO POR DISEÑO
 • Cada copia se cifra de extremo a extremo, con claves poscuánticas, antes de salir del dispositivo.
-• En casa, tus dispositivos hablan entre sí directamente. Fuera de casa llegan a un ordenador tuyo que está en casa, y nada de lo que hay por el camino puede leer las copias.
+• En casa, tus dispositivos hablan entre sí directamente. Por internet llegan a un ordenador tuyo que está en casa, y nada de lo que hay por el camino puede leer las copias.
 • Sin almacenamiento en la nube, sin cuenta, sin anuncios, sin rastreo, sin analíticas.
 • Gratuito y de código abierto.
 

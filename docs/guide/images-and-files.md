@@ -75,7 +75,7 @@ Run these commands on any computer or small device without `sudo`:
 
 ## Change size limits
 
-Each device enforces its own size limits for images and files. Away from home, the hub's
+Each device enforces its own size limits for images and files. Over the internet, the hub's
 `max-copy-away` limit caps every device that connects through that hub.
 
 | Scope | Default | Allowed range | How to change |
@@ -92,7 +92,7 @@ To view or change limits on a computer:
    cbb config
    ```
 
-2. Raise or lower a limit (for example, to 250 MiB at home or 50 MiB away from home):
+2. Raise or lower a limit (for example, to 250 MiB at home or 50 MiB over the internet):
 
    ```sh
    cbb config max-copy 250MiB

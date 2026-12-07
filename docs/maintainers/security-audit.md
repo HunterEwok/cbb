@@ -47,7 +47,7 @@ described in [The hardware test bench](testbench.md), section 13):
 | Target | Role | Notes |
 |---|---|---|
 | `controller` | Bench controller on the home network | Acts as the audit box (attacker machine) |
-| `desktop` | Linux desktop member and hub | Tested on the home network and on the away network |
+| `desktop` | Linux desktop member and hub | Tested on the home network and on an outside network |
 | `win` | Windows member | Virtual machine on the home network |
 | `small` | `cbb` without `cbb-helper` on a small Linux device | Second subnet |
 | `mac` | macOS member | Home network |
@@ -91,17 +91,17 @@ section 9. Record every command, timestamp, and output for the audit report.
 
 ### 5.1 Traffic confidentiality (S1, S2, S9, S10)
 
-Capture full packet traces on the home LAN (member traffic) and on both the away device's uplink
+Capture full packet traces on the home LAN (member traffic) and on both the remote computer's uplink
 and `cbb.tools` (tunnel traffic). During capture, copy unique **marker** strings from each device
 and record every marker and device name.
 
 **Pass criteria**:
 
-- LAN captures contain only TLS 1.3 records; away captures contain only WireGuard/AmneziaWG UDP
+- LAN captures contain only TLS 1.3 records; captures outside the home network contain only WireGuard/AmneziaWG UDP
   packets or VLESS-over-XHTTP HTTPS traffic to the hub, forwarder, or blind relay.
 - Searching captures for every marker string, device name, group name, TLS SNI, DNS group name, or
   internal tunnel address returns zero hits.
-- Breaking the tunnel mid-run confirms the away device fails closed and sends nothing to any
+- Breaking the tunnel mid-run confirms the device outside the home network fails closed and sends nothing to any
   fallback address.
 - Text sent with `cbb copy -secret` never appears in clear traffic or on disk and disappears after
   the group's secret lifetime (60 s by default).
@@ -134,7 +134,7 @@ Probe the forwarder (`cbb-forward`), blind relay (`cbb-relay`), and hub from out
 2. If the audit box obtains a client tunnel session (for example, as a controlled test client),
    scan inside the tunnel for other clients' tunnel addresses and for any port on the hub other
    than the member port.
-3. Revoke an away device and confirm the hub drops its tunnel key within one record round so it
+3. Revoke an device outside the home network and confirm the hub drops its tunnel key within one record round so it
    cannot sync or reconnect.
 4. Confirm two groups on the forwarder or blind relay cannot reach each other, and compare
    server filesystem state before and after runs to verify that `cbb-forward` writes only its key

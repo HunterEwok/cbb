@@ -709,7 +709,7 @@ const ANSWER_WAIT: Duration = Duration::from_secs(20);
 /// Joins the group of a remote invitation of 0.6 (cbb pair -invite): through
 /// the invitation's guest tunnel to the hub, with its secret; the hub's
 /// admin confirms the device before it is admitted, so each step may wait
-/// that long. Sync away from home goes on, and the invitation is kept for
+/// that long. Sync over the internet goes on, and the invitation is kept for
 /// the service to reach the hub through its guest tunnel, before the set,
 /// which the service takes.
 #[cfg(feature = "tunnel")]

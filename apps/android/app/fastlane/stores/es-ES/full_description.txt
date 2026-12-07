@@ -10,7 +10,7 @@ Copia en un dispositivo y pega en otro. Connect Beyond Borders da a tus teléfon
 
 <b>Solo tu red</b>
 <ul>
-<li>En casa, los dispositivos hablan entre sí directamente. Fuera de casa llegan a un ordenador tuyo que está en casa, y nada de lo que hay por el camino puede leer las copias.</li>
+<li>En casa, los dispositivos hablan entre sí directamente. Por internet llegan a un ordenador tuyo que está en casa, y nada de lo que hay por el camino puede leer las copias.</li>
 <li>Todo el tráfico usa TLS, y un dispositivo solo habla con los dispositivos de su grupo.</li>
 <li>Sin telemetría, sin anuncios, sin cuenta.</li>
 </ul>

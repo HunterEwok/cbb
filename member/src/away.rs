@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Sync away from home on cbb (docs/protocol.md, section 11):
+//! Sync over the internet on cbb (docs/protocol.md, section 11):
 //! off until the user turns it on (cbb global on), then the hellos offer the
 //! device's tunnel key and its own preshared key, it keeps the offers of the
 //! group's hubs, and whenever no hub is found at home or connected it dials,
@@ -9,7 +9,7 @@
 //! ("Several hubs"). It fails closed: without the tunnel, it syncs at home
 //! only, and cbb global says why.
 //!
-//! The state of sync away from home that the member of 0.6 drives
+//! The state of sync over the internet that the member of 0.6 drives
 //! (`crate::live`, live/away.rs): the hubs' offers kept (held.rs, offer.rs),
 //! the way toward a hub (toward.rs), a hub's own keys and registration
 //! (serve.rs), and the relay's small parts (meet.rs).
@@ -33,7 +33,7 @@ mod toward;
 pub use held::{GuestWay, forwarder_named, offer_result};
 pub(crate) use offer::vless_json;
 
-/// Sync away from home on this device.
+/// Sync over the internet on this device.
 pub struct Away {
     dir: PathBuf,
     group: String,
@@ -61,19 +61,19 @@ pub struct Away {
 
 impl Away {
     /// Reads the tunnel state; a state of another group is dropped, so the
-    /// user turns sync away from home on again for this one.
+    /// user turns sync over the internet on again for this one.
     pub fn new(dir: PathBuf, group: String, me: DeviceId, log: Arc<dyn Fn(&str) + Send + Sync>) -> Away {
         let mut error = None;
         let st = match State::load(&dir) {
             Ok(Some(st)) if st.group == group => Some(st),
             // A state made before this device joined, as one that turned
-            // sync away from home on in no group, takes this group.
+            // sync over the internet on in no group, takes this group.
             Ok(Some(mut st)) if st.group.is_empty() => {
                 st.group = group.clone();
                 match st.save(&dir) {
                     Ok(()) => Some(st),
                     Err(e) => {
-                        log(&cbb_core::said!("cbb: sync away from home is off: {}", e.for_log()));
+                        log(&cbb_core::said!("cbb: sync over the internet is off: {}", e.for_log()));
                         None
                     }
                 }
@@ -81,16 +81,16 @@ impl Away {
             Ok(Some(_)) => {
                 match State::remove(&dir) {
                     Ok(()) => log(&cbb_core::said!(
-                        "cbb: sync away from home is off, since this device is in another group now"
+                        "cbb: sync over the internet is off, since this device is in another group now"
                     )),
-                    Err(e) => log(&cbb_core::said!("cbb: sync away from home is off: {}", e.for_log())),
+                    Err(e) => log(&cbb_core::said!("cbb: sync over the internet is off: {}", e.for_log())),
                 }
                 None
             }
             Ok(None) => None,
             Err(e) => {
                 // Fails closed: off, and cbb global says why.
-                log(&cbb_core::said!("cbb: sync away from home is off: {}", e.for_log()));
+                log(&cbb_core::said!("cbb: sync over the internet is off: {}", e.for_log()));
                 error = Some((e.message().to_string(), e.details()));
                 None
             }
@@ -124,12 +124,12 @@ impl Away {
     }
 
     /// The tunnel key and preshared key the hellos offer; None while sync
-    /// away from home is off.
+    /// over the internet is off.
     pub fn key(&self) -> Option<(Vec<u8>, Vec<u8>)> {
         self.st.lock().unwrap().as_ref().map(|s| (s.public_key(), s.psk.clone()))
     }
 
-    /// Turns sync away from home on, with new keys if it was off, and
+    /// Turns sync over the internet on, with new keys if it was off, and
     /// returns them.
     pub fn turn_on(&self) -> Result<(Vec<u8>, Vec<u8>)> {
         let mut st = self.st.lock().unwrap();
@@ -137,19 +137,19 @@ impl Away {
             let mut next = State::new(&self.group)?;
             next.save(&self.dir)?;
             *st = Some(next);
-            (self.log)(&cbb_core::said!("cbb: sync away from home is on"));
+            (self.log)(&cbb_core::said!("cbb: sync over the internet is on"));
         }
         *self.error.lock().unwrap() = None;
         let st = st.as_ref().unwrap();
         Ok((st.public_key(), st.psk.clone()))
     }
 
-    /// Turns sync away from home off and forgets its keys.
+    /// Turns sync over the internet off and forgets its keys.
     pub fn turn_off(&self) -> Result<()> {
         let mut st = self.st.lock().unwrap();
         State::remove(&self.dir)?;
         if st.take().is_some() {
-            (self.log)(&cbb_core::said!("cbb: sync away from home is off"));
+            (self.log)(&cbb_core::said!("cbb: sync over the internet is off"));
         }
         *self.error.lock().unwrap() = None;
         Ok(())
@@ -221,7 +221,7 @@ impl Away {
         if forgot {
             (self.log)(&cbb_core::said!("cbb: {from} is no hub any more; the group's hub is {hub_id}"));
         } else if !known {
-            (self.log)(&cbb_core::said!("cbb: {hub_id} is one of the group's hubs for sync away from home"));
+            (self.log)(&cbb_core::said!("cbb: {hub_id} is one of the group's hubs for sync over the internet"));
         }
         *cur = next;
         if keeps_link { None } else { Some(hub_id) }
@@ -247,7 +247,7 @@ impl Away {
     fn fail(&self, e: &Error) {
         let mut cur = self.error.lock().unwrap();
         if cur.as_ref().is_none_or(|(m, _)| m != e.message()) {
-            (self.log)(&cbb_core::said!("cbb: away from home: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: over the internet: {}", e.for_log()));
         }
         *cur = Some((e.message().to_string(), e.details()));
     }
@@ -406,7 +406,7 @@ mod tests {
 
     /// The tunnel state a service starts with: its own group's; one made in
     /// no group takes this group; another group's is removed; a damaged one
-    /// leaves sync away from home off and says why. Turning it off forgets
+    /// leaves sync over the internet off and says why. Turning it off forgets
     /// the keys; an offer that does not decode, or that the hub's settings
     /// refuse, is ignored and said.
     #[test]
@@ -427,7 +427,7 @@ mod tests {
         assert!(a.key().is_none() && !a.is_hub());
         assert!(a.error.lock().unwrap().is_none());
         let (key, psk) = a.turn_on().unwrap();
-        assert!(said("sync away from home is on"));
+        assert!(said("sync over the internet is on"));
         assert_eq!(away("g").key(), Some((key.clone(), psk.clone())), "its own group's state");
 
         // Made in no group: this group takes it, and keeps it.
@@ -469,7 +469,7 @@ mod tests {
 
         broken.turn_off().unwrap();
         assert!(broken.key().is_none() && State::load(&dir).unwrap().is_none());
-        assert!(said("sync away from home is off"));
+        assert!(said("sync over the internet is off"));
         let n = logged.lock().unwrap().len();
         broken.turn_off().unwrap();
         assert_eq!(logged.lock().unwrap().len(), n, "off again says nothing");

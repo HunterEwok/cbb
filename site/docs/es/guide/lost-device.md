@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a59f6ac366a2 -->
+<!-- source: 2480c0d41ade -->
 # Si se pierde o roban un dispositivo
 
 Para cualquiera cuyo teléfono, ordenador u otro dispositivo del grupo se haya perdido o haya sido robado. En esta página quitas el dispositivo perdido, congelas un ordenador administrador robado, mueves el grupo a un nuevo dispositivo principal si has perdido el dispositivo principal y desactivas funciones remotas en tus demás dispositivos.
@@ -85,7 +85,7 @@ Quitar el dispositivo perdido le impide actuar en tu grupo. Si no puedes quitarl
 |---|---|---|
 | [Pegado remoto](remote-paste.md) | `sudo cbb paste-receive off -on DEVICE` (o `-all`) | Abre la página del dispositivo y desactiva el pegado remoto |
 | [Acciones rápidas](quick-actions.md) | `sudo cbb action off -on DEVICE` (o `-all`) | Abre la página del dispositivo y toca **Desactivar todo** |
-| [Sincronizar fuera de casa](away-from-home.md) | `sudo cbb global off -on DEVICE` | Abre la página del dispositivo y desactiva la sincronización fuera de casa |
+| [Sincronizar por internet](over-the-internet.md) | `sudo cbb global off -on DEVICE` | Abre la página del dispositivo y desactiva la sincronización por internet |
 
 **Resultado:** Los dispositivos afectados desactivan esas funciones de inmediato. Solo el propio usuario de cada dispositivo puede volver a activarlas localmente.
 

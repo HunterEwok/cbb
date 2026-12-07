@@ -258,7 +258,7 @@ pub(super) fn paths_of(offer: &[u8], key: [u8; 32], psk: [u8; 32]) -> Result<Vec
         _ => Vec::new(),
     };
     if endpoints.is_empty() {
-        return Err(Error::msg(cbb_core::en!("the hub has no address away from home")));
+        return Err(Error::msg(cbb_core::en!("the hub has no address on the internet")));
     }
     let obfuscation = match v.get(3) {
         Some(o) => Some(

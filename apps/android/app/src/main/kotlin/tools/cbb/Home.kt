@@ -403,7 +403,7 @@ internal fun shortTime(ms: Long, date: Boolean = false): String {
 /**
  * The two switches (docs/design.md, "Sync on and off"): the house turns
  * sync on this phone off or on with a tap, or off for a time with a long
- * press; the globe turns Everywhere, sync away from home, on or off, after
+ * press; the globe turns Everywhere, sync over the internet, on or off, after
  * saying what it does, and waits while sync is off.
  */
 @Composable

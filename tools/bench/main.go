@@ -13,7 +13,7 @@
 // with -quick only wipes the devices' state; smoke makes a
 // group of the devices and sends one text from each device to all the
 // others; full runs the sync matrix and the failure, mode and security
-// cases on top; away adds the devices away from home by invitation through
+// cases on top; away adds the devices outside the home network by invitation through
 // the hub and its forwarder (with -stop-forwarder also F7, which stops the
 // forwarder); relay meets the group at the blind relay. The inventory lives on the controller, never in the repository
 // (docs/maintainers/testbench.md, section 13). Devices must be in no group before smoke;

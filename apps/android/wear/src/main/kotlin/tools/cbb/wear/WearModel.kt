@@ -115,7 +115,7 @@ class WearModel(private val context: Context, private val scope: CoroutineScope)
         Log.i(TAG, "the phone left the group: the watch's admin key is deleted")
     }
 
-    /** Turns the phone's sync away from home on or off, as its globe does. */
+    /** Turns the phone's sync over the internet on or off, as its globe does. */
     fun setAway(on: Boolean) = ask(WatchState.AWAY_PATH, on)
 
     /** Turns the phone's sync on or off, as its house does. */

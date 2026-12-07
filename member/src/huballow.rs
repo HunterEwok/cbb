@@ -5,7 +5,7 @@
 //! from home is off here (docs/design.md, "Hubs"): a switch only its own
 //! user turns on, as remote paste. On, a hub command turns sync away from
 //! home on here with the user's consent given ahead; off, it is refused
-//! with the word `hub_off` until the user turns sync away from home on.
+//! with the word `hub_off` until the user turns sync over the internet on.
 
 use std::path::Path;
 

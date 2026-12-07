@@ -27,7 +27,7 @@ const PROJECT_KEY: &str = "default";
 impl Away {
     /// Makes this device one of the group's hubs with the addresses, port
     /// and AmneziaWG a hub request gives (cbb global hub), as Go's
-    /// awayLocked: sync away from home goes on first with consent. Returns
+    /// awayLocked: sync over the internet goes on first with consent. Returns
     /// whether the hellos must go again with the keys, which it returns.
     pub fn make_hub(&self, h: &Header) -> Result<(Vec<u8>, Vec<u8>)> {
         let mut fw = forwarder_of(&h.forwarder, &h.forwarder_key)?;
@@ -37,7 +37,7 @@ impl Away {
         let mut cur = self.st.lock().unwrap();
         if cur.is_none() && !h.consent {
             return Err(Error::msg(cbb_core::en!(
-                "sync away from home is off here; turn it on first: cbb global on, or cbb global hub -away-on"
+                "sync over the internet is off here; turn it on first: cbb global on, or cbb global hub -away-on"
             )));
         }
         let mut st = match cur.clone() {
@@ -62,7 +62,7 @@ impl Away {
             }
         }
         if endpoints.is_empty() && fw.is_none() {
-            return Err(Error::msg(cbb_core::en!("the hub needs an address away from home or a forwarder")));
+            return Err(Error::msg(cbb_core::en!("the hub needs an address on the internet or a forwarder")));
         }
         // A hub offers AmneziaWG and, with a forwarder, VLESS unless the
         // request turns them off. VLESS comes with AmneziaWG: the clients
@@ -94,13 +94,13 @@ impl Away {
         st.save(&self.dir)?;
         let keys = (st.public_key(), st.psk.clone());
         if cur.is_none() {
-            (self.log)(&cbb_core::said!("cbb: sync away from home is on"));
+            (self.log)(&cbb_core::said!("cbb: sync over the internet is on"));
         }
         *cur = Some(st);
         drop(cur);
         // It serves again with the new settings once the loop sees them.
         *self.error.lock().unwrap() = None;
-        (self.log)(&cbb_core::said!("cbb: this device is one of the group's hubs for sync away from home"));
+        (self.log)(&cbb_core::said!("cbb: this device is one of the group's hubs for sync over the internet"));
         Ok(keys)
     }
 
@@ -145,7 +145,7 @@ impl Away {
 /// keeps in held; once they differ, the one it kept, so that it stays under
 /// its period until it switches. A hub that started again meanwhile kept none
 /// and takes the new period's. The hub on a group of 0.6 takes its hubs'
-/// credential through it once away from home runs on that group (wave 5,
+/// credential through it once over the internet runs on that group (wave 5,
 /// item D); until then a hub registers with none and waits.
 #[allow(dead_code)]
 fn credential_for<T: Clone>(
@@ -162,7 +162,7 @@ fn credential_for<T: Clone>(
     held.lock().unwrap().clone().or_else(now)
 }
 
-/// The hub's addresses away from home, as Go's hubAddrs reads them.
+/// The hub's addresses over the internet, as Go's hubAddrs reads them.
 pub(super) fn hub_addrs(addrs: &[String], forwarder: bool) -> Result<Vec<SocketAddr>> {
     let mut out = Vec::new();
     for a in addrs {

@@ -150,7 +150,7 @@ impl Away {
     /// `tunnel`: its tag confirms the pre-shared key the hub holds newest,
     /// and the hub is kept as the offer gives it, or forgotten when it
     /// moved to another device. Whether what is kept changed; false while
-    /// sync away from home is off.
+    /// sync over the internet is off.
     pub fn take_offer(&self, hub: &DeviceId, v: &Value<'_>) -> Result<bool> {
         let offer = read(hub, v)?;
         if let Some(c) = &offer.confirm

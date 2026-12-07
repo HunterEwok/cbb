@@ -46,7 +46,7 @@
     <string name="away_error">Хаб не отвечает через туннель.</string>
     <string name="away_is_off">«Везде» выключено</string>
     <string name="away_is_on">«Везде» включено</string>
-    <string name="away_title">Вне дома</string>
+    <string name="away_title">Везде</string>
     <string name="away_turn_off">выключить «Везде»</string>
     <string name="away_turn_on">включить «Везде»</string>
     <string name="away_waiting">Ждём хаб: один раз откройте приложение дома, рядом с компьютером группы.</string>
@@ -187,7 +187,7 @@
     <string name="invitation_fingerprint_hint">Тот, кто вас пригласил, видит эти слова на своём устройстве и впустит телефон, если они совпадают. Не закрывайте этот экран.</string>
     <string name="invitation_has_group">Этот телефон уже в группе. Сначала выйдите из неё, чтобы вступить в другую.</string>
     <string name="invitation_join">Вступить по приглашению</string>
-    <string name="invitation_joined">Телефон в группе. Вне дома он синхронизируется через хаб группы.</string>
+    <string name="invitation_joined">Телефон в группе. Вне домашней сети он синхронизируется через хаб группы.</string>
     <string name="invitation_not_one">Это не приглашение CBB.</string>
     <string name="invitation_open_file">Открыть файл</string>
     <string name="invitation_read">Прочитать</string>
@@ -293,7 +293,7 @@
     <string name="make_admin_phone_body">Тогда он сможет добавлять и удалять устройства.</string>
     <string name="make_admin_title">Сделать %1$s администратором?</string>
     <string name="make_hub">Сделать хабом</string>
-    <string name="make_hub_body">Вне дома ваши устройства будут связываться с группой через него, через сервер пересылки проекта на cbb.tools. Синхронизация вне дома должна быть уже включена на нём: включает её только его пользователь.</string>
+    <string name="make_hub_body">Вне домашней сети ваши устройства будут связываться с группой через него, через сервер пересылки проекта на cbb.tools. Синхронизация через интернет должна быть уже включена на нём: включает её только его пользователь.</string>
     <string name="make_hub_title">Сделать %1$s хабом?</string>
     <string name="menu">Меню</string>
     <string name="more">Ещё</string>
@@ -335,7 +335,7 @@
     <string name="notify_admins">Устройство стало администратором</string>
     <string name="notify_devices">Устройство добавлено или удалено</string>
     <string name="notify_frozen">Устройство заморожено или разморожено</string>
-    <string name="notify_hub">Хаб не отвечает вне дома</string>
+    <string name="notify_hub">Хаб не отвечает через интернет</string>
     <string name="notify_takeover">Группа перенесена на другое устройство</string>
     <string name="offline">не в сети</string>
     <string name="online">в сети</string>
@@ -363,7 +363,7 @@
     <string name="pause_for_a_time">выбрать, на сколько</string>
     <string name="pause_hour">На час</string>
     <string name="pause_quarter">На 15 минут</string>
-    <string name="period_overdue">Срок ключей группы для синхронизации вне дома истёк: её ретранслятор и хабы не принимают устройства, пока этот телефон не обновит их ключом главного устройства.</string>
+    <string name="period_overdue">Срок ключей группы для синхронизации через интернет истёк: её ретранслятор и хабы не принимают устройства, пока этот телефон не обновит их ключом главного устройства.</string>
     <string name="privacy_policy">Политика конфиденциальности</string>
     <string name="push_copy">Скопировать</string>
     <string name="push_copy_waits">Копия ждёт. Откройте приложение.</string>
@@ -396,7 +396,7 @@
     <string name="reason_mute">Заглушить устройство</string>
     <string name="reason_offer_admin">Разрешить сделать этот телефон администратором</string>
     <string name="reason_paste">Вставить на устройстве</string>
-    <string name="reason_period">Обновить ключи группы для синхронизации вне дома</string>
+    <string name="reason_period">Обновить ключи группы для синхронизации через интернет</string>
     <string name="reason_relay">Задать ретранслятор группы</string>
     <string name="reason_remove">Удалить устройство из вашей группы</string>
     <string name="reason_rename">Переименовать устройство</string>
@@ -437,7 +437,7 @@
     <string name="refused_copy_missing">Изображения или файлы не дошли до %1$s. Попробуйте снова.</string>
     <string name="refused_device">Устройство</string>
     <string name="refused_enter_off">%1$s не принимает Enter и переводы строк. Отправьте одну строку или разрешите Enter там: Настройки, Расширенные, Вставка с других устройств.</string>
-    <string name="refused_hub_off">%1$s пока нельзя сделать хабом. Включите на нём «Вне дома» или разрешите это: Настройки, Расширенные, Можно сделать хабом.</string>
+    <string name="refused_hub_off">%1$s пока нельзя сделать хабом. Включите на нём «Везде» или разрешите это: Настройки, Расширенные, Можно сделать хабом.</string>
     <string name="refused_locked">%1$s заблокирован или за ним никого нет. Разблокируйте его и попробуйте снова.</string>
     <string name="refused_no_command">У %1$s нет такой команды.</string>
     <string name="refused_no_target">На %1$s сейчас нечему вставить: никто не вошёл в систему или CBB там не запущен.</string>
@@ -452,7 +452,7 @@
     <string name="relay_ask_title">Встречаться на этом ретрансляторе?</string>
     <string name="relay_bad">Укажите адрес ретранслятора с портом и его ключ, как их выводит cbb relay, или оставьте оба поля пустыми.</string>
     <string name="relay_body">Для группы без собственного хаба: устройства встречаются на ретрансляторе, например запущенном командой cbb relay, пока идёт синхронизация. Буфер обмена остаётся зашифрованным между устройствами, но ретранслятор узнаёт, какие из них в сети, их адреса, и какие из них общаются друг с другом, когда и сколько. Чтобы перестать, оставьте оба поля пустыми.</string>
-    <string name="relay_by_root">Ретранслятор для всех устройств задаёт главное устройство группы; этот телефон встречает остальных там, пока включена синхронизация вне дома.</string>
+    <string name="relay_by_root">Ретранслятор для всех устройств задаёт главное устройство группы; этот телефон встречает остальных там, пока включена синхронизация через интернет.</string>
     <string name="relay_connecting">Подключение к ретранслятору…</string>
     <string name="relay_failed">Ретранслятор не принимает этот телефон. Проверьте его адрес и ключ.</string>
     <string name="relay_key">Ключ ретранслятора, 44 символа</string>
@@ -512,8 +512,8 @@
     <string name="signature_of">Подпись %1$d из %2$d</string>
     <string name="source">Исходный код и лицензия (AGPL-3.0)</string>
     <string name="stop_hub">Перестать быть хабом</string>
-    <string name="stop_hub_body">Вне дома ваши устройства пойдут через следующий хаб группы, если он есть.</string>
-    <string name="stop_hub_last_body">Другого хаба в группе нет: вне дома ваши устройства перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер.</string>
+    <string name="stop_hub_body">Вне домашней сети ваши устройства пойдут через следующий хаб группы, если он есть.</string>
+    <string name="stop_hub_last_body">Другого хаба в группе нет: вне домашней сети ваши устройства перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер.</string>
     <string name="stop_hub_title">%1$s перестанет быть хабом?</string>
     <string name="stopped_hub">Больше не хаб.</string>
     <string name="swapped">Отправлено.</string>
@@ -577,7 +577,7 @@
     <string name="update_up_to_date">%1$s — самая новая версия.</string>
     <string name="version">Версия</string>
     <string name="view_next">Показать: %1$s</string>
-    <string name="watch_body">Со своим ключом часы могут заморозить компьютер-администратор, удалить устройство, которое не администратор, и выключить удалённую вставку, быстрые действия и синхронизацию вне дома. Нужна блокировка экрана, а распознавание запястья лучше включить.</string>
+    <string name="watch_body">Со своим ключом часы могут заморозить компьютер-администратор, удалить устройство, которое не администратор, и выключить удалённую вставку, быстрые действия и синхронизацию через интернет. Нужна блокировка экрана, а распознавание запястья лучше включить.</string>
     <string name="watch_later">В этой группе часы только показывают устройства: экстренные действия с часов появятся в CBB 0.7.</string>
     <string name="watch_made_admin">Теперь часы — администратор. Они могут заморозить компьютер-администратор, удалить устройство, которое не администратор, и выключать функции.</string>
     <string name="watch_make_admin">Сделать часы администратором</string>
@@ -592,7 +592,7 @@
     <string name="why_alone_d">Включите другое устройство группы.</string>
     <string name="why_alone_t">Связь есть, но других устройств группы нет в сети.</string>
     <string name="why_also">Ещё</string>
-    <string name="why_away_off_d">Включите «Везде», чтобы синхронизироваться вне дома.</string>
+    <string name="why_away_off_d">Включите «Везде», чтобы синхронизироваться через интернет.</string>
     <string name="why_away_off_t">В этой сети нет устройств группы.</string>
     <string name="why_change_arriving_d">Держите это устройство включённым рядом с другими устройствами группы, пока смена не придёт.</string>
     <string name="why_change_arriving_t">Смена главного устройства группы уже в пути.</string>
@@ -604,7 +604,7 @@
     <string name="why_devices_sync_off_t">Синхронизация выключена на: %1$s.</string>
     <string name="why_entries_stale_d">Обновите CBB на компьютере группы.</string>
     <string name="why_entries_stale_t">Список точек входа серверов пересылки устарел.</string>
-    <string name="why_forwarder_down_d">Устройства вне дома могут до него не дойти; CBB попробует снова сам.</string>
+    <string name="why_forwarder_down_d">Устройства вне домашней сети могут до него не дойти; CBB попробует снова сам.</string>
     <string name="why_forwarder_down_t">Сервер пересылки не принимает этот хаб.</string>
     <string name="why_frozen_d">Попросите владельца группы вернуть ему права.</string>
     <string name="why_frozen_t">Права доверенного устройства у этого устройства приостановлены.</string>
@@ -612,7 +612,7 @@
     <string name="why_hub_not_met_t">«Везде» включено, но это устройство ещё не встречало хаб дома.</string>
     <string name="why_hub_unreachable_d">Проверьте, что хаб включён и в сети.</string>
     <string name="why_hub_unreachable_t">Хаб %1$s не отвечает.</string>
-    <string name="why_hub_waiting_d">Устройства дойдут до него вне дома, когда встретят его дома с включённым «Везде».</string>
+    <string name="why_hub_waiting_d">Устройства вне домашней сети дойдут до него, когда встретят его дома с включённым «Везде».</string>
     <string name="why_hub_waiting_t">Это устройство — хаб, и к нему ещё никто не подключился.</string>
     <string name="why_muted_d">Снимите заглушение с доверенного устройства группы.</string>
     <string name="why_muted_t">Это устройство заглушено: его копии не доходят до группы.</string>

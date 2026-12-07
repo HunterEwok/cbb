@@ -12,7 +12,7 @@ import (
 // smallAway (W17): the small device as a client of the hub's tunnel. It meets
 // the hub at home, takes its plain WireGuard offer, and syncs through the
 // tunnel once it is away; when the hub hides its tunnel (AmneziaWG), the
-// small device takes the new offer at home and reaches the hub away from home
+// small device takes the new offer at home and reaches the hub over the internet
 // with AmneziaWG.
 func smallAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/W17-small-client/"

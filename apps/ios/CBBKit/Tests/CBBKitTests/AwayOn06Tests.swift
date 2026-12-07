@@ -6,7 +6,7 @@ import Foundation
 import XCTest
 
 /// The cards' states on a group of 0.6, from where the engine says sync
-/// away from home stands (away.status).
+/// over the internet stands (away.status).
 final class AwayOn06Tests: XCTestCase {
     let hubID = Data(repeating: 0x0f, count: 16)
 

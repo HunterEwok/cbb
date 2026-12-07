@@ -64,8 +64,8 @@
 <path class="a-home" d="M760,250 L755.6,258.0 L764.4,258.0z"/>
 <rect class="lbl-bg" x="737.4" y="139.0" width="85.3" height="22" rx="11.0"/>
 <text class="lbl home" x="780" y="154.0" text-anchor="middle">copy, paste</text>
-<rect class="lbl-bg" x="148.4" y="273.0" width="123.1" height="38" rx="11"/>
-<text class="lbl tunnel" x="210" y="288.0" text-anchor="middle">away from home,</text>
+<rect class="lbl-bg" x="145.3" y="273.0" width="129.4" height="38" rx="11"/>
+<text class="lbl tunnel" x="210" y="288.0" text-anchor="middle">over the internet,</text>
 <text class="lbl tunnel" x="210" y="304.0" text-anchor="middle">if you choose one</text>
 <rect class="lbl-bg" x="720.5" y="291.0" width="79.0" height="22" rx="11.0"/>
 <text class="lbl home" x="760" y="306.0" text-anchor="middle">cbb update</text>

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // The group's blind relay, as the iPhone's and Android's (docs/apps.md,
-// "Away from home"): where the devices meet when the group has no hub, a
+// "Everywhere"): where the devices meet when the group has no hub, a
 // computer, a router or a board; the root sets it once the user read what
 // a relay learns, and the others see where it stands.
 

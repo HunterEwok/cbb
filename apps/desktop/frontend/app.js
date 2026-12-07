@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The tray app's window: the two switches (sync and sync away from home),
+// The tray app's window: the two switches (sync and sync over the internet),
 // the group's devices as tiles, a list or orbits around this computer, a
 // device's card beside them (docs/apps.md, "The tray app"). It asks the Go side (desk.go) for the
 // state every few seconds; every action goes through the Go side too.
@@ -155,7 +155,7 @@ const icons = {
   back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
   close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   more: ['6', '12', '18'].map((y) => `<circle cx="12" cy="${y}" r="1.2" fill="currentColor"/>`).join(""),
-  // The two switches: sync (a house) and sync away from home (a globe).
+  // The two switches: sync (a house) and sync over the internet (a globe).
   house: '<path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5.5h4V20"/>',
   globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5s1.1-5.9 3.6-8.5z"/>',
   // The mute button in a tile's corner.
@@ -291,7 +291,7 @@ function render() {
 }
 
 // renderSwitches draws the two switches in the header: the house for sync
-// on this computer, the globe for sync away from home, which waits while
+// on this computer, the globe for sync over the internet, which waits while
 // sync is off (docs/design.md, "Sync on and off").
 function renderSwitches(inGroup) {
   $("switches").hidden = !inGroup;
@@ -882,7 +882,7 @@ function renderDetail() {
   else if (kind === "phone" || kind === "tablet") lines.push([t("MAC address"), t("hidden by the system")]);
   lines.push([t("Role"), t({ phone: "Phone app", watch: "Watch" }[d.role] ?? "Member")]);
   if (d.forward_only) lines.push([t("Copies"), t("Passes them on, reads none")]);
-  if (d.hub) lines.push([t("Away from home"), state.status?.away?.hub_device === d.id ? t("The group's hub, in use now") : t("The group's hub")]);
+  if (d.hub) lines.push([t("Everywhere"), state.status?.away?.hub_device === d.id ? t("The group's hub, in use now") : t("The group's hub")]);
   if (d.muted) lines.push([t("Copies"), muteUntil(d.muted_until_ms)]);
   if (!d.online && d.last_seen_ms) lines.push([t("Last seen"), new Date(d.last_seen_ms).toLocaleString(lang)]);
   lines.push([t("Device ID"), d.id, true]);
@@ -1021,26 +1021,26 @@ async function deviceAction(action) {
       break;
     }
     case "hub": {
-      // This computer turns sync away from home on with its hub, by its
+      // This computer turns sync over the internet on with its hub, by its
       // user's word here; another one must have it on already.
       const awayOn = d.self && !state.status?.away;
       const text = awayOn
-        ? t("A hub needs sync away from home, which is off on this computer, so this turns it on first. Your devices then reach the group through this computer when they are away from home, through the project's forwarder at cbb.tools.")
+        ? t("A hub needs sync over the internet, which is off on this computer, so this turns it on first. Your devices outside the home network then reach the group through this computer, through the project's forwarder at cbb.tools.")
         : d.self
-          ? t("Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools.")
-          : t("Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools. Sync away from home must be on there already; only its own user turns it on.");
+          ? t("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools.")
+          : t("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.");
       if (await ask(t("Make %s a hub?", d.name), text, t("Make it a hub"))) await act("MakeHub", d.self ? "" : d.id, awayOn, false);
       break;
     }
     case "hub-forward":
-      if (await ask(t("Make %s a hub?", d.name), t("Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools. Sync away from home must be on there already; only its own user turns it on.") +
+      if (await ask(t("Make %s a hub?", d.name), t("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.") +
         " " + t("A hub that only passes the copies on cannot read them: they are sealed to your other devices only, so its keys need no hardware."), t("Make it a hub"))) await act("MakeHub", d.id, false, true);
       break;
     case "unhub": {
       const other = state.devices.some((x) => x.id !== d.id && x.hub);
       const text = other
-        ? t("Your devices away from home then go through the group's next hub.")
-        : t("The group has no other hub: your devices away from home stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.");
+        ? t("Your devices outside the home network then go through the group's next hub.")
+        : t("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.");
       if (await ask(t("Stop %s being the hub?", d.name), text, t("Stop being the hub"))) await act("StopHub", d.self ? "" : d.id);
       break;
     }
@@ -1234,7 +1234,7 @@ function whyAction(r) {
     case "stopped": return t("The group's owner decides on its alerts.");
     case "sync_off": return t("Turn sync on.");
     case "only_device": return t("Add a phone or a computer.");
-    case "away_off": return t("Turn on Everywhere to sync away from home.");
+    case "away_off": return t("Turn on Everywhere to sync over the internet.");
     case "new_network": return t("If this is your home network, mark it as home.");
     case "no_hub": return t("Make a computer at home the hub, on its page in the app.");
     case "hub_not_met": return t("Bring it home once while the hub is on: then it reaches the hub from anywhere.");
@@ -1242,9 +1242,9 @@ function whyAction(r) {
     case "hub_unreachable": return t("Check that the hub is on and online.");
     case "alone": return t("Turn on another device of the group.");
     case "relay_down": return t("Check the internet connection; CBB tries again by itself.");
-    case "hub_waiting": return t("Devices reach it away from home after they meet it at home with Everywhere on.");
+    case "hub_waiting": return t("Devices outside the home network reach it after they meet it at home with Everywhere on.");
     case "muted": return t("Unmute it from a trusted device of the group.");
-    case "forwarder_down": return t("Devices away from home may not reach it; CBB tries again by itself.");
+    case "forwarder_down": return t("Devices outside the home network may not reach it; CBB tries again by itself.");
     case "entries_stale": return t("Update CBB on a computer of the group.");
     case "admins_conflict": return t("On the group's main device, decide in its alerts.");
     case "admits_conflict": return t("On the main device, admit the device yourself, remove it, or remove one of the two admins.");
@@ -1502,7 +1502,7 @@ async function refresh() {
   await loadLanguage(state.lang);
   applyTheme();
   render();
-  // What the tray asked for: the settings, or sync away from home.
+  // What the tray asked for: the settings, or sync over the internet.
   let asked = "";
   try {
     asked = await call("TakeAsk");
@@ -1585,8 +1585,8 @@ document.addEventListener("click", async (e) => {
     const to = tunnelAfter(el.dataset.strict, el.dataset.strict === "web" ? cur !== "vless" : cur === "plain");
     if (to === cur) return;
     const text = to === "vless"
-      ? t("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings the next time they meet this hub at home; until then they do not reach it away from home.")
-      : t("Your devices get the new settings the next time they meet this hub at home; until then they do not reach it away from home.");
+      ? t("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings the next time they meet this hub at home; until then they do not reach it from outside the home network.")
+      : t("Your devices get the new settings the next time they meet this hub at home; until then they do not reach it from outside the home network.");
     if (await ask(t("Change how the hub's tunnel hides?"), text, t("Change"))) await act("SetHub", to, "", "");
     return;
   }
@@ -1622,7 +1622,7 @@ document.addEventListener("click", async (e) => {
   }
 });
 
-// turnAway asks first, as cbb does, then turns sync away from home on.
+// turnAway asks first, as cbb does, then turns sync over the internet on.
 async function turnAway() {
   if (state.status?.away || state.status?.mode === "own") return;
   if (!(await ask(t("Turn Everywhere on?"),

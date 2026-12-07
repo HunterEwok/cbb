@@ -14,7 +14,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Sync away from home as the screens show it, which the Live member runs
+ * Sync over the internet as the screens show it, which the Live member runs
  * (AwayOn06).
  */
 object AwayFromHome {

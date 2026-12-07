@@ -152,7 +152,7 @@ pub struct Live {
     /// The images or files this member copied last, which a paste opens,
     /// and when, on the wall clock.
     own_media: Mutex<Option<(SentMedia, i64)>>,
-    /// Sync away from home, once the service gave it (`with_away`).
+    /// Sync over the internet, once the service gave it (`with_away`).
     #[cfg(feature = "tunnel")]
     away: std::sync::OnceLock<Arc<crate::away::Away>>,
     /// The hub's tunnel, while this device serves as a hub of 0.6.
@@ -444,8 +444,8 @@ impl Live {
     }
 
     /// A hub, or a device that only passes the copies on, fetches the blob
-    /// of a copy it does not write within its limit away from home, so
-    /// that its clients away from home can get it (docs/protocol.md,
+    /// of a copy it does not write within its limit over the internet, so
+    /// that its clients over the internet can get it (docs/protocol.md,
     /// section 4, "Content"); a copy it writes the service fetches.
     fn fetch_for_clients(self: &Arc<Self>, a: &Arrived) {
         let Some(b) = a.blob else { return };
@@ -863,7 +863,7 @@ impl Peers for Live {
 impl Live {
     /// Marks the hubs of list as this device knows them
     /// (`control::Device::hub`), on a computer and a phone alike: with sync
-    /// away from home on, itself while it serves and every device whose hub
+    /// over the internet on, itself while it serves and every device whose hub
     /// offer it keeps, which a hub command made a hub as much as the root's
     /// hubs record; with it off, the devices the root's hubs record names,
     /// as roster::devices left them. A phone never serves, so only the

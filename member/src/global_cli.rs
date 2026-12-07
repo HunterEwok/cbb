@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! cbb global, sync away from home on this device, as the Go cbb's
+//! cbb global, sync over the internet on this device, as the Go cbb's
 //! (cmd/cbb/global.go and entries.go): it shows it, turns it on or off,
 //! makes this device or another a hub, moves the hub, meets at a blind
 //! relay, lets the service reach the group's servers through the system's
@@ -26,10 +26,10 @@ const PROJECT_FORWARDER: &str = "cbb.tools:8764";
 const PROJECT_RELAY: &str = "cbb.tools:8765";
 const PROJECT: &str = "default";
 
-/// What a user agrees to before a device syncs away from home
+/// What a user agrees to before a device syncs over the internet
 /// (docs/design.md, "Turning it on, step by step").
 fn away_notice() -> &'static str {
-    tr!("Sync away from home lets this device reach the group's hub from the internet,
+    tr!("Sync over the internet lets this device reach the group's hub from the internet,
 through the group's own WireGuard tunnel, with the clipboard encrypted end to end.
 
 ")
@@ -84,7 +84,7 @@ whose operator you trust with this; the project's relay keeps none of it in logs
 /// What depends on the hub being on.
 fn hub_note() -> &'static str {
     tr!("
-The hub does not have to stay on. While it is off, nothing syncs away from home;
+The hub does not have to stay on. While it is off, nothing syncs over the internet;
 at home the devices sync with each other without it. Keep it on all the time, turn
 it on when you need it, or sync only at home.
 ")
@@ -92,7 +92,7 @@ it on when you need it, or sync only at home.
 
 /// What cbb global takes, as Go's.
 fn usage_text() -> String {
-    tr!("cbb global                     show sync away from home
+    tr!("cbb global                     show sync over the internet
        cbb global on                  turn it on here
        cbb global off [-yes]          turn it off here and forget its keys
        cbb global off -on DEVICE      on an admin: turn it off on another device, whose own user
@@ -103,23 +103,23 @@ fn usage_text() -> String {
                                       {}); it hides WireGuard with AmneziaWG and lets
                                       its clients reach the forwarder over VLESS, for networks that
                                       block WireGuard: -no-vless turns VLESS off, -no-obfuscate with it
-                                      plain WireGuard; -away-on turns sync away from home on here first
+                                      plain WireGuard; -away-on turns sync over the internet on here first
        cbb global hub -on DEVICE [-forward-only] [-forwarder default|address:port -forwarder-key KEY] [address:port...]
-                                      on an admin: make DEVICE, an admin computer with sync away from
-                                      home on, a hub of the group as well, reached through the forwarder
+                                      on an admin: make DEVICE, an admin computer with sync over the
+                                      internet on, a hub of the group as well, reached through the forwarder
                                       (without addresses, the project's) or at these addresses;
                                       -forward-only (on the root) makes any computer that is no admin a
                                       hub that only passes the copies on, sealed, and reads none
        cbb global hub allow [on|off]  whether the group's admins may make this computer a hub while sync
-                                      away from home is off here, which turns it on for that; only this
+                                      over the internet is off here, which turns it on for that; only this
                                       computer's own user sets it
        cbb global hub off [-on DEVICE] [-yes]
                                       stop being one of the group's hubs, or on an admin make DEVICE
                                       stop; its clients go to the next hub, and without one -yes
-                                      agrees that they stop syncing away from home
+                                      agrees that they stop syncing over the internet
        cbb global move DEVICE [-forwarder default|address:port -forwarder-key KEY] [address:port...]
-                                      on the hub: make DEVICE, an admin computer with sync away from
-                                      home on, the hub in its place, reached through this hub's
+                                      on the hub: make DEVICE, an admin computer with sync over the
+                                      internet on, the hub in its place, reached through this hub's
                                       forwarder unless others are given; its clients move with it
        cbb global relay default|address:port -key KEY [address:port -key KEY...] [-yes]
                                       meet the group's other devices at a blind relay, for a group
@@ -309,7 +309,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                 return Err(usage(usage_text()));
             }
             net.check()?;
-            confirm(&tr!("{}Type yes to turn sync away from home on: ", away_consent(g)))?;
+            confirm(&tr!("{}Type yes to turn sync over the internet on: ", away_consent(g)))?;
             h.consent = true;
         }
         "off" => {
@@ -332,17 +332,11 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                     && !a.hub
                     && !f.on("yes")
                 {
+                    println!("{}", tr!("This device reaches the hub {} only through the tunnel now.", a.hub_device));
                     println!(
                         "{}",
                         tr!(
-                            "This device reaches the hub {} only through the tunnel now. Turning sync away",
-                            a.hub_device
-                        )
-                    );
-                    println!(
-                        "{}",
-                        tr!(
-                            "from home off forgets its keys; new ones reach the hub only on the home network, so\nit syncs with its group again only once it is at home, even after cbb global on."
+                            "Turning Everywhere off forgets its keys; new ones reach the hub only on the home network,\nso it syncs with its group again only once it is at home, even after cbb global on."
                         )
                     );
                     confirm(tr!("Type yes to turn it off anyway: "))?;
@@ -369,9 +363,9 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
             println!(
                 "{}",
                 if on {
-                    tr!("The group's admins may make this computer a hub; it turns sync away from home on for that.")
+                    tr!("The group's admins may make this computer a hub; it turns sync over the internet on for that.")
                 } else {
-                    tr!("The group's admins may make this computer a hub only while sync away from home is on here.")
+                    tr!("The group's admins may make this computer a hub only while sync over the internet is on here.")
                 }
             );
             return Ok(());
@@ -414,7 +408,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
             }
             if on.is_empty() {
                 net.check()?;
-                // A hub needs sync away from home on here, which this
+                // A hub needs sync over the internet on here, which this
                 // device's own user turns on: -away-on asks the question of
                 // cbb global on.
                 if away_on {
@@ -425,10 +419,10 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                     }
                     print!(
                         "{}",
-                        tr!("A hub needs sync away from home, so this turns it on here first, where it is off.\n\n")
+                        tr!("A hub needs sync over the internet, so this turns it on here first, where it is off.\n\n")
                     );
                     confirm(&tr!(
-                        "{}Type yes to turn sync away from home on and make this device a hub: ",
+                        "{}Type yes to turn sync over the internet on and make this device a hub: ",
                         away_consent(g)
                     ))?;
                     h.consent = true;
@@ -488,10 +482,10 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
             h.relays = it.map(|(a, k)| format!("{a} {k}")).collect();
             if !yes {
                 print!("{}", relay_notice());
-                // The relay turns sync away from home on where it is off,
+                // The relay turns sync over the internet on where it is off,
                 // and the same yes agrees to that.
                 if status_now(g).is_ok_and(|s| s.away.is_none()) {
-                    print!("{}", tr!("This turns sync away from home on here as well.\n\n{}", away_consent(g)));
+                    print!("{}", tr!("This turns sync over the internet on here as well.\n\n{}", away_consent(g)));
                 }
                 confirm(tr!("Type yes to meet at this relay: "))?;
             }
@@ -523,7 +517,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
         let grant = net.grant_for(a.as_ref());
         apply_grant(g, &net, &grant).map_err(|e| {
             Error::msg(tr!(
-                "sync away from home changed, but the service's network did not: {}",
+                "sync over the internet changed, but the service's network did not: {}",
                 crate::l10n::translate(e.message())
             ))
         })?;
@@ -574,7 +568,7 @@ fn usage_plain(msg: &str) -> Error {
     std::process::exit(2)
 }
 
-/// Sync away from home as status shows it, with what the system's limit
+/// Sync over the internet as status shows it, with what the system's limit
 /// lets the service reach.
 pub(crate) fn away_text(net: &Net, a: Option<&Away>) -> String {
     let mut out = String::new();
@@ -582,7 +576,7 @@ pub(crate) fn away_text(net: &Net, a: Option<&Away>) -> String {
     out
 }
 
-/// Waits a little for a client that has just turned sync away from home on
+/// Waits a little for a client that has just turned sync over the internet on
 /// to hear its hub's offer, which names the hub's addresses, so that the
 /// system's limit can let them through at once.
 fn wait_servers(g: &Global, mut a: Option<Away>) -> Option<Away> {
@@ -626,7 +620,7 @@ fn apply_grant(g: &Global, net: &Net, grant: &Grant) -> Result<()> {
 /// service knows them now.
 fn allow(g: &Global, net: &Net) -> Result<()> {
     let st = status_now(g)?;
-    // In no group, or with sync away from home off, this takes back what a
+    // In no group, or with sync over the internet off, this takes back what a
     // limit allowed before; the installers run it after an update for that.
     let grant = net.grant_for(st.away.as_ref());
     if !net.confined() {
