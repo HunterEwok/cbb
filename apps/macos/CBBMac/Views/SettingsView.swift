@@ -9,7 +9,9 @@ import SwiftUI
 /// reference apps"): the look (light or dark, the colour, the language) as
 /// icons in a row, opening at sign-in, moving the group here with its
 /// recovery key, the advanced ones behind a switch (remote paste, the
-/// group's lifetimes and admin keys), and about, where seven clicks on the
+/// group's lifetimes and admin keys, and last, behind a switch of their
+/// own for the root and the admins, the servers and strict networks), and
+/// about, where seven clicks on the
 /// version show the switch for error details. Why it does not sync is no
 /// setting: the window shows it while something is wrong. A sheet
 /// on the window, as the tray app's dialog, so that they belong to the app
@@ -29,6 +31,7 @@ struct SettingsView: View {
     @AppStorage(Appearance.key) private var appearance = Appearance.system.rawValue
     @AppStorage("ShowErrorDetails") private var errorDetails = MacModel.showsErrorDetails
     @AppStorage("AdvancedSettings") private var advanced = false
+    @AppStorage("RelaySettings") private var servers = false
     @State private var atLogin = LoginItem.isOn
     @State private var loginError: String?
     @State private var language = AppLanguage.chosen
@@ -219,11 +222,19 @@ struct SettingsView: View {
                         .disabled(model.busy)
                     }
                 } header: { Text("Advanced") }
-                if model.inGroup {
-                    ServersSection()
-                }
                 if model.inGroup, model.isAdmin {
                     groupSection
+                }
+                // Last of the advanced ones, behind a switch of their own, as
+                // on the iPhone: the servers outside home and the hub's strict
+                // networks, which the root and the admins set.
+                if model.inGroup, model.isAdmin {
+                    Section {
+                        Toggle(isOn: $servers) { Text("Servers and networks") }
+                    }
+                    if servers {
+                        ServersSection()
+                    }
                 }
             }
             // Leaving is here, as on the phones (D-83); the main device of

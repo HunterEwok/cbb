@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 5baecffa3476 -->
+<!-- source: ad1ed0fdd9b6 -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -109,7 +109,7 @@ Mipangilio ya msingi huonekana kwanza kwenye skrini ya **Mipangilio**:
 Washa **Mipangilio ya kina** ili kufikia:
 
 - **Kwa nini haisawazishi:** Hueleza kwa maneno rahisi kwa nini kifaa hiki hakisawazishi na la kufanya baadaye (kwenye iPhone na iPad iko kwenye **Mwanzo** badala yake, wakati kuna hitilafu).
-- **Mbali na nyumbani** na **Relei pofu:** Huonyesha hali ya handaki na huruhusu kifaa kikuu kusanidi relei pofu kwa vikundi visivyo na kitovu ([Mbali na nyumbani](away-from-home.md)). Kwenye iPhone ziko nyuma ya swichi yake yenyewe, **Relei na kisambazaji**.
+- **Mbali na nyumbani** na **Relei pofu:** Huonyesha hali ya handaki na huruhusu kifaa kikuu kusanidi relei pofu kwa vikundi visivyo na kitovu ([Mbali na nyumbani](away-from-home.md)). Kwenye iPhone na Mac ziko mwishoni, kwa kifaa kikuu na wasimamizi, nyuma ya swichi yake yenyewe, **Seva na mitandao**, pamoja na **Mitandao mikali** ya kitovu.
 - **Kikundi** (wasimamizi pekee): Weka **Muda wa nakala** (dakika 1 hadi saa 1; dakika 5 kwa chaguo-msingi), **Muda wa siri** (sekunde 5 hadi dakika 1; sekunde 60 kwa chaguo-msingi), na **Hitaji uthibitisho** (kwenye kifaa kikuu; [Funguo na uthibitisho](keys.md#require-attestation)).
 - **Maabara** (Android, Aurora OS, na HarmonyOS): Vipengele vya majaribio kama kibodi ya Bluetooth ([Maabara](lab.md)).
 

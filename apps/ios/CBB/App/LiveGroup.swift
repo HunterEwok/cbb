@@ -1457,6 +1457,30 @@ final class LiveGroup: GroupController {
         }
     }
 
+    /// The hub whose offer this phone keeps and how its tunnel hides, as
+    /// the member's away status says; nil while sync away from home is off
+    /// or no hub is known.
+    func hubTunnel() async -> (hub: String, obfuscated: Bool, vless: Bool)? {
+        guard let a = await awayState(), a.on else { return nil }
+        let id = a.hub.id.hex
+        return id.isEmpty ? nil : (id, a.obfuscated, a.vless)
+    }
+
+    /// Sets how the hub id hides its tunnel on strict networks: the hub
+    /// command on again, keeping its addresses and forwarder, with AmneziaWG
+    /// and VLESS each on or off; the hub answers.
+    func setHubTunnel(_ id: String, obfuscate: Bool, vless: Bool) async throws {
+        var s = Cbb_Api_V1_AwayServe()
+        (s.device, s.on, s.keep) = (Data(hex: id) ?? Data(), true, true)
+        (s.obfuscateOn, s.obfuscateOff) = (obfuscate, !obfuscate)
+        (s.vlessOn, s.vlessOff) = (vless, !vless)
+        do {
+            try await admin(String(localized: "Make a computer a hub", bundle: .app), .awayServe(s))
+        } catch let f as Engine.Failure where f.code == "commands/not_done" || f.code.hasPrefix("command/") {
+            throw refused(f, id)
+        }
+    }
+
     /// Stops a computer being a hub: the hub command off, which the
     /// computer answers.
     func stopHub(_ id: String) async throws {

@@ -55,6 +55,12 @@ protocol GroupController: AnyObject {
     func makeHub(_ id: String) async throws
     /// Stops a computer being a hub.
     func stopHub(_ id: String) async throws
+    /// The hub this phone keeps an offer of while sync away from home is
+    /// on, and how its tunnel hides on strict networks; nil without one.
+    func hubTunnel() async -> (hub: String, obfuscated: Bool, vless: Bool)?
+    /// Sets how the hub's tunnel hides on strict networks, with a hub
+    /// command the hub answers; the root or an admin.
+    func setHubTunnel(_ id: String, obfuscate: Bool, vless: Bool) async throws
     /// Takes an admin's rights back; only the root phone does.
     func takeAdmin(_ id: String) async throws
     /// Whether this phone holds the group's root.
@@ -225,6 +231,8 @@ extension GroupController {
     func freeze(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func makeHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func stopHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
+    func hubTunnel() async -> (hub: String, obfuscated: Bool, vless: Bool)? { nil }
+    func setHubTunnel(_ id: String, obfuscate: Bool, vless: Bool) async throws { throw LiveGroup.Failure.notAdmin }
     func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
     var removed: Bool { false }
     func leave(removingAll: Bool) async throws -> [String] { throw LiveGroup.Failure.noGroup }
@@ -1592,6 +1600,38 @@ final class AppModel: ObservableObject {
             message = Self.describe(error)
         }
         devices = group.devices
+    }
+
+    /// The group's hub as Settings' strict networks show it: its ID and
+    /// how its tunnel hides; nil while this phone keeps no hub's offer.
+    struct HubTunnel: Equatable {
+        var hub: String
+        var obfuscated: Bool
+        var vless: Bool
+    }
+
+    @Published private(set) var hubTunnel: HubTunnel?
+
+    /// Reads the hub's strict-network settings for Settings.
+    func refreshHubTunnel() async {
+        let t = await group.hubTunnel()
+        keep(\.hubTunnel, t.map { HubTunnel(hub: $0.hub, obfuscated: $0.obfuscated, vless: $0.vless) })
+    }
+
+    /// Sets how the group's hub hides its tunnel on strict networks:
+    /// AmneziaWG for networks that block VPNs, VLESS too for networks that
+    /// let only the web through; the hub answers.
+    func setHubTunnel(obfuscate: Bool, vless: Bool) async {
+        guard let t = hubTunnel, !waiting.contains(t.hub) else { return }
+        waiting.insert(t.hub)
+        defer { waiting.remove(t.hub) }
+        do {
+            try await group.setHubTunnel(t.hub, obfuscate: obfuscate, vless: obfuscate && vless)
+            message = nil
+            keep(\.hubTunnel, HubTunnel(hub: t.hub, obfuscated: obfuscate, vless: obfuscate && vless))
+        } catch {
+            message = Self.describe(error)
+        }
     }
 
     /// Turns sync on or off on a connected computer, as an admin.

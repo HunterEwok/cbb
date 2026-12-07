@@ -37,6 +37,8 @@ struct SettingsView: View {
     @AppStorage("ShowErrorDetailsSwitch") private var detailsSwitch = UserDefaults.standard.bool(forKey: "ShowErrorDetailsSwitch")
     @AppStorage("AdvancedSettings") private var advanced = false
     @AppStorage("RelaySettings") private var relaySettings = false
+    /// The hub's strict-network settings the person is asked to confirm.
+    @State private var tunnelTo: (obfuscate: Bool, vless: Bool)?
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -91,25 +93,6 @@ struct SettingsView: View {
             }
             if part == nil, advanced {
                 NotificationKinds()
-                if model.away != nil || model.blindRelay != nil {
-                    Section {
-                        Toggle(isOn: $relaySettings) {
-                            Text("Relay and forwarder").fixedSize(horizontal: false, vertical: true)
-                        }
-                        .accessibilityIdentifier("relay-settings")
-                    } footer: {
-                        Text("Where this device stands with the hub's forwarder and the blind relay away from home, and the relay's address.")
-                    }
-                    .listRowBackground(palette.surface)
-                }
-            }
-            if part == nil ? advanced && relaySettings : part == .away {
-                if let away = model.away {
-                    awaySection(away)
-                }
-                if let relay = model.blindRelay {
-                    relaySection(relay)
-                }
             }
             if part == nil ? advanced : part == .group {
                 if model.isAdmin, model.phase == .home {
@@ -117,6 +100,27 @@ struct SettingsView: View {
                 }
                 if let level = model.keyLevel {
                     keyLevelSection(level)
+                }
+            }
+            // Last of the advanced ones, behind a switch of their own: the
+            // servers outside home and the hub's strict networks, which the
+            // root and the admins set.
+            if part == nil, advanced, model.isAdmin, model.phase == .home {
+                Section {
+                    Toggle(isOn: $relaySettings) {
+                        Text("Servers and networks").fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityIdentifier("relay-settings")
+                }
+                .listRowBackground(palette.surface)
+            }
+            if part == nil ? advanced && relaySettings && model.isAdmin && model.phase == .home : part == .away {
+                if let away = model.away {
+                    awaySection(away)
+                    if model.isAdmin { strictSection }
+                }
+                if let relay = model.blindRelay {
+                    relaySection(relay)
                 }
             }
             if shows(.about) { aboutSections }
@@ -129,6 +133,7 @@ struct SettingsView: View {
             // Where sync away from home stands, as it changes.
             while !Task.isCancelled {
                 await model.refresh()
+                await model.refreshHubTunnel()
                 try? await Task.sleep(for: .seconds(2))
             }
         }
@@ -287,6 +292,44 @@ struct SettingsView: View {
             Text("Away from home")
         }
         .listRowBackground(palette.surface)
+    }
+
+    /// The group's hub on strict networks, as the Mac's Settings have it:
+    /// AmneziaWG for networks that block VPNs, VLESS too for networks that
+    /// let only the web through. The phone knows the hub's settings from
+    /// its offer, so while sync away from home is off the switches rest.
+    @ViewBuilder private var strictSection: some View {
+        let t = model.hubTunnel
+        Section {
+            Toggle(isOn: Binding(get: { t?.obfuscated ?? false }, set: { tunnelTo = ($0, false) })) {
+                Text("Networks that block VPNs (AmneziaWG)").fixedSize(horizontal: false, vertical: true)
+            }
+            Toggle(isOn: Binding(get: { t?.vless ?? false }, set: { tunnelTo = (true, $0) })) {
+                Text("Networks that let only the web through (VLESS)").fixedSize(horizontal: false, vertical: true)
+            }
+            .disabled(t?.obfuscated != true)
+        } header: {
+            Text("Strict networks")
+        } footer: {
+            if t == nil {
+                Text("Off: the globe on Home turns it on.")
+            }
+        }
+        .disabled(t == nil || t.map { model.waiting.contains($0.hub) } == true)
+        .listRowBackground(palette.surface)
+        .confirmationDialog(Text("Change how the hub's tunnel hides?"),
+                            isPresented: Binding(get: { tunnelTo != nil }, set: { if !$0 { tunnelTo = nil } }),
+                            titleVisibility: .visible) {
+            Button(String(localized: "Change", bundle: .app)) {
+                if let to = tunnelTo { Task { await model.setHubTunnel(obfuscate: to.obfuscate, vless: to.vless) } }
+            }
+        } message: {
+            if tunnelTo?.vless == true {
+                Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings on the home network.")
+            } else {
+                Text("Your devices get the new settings on the home network.")
+            }
+        }
     }
 
     private func awayStatus(_ away: AppModel.Away) -> Text {

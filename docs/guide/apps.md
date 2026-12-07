@@ -202,8 +202,9 @@ Turn on **Advanced settings** to access:
 - **Why it does not sync:** Explains in plain words why this device is not syncing and what to do
   next (on iPhone and iPad it is on **Home** instead, while something is wrong).
 - **Away from home** and **Blind relay:** Shows tunnel status and lets the main device configure
-  a blind relay for groups without a hub ([Away from home](away-from-home.md)). On iPhone they
-  sit behind their own switch, **Relay and forwarder**.
+  a blind relay for groups without a hub ([Away from home](away-from-home.md)). On the iPhone and
+  the Mac they come last, for the main device and admins, behind their own switch, **Servers and
+  networks**, with the hub's **Strict networks**.
 - **Group** (admins only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by default),
   **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Require attestation**
   (on the main device; [Keys and attestation](keys.md#require-attestation)).

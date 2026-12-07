@@ -239,8 +239,9 @@ In the user interface, the device that holds the group's root key is called the 
      `CBB_ERROR_DETAILS` on Aurora OS).
    - **iPhone and iPad:** the main page's **Notifications** has only **Push notifications** and
      **Notification settings in iOS**; **Advanced settings** has the event switches (**Notify me
-     when**) and **Relay and forwarder**, a switch that shows **Away from home** and **Blind relay**
-     (on the iPad, the sidebar's **Away from home** part shows them at once). Why it does not sync
+     when**), the group's settings and, last, **Servers and networks** (the main device and admins),
+     a switch that shows **Away from home**, **Strict networks** (the group's hub) and **Blind
+     relay** (on the iPad, the sidebar's **Away from home** part shows them at once). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
    - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Away from home** and
      **Blind relay** (on Android, the Settings section shows **Blind relay** while away-from-home
@@ -425,11 +426,12 @@ their screens, words and behaviour. What they share:
   color), the language in a row of its own (**Language**), **Push notifications** with
   a link to the system's notification settings (iPhone), moving the group to this device with the
   recovery key, then **Advanced settings**: the switches for each kind of event (**Notify me
-  when**), **Relay and forwarder** behind its own switch (where this device stands with the hub's
-  forwarder and the blind relay, the relay's address), remote paste (Mac), the group's lifetimes
-  and admin keys, and **About**. Each server outside home is **Project server** (cbb.tools,
-  filled in, not edited) or **Your own server** (its address and key): on a Mac that is a hub,
-  **Strict networks** and **Forwarder** (the project's from the start); the **Blind relay**
+  when**), remote paste (Mac), the group's lifetimes and admin keys, and last, for the main device
+  and admins, **Servers and networks** behind its own switch (where this device stands with the
+  hub's forwarder and the blind relay, the hub's strict networks, the relay's address), then
+  **About**. Each server outside home is **Project server** (cbb.tools, filled in, not edited) or
+  **Your own server** (its address and key): **Strict networks** (on the iPhone the group's hub,
+  on a Mac that is a hub its own) and, on that Mac, **Forwarder** (the project's from the start); the **Blind relay**
   (off by default), which the main device chooses and the others see. Home shows the hub's
   forwarder and the relay small at its bottom, since they concern the whole group: the
   project's server as `cbb.tools` with a seal, another by its address and port, the symbol in
