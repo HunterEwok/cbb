@@ -694,7 +694,7 @@ sealing, the filter scrubs every field and log line:
   `key=value`, `key:value`, or `key: value` forms, plus addresses following any `key:` prefix.
 - Non-Latin words (logs are English, so non-Latin tokens are treated as user text), usernames in
   home directory paths, and every string passed in `input.names` (case-insensitive and hyphenated
-  hostname form, e.g. `Office PC` and `office-pc`).
+  hostname form, for example `Office PC` and `office-pc`).
 - Panic messages retain only standard-library panic kinds (such as `index out of bounds` or
   `called Result::unwrap() on an Err value`) and replace custom panic messages with `"a panic"`,
   while preserving file, line, column, and thread name.
@@ -735,7 +735,7 @@ limiting each IPv4 address or IPv6 `/64` to 6 requests/minute) forwards POSTs to
 - Deletes day directories older than 30 days (`KEEP_DAYS`).
 - Gives the sealed reports to the collector `cbb-digest` on a second loopback port (`-feed`),
   which opens them with the robot's secret ([Maintaining: The
-  collector](maintainers/maintaining.md#the-collector)).
+  collector](maintainers/bugs-and-collector.md#the-collector)).
 - Key generation and decryption by hand: `cbb-bug keygen SECRET` creates the robot keypair;
   `cbb-bug read SECRET FOLDER...` decrypts copied reports.
 

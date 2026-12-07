@@ -192,7 +192,7 @@ pub fn actions(list: &mut [Device]) {
         if admin {
             out.push("rename");
         }
-        if !d.this && admin && !d.root && (!d.admin || root) {
+        if !d.this && admin && !d.root {
             out.push("remove");
         }
         if d.this || admin {
@@ -222,9 +222,7 @@ pub fn actions(list: &mut [Device]) {
         }
         if admin && !d.this && !d.root {
             if d.frozen {
-                if root {
-                    out.push("thaw");
-                }
+                out.push("thaw");
             } else if d.admin {
                 out.push("freeze");
             }
@@ -342,9 +340,9 @@ mod tests {
 
     /// Each device's actions follow what this device may do: the root may
     /// make an admin of a device that offered a key and take an admin's
-    /// rights back; an admin manages members but not the root nor other
-    /// admins' rights; a phone is never a hub; a plain member only mutes
-    /// itself.
+    /// rights back; an admin manages members, and removes, freezes and
+    /// unfreezes other admins (D-148), but not the root nor admins' rights;
+    /// a phone is never a hub; a plain member only mutes itself.
     #[test]
     fn actions_follow_this_devices_rights_and_the_devices_state() {
         let mut root = shown("phone", "phone");
@@ -364,15 +362,22 @@ mod tests {
         assert_eq!(acts(&list[2]), ["rename", "remove", "mute", "stop_hub", "take_admin", "freeze"]);
         assert_eq!(acts(&list[3]), ["rename", "remove", "mute"], "a phone is never a hub");
 
-        // On an admin: no rights of admins to give or take, no admin removed.
+        // On an admin: no rights of admins to give or take, but another
+        // admin is removed, frozen and unfrozen like any admin does.
         for d in &mut list {
             d.this = false;
         }
         (list[0].this, list[2].this) = (false, true);
         list[1].muted = true;
+        list[3].admin = true;
         actions(&mut list);
         assert_eq!(acts(&list[0]), ["rename", "mute"], "the root is never removed");
         assert_eq!(acts(&list[1]), ["rename", "remove", "unmute", "make_hub"]);
+        assert_eq!(acts(&list[3]), ["rename", "remove", "mute", "freeze"], "another admin");
+        list[3].frozen = true;
+        actions(&mut list);
+        assert_eq!(acts(&list[3]), ["rename", "remove", "mute", "thaw"], "a frozen admin");
+        (list[3].admin, list[3].frozen) = (false, false);
 
         // On a plain member: only its own mute.
         list[2].this = false;

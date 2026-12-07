@@ -1,0 +1,4 @@
+admin
+admins
+tablet
+tablets

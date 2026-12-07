@@ -7,6 +7,10 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The nightly backup of cbb.tools is in the repository: the server's copy (`site/deploy/cbb-backup-prepare.sh`,
+  `cbb-backup.timer`), the backup computer's pull into restic with a weekly test restore and
+  Telegram alerts (`site/deploy/cbb-backup-pull.sh`), and the steps to restore a file or the whole
+  server (maintaining, "Backups").
 - **Sync without iPhone** on the Apple Watch, off by default: while its iPhone is out of reach the
   watch runs the engine itself on its own Wi-Fi or cellular network, its XHTTP through URLSession,
   and goes back through the iPhone once it is in reach (D-146).
@@ -35,6 +39,12 @@ All notable changes to cbb are documented in this file. The format follows
   English or Russian (`site/deploy/cbb-alert.sh`). The workflow now runs every hour, checks the
   push service's port too, and fails on a missing signed file. The bot answers `/status` with
   the server's state at that moment (`site/deploy/cbb-alert-bot.sh`).
+- The documentation is checked for how it is written: `go run ./tools/docs`, in CI, runs Vale
+  with Google's developer documentation style and the project's rules (sentences over 40 words,
+  "away from home", decisions cited in the text, what was in place of what is) on every page;
+  an error fails it, and the warnings are counted until each rule reaches zero. `repocheck`
+  holds a page to 500 lines, the longer pages listed with the date by which they are split, and
+  a nightly job follows the documentation's links to other sites (lychee).
 - `tools/devtpm` gives `cbb` a TPM for development and tests on a machine without one (swtpm
   and `cbb-helper` built with the test hooks), and the Rust tests now keep keys in it and prove
   a member key in a TPM to the group's root through the real helper.
@@ -140,6 +150,15 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+
+- The decisions are one page each in `docs/decisions/`, with the register in its README: a new
+  decision says why and links to the text it shaped, and `repocheck` checks each page against
+  its row. The maintainer's guide is one page per procedure in `docs/maintainers/`, from its
+  README.
+- Every part's coverage floor in CI is 90% of its lines now (`tools/coverage/floor.json`):
+  each part reached the target, and a part that falls back fails CI.
+- The guide for a lost or stolen device says that any admin removes, freezes and unfreezes another
+  admin, and that a freeze, unlike a removal, can be undone (D-148).
 - Invitations and pairing windows no longer name a kind of device: every device joins as a plain
   member and offers its admin key, and the main device makes it an admin later. **Admit it as an
   admin** in the apps, `cbb pair -admin` and `cbb invite -phone` are gone; `cbb invite` writes
@@ -310,6 +329,10 @@ All notable changes to cbb are documented in this file. The format follows
   new root was lost for good; a change that ends a halt in small rooms leaves devices out until
   it fits; an empty group is a legal end; a restart under a root that wrote wrong checkpoints
   may differ in records that count for nothing; and a checkpoint is handed on only once stored.
+- Any admin, not only the main device, is offered Remove on another admin and Unfreeze on a frozen
+  one, and any admin, a phone included, may be frozen, in every app (D-148); the Android, HarmonyOS,
+  Aurora and tray apps show these actions from the device list as the Apple apps do, and the freeze
+  texts say that an admin unfreezes.
 - Windows: a read on the control socket could miss the close of the other end and wait for
   ever, so the clipboard helper stayed on a service that had restarted, a `cbb` command could
   hang on a service that stopped, and the service kept a session of a client that was gone.

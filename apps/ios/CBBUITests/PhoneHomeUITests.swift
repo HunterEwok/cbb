@@ -5,7 +5,7 @@ import XCTest
 /// Home on a phone with the debug build's made-up group (-showcase): the
 /// devices as tiles in every language, and a device's card, each attached
 /// as a picture. They are the App Store's iPhone screenshots
-/// (docs/maintainers/maintaining.md, "iPhone app to TestFlight"). On an
+/// (docs/maintainers/signing-macos.md, "iPhone app to TestFlight"). On an
 /// iPad, PadUITests takes its own and this test is skipped.
 final class PhoneHomeUITests: XCTestCase {
     override func setUp() {

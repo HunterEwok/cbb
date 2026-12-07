@@ -63,7 +63,7 @@
     {"name": "confirm", "value": "Confirmar"},
     {"name": "create_group_main_hint", "value": "El dispositivo que crea el grupo guarda su clave principal: mejor uno que siempre lleves contigo, como tu teléfono."},
     {"name": "device_freeze", "value": "Congelar"},
-    {"name": "device_freeze_confirm", "value": "Para un ordenador de administrador robado: ya no cambia nada y los demás lo rechazan hasta que el dispositivo principal lo descongele o lo quite."},
+    {"name": "device_freeze_confirm", "value": "Para un administrador robado: ya no cambia nada y los demás lo rechazan hasta que un administrador lo descongele o lo quite."},
     {"name": "device_gone", "value": "El dispositivo ya no está en el grupo."},
     {"name": "device_id", "value": "ID del dispositivo"},
     {"name": "device_in_group", "value": "En el grupo"},

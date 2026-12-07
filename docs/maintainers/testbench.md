@@ -5,7 +5,7 @@ For the project maintainer and release testers running pre-release verification 
 and containerized fleets. This page specifies the test bench's goals, device roles, test matrix,
 security and release criteria, inventory format, and automation harness (`tools/bench`).
 
-For CI jobs, see [Maintaining](maintaining.md#ci). For all test levels across the repository, see
+For CI jobs, see [Maintaining](ci.md#ci). For all test levels across the repository, see
 [Testing](../testing.md). For the full case catalogue, product function map, and step-by-step
 procedures, see [Test bench catalogue](testbench-catalogue.md),
 [Test bench functions](testbench-functions.md), and [Test bench cases](testbench-cases.md).

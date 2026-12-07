@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 import tools.cbb.kit.Member
 
 /**
- * The tablet pictures of the Android stores (docs/maintainers/maintaining.md,
+ * The tablet pictures of the Android stores (docs/maintainers/store-pictures.md,
  * "Store pictures"), beside the phone's (StoreScreenshotsTest): four
  * screenshots of a tablet lying down in 16:9, 1920 by 1080, the size RuStore
  * recommends (Home light and dark with the sidebar, a device's details beside

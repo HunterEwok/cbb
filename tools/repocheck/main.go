@@ -27,8 +27,9 @@
 //     its Go and Rust files keeps its own copyright notice instead of the
 //     header;
 //   - the documentation's links, names and command reference hold (docs.go);
-//   - the register of decisions is consistent, and no text outside it and
-//     CHANGELOG.md cites a replaced decision (decisions.go);
+//   - the register of decisions, docs/decisions/README.md, and the
+//     decisions' files agree, and no text outside them and CHANGELOG.md
+//     cites a replaced decision (decisions.go);
 //   - every reference to a section of docs/protocol.md, and to a heading
 //     it quotes, exists, and the protocol's contents list its sections
 //     (protocol.go);
@@ -375,7 +376,7 @@ func check(name string, data []byte, listed map[string]bool) []string {
 
 // The tests' hooks (CBB_TEST_*, and the update's CBB_RELEASE_DIR and
 // CBB_RELEASE_ROOTS) are read only through the guards that keep
-// them out of a release (docs/maintainers/maintaining.md, "Test builds"): Rust's
+// them out of a release (docs/maintainers/releases.md, "Test builds"): Rust's
 // member/src/testbuild.rs and Go's internal/testhook, or a Go file built only
 // for the bench (the tag benchtime).
 var (

@@ -33,6 +33,12 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = ["2019 Guillaume Ballet", "2026 HunterEwok"]
 SPDX-License-Identifier = "BSD-3-Clause"
 
+[[annotations]]
+path = "tools/docs/third_party/Google/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2018-2019 Joseph Kato", "2026 HunterEwok"]
+SPDX-License-Identifier = "MIT"
+
 # Gradle's wrapper, as Gradle generates it.
 [[annotations]]
 path = ["apps/android/gradlew", "apps/android/gradlew.bat", "apps/android/gradle/wrapper/**"]

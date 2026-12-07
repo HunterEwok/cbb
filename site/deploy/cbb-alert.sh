@@ -3,7 +3,7 @@
 # Copyright (C) 2026 HunterEwok
 #
 # Sends one alert about cbb.tools to the maintainer's Telegram chat
-# (site/README.md, "The server", and docs/maintainers/maintaining.md,
+# (site/README.md, "The server", and docs/maintainers/server.md,
 # "Watching cbb.tools"). Monit runs it as /usr/local/lib/cbb/cbb-alert.sh
 # for every event of site/deploy/monit-cbb.conf and gives the event in
 # MONIT_SERVICE, MONIT_EVENT and MONIT_DESCRIPTION; the monitor workflow

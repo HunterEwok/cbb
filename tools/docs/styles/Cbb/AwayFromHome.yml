@@ -1,0 +1,9 @@
+# The project says "the home network" and "the internet", never "away from
+# home" (the owner, 2026-12-05). A warning until the user guides are
+# written again before 0.7; then an error.
+extends: existence
+message: "Say 'outside your home network' or 'over the internet', not '%s'."
+level: warning
+ignorecase: true
+tokens:
+  - 'away[ -]from[ -]home'

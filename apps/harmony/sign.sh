@@ -5,7 +5,7 @@
 # Signs the HarmonyOS app's packages for AppGallery with the developer's
 # certificate, on the maintainer's own computer, as the Aurora OS RPMs are:
 # the key never goes to CI or into build-profile.json5
-# (docs/maintainers/maintaining.md, "Signing for HarmonyOS"):
+# (docs/maintainers/signing-harmony.md, "Signing for HarmonyOS"):
 #   sign.sh DIR IN.hap OUT.hap
 # DIR holds the files AppGallery Connect gives for the app: key.p12 (the
 # key store made with its certificate request), release.cer (the release

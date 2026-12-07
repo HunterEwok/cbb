@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 3475f09f1379 -->
+<!-- source: a59f6ac366a2 -->
 # Kifaa kikipotea au kuibwa
 
 Kwa yeyote ambaye simu, kompyuta, au kifaa kingine cha kikundi chake kimepotea au kuibwa. Kwenye ukurasa huu, unaondoa kifaa kilichopotea, unagandisha kompyuta ya msimamizi iliyoibwa, unahamishia kikundi kwenye kifaa kikuu kipya ikiwa kifaa chako kikuu kimepotea, na unazima vipengele vya mbali kwenye vifaa vyako vilivyobaki.
@@ -8,12 +8,12 @@ Ondoa kifaa kilichopotea mara tu unapogundua hakipo. Vifaa vyako vilivyobaki huk
 
 ## 1. Ondoa kifaa kilichopotea
 
-Kuondoa kifaa husambaza rekodi ya uondoaji iliyotiwa sahihi ili kila kifaa kingine kikatae miunganisho kutoka kwake na kiache kufunga nakala kwa ajili yake. Ni **kifaa kikuu** (kinachoitwa *root* kwenye zana za mstari wa amri) au **simu ya msimamizi** pekee vinavyoweza kuondoa msimamizi mwingine; kompyuta ya msimamizi huondoa wanachama wa kawaida pekee.
+Kuondoa kifaa husambaza rekodi ya uondoaji iliyotiwa sahihi ili kila kifaa kingine kikatae miunganisho kutoka kwake na kiache kufunga nakala kwa ajili yake. **Kifaa kikuu** (kinachoitwa *root* kwenye zana za mstari wa amri) au msimamizi yeyote anaweza kuondoa kifaa kingine chochote, hata msimamizi; hakuna anayeweza kuondoa kifaa kikuu. Haki za msimamizi zilizotolewa kabla ya toleo 0.7 haziondoi wala haziyeyushi wasimamizi: fanya hivyo kwenye kifaa kikuu.
 
-- **Kwenye kifaa kikuu au simu ya msimamizi:**
+- **Kwenye simu (kifaa kikuu au msimamizi):**
   1. Fungua **CBB** na uguse kifaa kilichopotea kwenye **Mwanzo**.
   2. Gusa **Ondoa** na uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi.
-- **Kwenye kifaa kikuu au kompyuta ya msimamizi (terminal):**
+- **Kwenye kompyuta (kifaa kikuu au msimamizi, terminal):**
 
   ```sh
   sudo cbb remove NAME
@@ -26,17 +26,19 @@ Kuondoa kifaa husambaza rekodi ya uondoaji iliyotiwa sahihi ili kila kifaa kingi
 
 ## 2. Kama kilikuwa kompyuta ya msimamizi: kigandishe kwanza
 
-Kompyuta ya msimamizi inaweza kutia sahihi mabadiliko ya kikundi na kutuma amri. Ikiwa kompyuta ya msimamizi huenda iko mikononi mwa mtu mwingine na huna kifaa kikuu au simu ya msimamizi karibu ili kuiondoa, igandishe kwanza kutoka kifaa chochote cha msimamizi.
+Kompyuta ya msimamizi inaweza kutia sahihi mabadiliko ya kikundi na kutuma amri. Ikiwa kompyuta ya msimamizi huenda iko mikononi mwa mtu mwingine, igandishe mara moja kutoka kifaa chochote cha msimamizi. Kugandisha huisimamisha papo hapo na kunaweza kutenduliwa kompyuta ikipatikana; kuondoa hakuwezi kutenduliwa.
 
 1. Endesha kwenye kifaa chochote cha msimamizi:
    - **Terminal:** `sudo cbb freeze NAME`
    - **Programu ya simu au kompyuta:** Fungua kompyuta ya msimamizi kwenye **Mwanzo**, chagua **Gandisha**, na uthibitishe.
 
-   **Matokeo:** Hakuna chochote ambacho msimamizi aliyegandishwa anatia sahihi kinachohesabika kuanzia wakati huo, na kila kifaa kingine hukataa miunganisho yake. Msimamizi aliyegandishwa hawezi kugandisha kifaa kikuu wala simu ya msimamizi.
+   **Matokeo:** Hakuna chochote ambacho msimamizi aliyegandishwa anatia sahihi kinachohesabika kuanzia wakati huo, na kila kifaa kingine hukataa miunganisho yake. Hakuna anayeweza kugandisha kifaa kikuu.
 
-2. Mara tu unapokuwa na kifaa kikuu au simu ya msimamizi, ondoa kompyuta iliyogandishwa (hatua ya 1).
+2. Amua kwenye kifaa kikuu au kifaa kingine chochote cha msimamizi:
+   - **Ikiwa kompyuta imepotea kabisa:** iondoe (hatua ya 1).
+   - **Ikiwa umeipata tena:** endesha `sudo cbb unfreeze NAME` au chagua **Yeyusha** kwenye programu.
 
-Ikiwa kompyuta mbili za msimamizi zinagandishana kabla ya kujua kuhusu kugandishwa kwa nyingine, zote mbili hubaki zimegandishwa hadi kifaa kikuu kiamue: endesha `sudo cbb unfreeze NAME` au `sudo cbb remove NAME` kwenye kompyuta kuu, au chagua **Yeyusha** au **Ondoa** kwenye simu kuu.
+Ikiwa kompyuta mbili za msimamizi zinagandishana kabla ya kujua kuhusu kugandishwa kwa nyingine, zote mbili hubaki zimegandishwa hadi kifaa kikuu au msimamizi mwingine azieyushe au aziondoe.
 
 ## 3. Kama kilikuwa kifaa kikuu: hamisha kikundi
 

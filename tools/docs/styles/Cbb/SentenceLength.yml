@@ -1,0 +1,8 @@
+# A sentence of more than 40 words is hard to follow; Google's style guide
+# keeps most under 26. Split it, or turn it into a list.
+extends: occurrence
+message: "This sentence has more than 40 words: split it or make a list."
+level: warning
+scope: sentence
+max: 40
+token: '\b(\w+)\b'

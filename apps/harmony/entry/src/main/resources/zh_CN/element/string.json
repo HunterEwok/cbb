@@ -63,7 +63,7 @@
     {"name": "confirm", "value": "确认"},
     {"name": "create_group_main_hint", "value": "创建群组的设备保存群组的主密钥：最好是随身携带的设备，比如手机。"},
     {"name": "device_freeze", "value": "冻结"},
-    {"name": "device_freeze_confirm", "value": "用于被盗的管理员电脑：它不能再更改任何内容，其他设备会拒绝它，直到主设备解冻或移除它。"},
+    {"name": "device_freeze_confirm", "value": "用于被盗的管理员：它不能再更改任何内容，其他设备会拒绝它，直到某位管理员解冻或移除它。"},
     {"name": "device_gone", "value": "该设备已不在群组中。"},
     {"name": "device_id", "value": "设备 ID"},
     {"name": "device_in_group", "value": "在群组中"},

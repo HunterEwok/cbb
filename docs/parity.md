@@ -29,7 +29,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Battery detection | yes | yes | yes | |
 | Installer and uninstaller (`--purge` / `-Purge`) | yes | yes | yes | |
 | One-line installer with checksum and signature verification | yes (`get.sh`) | yes (`get.sh`) | yes (`get.ps1`) | |
-| Package manager | Homebrew | Homebrew | winget (`cbb install` afterward) | Releases generate the winget manifest ([Maintaining](maintainers/maintaining.md)) |
+| Package manager | Homebrew | Homebrew | winget (`cbb install` afterward) | Releases generate the winget manifest ([Maintaining](maintainers/README.md)) |
 | Custom member port (default `8764`) | yes (`--port`) | yes (`--port`) | yes (`-Port`) | |
 | Inbound restricted to home network (in `cbb`) | yes | yes | yes | Member port drops non-home source addresses |
 | Inbound restricted to home network (by OS) | yes (ufw, firewalld) | **OS** | yes (Windows Firewall) | macOS application firewall filters per binary, not per IP range |

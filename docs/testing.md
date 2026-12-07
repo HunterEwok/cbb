@@ -4,7 +4,7 @@
 For contributors, engineers, and security reviewers: how Connect Beyond Borders is tested from single
 functions to physical devices, and which test level verifies each property. For per-component build
 and test commands, see [Contributing](../CONTRIBUTING.md#development). For the full CI job list, see
-[Maintaining](maintainers/maintaining.md#ci). For differential and native fuzzing, see
+[Maintaining](maintainers/ci.md#ci). For differential and native fuzzing, see
 [Differential fuzzing](differential.md). For physical hardware procedures, see
 [Test bench](maintainers/testbench.md).
 
@@ -483,7 +483,7 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   `TabletStoreScreenshotsTest`, only with `CBB_STORE_SCREENSHOTS` set)**: Draws
   Home, a device's details and Settings on a phone, a TV and a tablet with the same made-up group (`AppModel.showcase`, which
   reads no live group), in English and Russian, under Robolectric's native
-  graphics into fastlane's `images` ([Maintaining: Store pictures](maintainers/maintaining.md#store-pictures)).
+  graphics into fastlane's `images` ([Maintaining: Store pictures](maintainers/store-pictures.md#store-pictures)).
 - **iOS CI image**: `iPhone app` runs on GitHub's `xcode-27` image with Xcode 27.2 and the latest
   iOS runtime so clipped-text audits handle Devanagari conjuncts and Chinese punctuation accurately.
 - **Other big screens**: Android `TabletHomeTest` verifies sidebar section state across restarts.
@@ -773,7 +773,7 @@ Once a week (Mondays) the nightly workflow's look-ahead jobs build with the next
 with the same checks: clippy on the Rust beta (`ahead-rust`) and the kit and the Mac app
 with the newest Xcode on the runner image, betas too (`ahead-apple`). A red look-ahead
 is fixed before the tool ships. Other tools arrive with Dependabot's weekly updates
-([maintaining](maintainers/maintaining.md), "Dependencies and SDKs"), whose pull
+([maintaining](maintainers/README.md), "Dependencies and SDKs"), whose pull
 requests CI checks the same way.
 
 ## Red tests

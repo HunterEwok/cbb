@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The collector's mail Worker (docs/maintainers/maintaining.md, "The
+// The collector's mail Worker (docs/maintainers/bugs-and-collector.md, "The
 // collector"): cbb-digest posts {"subject", "text"} with its token, and the
 // Worker sends it from digest@cbb.tools to the one address its send_email
 // binding allows (wrangler.toml). Anything else is refused.

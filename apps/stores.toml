@@ -1,4 +1,4 @@
-# What each release does in each store (tools/stores; docs/maintainers/maintaining.md,
+# What each release does in each store (tools/stores; docs/maintainers/stores.md,
 # "Publishing to the stores"). The release pull request edits this file, so the tag's
 # commit says which stores that release reaches and how. `go run ./tools/stores check`
 # fails when a store is missing or a setting is wrong; the code has no defaults.
@@ -60,4 +60,4 @@ enabled = true
 
 [sailfish]
 enabled = false
-reason = "no en-US screenshots yet: taken with cbb-showcase:en on a Sailfish OS phone (maintaining.md, Store pictures)"
+reason = "no en-US screenshots yet: taken with cbb-showcase:en on a Sailfish OS phone (store-pictures.md, Store pictures)"

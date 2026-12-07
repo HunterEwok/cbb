@@ -4,7 +4,7 @@
 `roots.pem` holds the project's two release root keys (docs/protocol.md, section 16): the
 public keys of P-256 keys made on two YubiKey 5C NFC (firmware 5.7.4) on 2026-10-28, each in
 the PIV slot 82, with the PIN and a touch required for every signature, and beside each its
-SLH-DSA-SHA2-128s half, encrypted to the same YubiKey (docs/maintainers/maintaining.md, "Two
+SLH-DSA-SHA2-128s half, encrypted to the same YubiKey (docs/maintainers/signed-releases.md, "Two
 signatures"). Each block has the header `Name` (`root-1`, `root-2`), the same for both halves
 of a root. They sign `keys.json` and nothing else. `internal/release.Roots` and the Rust core
 (`release::ROOTS_PEM`, for `cbb` and the phone kits) read this file; `packaging/get.sh` and
@@ -28,5 +28,5 @@ in `keys.json`. Programs do not pin them; the file is here for their attestation
   `https://developers.yubico.com/PKI/` (`yubico-intermediate.pem` and `yubico-ca-certs.txt`).
 
 `roots_test.go` checks the chain from each attestation to Yubico's root and that it attests
-the key in `roots.pem` or `release-keys.pem` with both policies at "always". docs/maintainers/maintaining.md, "Signed releases",
+the key in `roots.pem` or `release-keys.pem` with both policies at "always". docs/maintainers/signed-releases.md, "Signed releases",
 says how a root is made and replaced.
