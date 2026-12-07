@@ -156,6 +156,11 @@ struct ManageArgs {
     forwarder: String,
     #[serde(default)]
     key: String,
+    /// With hub: the hub's one address on the internet, `host:port`, which
+    /// the command carries and the hub listens on the port of; with an
+    /// address and no forwarder named the hub has no forwarder.
+    #[serde(default)]
+    addrs: Vec<String>,
     /// With add_watch: the member key the watch made for its own network
     /// (D-146), a SubjectPublicKeyInfo in base64; empty for one nobody
     /// keeps.
@@ -1082,15 +1087,28 @@ impl Phone {
             )));
         }
         drop(st);
-        let (fwd, fkey) = if a.forwarder.trim().is_empty() && a.key.is_empty() && !root_only {
-            (PROJECT_FORWARDER, "default")
+        if a.addrs.len() > 1 {
+            return Err(Error::msg("a hub command of 0.6 gives the new hub one address on the internet"));
+        }
+        let named = !a.forwarder.trim().is_empty() || !a.key.is_empty();
+        // A hub with an address of its own and no forwarder named has none,
+        // as the computers' service sends it; with neither, the project's.
+        let f = if !named && !a.addrs.is_empty() && !root_only {
+            None
         } else {
-            (a.forwarder.as_str(), a.key.as_str())
+            let (fwd, fkey) = if named || root_only {
+                (a.forwarder.as_str(), a.key.as_str())
+            } else {
+                (PROJECT_FORWARDER, "default")
+            };
+            Some(
+                cbb_member::forwarder_named(&resolve(fwd)?, fkey)?
+                    .ok_or_else(|| Error::msg("name the forwarder: its address with its key's pin, or default"))?,
+            )
         };
-        let f = cbb_member::forwarder_named(&resolve(fwd)?, fkey)?
-            .ok_or_else(|| Error::msg("name the forwarder: its address with its key's pin, or default"))?;
         let o = cbb_member::orders::Order::Hub(cbb_member::orders::Hub {
-            forwarders: vec![f.clone()],
+            hub: a.addrs.first().map(|e| (e.clone(), d.key.hash().0)),
+            forwarders: f.iter().cloned().collect(),
             ..Default::default()
         });
         let r = mesh
@@ -1101,7 +1119,7 @@ impl Phone {
             s if s == cbb_core::commands::STATUS_REFUSED => "refused",
             _ => "failed",
         };
-        if status == "done" && root {
+        if let (true, true, Some(f)) = (status == "done", root, f) {
             mesh.set_hub_forwarders(d.id, vec![cbb_member::faces::Server { pin: f.1, address: f.0 }])?;
         }
         Ok(json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason, "why": r.why }))

@@ -911,7 +911,9 @@ impl V06 {
                     }
                     return Ok(R::Done(api::Done {}));
                 }
-                let mut args = json!({ "device": hex(&a.device) });
+                // The hub's address goes in the command, and the hub listens
+                // on its port; the address's port is the one it serves on.
+                let mut args = json!({ "device": hex(&a.device), "addrs": a.addrs });
                 if !a.forwarder.is_empty() {
                     put(&mut args, "forwarder", json!(a.forwarder));
                     put(&mut args, "key", json!(a.forwarder_key));
