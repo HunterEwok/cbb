@@ -415,7 +415,7 @@ their screens, words and behaviour. What they share:
   **Make it an admin** and **Remove admin rights** (`admins.take`, `cbb admin -revoke`), **Make it
   a hub** and **Stop being a hub**, **Freeze** and **Unfreeze**. A phone or a watch is never
   offered **Make it a hub**. An action that is possible but waits for something (a frozen device's
-  hub switch) is greyed with its reason. **More** lists type, role, MAC address, copies, away from
+  hub switch) is greyed with its reason. **More**, under the buttons and open at first, lists type, role, MAC address, copies, away from
   home and last seen in rows that never wrap, and the device ID on one line, shortened in the
   middle, whole on hover, copied with a click. Muting another device offers **For an hour**, **For
   8 hours**, **Until tomorrow** (8 in the morning) and **Until I turn it back on**, as Slack pauses
@@ -817,11 +817,11 @@ polls status and devices every 4 seconds.
   removes the selected device after the card's question.
 - **Device card (`DeviceDetail.swift`):** Shows name, online dot, chips (**This device**, **Main
   device**, **Admin**, **Hub**, **Frozen**), OS, CBB version and where its keys are, the mute card
-  for other devices (`cbb mute -on` / `cbb unmute -on`), **More** (type, role, MAC address,
-  copies, away from home, last seen, device ID), and the buttons the service lists for the device
-  (`Device.actions`, [The reference apps](#the-reference-apps)): **Rename**, **Make it an admin**
-  or **Remove admin rights** (`cbb admin -revoke`), **Make it a hub** or **Stop being a hub**,
-  **Freeze** or **Unfreeze**, **Remove**. This Mac leaves in **Settings**, as the phones do.
+  for other devices (`cbb mute -on` / `cbb unmute -on`), the buttons the service lists for the device
+  (`Device.actions`, [The reference apps](#the-reference-apps): **Rename**, **Make it an admin** or
+  **Remove admin rights** (`cbb admin -revoke`), **Make it a hub** or **Stop being a hub**,
+  **Freeze** or **Unfreeze**, **Remove**), and under them **More**, open at first (type, role, MAC
+  address, copies, away from home, last seen, device ID). This Mac leaves in **Settings**, as the phones do.
 - **Hub controls:** **Stop being a hub** runs `cbb global hub off -yes`, with `-on <id>` for
   another device, after a question. **Make it a hub**
   (`cbb global hub -firewall no` with `-away-on` if away sync is off on this Mac; or

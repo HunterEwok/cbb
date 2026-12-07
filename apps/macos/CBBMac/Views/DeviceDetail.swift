@@ -24,7 +24,8 @@ struct DeviceDetail: View {
     @State private var unhubbing = false
     @State private var renaming = false
     @State private var newName = ""
-    @State private var more = false
+    /// The details under the buttons, open at first.
+    @State private var more = true
     @State private var copied = false
 
     private var device: Device? { model.devices.first { $0.id == id } }
@@ -35,8 +36,8 @@ struct DeviceDetail: View {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     header(d)
                     muteCard(d)
-                    DisclosureGroup(isExpanded: $more) { summary(d) } label: { Text("More") }
                     actions(d)
+                    DisclosureGroup(isExpanded: $more) { summary(d) } label: { Text("More") }
                 }
                 .padding(Tokens.spacingLarge)
             }

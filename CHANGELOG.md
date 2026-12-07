@@ -168,6 +168,8 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The device card on the Mac, iPhone and iPad puts its buttons first, with **More** under them, open
+  at first.
 - The Mac, iPhone and iPad apps show the group's notices one at a time, each with a close button;
   a closed notice does not show again. **Why it does not sync** is a small symbol at the bottom of
   Home and the Mac window, only while something is wrong.

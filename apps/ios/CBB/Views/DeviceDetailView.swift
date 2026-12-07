@@ -29,7 +29,8 @@ struct DeviceDetailView: View {
     @State private var pasting = false
     @State private var confirmingAction: String?
     @State private var turningOff = false
-    @State private var more = false
+    /// The details under the buttons, open at first.
+    @State private var more = true
 
     private var device: AppModel.Computer? { model.devices.first { $0.id == id } }
 
@@ -40,9 +41,9 @@ struct DeviceDetailView: View {
                     header(d)
                     mutedLine(d)
                     iconRow(d)
+                    actions(d)
                     DisclosureGroup(isExpanded: $more) { summary(d).padding(.top, Tokens.spacingSmall) } label: { Text("More") }
                         .tint(palette.text)
-                    actions(d)
                     if !model.isAdmin, !d.isSelf {
                         Text("This device is no admin of the group: the main device or an admin adds and removes devices.")
                             .font(.footnote).foregroundStyle(palette.textDim)
