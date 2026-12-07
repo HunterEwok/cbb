@@ -87,7 +87,9 @@ In the user interface, the device that holds the group's root key is called the 
      both ways. Sync mode is persisted in `mode`, and timed pause or mute expiries in `mute.json`
      ([design.md](design.md), "Sync on and off").
    - **Everywhere** (globe icon): Toggles syncing over the internet. Turning it on prompts once for
-     consent; while **Sync** is off, **Everywhere** waits in a disabled state.
+     consent; while **Sync** is off, **Everywhere** waits in a disabled state. In the Apple apps it
+     shows off then: turning **At home** off turns **Everywhere** off too, and it turns on only while
+     **At home** is on.
    - On the iPhone and iPad, the reference ([The reference apps](#the-reference-apps)), the two
      are switches named **At home** (Wi-Fi symbol, with times to turn sync off for) and 
      **Everywhere** (globe), and while something is wrong a small symbol at the bottom of Home opens **Why

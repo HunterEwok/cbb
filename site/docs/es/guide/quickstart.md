@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 74419cdf369c -->
+<!-- source: 2ccf2049ead9 -->
 # Inicio rápido
 
 Para cualquiera que configure Connect Beyond Borders por primera vez con un teléfono y un ordenador en una red doméstica. En cuatro pasos, instalas la app del teléfono, creas un grupo, añades tu primer ordenador y compartes tu portapapeles entre ellos.

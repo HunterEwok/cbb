@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 20a2e8abed24 -->
+<!-- source: eb0459b2ae48 -->
 # Sin la app
 
 Para cualquiera que quiera crear y gestionar un grupo de Connect Beyond Borders usando solo ordenadores, sin una app de teléfono. En esta página creas un grupo en un ordenador, añades más ordenadores en tu red doméstica, configuras un segundo administrador y añades ordenadores desde otra red por SSH o por una VPN.

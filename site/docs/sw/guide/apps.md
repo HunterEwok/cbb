@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 49d9f41ffe27 -->
+<!-- source: 1e256139092b -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -42,7 +42,7 @@ Skrini ya **Mwanzo** huonyesha vifaa vingapi viko mtandaoni pamoja na swichi mbi
 - **Sawazisha** (ikoni ya nyumba): Gusa ili kuzima au kuwasha usawazishaji kwa simu hii. Gusa na ushikilie ili kusitisha usawazishaji kwa dakika 15, saa 1, saa 8, au hadi ukiwashe tena. Wakati usawazishaji umezimwa, ubao wako wa kunakili unabaki wa faragha kwenye simu hii.
 - **Kila mahali** (ikoni ya dunia): Huwasha au kuzima usawazishaji kupitia intaneti. Wakati **Sawazisha** imezimwa, **Kila mahali** husubiri hadi uwashe **Sawazisha** tena.
 
-Kwenye iPhone na iPad swichi hizo mbili zinaitwa **Nyumbani** (ikoni ya Wi-Fi) na **Kila mahali** (dunia). Kitu kinapoacha kusawazisha, alama ndogo ya muunganisho huonekana chini ya Mwanzo: igonge uone sababu na la kufanya. Arifa za kikundi huonyeshwa moja baada ya nyingine; uliyoifunga haionekani tena.
+Kwenye iPhone na iPad swichi hizo mbili zinaitwa **Nyumbani** (ikoni ya Wi-Fi) na **Kila mahali** (dunia); kuzima **Nyumbani** huzima **Kila mahali** pia, na **Kila mahali** huwashwa tu wakati **Nyumbani** imewashwa. Kitu kinapoacha kusawazisha, alama ndogo ya muunganisho huonekana chini ya Mwanzo: igonge uone sababu na la kufanya. Arifa za kikundi huonyeshwa moja baada ya nyingine; uliyoifunga haionekani tena.
 
 Chini ya kichwa, **Mwanzo** huonyesha taarifa zozote za kikundi, nakala ya karibuni iliyopokelewa (ikiwa na kitufe cha **Nakili** ili kuiweka tena kwenye ubao wako wa kunakili), na vifaa vya kikundi chako kama vigae au orodha. Kila kigae cha kifaa huonyesha hali yake ya mtandaoni kama kitone na pia kama maandishi kwenye ukurasa wake wa maelezo.
 

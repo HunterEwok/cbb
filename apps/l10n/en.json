@@ -1545,7 +1545,6 @@
   "Waiting for the new device…": {"in": ["android:window_waiting", "aurora:WindowPage", "harmony:window_waiting", "ios"]},
   "Waiting for the watch…": {"in": ["ios"]},
   "Waiting: the relay works while the app syncs.": {"in": ["android:relay_paused", "harmony:relay_paused", "aurora:RelayPage"]},
-  "Waits while sync is off": {"in": ["ios", "mac"]},
   "Watch": {"in": ["android:kind_watch", "aurora:devices", "harmony:device_kind_watch", "ios", "mac", "tray"]},
   "Wear OS watch": {"in": ["android:watch_title"]},
   "What they copy comes to this phone. Send sends what this phone copied.": {"in": ["android:notification_text"]},

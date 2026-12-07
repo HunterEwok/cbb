@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d8f9191e3352 -->
+<!-- source: ee2486f2bb9a -->
 # Mitandao inayozuia VPN
 
 Kwa yeyote anayesawazisha kupitia intaneti kwenye mitandao inayochuja au kuzuia WireGuard, kama vile Wi-Fi ya hoteli, mitandao ya ofisi, waendeshaji wa simu, au nchi zenye uchujaji mkali wa trafiki. Kwenye ukurasa huu, unahakiki au kubadilisha jinsi kitovu chako kinavyoficha handaki lake.

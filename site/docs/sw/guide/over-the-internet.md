@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f552f4c3314a -->
+<!-- source: 09677edc3053 -->
 # Kupitia intaneti
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa nyumbani. Kwenye ukurasa huu, unaweka kompyuta nyumbani kama **kitovu**, unawasha usawazishaji kupitia intaneti kwenye vifaa vyako vingine, kwa hiari unasanidi **kisambazaji** au **relei pofu**, na unaalika vifaa ambavyo haviko nyumbani.

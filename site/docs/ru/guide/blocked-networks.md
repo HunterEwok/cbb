@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d8f9191e3352 -->
+<!-- source: ee2486f2bb9a -->
 # Сети, блокирующие VPN
 
 Для всех, кто синхронизируется через интернет в сетях, фильтрующих или блокирующих WireGuard: в Wi-Fi

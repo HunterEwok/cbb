@@ -28,16 +28,15 @@ struct SyncSwitches: View {
             .disabled(model.busy)
             .help(Text("Sync with your devices at home"))
             VStack(alignment: .leading, spacing: 2) {
-                Toggle(isOn: Binding(get: { model.awayOn }, set: { on in
+                // Off while At home is off: turning that off turns this off
+                // too, and this turns on only after it.
+                Toggle(isOn: Binding(get: { model.awayOn && !model.syncOff }, set: { on in
                     if on { model.askingAway = true } else { Task { await model.setAway(false) } }
                 })) {
                     Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
                 }
-                if model.syncOff && !model.awayOn {
-                    Text("Waits while sync is off").font(.caption).foregroundStyle(palette.textDim)
-                }
             }
-            .disabled(model.busy || (model.syncOff && !model.awayOn))
+            .disabled(model.busy || model.syncOff)
             .help(Text("Sync with your devices over the internet when they are outside the home network"))
         }
         .toggleStyle(.switch)

@@ -42,10 +42,11 @@ struct WatchHome: View {
                 .disabled(model.switching)
             }
             if let away = model.state.away {
-                Toggle(isOn: Binding(get: { away != .off }, set: { model.setAway($0) })) {
+                // Off and greyed while At home is off, as on the iPhone.
+                Toggle(isOn: Binding(get: { away != .off && model.state.sync != false }, set: { model.setAway($0) })) {
                     Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
                 }
-                .disabled(model.switching || (model.state.sync == false && away == .off))
+                .disabled(model.switching || model.state.sync == false)
                 awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)
             }
             if let note = model.note {

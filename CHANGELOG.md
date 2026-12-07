@@ -168,6 +168,8 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- On the Mac, iPhone, iPad and Apple Watch turning **At home** off turns **Everywhere** off too, and
+  **Everywhere** turns on only while **At home** is on.
 - The device card on the Mac, iPhone and iPad puts its buttons first, with **More** under them, open
   at first.
 - The Mac, iPhone and iPad apps show the group's notices one at a time, each with a close button;

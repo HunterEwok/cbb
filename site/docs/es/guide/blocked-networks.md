@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d8f9191e3352 -->
+<!-- source: ee2486f2bb9a -->
 # Redes que bloquean las VPN
 
 Para cualquiera que sincronice por internet en redes que filtran o bloquean WireGuard, como el Wi-Fi de hoteles, redes de oficinas, operadores móviles o países con un filtrado estricto del tráfico. En esta página compruebas o cambias cómo disfraza el túnel tu hub.

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 20a2e8abed24 -->
+<!-- source: eb0459b2ae48 -->
 # Без приложения
 
 Для всех, кто хочет создать группу Connect Beyond Borders и управлять ею только с компьютеров, без

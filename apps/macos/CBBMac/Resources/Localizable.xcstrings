@@ -21851,52 +21851,6 @@
         }
       }
     },
-    "Waits while sync is off": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ينتظر ما دامت المزامنة متوقفة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Espera mientras la sincronización está desactivada"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ממתין כל עוד הסנכרון כבוי"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सिंक बंद रहने तक रुका रहता है"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ждёт, пока синхронизация выключена"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kinasubiri wakati usawazishaji umezimwa"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同步关闭时暂停"
-          }
-        }
-      }
-    },
     "Watch": {
       "localizations": {
         "ar": {

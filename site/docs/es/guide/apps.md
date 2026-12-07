@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 49d9f41ffe27 -->
+<!-- source: 1e256139092b -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -42,7 +42,7 @@ La pantalla **Inicio** muestra cuántos dispositivos están en línea junto con 
 - **Sincronizar** (icono de casa): Toca para desactivar o activar la sincronización en este teléfono. Mantén pulsado para pausar la sincronización durante 15 minutos, 1 hora, 8 horas o hasta que vuelvas a activarla. Mientras la sincronización está desactivada, tu portapapeles es privado de este teléfono.
 - **En todas partes** (icono de globo): Activa o desactiva la sincronización por internet. Mientras **Sincronizar** está desactivado, **En todas partes** espera hasta que vuelvas a activar **Sincronizar**.
 
-En iPhone y iPad los dos interruptores se llaman **En casa** (icono de Wi-Fi) y **En todas partes** (globo). Cuando algo deja de sincronizarse, aparece un pequeño símbolo de conexión en la parte inferior de Inicio: tócalo para ver por qué y qué hacer. Los avisos del grupo se muestran de uno en uno; uno que cierres no vuelve a aparecer.
+En iPhone y iPad los dos interruptores se llaman **En casa** (icono de Wi-Fi) y **En todas partes** (globo); al desactivar **En casa** también se desactiva **En todas partes**, que solo se activa mientras **En casa** está activado. Cuando algo deja de sincronizarse, aparece un pequeño símbolo de conexión en la parte inferior de Inicio: tócalo para ver por qué y qué hacer. Los avisos del grupo se muestran de uno en uno; uno que cierres no vuelve a aparecer.
 
 Debajo de la cabecera, **Inicio** muestra los avisos del grupo, la última copia recibida (con un botón **Copiar** para devolverla a tu portapapeles) y los dispositivos de tu grupo en mosaicos o en lista. Cada mosaico de dispositivo muestra su estado de conexión tanto con un punto como con texto en su página de detalles.
 

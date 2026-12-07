@@ -321,8 +321,9 @@ struct LostPhoneCard: View {
 }
 
 /// The two switches, as on the Mac (docs/apps.md, "The reference apps"):
-/// At home (Wi-Fi's symbol) turns sync on this phone on or off, Away from
-/// home (the globe) sync over the internet, which waits while sync is off.
+/// At home (Wi-Fi's symbol) turns sync on this phone on or off, Everywhere
+/// (the globe) sync over the internet: off and greyed while At home is off,
+/// which turns it off too.
 /// Sync off for a time comes from this device's tile; the switch then says
 /// until when.
 struct SyncSwitches: View {
@@ -342,18 +343,12 @@ struct SyncSwitches: View {
                 }
             }
             if let away = model.away {
-                let waits = off != nil && !away.on
-                VStack(alignment: .leading, spacing: 2) {
-                    Toggle(isOn: Binding(get: { away.on }, set: { on in
-                        if on { askingAway = true } else { Task { await model.setAway(false) } }
-                    })) {
-                        Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
-                    }
-                    .disabled(waits || model.busy)
-                    if waits {
-                        Text("Waits while sync is off").font(.caption).foregroundStyle(palette.textDim)
-                    }
+                Toggle(isOn: Binding(get: { away.on && off == nil }, set: { on in
+                    if on { askingAway = true } else { Task { await model.setAway(false) } }
+                })) {
+                    Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
                 }
+                .disabled(off != nil || model.busy)
             }
         }
         .tint(palette.accent)

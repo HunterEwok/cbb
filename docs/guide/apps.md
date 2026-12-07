@@ -65,7 +65,8 @@ The **Home** screen shows how many devices are online alongside two switches:
   **Everywhere** waits until you turn **Sync** back on.
 
 On iPhone and iPad the two switches are called **At home** (Wi-Fi icon) and **Everywhere**
-(globe). When something stops syncing, a small connection symbol appears at the bottom of Home:
+(globe); turning **At home** off turns **Everywhere** off too, and **Everywhere** turns on only
+while **At home** is on. When something stops syncing, a small connection symbol appears at the bottom of Home:
 tap it to see why and what to do. Group notices show one at a time; close one and it does not
 come back.
 

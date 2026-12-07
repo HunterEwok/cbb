@@ -1648,8 +1648,10 @@ final class AppModel: ObservableObject {
     }
 
     /// Turns sync on this phone on, or off for forMS milliseconds, 0 for
-    /// until turned on again (design.md, "Sync on and off").
+    /// until turned on again (design.md, "Sync on and off"). Off turns sync
+    /// over the internet off too: the user turns it on again after At home.
     func turnSync(_ on: Bool, forMS: Int64 = 0) {
+        if !on, away?.on == true { Task { await setAway(false) } }
         do {
             try group.setSync(on, forMS: forMS)
             message = on

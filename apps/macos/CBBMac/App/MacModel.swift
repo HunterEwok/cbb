@@ -698,8 +698,10 @@ final class MacModel: ObservableObject {
 
     /// Turns this Mac's sync on, or off for forMS milliseconds, 0 for until
     /// turned on again: the clipboard is then this Mac's own. Any user of
-    /// the Mac may.
+    /// the Mac may. Off turns sync over the internet off too: it waits for
+    /// the user to turn it on again after At home.
     func turnSync(_ on: Bool, forMS: Int64 = 0) async {
+        if !on, awayOn { await setAway(false) }
         var s = Cbb_Api_V1_ClipSync()
         s.on = on
         if !on, forMS > 0 { s.forMs = UInt64(forMS) }

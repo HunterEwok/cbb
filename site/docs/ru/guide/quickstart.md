@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 74419cdf369c -->
+<!-- source: 2ccf2049ead9 -->
 # Быстрый старт
 
 Для всех, кто впервые настраивает Connect Beyond Borders на телефоне и компьютере в домашней сети.
