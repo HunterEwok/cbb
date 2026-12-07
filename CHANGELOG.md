@@ -392,6 +392,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- `cbb pair` closes the pairing window before it says the device joined, so a second window can
+  open at once.
 - **Make hub** on a phone gives the computer the address and port typed for it, as a computer's
   hub command does; the phone sent only the project's forwarder, and the hub served on its member
   port.

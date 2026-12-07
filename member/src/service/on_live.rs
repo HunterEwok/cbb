@@ -1098,7 +1098,7 @@ impl Service {
             }
             *slot = Some(Pairing::Live);
         }
-        let _open = LiveWindow { svc: self, live: live.clone() };
+        let window = LiveWindow { svc: self, live: live.clone() };
         // The user opens a window where the group is.
         if let Some(n) = live.networks() {
             n.learn_all();
@@ -1175,6 +1175,10 @@ impl Service {
                     }
                     Ok(info) => {
                         (self.log)(&cbb_core::said!("cbb: {} joined the group", info.name));
+                        // Closed before the client hears it is done, so
+                        // that "done" finds no window open and a second may
+                        // open at once.
+                        drop(window);
                         let done = Header { name: info.name, done: true, ..Default::default() };
                         return control::write(out, &control::reply(done, Vec::new()));
                     }
