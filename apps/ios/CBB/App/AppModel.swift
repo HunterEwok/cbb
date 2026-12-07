@@ -1656,9 +1656,13 @@ final class AppModel: ObservableObject {
     /// is open, makes the key in its Secure Enclave, and the root signs
     /// after Face ID. The watch is a member, which the root makes an admin
     /// as any device.
-    func addWatch() async {
+    /// With code, the nonce of the code the person scanned on a watch's
+    /// Join a group screen (D-155): only the watch paired with this iPhone,
+    /// showing that code, makes a key. True once the watch is in the group.
+    @discardableResult
+    func addWatch(code: String? = nil) async -> Bool {
         do {
-            let request = try await WatchLink.shared.keyRequest()
+            let request = try await WatchLink.shared.keyRequest(code: code)
             let admission = try await group.addWatch(request)
             try await WatchLink.shared.admit(admission)
             devices = group.devices
@@ -1671,12 +1675,15 @@ final class AppModel: ObservableObject {
                     message = String(localized: "The watch is in your group. Turn on Approve with Apple Watch in Settings when it is near.", bundle: .app)
                     log.error("watch: no password after adding it: \(String(reflecting: error), privacy: .public)")
                     devices = group.devices
-                    return
+                    return true
                 }
                 message = String(localized: "The watch is in your group and approves this iPhone's actions.", bundle: .app)
             } else {
                 message = String(localized: "The watch is in your group.", bundle: .app)
             }
+            return true
+        } catch WatchLink.Failure.notThisWatch, WatchLink.Failure.notReachable where code != nil {
+            message = String(localized: "Only the iPhone this watch is paired with can add it.", bundle: .app)
         } catch WatchLink.Failure.notReachable {
             message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)
         } catch WatchLink.Failure.notProtected {
@@ -1687,6 +1694,7 @@ final class AppModel: ObservableObject {
             message = Self.describe(error)
         }
         devices = group.devices
+        return false
     }
 
     /// True while the phone waits for the watch to take or forget the

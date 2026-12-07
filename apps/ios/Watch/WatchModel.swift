@@ -4,6 +4,7 @@ import CryptoKit
 import Foundation
 import LocalAuthentication
 import os
+import Security
 import WatchConnectivity
 import WatchKit
 
@@ -180,6 +181,73 @@ final class WatchModel: NSObject, ObservableObject {
         }
     }
 
+    /// The window the phone opened for the watch's Add a device (D-155),
+    /// while it is open; what its end said.
+    @Published private(set) var window: WatchState.Window?
+    @Published private(set) var opening = false
+    @Published private(set) var windowNote: String?
+    @Published private(set) var windowJoined = false
+    /// Whether the Add a device screen is still open: a window the phone
+    /// opens after it closed is closed at once.
+    private var windowWanted = false
+
+    /// Asks the phone to open a window with its own key (D-155), after the
+    /// watch's passcode, as for an action near the phone: the watch then
+    /// shows the window's QR code and digits, which the new device scans or
+    /// asks for, while the phone keeps the window open.
+    func openWindow() async {
+        guard window == nil, !opening else { return }
+        windowWanted = true
+        opening = true
+        windowNote = nil
+        windowJoined = false
+        defer { opening = false }
+        do {
+            guard let p = WatchKey.password else { throw WatchKey.Failure.noKey }
+            let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthentication,
+                                                          localizedReason: String(localized: "Approve the action with this watch"))
+            guard ok else { throw WatchKey.Failure.notProtected }
+            let ask = WatchState.Near(action: WatchState.addDevice, device: "", counter: Self.nextCounter(), password: p.password)
+            let reply = try await send([WatchState.windowKey: try JSONEncoder().encode(ask)])
+            guard let d = reply[WatchState.windowKey] as? Data else {
+                throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
+            }
+            window = try JSONDecoder().decode(WatchState.Window.self, from: d)
+            if !windowWanted { closeWindow() }
+        } catch ActionFailure.refused(let why) {
+            windowNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
+        } catch let e as WatchKey.Failure {
+            log.error("window not approved: \(String(reflecting: e), privacy: .public)")
+            windowNote = detailed(String(localized: "The action was not approved. Keep the watch on your wrist, then try again."), e)
+        } catch {
+            log.error("window through the phone failed: \(String(reflecting: error), privacy: .public)")
+            windowNote = detailed(String(localized: "The iPhone did not answer. Try again."), error)
+        }
+    }
+
+    /// Closes the window when the screen closes; the phone closes it too
+    /// when its time is up.
+    func closeWindow() {
+        windowWanted = false
+        guard window != nil else { return }
+        window = nil
+        WCSession.default.sendMessage([WatchState.closeWindowKey: true], replyHandler: nil) { e in
+            log.error("window not closed: \(String(reflecting: e), privacy: .public)")
+        }
+    }
+
+    /// What the phone tells without asking: the end of the window.
+    fileprivate func told(_ message: [String: Any]) {
+        guard let name = message[WatchState.windowEndKey] as? String else { return }
+        window = nil
+        if name.isEmpty {
+            windowNote = message[WatchState.refusedKey] as? String ?? String(localized: "The iPhone did not do it. Try again.")
+        } else {
+            windowJoined = true
+            windowNote = String(localized: "\(name) joined the group.")
+        }
+    }
+
     /// The message, with the error under it while the phone shows error
     /// details (its Settings' switch, on by default in a debug build).
     private func detailed(_ message: String, _ error: Error) -> String {
@@ -246,10 +314,29 @@ final class WatchModel: NSObject, ObservableObject {
         })
     }
 
+    /// The code the Join a group screen shows while it is open (D-155): a
+    /// new nonce each time it opens.
+    @Published private(set) var joinCode: WatchState.JoinCode?
+
+    /// Opens the Join a group screen's code.
+    func showJoinCode() {
+        var nonce = [UInt8](repeating: 0, count: 16)
+        guard SecRandomCopyBytes(kSecRandomDefault, nonce.count, &nonce) == errSecSuccess else { return }
+        joinCode = WatchState.JoinCode(name: WKInterfaceDevice.current().name,
+                                       nonce: nonce.map { String(format: "%02x", $0) }.joined())
+    }
+
+    /// Closes it: a scan of the old code no longer adds the watch.
+    func hideJoinCode() { joinCode = nil }
+
     /// Answers the root phone: a new key for the group, or the watch's
-    /// place in the group once it is in.
+    /// place in the group once it is in. An ask with the nonce of a scanned
+    /// code is answered only while this watch shows that code (D-155).
     fileprivate func answer(_ message: [String: Any]) -> [String: Any] {
         let renew = message[WatchState.renewKey] as? String
+        if let code = message[WatchState.codeKey] as? String, code != joinCode?.nonce {
+            return [WatchState.refusedKey: WatchState.notThisWatch]
+        }
         if message[WatchState.certifyKey] != nil || renew != nil {
             do {
                 let name = WKInterfaceDevice.current().name
@@ -283,6 +370,7 @@ final class WatchModel: NSObject, ObservableObject {
             do {
                 try WatchKey.admit(try JSONDecoder().decode(WatchState.Admission.self, from: d))
                 admission = WatchKey.admission
+                joinCode = nil
                 return [WatchState.admittedKey: true]
             } catch {
                 log.error("admission not kept: \(String(reflecting: error), privacy: .public)")
@@ -382,6 +470,11 @@ extension WatchModel: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         nonisolated(unsafe) let m = message, reply = replyHandler
         Task { @MainActor in reply(self.answer(m)) }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        nonisolated(unsafe) let m = message
+        Task { @MainActor in self.told(m) }
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {

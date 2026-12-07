@@ -15,7 +15,11 @@ struct WatchHome: View {
                 if model.state.hasGroup {
                     group
                 } else {
-                    Text("Open CBB on the iPhone to make or join a group.")
+                    NavigationLink { WatchJoinView() } label: {
+                        Label { Text("Join a group") } icon: { Image(systemName: "qrcode") }
+                    }
+                    Text("Or open CBB on the iPhone to make a group.")
+                        .font(.caption2)
                         .foregroundStyle(palette.textDim)
                 }
             }
@@ -43,6 +47,12 @@ struct WatchHome: View {
             }
             if let note = model.note {
                 Text(verbatim: note).font(.caption2).foregroundStyle(palette.danger)
+            }
+            // The phone near opens the window with its own key (D-155).
+            if model.approves {
+                NavigationLink { WatchAddView() } label: {
+                    Label { Text("Add a device") } icon: { Image(systemName: "plus") }
+                }
             }
         }
         // The devices in no collection, then each of the phone's collections.
@@ -107,5 +117,99 @@ struct WatchHome: View {
         case .connected: Text("Through your hub.")
         case .waiting: Text("Waiting for the hub.")
         }
+    }
+}
+
+/// Join a group (D-155): the watch, which has no camera, shows its code;
+/// the iPhone it is paired with scans it on its Add a device screen and adds
+/// the watch over WatchConnectivity. The code works only while this screen
+/// is open.
+struct WatchJoinView: View {
+    @EnvironmentObject private var model: WatchModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                if let code = model.joinCode, let rows = WatchCore.qr(code.text) {
+                    QRModules(rows: rows)
+                        .frame(maxWidth: .infinity)
+                        .aspectRatio(1, contentMode: .fit)
+                        .accessibilityLabel(Text("QR code to join the group"))
+                }
+                Text("On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code.")
+                    .font(.caption2)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(palette.textDim)
+            }
+        }
+        .navigationTitle(Text("Join a group"))
+        .onAppear { model.showJoinCode() }
+        .onDisappear { model.hideJoinCode() }
+        // Once in the group, the home page shows it.
+        .onChange(of: model.admission) { _, a in if a != nil { model.hideJoinCode() } }
+    }
+}
+
+/// A QR code drawn from its modules, black on a white square with the quiet
+/// zone around it.
+struct QRModules: View {
+    let rows: [String]
+
+    var body: some View {
+        Canvas { context, size in
+            let n = rows.count + 8
+            let cell = min(size.width, size.height) / CGFloat(n)
+            context.fill(Path(CGRect(origin: .zero, size: CGSize(width: cell * CGFloat(n), height: cell * CGFloat(n)))), with: .color(.white))
+            for (y, row) in rows.enumerated() {
+                for (x, c) in row.enumerated() where c == "1" {
+                    context.fill(Path(CGRect(x: CGFloat(x + 4) * cell, y: CGFloat(y + 4) * cell, width: cell, height: cell)), with: .color(.black))
+                }
+            }
+        }
+    }
+}
+
+/// Add a device (D-155): the watch, which has no camera, shows the code of a
+/// window the iPhone near it opens with its own key after the watch's
+/// passcode; the new device scans the QR code, or a computer asks for the
+/// six digits. Leaving the screen closes the window.
+struct WatchAddView: View {
+    @EnvironmentObject private var model: WatchModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                if let w = model.window {
+                    if let rows = WatchCore.qr(w.qr) {
+                        QRModules(rows: rows)
+                            .frame(maxWidth: .infinity)
+                            .aspectRatio(1, contentMode: .fit)
+                            .accessibilityLabel(Text("QR code to join the group"))
+                    }
+                    if w.digits.count == 6 {
+                        Text(verbatim: "\(w.digits.prefix(3)) \(w.digits.suffix(3))")
+                            .font(.system(.title3, design: .monospaced).weight(.bold))
+                            .accessibilityLabel(Text(verbatim: w.digits.map(String.init).joined(separator: " ")))
+                    }
+                    Text("On the new device, choose Join a group and scan this code, or type these digits. Keep this screen open.")
+                        .font(.caption2)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(palette.textDim)
+                } else if model.opening {
+                    ProgressView()
+                }
+                if let note = model.windowNote {
+                    Text(verbatim: note)
+                        .font(.caption2)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(model.windowJoined ? palette.accent : palette.danger)
+                }
+            }
+        }
+        .navigationTitle(Text("Add a device"))
+        .task { await model.openWindow() }
+        .onDisappear { model.closeWindow() }
     }
 }

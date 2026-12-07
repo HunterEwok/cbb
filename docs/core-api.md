@@ -69,7 +69,7 @@ which return the standard code `5` panic envelope.
 
 `ffi/Cargo.toml` defines four Cargo features:
 
-- `join`: Enables `cbb_qr_read` and `cbb_group_new` (plus shared signing and QR helpers).
+- `join`: Enables `cbb_qr_read`, `cbb_qr_make` and `cbb_group_new` (plus shared signing and QR helpers).
 - `member` (implies `join`): Embeds `cbb_member` into `libcbb_ffi` and exports `cbb_member_*`,
   `cbb_piv`, `cbb_invite_*`, `cbb_window_*`, `cbb_joiner_*`, and full `cbb_group_new` support,
   and runs the app API's engine on the core 0.6 (without it, `cbb_engine_open` runs only the fake
@@ -333,6 +333,13 @@ QR codes from an 8-bit grayscale camera frame using `rqrr` (for platforms withou
 scanner, such as Aurora OS). `width` and `height` must be between `1` and `4096`, with
 `stride >= width` and at least `stride * (height - 1) + width` readable bytes. Returns
 `{"ok": {"texts": [...]}}` or `{"error": ...}`.
+
+#### QR drawing (`cbb_qr_make`)
+
+`cbb_qr_make(text, len, answer_len)` (`ffi/src/lib.rs`, feature `join`) answers the QR code of
+`len` bytes of UTF-8 text as `{"ok": {"modules": [...]}}`, a string of `1` (dark) and `0` per row,
+error correction M, without the quiet zone; text that is not UTF-8 is an error. The Apple Watch
+app draws its codes with it, since watchOS has no QR code filter (D-155).
 
 ### The member's operations
 

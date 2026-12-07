@@ -26,6 +26,9 @@ struct WindowView: View {
     private struct Scanned: Identifiable, Equatable {
         let code: String
         let name: String
+        /// The nonce of a watch's code: the watch joins through this
+        /// iPhone, its own, not through a window.
+        var watch: String?
         var id: String { code }
     }
 
@@ -36,7 +39,12 @@ struct WindowView: View {
                     if let adding {
                         ProgressView { Text("Waiting for \(adding.name)…") }
                             .task(id: adding) {
-                                if await model.addByWindow(joiner: adding.code) { dismiss() } else { self.adding = nil }
+                                let added = if let nonce = adding.watch {
+                                    await model.addWatch(code: nonce)
+                                } else {
+                                    await model.addByWindow(joiner: adding.code)
+                                }
+                                if added { dismiss() } else { self.adding = nil }
                             }
                     } else if digits {
                         window
@@ -85,13 +93,15 @@ struct WindowView: View {
         }
     }
 
-    /// A scanned code: a joining device's asks first; any other says what
-    /// to scan.
+    /// A scanned code: a joining device's or a watch's asks first; any
+    /// other is passed over.
     private func scanned(_ text: String) {
         guard asked == nil, adding == nil else { return }
+        let code = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let name = AppModel.joinerName(text) {
-            asked = Scanned(code: text.trimmingCharacters(in: .whitespacesAndNewlines),
-                            name: name.isEmpty ? String(localized: "the device", bundle: .app) : name)
+            asked = Scanned(code: code, name: name.isEmpty ? String(localized: "the device", bundle: .app) : name)
+        } else if let w = WatchState.JoinCode(code) {
+            asked = Scanned(code: code, name: w.name.isEmpty ? String(localized: "the watch", bundle: .app) : w.name, watch: w.nonce)
         }
     }
 

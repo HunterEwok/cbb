@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 3b49935c5a65 -->
+<!-- source: 87d34fbb26cc -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -130,6 +130,8 @@ Las apps para **Apple Watch**, **Wear OS** y **reloj HarmonyOS** funcionan a tra
 - Los interruptores **Sincronizar** (casa) y **En todas partes** (globo) de tu teléfono, llamados **En casa** y **Fuera de casa** en Apple Watch
 
 En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador y de hub del iPhone (convertirlo en administrador o en hub, o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
+
+Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**. Cuando el reloj ya aprueba las acciones de tu iPhone, su **Añadir un dispositivo** muestra un código y seis dígitos para un dispositivo nuevo, mientras tu iPhone los mantiene válidos.
 
 ## Apps de escritorio
 

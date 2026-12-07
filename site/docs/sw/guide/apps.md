@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 3b49935c5a65 -->
+<!-- source: 87d34fbb26cc -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -130,6 +130,8 @@ Programu za **Apple Watch**, **Wear OS**, na **saa ya HarmonyOS** hufanya kazi k
 - Swichi za simu yako za **Sawazisha** (nyumba) na **Kila mahali** (dunia), zinazoitwa **Nyumbani** na **Mbali na nyumbani** kwenye Apple Watch
 
 Kwenye Apple Watch kila kifaa hufungua kadi yake, ambapo vitendo vya msimamizi na kitovu vya iPhone (kukifanya msimamizi au kitovu, au kurudisha hilo) huiomba iPhone yako ivifanye; fungua CBB kwenye iPhone ikiwa saa inasema hivyo.
+
+Ili kuongeza Apple Watch, fungua CBB kwenye saa na uguse **Jiunge na kikundi**: inaonyesha msimbo, ambao unauchanganua kwenye iPhone yake kwa **Ongeza kifaa**. Saa ikishaidhinisha vitendo vya iPhone yako, **Ongeza kifaa** chake huonyesha msimbo na tarakimu sita kwa kifaa kipya, huku iPhone yako ikiviweka halali.
 
 ## Programu za kompyuta
 

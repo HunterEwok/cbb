@@ -7,6 +7,9 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The Apple Watch joins and admits as any device without a camera: in no group it shows **Join a
+  group**, a code its own iPhone scans on **Add a device**; a watch that approves its iPhone's
+  actions shows **Add a device**, the code and six digits of a window its iPhone keeps open.
 - Joining at home, whoever has the camera scans: a computer (`cbb pair` alone, the Mac and tray
   apps) or an iPhone that joins shows its own code, a phone of the group scans it on **Add a
   device** and confirms the device's name, and the device joins; **Show digits** and a window's

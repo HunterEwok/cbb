@@ -714,6 +714,22 @@ an admin** first asks the watch, whose app must be open, for a new key under its
 (`devices.add_watch` with `watch`, D-144). When the phone leaves its group or joins a
 different group, `WatchModel` deletes the watch's key.
 
+A watch in no group shows **Join a group** (D-155): a QR code, `cbb://watch?n=<name>&c=<nonce>`
+(`WatchState.JoinCode`, a new 16-byte nonce each time the screen opens), which the core draws
+(`WatchCore.qr`, `cbb_qr_make`; watchOS has no QR code filter). The iPhone it is paired with scans
+it on **Add a device**, asks **Add <name>?** and adds it as **Add Apple Watch** does, with the
+nonce in its ask (`WatchState.codeKey`); the watch makes its key only while it shows that code and
+otherwise answers `notThisWatch`, and the iPhone then says that only the watch's own iPhone can add
+it. The code works only while the screen is open.
+
+A watch that approves its iPhone's actions shows **Add a device** (D-155): after its passcode it
+sends `WatchState.Near` with action `add_device` as `WatchState.windowKey`; the iPhone opens a
+window as its own **Add a device** does, with the key opened by the password the watch sent, and
+answers with the window's QR code and digits (`WatchState.Window`), which the watch shows while the
+iPhone keeps the window open in a background task. The new device scans the code or asks for the
+six digits; the iPhone tells the end with `WatchState.windowEndKey` (the device that joined, or why
+not), and leaving the screen closes the window (`WatchState.closeWindowKey`).
+
 **Add Apple Watch** is one step for the person: once the watch is in the group, the phone also
 turns on **Approve with Apple Watch** (D-145), which hands the watch the password of the phone's
 key after Face ID; if that fails, the message says to turn it on in Settings. The phone checks

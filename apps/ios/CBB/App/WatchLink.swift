@@ -59,6 +59,9 @@ final class WatchLink: NSObject {
         /// The watch has no passcode, or its wrist detection is off.
         case notProtected
         case noSecureEnclave
+        /// The watch shows no code with the nonce the person scanned: it
+        /// is another watch than this iPhone's own (D-155).
+        case notThisWatch
         case refused(String)
     }
 
@@ -71,12 +74,17 @@ final class WatchLink: NSObject {
     /// Asks the watch, whose app must be open, to make a new key: for the
     /// group, or with renew, its device ID, in place of the admin key the
     /// root took back (D-144).
-    func keyRequest(renew: String? = nil) async throws -> WatchState.KeyRequest {
-        let reply = try await send(renew.map { [WatchState.renewKey: $0] } ?? [WatchState.certifyKey: true])
+    /// With code, the nonce of the code the person scanned on the watch:
+    /// the watch refuses it unless it shows that code (D-155).
+    func keyRequest(renew: String? = nil, code: String? = nil) async throws -> WatchState.KeyRequest {
+        var ask: [String: Any] = renew.map { [WatchState.renewKey: $0] } ?? [WatchState.certifyKey: true]
+        if let code { ask[WatchState.codeKey] = code }
+        let reply = try await send(ask)
         if let d = reply[WatchState.requestKey] as? Data { return try JSONDecoder().decode(WatchState.KeyRequest.self, from: d) }
         switch reply[WatchState.refusedKey] as? String {
         case WatchState.notProtected: throw Failure.notProtected
         case WatchState.noSecureEnclave: throw Failure.noSecureEnclave
+        case WatchState.notThisWatch: throw Failure.notThisWatch
         case let why: throw Failure.refused(why ?? "")
         }
     }
@@ -222,6 +230,74 @@ extension WatchLink {
             log.error("watch's action failed: \(String(reflecting: error), privacy: .public)")
             return [WatchState.refusedKey: AppModel.describe(error)]
         }
+    }
+
+    /// The window the watch asked for, while it is open (D-155).
+    private var windowTask: Task<Void, Never>?
+
+    /// Opens a window for the watch with the phone's own key (D-155), as
+    /// near opens the key for an action: the person confirmed it on the
+    /// wrist and the password the watch sent opens the key in place of Face
+    /// ID. The answer is the window's code once it is open; the window stays
+    /// open until a device joins, the watch closes it or its time is up, and
+    /// the end goes to the watch with windowEndKey.
+    func openWindow(_ data: Data) async -> [String: Any] {
+        do {
+            let ask = try JSONDecoder().decode(WatchState.Near.self, from: data)
+            let model = AppModel.shared
+            let seen = UInt64(UserDefaults.standard.string(forKey: Self.counterKey) ?? "") ?? 0
+            guard ask.counter > seen, ask.action == WatchState.addDevice, model.group.watchActsNear, model.isAdmin else {
+                return [WatchState.refusedKey: String(localized: "The iPhone cannot do that now.", bundle: .app)]
+            }
+            UserDefaults.standard.set(String(ask.counter), forKey: Self.counterKey)
+            windowTask?.cancel()
+            let once = Once()
+            let shown: WatchState.Window = try await withCheckedThrowingContinuation { c in
+                windowTask = Task { @MainActor in
+                    let task = UIApplication.shared.beginBackgroundTask(withName: "watch window") { [weak self] in
+                        Task { @MainActor in self?.windowTask?.cancel() }
+                    }
+                    defer { UIApplication.shared.endBackgroundTask(task) }
+                    do {
+                        let name = try await LiveGroup.$watchPassword.withValue(ask.password) {
+                            try await model.group.openWindow(joiner: "") { qr, digits in
+                                if once.take() { c.resume(returning: WatchState.Window(qr: qr, digits: digits)) }
+                            }
+                        }
+                        log.info("\(name, privacy: .public) joined through the window the watch asked for")
+                        await model.refresh()
+                        self.update(model)
+                        self.tell([WatchState.windowEndKey: name])
+                    } catch {
+                        if once.take() {
+                            c.resume(throwing: error)
+                        } else if !(error is CancellationError) {
+                            log.error("watch's window ended: \(String(reflecting: error), privacy: .public)")
+                            self.tell([WatchState.windowEndKey: "", WatchState.refusedKey: AppModel.describe(error)])
+                        }
+                    }
+                }
+            }
+            return [WatchState.windowKey: try JSONEncoder().encode(shown)]
+        } catch {
+            log.error("watch's window not opened: \(String(reflecting: error), privacy: .public)")
+            return [WatchState.refusedKey: AppModel.describe(error)]
+        }
+    }
+
+    /// Resumes a continuation once, from whichever comes first.
+    @MainActor private final class Once {
+        private var taken = false
+        func take() -> Bool {
+            defer { taken = true }
+            return !taken
+        }
+    }
+
+    /// Tells the watch something it does not answer, when it is reachable.
+    private func tell(_ message: [String: Any]) {
+        guard let session, session.isReachable else { return }
+        session.sendMessage(message, replyHandler: nil) { log.error("watch not told: \(String(reflecting: $0), privacy: .public)") }
     }
 
     /// Hands the watch, whose app must be open, the password of the phone's
@@ -375,6 +451,18 @@ extension WatchLink: WCSessionDelegate {
         }
         if let d = message[WatchState.nearKey] as? Data {
             Task { @MainActor in reply(await self.near(d)) }
+            return
+        }
+        if let d = message[WatchState.windowKey] as? Data {
+            Task { @MainActor in reply(await self.openWindow(d)) }
+            return
+        }
+        if message[WatchState.closeWindowKey] != nil {
+            Task { @MainActor in
+                self.windowTask?.cancel()
+                self.windowTask = nil
+                reply([:])
+            }
             return
         }
         if let d = message[WatchState.signatureKey] as? Data {

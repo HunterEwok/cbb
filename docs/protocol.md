@@ -1516,6 +1516,11 @@ another key of the group. The key the watch made in its Secure Enclave is its of
 like a pairing's (`cbb_member::offered`); the root makes the watch an admin with it, with the
 one set of every admin (D-140, D-148). It is never a hub (section 11).
 
+A watch has no window to dial: in no group it shows the code `cbb://watch?n=<name>&c=<nonce>`
+(the nonce 16 random bytes, hex), and the iPhone it is paired with scans it and writes the record
+as above, over WatchConnectivity, after the watch made its key for that nonce (D-155). To admit, a
+watch asks its iPhone to open a window (section 6) and shows the window's code.
+
 A watch's key signs the whole message of a record or a command (section 3, `label ‖ 0x00 ‖
 body`), never a digest: the core signs through `ExternalKey::sign_data` and checks the
 signature against the key (`identity::sign_external`). The watch reads the message through the

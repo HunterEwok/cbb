@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 3b49935c5a65 -->
+<!-- source: 87d34fbb26cc -->
 # 应用
 
 写给在手机、平板电脑、手表、电视或电脑上使用 Connect Beyond Borders 应用的人。在电脑、路由器和服务器上安装后台服务见[安装](install.md)。工程细节见[应用规格说明](../apps.md)。
@@ -130,6 +130,8 @@ Connect Beyond Borders 为手机、平板电脑、手表、Android TV 和桌面�
 - 手机的**同步**（房子图标）和**随处**（地球图标）开关，在 Apple Watch 上叫作**在家**和**离家**
 
 在 Apple Watch 上，每台设备都会打开自己的卡片，其中来自 iPhone 的管理员和中心节点操作（将其设为管理员或中心节点，或撤销）会请你的 iPhone 来执行；如果手表提示，请在 iPhone 上打开 CBB。
+
+要添加 Apple Watch，请在手表上打开 CBB 并轻点**加入群组**：手表会显示一个代码，请在与它配对的 iPhone 上通过**添加设备**扫描。手表可以批准你的 iPhone 的操作后，它的**添加设备**会为新设备显示一个代码和六位数字，你的 iPhone 会让它们保持有效。
 
 ## 桌面应用
 

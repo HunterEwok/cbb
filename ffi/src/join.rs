@@ -79,7 +79,6 @@ pub(crate) fn answer<T: Serialize>(ok: Result<T>) -> Vec<u8> {
 }
 
 /// The QR code's modules for text, a string of '1' (dark) and '0' per row.
-#[cfg(feature = "member")]
 pub(crate) fn modules(text: &str) -> Result<Vec<String>> {
     let code = qrcode::QrCode::with_error_correction_level(text.as_bytes(), qrcode::EcLevel::M)
         .map_err(|e| Error::msg(format!("cannot make the QR code: {e}")))?;

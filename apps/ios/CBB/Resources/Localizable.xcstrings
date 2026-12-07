@@ -14862,6 +14862,52 @@
         }
       }
     },
+    "Only the iPhone this watch is paired with can add it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن إضافة هذه الساعة إلا من الـ iPhone المقترن بها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el iPhone enlazado con este reloj puede añadirlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק ה-iPhone שהשעון הזה מותאם אליו יכול להוסיף אותו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस घड़ी को केवल वही iPhone जोड़ सकता है जिससे यह जुड़ी है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить эти часы может только iPhone, с которым они связаны."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ni iPhone tu ambayo saa hii imeoanishwa nayo inayoweza kuiongeza."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有与此手表配对的 iPhone 才能添加它。"
+          }
+        }
+      }
+    },
     "Only the recovery key changes the main device, and nothing undoes it. Leave the group on each of your devices, then make a new group and join them to it.": {
       "localizations": {
         "ar": {
@@ -31924,6 +31970,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "该设备"
+          }
+        }
+      }
+    },
+    "the watch": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الساعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el reloj"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השעון"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "часы"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该手表"
           }
         }
       }

@@ -238,6 +238,10 @@ On Apple Watch every device opens its card, where the iPhone's admin and hub act
 admin or a hub, or take that back) ask your iPhone to do them; open CBB on the iPhone if it says
 so.
 
+To add an Apple Watch, open CBB on the watch and tap **Join a group**: it shows a code, which you
+scan on its own iPhone with **Add a device**. Once the watch approves your iPhone's actions, its
+**Add a device** shows a code and six digits for a new device, while your iPhone keeps them valid.
+
 ## Desktop apps
 
 The **Mac app** (menu bar) and the **tray app for Linux and Windows** (system tray) connect to

@@ -43,6 +43,20 @@ final class AppModelTests: XCTestCase {
         }
     }
 
+    /// A watch's code (D-155): its name and nonce read back as written,
+    /// and a text with a short, long or non-hex nonce is no watch's code.
+    func testWatchJoinCode() {
+        let nonce = String(repeating: "0f", count: 16)
+        let code = WatchState.JoinCode(name: "Ewok's Watch & co", nonce: nonce)
+        XCTAssertTrue(code.text.hasPrefix(WatchState.JoinCode.prefix))
+        XCTAssertEqual(WatchState.JoinCode(code.text), code)
+        XCTAssertEqual(WatchState.JoinCode(" cbb://watch?c=\(nonce.uppercased())\n"), WatchState.JoinCode(name: "", nonce: nonce))
+        for text in ["", "cbb://watch?n=x", "cbb://watch?c=0f", "cbb://watch?c=\(nonce)0f", "cbb://watch?c=\(String(repeating: "zz", count: 16))",
+                     "cbb://joiner?c=\(nonce)"] {
+            XCTAssertNil(WatchState.JoinCode(text), text)
+        }
+    }
+
     /// Links the system opens: a window's link goes to the join screen on a
     /// phone in no group, a joining device's code to Add a device.
     func testLinksOpen() {
