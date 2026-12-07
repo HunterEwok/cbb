@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+#
+# The copy is ready well before the backup computer pulls it; that side
+# alerts when the copy it finds is older than 30 hours.
+
+[Unit]
+Description=Prepare the nightly copy of cbb.tools
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

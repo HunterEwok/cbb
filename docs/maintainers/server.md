@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Server
 
-For maintainers. Watching cbb.tools, an abuse report and ways out carry only cbb.
+For maintainers. Watching cbb.tools, an abuse report, backups and ways out carry only cbb.
 
 ## Watching cbb.tools
 
@@ -41,9 +41,7 @@ fails when:
   stopped). See [The servers' budget: money and traffic](../relay-budget.md#money-and-traffic) for
   the response order.
 
-Server rebuild
-procedures, configuration backups, and user communication templates live in the maintainer's
-private runbook outside the repository.
+User communication templates live in the maintainer's private runbook outside the repository.
 
 ### An abuse report
 
@@ -70,6 +68,76 @@ Handle abuse reports sent to `abuse@cbb.tools` as defined in
    addresses, or content.
 5. For deliberate traffic floods against the servers, block the offending source at the firewall,
    network, or hosting-provider level per the service terms.
+
+## Backups
+
+Every night at 03:00 `cbb-backup.timer` on the server runs
+[`site/deploy/cbb-backup-prepare.sh`](../../site/deploy/cbb-backup-prepare.sh), which puts a new
+copy in `/var/backups/cbb`:
+
+- `files.tar`: `/etc`, `/root`, `/home`, `/opt`, `/srv` without the release mirror
+  `dl.cbb.tools` (the releases hold its files), `/usr/local`, `/var/spool/cron`,
+  `/var/lib/private` (the cbb services' data) and `/var/lib/systemd/credential.secret`, without
+  which no `*.cred` opens.
+- `pg-globals.sql` (the PostgreSQL roles) and a `<database>.dump` of each database.
+- `packages-manual.txt` and `units-enabled.txt`: what to install and enable again.
+- `stamp`: the time of the copy.
+
+The maintainer's backup computer, outside the server and the hosting provider, pulls the folder
+read-only over SSH as the user `cbb-backup` (`rrsync -ro`) and keeps it with restic
+([`site/deploy/cbb-backup-pull.sh`](../../site/deploy/cbb-backup-pull.sh), installed as in
+[site/README.md](../../site/README.md), "The server", step 10). It keeps 7 daily, 4 weekly
+and 6 monthly copies, and on Sundays reads a tenth of the archive back and restores one file.
+It alerts in Telegram when the backup disk is not open, the server's copy is older than 30
+hours, or a step fails; a failed `cbb-backup.service` on the server is a Monit alert. The restic
+password lives on the backup computer and in the maintainer's password manager only.
+
+### Restore one file
+
+On the backup computer, with the settings of `/etc/cbb/backup.env`:
+
+```sh
+. /etc/cbb/backup.env
+export RESTIC_REPOSITORY=$CBB_BACKUP_DIR/cbb-restic RESTIC_CACHE_DIR=$CBB_BACKUP_DIR/cache RESTIC_PASSWORD_FILE=/root/.restic-cbb
+restic snapshots
+rm -rf /tmp/r && restic restore latest --target /tmp/r --include "$CBB_BACKUP_DIR/cbb-pull/stamp"
+cat "/tmp/r$CBB_BACKUP_DIR/cbb-pull/stamp"; rm -rf /tmp/r
+```
+
+### Restore the whole server
+
+On a new server with the same Ubuntu release. On the backup computer, restore a copy
+(`latest` or an ID from `restic snapshots`) and send it to the new server:
+
+```sh
+rm -rf "$CBB_BACKUP_DIR/restore" && restic restore latest --target "$CBB_BACKUP_DIR/restore"
+scp -r "$CBB_BACKUP_DIR/restore$CBB_BACKUP_DIR/cbb-pull" root@NEW_SERVER:/root/cbb-restore
+```
+
+On the new server:
+
+```sh
+cd /root/cbb-restore
+apt-get update && xargs -a packages-manual.txt apt-get install -y
+mkdir -p /root/old && tar -C /root/old -xf files.tar
+cp -a /root/old/var/lib/systemd/credential.secret /var/lib/systemd/credential.secret
+cp -a /root/old/var/lib/private/. /var/lib/private/
+cp -a /root/old/srv/. /srv/ && cp -a /root/old/usr/local/. /usr/local/ && cp -a /root/old/opt/. /opt/
+cp -a /root/old/etc/cbb /root/old/etc/nginx /root/old/etc/ssh /root/old/etc/monit /etc/
+cp -a /root/old/etc/systemd/system/. /etc/systemd/system/
+sudo -u postgres psql -f pg-globals.sql
+for f in *.dump; do sudo -u postgres pg_restore -C -d postgres "$f"; done
+systemctl daemon-reload
+grep -v '^ssh\|^getty\|^systemd-' units-enabled.txt | awk '{print $1}' | xargs systemctl enable --now
+```
+
+The files do not bring the system users back. On the new server, do the server's part of
+[site/README.md](../../site/README.md), "The server", step 10: the user `cbb-backup` and its
+`authorized_keys`. Make the other system users the services need by comparing with
+`/root/old/etc/passwd`. Bring the rest of `/root/old/etc` over one file at a time, comparing with
+`diff -r`: never copy the whole `/etc` over the new system, whose network, mounts and kernel are
+its own. Then point `cbb.tools` and its subdomains at the new addresses (IPv4 and IPv6) in DNS,
+and check `systemctl --failed`, `sudo nginx -t` and `sudo monit summary`.
 
 ## Ways out carry only cbb
 

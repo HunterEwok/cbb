@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+#
+# Prepares the nightly copy of cbb.tools in /var/backups/cbb for the backup
+# computer to pull (docs/maintainers/server.md, "Backups"):
+# /etc/systemd/system/cbb-backup.service, run by cbb-backup.timer. It runs
+# as root, since it reads the whole of /etc and every service's data; a
+# failed run is a failed cbb-* unit, which Monit reports.
+
+[Unit]
+Description=Prepare the nightly copy of cbb.tools
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/cbb/cbb-backup-prepare.sh
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=yes

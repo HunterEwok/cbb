@@ -231,6 +231,39 @@ installs and changes it; nothing here does it by itself.
    sudo systemctl daemon-reload && sudo systemctl enable --now cbb-alert-bot
    ```
 
+10. The nightly backup (maintaining, "Backups"). On the server, the copy and the read-only
+    user that the backup computer pulls it as:
+
+    ```sh
+    sudo apt install rsync
+    sudo useradd --system --create-home --shell /bin/sh cbb-backup
+    sudo install -D -m 755 site/deploy/cbb-backup-prepare.sh /usr/local/lib/cbb/cbb-backup-prepare.sh
+    sudo cp site/deploy/cbb-backup.service site/deploy/cbb-backup.timer /etc/systemd/system/
+    sudo systemctl daemon-reload && sudo systemctl enable --now cbb-backup.timer
+    sudo systemctl start cbb-backup.service
+    sudo install -d -m 700 -o cbb-backup -g cbb-backup ~cbb-backup/.ssh
+    echo 'command="rrsync -ro /var/backups/cbb",restrict ssh-ed25519 KEY backup' | sudo tee ~cbb-backup/.ssh/authorized_keys
+    ```
+
+    `KEY` is the public half of the backup computer's `/root/.ssh/cbb-backup`. On the backup
+    computer, with restic, rsync, curl and an SSH client installed, and a new restic password in
+    `/root/.restic-cbb` (mode 600) and the maintainer's password manager:
+
+    ```sh
+    ssh-keygen -t ed25519 -N '' -f /root/.ssh/cbb-backup
+    install -D -m 755 site/deploy/cbb-backup-pull.sh /usr/local/lib/cbb/cbb-backup-pull.sh
+    install -D -m 755 site/deploy/cbb-alert.sh /usr/local/lib/cbb/cbb-alert.sh
+    install -D -m 644 -t /usr/local/share/cbb/alert site/deploy/l10n/*.tsv
+    install -D -m 600 /dev/null /etc/cbb/backup.env
+    vi /etc/cbb/backup.env   # CBB_BACKUP_DIR=..., CBB_BACKUP_MOUNT=..., CBB_ALERT_TOKEN=..., CBB_ALERT_CHAT=..., CBB_ALERT_LANG=ru
+    . /etc/cbb/backup.env && RESTIC_PASSWORD_FILE=/root/.restic-cbb restic init -r "$CBB_BACKUP_DIR/cbb-restic"
+    /usr/local/lib/cbb/cbb-backup-pull.sh
+    echo '30 4 * * * /usr/local/lib/cbb/cbb-backup-pull.sh' >>/etc/crontabs/root   # or crontab -e
+    ```
+
+    The pull at 04:30 finds the copy of 03:00; the script's header lists every setting of
+    `backup.env`.
+
 Each change of the pages is step 6 again.
 
 ## VLESS
