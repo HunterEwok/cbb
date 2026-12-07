@@ -148,7 +148,7 @@ pub mod why {
             ACTION_NOT_FOR_YOU => "That device runs this quick action only for other devices.",
             ACTION_KEY_IN_FILE => "That device runs this quick action only for devices whose keys are in hardware.",
             HUB_OFF => {
-                "That computer cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub."
+                "That computer cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub."
             }
             NOT_A_HUB => "The main device must make that computer a hub first.",
             NO_COMMAND => "That device does not have this command.",

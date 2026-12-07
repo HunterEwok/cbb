@@ -10,7 +10,7 @@
     {"name": "ask_freeze", "value": "¿Congelar %1$s? Sigue siendo administrador de nombre, pero nada de lo que firme cuenta hasta que un administrador lo descongele."},
     {"name": "ask_paste_off", "value": "¿Desactivar el pegado remoto en %1$s?"},
     {"name": "ask_remove", "value": "¿Quitar %1$s del grupo?"},
-    {"name": "away", "value": "En todas partes"},
+    {"name": "away", "value": "Internet"},
     {"name": "away_at_home", "value": "En casa: sincronizando directamente."},
     {"name": "away_connected", "value": "A través de tu hub."},
     {"name": "away_connecting", "value": "Conectando con el hub…"},

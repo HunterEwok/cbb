@@ -177,6 +177,9 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The switch for sync over the internet is called Internet, and the Apple apps' switch
+  for sync on the home network Home network, in every app, `cbb`'s messages, the
+  guides and the website.
 - The iPhone and iPad app asks for Face ID, Touch ID or the passcode at each opening and shows
   nothing before; the check confirms the next 30 seconds of actions (`host.entered`), and the main
   phone renews the group's keys for sync over the internet with it when they are due.

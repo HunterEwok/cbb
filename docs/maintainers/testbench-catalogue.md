@@ -416,9 +416,9 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| A1 | The iPhone app: create a group, add devices (camera and six-digit code), Devices list, rename, remove, make admin, freeze and unfreeze, move the group, Everywhere switch, send and fetch, and Settings [P27] | ui | |
+| A1 | The iPhone app: create a group, add devices (camera and six-digit code), Devices list, rename, remove, make admin, freeze and unfreeze, move the group, Internet switch, send and fetch, and Settings [P27] | ui | |
 | A2 | The Android app: the same, plus the foreground service, sending through accessibility, one tap, the share sheet | ui | |
-| A3 | The watches: devices, events, the Everywhere switch, the emergency actions, the quick-action buttons, the phone out of reach [P29, P33] | ui, person | Apple Watch, Wear OS watch |
+| A3 | The watches: devices, events, the Internet switch, the emergency actions, the quick-action buttons, the phone out of reach [P29, P33] | ui, person | Apple Watch, Wear OS watch |
 | A4 | The Mac app: window and menu bar, send and fetch, admin actions behind the password, a cancelled prompt changes nothing, a stopped service explained with details on and off, the remote paste target, Accessibility lost after an update shown [P31] | ui | |
 | A5 | The tray app on GNOME, KDE and Windows: the same through pkexec and UAC, in Russian too [P32] | ui | |
 | A6 | Notifications of the group's events: one per event, the switches respected, never the clipboard; prompt on the iPhone through the push sender [P28] | ui | |

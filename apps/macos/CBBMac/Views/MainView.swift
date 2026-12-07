@@ -40,7 +40,7 @@ enum DeviceLayout: String, CaseIterable, Identifiable {
 
 /// The one window: the group's devices as tiles, a list or orbits around
 /// this Mac, a device's card beside them, and over them where the group
-/// stands with the two switches, At home and Everywhere (docs/apps.md,
+/// stands with the two switches, Home network and Internet (docs/apps.md,
 /// "The reference apps"). While it is open the app is an ordinary one, in
 /// the Dock, Command-Tab and Stage Manager; closed, it is the menu bar's
 /// only.

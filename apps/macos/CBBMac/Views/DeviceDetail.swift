@@ -216,7 +216,7 @@ struct DeviceDetail: View {
             }
             if d.hub {
                 line
-                row(Text("Everywhere"), model.status?.away?.hubDevice == d.id ? Text("The group's hub, in use now") : Text("The group's hub"))
+                row(Text("Internet"), model.status?.away?.hubDevice == d.id ? Text("The group's hub, in use now") : Text("The group's hub"))
             }
             if !d.online, !d.isSelf, d.lastSeenMS > 0 {
                 line

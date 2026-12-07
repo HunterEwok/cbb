@@ -27,7 +27,7 @@ documentation describes them.
 - **9.** iPhone and Android apps making a phone the group's main device
   ([Design: the phone apps](design.md#the-phone-apps); iPhone tested on physical hardware, Android
   tested in the CI emulator; store distribution tracked in items 38, 43, and 59).
-- **12.** Sync over the internet (**Everywhere**) through the group's WireGuard tunnel: hubs, phones
+- **12.** Sync over the internet (**Internet**) through the group's WireGuard tunnel: hubs, phones
   and small Linux devices as clients, remote invitations, forwarder, blind relay, AmneziaWG, and
   VLESS ([Design: sync over the internet](design.md#sync-over-the-internet)).
 - **16.** Computers, admins, capabilities, and device operating systems
@@ -112,7 +112,7 @@ documentation describes them.
   real-device testing on Android TV, Roku, and Meta Quest, and Entware router support. See
   [Devices that are hard to type into](#devices-that-are-hard-to-type-into).
 - **26.** **Watches**: Built—Apple Watch, Wear OS, and HarmonyOS watch apps displaying group devices,
-  collections, and the Everywhere switch, plus watch notifications
+  collections, and the Internet switch, plus watch notifications
   ([Design: watches](design.md#watches)); an admin Apple Watch signs its actions on the wrist
   (D-140). Remaining: signing from the wrist on Wear OS and HarmonyOS watches, the main device on
   a watch, physical verification on Wear OS and HarmonyOS watches, and live iPhone push delivery

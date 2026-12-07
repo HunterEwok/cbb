@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 09677edc3053 -->
+<!-- source: 9f18bddfca89 -->
 # Por internet
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red doméstica. En esta página configuras un ordenador de casa como **hub**, activas la sincronización por internet en tus demás dispositivos, configuras opcionalmente un **reenviador** o un **relé ciego** e invitas dispositivos que no están en casa.
@@ -33,7 +33,7 @@ Puedes configurar el hub desde una app de escritorio, desde un teléfono adminis
 
 ### Usando un teléfono administrador
 
-1. En el ordenador que quieras convertir en hub, activa primero la sincronización por internet (`sudo cbb global on`, o activa **En todas partes** en la app de escritorio).
+1. En el ordenador que quieras convertir en hub, activa primero la sincronización por internet (`sudo cbb global on`, o activa **Internet** en la app de escritorio).
 2. En tu teléfono, abre **CBB** y toca el ordenador en **Inicio**.
 3. Si el ordenador aún no es administrador (y quieres un hub que lea las copias), toca **Hacerlo administrador** y confirma.
 4. Toca **Convertirlo en hub** y confirma con tu cara, huella, código o (en Aurora OS) tu PIN de administrador.
@@ -83,8 +83,8 @@ sudo cbb global hub -on DEVICE -forward-only
 
 Mientras todos los dispositivos están en tu red doméstica y el hub está en marcha:
 
-- **Ordenadores y dispositivos pequeños:** Ejecuta `sudo cbb global on` (en una terminal de administrador sin `sudo` en Windows), o activa **En todas partes** en la app para Mac o en la app de la bandeja. Ten en cuenta que las compilaciones para routers MIPS solo sincronizan en la red doméstica; consulta [Dispositivos, puertos y archivos](../reference/devices.md).
-- **Teléfonos:** Abre **CBB** y activa **En todas partes** (el interruptor del globo) desde **Inicio**; después mantén la app abierta brevemente en casa para que intercambie las claves del túnel con el hub. Los teléfonos Android siguen sincronizando por internet en segundo plano; los teléfonos iPhone, Aurora OS y HarmonyOS sincronizan mientras la app está abierta.
+- **Ordenadores y dispositivos pequeños:** Ejecuta `sudo cbb global on` (en una terminal de administrador sin `sudo` en Windows), o activa **Internet** en la app para Mac o en la app de la bandeja. Ten en cuenta que las compilaciones para routers MIPS solo sincronizan en la red doméstica; consulta [Dispositivos, puertos y archivos](../reference/devices.md).
+- **Teléfonos:** Abre **CBB** y activa **Internet** (el interruptor del globo) desde **Inicio**; después mantén la app abierta brevemente en casa para que intercambie las claves del túnel con el hub. Los teléfonos Android siguen sincronizando por internet en segundo plano; los teléfonos iPhone, Aurora OS y HarmonyOS sincronizan mientras la app está abierta.
 
 **Resultado:** Cada dispositivo recibe la oferta de túnel del hub e intercambia con él las claves del túnel.
 
@@ -177,7 +177,7 @@ Un relé ciego no puede leer tu portapapeles, pero ve qué seudónimos temporale
 
   Lee lo que puede ver el relé y escribe `yes`.
 
-**Resultado:** Los ajustes de tu grupo nombran el relé, y los dispositivos con **En todas partes** activado se encuentran allí.
+**Resultado:** Los ajustes de tu grupo nombran el relé, y los dispositivos con **Internet** activado se encuentran allí.
 
 Para dejar de usar un relé ciego, ejecuta `sudo cbb global relay off` en el ordenador principal, o abre **Ajustes > Ajustes avanzados > Relé ciego** en el teléfono principal y toca **Dejar el relé**.
 
@@ -194,7 +194,7 @@ Para que un ordenador deje de actuar como hub manteniendo activada en él la sin
 
 ### Desactivar la sincronización por internet en un dispositivo
 
-- **En un ordenador:** Ejecuta `sudo cbb global off` (en Windows, `cbb global off` en una terminal de administrador), o desactiva **En todas partes** en la app de escritorio.
-- **En un teléfono:** Desactiva **En todas partes** en **Inicio**.
+- **En un ordenador:** Ejecuta `sudo cbb global off` (en Windows, `cbb global off` en una terminal de administrador), o desactiva **Internet** en la app de escritorio.
+- **En un teléfono:** Desactiva **Internet** en **Inicio**.
 
-**Resultado:** El dispositivo deja de sincronizar por internet. Conserva sus claves del túnel y sigue conociendo los hubs del grupo en tu red doméstica, así que cuando vuelves a activar **En todas partes** sincroniza por internet al momento, aunque mientras tanto un ordenador se haya convertido en hub. En Linux y Windows, `cbb global off` también quita los servidores del grupo de la regla de red saliente del sistema.
+**Resultado:** El dispositivo deja de sincronizar por internet. Conserva sus claves del túnel y sigue conociendo los hubs del grupo en tu red doméstica, así que cuando vuelves a activar **Internet** sincroniza por internet al momento, aunque mientras tanto un ordenador se haya convertido en hub. En Linux y Windows, `cbb global off` también quita los servidores del grupo de la regla de red saliente del sistema.

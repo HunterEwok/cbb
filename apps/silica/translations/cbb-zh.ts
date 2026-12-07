@@ -69,8 +69,8 @@
 <context>
     <name>AwayDialog</name>
     <message>
-        <source>Turn Everywhere on?</source>
-        <translation>开启“随处”？</translation>
+        <source>Turn Internet on?</source>
+        <translation>开启“互联网”？</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -517,8 +517,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 现在还不能成为中心节点。请在那台设备上打开“随处”，或允许这样做：设置 &gt; 高级 &gt; 可设为中心节点。</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 现在还不能成为中心节点。请在那台设备上打开“互联网”，或允许这样做：设置 &gt; 高级 &gt; 可设为中心节点。</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1215,12 +1215,12 @@
         <translation>设备</translation>
     </message>
     <message>
-        <source>Everywhere is off</source>
-        <translation>“随处”已关闭</translation>
+        <source>Internet is off</source>
+        <translation>“互联网”已关闭</translation>
     </message>
     <message>
-        <source>Everywhere waits while sync is off</source>
-        <translation>同步关闭时，“随处”暂停</translation>
+        <source>Internet waits while sync is off</source>
+        <translation>同步关闭时，“互联网”暂停</translation>
     </message>
     <message>
         <source>Join a group</source>
@@ -1311,12 +1311,12 @@
         <translation>此手机所在的群组创建于 0.6 之前，此版本已无法运行该群组。请在此手机上退出该群组，然后新建群组或加入一个群组。在你退出之前，不会删除任何内容。</translation>
     </message>
     <message>
-        <source>Turn Everywhere off</source>
-        <translation>关闭“随处”</translation>
+        <source>Turn Internet off</source>
+        <translation>关闭“互联网”</translation>
     </message>
     <message>
-        <source>Turn Everywhere on</source>
-        <translation>开启“随处”</translation>
+        <source>Turn Internet on</source>
+        <translation>开启“互联网”</translation>
     </message>
     <message>
         <source>Turn sync off</source>
@@ -2007,24 +2007,24 @@
         <translation>不在家庭网络中的设备可能无法连接到它；CBB 会自动重试。</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
-        <translation>设备在家开启“随处”并遇到它之后，不在家庭网络中时才能连接它。</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Internet on.</source>
+        <translation>设备在家开启“互联网”并遇到它之后，不在家庭网络中时才能连接它。</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>一切都在同步。</translation>
     </message>
     <message>
-        <source>Everywhere is on, but the group has no hub.</source>
-        <translation>“随处”已打开，但群组没有中心节点。</translation>
-    </message>
-    <message>
-        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
-        <translation>“随处”已开启，但此设备尚未在家遇到中心节点。</translation>
-    </message>
-    <message>
         <source>If this is your home network, mark it as home.</source>
         <translation>如果这是你的家庭网络，请将它标记为家庭网络。</translation>
+    </message>
+    <message>
+        <source>Internet is on, but the group has no hub.</source>
+        <translation>“互联网”已打开，但群组没有中心节点。</translation>
+    </message>
+    <message>
+        <source>Internet is on, but this device has not met the hub at home yet.</source>
+        <translation>“互联网”已开启，但此设备尚未在家遇到中心节点。</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2183,8 +2183,8 @@
         <translation>此网络可能会阻止隧道：请在中心节点上打开“严格网络”。</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync over the internet.</source>
-        <translation>开启“随处”，以便通过互联网同步。</translation>
+        <source>Turn on Internet.</source>
+        <translation>开启“互联网”。</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

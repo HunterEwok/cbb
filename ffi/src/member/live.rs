@@ -784,7 +784,7 @@ impl Phone {
 
     /// Why the phone does not sync: the facts its member and the group's
     /// records give; away, where a tunnel the app runs itself stands, in
-    /// place of the member's own, which stands otherwise (Everywhere on
+    /// place of the member's own, which stands otherwise (Internet on
     /// reads as on even while no device is connected).
     fn why(&self, away: Option<cbb_core::why::AwayFacts>) -> Vec<cbb_core::why::Reason> {
         cbb_core::why::diagnose(&self.why_facts(away), cbb_member::uptime::wall_ms())
@@ -2181,15 +2181,15 @@ mod tests {
         let v = ok(&call("view", away))["view"].clone();
         assert!(v["warnings"].as_array().unwrap().iter().any(|r| r["code"] == "forwarder_down"), "{v}");
         assert!(error(&call("why", json!({ "away": 7 }))).starts_with("away:"));
-        // Without the app's own tunnel, why reads the member's: Everywhere
+        // Without the app's own tunnel, why reads the member's: Internet
         // on stands as on while no device is connected (not `away_off`), and
         // with no hub's offer kept, as no hub met yet.
-        assert_eq!(m.0.why_facts(None).away, None, "Everywhere is off");
+        assert_eq!(m.0.why_facts(None).away, None, "Internet is off");
         ok(&call("away", json!({ "on": true })));
         let facts = m.0.why_facts(None);
-        assert_eq!(facts.away.map(|a| a.hub_device), Some(String::new()), "Everywhere is on, no hub's offer kept");
+        assert_eq!(facts.away.map(|a| a.hub_device), Some(String::new()), "Internet is on, no hub's offer kept");
         ok(&call("away", json!({ "on": false })));
-        assert_eq!(m.0.why_facts(None).away, None, "Everywhere is off again");
+        assert_eq!(m.0.why_facts(None).away, None, "Internet is off again");
         // A collection the person makes is kept, and ungrouping undoes it;
         // this device stays first, in none (docs/apps.md, "Collections and
         // the order of the tiles").

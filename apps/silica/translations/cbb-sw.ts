@@ -69,8 +69,8 @@
 <context>
     <name>AwayDialog</name>
     <message>
-        <source>Turn Everywhere on?</source>
-        <translation>Washa Kila mahali?</translation>
+        <source>Turn Internet on?</source>
+        <translation>Washa Intaneti?</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -517,8 +517,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 haiwezi kufanywa kitovu bado. Juu yake, washa Kila mahali, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu.</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 haiwezi kufanywa kitovu bado. Juu yake, washa Intaneti, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1215,12 +1215,12 @@
         <translation>Vifaa</translation>
     </message>
     <message>
-        <source>Everywhere is off</source>
-        <translation>Kila mahali imezimwa</translation>
+        <source>Internet is off</source>
+        <translation>Intaneti imezimwa</translation>
     </message>
     <message>
-        <source>Everywhere waits while sync is off</source>
-        <translation>Kila mahali inasubiri wakati usawazishaji umezimwa</translation>
+        <source>Internet waits while sync is off</source>
+        <translation>Intaneti inasubiri wakati usawazishaji umezimwa</translation>
     </message>
     <message>
         <source>Join a group</source>
@@ -1311,12 +1311,12 @@
         <translation>Simu hii iko katika kikundi kilichoundwa kabla ya 0.6, ambacho toleo hili halikiendeshi tena. Ondoka kwenye kikundi hicho kwenye simu hii, kisha unda kikundi kipya au ujiunge na kimoja. Hakuna kinachofutwa hadi uondoke.</translation>
     </message>
     <message>
-        <source>Turn Everywhere off</source>
-        <translation>Zima Kila mahali</translation>
+        <source>Turn Internet off</source>
+        <translation>Zima Intaneti</translation>
     </message>
     <message>
-        <source>Turn Everywhere on</source>
-        <translation>Washa Kila mahali</translation>
+        <source>Turn Internet on</source>
+        <translation>Washa Intaneti</translation>
     </message>
     <message>
         <source>Turn sync off</source>
@@ -2007,24 +2007,24 @@
         <translation>Vifaa vilivyo nje ya mtandao wa nyumbani huenda visikifikie; CBB hujaribu tena yenyewe.</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
-        <translation>Vifaa vilivyo nje ya mtandao wa nyumbani hukifikia baada ya kukutana nacho nyumbani vikiwa vimewasha Kila mahali.</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Internet on.</source>
+        <translation>Vifaa vilivyo nje ya mtandao wa nyumbani hukifikia baada ya kukutana nacho nyumbani vikiwa vimewasha Intaneti.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>Kila kitu kinasawazishwa.</translation>
     </message>
     <message>
-        <source>Everywhere is on, but the group has no hub.</source>
-        <translation>Kila mahali kimewashwa, lakini kikundi hakina kitovu.</translation>
-    </message>
-    <message>
-        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
-        <translation>Kila mahali kimewashwa, lakini kifaa hiki bado hakijakutana na kitovu nyumbani.</translation>
-    </message>
-    <message>
         <source>If this is your home network, mark it as home.</source>
         <translation>Ikiwa huu ni mtandao wa nyumbani kwako, uweke kama wa nyumbani.</translation>
+    </message>
+    <message>
+        <source>Internet is on, but the group has no hub.</source>
+        <translation>Intaneti imewashwa, lakini kikundi hakina kitovu.</translation>
+    </message>
+    <message>
+        <source>Internet is on, but this device has not met the hub at home yet.</source>
+        <translation>Intaneti imewashwa, lakini kifaa hiki bado hakijakutana na kitovu nyumbani.</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2183,8 +2183,8 @@
         <translation>Mtandao huu unaweza kuzuia mahandaki: washa Mitandao mikali kwenye kitovu.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync over the internet.</source>
-        <translation>Washa Kila mahali ili kusawazisha kupitia intaneti.</translation>
+        <source>Turn on Internet.</source>
+        <translation>Washa Intaneti.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

@@ -37,14 +37,14 @@ struct WatchHome: View {
                 .font(.headline)
             if let sync = model.state.sync {
                 Toggle(isOn: Binding(get: { sync }, set: { model.setSync($0) })) {
-                    Label { Text("At home") } icon: { Image(systemName: "wifi") }
+                    Label { Text("Home network") } icon: { Image(systemName: "wifi") }
                 }
                 .disabled(model.switching)
             }
             if let away = model.state.away {
                 // Off and greyed while At home is off, as on the iPhone.
                 Toggle(isOn: Binding(get: { away != .off && model.state.sync != false }, set: { model.setAway($0) })) {
-                    Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
+                    Label { Text("Internet") } icon: { Image(systemName: "globe") }
                 }
                 .disabled(model.switching || model.state.sync == false)
                 awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)

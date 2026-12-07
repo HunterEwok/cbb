@@ -180,7 +180,7 @@ Key properties of a hub:
 - **When the hub is off**: Syncing over the internet pauses while the hub is off, and devices at home keep
   syncing directly without it.
 - **Setup at home**: Devices exchange tunnel keys with the hub while on your home network, so
-  turn **Everywhere** (sync over the internet) on before you leave.
+  turn **Internet** (sync over the internet) on before you leave.
 - **Multiple hubs**: A group can have several hubs in a fixed priority order. Only the
   highest-priority online hub serves at a time; standby hubs wait with no tunnel and take over
   automatically if the active hub stops or goes offline for more than a minute.

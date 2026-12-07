@@ -39,7 +39,7 @@ final class MacModel: ObservableObject {
     /// and QR code once the service opened it.
     @Published private(set) var pairing = false
     @Published private(set) var window: PairingWindow?
-    /// The window asks before Everywhere turns on (D-82); the menu bar's
+    /// The window asks before Internet turns on (D-82); the menu bar's
     /// item sets it and opens the window.
     @Published var askingAway = false
     /// Settings, a sheet on the window, which the menu bar item opens too.
@@ -1183,7 +1183,7 @@ final class MacModel: ObservableObject {
         case "action_missing": return String(localized: "\(d) has no such quick action.")
         case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.")
         case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.")
-        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.")
+        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.")
         case "not_a_hub": return String(localized: "The main device must make \(d) a hub first.")
         case "no_command": return String(localized: "\(d) does not have this command.")
         default: return String(localized: "\(d) refused it.")

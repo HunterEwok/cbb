@@ -377,7 +377,7 @@ function renderSwitches(inGroup) {
   const globe = $("away");
   globe.setAttribute("aria-pressed", String(!!away));
   globe.disabled = state.busy || (!on && !away);
-  const awayText = away ? t("Everywhere is on") : on ? t("Everywhere is off") : t("Everywhere waits while sync is off");
+  const awayText = away ? t("Internet is on") : on ? t("Internet is off") : t("Internet waits while sync is off");
   globe.title = awayText;
   globe.setAttribute("aria-label", awayText);
   const badge = $("away-badge");
@@ -953,7 +953,7 @@ function renderDetail() {
   else if (kind === "phone" || kind === "tablet") lines.push([t("MAC address"), t("hidden by the system")]);
   lines.push([t("Role"), t({ phone: "Phone app", watch: "Watch" }[d.role] ?? "Member")]);
   if (d.forward_only) lines.push([t("Copies"), t("Passes them on, reads none")]);
-  if (d.hub) lines.push([t("Everywhere"), state.status?.away?.hub_device === d.id ? t("The group's hub, in use now") : t("The group's hub")]);
+  if (d.hub) lines.push([t("Internet"), state.status?.away?.hub_device === d.id ? t("The group's hub, in use now") : t("The group's hub")]);
   if (d.muted) lines.push([t("Copies"), muteUntil(d.muted_until_ms)]);
   if (!d.online && d.last_seen_ms) lines.push([t("Last seen"), new Date(d.last_seen_ms).toLocaleString(lang)]);
   lines.push([t("Device ID"), d.id, true]);
@@ -1271,8 +1271,8 @@ function whyTitle(r) {
     case "only_device": return t("This is the group's only device.");
     case "away_off": return t("No device of the group is on this network.");
     case "new_network": return t("This computer has not met its group on this network.");
-    case "no_hub": return t("Everywhere is on, but the group has no hub.");
-    case "hub_not_met": return t("Everywhere is on, but this device has not met the hub at home yet.");
+    case "no_hub": return t("Internet is on, but the group has no hub.");
+    case "hub_not_met": return t("Internet is on, but this device has not met the hub at home yet.");
     case "tunnel_blocked": return t("The tunnel to the hub %s does not get through.", r.device);
     case "hub_unreachable": return t("The hub %s does not answer.", r.device);
     case "alone": return t("Connected, but no other device of the group is online.");
@@ -1309,7 +1309,7 @@ function whyAction(r) {
     case "stopped": return t("The group's owner decides on its alerts.");
     case "sync_off": return t("Turn sync on.");
     case "only_device": return t("Add a phone or a computer.");
-    case "away_off": return t("Turn on Everywhere to sync over the internet.");
+    case "away_off": return t("Turn on Internet.");
     case "new_network": return t("If this is your home network, mark it as home.");
     case "no_hub": return t("Make a computer at home the hub, on its page in the app.");
     case "hub_not_met": return t("Bring it home once while the hub is on: then it reaches the hub from anywhere.");
@@ -1317,7 +1317,7 @@ function whyAction(r) {
     case "hub_unreachable": return t("Check that the hub is on and online.");
     case "alone": return t("Turn on another device of the group.");
     case "relay_down": return t("Check the internet connection; CBB tries again by itself.");
-    case "hub_waiting": return t("Devices outside the home network reach it after they meet it at home with Everywhere on.");
+    case "hub_waiting": return t("Devices outside the home network reach it after they meet it at home with Internet on.");
     case "muted": return t("Unmute it from a trusted device of the group.");
     case "forwarder_down": return t("Devices outside the home network may not reach it; CBB tries again by itself.");
     case "entries_stale": return t("Update CBB on a computer of the group.");
@@ -1773,7 +1773,7 @@ document.addEventListener("click", async (e) => {
 // turnAway asks first, as cbb does, then turns sync over the internet on.
 async function turnAway() {
   if (state.status?.away || state.status?.mode === "own") return;
-  if (!(await ask(t("Turn Everywhere on?"),
+  if (!(await ask(t("Turn Internet on?"),
     t("This computer then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: encrypt the disk, keep the service's folder out of unencrypted backups, and remove the computer at once if it is lost."),
     t("Turn on")))) return;
   await act("SetAway", true);

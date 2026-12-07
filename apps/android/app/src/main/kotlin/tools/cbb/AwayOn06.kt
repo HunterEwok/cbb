@@ -7,7 +7,7 @@ import cbb.api.v1.Away
 
 /**
  * Sync over the internet and the group's relay on a group of 0.6 (docs/apps.md,
- * "Everywhere"). The Live member runs the tunnel and the link to the
+ * "Internet"). The Live member runs the tunnel and the link to the
  * relay in the app's process, in user space, and keeps their keys itself;
  * the app maps where the member says they stand onto its cards. The relay
  * is the group's setting, which the root writes; every device meets the

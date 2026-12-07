@@ -337,7 +337,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                     println!(
                         "{}",
                         tr!(
-                            "Turning Everywhere off forgets its keys; new ones reach the hub only on the home network,\nso it syncs with its group again only once it is at home, even after cbb global on."
+                            "Turning Internet off forgets its keys; new ones reach the hub only on the home network,\nso it syncs with its group again only once it is at home, even after cbb global on."
                         )
                     );
                     confirm(tr!("Type yes to turn it off anyway: "))?;

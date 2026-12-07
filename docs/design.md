@@ -975,7 +975,7 @@ action, the installer wrote as root, and the service checks the right of the ope
 takes. Such a right is never shared with the user's session and stays good for ten seconds only in the
 authorization that asked for it, long enough for the service's check, so the next request asks again;
 the everyday changes share a right whose prompt `cbb` completes with the action, and a
-program of the user may raise that prompt with a text of its own. Everywhere, the
+program of the user may raise that prompt with a text of its own. Internet, the
 system's prompt and the user's fingerprint, face or password are what confirm, never the text.
 
 `cbb` run as a user of the service's group sends an admin request on the control socket when

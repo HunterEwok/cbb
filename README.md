@@ -69,7 +69,7 @@ sync. On Linux, `cbb` supports X11 and Wayland desktops as well as headless mach
 
 Additional capabilities:
 
-- **Everywhere**: Keep syncing outside your home network through a computer or small board at
+- **Internet**: Keep syncing outside your home network through a computer or small board at
   home acting as a **hub**, or through a **blind relay** ([Over the internet](docs/guide/over-the-internet.md)).
 - **Images, files, and formatted text**: Sync images, files, folders, and HTML up to per-device
   size limits ([Images, files and formatted text](docs/guide/images-and-files.md)).
@@ -77,7 +77,7 @@ Additional capabilities:
   computer, or run user-approved actions such as locking the screen
   ([Remote paste](docs/guide/remote-paste.md), [Quick actions](docs/guide/quick-actions.md)).
 - **Watches**: Apple Watch, Wear OS, and HarmonyOS watch apps display online devices, recent group
-  events, and **Sync** / **Everywhere** controls through the paired phone ([The apps](docs/guide/apps.md)).
+  events, and **Sync** / **Internet** controls through the paired phone ([The apps](docs/guide/apps.md)).
 - **The lab**: Experimental features including Bluetooth and USB keyboards, network TV remotes,
   Arduino Nano ESP32 firmware, and ZX Spectrum Next support ([The lab](docs/guide/lab.md)).
 

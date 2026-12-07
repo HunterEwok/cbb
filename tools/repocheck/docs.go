@@ -148,7 +148,7 @@ func checkGoneWord(name string, data []byte) []string {
 // checkAwayWord reports each place in a file outside the history that uses
 // the retired words (awayWord), in English or in a translation: a device
 // syncs on the home network or over the internet, and the switch that
-// allows the second is Everywhere.
+// allows the second is Internet.
 func checkAwayWord(name string, data []byte) []string {
 	if isHistory(name) {
 		return nil
@@ -157,7 +157,7 @@ func checkAwayWord(name string, data []byte) []string {
 	text := string(data)
 	for _, m := range awayWord.FindAllStringIndex(text, -1) {
 		line := strings.Count(text[:m[0]], "\n") + 1
-		problems = append(problems, fmt.Sprintf("%s:%d: %q: say the home network or the internet (over the internet, outside the home network, Everywhere)", name, line, strings.Join(strings.Fields(text[m[0]:m[1]]), " ")))
+		problems = append(problems, fmt.Sprintf("%s:%d: %q: say the home network or the internet (over the internet, outside the home network, Internet)", name, line, strings.Join(strings.Fields(text[m[0]:m[1]]), " ")))
 	}
 	return problems
 }

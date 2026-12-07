@@ -69,8 +69,8 @@
 <context>
     <name>AwayDialog</name>
     <message>
-        <source>Turn Everywhere on?</source>
-        <translation>“हर जगह” चालू करें?</translation>
+        <source>Turn Internet on?</source>
+        <translation>“इंटरनेट” चालू करें?</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -517,8 +517,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 को अभी हब नहीं बनाया जा सकता। उस पर हर जगह चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 को अभी हब नहीं बनाया जा सकता। उस पर इंटरनेट चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1215,12 +1215,12 @@
         <translation>डिवाइस</translation>
     </message>
     <message>
-        <source>Everywhere is off</source>
-        <translation>“हर जगह” बंद है</translation>
+        <source>Internet is off</source>
+        <translation>“इंटरनेट” बंद है</translation>
     </message>
     <message>
-        <source>Everywhere waits while sync is off</source>
-        <translation>सिंक बंद रहने तक “हर जगह” रुका है</translation>
+        <source>Internet waits while sync is off</source>
+        <translation>सिंक बंद रहने तक “इंटरनेट” रुका है</translation>
     </message>
     <message>
         <source>Join a group</source>
@@ -1311,12 +1311,12 @@
         <translation>यह फ़ोन 0.6 से पहले बने समूह में है, जिसे यह संस्करण अब नहीं चलाता। इस फ़ोन पर उससे बाहर निकलें, फिर नया समूह बनाएँ या किसी में शामिल हों। जब तक आप बाहर नहीं निकलते, कुछ भी नहीं हटता।</translation>
     </message>
     <message>
-        <source>Turn Everywhere off</source>
-        <translation>“हर जगह” बंद करें</translation>
+        <source>Turn Internet off</source>
+        <translation>“इंटरनेट” बंद करें</translation>
     </message>
     <message>
-        <source>Turn Everywhere on</source>
-        <translation>“हर जगह” चालू करें</translation>
+        <source>Turn Internet on</source>
+        <translation>“इंटरनेट” चालू करें</translation>
     </message>
     <message>
         <source>Turn sync off</source>
@@ -2007,24 +2007,24 @@
         <translation>घर के नेटवर्क से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
-        <translation>डिवाइस घर पर हर जगह चालू रखकर इससे मिलने के बाद घर के नेटवर्क से बाहर इस तक पहुँचते हैं।</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Internet on.</source>
+        <translation>डिवाइस घर पर इंटरनेट चालू रखकर इससे मिलने के बाद घर के नेटवर्क से बाहर इस तक पहुँचते हैं।</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>सब कुछ सिंक हो रहा है।</translation>
     </message>
     <message>
-        <source>Everywhere is on, but the group has no hub.</source>
-        <translation>हर जगह चालू है, पर समूह में कोई हब नहीं है।</translation>
-    </message>
-    <message>
-        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
-        <translation>हर जगह चालू है, पर यह डिवाइस अभी तक घर पर हब से नहीं मिला।</translation>
-    </message>
-    <message>
         <source>If this is your home network, mark it as home.</source>
         <translation>अगर यह आपका घरेलू नेटवर्क है, तो इसे घरेलू के रूप में चिह्नित करें।</translation>
+    </message>
+    <message>
+        <source>Internet is on, but the group has no hub.</source>
+        <translation>इंटरनेट चालू है, पर समूह में कोई हब नहीं है।</translation>
+    </message>
+    <message>
+        <source>Internet is on, but this device has not met the hub at home yet.</source>
+        <translation>इंटरनेट चालू है, पर यह डिवाइस अभी तक घर पर हब से नहीं मिला।</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2183,8 +2183,8 @@
         <translation>यह नेटवर्क सुरंगें रोक सकता है: हब पर सख़्त नेटवर्क चालू करें।</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync over the internet.</source>
-        <translation>इंटरनेट से सिंक करने के लिए हर जगह चालू करें।</translation>
+        <source>Turn on Internet.</source>
+        <translation>इंटरनेट चालू करें।</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

@@ -345,7 +345,7 @@ struct DeviceDetailView: View {
             }
             if let mark = model.hubMark(d) {
                 Divider().overlay(palette.line)
-                row(Text("Everywhere"), mark == .inUse ? Text("The group's hub, in use now") : Text("The group's hub"))
+                row(Text("Internet"), mark == .inUse ? Text("The group's hub, in use now") : Text("The group's hub"))
             }
             Divider().overlay(palette.line)
             deviceID(d)

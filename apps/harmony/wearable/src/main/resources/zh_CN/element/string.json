@@ -10,7 +10,7 @@
     {"name": "ask_freeze", "value": "冻结 %1$s？它名义上仍是管理员，但在某位管理员解冻它之前，它签署的任何内容都无效。"},
     {"name": "ask_paste_off", "value": "关闭 %1$s 上的远程粘贴？"},
     {"name": "ask_remove", "value": "从群组中移除 %1$s？"},
-    {"name": "away", "value": "随处"},
+    {"name": "away", "value": "互联网"},
     {"name": "away_at_home", "value": "在家：直接同步。"},
     {"name": "away_connected", "value": "通过你的中心节点。"},
     {"name": "away_connecting", "value": "正在连接中心节点…"},

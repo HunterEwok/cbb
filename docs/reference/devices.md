@@ -23,7 +23,7 @@ main device, an admin, or a hub.
 | Main device (*root*) | Yes ([Without the app](../guide/without-app.md)) | Yes | Yes | Yes | Yes | Yes |
 | Admin | Yes | Yes | Yes | Yes | Yes | Yes |
 | Hub | Yes (except rootless Linux and MIPS routers) | Yes | No | No | No | No |
-| Sync over the internet (**Everywhere**) | Yes (except MIPS routers) | Yes | Yes (including background) | While app is open | While app runs | While app runs (or continuous task) |
+| Sync over the internet (**Internet**) | Yes (except MIPS routers) | Yes | Yes (including background) | While app is open | While app runs | While app runs (or continuous task) |
 | AmneziaWG and VLESS | Yes (except MIPS routers) | Yes | Yes | Yes | Yes | Yes |
 | Join from afar by invitation | Yes | Yes | Yes | Yes | Yes | Yes |
 | Use a blind relay | Yes | Yes | Yes | Yes | Yes | Yes |

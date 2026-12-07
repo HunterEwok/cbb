@@ -5,7 +5,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // The group's blind relay, as the other phones show it (docs/apps.md,
-// "Everywhere"): where the devices meet when the group has no hub, a
+// "Internet"): where the devices meet when the group has no hub, a
 // computer, a router or a board. The root sets it once the user read what
 // a relay learns, and renews the group's keys for it; the others see
 // where it stands.

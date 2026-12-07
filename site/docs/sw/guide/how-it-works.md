@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ac89108e28b2 -->
+<!-- source: 811c7d1f846a -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti, huduma ya wingu, wala seva kuu.
@@ -107,7 +107,7 @@ Sifa kuu za kitovu:
 
 - **Kufikia kitovu moja kwa moja**: Kipanga njia chako huelekeza mlango mmoja wa UDP (8764 kwa chaguo-msingi) kwenye kitovu, au nyumba yako hutoa ufikiaji wa moja kwa moja wa IPv6.
 - **Kitovu kikiwa kimezimwa**: Usawazishaji kupitia intaneti husitishwa wakati kitovu kimezimwa, na vifaa vilivyo nyumbani huendelea kusawazisha moja kwa moja bila hicho.
-- **Usanidi nyumbani**: Vifaa hubadilishana funguo za handaki na kitovu vikiwa kwenye mtandao wako wa nyumbani, kwa hiyo washa **Kila mahali** (sawazisha kupitia intaneti) kabla ya kuondoka.
+- **Usanidi nyumbani**: Vifaa hubadilishana funguo za handaki na kitovu vikiwa kwenye mtandao wako wa nyumbani, kwa hiyo washa **Intaneti** (sawazisha kupitia intaneti) kabla ya kuondoka.
 - **Vitovu kadhaa**: Kikundi kinaweza kuwa na vitovu kadhaa kwa mpangilio thabiti wa kipaumbele. Ni kitovu kilicho mtandaoni chenye kipaumbele cha juu zaidi pekee kinachohudumu kwa wakati mmoja; vitovu vya akiba husubiri bila handaki na kuchukua nafasi kiotomatiki ikiwa kitovu kinachofanya kazi kitasimama au kuwa nje ya mtandao kwa zaidi ya dakika moja.
 
 Kwa hatua za usanidi, tazama [Kupitia intaneti](over-the-internet.md).

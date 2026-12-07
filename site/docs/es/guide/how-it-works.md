@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ac89108e28b2 -->
+<!-- source: 811c7d1f846a -->
 # Cómo funciona
 
 Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuentas, sin servicios en la nube y sin un servidor central.
@@ -107,7 +107,7 @@ Propiedades clave de un hub:
 
 - **Llegar directamente al hub**: tu router redirige un puerto UDP (8764 por defecto) al hub, o tu hogar dispone de acceso directo por IPv6.
 - **Cuando el hub está apagado**: la sincronización por internet se detiene mientras el hub está apagado, y los dispositivos de casa siguen sincronizando directamente sin él.
-- **Configuración en casa**: los dispositivos intercambian las claves del túnel con el hub mientras están en tu red doméstica, así que activa **En todas partes** (sincronizar por internet) antes de salir.
+- **Configuración en casa**: los dispositivos intercambian las claves del túnel con el hub mientras están en tu red doméstica, así que activa **Internet** (sincronizar por internet) antes de salir.
 - **Varios hubs**: un grupo puede tener varios hubs en un orden fijo de prioridad. Solo el hub en línea con mayor prioridad presta servicio cada vez; los hubs de reserva esperan sin túnel y toman el relevo automáticamente si el hub activo se detiene o permanece sin conexión durante más de un minuto.
 
 Para los pasos de configuración, consulta [Por internet](over-the-internet.md).

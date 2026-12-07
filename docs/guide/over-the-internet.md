@@ -54,7 +54,7 @@ using the project's forwarder at `cbb.tools`, so you do not need to open a port 
 ### Using an admin phone
 
 1. On the computer you want to make a hub, turn syncing over the internet on first (`sudo cbb global
-   on`, or turn **Everywhere** on in the desktop app).
+   on`, or turn **Internet** on in the desktop app).
 2. On your phone, open **CBB** and tap the computer on **Home**.
 3. If the computer is not an admin yet (and you want a hub that reads copies), tap **Make it an
    admin** and confirm.
@@ -120,9 +120,9 @@ sudo cbb global hub -on DEVICE -forward-only
 While all devices are on your home network and the hub is running:
 
 - **Computers and small devices:** Run `sudo cbb global on` (in an administrator terminal without
-  `sudo` on Windows), or turn **Everywhere** on in the Mac app or tray app. Note that MIPS router
+  `sudo` on Windows), or turn **Internet** on in the Mac app or tray app. Note that MIPS router
   builds sync on the home network only; see [Devices, ports and files](../reference/devices.md).
-- **Phones:** Open **CBB** and turn **Everywhere** (the globe switch) on from **Home**, then keep
+- **Phones:** Open **CBB** and turn **Internet** (the globe switch) on from **Home**, then keep
   the app open briefly at home so it exchanges tunnel keys with the hub. Android phones keep
   syncing over the internet in the background; iPhone, Aurora OS, and HarmonyOS phones sync while the
   app is open.
@@ -251,7 +251,7 @@ blind relay on or off for the group, and only after you agree to what the relay 
 
   Read what the relay can see and type `yes`.
 
-**Result:** Your group's settings name the relay, and devices with **Everywhere** on meet there.
+**Result:** Your group's settings name the relay, and devices with **Internet** on meet there.
 
 To stop using a blind relay, run `sudo cbb global relay off` on the main computer, or open
 **Settings > Advanced settings > Blind relay** on the main phone and tap **Leave the relay**.
@@ -273,10 +273,10 @@ to confirm), because devices outside the home network stop syncing until another
 ### Turn syncing over the internet off on a device
 
 - **On a computer:** Run `sudo cbb global off` (on Windows, `cbb global off` in an administrator
-  terminal), or turn **Everywhere** off in the desktop app.
-- **On a phone:** Turn **Everywhere** off on **Home**.
+  terminal), or turn **Internet** off in the desktop app.
+- **On a phone:** Turn **Internet** off on **Home**.
 
 **Result:** The device stops syncing over the internet. It keeps its tunnel keys and goes on
-learning the group's hubs on your home network, so when you turn **Everywhere** on again it
+learning the group's hubs on your home network, so when you turn **Internet** on again it
 syncs over the internet at once, even if a computer became a hub meanwhile. On Linux and Windows,
 `cbb global off` also removes the group's servers from the system outbound network rule.

@@ -285,7 +285,7 @@ struct SettingsView: View {
                 Text(verbatim: note).font(.caption).foregroundStyle(palette.danger)
             }
         } header: {
-            Text("Everywhere")
+            Text("Internet")
         }
         .listRowBackground(palette.surface)
     }
@@ -609,7 +609,7 @@ enum SettingsPart: String, CaseIterable, Hashable {
         case .look: Text("Appearance")
         case .notifications: Text("Notifications")
         case .recovery: Text("Recovery key")
-        case .away: Text("Everywhere")
+        case .away: Text("Internet")
         case .group: Text("Group")
         case .about: Text("About")
         }

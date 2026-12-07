@@ -10,7 +10,7 @@
     {"name": "ask_freeze", "value": "%1$s को फ़्रीज़ करें? वह नाम के लिए एडमिन रहता है, पर किसी एडमिन के अनफ़्रीज़ करने तक उसके किसी हस्ताक्षर की गिनती नहीं होती।"},
     {"name": "ask_paste_off", "value": "%1$s पर रिमोट पेस्ट बंद करें?"},
     {"name": "ask_remove", "value": "%1$s को समूह से हटाएँ?"},
-    {"name": "away", "value": "हर जगह"},
+    {"name": "away", "value": "इंटरनेट"},
     {"name": "away_at_home", "value": "घर पर: सीधे सिंक हो रहा है।"},
     {"name": "away_connected", "value": "आपके हब के ज़रिए।"},
     {"name": "away_connecting", "value": "हब से जुड़ रहा है…"},

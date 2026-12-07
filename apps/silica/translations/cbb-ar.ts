@@ -69,8 +69,8 @@
 <context>
     <name>AwayDialog</name>
     <message>
-        <source>Turn Everywhere on?</source>
-        <translation>تشغيل «في كل مكان»؟</translation>
+        <source>Turn Internet on?</source>
+        <translation>تشغيل «الإنترنت»؟</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -517,8 +517,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>لا يمكن جعل %1 محورًا بعد. شغّل عليه «في كل مكان»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا.</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>لا يمكن جعل %1 محورًا بعد. شغّل عليه «الإنترنت»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1215,12 +1215,12 @@
         <translation>الأجهزة</translation>
     </message>
     <message>
-        <source>Everywhere is off</source>
-        <translation>«في كل مكان» متوقف</translation>
+        <source>Internet is off</source>
+        <translation>«الإنترنت» متوقف</translation>
     </message>
     <message>
-        <source>Everywhere waits while sync is off</source>
-        <translation>«في كل مكان» ينتظر ما دامت المزامنة متوقفة</translation>
+        <source>Internet waits while sync is off</source>
+        <translation>«الإنترنت» ينتظر ما دامت المزامنة متوقفة</translation>
     </message>
     <message>
         <source>Join a group</source>
@@ -1311,12 +1311,12 @@
         <translation>هذا الهاتف في مجموعة أُنشئت قبل الإصدار 0.6، وهذا الإصدار لم يعد يشغّلها. غادرها على هذا الهاتف، ثم أنشئ مجموعة جديدة أو انضم إلى واحدة. لا يُحذف شيء حتى تغادر.</translation>
     </message>
     <message>
-        <source>Turn Everywhere off</source>
-        <translation>إيقاف «في كل مكان»</translation>
+        <source>Turn Internet off</source>
+        <translation>إيقاف «الإنترنت»</translation>
     </message>
     <message>
-        <source>Turn Everywhere on</source>
-        <translation>تشغيل «في كل مكان»</translation>
+        <source>Turn Internet on</source>
+        <translation>تشغيل «الإنترنت»</translation>
     </message>
     <message>
         <source>Turn sync off</source>
@@ -2007,24 +2007,24 @@
         <translation>قد لا تصل إليه الأجهزة خارج الشبكة المنزلية؛ يعيد CBB المحاولة تلقائيًا.</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
-        <translation>تصل إليه الأجهزة خارج الشبكة المنزلية بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل.</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Internet on.</source>
+        <translation>تصل إليه الأجهزة خارج الشبكة المنزلية بعد أن تلتقي به في المنزل و«الإنترنت» مفعّل.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>كل شيء تتم مزامنته.</translation>
     </message>
     <message>
-        <source>Everywhere is on, but the group has no hub.</source>
-        <translation>«في كل مكان» مفعّل، لكن ليس للمجموعة محور.</translation>
-    </message>
-    <message>
-        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
-        <translation>«في كل مكان» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد.</translation>
-    </message>
-    <message>
         <source>If this is your home network, mark it as home.</source>
         <translation>إن كانت هذه شبكة منزلك، فاجعلها شبكة المنزل.</translation>
+    </message>
+    <message>
+        <source>Internet is on, but the group has no hub.</source>
+        <translation>«الإنترنت» مفعّل، لكن ليس للمجموعة محور.</translation>
+    </message>
+    <message>
+        <source>Internet is on, but this device has not met the hub at home yet.</source>
+        <translation>«الإنترنت» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد.</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2183,8 +2183,8 @@
         <translation>قد تحجب هذه الشبكة الأنفاق: فعّل «الشبكات الصارمة» على المحور.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync over the internet.</source>
-        <translation>شغّل «في كل مكان» للمزامنة عبر الإنترنت.</translation>
+        <source>Turn on Internet.</source>
+        <translation>شغّل «الإنترنت».</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

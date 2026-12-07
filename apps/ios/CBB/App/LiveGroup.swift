@@ -1874,7 +1874,7 @@ final class LiveGroup: GroupController {
         closeProcess(c.process)
     }
 
-    // MARK: Everywhere and the relay
+    // MARK: Internet and the relay
 
     /// Sync over the internet as the member runs it; nil outside a group.
     private func awayState() async -> Cbb_Api_V1_Away? {

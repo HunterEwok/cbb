@@ -437,7 +437,7 @@ the clipboard.
 1. Look at the devices and the latest events on the watch; turn sync over the internet on and
    off there.
 2. Put the iPhone out of reach and look again.
-Pass: the watch follows the phone; the switch turns the phone's Everywhere switch; out of reach it
+Pass: the watch follows the phone; the switch turns the phone's Internet switch; out of reach it
 says the phone does not answer.
 
 **P30. The Dynamic Island.** Runs: manual (an iPhone with the Dynamic Island).

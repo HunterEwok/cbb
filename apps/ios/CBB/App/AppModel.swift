@@ -2073,7 +2073,7 @@ final class AppModel: ObservableObject {
         case "action_missing": return String(localized: "\(d) has no such quick action.", bundle: .app)
         case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.", bundle: .app)
         case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.", bundle: .app)
-        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.", bundle: .app)
+        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.", bundle: .app)
         case "not_a_hub": return String(localized: "The main device must make \(d) a hub first.", bundle: .app)
         case "no_command": return String(localized: "\(d) does not have this command.", bundle: .app)
         default: return String(localized: "\(d) refused it.", bundle: .app)

@@ -1079,7 +1079,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         return Invitation(code.invite, expires) { Thread { closeProcess(p) }.start() }
     }
 
-    // Everywhere
+    // Internet
 
     /**
      * Sync over the internet as the member runs it: the hub the phone reaches

@@ -683,7 +683,7 @@ class AppModel(private val app: Context) {
     }
 
     /**
-     * Everywhere and the relay on a group of 0.6, as the Live
+     * Internet and the relay on a group of 0.6, as the Live
      * member runs them (AwayOn06), from where the member says they stand.
      * The relay is the group's, which the root sets.
      */

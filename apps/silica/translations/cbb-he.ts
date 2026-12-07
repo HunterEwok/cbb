@@ -69,8 +69,8 @@
 <context>
     <name>AwayDialog</name>
     <message>
-        <source>Turn Everywhere on?</source>
-        <translation>להפעיל ״בכל מקום״?</translation>
+        <source>Turn Internet on?</source>
+        <translation>להפעיל ״אינטרנט״?</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -517,8 +517,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>עדיין אי אפשר להפוך את %1 לרכזת. הפעילו בו את ״בכל מקום״, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת.</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>עדיין אי אפשר להפוך את %1 לרכזת. הפעילו בו את ״אינטרנט״, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1215,12 +1215,12 @@
         <translation>מכשירים</translation>
     </message>
     <message>
-        <source>Everywhere is off</source>
-        <translation>״בכל מקום״ כבוי</translation>
+        <source>Internet is off</source>
+        <translation>״אינטרנט״ כבוי</translation>
     </message>
     <message>
-        <source>Everywhere waits while sync is off</source>
-        <translation>״בכל מקום״ ממתין כל עוד הסנכרון כבוי</translation>
+        <source>Internet waits while sync is off</source>
+        <translation>״אינטרנט״ ממתין כל עוד הסנכרון כבוי</translation>
     </message>
     <message>
         <source>Join a group</source>
@@ -1311,12 +1311,12 @@
         <translation>הטלפון הזה נמצא בקבוצה שנוצרה לפני 0.6, וגרסה זו כבר לא מריצה אותה. צאו ממנה בטלפון הזה, ואז צרו קבוצה חדשה או הצטרפו לאחת. שום דבר לא נמחק עד שתצאו.</translation>
     </message>
     <message>
-        <source>Turn Everywhere off</source>
-        <translation>כיבוי ״בכל מקום״</translation>
+        <source>Turn Internet off</source>
+        <translation>כיבוי ״אינטרנט״</translation>
     </message>
     <message>
-        <source>Turn Everywhere on</source>
-        <translation>הפעלת ״בכל מקום״</translation>
+        <source>Turn Internet on</source>
+        <translation>הפעלת ״אינטרנט״</translation>
     </message>
     <message>
         <source>Turn sync off</source>
@@ -2007,24 +2007,24 @@
         <translation>ייתכן שמכשירים מחוץ לרשת הביתית לא יגיעו אליה; CBB ינסה שוב בעצמו.</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
-        <translation>מכשירים מחוץ לרשת הביתית מגיעים אליה אחרי שהם פוגשים אותה בבית כש״בכל מקום״ מופעל.</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Internet on.</source>
+        <translation>מכשירים מחוץ לרשת הביתית מגיעים אליה אחרי שהם פוגשים אותה בבית כש״אינטרנט״ מופעל.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>הכול מסתנכרן.</translation>
     </message>
     <message>
-        <source>Everywhere is on, but the group has no hub.</source>
-        <translation>״בכל מקום״ מופעל, אבל לקבוצה אין רכזת.</translation>
-    </message>
-    <message>
-        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
-        <translation>״בכל מקום״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית.</translation>
-    </message>
-    <message>
         <source>If this is your home network, mark it as home.</source>
         <translation>אם זו הרשת הביתית שלכם, סמנו אותה כרשת הבית.</translation>
+    </message>
+    <message>
+        <source>Internet is on, but the group has no hub.</source>
+        <translation>״אינטרנט״ מופעל, אבל לקבוצה אין רכזת.</translation>
+    </message>
+    <message>
+        <source>Internet is on, but this device has not met the hub at home yet.</source>
+        <translation>״אינטרנט״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית.</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2183,8 +2183,8 @@
         <translation>ייתכן שהרשת הזו חוסמת מנהרות: הפעילו ״רשתות מחמירות״ ברכזת.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync over the internet.</source>
-        <translation>הפעילו את ״בכל מקום״ כדי לסנכרן דרך האינטרנט.</translation>
+        <source>Turn on Internet.</source>
+        <translation>הפעילו את ״אינטרנט״.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

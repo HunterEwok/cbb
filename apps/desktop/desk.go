@@ -766,7 +766,7 @@ func (d *Desk) trayMenu(s State) *application.Menu {
 			}
 		}
 		away := s.Status.Away != nil
-		menu.AddCheckbox(d.T("Everywhere"), away).SetEnabled(!s.Busy && (on || away)).OnClick(func(*application.Context) {
+		menu.AddCheckbox(d.T("Internet"), away).SetEnabled(!s.Busy && (on || away)).OnClick(func(*application.Context) {
 			if away {
 				go d.SetAway(false)
 			} else {

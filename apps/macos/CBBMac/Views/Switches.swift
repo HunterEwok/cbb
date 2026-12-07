@@ -7,7 +7,7 @@ import SwiftUI
 
 /// The two switches over the devices, in the window's body as Apple's
 /// guidelines put switches (docs/apps.md, "The reference apps"): At home
-/// (Wi-Fi's symbol) turns sync on this Mac on or off, Everywhere (the
+/// (Wi-Fi's symbol) turns sync on this Mac on or off, Internet (the
 /// globe) sync over the internet, which waits while sync is off. Sync off for
 /// a time comes from this Mac's tile and the menu bar; the switch then
 /// says until when.
@@ -19,7 +19,7 @@ struct SyncSwitches: View {
         HStack(alignment: .top, spacing: Tokens.spacingLarge) {
             VStack(alignment: .leading, spacing: 2) {
                 Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
-                    Label { Text("At home") } icon: { Image(systemName: "wifi") }
+                    Label { Text("Home network") } icon: { Image(systemName: "wifi") }
                 }
                 if model.syncOff {
                     Text(verbatim: Self.syncOffTitle(until: model.syncOffUntil)).font(.caption).foregroundStyle(palette.danger)
@@ -33,7 +33,7 @@ struct SyncSwitches: View {
                 Toggle(isOn: Binding(get: { model.awayOn && !model.syncOff }, set: { on in
                     if on { model.askingAway = true } else { Task { await model.setAway(false) } }
                 })) {
-                    Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
+                    Label { Text("Internet") } icon: { Image(systemName: "globe") }
                 }
             }
             .disabled(model.busy || model.syncOff)

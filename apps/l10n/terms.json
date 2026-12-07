@@ -235,14 +235,26 @@
       }
     },
     {
-      "concept": "Everywhere",
-      "note": "The switch that lets a device sync over the internet too, not only on the home network. One name on every platform.",
+      "concept": "Internet",
+      "note": "The switch that lets a device sync over the internet too, not only on the home network. One name on every platform; it replaced Everywhere.",
       "langs": {
         "en": {
-          "use": "Everywhere"
+          "use": "Internet"
         },
         "ru": {
-          "use": "Везде"
+          "use": "Интернет"
+        }
+      }
+    },
+    {
+      "concept": "Home network",
+      "note": "The switch beside Internet that turns sync on the home network on or off. Plain on and off, no times.",
+      "langs": {
+        "en": {
+          "use": "Home network"
+        },
+        "ru": {
+          "use": "Домашняя сеть"
         }
       }
     },

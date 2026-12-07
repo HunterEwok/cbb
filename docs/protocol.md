@@ -3956,7 +3956,7 @@ section lists what an implementation must not get wrong, by section.
   a replay cache and the records, and are limited per signer; control characters are
   removed; nothing is typed on a lock or login screen; an action's program runs without a
   shell and takes no argument from the network.
-- **Everywhere** (sections 11 to 14) data exists only inside the group's WireGuard
+- **Internet** (sections 11 to 14) data exists only inside the group's WireGuard
   tunnel, with member TLS inside it. A member fails closed; a hub forwards no packets
   between peers; a client never sends plain WireGuard where VLESS is set. A forwarder or
   relay holds no key that decrypts anything, and a relay sees which devices talk and when

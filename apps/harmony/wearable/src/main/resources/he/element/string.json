@@ -10,7 +10,7 @@
     {"name": "ask_freeze", "value": "להקפיא את %1$s? הוא נשאר מנהל רק להלכה, אבל שום דבר שהוא חותם עליו לא נחשב עד שמנהל יפשיר אותו."},
     {"name": "ask_paste_off", "value": "לכבות הדבקה מרחוק ב-%1$s?"},
     {"name": "ask_remove", "value": "להסיר את %1$s מהקבוצה?"},
-    {"name": "away", "value": "בכל מקום"},
+    {"name": "away", "value": "אינטרנט"},
     {"name": "away_at_home", "value": "בבית: מסנכרן ישירות."},
     {"name": "away_connected", "value": "דרך הרכזת שלכם."},
     {"name": "away_connecting", "value": "מתחבר לרכזת…"},

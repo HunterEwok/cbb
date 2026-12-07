@@ -86,13 +86,13 @@ In the user interface, the device that holds the group's root key is called the 
      1 hour, 8 hours, or until turned on again. When sync is off, the local clipboard stays private
      both ways. Sync mode is persisted in `mode`, and timed pause or mute expiries in `mute.json`
      ([design.md](design.md), "Sync on and off").
-   - **Everywhere** (globe icon): Toggles syncing over the internet. Turning it on prompts once for
-     consent; while **Sync** is off, **Everywhere** waits in a disabled state. In the Apple apps it
-     shows off then: turning **At home** off turns **Everywhere** off too, and it turns on only while
-     **At home** is on.
+   - **Internet** (globe icon): Toggles syncing over the internet. Turning it on prompts once for
+     consent; while **Sync** is off, **Internet** waits in a disabled state. In the Apple apps it
+     shows off then: turning **Home network** off turns **Internet** off too, and it turns on only while
+     **Home network** is on.
    - On the iPhone and iPad, the reference ([The reference apps](#the-reference-apps)), the two
-     are switches named **At home** (Wi-Fi symbol, with times to turn sync off for) and 
-     **Everywhere** (globe), and while something is wrong a small symbol at the bottom of Home opens **Why
+     are switches named **Home network** (Wi-Fi symbol, with times to turn sync off for) and 
+     **Internet** (globe), and while something is wrong a small symbol at the bottom of Home opens **Why
      it does not sync**; the other phone apps follow them.
    - **Opening-app sync rule (D-128):** Home has no manual Send button. On launch or return from the
      background (ignoring system sheets or screen rotation), the app sends the clipboard if it
@@ -242,10 +242,10 @@ In the user interface, the device that holds the group's root key is called the 
    - **iPhone and iPad:** the main page's **Notifications** has only **Push notifications** and
      **Notification settings in iOS**; **Advanced settings** has the event switches (**Notify me
      when**), the group's settings and, last, **Servers and networks** (the main device and admins),
-     a switch that shows **Everywhere**, **Strict networks** (the group's hub) and **Blind
-     relay** (on the iPad, the sidebar's **Everywhere** part shows them at once). Why it does not sync
+     a switch that shows **Internet**, **Strict networks** (the group's hub) and **Blind
+     relay** (on the iPad, the sidebar's **Internet** part shows them at once). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
-   - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Everywhere** and
+   - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Internet** and
      **Blind relay** (on Android, the Settings section shows **Blind relay** while the
      internet-sync status appears on Home; on Aurora OS, Group and Blind relay stay visible outside **Advanced
      settings**), **Group** (admins: **Copy lifetime** and **Secret lifetime**, D-129; main device:
@@ -416,7 +416,7 @@ their screens, words and behaviour. What they share:
 
 - **Words.** One label everywhere, from the termbase (`apps/l10n/terms.json`): **This device**
   for the device the app runs on (never This Mac or This phone), **Main device**, **Admin**,
-  **Hub**, **Everywhere**, **At home**.
+  **Hub**, **Internet**, **Home network**.
 - **Tiles.** All tiles of a screen have one height. On the iPhone, iPad and Mac a tile shows its
   chips as symbols in one row, and a legend under the tiles names the symbols the group's
   devices carry; the device card shows the chips with their words; at the accessibility text
@@ -430,8 +430,8 @@ their screens, words and behaviour. What they share:
   wider than 320 points (growing with the text size on the iPhone and iPad), and the grid is
   centred, so a few devices never fill a wide window. **View**, **Tile size to fit**, **Large
   tiles** and **Normal tiles** fix the size (`TileSize`, `TileMetrics` in `Views/Tiles.swift`).
-- **Switches.** **At home** (Wi-Fi symbol) turns sync on or off, with a menu of times to turn it
-  off for; **Everywhere** (globe) turns sync over the internet on after a question. They sit in
+- **Switches.** **Home network** (Wi-Fi symbol) turns sync on or off, with a menu of times to turn it
+  off for; **Internet** (globe) turns sync over the internet on after a question. They sit in
   the window's or the screen's header, as Apple's guidelines put switches in content, and the
   Watch shows the same two.
 - **Device card.** A button shows only when the action can be taken now, as the engine lists it in
@@ -497,14 +497,14 @@ details** is on, each row also shows its code and `detail` text.
 | `nothing_here` | `stop` | — | Group records grant this device no clipboard exchange. |
 | `stopped` | `stop` | — | Group records halted exchange until the main device decides. |
 | `sync_off` | `stop` | `until_ms` | Sync is turned off locally (timed or indefinite). |
-| `away_off` | `stop` | — | No group peer is on this network; turn **Everywhere** on. |
+| `away_off` | `stop` | — | No group peer is on this network; turn **Internet** on. |
 | `new_network` | `stop` | `devices` | Computer has not met its group on these interfaces (mark home via app button or `sudo cbb network`). |
-| `no_hub` | `stop` | `detail` | **Everywhere** is on, but the group has no hub. |
-| `hub_not_met` | `stop` | `detail` | **Everywhere** is on, but this device has not met the hub at home since: a hub gives a device its way in only on a connection at home. |
+| `no_hub` | `stop` | `detail` | **Internet** is on, but the group has no hub. |
+| `hub_not_met` | `stop` | `detail` | **Internet** is on, but this device has not met the hub at home since: a hub gives a device its way in only on a connection at home. |
 | `tunnel_blocked` | `stop` | `device`, `detail` | Plain WireGuard tunnel to hub did not connect; network may block it. |
 | `hub_unreachable` | `stop` | `device`, `detail` | Hub did not answer even with an obfuscated tunnel. |
 | `relay_down` | `stop` | `detail` | Blind relay did not answer. |
-| `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it outside the home network once they met it at home with **Everywhere** on. |
+| `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it outside the home network once they met it at home with **Internet** on. |
 | `alone` | `stop` | `detail` | Connected to hub or relay, but no other group device is online. |
 | `secrets_stopped` | `warn` | — | Group stopped sending secrets until the main device decides. |
 | `no_secrets_here` | `warn` | — | Group does not seal secrets to this device. |
@@ -542,8 +542,8 @@ phone-level trust; without both, the device warns before creating a group.
   protection and rights as an iPhone (Secure Enclave). On Start under **Create a group**, it notes
   that the main device is best kept on a device always at hand, such as a phone. In a regular-width
   window, Home uses a split view:
-  - **Sidebar** (280–400 pt, 320 pt default): Group header with online count and **At home** /
-    **Everywhere** switches (wrapping below the count via `ViewThatFits` when narrow); **Devices**
+  - **Sidebar** (280–400 pt, 320 pt default): Group header with online count and **Home network** /
+    **Internet** switches (wrapping below the count via `ViewThatFits` when narrow); **Devices**
     (**All devices**, **Needs attention** when any device is frozen, and each collection with its
     count and rename/ungroup context menu); and **Settings** (Appearance, Notifications, Recovery
     key, Over the internet [status and blind relay], Group rules for admins, and About with Leave). Each settings section opens directly in the detail column without an
@@ -692,7 +692,7 @@ Using the phone's dark theme palette, it displays:
 
 - Online device count and each device with its icon, live status dot and its role under its name
   (**Main device**, **Admin**, **Hub**, **Frozen**), grouped by the phone's collections.
-- The phone's **At home** (Wi-Fi symbol) and **Everywhere** (globe) switches, plus where sync
+- The phone's **Home network** (Wi-Fi symbol) and **Internet** (globe) switches, plus where sync
   over the internet stands.
 
 Online follows one rule on every device (`host.near` in [api.md](api.md)): a device this one
@@ -815,8 +815,8 @@ polls status and devices every 4 seconds.
 - **Menu bar item (`CBBMacApp.swift`, `SettingsView.swift`):** Runs without a Dock icon
   (`LSUIElement: true`) while its window is closed; while the window is open the app is an
   ordinary one (`NSApp.setActivationPolicy(.regular)`), in the Dock, Command-Tab and Stage
-  Manager. Shows online device count, **At home** (a checkmark, with **Turn sync off** and its
-  times), **Everywhere** (turning it on opens the window for consent), **Open CBB**, **Settings**,
+  Manager. Shows online device count, **Home network** (a checkmark, with **Turn sync off** and its
+  times), **Internet** (turning it on opens the window for consent), **Open CBB**, **Settings**,
   any available update, and **Quit**. Uses template SVG images generated by `tools/icon` in three
   states (no group or problem, in group, another device online). Registers as a login item on first
   launch via `SMAppService.mainApp`, toggled by **Open at sign-in**. Opened by the user (Finder,
@@ -829,7 +829,7 @@ polls status and devices every 4 seconds.
   `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
   joining), and **Recovery key**.
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
-  header with the **At home** switch (direct control socket `sync`) and the **Everywhere**
+  header with the **Home network** switch (direct control socket `sync`) and the **Internet**
   switch (`cbb global`), update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
   with `cbb resolve` / `cbb remove` on main device, local mute banner, newer records), group notices
   one at a time with a close button (`dismiss` over the control socket when dismissable), the **Why it
@@ -903,7 +903,7 @@ clipboard agent keep syncing independently.
 
 - **Window (`frontend/`):** Plain HTML, CSS, and JavaScript with no build step. Displays the group
   header with **Sync** (direct control socket `OpSync`; click toggles, hold or right-click picks
-  pause durations) and **Everywhere** (`cbb global`), update banner, alerts card, group notices with
+  pause durations) and **Internet** (`cbb global`), update banner, alerts card, group notices with
   **Dismiss**, crash bug-report dialog, and devices as tiles, list, or orbit beside a device detail
   card. Opens automatically on startup when not in a group (`Start` screen: **Create a group**,
   **Join a group**, **Join with an invitation**, **Recovery key**); closing the window hides it to
@@ -918,7 +918,7 @@ clipboard agent keep syncing independently.
   (`muteCorner`) and is draggable at all times (`draggable="true"`); holding 600 ms without moving
   or right-clicking opens `#tile-menu`.
 - **Tray item (`desk.go`, `trayicon*.go`):** Shows online device count, **Sync** (with pause
-  submenu), **Everywhere**, **Open CBB**, **Settings**, available update, and **Quit**. Uses the
+  submenu), **Internet**, **Open CBB**, **Settings**, available update, and **Quit**. Uses the
   three-state single-color glyph generated by `tools/icon`: black and white `.ico` files on Windows
   (switched automatically with taskbar theme) and white or black 48 px `.png` files on Linux
   (selected once at startup from the desktop portal's `org.freedesktop.appearance` `color-scheme`).

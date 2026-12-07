@@ -362,7 +362,7 @@ internal fun Summary(model: AppModel) {
             color = LocalPalette.current.danger,
         )
     }
-    // Everywhere while it connects, or once it fails.
+    // Internet while it connects, or once it fails.
     model.away?.takeIf { it.on }?.let { away ->
         val inUse = model.devices.firstOrNull { it.hub == LiveGroup.HubMark.IN_USE }
         val line = when {
@@ -403,7 +403,7 @@ internal fun shortTime(ms: Long, date: Boolean = false): String {
 /**
  * The two switches (docs/design.md, "Sync on and off"): the house turns
  * sync on this phone off or on with a tap, or off for a time with a long
- * press; the globe turns Everywhere, sync over the internet, on or off, after
+ * press; the globe turns Internet, sync over the internet, on or off, after
  * saying what it does, and waits while sync is off.
  */
 @Composable

@@ -217,7 +217,7 @@ struct SettingsView: View {
                     if model.inGroup, model.status?.paste != nil {
                         Toggle(isOn: Binding(get: { model.status?.hubAllow ?? false }, set: { on in Task { await model.setHubAllow(on) } })) {
                             Text("Can be made a hub")
-                            Text("The group's admins may make this computer a hub even while Everywhere is off here; that turns it on.")
+                            Text("The group's admins may make this computer a hub even while Internet is off here; that turns it on.")
                         }
                         .disabled(model.busy)
                     }
@@ -363,7 +363,7 @@ struct MenuContent: View {
         if model.inGroup {
             Divider()
             Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
-                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("At home")
+                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("Home network")
             }
             .disabled(model.busy)
             if !model.syncOff {
@@ -382,7 +382,7 @@ struct MenuContent: View {
                 } else {
                     Task { await model.setAway(false) }
                 }
-            })) { Text("Everywhere") }
+            })) { Text("Internet") }
                 .disabled(model.busy || (model.syncOff && !model.awayOn))
         }
         Divider()

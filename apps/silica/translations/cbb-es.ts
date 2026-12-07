@@ -69,8 +69,8 @@
 <context>
     <name>AwayDialog</name>
     <message>
-        <source>Turn Everywhere on?</source>
-        <translation>¿Activar En todas partes?</translation>
+        <source>Turn Internet on?</source>
+        <translation>¿Activar Internet?</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -517,8 +517,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>Aún no se puede convertir %1 en hub. Activa en él En todas partes, o permítelo: Ajustes, Avanzado, Puede ser un hub.</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>Aún no se puede convertir %1 en hub. Activa en él Internet, o permítelo: Ajustes, Avanzado, Puede ser un hub.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1215,12 +1215,12 @@
         <translation>Dispositivos</translation>
     </message>
     <message>
-        <source>Everywhere is off</source>
-        <translation>En todas partes está desactivado</translation>
+        <source>Internet is off</source>
+        <translation>Internet está desactivado</translation>
     </message>
     <message>
-        <source>Everywhere waits while sync is off</source>
-        <translation>En todas partes espera mientras la sincronización está desactivada</translation>
+        <source>Internet waits while sync is off</source>
+        <translation>Internet espera mientras la sincronización está desactivada</translation>
     </message>
     <message>
         <source>Join a group</source>
@@ -1311,12 +1311,12 @@
         <translation>Este teléfono está en un grupo creado antes de 0.6, que esta versión ya no ejecuta. Sal de él en este teléfono y luego crea un grupo nuevo o únete a uno. No se borra nada hasta que salgas.</translation>
     </message>
     <message>
-        <source>Turn Everywhere off</source>
-        <translation>Desactivar En todas partes</translation>
+        <source>Turn Internet off</source>
+        <translation>Desactivar Internet</translation>
     </message>
     <message>
-        <source>Turn Everywhere on</source>
-        <translation>Activar En todas partes</translation>
+        <source>Turn Internet on</source>
+        <translation>Activar Internet</translation>
     </message>
     <message>
         <source>Turn sync off</source>
@@ -2007,24 +2007,24 @@
         <translation>Los dispositivos fuera de la red de casa podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo.</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
-        <translation>Los dispositivos fuera de la red de casa llegan a él después de encontrarse con él en casa con En todas partes activado.</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Internet on.</source>
+        <translation>Los dispositivos fuera de la red de casa llegan a él después de encontrarse con él en casa con Internet activado.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>Todo se sincroniza.</translation>
     </message>
     <message>
-        <source>Everywhere is on, but the group has no hub.</source>
-        <translation>En todas partes está activado, pero el grupo no tiene hub.</translation>
-    </message>
-    <message>
-        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
-        <translation>En todas partes está activado, pero este dispositivo aún no se ha encontrado con el hub en casa.</translation>
-    </message>
-    <message>
         <source>If this is your home network, mark it as home.</source>
         <translation>Si es tu red de casa, márcala como la de casa.</translation>
+    </message>
+    <message>
+        <source>Internet is on, but the group has no hub.</source>
+        <translation>Internet está activado, pero el grupo no tiene hub.</translation>
+    </message>
+    <message>
+        <source>Internet is on, but this device has not met the hub at home yet.</source>
+        <translation>Internet está activado, pero este dispositivo aún no se ha encontrado con el hub en casa.</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2183,8 +2183,8 @@
         <translation>Esta red puede bloquear túneles: activa Redes estrictas en el hub.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync over the internet.</source>
-        <translation>Activa En todas partes para sincronizar por internet.</translation>
+        <source>Turn on Internet.</source>
+        <translation>Activa Internet.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

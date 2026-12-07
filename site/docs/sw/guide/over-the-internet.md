@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 09677edc3053 -->
+<!-- source: 9f18bddfca89 -->
 # Kupitia intaneti
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa nyumbani. Kwenye ukurasa huu, unaweka kompyuta nyumbani kama **kitovu**, unawasha usawazishaji kupitia intaneti kwenye vifaa vyako vingine, kwa hiari unasanidi **kisambazaji** au **relei pofu**, na unaalika vifaa ambavyo haviko nyumbani.
@@ -33,7 +33,7 @@ Unaweza kusanidi kitovu kutoka programu ya kompyuta, kutoka simu ya msimamizi, a
 
 ### Kwa kutumia simu ya msimamizi
 
-1. Kwenye kompyuta unayotaka kuifanya kitovu, washa usawazishaji kupitia intaneti kwanza (`sudo cbb global on`, au washa **Kila mahali** katika programu ya kompyuta).
+1. Kwenye kompyuta unayotaka kuifanya kitovu, washa usawazishaji kupitia intaneti kwanza (`sudo cbb global on`, au washa **Intaneti** katika programu ya kompyuta).
 2. Kwenye simu yako, fungua **CBB** na uguse kompyuta kwenye **Mwanzo**.
 3. Ikiwa kompyuta bado si msimamizi (na unataka kitovu kinachosoma nakala), gusa **Kifanye msimamizi** na uthibitishe.
 4. Gusa **Kifanye kitovu** na uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi.
@@ -83,8 +83,8 @@ sudo cbb global hub -on DEVICE -forward-only
 
 Wakati vifaa vyote viko kwenye mtandao wako wa nyumbani na kitovu kinafanya kazi:
 
-- **Kompyuta na vifaa vidogo:** Endesha `sudo cbb global on` (kwenye terminal ya msimamizi wa mfumo bila `sudo` kwenye Windows), au washa **Kila mahali** katika programu ya Mac au programu ya trei. Kumbuka kwamba matoleo ya vipanga njia vya MIPS husawazisha kwenye mtandao wa nyumbani pekee; tazama [Vifaa, milango na faili](../reference/devices.md).
-- **Simu:** Fungua **CBB** na uwashe **Kila mahali** (swichi ya dunia) kutoka **Mwanzo**, kisha uache programu wazi kwa muda mfupi nyumbani ili ibadilishane funguo za handaki na kitovu. Simu za Android huendelea kusawazisha kupitia intaneti chinichini; iPhone, Aurora OS, na HarmonyOS husawazisha programu ikiwa wazi.
+- **Kompyuta na vifaa vidogo:** Endesha `sudo cbb global on` (kwenye terminal ya msimamizi wa mfumo bila `sudo` kwenye Windows), au washa **Intaneti** katika programu ya Mac au programu ya trei. Kumbuka kwamba matoleo ya vipanga njia vya MIPS husawazisha kwenye mtandao wa nyumbani pekee; tazama [Vifaa, milango na faili](../reference/devices.md).
+- **Simu:** Fungua **CBB** na uwashe **Intaneti** (swichi ya dunia) kutoka **Mwanzo**, kisha uache programu wazi kwa muda mfupi nyumbani ili ibadilishane funguo za handaki na kitovu. Simu za Android huendelea kusawazisha kupitia intaneti chinichini; iPhone, Aurora OS, na HarmonyOS husawazisha programu ikiwa wazi.
 
 **Matokeo:** Kila kifaa hupokea ofa ya handaki ya kitovu na hubadilishana nacho funguo za handaki.
 
@@ -177,7 +177,7 @@ Relei pofu haiwezi kusoma ubao wako wa kunakili, lakini huona ni majina gani ya 
 
   Soma kile relei inaweza kuona na uandike `yes`.
 
-**Matokeo:** Mipangilio ya kikundi chako inataja relei hiyo, na vifaa vilivyowasha **Kila mahali** hukutana huko.
+**Matokeo:** Mipangilio ya kikundi chako inataja relei hiyo, na vifaa vilivyowasha **Intaneti** hukutana huko.
 
 Ili kuacha kutumia relei pofu, endesha `sudo cbb global relay off` kwenye kompyuta kuu, au fungua **Mipangilio > Mipangilio ya kina > Relei pofu** kwenye simu kuu na uguse **Ondoka kwenye relei**.
 
@@ -194,7 +194,7 @@ Ili kusimamisha kompyuta isifanye kazi kama kitovu huku usawazishaji kupitia int
 
 ### Zima usawazishaji kupitia intaneti kwenye kifaa
 
-- **Kwenye kompyuta:** Endesha `sudo cbb global off` (kwenye Windows, `cbb global off` kwenye terminal ya msimamizi wa mfumo), au zima **Kila mahali** katika programu ya kompyuta.
-- **Kwenye simu:** Zima **Kila mahali** kwenye **Mwanzo**.
+- **Kwenye kompyuta:** Endesha `sudo cbb global off` (kwenye Windows, `cbb global off` kwenye terminal ya msimamizi wa mfumo), au zima **Intaneti** katika programu ya kompyuta.
+- **Kwenye simu:** Zima **Intaneti** kwenye **Mwanzo**.
 
-**Matokeo:** Kifaa huacha kusawazisha nje ya mtandao wa nyumbani. Huhifadhi funguo zake za handaki na kuendelea kujua vitovu vya kikundi kwenye mtandao wako wa nyumbani, kwa hiyo unapowasha **Kila mahali** tena husawazisha mara moja kikiwa mbali, hata kama kompyuta imekuwa kitovu wakati huo. Kwenye Linux na Windows, `cbb global off` pia huondoa seva za kikundi kutoka kwenye kanuni ya mfumo ya mtandao unaotoka nje.
+**Matokeo:** Kifaa huacha kusawazisha nje ya mtandao wa nyumbani. Huhifadhi funguo zake za handaki na kuendelea kujua vitovu vya kikundi kwenye mtandao wako wa nyumbani, kwa hiyo unapowasha **Intaneti** tena husawazisha mara moja kikiwa mbali, hata kama kompyuta imekuwa kitovu wakati huo. Kwenye Linux na Windows, `cbb global off` pia huondoa seva za kikundi kutoka kwenye kanuni ya mfumo ya mtandao unaotoka nje.

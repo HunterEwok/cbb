@@ -69,8 +69,8 @@
 <context>
     <name>AwayDialog</name>
     <message>
-        <source>Turn Everywhere on?</source>
-        <translation>Включить «Везде»?</translation>
+        <source>Turn Internet on?</source>
+        <translation>Включить «Интернет»?</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -517,8 +517,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 пока нельзя сделать хабом. Включите на нём «Везде» или разрешите это: Настройки, Расширенные, Можно сделать хабом.</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 пока нельзя сделать хабом. Включите на нём «Интернет» или разрешите это: Настройки, Расширенные, Можно сделать хабом.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1215,12 +1215,12 @@
         <translation>Устройства</translation>
     </message>
     <message>
-        <source>Everywhere is off</source>
-        <translation>«Везде» выключено</translation>
+        <source>Internet is off</source>
+        <translation>«Интернет» выключен</translation>
     </message>
     <message>
-        <source>Everywhere waits while sync is off</source>
-        <translation>«Везде» ждёт, пока синхронизация выключена</translation>
+        <source>Internet waits while sync is off</source>
+        <translation>«Интернет» ждёт, пока синхронизация выключена</translation>
     </message>
     <message>
         <source>Join a group</source>
@@ -1311,12 +1311,12 @@
         <translation>Этот телефон в группе, созданной до версии 0.6, а эта версия её больше не запускает. Выйдите из неё на этом телефоне, затем создайте новую группу или вступите в другую. Пока вы не выйдете, ничего не удаляется.</translation>
     </message>
     <message>
-        <source>Turn Everywhere off</source>
-        <translation>Выключить «Везде»</translation>
+        <source>Turn Internet off</source>
+        <translation>Выключить «Интернет»</translation>
     </message>
     <message>
-        <source>Turn Everywhere on</source>
-        <translation>Включить «Везде»</translation>
+        <source>Turn Internet on</source>
+        <translation>Включить «Интернет»</translation>
     </message>
     <message>
         <source>Turn sync off</source>
@@ -2007,24 +2007,24 @@
         <translation>Устройства вне домашней сети могут до него не дойти; CBB попробует снова сам.</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
-        <translation>Устройства вне домашней сети дойдут до него, когда встретят его дома с включённым «Везде».</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Internet on.</source>
+        <translation>Устройства вне домашней сети дойдут до него, когда встретят его дома с включённым переключателем «Интернет».</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>Всё синхронизируется.</translation>
     </message>
     <message>
-        <source>Everywhere is on, but the group has no hub.</source>
-        <translation>«Везде» включено, но в группе нет хаба.</translation>
-    </message>
-    <message>
-        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
-        <translation>«Везде» включено, но это устройство ещё не встречало хаб дома.</translation>
-    </message>
-    <message>
         <source>If this is your home network, mark it as home.</source>
         <translation>Если это ваша домашняя сеть, отметьте её как домашнюю.</translation>
+    </message>
+    <message>
+        <source>Internet is on, but the group has no hub.</source>
+        <translation>«Интернет» включён, но в группе нет хаба.</translation>
+    </message>
+    <message>
+        <source>Internet is on, but this device has not met the hub at home yet.</source>
+        <translation>«Интернет» включён, но это устройство ещё не встречало хаб дома.</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2183,8 +2183,8 @@
         <translation>Эта сеть может блокировать туннели: включите «Строгие сети» на хабе.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync over the internet.</source>
-        <translation>Включите «Везде», чтобы синхронизироваться через интернет.</translation>
+        <source>Turn on Internet.</source>
+        <translation>Включите «Интернет».</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

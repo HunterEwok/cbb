@@ -285,7 +285,7 @@ A blind relay serves either a fixed list of groups (`-group`) or any group that 
 
 Only the main device can set the group's relays ([Protocol](../protocol.md), section 10). Every
 other device in the group receives the relay setting automatically from the group's signed settings
-and meets there whenever syncing over the internet (**Everywhere**) is on and the devices are not on
+and meets there whenever syncing over the internet (**Internet**) is on and the devices are not on
 the same home network.
 
 Both devices must be online at the same time to exchange a copy, because a blind relay stores

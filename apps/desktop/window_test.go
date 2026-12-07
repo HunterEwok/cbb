@@ -1049,7 +1049,7 @@ func (w *window) switches(t *testing.T) {
 
 	// The globe asks first; Cancel runs nothing.
 	w.eval(`$click("#away")`, nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-title").textContent === "Turn Everywhere on?"`)
+	w.wait(`$q("#confirm").open && $q("#confirm-title").textContent === "Turn Internet on?"`)
 	w.eval(`$clickText("#confirm menu button", "Cancel")`, nil)
 	w.wait(`!$q("#confirm").open`)
 	w.eval(`$click("#away")`, nil)

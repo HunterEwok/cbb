@@ -171,7 +171,7 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "away_off" => format!(
             "{} {}",
             tr!("No device of the group is on this network."),
-            tr!("Turn on Everywhere to sync over the internet.")
+            tr!("Turn on Internet.")
         ),
         "new_network" => format!(
             "{} {}",
@@ -180,12 +180,12 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         ),
         "no_hub" => format!(
             "{} {}",
-            tr!("Everywhere is on, but the group has no hub."),
+            tr!("Internet is on, but the group has no hub."),
             tr!("Make a computer at home the hub, in its advanced settings.")
         ),
         "hub_not_met" => format!(
             "{} {}",
-            tr!("Everywhere is on, but this device has not met the hub at home yet."),
+            tr!("Internet is on, but this device has not met the hub at home yet."),
             tr!("Bring it home once while the hub is on: then it reaches the hub from anywhere.")
         ),
         "tunnel_blocked" => format!(
@@ -209,7 +209,7 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "hub_waiting" => format!(
             "{} {}",
             tr!("This device is the hub, and no device has connected yet."),
-            tr!("Devices outside the home network reach it after they meet it at home with Everywhere on.")
+            tr!("Devices outside the home network reach it after they meet it at home with Internet on.")
         ),
         "muted" if r.until_ms > 0 => format!(
             "{} {}",

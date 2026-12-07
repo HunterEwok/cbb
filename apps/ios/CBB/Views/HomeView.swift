@@ -56,7 +56,7 @@ struct HomeView: View {
 }
 
 /// The phone's page: how many devices are online with the two switches,
-/// At home and Everywhere, the diagnostics button only when something
+/// Home network and Internet, the diagnostics button only when something
 /// stops sync, an alert only when there is one, and every device of the
 /// group as tiles or a list, this device first; a device opens its card on
 /// the next page (docs/apps.md, "The reference apps").
@@ -317,7 +317,7 @@ struct LostPhoneCard: View {
 }
 
 /// The two switches, as on the Mac (docs/apps.md, "The reference apps"):
-/// At home (Wi-Fi's symbol) turns sync on this phone on or off, Everywhere
+/// Home network (Wi-Fi's symbol) turns sync on this phone on or off, Internet
 /// (the globe) sync over the internet: off and greyed while At home is off,
 /// which turns it off too.
 /// Sync off for a time comes from this device's tile; the switch then says
@@ -332,7 +332,7 @@ struct SyncSwitches: View {
             let off = model.syncOff
             VStack(alignment: .leading, spacing: 2) {
                 Toggle(isOn: Binding(get: { off == nil }, set: { model.turnSync($0) })) {
-                    Label { Text("At home") } icon: { Image(systemName: "wifi") }
+                    Label { Text("Home network") } icon: { Image(systemName: "wifi") }
                 }
                 if let off {
                     Text(verbatim: Self.syncOffTitle(until: off.until)).font(.caption).foregroundStyle(palette.danger)
@@ -342,7 +342,7 @@ struct SyncSwitches: View {
                 Toggle(isOn: Binding(get: { away.on && off == nil }, set: { on in
                     if on { askingAway = true } else { Task { await model.setAway(false) } }
                 })) {
-                    Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
+                    Label { Text("Internet") } icon: { Image(systemName: "globe") }
                 }
                 .disabled(off != nil || model.busy)
             }
