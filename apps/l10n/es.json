@@ -703,6 +703,7 @@
   "No device of your group shows six digits on this network. On a phone of the group, tap +, or on a computer choose Add a device, then try again.": "Ningún dispositivo de tu grupo muestra seis dígitos en esta red. En un teléfono del grupo, toca +, o en un ordenador elige Añadir un dispositivo, y vuelve a intentarlo.",
   "No devices in this collection yet. Hold a device's tile on the main page to move it here.": "Aún no hay dispositivos en esta colección. Mantén pulsado el mosaico de un dispositivo en la pantalla principal para moverlo aquí.",
   "No devices match.": "Ningún dispositivo coincide.",
+  "No network: it goes as soon as there is one.": "Sin red: se enviará en cuanto haya conexión.",
   "No other devices yet": "Aún no hay otros dispositivos",
   "No paired devices yet. Make this phone visible, then add it on the device, in its Bluetooth settings.": "Aún no hay dispositivos emparejados. Haz visible este teléfono y añádelo en el dispositivo, en sus ajustes de Bluetooth.",
   "No permission to use the service: add your user to the _cbb group and log in again.": "Sin permiso para usar el servicio: añade tu usuario al grupo _cbb y vuelve a iniciar sesión.",

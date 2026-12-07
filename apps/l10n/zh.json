@@ -703,6 +703,7 @@
   "No device of your group shows six digits on this network. On a phone of the group, tap +, or on a computer choose Add a device, then try again.": "此网络上没有你的群组设备在显示六位数字。请在群组的手机上点按 +，或在电脑上选择“添加设备”，然后重试。",
   "No devices in this collection yet. Hold a device's tile on the main page to move it here.": "此合集中还没有设备。在主页面长按设备的磁贴即可将其移到这里。",
   "No devices match.": "没有匹配的设备。",
+  "No network: it goes as soon as there is one.": "没有网络：一有网络就会发送。",
   "No other devices yet": "还没有其他设备",
   "No paired devices yet. Make this phone visible, then add it on the device, in its Bluetooth settings.": "还没有配对的设备。让这部手机可被发现，然后在那台设备的蓝牙设置中添加它。",
   "No permission to use the service: add your user to the _cbb group and log in again.": "无权使用该服务：将你的用户添加到 _cbb 组并重新登录。",

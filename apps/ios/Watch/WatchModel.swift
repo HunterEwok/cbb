@@ -563,11 +563,14 @@ final class WatchModel: NSObject, ObservableObject {
     /// Turns the phone's sync on or off, as its house does.
     func setSync(_ on: Bool) { ask(WatchState.syncKey, on) }
 
-    /// Asks the phone to turn a switch, and takes its new state.
+    /// Asks the phone to turn a switch, and takes its new state. Out of
+    /// the iPhone's reach the switch waits: the system keeps it
+    /// (`transferUserInfo`) and hands it to the iPhone once it is in reach,
+    /// and the watch says only that it goes later.
     private func ask(_ key: String, _ on: Bool) {
         let session = WCSession.default
         guard session.isReachable else {
-            note = String(localized: "Open CBB on the iPhone, then try again.")
+            later(key, on)
             return
         }
         switching = true
@@ -582,12 +585,27 @@ final class WatchModel: NSObject, ObservableObject {
                 self.switching = false
             }
         }, errorHandler: { error in
-            log.error("\(key, privacy: .public) not switched: \(String(reflecting: error), privacy: .public)")
+            log.error("\(key, privacy: .public) not switched now, kept for later: \(String(reflecting: error), privacy: .public)")
             Task { @MainActor in
                 self.switching = false
-                self.note = String(localized: "The iPhone did not answer. Try again.")
+                self.later(key, on)
             }
         })
+    }
+
+    /// Keeps a switch for the iPhone until it is in reach: the last turn of
+    /// a switch replaces one still waiting; the page shows it turned.
+    private func later(_ key: String, _ on: Bool) {
+        let session = WCSession.default
+        guard session.activationState == .activated else {
+            note = String(localized: "Open CBB on the iPhone, then try again.")
+            return
+        }
+        for t in session.outstandingUserInfoTransfers where t.userInfo[key] != nil { t.cancel() }
+        session.transferUserInfo([key: on])
+        if key == WatchState.syncKey { state.sync = on }
+        if key == WatchState.awayKey { state.away = on ? .waiting : .off }
+        note = String(localized: "No network: it goes as soon as there is one.")
     }
 
     /// The code the Join a group screen shows (D-155): one nonce until the

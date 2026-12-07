@@ -1473,6 +1473,52 @@
         }
       }
     },
+    "No network: it goes as soon as there is one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد شبكة: سيُرسل فور توفرها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin red: se enviará en cuanto haya conexión."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין רשת: זה יישלח ברגע שתהיה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नेटवर्क नहीं है: नेटवर्क आते ही यह भेज दिया जाएगा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет сети: отправится, как только она появится."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakuna mtandao: kitatumwa mara utakapopatikana."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有网络：一有网络就会发送。"
+          }
+        }
+      }
+    },
     "Off": {
       "localizations": {
         "ar": {

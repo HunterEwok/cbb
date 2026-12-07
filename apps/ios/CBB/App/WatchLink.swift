@@ -518,6 +518,18 @@ extension WatchLink: WCSessionDelegate {
     /// Something broke on the watch: the iPhone files the report and asks
     /// the person, as for its own breaks.
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        // A switch the watch turned while the iPhone was out of reach: the
+        // system kept it and hands it over now, in the order turned.
+        if let on = userInfo[WatchState.syncKey] as? Bool {
+            log.notice("a switch the watch turned while out of reach: sync \(on, privacy: .public)")
+            Task { @MainActor in AppModel.shared.turnSync(on) }
+            return
+        }
+        if let on = userInfo[WatchState.awayKey] as? Bool {
+            log.notice("a switch the watch turned while out of reach: internet \(on, privacy: .public)")
+            Task { @MainActor in await AppModel.shared.setAway(on) }
+            return
+        }
         guard let b = userInfo[WatchState.bugKey] as? [String: String] else { return }
         log.error("the watch broke: \(b["name"] ?? "", privacy: .public): \(b["details"] ?? "", privacy: .public)")
         Task { @MainActor in

@@ -723,7 +723,11 @@ into the reverse action (`intent.cancel`). **Leave the group** then leaves on th
 engine tells the others that the watch left (D-153) and the watch deletes its keys. The iPhone's
 switches, **Add a device** and the actions with the phone's rights (D-145) need the iPhone. The engine runs while the app does. When the watch's engine breaks or does
 not start, the watch hands the break to its iPhone (`WatchState.bugKey`, queued until the iPhone is
-in reach), which files the bug report and offers it as for its own breaks.
+in reach), which files the bug report and offers it as for its own breaks. A switch of the
+iPhone's turned on the watch while the iPhone is out of reach waits: the system keeps it
+(`transferUserInfo`, the last turn of a switch replacing one still waiting) and hands it to the
+iPhone once it is in reach; the watch shows the switch turned and says only **No network: it goes
+as soon as there is one.**
 Using the phone's dark theme palette, it displays:
 
 - Online device count and each device with its icon, live status dot and its role under its name

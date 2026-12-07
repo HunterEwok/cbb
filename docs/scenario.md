@@ -452,7 +452,7 @@ One scenario; the kind of device changes only the layout and which branches exis
 | Phone | Screens one after another, DC and SE as sheets | The whole scenario; never a hub; has OS |
 | Tablet | A sidebar, tiles, the card beside them | As a phone |
 | Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; may be a hub; AV has paste, quick actions, "Can be made a hub"; the system confirms, not the app's biometrics |
-| Watch | The device list, the card, two switches | No CR, IN, MV, PS, AV; JN shows its own code, which the paired phone scans; admin actions are confirmed with the watch's passcode; without its own network everything goes through the paired phone |
+| Watch | The device list, the card, two switches, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and six digits, which the paired phone scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
 | Small device and server | No screen, the console `cbb` | The same steps as commands: JN by code or digits, LV, the state of HM and WH as text; no actions on others with a key in a file |
 
 ## The console
