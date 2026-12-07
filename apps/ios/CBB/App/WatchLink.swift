@@ -27,6 +27,8 @@ final class WatchLink: NSObject {
     /// The background tasks of the actions the watch asked with the phone's
     /// key (D-145).
     private var nearTasks: Set<UIBackgroundTaskIdentifier> = []
+    /// The window the watch asked for, while it is open (D-155).
+    private var windowTask: Task<Void, Never>?
     /// The paired watch's device ID in the group, as its own context says.
     private var watchDevice: String?
 
@@ -232,9 +234,6 @@ extension WatchLink {
         }
     }
 
-    /// The window the watch asked for, while it is open (D-155).
-    private var windowTask: Task<Void, Never>?
-
     /// Opens a window for the watch with the phone's own key (D-155), as
     /// near opens the key for an action: the person confirmed it on the
     /// wrist and the password the watch sent opens the key in place of Face
@@ -254,8 +253,8 @@ extension WatchLink {
             let once = Once()
             let shown: WatchState.Window = try await withCheckedThrowingContinuation { c in
                 windowTask = Task { @MainActor in
-                    let task = UIApplication.shared.beginBackgroundTask(withName: "watch window") { [weak self] in
-                        Task { @MainActor in self?.windowTask?.cancel() }
+                    let task = UIApplication.shared.beginBackgroundTask(withName: "watch window") {
+                        Task { @MainActor in WatchLink.shared.windowTask?.cancel() }
                     }
                     defer { UIApplication.shared.endBackgroundTask(task) }
                     do {
