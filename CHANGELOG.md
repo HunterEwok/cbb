@@ -329,7 +329,12 @@ All notable changes to cbb are documented in this file. The format follows
 - Group simulator: with the root lost for good, a removed device that never learned of its
   removal no longer votes for the group's records, and a device whose admission the group
   ignores counts as out; ending a halt makes the new root over a change of root that waits, as
-  the writer offers.
+  the writer offers. With a root that writes wrong checkpoints it ranks the newer checkpoint
+  first, and expects the stated limits where they apply: a checkpoint that keeps more than one
+  room, a member that counted a checkpoint that left nobody in, and records the root alone keeps
+  aside.
+- Threat model: a fifth limit of a root that writes wrong checkpoints: a new root's checkpoint
+  that prunes its own first records leaves a device that takes the change later waiting.
 - A device that restarted after a new root had compacted its first records could come back with
   an empty group: the set file did not keep which checkpoints the set had compacted by, and the
   change of root then waited for records nobody had. The set file keeps them now (field 12),

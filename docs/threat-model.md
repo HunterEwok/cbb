@@ -126,13 +126,16 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   member counts any checkpoint that keeps more than the honest writer would ([protocol](protocol.md),
   "Checkpoints"). A root device whose client writes wrong checkpoints (a bug or a modified
   build, not a stolen key: the person still controls it) can therefore leave the group in states
-  the honest writer never makes. Four of them stay: records that a member's waiting checkpoints
+  the honest writer never makes. Five of them stay: records that a member's waiting checkpoints
   keep aside fit one root's room, so checkpoints that keep more than that split the members (the
   limit N-1); a device whose admission such a checkpoint leaves out, without a removal, never
   learns it is out of the group and keeps waiting for copies; a checkpoint that leaves out
   every device leaves the members who counted it apart from the rest until the next change of
-  root (`cbb recover`); and a checkpoint that leaves out the root's own device leaves the root
-  alone, as the other devices no longer talk to it, until the next change of root. None of them lets a device read more than it may. Keep the root on an
+  root (`cbb recover`); a checkpoint that leaves out the root's own device leaves the root
+  alone, as the other devices no longer talk to it, until the next change of root; and a new
+  root's checkpoint that prunes the new root's own first records leaves a device that takes the
+  change later, after a restart or back from away, waiting for them until the next change of
+  root. None of them lets a device read more than it may. Keep the root on an
   official build; the group simulator runs a root that writes such checkpoints and expects only
   these (`sim::KNOWN`, [testing](testing.md)).
 - **Programs of the user on Linux**: On Linux and the other Unix systems the service cannot tell

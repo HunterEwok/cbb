@@ -1567,6 +1567,15 @@ impl World {
             if env("SIM_TRACE_RESTART") == Some(1) {
                 trace_restart(i, &m.saved.records, &m.saved.lists, &m.saved.mem.set, &set);
             }
+            // The stated limit of a deviating root: a new root's checkpoint
+            // pruned its own first records, and the rebuilt set, which
+            // takes the change again, waits for them for good
+            // (docs/threat-model.md).
+            if deviated && set.state().chain().len() < m.saved.mem.state.chain().len() {
+                return Err(format!(
+                    "{LIMIT}m{i} restarted with records other than it wrote: a new root's checkpoint pruned its first records"
+                ));
+            }
             return Err(format!("m{i} restarted with records other than it wrote"));
         }
         let state = set.state();
@@ -2090,6 +2099,42 @@ impl World {
                     && (0..self.members.len())
                         .all(|j| !self.admitted[j] || st.device_by_key(&self.members[j].key.hash).is_none())
             })
+    }
+
+    /// Whether member i, with a deviating root, counts none of the
+    /// admitted members, itself included, while it holds a checkpoint of
+    /// its root: the stated limit of a checkpoint that left nobody in.
+    fn counts_nobody(&self, i: usize) -> bool {
+        let m = &self.members[i].live;
+        self.deviated
+            && m.state.roots.last().is_some_and(|root| {
+                m.set.ids().any(|id| {
+                    m.set
+                        .get(id)
+                        .is_some_and(|r| r.body().signer == *root && matches!(r.body().kind, Kind::Checkpoint { .. }))
+                })
+            })
+            && (0..self.members.len())
+                .all(|j| !self.admitted[j] || m.state.device_by_key(&self.members[j].key.hash).is_none())
+    }
+
+    /// Whether a checkpoint of a root that some member holds keeps more
+    /// than one ROOM: the stated limit N-1, whether or not it waits at
+    /// the end of the run.
+    fn keeps_past_room(&self) -> bool {
+        self.members.iter().any(|x| {
+            x.live.set.ids().filter_map(|id| x.live.set.get(id)).any(|r| match &r.body().kind {
+                Kind::Checkpoint { keep, .. } if x.live.state.roots.contains(&r.body().signer) => {
+                    let units: u64 = keep
+                        .iter()
+                        .filter_map(|id| self.members.iter().find_map(|y| y.live.set.get(id)))
+                        .map(|r| crate::records::keep::units(r.envelope().len()))
+                        .sum();
+                    units > crate::records::keep::room()
+                }
+                _ => false,
+            })
+        })
     }
 
     /// Whether what the waiting checkpoints of the current root keep
@@ -2716,7 +2761,15 @@ impl World {
         // members hold, then the more records.
         let rank = |d: &[u8; 32]| {
             let m = self.members.iter().find(|m| m.live.set.digest() == *d).unwrap();
-            (m.live.state.chain().len(), count[d], m.live.set.len())
+            // With a deviating root, the newer of its checkpoints first: a
+            // device that one of them left out never learns it is out
+            // (docs/threat-model.md), and it is no reference.
+            let cp = if self.deviated {
+                m.live.state.checkpoint.and_then(|c| m.live.set.get(&c)).map_or(0, |r| r.body().seq)
+            } else {
+                0
+            };
+            (m.live.state.chain().len(), cp, count[d], m.live.set.len())
         };
         if evidence_lost {
             EVIDENCE_LOST.fetch_add(1, Ordering::Relaxed);
@@ -2833,8 +2886,32 @@ impl World {
                         "{LIMIT}m{i} holds other records than the group: the root's checkpoint left the root's own device out"
                     ));
                 }
+                if self.counts_nobody(*i) {
+                    // The stated limit of a deviating root: the checkpoint
+                    // this member counted (as it joined, say) left nobody
+                    // in, and it stays apart (docs/threat-model.md).
+                    return Err(format!(
+                        "{LIMIT}m{i} holds other records than the group: the root's checkpoint left nobody in"
+                    ));
+                }
+                if self.deviated
+                    && self.members[*i].live.set.aside().next().is_some()
+                    && self.members[*i].live.state.chain().len() < state.chain().len()
+                {
+                    // The stated limit of a deviating root: a new root's
+                    // checkpoint pruned its own first records, and a member
+                    // that takes the change later waits for them for good.
+                    return Err(format!(
+                        "{LIMIT}m{i} holds other records than the group: a new root's checkpoint pruned its first records"
+                    ));
+                }
                 return Err(format!("m{i} holds other records than the group after the network went quiet"));
-            } else if self.aside(*i) != self.aside(at) {
+            } else if self.aside(*i) != self.aside(at)
+                && !(self.deviated && self.members[*i].live.state == self.members[at].live.state)
+            {
+                // With a deviating root the root may keep aside its own
+                // records that its checkpoint above the counting one brings
+                // back: they never sync, and count for nothing.
                 return Err(format!("m{i} keeps other records aside than m{at} after the network went quiet"));
             }
         }
@@ -3008,6 +3085,19 @@ impl World {
         let mut readers: BTreeSet<DeviceId> = readers.into_iter().collect();
         if let Some(g) = gone_id {
             readers.remove(&g);
+        }
+        // With a deviating root, a member its checkpoint left out that the
+        // sender never heard of: the stated limit that it never learns it
+        // is out, seen from the sender (docs/threat-model.md).
+        if self.deviated {
+            for (j, m) in self.members.iter().enumerate() {
+                if self.admitted[j]
+                    && m.live.state.device_by_key(&m.key.hash).is_none()
+                    && let Some(d) = state.device(&m.id)
+                {
+                    readers.remove(&d.id);
+                }
+            }
         }
         if readers != expect {
             return Err(format!("m{i} sealed its last copy to {} readers of {}", readers.len(), expect.len()));
@@ -3275,7 +3365,7 @@ impl World {
             if !w.deviated || e.starts_with(LIMIT) {
                 return e;
             }
-            let n1 = (0..w.members.len()).any(|i| w.past_one_room(i));
+            let n1 = (0..w.members.len()).any(|i| w.past_one_room(i)) || w.keeps_past_room();
             if n1 { format!("N-1: {e}") } else { format!("finding with a deviating root: {e}") }
         });
         SMALL_RUNS.fetch_add(usize::from(w.small), Ordering::Relaxed);
