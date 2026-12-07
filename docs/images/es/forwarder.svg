@@ -43,7 +43,7 @@
   }
 </style>
 <rect class="zone" x="10" y="10" width="210" height="250" rx="14"/>
-<text class="zone-t" x="26" y="34">Fuera de casa</text>
+<text class="zone-t" x="26" y="34">Internet</text>
 <rect class="zone" x="681.2" y="10" width="288.79999999999995" height="250" rx="14"/>
 <text class="zone-t" x="697.2" y="34">En casa, tras el NAT del proveedor</text>
 <g class=""><rect class="card " x="30.0" y="64.0" width="170" height="52" rx="10"/><g transform="translate(42.0,76)" class="ic"><rect x="5" y="6" width="18" height="12" rx="1.5"/><path d="M2 22h24l-2 -3H4z"/></g><text class="t" x="80.0" y="95">Portátil</text></g>

@@ -22,7 +22,7 @@ arrival checks, error verification, and packet capture) live in
 
 | Kind | What | Used for |
 |---|---|---|
-| **real** | Physical and virtual bench devices ([testbench.md](testbench.md), section 3): Linux desktop, Windows PC/VM, Mac, small board, away server, OpenWrt router, FreeBSD host, forwarder/relay server, phones, watches, and TV | End-to-end user behavior on real systems: live clipboards, desktop sessions, installers, sleep/wake, and apps |
+| **real** | Physical and virtual bench devices ([testbench.md](testbench.md), section 3): Linux desktop, Windows PC/VM, Mac, small board, remote server, OpenWrt router, FreeBSD host, forwarder/relay server, phones, watches, and TV | End-to-end user behavior on real systems: live clipboards, desktop sessions, installers, sleep/wake, and apps |
 | **fleet** | Containers on `controller`, each a member with its own network namespace and state volume (up to 32 members with `cbb-helper` and 8 without), FreeBSD and OpenWrt VMs in QEMU, and Linux phone members (`ffi`'s `phone-on-linux` example) | Multi-member topologies, disposable groups, destructive faults (`netem`, port blocks, full disk, killed processes), and side-by-side groups |
 | **time** | Time-scaled test build (`cargo build --release --bin cbb --features benchtime`, never released; identified by `cbb version`) where long intervals run 100,000 times faster by default (`CBB_TEST_SCALE`): certificate lifetimes (~10 minutes) and renewals, 12 h renewal timer (~5 s), 30-day server-credential periods (~30 s), and hub key handovers; `CBB_TEST_CLOCK` (duration or RFC 3339 timestamp) or `CBB_TEST_CLOCK_FILE` shifts one member's wall clock (set `CBB_TEST_SCALE=1` to shift only the clock). Short intervals (pairing windows, invitations, 60 s secrets, media cache, replay caches) keep real durations | Certificate expiry, renewal, credential rotation, and clock-skew rules in minutes |
 | **feed** | Local release feed on `controller` signed with bench test keys in the production format ([protocol.md](../protocol.md), section 16) | Updates, rollbacks, refused downgrades, and tampered or expired manifests without touching production release keys |
@@ -106,7 +106,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | G9 | `cbb pair` on a member that is no admin names the devices that admit; on a device in a group it keeps its group | real | |
 | G10 | A computer joins a phone's group by QR code (the phone dials it; fingerprint and code checked); cbb without its helper and the Nano the same; a QR code of another session is refused | ui, fleet | |
 | G11 | A second phone joins from its Start screen and becomes an admin; an iPad joins as a phone | ui | iPhone, iPad |
-| G12 | Remote invitation: `cbb invite` on the hub, `cbb pair -invite` away; both show the same fingerprint; `yes` admits; the guest tunnel reaches only the pairing [P11] | real | |
+| G12 | Remote invitation: `cbb invite` on the hub, `cbb pair -invite` outside the home network; both show the same fingerprint; `yes` admits; the guest tunnel reaches only the pairing [P11] | real | |
 | G13 | Invitation refused: answered `no`; used twice; after its time (1 h by default, `-for 24h`, more than 24 h refused); the hub off; three failed attempts; cancelled; a file of another group; nothing left on the hub after each [P21, S7] | real, time | |
 | G14 | An admin phone's invitation goes through a computer hub of the group; a phone with no hub to invite through says so, and its own device is no hub to name | fleet | |
 | G15 | Joining with the hub's addresses only: the service may reach them for the join and a failed join takes them back | real | |
@@ -138,7 +138,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | ID | Case | How | Needs |
 |---|---|---|---|
 | G37 | A watch joins through its phone and gets the `watch` role and key (Secure Enclave on the Apple Watch, a TEE key on Wear OS); a watch without a passcode, or with wrist detection off, is not certified | ui | Apple Watch, Wear OS watch |
-| G38 | A watch's limits: it freezes admin computers, removes ordinary devices, turns remote paste and away sync off, and nothing else; every member and kit refuses the rest (shared vectors) | fleet, ui | |
+| G38 | A watch's limits: it freezes admin computers, removes ordinary devices, turns remote paste and sync over the internet off, and nothing else; every member and kit refuses the rest (shared vectors) | fleet, ui | |
 | G39 | Delivery from the watch: a reply through the phone, the fallback when the phone sleeps, the Android foreground service; a record sent twice counts once; the phone out of reach | ui | Apple Watch, Wear OS watch |
 
 ### 2.4 Every combination of joining and leaving
@@ -185,7 +185,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | D13 | At most 32 handshakes or pairing attempts at once, a connection beyond them is closed; running out of file descriptors pauses accepting and recovers | fleet | |
 | D14 | A queue of 256 messages: a peer a whole queue behind is disconnected and catches up from its next hello | fleet | |
 | D15 | Junk on the member port: random bytes, a wrong ALPN, a TLS client without a certificate, a hello or an event that does not decode, a frame over 7 MiB: each closed or dropped, the service unharmed [S14] | fleet | |
-| D16 | Address change: a member's DHCP address changes; an away device moves between networks without a new invitation [F11] | fleet, real | |
+| D16 | Address change: a member's DHCP address changes; an device outside the home network moves between networks without a new invitation [F11] | fleet, real | |
 | D17 | mDNS answers and records: the TXT fields (`g=`, `r=listen`, `r=phone`, `j=1`), announcements at start, goodbyes at stop, answers to a query, browsing that ignores its own records | fleet | |
 | D18 | Capabilities (`-caps`: `admin`, `dials`, `hub`) in the hello, device record, and pairing Info: a member without `dials` dials no one; one without `hub` is refused as a hub and by `cbb global move`; one without `admin` cannot become an admin; the ZX Next's Pi joins with `admin,dials`, an ESP32 with `none`; `cbb status` and the apps show "Member" and derive permissions from capabilities | fleet, ui | |
 
@@ -267,7 +267,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | O7 | Transfer faults: a fetch cut in the middle resumes from its offset; the sender restarts mid-transfer; a newer copy stops the fetch; a corrupted chunk (hash mismatch) is refused and fetched again; a peer that stops answering is cancelled after 15 s | fleet | |
 | O8 | Priority: texts keep flowing during a 500 MB transfer | fleet, real | |
 | O9 | The cache: older copies deleted 10 min after they are replaced, all at a restart, within twice the limit; the agent's received folder emptied at start; the files readable only by the user | time, real | |
-| O10 | Away: through the hub within `max-copy-away`; a copy over the hub's away limit stays at home (logged); the hub fetches and serves whatever its mode; a client that asks too early hears `missing` and tries again [P39] | real | |
+| O10 | Away: through the hub within `max-copy-away`; a copy over the hub's internet limit stays at home (logged); the hub fetches and serves whatever its mode; a client that asks too early hears `missing` and tries again [P39] | real | |
 | O11 | Phones: the share sheet up to 50 MB on the iPhone and 100 MiB on Android; the button saves files in Files or Downloads; an image already received is nothing new; phones serve their own copies | ui | |
 | O12 | Flatpak apps: copied files through the document portal, written files through FileTransfer | helper | |
 | O13 | Progress in `cbb status` and the apps' notification | real, ui | |
@@ -292,7 +292,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | T10 | Control characters, escape sequences and invalid UTF-8 removed before the keys go in (`ESC[201~` cannot end bracketed paste) | real, fleet | |
 | T11 | A secret paste: never logged, the clipboard cleared after | real | |
 | T12 | The target's notification and log of the last 100 pastes (sender, time, length, result, never the text) | real, ui | |
-| T13 | Routing: a target not connected to the sender gets it through a member, away from home through the hub; the result comes back the same way; a failure shows its cause with details on | fleet, real | |
+| T13 | Routing: a target not connected to the sender gets it through a member, over the internet through the hub; the result comes back the same way; a failure shows its cause with details on | fleet, real | |
 | T14 | `paste-receive off` from afar (one device, every device) takes effect at once; only the device's user turns it on again | fleet | |
 | T15 | The uinput helper serves only the active seat0 session's user, never a login screen, and presses only Shift, Insert and Enter | helper | |
 | T16 | "Paste on it…" in the phone apps: typed or from the clipboard, with Enter, as a secret, after Face ID or the fingerprint; through a member when the phone is not connected | ui | |
@@ -315,7 +315,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | Q7 | `off -on DEVICE` and `off -all` from any admin; only the device's user turns them on again | fleet | |
 | Q8 | The phones', watches' and desktop apps' buttons run the same actions; phones ask again before reboot and shutdown; "Turn all off" | ui | |
 
-## 10. Away from home (W)
+## 10. Over the internet (W)
 
 ### 10.1 Turning it on and off
 
@@ -339,10 +339,10 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | W15 | `cbb global move` to an admin computer; refused for a MIPS build (no tunnel) and a container; clients follow without coming home [P37] | real, fleet | |
 | W16 | No phone is a hub (D-134): the records make no phone, watch or leaf one, not even the root's phone or one the hubs record names; the root names no forwarder for a phone, and a phone refuses a hub command | fleet | |
 | W17 | cbb without its helper as a client: plain WireGuard, then the hub obfuscated and reached with AmneziaWG (VLESS over XHTTP: `TestAloneMemberAwayXHTTP`) | real | |
-| W18 | A client that has not met the hub since its obfuscation changed cannot reach it away until it comes home | fleet | |
+| W18 | A client that has not met the hub since its obfuscation changed cannot reach it over the internet until it comes home | fleet | |
 | W19 | Client isolation: from a client's tunnel nothing but the hub's member port answers; the hub opens one port [S3, S4] | real, fleet | |
 | W20 | A WireGuard key the group does not know gets no answer from the hub or the forwarder [S5] | real, fleet | |
-| W21 | A removed away device: the hub drops its key at once; no sync; its old invitation refused [S6] | real | |
+| W21 | A removed device outside the home network: the hub drops its key at once; no sync; its old invitation refused [S6] | real | |
 | W43 | Two kinds of hub: `cbb global hub -on DEVICE -forward-only` makes a computer that is no admin a hub that only passes the copies on; every device lists it so; the root stops being a hub (`cbb global hub off`) and its client away moves to it | fleet | |
 
 ### 10.3 The forwarder and the relay
@@ -361,10 +361,10 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | W39 | A new credential period (30 days): new tag, period key and server keys; the servers cannot link two periods; the lists padded | time | |
 | W40 | The servers keep nothing: no file or log line with addresses, tags, IDs, names or markers, in either mode; the units' exposure score [S18] | real | |
 | W41 | The push sender: an encrypted push reaches the iPhone and wakes it; cbb.tools stores nothing | ui, real | Apple account |
-| W42 | Phones away from home: in-process tunnel to the hub; Android foreground service away; iPhone while the app runs; device list marks the hub and computers behind it appear online | ui | |
+| W42 | Phones over the internet: in-process tunnel to the hub; Android foreground service outside the home network; iPhone while the app runs; device list marks the hub and computers behind it appear online | ui | |
 | W44 | Ways out carry only CBB traffic: a hostile client holding member keys, sending traffic to the hub directly and through the forwarder, reaches neither the internet nor the hub's home network nor its loopback over TCP or UDP, IPv4 or IPv6, and nothing reaches the internet stand-in; VLESS, relay, and tunnel isolation verified in unit tests | fleet | |
-| W45 | A hub on a network that lets only HTTPS through: with UDP and the forwarder's TCP port blocked, it registers inside VLESS and its client away syncs both ways | fleet | |
-| W46 | A forwarder whose VLESS runs over XHTTP behind its site's web server (`cbb forward -vless-xhttp`): with UDP and the forwarder's TCP port blocked, the hub registers through the web server and its client away syncs both ways through it; anyone else gets the site; in the time-scaled build at the real times, whose VLESS alone trusts the web server's own CA (`CBB_TEST_XHTTP_CA`) | time | |
+| W45 | A hub on a network that lets only HTTPS through: with UDP and the forwarder's TCP port blocked, it registers inside VLESS and its client outside the home network syncs both ways | fleet | |
+| W46 | A forwarder whose VLESS runs over XHTTP behind its site's web server (`cbb forward -vless-xhttp`): with UDP and the forwarder's TCP port blocked, the hub registers through the web server and its client outside the home network syncs both ways through it; anyone else gets the site; in the time-scaled build at the real times, whose VLESS alone trusts the web server's own CA (`CBB_TEST_XHTTP_CA`) | time | |
 | W47 | `cbb update` on a client away whose hub uses VLESS asks the mirror on the forwarder's server (`cbb forward -vless-mirror`) only inside VLESS, the mirror's certificate checked on the way; as W46 | time | |
 | W48 | The project's relay (`cbb global relay default`) followed from the signed lists: a group without a hub meets at it by its pin in `keys.json`; when it takes a new key, the newer lists bring every member back without the user; when it moves, the members find it at the `endpoints` of the newest `entries.json` and keep that address | fleet | |
 
@@ -372,7 +372,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| U1 | `cbb status` matches actual state on every system: devices, OS, roles, main device (*root*), admin and frozen marks, key storage, last seen, clock skew, sync state, quiet networks, dial-back warning, away state, and transfers [P13] | real, fleet | |
+| U1 | `cbb status` matches actual state on every system: devices, OS, roles, main device (*root*), admin and frozen marks, key storage, last seen, clock skew, sync state, quiet networks, dial-back warning, internet-sync state, and transfers [P13] | real, fleet | |
 | U2 | `cbb version`, `help`, each command's `-h`; unknown flags and commands print the usage; `cbb version` reads the same with and without the helper, and a command that needs the helper says so where it is missing | real | |
 | U3 | Local access: a user outside the `cbb` group is refused with the group named; a member of it cannot use the admin socket; the Windows socket's access list [S11] | real | |
 | U4 | Errors as 0.2 says for every refusal of this catalogue, in both modes; a development build shows details by default | real, fleet | |
@@ -416,9 +416,9 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| A1 | The iPhone app: create a group, add devices (camera and six-digit code), Devices list, rename, remove, make admin, freeze and unfreeze, move the group, away switch, send and fetch, and Settings [P27] | ui | |
+| A1 | The iPhone app: create a group, add devices (camera and six-digit code), Devices list, rename, remove, make admin, freeze and unfreeze, move the group, Everywhere switch, send and fetch, and Settings [P27] | ui | |
 | A2 | The Android app: the same, plus the foreground service, sending through accessibility, one tap, the share sheet | ui | |
-| A3 | The watches: devices, events, the away switch, the emergency actions, the quick-action buttons, the phone out of reach [P29, P33] | ui, person | Apple Watch, Wear OS watch |
+| A3 | The watches: devices, events, the Everywhere switch, the emergency actions, the quick-action buttons, the phone out of reach [P29, P33] | ui, person | Apple Watch, Wear OS watch |
 | A4 | The Mac app: window and menu bar, send and fetch, admin actions behind the password, a cancelled prompt changes nothing, a stopped service explained with details on and off, the remote paste target, Accessibility lost after an update shown [P31] | ui | |
 | A5 | The tray app on GNOME, KDE and Windows: the same through pkexec and UAC, in Russian too [P32] | ui | |
 | A6 | Notifications of the group's events: one per event, the switches respected, never the clipboard; prompt on the iPhone through the push sender [P28] | ui | |
@@ -433,19 +433,19 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | A15 | Themes: ten colours in System, Dark and Light; tiles and list; every device icon | ui | |
 | A16 | Plain-language paths: a lost phone ("remove it on your other phone"), a group with one admin advised to add a second, errors in one line with the next step | ui | |
 | A17 | The Aurora OS app: the signed package installs through the store's installer; it joins by its QR code (a computer of the group scans and dials in); the group's copies reach its clipboard while it is in front; a copy goes out when it comes to the front and from the pull-down menu; the main page shows the members and the last copy; "Leave the group" deletes the membership; the key stays in its OP-TEE token across restarts | person | Aurora phone |
-| A18 | Two buttons on every app (the Mac, the tray app, the iPhone, Android, the watches, Aurora): sync on and off and away from home, each showing where it stands and changing it on every device of the group the button speaks for | ui, real | |
+| A18 | Two buttons on every app (the Mac, the tray app, the iPhone, Android, the watches, Aurora): sync on and off and over the internet, each showing where it stands and changing it on every device of the group the button speaks for | ui, real | |
 | A19 | The Aurora OS app's further pages: moving the group to this phone using the recovery key (hardware admin key as the new main device), collections and tile ordering, Bluetooth keyboard typing into a paired device in its layout and speed, remote pastes once enabled, and received images and videos in the gallery | person | Aurora phone |
 
 ## 14. Security (S)
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| S1 | The internet path shows nothing: captures on the relay and the away computer find no marker, tag, name or address | real | |
+| S1 | The internet path shows nothing: captures on the relay and the remote computer find no marker, tag, name or address | real | |
 | S2 | The LAN shows nothing: captures on a member find no marker or name; only TLS and mDNS | real | |
 | S3 | Clients are isolated: a client's tunnel reaches only the hub's member port | real, fleet | |
 | S4 | The hub exposes one port: nmap through the tunnel | real, fleet | |
 | S5 | A key outside the group gets no answer | real, fleet | |
-| S6 | A removed device away cannot reach anyone | real | |
+| S6 | A removed device outside the home network cannot reach anyone | real | |
 | S7 | The invitation file: a secret until used, useless after | real | |
 | S8 | The relay and the forwarder learn little: two groups cannot reach each other, the servers see no names | real, fleet | |
 | S9 | Fail closed: nothing leaves for the internet but to the group's servers | real | |
@@ -475,7 +475,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | E3 | Many members: 32 members with cbb-helper and 8 without in one group; all join, a copy reaches all within 5 s, half are removed | fleet | |
 | E4 | Big transfers at once: three members send 50 MB files while texts flow; all whole (SHA-256), texts on time | real, fleet | |
 | E5 | Many clients on one member: 100 `cbb status` and `paste` at once; 20 joiners with wrong codes at once | fleet | |
-| E6 | The hub under load: 16 clients away, each copying; the hub's CPU and memory on the router and a small board | fleet, real | |
+| E6 | The hub under load: 16 clients outside the home network, each copying; the hub's CPU and memory on the router and a small board | fleet, real | |
 | E7 | A bad network [F4]: 30% loss, 300 ms delay and reordering at the hub; 20 copies; the last wins, nothing twice | real, fleet | |
 | E8 | The member port blocked both ways for a minute [F5]; the member catches up | real, fleet | |
 | E9 | Restarts during everything: members killed at random every 30 s for 10 minutes while copying | fleet | |

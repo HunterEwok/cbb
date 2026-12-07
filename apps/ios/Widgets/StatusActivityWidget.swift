@@ -6,7 +6,7 @@ import WidgetKit
 
 /// The Dynamic Island and the Lock Screen of StatusActivity: an icon for
 /// what runs, its line, and a timer while a device is added or the phone
-/// syncs away from home.
+/// syncs over the internet.
 struct StatusActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StatusActivity.self) { context in

@@ -58,7 +58,7 @@ struct HomeView: View {
 }
 
 /// The phone's page: how many devices are online with the two switches,
-/// At home and Away from home, the diagnostics button only when something
+/// At home and Everywhere, the diagnostics button only when something
 /// stops sync, an alert only when there is one, and every device of the
 /// group as tiles or a list, this device first; a device opens its card on
 /// the next page (docs/apps.md, "The reference apps").
@@ -314,7 +314,7 @@ struct LostPhoneCard: View {
 
 /// The two switches, as on the Mac (docs/apps.md, "The reference apps"):
 /// At home (Wi-Fi's symbol) turns sync on this phone on or off, Away from
-/// home (the globe) sync away from home, which waits while sync is off.
+/// home (the globe) sync over the internet, which waits while sync is off.
 /// Sync off for a time comes from this device's tile; the switch then says
 /// until when.
 struct SyncSwitches: View {
@@ -339,7 +339,7 @@ struct SyncSwitches: View {
                     Toggle(isOn: Binding(get: { away.on }, set: { on in
                         if on { askingAway = true } else { Task { await model.setAway(false) } }
                     })) {
-                        Label { Text("Away from home") } icon: { Image(systemName: "globe") }
+                        Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
                     }
                     .disabled(waits || model.busy)
                     if waits {
@@ -349,7 +349,7 @@ struct SyncSwitches: View {
             }
         }
         .tint(palette.accent)
-        .alert(Text("Turn sync away from home on?"), isPresented: $askingAway) {
+        .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
             Button { Task { await model.setAway(true) } } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {

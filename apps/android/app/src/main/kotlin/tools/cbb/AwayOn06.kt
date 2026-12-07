@@ -6,8 +6,8 @@ package tools.cbb
 import cbb.api.v1.Away
 
 /**
- * Sync away from home and the group's relay on a group of 0.6 (docs/apps.md,
- * "Away from home"). The Live member runs the tunnel and the link to the
+ * Sync over the internet and the group's relay on a group of 0.6 (docs/apps.md,
+ * "Everywhere"). The Live member runs the tunnel and the link to the
  * relay in the app's process, in user space, and keeps their keys itself;
  * the app maps where the member says they stand onto its cards. The relay
  * is the group's setting, which the root writes; every device meets the
@@ -15,7 +15,7 @@ import cbb.api.v1.Away
  */
 object AwayOn06 {
     /**
-     * Where sync away from home stands, as Settings shows it: off; waiting
+     * Where sync over the internet stands, as Settings shows it: off; waiting
      * until a hub offered its tunnel; through it; or at home, where the
      * member reaches the hub without it.
      */
@@ -30,7 +30,7 @@ object AwayOn06 {
         }
     }
 
-    /** Where the link to the group's relay stands, with the reason it failed; off while the group has no relay or sync away from home is off. */
+    /** Where the link to the group's relay stands, with the reason it failed; off while the group has no relay or sync over the internet is off. */
     fun relayStatus(a: Away?): Pair<RelayOnPhone.Status, String?> {
         val r = a?.takeIf { it.on }?.relay ?: return RelayOnPhone.Status.OFF to null
         return when {

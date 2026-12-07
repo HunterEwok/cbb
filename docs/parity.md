@@ -64,7 +64,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Manage devices (make admin, remove, freeze/unfreeze, make hub) | yes | yes | yes | yes | Signed via the Rust core (`cbb_member_manage`) |
 | Main-device settings (key level, copy lifetimes, recovery key) | yes | yes | yes | yes | Built and signed in the Rust core (`cbb_member_manage`) |
 | Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | Core implements PIV (`cbb_piv`); moving a group runs on a device already in the group (D-125); USB-C card paths not yet tested on physical cards |
-| Sync away from home (**Everywhere**) | yes (background and foreground) | While app is open (**OS**) | While app runs (tunnel and blind relay) | While app runs or continuous task (tunnel and blind relay) | iOS suspends background network connections |
+| Sync over the internet (**Everywhere**) | yes (background and foreground) | While app is open (**OS**) | While app runs (tunnel and blind relay) | While app runs or continuous task (tunnel and blind relay) | iOS suspends background network connections |
 | Receive copies automatically | yes (foreground service) | **OS** (while app is open) | yes | While app is in foreground | iOS restricts clipboard reads and writes to the foreground |
 | Send copies without a tap | yes (accessibility service) | **OS** | **OS** | **OS** | iOS uses Back Tap / Action button shortcut; Aurora OS and HarmonyOS send when brought to the foreground |
 | Share sheet / share menu | yes (text, images, files up to 100 MiB) | yes (text, links, images, files up to 50 MiB) | yes (text, images, files up to 50 MiB) | yes (text, links, images, files up to 50 MiB) | |
@@ -88,7 +88,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Sync clipboard | yes | not yet | yes (through Pi) | ESP32 Wi-Fi, USB, and BLE keyboard firmware is built; sync tracked in [Roadmap](roadmap.md) |
 | Accept connections from phones and Macs | yes | not yet | yes (through Pi) | |
 | Secrets (`copy -secret`) | yes | not yet | yes (`.cbb text -s`, `.cbb copy -s`) | |
-| Sync away from home | yes (`member/tests/away_live.rs`) | not yet | yes (through Pi) | Excluded on 32-bit MIPS routers (no 64-bit atomics for GotaTun) |
+| Sync over the internet | yes (`member/tests/away_live.rs`) | not yet | yes (through Pi) | Excluded on 32-bit MIPS routers (no 64-bit atomics for GotaTun) |
 | Self-update | yes (`cbb update`, Linux and OpenWrt) | not yet | yes (`.cbb update` through Pi) | |
 | Error details switch | yes (`-debug`, `CBB_DEBUG=1`) | not yet | yes (`.cbb -d`) | |
 
@@ -106,17 +106,17 @@ physical hardware.
 | OpenWrt service and installer | Built and tested in CI (OpenWrt in QEMU) | Not yet |
 | iPhone app (main device, admin, device list) | Built and tested in CI (iOS Simulator) | Yes (iPhone 12 Pro Max): root key in Secure Enclave with Face ID, admitting computers, promoting an admin computer, two-way sync; second phone and recovery not yet tried |
 | Android app (full and reproducible F-Droid APKs) | Built and tested in CI (unit tests, emulator, reproducibility) | Not yet |
-| Aurora OS and Sailfish OS app (`apps/silica`) | Built (unsigned RPMs for Aurora 5, Aurora 4, Sailfish OS) and Qt host tests in CI | Yes (F+ R570E on Aurora OS 5.1.5); group creation, YubiKey over `pcscd`, and away sync not yet tried on the phone |
+| Aurora OS and Sailfish OS app (`apps/silica`) | Built (unsigned RPMs for Aurora 5, Aurora 4, Sailfish OS) and Qt host tests in CI | Yes (F+ R570E on Aurora OS 5.1.5); group creation, YubiKey over `pcscd`, and sync over the internet not yet tried on the phone |
 | HarmonyOS app (`apps/harmony`) | Rust core, N-API module, ArkTS compiler/linter, and Node logic tests in CI (HAP requires HarmonyOS CLI / DevEco Studio) | Not yet |
 | Mac app (menu bar) and Linux/Windows tray app | Built and tested in CI | Mac app on macOS; tray app in Windows 11 VM; Linux tray app not yet |
 | Apple Watch, Wear OS, and HarmonyOS watch apps | Built and tested in CI (Apple Watch, Wear OS, HarmonyOS watch Node tests) | Apple Watch Ultra (device list); Wear OS and HarmonyOS watch not yet |
 | `cbb` without `cbb-helper` on small Linux devices | Built and tested in CI e2e | Yes (joined a group on a Raspberry Pi Zero W) |
 | Arduino Nano ESP32 firmware | Wi-Fi, USB, and BLE keyboard built and tested in QEMU in CI | Not yet |
-| Sync away from home between computers (`cbb global`, `cbb invite`) | Built and tested in CI | Not yet |
-| Sync away from home for phones and small devices | Built and tested in CI | Yes: iPhone on mobile data through a Mac hub and the `cbb.tools` forwarder |
+| Sync over the internet between computers (`cbb global`, `cbb invite`) | Built and tested in CI | Not yet |
+| Sync over the internet for phones and small devices | Built and tested in CI | Yes: iPhone on mobile data through a Mac hub and the `cbb.tools` forwarder |
 | Multiple hubs and self-hosted blind relay (D-134) | Built and tested in CI | Not yet |
 | Images, files, and formatted text | Built and tested in CI | Not yet |
-| Remote paste and quick actions | Built and tested in CI | Remote paste from iPhone to Mac (at home and away); Windows, Linux, and quick actions not yet |
+| Remote paste and quick actions | Built and tested in CI | Remote paste from iPhone to Mac (at home and over the internet); Windows, Linux, and quick actions not yet |
 | TPM 2.0 keys (Linux/Windows), Android Key Attestation, key levels (`cbb keys`) | Built and tested in CI against `swtpm` | Windows VM only; physical TPM PCs and Android hardware not yet |
 | Hybrid signed releases, `cbb update`, Android self-update | Built and tested in CI with pinned YubiKey roots (`internal/release/roots/roots.pem`) | Not yet exercised on a published user upgrade |
 | Project forwarder and open blind relay (`cbb.tools`) | Deployed and tested | Forwarder carried phone sync to a Mac hub |

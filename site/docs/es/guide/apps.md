@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b3346cf48765 -->
+<!-- source: 49d9f41ffe27 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -31,18 +31,18 @@ Cuando abres la app sin ningún grupo configurado, tienes tres opciones:
 
 - **Crear un grupo:** La app crea la clave principal del grupo dentro del hardware de seguridad de tu teléfono (Secure Enclave en iPhone, Keystore en Android, OP-TEE en Aurora OS 5 o HUKS en HarmonyOS) y te pide confirmar con tu cara, huella, código o (en Aurora OS) el PIN propio de la app. Después muestra una sola vez la **clave de recuperación** del grupo y ofrece **Escribir en una hoja**, **Escribir en la YubiKey** (por NFC o USB-C donde sea compatible), o ambas. Cuando la guardes, la app abre la ventana de emparejamiento **Añadir un dispositivo**.
 - **Unirse a un grupo:** Escanea el código QR que muestra **Añadir un dispositivo** en un teléfono o un ordenador administrador de tu red doméstica, o te deja escribir sus seis dígitos. Un teléfono siempre se une como miembro; el dispositivo principal puede hacerlo administrador después.
-- **Unirse con una invitación:** Escanea el código QR de una invitación, pega su texto o abre un archivo de invitación para unirte a un grupo desde fuera de casa a través del hub del grupo.
+- **Unirse con una invitación:** Escanea el código QR de una invitación, pega su texto o abre un archivo de invitación para unirte a un grupo desde fuera de la red de casa a través del hub del grupo.
 
-Para añadir un dispositivo desde **Inicio** en el dispositivo principal o en un teléfono administrador, toca **+** y elige **Añadir un dispositivo** (muestra un código QR y seis dígitos durante cinco minutos) o **Enviar una invitación** (para un dispositivo que está fuera de casa).
+Para añadir un dispositivo desde **Inicio** en el dispositivo principal o en un teléfono administrador, toca **+** y elige **Añadir un dispositivo** (muestra un código QR y seis dígitos durante cinco minutos) o **Enviar una invitación** (para un dispositivo que está fuera de la red de casa).
 
 ### Sincronización diaria
 
 La pantalla **Inicio** muestra cuántos dispositivos están en línea junto con dos interruptores:
 
 - **Sincronizar** (icono de casa): Toca para desactivar o activar la sincronización en este teléfono. Mantén pulsado para pausar la sincronización durante 15 minutos, 1 hora, 8 horas o hasta que vuelvas a activarla. Mientras la sincronización está desactivada, tu portapapeles es privado de este teléfono.
-- **En todas partes** (icono de globo): Activa o desactiva la sincronización fuera de casa. Mientras **Sincronizar** está desactivado, **En todas partes** espera hasta que vuelvas a activar **Sincronizar**.
+- **En todas partes** (icono de globo): Activa o desactiva la sincronización por internet. Mientras **Sincronizar** está desactivado, **En todas partes** espera hasta que vuelvas a activar **Sincronizar**.
 
-En iPhone y iPad los dos interruptores se llaman **En casa** (icono de Wi-Fi) y **Fuera de casa** (globo), y cuando algo deja de sincronizarse, **Por qué no se sincroniza** aparece debajo de ellos y explica qué hacer.
+En iPhone y iPad los dos interruptores se llaman **En casa** (icono de Wi-Fi) y **En todas partes** (globo), y cuando algo deja de sincronizarse, **Por qué no se sincroniza** aparece debajo de ellos y explica qué hacer.
 
 Debajo de la cabecera, **Inicio** muestra los avisos del grupo, la última copia recibida (con un botón **Copiar** para devolverla a tu portapapeles) y los dispositivos de tu grupo en mosaicos o en lista. Cada mosaico de dispositivo muestra su estado de conexión tanto con un punto como con texto en su página de detalles.
 
@@ -84,11 +84,11 @@ Si tu teléfono es el dispositivo principal o un administrador, la página de un
 - **Acciones rápidas:** Ejecutar acciones permitidas como bloquear o suspender un ordenador ([Acciones rápidas](quick-actions.md)).
 - **Renombrar:** Cambiar el nombre del dispositivo en todo el grupo.
 - **Hacerlo administrador** (solo dispositivo principal): Permitir que otro teléfono u ordenador añada y quite dispositivos. Los Mac con chip de Apple o chip T2 guardan las claves de administrador en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Si un ordenador guarda sus claves en un archivo, la app te avisa antes de hacerlo administrador ([Claves y atestación](keys.md#the-three-levels)).
-- **Convertirlo en hub:** Convertir un ordenador administrador en un hub para sincronizar fuera de casa (un teléfono nunca es un hub).
+- **Convertirlo en hub:** Convertir un ordenador administrador en un hub para sincronizar por internet (un teléfono nunca es un hub).
 - **Congelar / Descongelar:** Congelar un ordenador administrador robado para que nada de lo que firme cuente hasta que el dispositivo principal lo descongele o lo quite.
 - **Quitar:** Quitar un dispositivo del grupo de inmediato.
 
-Cada acción que cambia el grupo pide tu cara, huella, código o (en Aurora OS) tu PIN de administrador. En Aurora OS 5, el elemento seguro del teléfono verifica el PIN, y siete PIN incorrectos bloquean la clave de administrador de forma permanente (el teléfono sigue en el grupo como miembro). En el dispositivo principal, la app también pide renovar cada 30 días las credenciales de servidor del grupo para fuera de casa.
+Cada acción que cambia el grupo pide tu cara, huella, código o (en Aurora OS) tu PIN de administrador. En Aurora OS 5, el elemento seguro del teléfono verifica el PIN, y siete PIN incorrectos bloquean la clave de administrador de forma permanente (el teléfono sigue en el grupo como miembro). En el dispositivo principal, la app también pide renovar cada 30 días las credenciales de servidor del grupo para la sincronización por internet.
 
 ### Un segundo teléfono y un teléfono perdido
 
@@ -109,7 +109,7 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 Activa **Ajustes avanzados** para acceder a:
 
 - **Por qué no se sincroniza:** Explica en palabras sencillas por qué este dispositivo no se sincroniza y qué hacer a continuación (en iPhone y iPad está en **Inicio**, mientras algo va mal).
-- **Fuera de casa** y **Relé ciego:** Muestra el estado del túnel y permite al dispositivo principal configurar un relé ciego para grupos sin hub ([Fuera de casa](away-from-home.md)). En iPhone están detrás de su propio interruptor, **Relé y reenviador**.
+- **En todas partes** y **Relé ciego:** Muestra el estado del túnel y permite al dispositivo principal configurar un relé ciego para grupos sin hub ([Por internet](over-the-internet.md)). En iPhone están detrás de su propio interruptor, **Relé y reenviador**.
 - **Grupo** (solo administradores): Configura **Duración de una copia** (de 1 minuto a 1 hora; 5 minutos por defecto), **Duración de un secreto** (de 5 segundos a 1 minuto; 60 segundos por defecto) y **Claves de administrador** (el nivel de claves del grupo, en el dispositivo principal).
 - **Laboratorio** (Android, Aurora OS y HarmonyOS): Funciones experimentales como el teclado Bluetooth ([El laboratorio](lab.md)).
 
@@ -127,7 +127,7 @@ Las apps para **Apple Watch**, **Wear OS** y **reloj HarmonyOS** funcionan a tra
 
 - Cuántos dispositivos están en línea y la lista de dispositivos (organizada según las colecciones de tu teléfono)
 - Los eventos recientes del grupo
-- Los interruptores **Sincronizar** (casa) y **En todas partes** (globo) de tu teléfono, llamados **En casa** y **Fuera de casa** en Apple Watch
+- Los interruptores **Sincronizar** (casa) y **En todas partes** (globo) de tu teléfono, llamados **En casa** y **En todas partes** en Apple Watch
 
 En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador y de hub del iPhone (convertirlo en administrador o en hub, o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
 
@@ -142,6 +142,6 @@ Ambas apps de escritorio ofrecen:
 - **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). Cuando estás en un grupo como administrador, **+** abre una ventana de emparejamiento (código QR y seis dígitos) o envía una invitación.
 - **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub (incluidos los ajustes de AmneziaWG, VLESS y reenviador) y ajustar las duraciones y los niveles de claves del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
 - **Pegado remoto en macOS:** La app para Mac actúa como receptor de pegado remoto mientras está abierta, una vez que le concedes permiso de Accesibilidad en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
-- **Ajustes:** Apariencia, los once temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app de Mac muestra **Por qué no se sincroniza** en su ventana mientras algo va mal, y su barra de menús y su ventana usan los interruptores **En casa** y **Fuera de casa**.
+- **Ajustes:** Apariencia, los once temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app de Mac muestra **Por qué no se sincroniza** en su ventana mientras algo va mal, y su barra de menús y su ventana usan los interruptores **En casa** y **En todas partes**.
 
 Cuando algo no funciona como se esperaba, consulta [Solución de problemas](troubleshooting.md).

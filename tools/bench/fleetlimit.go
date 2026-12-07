@@ -11,7 +11,7 @@ import (
 )
 
 // systemLimit (W2, Linux): a computer installed by install.sh, whose unit
-// keeps the service on the home network, joins a group away from home by
+// keeps the service on the home network, joins a group over the internet by
 // invitation; the drop-in then lets it reach exactly the hub and the
 // forwarder, and it syncs. When the hub's address changes, cbb global and
 // cbb status say the limit lags, and the client sends nothing to the new

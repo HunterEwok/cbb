@@ -202,7 +202,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         /** Where it stands among the group's hubs, as this phone knows: null when it is none. */
         val hub: HubMark? = null,
         /**
-         * Online only through a connected computer, the hub away from home, which
+         * Online only through a connected computer, the hub over the internet, which
          * passes commands on to it (docs/protocol.md, section 4, "Reach").
          */
         val throughHub: Boolean = false,
@@ -1079,20 +1079,20 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         return Invitation(code.invite, expires) { Thread { closeProcess(p) }.start() }
     }
 
-    // Away from home
+    // Everywhere
 
     /**
-     * Sync away from home as the member runs it: the hub the phone reaches
+     * Sync over the internet as the member runs it: the hub the phone reaches
      * and the link to the group's relay; null outside a group.
      */
     val awayState06: Away?
         get() = if (!hasGroup) null else runCatching { call(Request(away_status = AwayStatus())).away }
-            .onFailure { Log.w(TAG, "reading where sync away from home stands", it) }.getOrNull()
+            .onFailure { Log.w(TAG, "reading where sync over the internet stands", it) }.getOrNull()
 
     /** Whether the member reaches device now, at home or by any way. */
     fun reaches(device: String): Boolean = devices.any { it.id == device && it.online && !it.isSelf }
 
-    /** Turns sync away from home on or off in the member; on means the person agreed to reach a server outside home. */
+    /** Turns sync over the internet on or off in the member; on means the person agreed to reach a server outside home. */
     fun setAwayFromHome(on: Boolean) {
         call(Request(away_set = AwaySet(on = on, consent = on)))
     }

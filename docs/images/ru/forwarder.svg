@@ -43,7 +43,7 @@
   }
 </style>
 <rect class="zone" x="10" y="10" width="210" height="250" rx="14"/>
-<text class="zone-t" x="26" y="34">Вне дома</text>
+<text class="zone-t" x="26" y="34">Интернет</text>
 <rect class="zone" x="669.9" y="10" width="260.1" height="250" rx="14"/>
 <text class="zone-t" x="685.9" y="34">Дома, за NAT провайдера</text>
 <g class=""><rect class="card " x="30.0" y="64.0" width="170" height="52" rx="10"/><g transform="translate(42.0,76)" class="ic"><rect x="5" y="6" width="18" height="12" rx="1.5"/><path d="M2 22h24l-2 -3H4z"/></g><text class="t" x="80.0" y="95">Ноутбук</text></g>

@@ -12,7 +12,7 @@
 # with Rust's own lld (.cargo/config.toml); FreeBSD's and Windows' are linked
 # with zig (cargo-zigbuild), and FreeBSD's ARM64, Tier 3 in Rust, builds the
 # standard library from source on the nightly Rust that mips.sh pins; the
-# routers' MIPS builds are mips.sh's, without sync away from home; macOS's
+# routers' MIPS builds are mips.sh's, without sync over the internet; macOS's
 # build on a Mac with Apple's linker. CBB_VERSION and CBB_SOURCE, when set,
 # name the version and the commit that cbb version prints.
 set -eu

@@ -60,7 +60,7 @@ fun FormGlyph(form: String, color: Color, size: Dp) {
 
 /**
  * The switches' outlines on the same grid (docs/apps.md, Home): "house"
- * for sync on this device, "globe" for Everywhere, sync away from home,
+ * for sync on this device, "globe" for Everywhere, sync over the internet,
  * "speaker" and "speaker-off" for the mute button in a tile's corner.
  */
 @Composable

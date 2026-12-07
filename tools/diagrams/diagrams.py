@@ -242,9 +242,9 @@ def draw():
     d.note(W / 2, 236, 'No server in the middle: any device can be off, and the others go on syncing.')
     d.save('at-home')
 
-    # 3. Away: the hub.
-    d = D(800, 300, "Away from home, devices reach the hub through the group's WireGuard tunnel")
-    d.zone(10, 10, 210, 250, 'Away')
+    # 3. Over the internet: the hub.
+    d = D(800, 300, "Outside the home network, devices reach the hub through the group's WireGuard tunnel")
+    d.zone(10, 10, 210, 250, 'Internet')
     d.zone(370, 10, 420, 250, 'Home network')
     lp = d.card(115, 90, 'laptop', 'Laptop', w=170)
     ph = d.card(115, 190, 'phone', 'Phone', w=170)
@@ -272,7 +272,7 @@ def draw():
     zx = max(560, vx + 25)
     W = max(900, round(zx + zw + 10))
     d = D(W, 300, "When the internet cannot reach the hub, it registers with a forwarder")
-    d.zone(10, 10, 210, 250, 'Away')
+    d.zone(10, 10, 210, 250, 'Internet')
     d.zone(zx, 10, W - 10 - zx, 250, zlabel)
     hx = zx + (W - 10 - zx) / 2
     lp = d.card(115, 90, 'laptop', 'Laptop', w=170)
@@ -291,7 +291,7 @@ def draw():
 
     # 5. A blind relay.
     d = D(760, 230, "A blind relay joins two devices and reads nothing")
-    lp = d.card(110, 70, 'laptop', 'Laptop', 'away', w=170)
+    lp = d.card(110, 70, 'laptop', 'Laptop', 'on the internet', w=170)
     rl = d.card(380, 70, 'cloud', 'Blind relay', 'joins two devices', w=190, cls='srv')
     mc = d.card(650, 70, 'laptop', 'Mac', 'at home', w=170)
     d.edge([right(lp), left(rl)], 'tunnel', label='tunnel')
@@ -329,7 +329,7 @@ def draw_design():
     d.edge([(760, 175), left(cb)], 'home', label='copy, paste', at=(780, 150))
     d.edge([bottom(us), (385, 110)], 'home', start=True)
     fw = d.card(210, 355, 'cloud', 'Forwarder or blind relay', "the project's or yours; sees ciphertext only", w=350, cls='srv')
-    d.edge([(210, 250), top(fw)], 'tunnel', start=True, label="away from home,\nif you choose one", at=(210, 292))
+    d.edge([(210, 250), top(fw)], 'tunnel', start=True, label="over the internet,\nif you choose one", at=(210, 292))
     gh = d.card(760, 355, 'server', 'GitHub or the dl.cbb.tools mirror', 'signed releases', w=340)
     d.edge([top(gh), (760, 250)], 'home', label='cbb update', at=(760, 302))
     d.save('context')

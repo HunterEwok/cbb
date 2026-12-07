@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Package forward is the forwarder for sync away from home: a server that
+// Package forward is the forwarder for sync over the internet: a server that
 // holds no keys and passes encrypted WireGuard packets between a group's
 // clients and that group's hub, for homes that clients cannot reach
 // directly, such as those behind carrier-grade NAT (docs/design.md, "The

@@ -513,8 +513,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>עדיין אי אפשר להפוך את %1 לרכזת. הפעילו בו את מחוץ לבית, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת.</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>עדיין אי אפשר להפוך את %1 לרכזת. הפעילו בו את ״בכל מקום״, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1659,16 +1659,16 @@
         <translation>מפתח הממסר, 44 תווים</translation>
     </message>
     <message>
-        <source>Renew the group's keys for sync away from home</source>
-        <translation>חידוש מפתחות הקבוצה לסנכרון מחוץ לבית</translation>
+        <source>Renew the group's keys for sync over the internet</source>
+        <translation>חידוש מפתחות הקבוצה לסנכרון דרך האינטרנט</translation>
     </message>
     <message>
-        <source>The group's keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>תוקף המפתחות של הקבוצה לסנכרון מחוץ לבית פג: הממסר והרכזות שלה לא מקבלים אף מכשיר עד שהטלפון הזה יחדש אותם במפתח של המכשיר הראשי.</translation>
+        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
+        <translation>תוקף המפתחות של הקבוצה לסנכרון דרך האינטרנט פג: הממסר והרכזות שלה לא מקבלים אף מכשיר עד שהטלפון הזה יחדש אותם במפתח של המכשיר הראשי.</translation>
     </message>
     <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on.</source>
-        <translation>המכשיר הראשי של הקבוצה מגדיר את הממסר לכל המכשירים; הטלפון הזה פוגש שם את האחרים כל עוד הסנכרון מחוץ לבית פועל.</translation>
+        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
+        <translation>המכשיר הראשי של הקבוצה מגדיר את הממסר לכל המכשירים; הטלפון הזה פוגש שם את האחרים כל עוד הסנכרון דרך האינטרנט פועל.</translation>
     </message>
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
@@ -1960,12 +1960,12 @@
         <translation>מכשירים בבית לא מצליחים להתחבר למכשיר הזה: %1.</translation>
     </message>
     <message>
-        <source>Devices away from home may not reach it; CBB tries again by itself.</source>
-        <translation>ייתכן שמכשירים מחוץ לבית לא יגיעו אליה; CBB ינסה שוב בעצמו.</translation>
+        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
+        <translation>ייתכן שמכשירים מחוץ לרשת הביתית לא יגיעו אליה; CBB ינסה שוב בעצמו.</translation>
     </message>
     <message>
-        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
-        <translation>מכשירים מגיעים אליה מחוץ לבית אחרי שהם פוגשים אותה בבית כש״בכל מקום״ מופעל.</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
+        <translation>מכשירים מחוץ לרשת הביתית מגיעים אליה אחרי שהם פוגשים אותה בבית כש״בכל מקום״ מופעל.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2140,8 +2140,8 @@
         <translation>ייתכן שהרשת הזו חוסמת מנהרות: הפעילו ״רשתות מחמירות״ ברכזת.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync away from home.</source>
-        <translation>הפעילו את ״בכל מקום״ כדי לסנכרן מחוץ לבית.</translation>
+        <source>Turn on Everywhere to sync over the internet.</source>
+        <translation>הפעילו את ״בכל מקום״ כדי לסנכרן דרך האינטרנט.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

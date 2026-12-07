@@ -55,7 +55,7 @@ In the user interface, the device that holds the group's root key is called the 
      discovers the window over mDNS; Aurora OS also accepts pasted links and HarmonyOS scans QR
      codes with Scan Kit. A wrong code joins no device and writes nothing; three failed attempts or
      one admitted device close the window.
-   - **Join with an invitation:** For joining away from home through a group hub
+   - **Join with an invitation:** For joining from outside the home network through a group hub
      ([protocol.md](protocol.md), section 12). The user scans the invitation QR code, pastes its
      text, or opens an invitation file (up to 4096 bytes). A confirmation screen warns to join only
      requested invitations (invitations disclose no group, hub, or expiry before joining;
@@ -79,11 +79,11 @@ In the user interface, the device that holds the group's root key is called the 
      1 hour, 8 hours, or until turned on again. When sync is off, the local clipboard stays private
      both ways. Sync mode is persisted in `mode`, and timed pause or mute expiries in `mute.json`
      ([design.md](design.md), "Sync on and off").
-   - **Everywhere** (globe icon): Toggles syncing away from home. Turning it on prompts once for
+   - **Everywhere** (globe icon): Toggles syncing over the internet. Turning it on prompts once for
      consent; while **Sync** is off, **Everywhere** waits in a disabled state.
    - On the iPhone and iPad, the reference ([The reference apps](#the-reference-apps)), the two
-     are switches named **At home** (Wi-Fi symbol, with times to turn sync off for) and **Away from
-     home** (globe), and Home shows **Why it does not sync** under them while something is wrong;
+     are switches named **At home** (Wi-Fi symbol, with times to turn sync off for) and
+     **Everywhere** (globe), and Home shows **Why it does not sync** under them while something is wrong;
      the other phone apps follow them.
    - **Opening-app sync rule (D-128):** Home has no manual Send button. On launch or return from the
      background (ignoring system sheets or screen rotation), the app sends the clipboard if it
@@ -175,7 +175,7 @@ In the user interface, the device that holds the group's root key is called the 
    or other; SF Symbols on Apple platforms, `FormGlyph` on Android), an online status dot, name, OS,
    and role/status marks (**This device** on the iPhone and iPad, **This phone** in the other
    apps until they follow them, **main device**, **admin**, **hub**, **frozen**). Phones
-   never connect to each other, and away from home a phone connects only to its hub, so a device a
+   never connect to each other, and over the internet a phone connects only to its hub, so a device a
    connected computer reaches counts as online, as the core's `devices` says on every phone (iOS
    and Android show it as "online through the hub"). Tapping a tile opens its detail card:
    - **Header and details:** Icon, name, online/offline status, badges (**main device**, **admin**,
@@ -224,16 +224,16 @@ In the user interface, the device that holds the group's root key is called the 
      `CBB_ERROR_DETAILS` on Aurora OS).
    - **iPhone and iPad:** the main page's **Notifications** has only **Push notifications** and
      **Notification settings in iOS**; **Advanced settings** has the event switches (**Notify me
-     when**) and **Relay and forwarder**, a switch that shows **Away from home** and **Blind relay**
-     (on the iPad, the sidebar's **Away from home** part shows them at once). Why it does not sync
+     when**) and **Relay and forwarder**, a switch that shows **Everywhere** and **Blind relay**
+     (on the iPad, the sidebar's **Everywhere** part shows them at once). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
-   - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Away from home** and
-     **Blind relay** (on Android, the Settings section shows **Blind relay** while away-from-home
-     status appears on Home; on Aurora OS, Group and Blind relay stay visible outside **Advanced
+   - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Everywhere** and
+     **Blind relay** (on Android, the Settings section shows **Blind relay** while the
+     internet-sync status appears on Home; on Aurora OS, Group and Blind relay stay visible outside **Advanced
      settings**), **Group** (admins: **Copy lifetime** and **Secret lifetime**, D-129; main device:
      **Admin keys**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
-   - **Away from home and blind relay:** The Rust member (`member/src/live/away.rs`) manages tunnel
+   - **Over the internet and blind relay:** The Rust member (`member/src/live/away.rs`) manages tunnel
      keys, hub offers, and blind relay connections in user space inside the app process, trying
      AmneziaWG over UDP before VLESS over HTTPS, and exposes state through `away_status`
      ([core-api.md](core-api.md)). The main device configures the group's blind relay (`relay`
@@ -241,7 +241,7 @@ In the user interface, the device that holds the group's root key is called the 
      read-only.
    - **Server credentials renewal:** Group server credentials rotate every 30 days
      ([protocol.md](protocol.md), section 18). On iOS and Android, the main device prompts to renew
-     them on foreground launch (**Renew the group's keys for sync away from home**). On HarmonyOS,
+     them on foreground launch (**Renew the group's keys for sync over the internet**). On HarmonyOS,
      periodic `AppModel.duties()` checks 1 minute after start and every 6 hours. On Aurora OS,
      `RelayPage.qml` provides a renew button when credentials are due or expired.
    - **Remote invitations:** On an admin phone, **+ > Send an invitation** (or the pull-down menu on
@@ -311,7 +311,7 @@ app notifies only what needs its user or matters, never routine work.
 The computers' **Advanced** settings hold the switches these words point to: **Paste from other
 devices** with **Enter and line breaks** (`computer.paste_receive`), on the Mac also
 **Accessibility**, and **Can be made a hub** (`computer.hub_allow`, `cbb global hub allow`): the
-group's admins may then make the computer a hub while sync away from home is off there, which
+group's admins may then make the computer a hub while sync over the internet is off there, which
 turns it on. The app reads both from `engine.status` (`paste`, `hub_allow`).
 
 ### Changing the main device
@@ -340,7 +340,7 @@ their screens, words and behaviour. What they share:
 
 - **Words.** One label everywhere, from the termbase (`apps/l10n/terms.json`): **This device**
   for the device the app runs on (never This Mac or This phone), **Main device**, **Admin**,
-  **Hub**, **Away from home**, **At home**.
+  **Hub**, **Everywhere**, **At home**.
 - **Tiles.** All tiles of a screen have one height. This device always comes first and cannot be
   moved ([Collections and the order of the tiles](#collections-and-the-order-of-the-tiles)). A
   tile shows the device's name, kind, online dot and chips for its role: **This device**, **Main
@@ -351,7 +351,7 @@ their screens, words and behaviour. What they share:
   centred, so a few devices never fill a wide window. **View**, **Tile size to fit**, **Large
   tiles** and **Normal tiles** fix the size (`TileSize`, `TileMetrics` in `Views/Tiles.swift`).
 - **Switches.** **At home** (Wi-Fi symbol) turns sync on or off, with a menu of times to turn it
-  off for; **Away from home** (globe) turns sync away from home on after a question. They sit in
+  off for; **Everywhere** (globe) turns sync over the internet on after a question. They sit in
   the window's or the screen's header, as Apple's guidelines put switches in content, and the
   Watch shows the same two.
 - **Device card.** A button shows only when the action can be taken now, as the engine lists it in
@@ -359,8 +359,8 @@ their screens, words and behaviour. What they share:
   **Make it an admin** and **Remove admin rights** (`admins.take`, `cbb admin -revoke`), **Make it
   a hub** and **Stop being a hub**, **Freeze** and **Unfreeze**. A phone or a watch is never
   offered **Make it a hub**. An action that is possible but waits for something (a frozen device's
-  hub switch) is greyed with its reason. **More** lists type, role, MAC address, copies, away from
-  home and last seen in rows that never wrap, and the device ID on one line, shortened in the
+  hub switch) is greyed with its reason. **More** lists type, role, MAC address, copies, sync over
+  the internet and last seen in rows that never wrap, and the device ID on one line, shortened in the
   middle, whole on hover, copied with a click. Muting another device offers **For an hour**, **For
   8 hours**, **Until tomorrow** (8 in the morning) and **Until I turn it back on**, as Slack pauses
   its notifications (`MuteTime`); a muted device's card says **Muted until …** with **Unmute**. An
@@ -413,7 +413,7 @@ details** is on, each row also shows its code and `detail` text.
 | `tunnel_blocked` | `stop` | `device`, `detail` | Plain WireGuard tunnel to hub did not connect; network may block it. |
 | `hub_unreachable` | `stop` | `device`, `detail` | Hub did not answer even with an obfuscated tunnel. |
 | `relay_down` | `stop` | `detail` | Blind relay did not answer. |
-| `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it away from home once they met it at home with **Everywhere** on. |
+| `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it outside the home network once they met it at home with **Everywhere** on. |
 | `alone` | `stop` | `detail` | Connected to hub or relay, but no other group device is online. |
 | `secrets_stopped` | `warn` | — | Group stopped sending secrets until the main device decides. |
 | `no_secrets_here` | `warn` | — | Group does not seal secrets to this device. |
@@ -451,10 +451,10 @@ phone-level trust; without both, the device warns before creating a group.
   that the main device is best kept on a device always at hand, such as a phone. In a regular-width
   window, Home uses a split view:
   - **Sidebar** (280–400 pt, 320 pt default): Group header with online count and **At home** /
-    **Away from home** switches (wrapping below the count via `ViewThatFits` when narrow); **Devices**
+    **Everywhere** switches (wrapping below the count via `ViewThatFits` when narrow); **Devices**
     (**All devices**, **Needs attention** when any device is frozen, and each collection with its
     count and rename/ungroup context menu); and **Settings** (Appearance, Notifications, Recovery
-    key, Away from home [status and blind relay], Group rules for admins, and About with Leave). Each settings section opens directly in the detail column without an
+    key, Over the internet [status and blind relay], Group rules for admins, and About with Leave). Each settings section opens directly in the detail column without an
     **Advanced settings** switch. Below 1100 pt window width, the sidebar collapses behind its
     toggle button; **+** always resides in the detail toolbar.
   - **Devices column and detail pane:** **Why it does not sync** while something is wrong, notices
@@ -482,7 +482,7 @@ phone-level trust; without both, the device warns before creating a group.
   - **Sidebar** (300 dp, scaling up to 1.3× with font scale): Group header and switches; **Devices**
     (**All devices**, **Needs attention**, collections with counts); **Settings** (Appearance,
     Notifications [with auto-send and watch], Recovery key [or Move the group on non-main devices],
-    Away from home [blind relay], **Send to the computers** [Share allow-list and Lab Bluetooth
+    Over the internet [blind relay], **Send to the computers** [Share allow-list and Lab Bluetooth
     keyboard], Group [lifetimes, admin keys, leave], Why it does not sync, and About [with updates]).
     The sidebar stays pinned when the window fits sidebar + 360 dp + detail pane; otherwise it opens
     as a drawer behind `☰`. A footer lists keyboard shortcuts.
@@ -532,7 +532,7 @@ Live Activities on iPhone (iOS 18 and later, inside the `Widgets` extension in `
 and Live View on HarmonyOS (`apps/harmony/entry/src/main/ets/model/Live.ets`) surface active
 operations in the Dynamic Island or Live View and on the Lock Screen using the dark theme palette:
 
-- **Away from home:** Shield icon and elapsed timer while connected through a group hub's tunnel
+- **Over the internet:** Shield icon and elapsed timer while connected through a group hub's tunnel
   (iOS and HarmonyOS).
 - **Sync result:** Displays the sync outcome for 4 seconds on iOS (`Island.flash`) and briefly on
   HarmonyOS (`Live.synced`). On iOS, `AppModel.sync` triggered from the app passes a 30-character
@@ -598,8 +598,8 @@ Using the phone's dark theme palette, it displays:
 
 - Online device count and each device with its icon, live status dot and its role under its name
   (**Main device**, **Admin**, **Hub**, **Frozen**), grouped by the phone's collections.
-- The phone's **At home** (Wi-Fi symbol) and **Away from home** (globe) switches, plus where sync
-  away from home stands.
+- The phone's **At home** (Wi-Fi symbol) and **Everywhere** (globe) switches, plus where sync
+  over the internet stands.
 - Recent group events.
 
 Online follows one rule on every device (`host.near` in [api.md](api.md)): a device this one
@@ -691,7 +691,7 @@ polls status and devices every 4 seconds.
   (`LSUIElement: true`) while its window is closed; while the window is open the app is an
   ordinary one (`NSApp.setActivationPolicy(.regular)`), in the Dock, Command-Tab and Stage
   Manager. Shows online device count, **At home** (a checkmark, with **Turn sync off** and its
-  times), **Away from home** (turning it on opens the window for consent), **Open CBB**, **Settings**,
+  times), **Everywhere** (turning it on opens the window for consent), **Open CBB**, **Settings**,
   any available update, and **Quit**. Uses template SVG images generated by `tools/icon` in three
   states (no group or problem, in group, another device online). Registers as a login item on first
   launch via `SMAppService.mainApp`, toggled by **Open at sign-in**. Launches with no window when
@@ -701,7 +701,7 @@ polls status and devices every 4 seconds.
   `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
   joining), and **Recovery key**.
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
-  header with the **At home** switch (direct control socket `sync`) and the **Away from home**
+  header with the **At home** switch (direct control socket `sync`) and the **Everywhere**
   switch (`cbb global`), the **Why it does not sync** button while something is wrong, update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
   with `cbb resolve` / `cbb remove` on main device, local mute banner, newer records), group notices
   with **Hide** (`dismiss` over the control socket), crash bug-report prompt (`BugSheet.swift`),
@@ -715,13 +715,13 @@ polls status and devices every 4 seconds.
 - **Device card (`DeviceDetail.swift`):** Shows name, online dot, chips (**This device**, **Main
   device**, **Admin**, **Hub**, **Frozen**), OS, CBB version and where its keys are, the mute card
   for other devices (`cbb mute -on` / `cbb unmute -on`), **More** (type, role, MAC address,
-  copies, away from home, last seen, device ID), and the buttons the service lists for the device
+  copies, over the internet, last seen, device ID), and the buttons the service lists for the device
   (`Device.actions`, [The reference apps](#the-reference-apps)): **Rename**, **Make it an admin**
   or **Remove admin rights** (`cbb admin -revoke`), **Make it a hub** or **Stop being a hub**,
   **Freeze** or **Unfreeze**, **Remove** (or **Leave the group** on this Mac's own card).
 - **Hub controls:** **Stop being a hub** runs `cbb global hub off -yes`, with `-on <id>` for
   another device, after a question. **Make it a hub**
-  (`cbb global hub -firewall no` with `-away-on` if away sync is off on this Mac; or
+  (`cbb global hub -firewall no` with `-away-on` if sync over the internet is off on this Mac; or
   `cbb global hub -on <id>` for another admin computer, or `-forward-only` for a non-admin,
   non-rootless computer with the `hub` capability). On a Mac that is no admin, only its own card
   offers **Stop being a hub**, while it is one. Tunnel obfuscation (WireGuard, AmneziaWG, VLESS) and forwarder settings
@@ -1175,7 +1175,7 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
   device**, **Send an invitation**, and the recovery sheet.
 - **Remote paste (`pages/Paste.ets`):** Admin phones send pasted or typed text (with optional Enter
   and secret flag) and up to 20 picked files (`DocumentViewPicker`) as the command `paste`.
-- **Away from home and blind relay (`pages/Relay.ets`, `model/AppModel.ets`):** Uses the Rust
+- **Over the internet and blind relay (`pages/Relay.ets`, `model/AppModel.ets`):** Uses the Rust
   member's user-space tunnel and blind relay. The main device configures the relay (`away.relays`)
   and renews 30-day server credentials inside periodic `AppModel.duties()` (1 minute after start,
   then every 6 hours).
@@ -1190,7 +1190,7 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
 - **Outside the app (`widget/`, `insightintents/`, `model/Live.ets`):** Form Kit home-screen widget
   **Sync clipboard** (`SyncCard.ets`: sync button plus sync-toggle/online-count row), app-icon
   long-press shortcut, Intents Kit (`SyncClipboard` and `ToggleSync`), and Live View (`Live.ets`:
-  adding a device, away from home, and quick-sync result; requires Huawei Live View approval).
+  adding a device, over the internet, and quick-sync result; requires Huawei Live View approval).
   The app's ability is exported, so it turns sync off or on only for a tap that carries the random
   token kept with the widget's state (`common/Widgets.ets`); a sync from anywhere sends only to
   the user's own group, after the system lets the app read the pasteboard.

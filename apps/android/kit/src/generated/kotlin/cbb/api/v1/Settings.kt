@@ -42,7 +42,7 @@ public class Settings(
   )
   public val max_copy: Long = 0L,
   /**
-   * The same away from home.
+   * The same over the internet.
    */
   @field:WireField(
     tag = 2,

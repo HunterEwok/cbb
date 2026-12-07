@@ -523,7 +523,7 @@ class GroupTest {
         }
         // The bench lets the phone reach every member over the emulator's
         // host, so the phone stays connected to the hub directly and counts
-        // itself at home with it. Away from home it has no such path: the
+        // itself at home with it. Outside the home network it has no such path: the
         // hub refuses what comes from the emulator's host to its member port
         // from here on (the tunnel's datagrams still pass), and the phone
         // takes the tunnel. Nor does the hub reach the phone by its own dial,

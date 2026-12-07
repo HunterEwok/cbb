@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 50c1a7a6666c -->
+<!-- source: 1145d66b0b47 -->
 # Utatuzi wa matatizo
 
 Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa hitilafu. Kila kipengee hapa chini kinaorodhesha **dalili**, **chanzo**, na **suluhisho**.
@@ -9,7 +9,7 @@ Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa 
 Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 
 - **Kwenye programu ya simu au kompyuta:** Fungua **Mipangilio**, washa **Mipangilio ya kina**, na uangalie **Kwa nini haisawazishi** kwa maelezo ya maneno rahisi na hatua inayofuata. Ili kuonyesha hitilafu za kiufundi chini ya ujumbe mfupi, gusa **Toleo** mara saba katika **Mipangilio** na uwashe **Onyesha maelezo ya hitilafu**.
-- **Kwenye terminal:** Endesha `cbb status` ili kuona kama huduma inaendeshwa, hali ya kikundi chako, vifaa vilivyounganishwa, na hali ya usawazishaji ukiwa mbali na nyumbani. Tanguliza amri yoyote kwa `CBB_DEBUG=1` (kwenye Windows PowerShell, endesha `$env:CBB_DEBUG = "1"` kwanza) ili kuchapisha hitilafu ya msingi:
+- **Kwenye terminal:** Endesha `cbb status` ili kuona kama huduma inaendeshwa, hali ya kikundi chako, vifaa vilivyounganishwa, na hali ya usawazishaji kupitia intaneti. Tanguliza amri yoyote kwa `CBB_DEBUG=1` (kwenye Windows PowerShell, endesha `$env:CBB_DEBUG = "1"` kwanza) ili kuchapisha hitilafu ya msingi:
 
   ```sh
   CBB_DEBUG=1 cbb status
@@ -49,7 +49,7 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 ### Vifaa viko kwenye subnet au VLAN tofauti
 
 - **Chanzo:** Ugunduzi wa mtandao wa ndani (mDNS) hauvuki vipanga njia kati ya subnet tofauti (kwa mfano, `192.168.0.x` na `192.168.20.x`).
-- **Suluhisho:** Unganisha mitandao yote miwili kupitia kitovu ([Mbali na nyumbani](away-from-home.md)), endesha `cbb` kwenye kipanga njia kilichounganishwa na subnet zote mbili, au pitisha `-peer HOST:PORT` kwa huduma kwenye kifaa kidogo ([Vifaa vidogo](../../member/README.md#install)).
+- **Suluhisho:** Unganisha mitandao yote miwili kupitia kitovu ([Kupitia intaneti](over-the-internet.md)), endesha `cbb` kwenye kipanga njia kilichounganishwa na subnet zote mbili, au pitisha `-peer HOST:PORT` kwa huduma kwenye kifaa kidogo ([Vifaa vidogo](../../member/README.md#install)).
 
 ### Vifaa kwenye Wi-Fi haviwezi kuunganishwa kati yao kabisa
 
@@ -83,18 +83,18 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
   2. Hakikisha ngome ya kompyuta inaruhusu mlango wa TCP 8764 ([ngome](install.md#the-firewall)).
   3. Kwenye iPhone, washa **Settings > Privacy & Security > Local Network > CBB**.
 
-## Kusawazisha ukiwa mbali na nyumbani
+## Kusawazisha kupitia intaneti
 
-### Kifaa kilicho mbali hakiwezi kuunganishwa na kitovu
+### Kifaa kilicho nje ya mtandao wa nyumbani hakiwezi kuunganishwa na kitovu
 
 - **Chanzo:** Mojawapo ya matatizo manne ya kawaida:
   - Kipanga njia chako hakielekezi mlango wa UDP 8764 kwenye kitovu, ngome ya kitovu inaudondosha, au anwani ya umma iliyopewa `cbb global hub` iko nyuma ya carrier-grade NAT.
-  - Kifaa kilicho mbali hakijakutana na kitovu kwenye mtandao wako wa nyumbani tangu usawazishaji ukiwa mbali na nyumbani uwashwe au tangu kitovu kibadilishe mipangilio yake ya handaki (`-no-obfuscate`, `-no-vless`).
+  - Kifaa kilicho nje ya mtandao wa nyumbani hakijakutana na kitovu kwenye mtandao wako wa nyumbani tangu usawazishaji kupitia intaneti uwashwe au tangu kitovu kibadilishe mipangilio yake ya handaki (`-no-obfuscate`, `-no-vless`).
   - Anwani ya IP ya nyumbani kwako imebadilika na kanuni ya mfumo ya mtandao unaotoka nje ya kompyuta bado inaruhusu anwani ya zamani pekee.
   - Mtandao unaotembelea unazuia trafiki ya WireGuard au UDP.
 - **Suluhisho:**
-  1. Endesha `cbb global` kwenye kifaa kilicho mbali na kwenye kitovu vyote viwili ili kusoma hitilafu halisi.
-  2. Ikiwa nyumba yako iko nyuma ya carrier-grade NAT au uelekezaji wa milango unashindwa, badilisha kitovu kitumie kisambazaji (`sudo cbb global hub` kwa kisambazaji cha mradi; tazama [Mbali na nyumbani](away-from-home.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)).
+  1. Endesha `cbb global` kwenye kifaa kilicho nje ya mtandao wa nyumbani na kwenye kitovu vyote viwili ili kusoma hitilafu halisi.
+  2. Ikiwa nyumba yako iko nyuma ya carrier-grade NAT au uelekezaji wa milango unashindwa, badilisha kitovu kitumie kisambazaji (`sudo cbb global hub` kwa kisambazaji cha mradi; tazama [Kupitia intaneti](over-the-internet.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)).
   3. Ikiwa `cbb global` inasema kanuni ya mfumo ya mtandao unaotoka nje iko nyuma, endesha `sudo cbb global allow` kwenye kompyuta hiyo.
   4. Ikiwa kifaa hakijawahi kukutana na kitovu nyumbani baada ya badiliko la mipangilio, kiunganishe na mtandao wako wa nyumbani mara moja (na ufungue programu ya simu kwa muda mfupi).
   5. Ikiwa mtandao unaotembelea unachuja VPN, hakikisha AmneziaWG na VLESS zimewashwa kwenye kitovu ([Mitandao inayozuia VPN](blocked-networks.md)). Ikiwa milango ya kuingilia ya kisambazaji cha mradi imepitwa na wakati, ingiza milango mipya iliyotiwa sahihi kwa `sudo cbb global entries import STRING`.
@@ -143,7 +143,7 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 
 Fungua [suala kwenye GitHub](https://github.com/HunterEwok/cbb/issues) na ujumuishe:
 
-- Matokeo ya `CBB_DEBUG=1 cbb status` (na `cbb global` kwa matatizo ya kusawazisha ukiwa mbali na nyumbani)
+- Matokeo ya `CBB_DEBUG=1 cbb status` (na `cbb global` kwa matatizo ya kusawazisha kupitia intaneti)
 - Mistari husika kutoka kwenye kumbukumbu ya huduma au programu
 - Mifumo ya uendeshaji na matoleo ya Connect Beyond Borders yanayohusika
 

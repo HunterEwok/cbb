@@ -1,12 +1,12 @@
 {
   "string": [
     {"name": "act_actions_off", "value": "כיבוי הפעולות המהירות"},
-    {"name": "act_away_off", "value": "כיבוי הסנכרון מחוץ לבית"},
+    {"name": "act_away_off", "value": "כיבוי הסנכרון דרך האינטרנט"},
     {"name": "act_freeze", "value": "הקפאת המנהל הזה"},
     {"name": "act_paste_off", "value": "כיבוי הדבקה מרחוק"},
     {"name": "act_remove", "value": "הסרה מהקבוצה"},
     {"name": "ask_actions_off", "value": "לכבות את כל הפעולות המהירות ב-%1$s?"},
-    {"name": "ask_away_off", "value": "לכבות את הסנכרון מחוץ לבית ב-%1$s?"},
+    {"name": "ask_away_off", "value": "לכבות את הסנכרון דרך האינטרנט ב-%1$s?"},
     {"name": "ask_freeze", "value": "להקפיא את %1$s? הוא נשאר מנהל רק להלכה, אבל שום דבר שהוא חותם עליו לא נחשב עד שמנהל יפשיר אותו."},
     {"name": "ask_paste_off", "value": "לכבות הדבקה מרחוק ב-%1$s?"},
     {"name": "ask_remove", "value": "להסיר את %1$s מהקבוצה?"},

@@ -72,7 +72,7 @@ the error `command/<word>` ([the app API](../api.md)).
 | `action_missing` | The device has no such quick action. | Pick another. |
 | `action_not_for_you` | The device runs the action only for other devices. | Send it from another device. |
 | `action_key_in_file` | The device runs the action only for devices whose keys are in hardware. | Send it from such a device. |
-| `hub_off` | The computer may not be made a hub: sync away from home is off there, and its user did not allow it. | On it: turn on Away from home, or Settings, Advanced, **Can be made a hub** (`sudo cbb global hub allow on`). |
+| `hub_off` | The computer may not be made a hub: sync over the internet is off there, and its user did not allow it. | On it: turn on Over the internet, or Settings, Advanced, **Can be made a hub** (`sudo cbb global hub allow on`). |
 | `not_a_hub` | The computer is no hub of the records yet. | The main device makes it a hub first. |
 | `no_command` | The device does not have this command (an older version, or a phone). | Update it, or send the command to a computer. |
 

@@ -66,7 +66,7 @@ func rootPhoneWithLaptopArgs(t *testing.T, h *hub, args ...string) (next func(st
 // signs in the group's settings (D-121), and with the root key that hands
 // over signs the period of the group's credentials for it, which was due
 // (docs/protocol.md, section 18), as the Rust root does by itself
-// (TestAloneRelayRoot): with sync away from home on, it and the laptop meet
+// (TestAloneRelayRoot): with sync over the internet on, it and the laptop meet
 // at the relay, and the root setting none again leaves it.
 func TestFFIPhoneServersRelay(t *testing.T) {
 	var h hub
@@ -159,7 +159,7 @@ func TestFFIPhoneIsNoHub(t *testing.T) {
 // TestFFIAdminPhoneMakesAHubAndFreezes: an admin phone's "Make it a hub"
 // and "Freeze" (docs/apps.md, "Screens"). The phone sends an admin computer
 // the hub command through the forwarder it names, and the computer, with
-// sync away from home on, becomes a hub of the group; the phone then
+// sync over the internet on, becomes a hub of the group; the phone then
 // freezes it and unfreezes it, which every member learns.
 func TestFFIAdminPhoneMakesAHubAndFreezes(t *testing.T) {
 	cert, err := forward.NewCert()
@@ -234,7 +234,7 @@ func TestFFIAdminPhoneMakesAHubAndFreezes(t *testing.T) {
 		return next("PEERS ") == "1"
 	})
 
-	// With sync away from home off on the computer, it refuses.
+	// With sync over the internet off on the computer, it refuses.
 	hubReq := map[string]any{"action": "hub", "device": "box", "forwarder": f.Addr().String(), "key": forward.Pin(cert.Leaf)}
 	var got map[string]any
 	waitUpTo(t, 30*time.Second, "the phone knows box as an admin", func() bool {
@@ -242,7 +242,7 @@ func TestFFIAdminPhoneMakesAHubAndFreezes(t *testing.T) {
 		return got["status"] != nil
 	})
 	if got["status"] == "done" {
-		t.Fatalf("box became a hub with sync away from home off: %v", got)
+		t.Fatalf("box became a hub with sync over the internet off: %v", got)
 	}
 	if _, err := box.do(t, control.Header{Op: control.OpAway, Name: "on", Consent: true}, ""); err != nil {
 		t.Fatal(err)

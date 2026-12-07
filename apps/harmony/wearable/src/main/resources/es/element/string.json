@@ -1,12 +1,12 @@
 {
   "string": [
     {"name": "act_actions_off", "value": "Desactivar las acciones rápidas"},
-    {"name": "act_away_off", "value": "Desactivar la sincronización fuera de casa"},
+    {"name": "act_away_off", "value": "Desactivar la sincronización por internet"},
     {"name": "act_freeze", "value": "Congelar este administrador"},
     {"name": "act_paste_off", "value": "Desactivar el pegado remoto"},
     {"name": "act_remove", "value": "Quitar del grupo"},
     {"name": "ask_actions_off", "value": "¿Desactivar todas las acciones rápidas en %1$s?"},
-    {"name": "ask_away_off", "value": "¿Desactivar la sincronización fuera de casa en %1$s?"},
+    {"name": "ask_away_off", "value": "¿Desactivar la sincronización por internet en %1$s?"},
     {"name": "ask_freeze", "value": "¿Congelar %1$s? Sigue siendo administrador de nombre, pero nada de lo que firme cuenta hasta que un administrador lo descongele."},
     {"name": "ask_paste_off", "value": "¿Desactivar el pegado remoto en %1$s?"},
     {"name": "ask_remove", "value": "¿Quitar %1$s del grupo?"},

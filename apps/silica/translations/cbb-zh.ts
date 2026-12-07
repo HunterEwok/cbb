@@ -513,8 +513,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 现在还不能成为中心节点。请在那台设备上打开“离家”，或允许这样做：设置 &gt; 高级 &gt; 可设为中心节点。</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 现在还不能成为中心节点。请在那台设备上打开“随处”，或允许这样做：设置 &gt; 高级 &gt; 可设为中心节点。</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1659,16 +1659,16 @@
         <translation>中继密钥，44 个字符</translation>
     </message>
     <message>
-        <source>Renew the group's keys for sync away from home</source>
-        <translation>续期群组用于离家同步的密钥</translation>
+        <source>Renew the group's keys for sync over the internet</source>
+        <translation>续期群组用于通过互联网同步的密钥</translation>
     </message>
     <message>
-        <source>The group's keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>群组用于离家同步的密钥已过期：在这部手机用主设备密钥续期之前，它的中继和中心节点不接受任何设备。</translation>
+        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
+        <translation>群组用于通过互联网同步的密钥已过期：在这部手机用主设备密钥续期之前，它的中继和中心节点不接受任何设备。</translation>
     </message>
     <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on.</source>
-        <translation>群组的主设备为所有设备设置中继；离家同步开启时，这部手机在那里与其他设备会合。</translation>
+        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
+        <translation>群组的主设备为所有设备设置中继；通过互联网同步开启时，这部手机在那里与其他设备会合。</translation>
     </message>
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
@@ -1960,12 +1960,12 @@
         <translation>家中的设备无法连接到此设备：%1。</translation>
     </message>
     <message>
-        <source>Devices away from home may not reach it; CBB tries again by itself.</source>
-        <translation>离家在外的设备可能无法连接到它；CBB 会自动重试。</translation>
+        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
+        <translation>不在家庭网络中的设备可能无法连接到它；CBB 会自动重试。</translation>
     </message>
     <message>
-        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
-        <translation>设备在家开启“随处”并遇到它之后，离家时才能连接它。</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
+        <translation>设备在家开启“随处”并遇到它之后，不在家庭网络中时才能连接它。</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2140,8 +2140,8 @@
         <translation>此网络可能会阻止隧道：请在中心节点上打开“严格网络”。</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync away from home.</source>
-        <translation>开启“随处”，以便离家时也能同步。</translation>
+        <source>Turn on Everywhere to sync over the internet.</source>
+        <translation>开启“随处”，以便通过互联网同步。</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

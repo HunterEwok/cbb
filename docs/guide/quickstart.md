@@ -130,8 +130,8 @@ Once your first phone and computer are syncing, consider these two additions:
   `sudo cbb remove NAME`) when your phone is not at hand. If the computer lacks a hardware
   security chip (TPM or Secure Enclave), its keys live in a file and the app warns you before
   confirming ([Keys and attestation](keys.md#the-three-levels)). You can also make an always-on
-  computer your group's **hub** so your devices keep syncing away from home; see
-  [Away from home](away-from-home.md).
+  computer your group's **hub** so your devices keep syncing over the internet; see
+  [Over the internet](over-the-internet.md).
 - **Add a second phone:** Tap **+** on your main phone, then tap **Join a group** on the second
   phone and scan the QR code. The second phone joins as a member. To let it manage devices as
   well, open it on **Home** on your main phone and tap **Make it an admin**. Keep your recovery
@@ -141,8 +141,8 @@ Once your first phone and computer are syncing, consider these two additions:
 ## What next
 
 - [How it works](how-it-works.md): Understand group roles, encryption, and how devices connect at
-  home and away.
+  home and over the internet.
 - [The apps](apps.md): Explore what the phone, watch, TV, and desktop apps show and do.
-- [Away from home](away-from-home.md): Sync your clipboard outside your home network through a
+- [Over the internet](over-the-internet.md): Sync your clipboard outside your home network through a
   hub or blind relay.
 - [Troubleshooting](troubleshooting.md): Diagnose connection, firewall, and pairing issues.

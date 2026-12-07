@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // Package netguard keeps the service's own connections on the home network,
-// and with sync away from home on, on the home network and the group's own
+// and with sync over the internet on, on the home network and the group's own
 // servers: its hub, forwarder and relay, and nothing else on the internet.
 // It is the program's own limit, in every system; the installers and cbb
 // global add one outside the program where the system has a way to (the
@@ -21,7 +21,7 @@ import (
 
 // limit is what the service may reach beyond the home network.
 type limit struct {
-	away  bool         // sync away from home is on
+	away  bool         // sync over the internet is on
 	dests []netip.Addr // the group's servers, while it is on
 }
 
@@ -43,7 +43,7 @@ func SetCGNAT(on bool) { cgnat.Store(on) }
 func InCGNAT(a netip.Addr) bool { return cgnat.Load() && cgnatPrefix.Contains(a.Unmap()) }
 
 // Set gives the addresses beyond the home network that the service may
-// reach: none while sync away from home is off (away false), the group's
+// reach: none while sync over the internet is off (away false), the group's
 // hub, forwarder and relay while it is on.
 func Set(away bool, dests []netip.Addr) {
 	l := &limit{away: away}
@@ -71,7 +71,7 @@ func Home(a netip.Addr) bool {
 }
 
 // Allowed reports whether the service may reach a: the home network, or
-// one of the group's servers while sync away from home is on.
+// one of the group's servers while sync over the internet is on.
 func Allowed(a netip.Addr) bool {
 	if Home(a) {
 		return true

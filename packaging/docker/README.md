@@ -48,12 +48,12 @@ has them. So it holds none of the keys that admit and remove devices: `cbb new` 
 refuses to make a group, and it offers no admin key, so the root cannot make it an admin
 (the image sets `CBB_CONTAINER`). Make the group on the phone or on a computer you hold.
 
-It can still pass copies on for sync away from home without reading them: on the main device,
+It can still pass copies on for sync over the internet without reading them: on the main device,
 `sudo cbb global hub -on NAME -forward-only` makes it a forwarding-only hub. To be a full hub it
 has to be an admin, since the members take a full hub's offer from the root or an admin only.
 If you accept the risk and guard the volume,
 set `CBB_KEYS_IN_FILE: "yes"` in its `environment`, make it an admin (`cbb admin -allow-file-key NAME` on the
-root), turn on sync away from home and run `cbb global hub -firewall no PUBLIC_ADDRESS:8764`
+root), turn on sync over the internet and run `cbb global hub -firewall no PUBLIC_ADDRESS:8764`
 (or with `-forwarder`), which prints the
 rule the host needs for its UDP port.
 

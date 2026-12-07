@@ -170,7 +170,7 @@ fun Exec.withPinnedNdk() {
     }
 }
 
-// The group's rules, the member and the tunnel for sync away from home: the Rust core's
+// The group's rules, the member and the tunnel for sync over the internet: the Rust core's
 // entry point (ffi/, docs/core-api.md), which the kit calls through JNA, as libcbb_ffi.so
 // for each ABI. It needs the Rust of cbb.rust in
 // ../gradle.properties with the Android targets, cargo-ndk and the pinned NDK (ffi/bind.sh).

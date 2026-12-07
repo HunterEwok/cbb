@@ -1408,7 +1408,7 @@ fn browse_with<P: Peers>(
                 // Anyone may say goodbye for a member: a device the records
                 // name keeps its dial loop, which its own connection and
                 // the loop's back-off pace. It no longer counts as at home,
-                // though, so that sync away from home may reach it through
+                // though, so that sync over the internet may reach it through
                 // the relay meanwhile (a false goodbye costs a call there).
                 let Some(id) = instance_id(&fullname) else { continue };
                 if id == me {

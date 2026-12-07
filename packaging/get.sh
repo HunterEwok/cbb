@@ -169,7 +169,7 @@ Linux)
 	if [ -f /etc/openwrt_release ]; then
 		os=openwrt
 		if [ "${arch%le}" = mips ]; then
-			note get.sh "cbb for MIPS has no sync away from home yet (roadmap item 37)."
+			note get.sh "cbb for MIPS has no sync over the internet yet (roadmap item 37)."
 		fi
 		[ -z "$console" ] || fail "--console is not for a router"
 		[ -z "$uinput" ] || fail "--uinput is not for a router"

@@ -581,7 +581,7 @@ fn the_other_phone_becomes_the_main_device_with_the_recovery_key() {
     assert!(again.is_err());
 }
 
-/// Sync away from home needs the member's tunnel (the feature `tunnel`),
+/// Sync over the internet needs the member's tunnel (the feature `tunnel`),
 /// which the iPhone's and Android's builds take.
 #[cfg(feature = "tunnel")]
 #[test]

@@ -216,7 +216,7 @@ fn run(cfg: &Arc<Config>, events: &Arc<dyn Events>, stop: &Arc<AtomicBool>) {
         let Some(cred) = cfg.credentials.lock().ok().and_then(|c| c.clone()) else {
             if !waiting {
                 waiting = true;
-                events.log(&cbb_core::said!("cbb: sync away from home: the relay: {NOT_LISTED}"));
+                events.log(&cbb_core::said!("cbb: sync over the internet: the relay: {NOT_LISTED}"));
                 events.changed(&Report { error: Some(NOT_LISTED.into()), ..Report::default() });
             }
             pause(CREDENTIAL_CHECK, &[stop]);
@@ -228,7 +228,7 @@ fn run(cfg: &Arc<Config>, events: &Arc<dyn Events>, stop: &Arc<AtomicBool>) {
             Ok(false) => return,
             Ok(true) => {
                 events.log(&cbb_core::said!(
-                    "cbb: sync away from home: the group's credentials changed; registering with the relay again"
+                    "cbb: sync over the internet: the group's credentials changed; registering with the relay again"
                 ));
                 backoff = MIN_BACKOFF;
                 continue;
@@ -239,7 +239,7 @@ fn run(cfg: &Arc<Config>, events: &Arc<dyn Events>, stop: &Arc<AtomicBool>) {
             return;
         }
         let msg = err.for_log();
-        events.log(&cbb_core::said!("cbb: sync away from home: the relay: {msg}"));
+        events.log(&cbb_core::said!("cbb: sync over the internet: the relay: {msg}"));
         events.changed(&Report { error: Some(msg), ..Report::default() });
         if start.elapsed() > MAX_BACKOFF {
             backoff = MIN_BACKOFF;
@@ -514,7 +514,7 @@ impl Session {
                 }
                 if let Err(e) = r {
                     self.events.log(&cbb_core::said!(
-                        "cbb: sync away from home: connecting to {} through the relay: {}",
+                        "cbb: sync over the internet: connecting to {} through the relay: {}",
                         self.device(peer),
                         e.for_log()
                     ));
@@ -536,7 +536,7 @@ impl Session {
             && !self.stop.load(Ordering::SeqCst)
         {
             self.events.log(&cbb_core::said!(
-                "cbb: sync away from home: answering {} through the relay: {}",
+                "cbb: sync over the internet: answering {} through the relay: {}",
                 self.device(peer),
                 e.for_log()
             ));

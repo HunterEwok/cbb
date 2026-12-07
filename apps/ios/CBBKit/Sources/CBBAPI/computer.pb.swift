@@ -70,7 +70,7 @@ public nonisolated struct Cbb_Api_V1_ComputerPasteReceiveResult: Sendable {
 }
 
 /// computer.hub_allow: whether the group's admins may make this computer a
-/// hub while sync away from home is off here, which turns it on for the hub.
+/// hub while sync over the internet is off here, which turns it on for the hub.
 /// Only this computer's own user sets it; absent reads it.
 public nonisolated struct Cbb_Api_V1_ComputerHubAllow: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the

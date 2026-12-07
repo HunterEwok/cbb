@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! Why a device does not sync (docs/apps.md, "Why it does not sync"): from
-//! what a member knows about itself, its group and its link away from home,
+//! what a member knows about itself, its group and its link over the internet,
 //! the reasons the screen shows, the one that matters most first, each with
 //! a stable code, a level and its parameters. The apps only draw them, in
 //! their own words for each code; `cbb status` prints the first. Every app
@@ -83,10 +83,10 @@ pub struct Facts {
     pub quiet: Vec<String>,
     /// Members at home that could not connect to this device.
     pub unreached: Vec<String>,
-    /// Sync away from home; None while it is off.
+    /// Sync over the internet; None while it is off.
     pub away: Option<AwayFacts>,
     /// The group's records let another device than this one be a hub
-    /// (`State::hub_order`): with sync away from home on and no hub's offer
+    /// (`State::hub_order`): with sync over the internet on and no hub's offer
     /// kept, this device has not met that hub at home yet.
     pub hub_named: bool,
 }
@@ -102,7 +102,7 @@ pub struct DeviceFacts {
     pub muted: bool,
 }
 
-/// Sync away from home, as a member's away status says.
+/// Sync over the internet, as a member's away status says.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AwayFacts {
@@ -330,7 +330,7 @@ pub fn diagnose(f: &Facts, _now_ms: i64) -> Vec<Reason> {
 }
 
 /// Why no member is connected: the group's only device, a network where it
-/// has not met its group, sync away from home off, no hub, a hub not met at
+/// has not met its group, sync over the internet off, no hub, a hub not met at
 /// home yet, the relay or the hub out of reach.
 fn not_connected(f: &Facts) -> Reason {
     if f.devices.is_empty() {
@@ -348,7 +348,7 @@ fn not_connected(f: &Facts) -> Reason {
         Reason::new("hub_waiting", Level::Stop)
     } else if a.hub_device.is_empty() && f.hub_named {
         // A hub gives its offer only on a member connection at home, with
-        // sync away from home on here (docs/protocol.md, section 11).
+        // sync over the internet on here (docs/protocol.md, section 11).
         Reason::new("hub_not_met", Level::Stop)
     } else if a.hub_device.is_empty() {
         Reason::new("no_hub", Level::Stop)

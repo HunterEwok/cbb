@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a59f6ac366a2 -->
+<!-- source: 2480c0d41ade -->
 # Kifaa kikipotea au kuibwa
 
 Kwa yeyote ambaye simu, kompyuta, au kifaa kingine cha kikundi chake kimepotea au kuibwa. Kwenye ukurasa huu, unaondoa kifaa kilichopotea, unagandisha kompyuta ya msimamizi iliyoibwa, unahamishia kikundi kwenye kifaa kikuu kipya ikiwa kifaa chako kikuu kimepotea, na unazima vipengele vya mbali kwenye vifaa vyako vilivyobaki.
@@ -85,7 +85,7 @@ Kuondoa kifaa kilichopotea hukizuia kutenda katika kikundi chako. Ikiwa huwezi k
 |---|---|---|
 | [Kubandika kwa mbali](remote-paste.md) | `sudo cbb paste-receive off -on DEVICE` (au `-all`) | Fungua ukurasa wa kifaa na uzime kubandika kwa mbali |
 | [Vitendo vya haraka](quick-actions.md) | `sudo cbb action off -on DEVICE` (au `-all`) | Fungua ukurasa wa kifaa na uguse **Zima vyote** |
-| [Sawazisha ukiwa mbali na nyumbani](away-from-home.md) | `sudo cbb global off -on DEVICE` | Fungua ukurasa wa kifaa na uzime kusawazisha ukiwa mbali na nyumbani |
+| [Sawazisha kupitia intaneti](over-the-internet.md) | `sudo cbb global off -on DEVICE` | Fungua ukurasa wa kifaa na uzime kusawazisha kupitia intaneti |
 
 **Matokeo:** Vifaa vilivyoathirika huzima vipengele hivyo mara moja. Ni mtumiaji wa kila kifaa pekee anayeweza kuviwasha tena kwenye kifaa chenyewe.
 

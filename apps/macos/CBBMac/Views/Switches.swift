@@ -7,8 +7,8 @@ import SwiftUI
 
 /// The two switches over the devices, in the window's body as Apple's
 /// guidelines put switches (docs/apps.md, "The reference apps"): At home
-/// (Wi-Fi's symbol) turns sync on this Mac on or off, Away from home (the
-/// globe) sync away from home, which waits while sync is off. Sync off for
+/// (Wi-Fi's symbol) turns sync on this Mac on or off, Everywhere (the
+/// globe) sync over the internet, which waits while sync is off. Sync off for
 /// a time comes from this Mac's tile and the menu bar; the switch then
 /// says until when.
 struct SyncSwitches: View {
@@ -31,18 +31,18 @@ struct SyncSwitches: View {
                 Toggle(isOn: Binding(get: { model.awayOn }, set: { on in
                     if on { model.askingAway = true } else { Task { await model.setAway(false) } }
                 })) {
-                    Label { Text("Away from home") } icon: { Image(systemName: "globe") }
+                    Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
                 }
                 if model.syncOff && !model.awayOn {
                     Text("Waits while sync is off").font(.caption).foregroundStyle(palette.textDim)
                 }
             }
             .disabled(model.busy || (model.syncOff && !model.awayOn))
-            .help(Text("Sync with your devices over the internet when they are away from home"))
+            .help(Text("Sync with your devices over the internet when they are outside the home network"))
         }
         .toggleStyle(.switch)
         .fixedSize()
-        .alert(Text("Turn sync away from home on?"), isPresented: $model.askingAway) {
+        .alert(Text("Turn sync over the internet on?"), isPresented: $model.askingAway) {
             Button { Task { await model.setAway(true) } } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {

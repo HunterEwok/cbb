@@ -10,7 +10,7 @@ Nakili kwenye kifaa kimoja, bandika kwenye kingine. Connect Beyond Borders inazi
 
 <b>Mtandao wako pekee</b>
 <ul>
-<li>Nyumbani vifaa huwasiliana moja kwa moja. Mbali na nyumbani vinafikia kompyuta yako iliyoko nyumbani, na hakuna kitu njiani kinachoweza kusoma nakala.</li>
+<li>Nyumbani vifaa huwasiliana moja kwa moja. Kupitia intaneti vinafikia kompyuta yako iliyoko nyumbani, na hakuna kitu njiani kinachoweza kusoma nakala.</li>
 <li>Trafiki yote inatumia TLS, na kifaa huwasiliana tu na vifaa vya kikundi chake.</li>
 <li>Hakuna telemetri, hakuna matangazo, hakuna akaunti.</li>
 </ul>

@@ -3,7 +3,7 @@
 import SwiftUI
 
 /// The Apple Watch app: the group's devices as the phone sees them, the
-/// latest events and the switch for sync away from home (docs/apps.md,
+/// latest events and the switch for sync over the internet (docs/apps.md,
 /// Apple Watch). It works only through the paired iPhone.
 @main
 struct WatchApp: App {

@@ -431,18 +431,18 @@ func TestFFIMember(t *testing.T) {
 	}
 
 	// On the records of 0.6 the member makes its tunnel keys itself: sync
-	// away from home on keeps them (keys_in_file), and the tunnel messages
+	// over the internet on keeps them (keys_in_file), and the tunnel messages
 	// offer them to the group's hubs (TestFFIPhoneAway); off forgets them.
 	a, _ := call("away", map[string]any{"on": true})["away"].(map[string]any)
 	if a == nil || a["keys_in_file"] != true {
-		t.Fatalf("sync away from home on keeps no tunnel keys: %v", a)
+		t.Fatalf("sync over the internet on keeps no tunnel keys: %v", a)
 	}
 	if a := call("away", map[string]any{"on": false})["away"]; a != nil {
 		t.Fatalf("the tunnel keys stay after turning it off: %v", a)
 	}
 }
 
-// TestFFIPhoneAway syncs the phone's member away from home through a Go
+// TestFFIPhoneAway syncs the phone's member over the internet through a Go
 // hub's tunnel, as the Aurora app does (member/src/away.rs inside the phone's
 // node): turned on at home, it keeps the hub's offer; with no address of
 // the hub but its tunnel's, it reaches the hub through the tunnel; off, it
@@ -507,7 +507,7 @@ func TestFFIPhoneAway(t *testing.T) {
 	call("found", map[string]any{"key": "pi", "addrs": []string{pi.addr()}})
 	waitFor(t, "the phone connected", func() bool { return peers() == 1 })
 	if a := away(); a != nil {
-		t.Fatalf("sync away from home is on before it was turned on: %v", a)
+		t.Fatalf("sync over the internet is on before it was turned on: %v", a)
 	}
 	if _, e := try("away", map[string]any{"on": true}); e != nil {
 		if strings.Contains(fmt.Sprint(e), "no tunnel") {
@@ -555,8 +555,8 @@ func TestFFIPhoneAway(t *testing.T) {
 
 // TestFFIPhoneReach: a computer tells the phone connected to it the other
 // members it is connected to (docs/protocol.md, section 4, "Reach"), so
-// that a phone away from home shows the members behind its hub as online;
-// and a computer that turns sync away from home on sends its tunnel key
+// that a phone over the internet shows the members behind its hub as online;
+// and a computer that turns sync over the internet on sends its tunnel key
 // (section 11) to the group's hub, a computer (a phone is never one),
 // which answers with its offer.
 func TestFFIPhoneReach(t *testing.T) {
@@ -597,7 +597,7 @@ func TestFFIPhoneReach(t *testing.T) {
 		return p != nil && p["through"] != true && m != nil && m["through"] == true
 	})
 
-	// m2, an admin computer with sync away from home on, becomes a hub of
+	// m2, an admin computer with sync over the internet on, becomes a hub of
 	// the group through a forwarder; pi, away on, sends m2 its tunnel key
 	// and takes its offer.
 	cert, err := forward.NewCert()

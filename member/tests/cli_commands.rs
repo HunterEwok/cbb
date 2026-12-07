@@ -1881,7 +1881,7 @@ fn paste_on_another_device() {
     );
 }
 
-/// How cbb global tells each state of sync away from home: the hub, its
+/// How cbb global tells each state of sync over the internet: the hub, its
 /// forwarder, the relay and the client's way to the hub; an error's detail
 /// only in debug mode.
 #[test]
@@ -1904,7 +1904,7 @@ fn away_states() {
             "a hub without an address",
             "",
             json!({"hub": true, "port": 8764}),
-            &["The hub has no address away from home"][..],
+            &["The hub has no address on the internet"][..],
             &[][..],
         ),
         (
@@ -2038,7 +2038,7 @@ fn away_states() {
         }
     }
     let r = run_in(&dir, &["global"], "", in_group(json!({})), b"");
-    want("off", &r, 0, "Sync away from home: off", "");
+    want("off", &r, 0, "Sync over the internet: off", "");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2158,7 +2158,7 @@ fn global_commands() {
                 ..Case::default()
             },
             Case {
-                name: "hub with sync away from home, declined",
+                name: "hub with sync over the internet, declined",
                 args: &["global", "hub", "-away-on", "203.0.113.7:9000"],
                 stdin: "no\n",
                 code: 1,
@@ -3845,7 +3845,7 @@ fn at_a_terminal() {
     want("no device asked", &r, 0, "No device asked to pair.", "");
 
     // cbb pair: the window's digits and an invitation pasted get a
-    // prompt; an invitation asks before it turns sync away from home on,
+    // prompt; an invitation asks before it turns sync over the internet on,
     // and one with no way in through a hub is refused before that.
     let none = || handler(|_| vec![done(json!({}))]);
     let r = run_tty(&dir, &["pair", "-code"], "12345\n", none());
