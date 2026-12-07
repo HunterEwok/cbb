@@ -1287,7 +1287,7 @@
   "The quick actions are off there.": {"in": ["android:actions_off_done", "ios"]},
   "The recovery key is on the YubiKey.": {"in": ["ios"]},
   "The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.": {"in": ["ios", "android:yubikey_sealed", "harmony:yubikey_sealed", "aurora:RecoveryPage"]},
-  "The recovery key's text, as on the sheet": {"in": ["android:change_root_key_text", "harmony:change_root_key_text", "ios", "mac", "tray", "aurora:ChangeRootPage"]},
+  "The recovery key's text, as on the sheet": {"in": ["android:change_root_key_text", "harmony:change_root_key_text", "tray", "aurora:ChangeRootPage"]},
   "The relay does not answer.": {"in": ["android:why_relay_down_t", "aurora:WhySection", "harmony:why_relay_down_t", "ios", "mac", "tray"]},
   "The relay does not take this phone. Check its address and key.": {"in": ["android:relay_failed", "ios"]},
   "The service answered something unexpected.": {"in": ["mac"]},

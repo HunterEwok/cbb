@@ -177,6 +177,8 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The iPhone, iPad and Mac apps take the recovery key's text in the sheet's grid of four rows of
+  four groups: the typing moves on by itself, and a pasted key spreads over every group.
 - The switch for sync over the internet is called Internet, and the Apple apps' switch
   for sync on the home network Home network, in every app, `cbb`'s messages, the
   guides and the website.

@@ -167,7 +167,7 @@ struct RecoverySheet: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
-    @State private var key = ""
+    @State private var key = RecoveryGrid()
     @State private var pin = ""
     @State private var card = false
     /// The devices that leave the group in the same act; the old main
@@ -175,7 +175,7 @@ struct RecoverySheet: View {
     @State private var leave: Set<String> = []
 
     private var others: [Device] { model.devices.filter { !$0.isSelf } }
-    private var secret: String { (card ? pin : key).trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var secret: String { (card ? pin : key.text).trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
@@ -204,9 +204,8 @@ struct RecoverySheet: View {
                     SecureField(text: $pin) { Text("The YubiKey's PIN") }
                         .textFieldStyle(.roundedBorder)
                 } else {
-                    TextField(text: $key) { Text("The recovery key's text, as on the sheet") }
-                        .font(.system(.body, design: .monospaced))
-                        .textFieldStyle(.roundedBorder)
+                    // The same grid as on the sheet (MV1).
+                    RecoveryKeyField($key)
                 }
             } else {
                 Text("With the group's recovery key, this Mac becomes the main device, for example when the old one is lost. Join the group first, then move it here in Settings.")

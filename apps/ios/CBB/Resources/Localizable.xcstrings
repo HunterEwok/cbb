@@ -25488,52 +25488,6 @@
         }
       }
     },
-    "The recovery key's text, as on the sheet": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نص مفتاح الاسترداد كما في الورقة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El texto de la clave de recuperación, como en la hoja"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הטקסט של מפתח השחזור, כמו בדף"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "रिकवरी कुंजी का पाठ, जैसा शीट पर है"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Текст ключа восстановления, как на листе"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maandishi ya ufunguo wa urejeshaji, kama yalivyo kwenye karatasi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复密钥的文字，与纸上一致"
-          }
-        }
-      }
-    },
     "The relay does not answer.": {
       "localizations": {
         "ar": {

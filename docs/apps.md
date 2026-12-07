@@ -395,7 +395,9 @@ turns it on. The app reads both from `engine.status` (`paste`, `hub_allow`).
 Only the group's recovery key changes the main device, and the change takes effect immediately. On a
 non-main phone, **Settings > Move the group to this phone** accepts the recovery sheet (QR scan or
 text entry) or a YubiKey holding the recovery secret; the key stays in memory only for this
-operation.
+operation. On the iPhone, iPad and Mac the text goes into the sheet's own grid of four rows of four
+groups of four characters (`RecoveryKeyField`): a full group moves on to the next, letters become
+capitals, and a key pasted as one line into any group spreads over all of them.
 
 The core previews the resulting device list (`change_preview`), labeling each device's outcome
 (stays, stays an admin, loses admin rights, stays frozen, removed, or already removed). The user can

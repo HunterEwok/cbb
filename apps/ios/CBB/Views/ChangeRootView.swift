@@ -2,6 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 import CBBKit
+import CBBModel
 import SwiftUI
 
 /// Moving the group's main device to this phone with the recovery key
@@ -15,7 +16,7 @@ struct ChangeRootView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @State private var recovery: RecoveryInput?
-    @State private var typed = ""
+    @State private var typed = RecoveryGrid()
     @State private var preview: ChangePreview?
     @State private var leaveOut: Set<String> = []
     @State private var overWaiting = false
@@ -69,13 +70,10 @@ struct ChangeRootView: View {
                     .frame(height: 260)
                     .listRowInsets(EdgeInsets())
             }
-            TextField(text: $typed, axis: .vertical) { Text("The recovery key's text, as on the sheet") }
-                .lineLimit(4...6)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .font(.body.monospaced())
-            Button { start(.text(typed)) } label: { Text("Next") }
-                .disabled(typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            // The same grid as on the sheet (MV1).
+            RecoveryKeyField($typed)
+            Button { start(.text(typed.text)) } label: { Text("Next") }
+                .disabled(typed.isEmpty)
             if YubiKeyNfc.available {
                 Button { askingCard = true } label: { Text("Use a YubiKey instead") }
             }
