@@ -50,11 +50,12 @@ In the user interface, the device that holds the group's root key is called the 
      recovery requires creating a new group (D-126).
    - **Join a group:** The new device always dials the admin's pairing window
      ([protocol.md](protocol.md), section 6, "The window and who dials"; D-119). On iOS **Join a
-     group** shows this phone's own code (`cbb://joiner?...`, the engine's `join` with `own_code`;
-     D-154), which a phone of the group scans on **Add a device**; the app browses Bonjour for the
-     window that phone opens for it (the `i` the code's state names) and hands it to the engine
-     (`process.answer` `found`). **Scan QR Code** opens the camera for a
-     window's QR code, and a field takes 6 digits or a pasted `cbb://pair?...` link. On Android
+     group** opens the camera for a window's QR code, beside a field that takes 6 digits or a
+     pasted `cbb://pair?...` link. **Show QR Code**, or a phone without a camera, shows this
+     phone's own code instead (`cbb://joiner?...`, the engine's `join` with `own_code`; D-154),
+     which a phone of the group scans on **Add a device**; the app browses Bonjour for the window
+     that phone opens for it (the `i` the code's state names) and hands it to the engine
+     (`process.answer` `found`). On Android
      **Join a group** opens the camera to scan the window's QR code and accepts a 6-digit code or
      pasted `cbb://pair?...` link. When the user types 6 digits, the app browses Bonjour (iOS) or
      NSD (Android) for `_cbb._tcp` records carrying `p=1`, `f`, and `i` (never the digits) and

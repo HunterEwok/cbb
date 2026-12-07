@@ -1001,7 +1001,6 @@
   "Show or send the code only to the person who joins: anyone who has it can ask to join.": {"in": ["aurora:InvitePage", "harmony:invite_warning"]},
   "Show the devices as a list": {"in": ["aurora:MainPage", "harmony:main_show_list"]},
   "Show the devices as tiles": {"in": ["aurora:MainPage", "harmony:main_show_tiles"]},
-  "Show this phone's code": {"in": ["ios"]},
   "Shut down": {"in": ["android:action_shutdown", "ios"]},
   "Sign": {"in": ["harmony-wear:sign"]},
   "Sign the action with this watch's key": {"in": ["harmony-wear:sign_title", "ios-watch"]},

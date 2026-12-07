@@ -142,12 +142,13 @@ struct WindowView: View {
     }
 }
 
-/// Joining a group of 0.6 (D-154): this phone shows its own code, which a
-/// phone of the group scans on its Add a device screen; that phone opens a
-/// window for this one, which this phone finds and dials. When a computer
-/// accepts, the camera reads the QR code of its pairing window, or the
-/// person types the six digits under it (or pastes the code's text), and
-/// this phone dials that window and proves the digits.
+/// Joining a group of 0.6 (D-154): the screen opens on the camera, which
+/// reads the QR code of a pairing window (a computer's), or the person types
+/// the six digits under it (or pastes the code's text), and this phone dials
+/// that window and proves the digits. "Show QR Code" shows this phone's own
+/// code instead, which a phone of the group scans on its Add a device
+/// screen; that phone opens a window for this one, which this phone finds
+/// and dials. Without a camera the own code shows at once.
 struct JoinByWindowView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
@@ -169,13 +170,19 @@ struct JoinByWindowView: View {
                     QRScanner { text in join(text) }
                         .clipShape(RoundedRectangle(cornerRadius: style.radiusCard, style: .continuous))
                         .frame(height: 360)
-                    Button(String(localized: "Show this phone's code", bundle: .app)) { scanning = false }
-                        .buttonStyle(GlassButtonStyle())
+                    Button(String(localized: "Show QR Code", bundle: .app)) {
+                        scanning = false
+                        showOwnCode()
+                    }
+                    .buttonStyle(GlassButtonStyle())
                 } else {
                     ownCode
                     if QRScanner.available {
-                        Button(String(localized: "Scan QR Code", bundle: .app)) { scanning = true }
-                            .buttonStyle(GlassButtonStyle())
+                        Button(String(localized: "Scan QR Code", bundle: .app)) {
+                            own?.cancel()
+                            scanning = true
+                        }
+                        .buttonStyle(GlassButtonStyle())
                     }
                 }
                 if joining == nil {
@@ -212,6 +219,10 @@ struct JoinByWindowView: View {
             if let w = model.linkedWindow {
                 model.linkedWindow = nil
                 join(w)
+            } else if QRScanner.available {
+                // With a camera the screen opens on it (JN6); the own code
+                // shows only by "Show QR Code" (JN4).
+                scanning = true
             } else {
                 showOwnCode()
             }
@@ -260,7 +271,7 @@ struct JoinByWindowView: View {
             if let o = own { await o.value }
             if !(await model.joinByWindow(text)) {
                 joining = nil
-                showOwnCode()
+                if !scanning { showOwnCode() }
             } else {
                 joining = nil
             }

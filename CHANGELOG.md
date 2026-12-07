@@ -412,6 +412,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- **Join a group** on iPhone and iPad opens the camera at once, as the app's scenario says; the
+  phone's own code shows by **Show QR Code**, or at once on a device without a camera.
 - `cbb pair` closes the pairing window before it says the device joined, so a second window can
   open at once.
 - **Make hub** on a phone gives the computer the address and port typed for it, as a computer's
