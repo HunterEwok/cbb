@@ -90,8 +90,8 @@ one line says so at the top.
 | ST1 | Launch, no group | ST opens |
 | ST2 | Launch, in a group | HM opens |
 | ST3 | "Create a group" | CR. The button exists only with a hardware key |
-| ST4 | "Join" | JN, after the "Before you join" sheet |
-| ST5 | "Join by invitation" | JI, after the "Before you join" sheet |
+| ST4 | "Join a group" | JN, after the "Before you join" sheet |
+| ST5 | "Join with an invitation" | JI, after the "Before you join" sheet |
 | ST6 | Settings | SE, only look, language and About |
 | ST7 | A join or invitation link opened | JN or JI with the code filled in |
 | ST8 | Launch, the group's folder is of an old format | Instead of ST a sheet with one button, "Leave the group" |
@@ -105,8 +105,8 @@ Shows, step by step: human confirmation, the recovery key, done.
 |---|---|---|
 | CR1 | The screen opens | The system asks for a face, a finger or a passcode; the engine makes the main device's key |
 | CR2 | Confirmation refused | Back to ST, no group, one line with the reason |
-| CR3 | The key is made | The recovery key, shown once: a QR code and the text as a grid of four rows of four groups of four characters, the same grid it is typed into later (MV1). "Save to a sheet" and, with a YubiKey, "Save to a YubiKey" |
-| CR4 | "I saved the key" | The group is made, HM opens |
+| CR3 | The key is made | The recovery key, shown once: a QR code and the text as a grid of four rows of four groups of four characters, the same grid it is typed into later (MV1). "Write on a sheet" and, with a YubiKey, "Write to YubiKey" |
+| CR4 | "Done", then "I kept it" | The group is made, HM opens |
 | CR5 | Close before CR4 | A warning that the key will not be shown again; on agreement the group is made without a saved key, and HM keeps a notice |
 | CR6 | The group is made, on HM | Nothing is offered and nothing opens by itself. The "+" button is highlighted once, until its first press or until the app closes, and never again |
 
@@ -152,8 +152,11 @@ Shows: how to get the invitation, then the confirmation, then the key's fingerpr
 
 Shows, top to bottom: how many devices are online; two switches, "Home network" and "Internet",
 each only on or off; one group notice, if any; the last copy received; the devices as tiles, this
-device first; at the bottom a small "Why it does not sync" symbol, only while there is a reason;
-the "+" button for the main device and admins.
+device first; under the tiles a legend that names only the marks the tiles show (main device,
+admin, hub, frozen, muted); at the bottom a small "Why it does not sync" symbol, only while there
+is a reason, and one line about the group's blind relay, only while the group has one (which
+relay, connected or not, how many devices are there); the "+" button for the main device and
+admins.
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -216,7 +219,7 @@ Shows: the invitation's QR code, "Share file", a lifetime of one hour. A hub mus
 Shows: the symbol, the name, online or not, marks (This device, Main device, Admin, Hub, Frozen,
 Muted until…), one line "system, version, where the keys are". Below, the buttons the engine
 allows for this device now; an action that is possible but waits for something is grey with the
-reason. Under the buttons, "Details": kind, role, MAC, copies, over the internet, last online,
+reason. Under the buttons, "More": kind, role, MAC, copies, over the internet, last online,
 device ID.
 
 Anyone else sees no buttons and one line: only an admin adds and removes devices.
@@ -228,12 +231,12 @@ Anyone else sees no buttons and one line: only an admin adds and removes devices
 | DC3 | "Unmute" | The mark goes at once; on refusal it returns with the reason |
 | DC4 | "Paste on NAME" | PS |
 | DC5 | A quick action from the list | Human confirmation; restart and shut down ask twice; "Waiting for NAME…", then "Done" or the reason |
-| DC6 | "Make it an admin" (main device) | Human confirmation, "Waiting for NAME…", then the "Admin" mark and "Take back admin rights" |
-| DC7 | "Take back admin rights" | The same, the other way |
+| DC6 | "Make it an admin" (main device) | Human confirmation, "Waiting for NAME…", then the "Admin" mark and "Remove admin rights" |
+| DC7 | "Remove admin rights" | The same, the other way |
 | DC8 | "Make it a hub" (computer) | Confirmation, "Waiting for NAME…"; the hub starts, the "Hub" mark and "Stop being a hub" |
 | DC9 | "Stop being a hub" | If it is the last hub, a question about that; then "Waiting for NAME…", the mark goes |
 | DC10 | "Freeze" (another admin) | Confirmation, "Waiting…", the "Frozen" mark |
-| DC11 | "Thaw" (main device) | Confirmation, "Waiting…", the mark goes |
+| DC11 | "Unfreeze" (main device) | Confirmation, "Waiting…", the mark goes |
 | DC12 | "Remove from the group" | One question, human confirmation; the tile goes, the card closes to HM |
 | DC13 | The device refused | Instead of "Waiting…" one line: what is off on NAME and where to turn it on there |
 | DC14 | The device did not answer in time | Instead of "Waiting…" the line "NAME did not answer", the state as before |
@@ -284,8 +287,8 @@ the list and its order. The screen exists only while there is a reason of level 
 ### SE. Settings
 
 Shows: look (light, dark, theme), language, "Turn on notifications" (only while the system does
-not allow them), the watch (with a paired watch), the "Advanced settings" switch, "Leave the
-group", About.
+not allow them), the watch (with a paired watch), on the iPhone "Add the Back Tap shortcut" until
+the shortcut first runs, the "Advanced settings" switch, "Leave the group", About.
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -298,6 +301,7 @@ group", About.
 | SE8 | Seven taps on the version | "Show error details" appears |
 | SE9 | "Show error details" | Under each error message its code and original text |
 | SE10 | Close | HM or ST |
+| SE11 | "Add the Back Tap shortcut" (iPhone) | The system's share sheet hands the shortcut to the Shortcuts app; the line under it names the way to Back Tap in the system's settings. With the app open, the gesture syncs silently; with the app closed, a banner says what it did |
 
 ### AV. Advanced settings
 
@@ -334,7 +338,7 @@ ST in no group, it restores the group on this device (MV9).
 | MV3 | The key is taken | The devices, each with its outcome: stays, stays an admin, loses rights, is removed; the old main device is not marked |
 | MV4 | Mark or unmark a device | The device is removed or stays in the same operation |
 | MV5 | Another move is under way | A warning and an explicit switch "Replace it" |
-| MV6 | "Move" | Human confirmation; this device becomes the main device; HM with the new rights and buttons |
+| MV6 | "Make this device the main device" (on the iPhone "Make this phone the main device") | Human confirmation; this device becomes the main device; HM with the new rights and buttons |
 | MV7 | Cancel at any step | AV, the key forgotten, nothing written |
 | MV8 | The move reaches any other device of the group | The engine hands the app the whole state anew, not a change: who is the main device, who are admins and hubs, which devices remain, what each may press. Every open screen redraws at once, without a restart; running waits close with a reason; one group notice says the main device is now NAME. A device that was offline gets the same at its first contact |
 | MV9 | In no group (ST9): the key is taken | The device looks for a device of the group on the home network. None within 30 s: one line with the reason, the step stays. Found: human confirmation, the device takes the group from it and becomes the main device; every device stays, so there is no list (no MV3 to MV5); HM, where a lost device is removed. The other devices get MV8. A watch cannot restore: it has no home network of its own |
@@ -427,8 +431,8 @@ for the answer, cancelling, outcome or reason. The app only shows it.
 | Take back admin rights | DC7 | Make it an admin | yes |
 | Make it a hub | DC8 | Stop being a hub | yes |
 | Stop being a hub | DC9 | Make it a hub | yes |
-| Freeze | DC10 | Thaw | only on the main device, which thaws |
-| Thaw | DC11 | Freeze | yes |
+| Freeze | DC10 | Unfreeze | only on the main device, which unfreezes |
+| Unfreeze | DC11 | Freeze | yes |
 | Strict networks | AV9 | Restore the earlier setting | yes |
 | Add a device | AD3 | Close the window | yes, it is "Close" (AD10) |
 | Remove from the group | DC12 | none: the device joins again | no |
