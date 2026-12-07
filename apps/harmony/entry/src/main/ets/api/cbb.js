@@ -5212,6 +5212,7 @@ Device.prototype.caps = $util.emptyArray;
 Device.prototype.form = "";
 Device.prototype.actions = $util.emptyArray;
 Device.prototype.near = false;
+Device.prototype.hubStage = 0;
 
 Device.create = function create(properties) {
 return new Device(properties);
@@ -5288,6 +5289,8 @@ for (let i = 0; i < message.actions.length; ++i)
 writer.uint32(242).string(message.actions[i]);
 if (message.near != null && Object.hasOwnProperty.call(message, "near"))
 writer.uint32(248).bool(message.near);
+if (message.hubStage != null && Object.hasOwnProperty.call(message, "hubStage"))
+writer.uint32(256).int32(message.hubStage);
 return writer;
 };
 
@@ -5442,6 +5445,10 @@ case 31: {
 message.near = reader.bool();
 break;
 }
+case 32: {
+message.hubStage = reader.int32();
+break;
+}
 default:
 reader.skipType(tag & 7, long);
 break;
@@ -5463,6 +5470,16 @@ return typeUrlPrefix + "/cbb.api.v1.Device";
 };
 
 return Device;
+})();
+
+v1.HubStage = (function() {
+const valuesById = {}, values = Object.create(valuesById);
+values[valuesById[0] = "HUB_STAGE_UNSPECIFIED"] = 0;
+values[valuesById[1] = "NO_HUB"] = 1;
+values[valuesById[2] = "STARTING"] = 2;
+values[valuesById[3] = "SERVING"] = 3;
+values[valuesById[4] = "MOVING"] = 4;
+return values;
 })();
 
 v1.DeviceKind = (function() {

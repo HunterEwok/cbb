@@ -213,6 +213,33 @@ fn hub_rule_a_hub_that_stops_and_starts_again_by_itself_stays_a_hub() {
     assert!(app.since(n).iter().all(|s| hub(s, &MAC)));
 }
 
+fn stage(s: &api::AppState, id: &[u8]) -> api::HubStage {
+    device(s, id).map_or(api::HubStage::Unspecified, |d| d.hub_stage())
+}
+
+#[test]
+fn hub_rule_a_hubs_steps_show_as_starting_serving_and_moving() {
+    let app = App::with("root", "ios", Timing { hub: Duration::from_secs(5), ..timing() });
+    assert_eq!(stage(&app.last(), &MAC), api::HubStage::Serving);
+    // Asked to stop: moving until it answers, not "no hub".
+    app.fake.hold_answers();
+    let call = app.start(serve(false));
+    app.until(|s| stage(s, &MAC) == api::HubStage::Moving);
+    app.fake.answer_now(true);
+    assert!(call.join().unwrap().is_ok());
+    app.until(|s| stage(s, &MAC) == api::HubStage::NoHub);
+    // Asked to be a hub: starting until it answers.
+    app.fake.set_online(&OFFICE, true);
+    app.until(|s| device(s, &OFFICE).is_some_and(|d| d.online));
+    app.fake.hold_answers();
+    let office = Op::AwayServe(api::AwayServe { device: OFFICE.to_vec(), on: true, ..Default::default() });
+    let call = app.start(office);
+    app.until(|s| stage(s, &OFFICE) == api::HubStage::Starting);
+    app.fake.answer_now(true);
+    assert!(call.join().unwrap().is_ok());
+    app.until(|s| stage(s, &OFFICE) == api::HubStage::Serving);
+}
+
 #[test]
 fn dc9_stop_hub_waits_for_the_answer_then_shows_no_hub() {
     let app = App::new("root", "ios");
@@ -296,6 +323,25 @@ fn dc20_cancel_before_the_answer_sends_the_reverse_after_it() {
     // DC21: the screen kept what was all along.
     assert!(app.since(n).iter().all(|s| hub(s, &MAC)), "{:#?}", app.since(n));
     assert!(notice(&s, "action_refused").is_none());
+}
+
+#[test]
+fn dc20_cancel_of_strict_networks_sets_the_hubs_tunnel_back() {
+    // The hub this device goes through: how it hid its tunnel is in the
+    // state, so the change of strict networks has a reverse.
+    let app = App::new("root", "ios");
+    app.call(Op::AwaySet(api::AwaySet { on: true, consent: true })).unwrap();
+    app.until(|s| hub(s, &MAC) && s.internet.as_ref().is_some_and(|i| i.hub.as_ref().is_some_and(|h| h.id == MAC)));
+    app.fake.hold_answers();
+    let strict = api::AwayServe { device: MAC.to_vec(), on: true, keep: true, obfuscate_on: true, ..Default::default() };
+    let call = app.start(Op::AwayServe(strict));
+    let s = app.until(|s| s.pending.iter().any(|p| p.action == "strict_networks"));
+    assert!(s.pending[0].can_cancel);
+    app.call(Op::IntentCancel(api::IntentCancel { id: s.pending[0].id.clone() })).unwrap();
+    app.fake.answer_now(true);
+    assert!(call.join().unwrap().is_ok());
+    let s = app.until(|s| s.pending.is_empty());
+    assert!(!s.internet.unwrap().obfuscated, "the reverse turned AmneziaWG off again");
 }
 
 #[test]

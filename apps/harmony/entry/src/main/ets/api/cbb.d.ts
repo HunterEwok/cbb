@@ -1025,6 +1025,7 @@ export namespace cbb {
                 form?: (string|null);
                 actions?: (string[]|null);
                 near?: (boolean|null);
+                hubStage?: (cbb.api.v1.HubStage|null);
             }
 
             class Device implements IDevice {
@@ -1060,10 +1061,19 @@ export namespace cbb {
                 public form: string;
                 public actions: string[];
                 public near: boolean;
+                public hubStage: cbb.api.v1.HubStage;
                 public static create(properties?: cbb.api.v1.IDevice): cbb.api.v1.Device;
                 public static encode(message: cbb.api.v1.IDevice, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Device;
                 public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            enum HubStage {
+                HUB_STAGE_UNSPECIFIED = 0,
+                NO_HUB = 1,
+                STARTING = 2,
+                SERVING = 3,
+                MOVING = 4
             }
 
             enum DeviceKind {

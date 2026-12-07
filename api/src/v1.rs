@@ -1249,6 +1249,11 @@ pub struct Device {
     /// push is not online.
     #[prost(bool, tag = "31")]
     pub near: bool,
+    /// Where the device stands as a hub, as the app's state shows it
+    /// (docs/api.md, "The app's state"); the engine's own lists leave it
+    /// unspecified.
+    #[prost(enumeration = "HubStage", tag = "32")]
+    pub hub_stage: i32,
 }
 /// What a device may do in the group.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1436,6 +1441,44 @@ pub struct DevicesAddWatch {
 pub struct DevicesAddWatchResult {
     #[prost(message, optional, tag = "1")]
     pub device: ::core::option::Option<DeviceRef>,
+}
+/// A hub's steps shown as one each, without a return to "no hub" between.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HubStage {
+    Unspecified = 0,
+    NoHub = 1,
+    /// Asked to be a hub; it has not answered yet.
+    Starting = 2,
+    Serving = 3,
+    /// Asked to stop; its clients go to the next hub.
+    Moving = 4,
+}
+impl HubStage {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HUB_STAGE_UNSPECIFIED",
+            Self::NoHub => "NO_HUB",
+            Self::Starting => "STARTING",
+            Self::Serving => "SERVING",
+            Self::Moving => "MOVING",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HUB_STAGE_UNSPECIFIED" => Some(Self::Unspecified),
+            "NO_HUB" => Some(Self::NoHub),
+            "STARTING" => Some(Self::Starting),
+            "SERVING" => Some(Self::Serving),
+            "MOVING" => Some(Self::Moving),
+            _ => None,
+        }
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]

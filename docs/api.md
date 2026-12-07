@@ -278,7 +278,7 @@ the state differs from the last one sent:
 | Revisions | `revision` grows by one with each change; changes closer than 100 ms make one revision. With nothing changing, no revision comes. |
 | Epoch | `epoch` is a new random number when the engine starts and when the main device changes (MV6, MV8): pending actions end, one notice `root_changed` names the new main device and the old one (NT1), and a client draws the whole state anew. |
 | Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online. |
-| Hubs | A device that stops being a hub by itself shows so after 2 seconds, so that a hub moving or starting again does not blink; one an action stopped shows so at once. |
+| Hubs | A device that stops being a hub by itself shows so after 2 seconds, so that a hub moving or starting again does not blink; one an action stopped shows so at once. Each device's `hub_stage` is `starting` while it is asked to be a hub, `moving` while it is asked to stop and its clients go on, else `serving` or `no_hub`: the steps between show as one, without "no hub" between. |
 | Internet | A change of the connection shows once it lasts a second; turning it on or off and the server credentials show at once. |
 
 ### Actions that wait
@@ -299,8 +299,8 @@ once and go back when refused.
 the name before) once the device answered and did it; when the device does not do it, nothing is
 sent. The service sends the reverse as the client that cancelled, through the same gate as
 any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no reverse; a freeze has one only on
-the main device; `strict_networks` has none yet, since the state does not hold how the hub hid its
-tunnel before. A reverse that is refused ends with the notice `cancel_refused`, and the state
+the main device; `strict_networks` has one for the hub this device goes through, whose tunnel's
+disguise the state holds (`internet`), and none for another hub. A reverse that is refused ends with the notice `cancel_refused`, and the state
 shows what is true (DC21). A cancel of an action that no longer waits is refused with `intent/unknown`, and
 one without a reverse with `intent/no_cancel`.
 

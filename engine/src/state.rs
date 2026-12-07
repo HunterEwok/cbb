@@ -160,9 +160,27 @@ fn spec(op: &Op, state: &api::AppState) -> Option<Spec> {
                 let back = api::AwayServe { device: a.device.clone(), on: true, ..Default::default() };
                 Some(s("stop_hub", &a.device, Outcome::Hub(false), Some(Op::AwayServe(back))))
             } else if a.keep {
-                // How the hub hid its tunnel before is not in the state, so
-                // there is no reverse to send yet.
-                Some(s("strict_networks", &a.device, Outcome::Answer, None))
+                // How the hub hid its tunnel before is in the state when it
+                // is the hub this device goes through: the reverse sets that
+                // again (DC20). Of another hub the state does not know it.
+                let before = state
+                    .internet
+                    .as_ref()
+                    .filter(|i| i.hub.as_ref().is_some_and(|h| h.id == a.device))
+                    .map(|i| (i.obfuscated, i.vless));
+                let back = before.map(|(obfuscated, vless)| {
+                    Op::AwayServe(api::AwayServe {
+                        device: a.device.clone(),
+                        on: true,
+                        keep: true,
+                        obfuscate_on: obfuscated,
+                        obfuscate_off: !obfuscated,
+                        vless_on: vless,
+                        vless_off: !vless,
+                        ..Default::default()
+                    })
+                });
+                Some(s("strict_networks", &a.device, Outcome::Answer, back))
             } else {
                 let back = api::AwayServe { device: a.device.clone(), on: false, force: true, ..Default::default() };
                 Some(s("make_hub", &a.device, Outcome::Hub(true), Some(Op::AwayServe(back))))
@@ -652,6 +670,20 @@ impl Keeper {
             } else {
                 st.unhubbed.remove(&d.id);
             }
+            // The hub's step: starting while it is asked to be one, moving
+            // while it is asked to stop and its clients go on; a hub that
+            // stops by itself for a moment stays serving, as held above.
+            let asked = |action: &str| st.intents.iter().any(|i| i.device == d.id && i.action == action && !i.cancelled);
+            let (starting, moving) = (asked("make_hub"), asked("stop_hub"));
+            d.hub_stage = if moving {
+                api::HubStage::Moving
+            } else if d.relay || d.hub_rank > 0 {
+                api::HubStage::Serving
+            } else if starting {
+                api::HubStage::Starting
+            } else {
+                api::HubStage::NoHub
+            } as i32;
             // While an intent waits, nothing else may be pressed on the
             // device; while it is cancelled, the device shows what was.
             let id = d.id.clone();

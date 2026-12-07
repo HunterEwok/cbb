@@ -12,6 +12,17 @@
 #endif
 
 /* Enum definitions */
+/* A hub's steps shown as one each, without a return to "no hub" between. */
+typedef enum _cbb_api_v1_HubStage {
+    cbb_api_v1_HubStage_HUB_STAGE_UNSPECIFIED = 0,
+    cbb_api_v1_HubStage_NO_HUB = 1,
+    /* Asked to be a hub; it has not answered yet. */
+    cbb_api_v1_HubStage_STARTING = 2,
+    cbb_api_v1_HubStage_SERVING = 3,
+    /* Asked to stop; its clients go to the next hub. */
+    cbb_api_v1_HubStage_MOVING = 4
+} cbb_api_v1_HubStage;
+
 typedef enum _cbb_api_v1_DeviceKind {
     cbb_api_v1_DeviceKind_DEVICE_KIND_UNSPECIFIED = 0,
     cbb_api_v1_DeviceKind_COMPUTER = 1,
@@ -119,6 +130,10 @@ typedef struct _cbb_api_v1_Device {
  watch's own iPhone; online is set with it. A device found only by a
  push is not online. */
     bool near;
+    /* Where the device stands as a hub, as the app's state shows it
+ (docs/api.md, "The app's state"); the engine's own lists leave it
+ unspecified. */
+    cbb_api_v1_HubStage hub_stage;
 } cbb_api_v1_Device;
 
 /* devices.list */
@@ -265,6 +280,10 @@ extern "C" {
 #endif
 
 /* Helper constants for enums */
+#define _cbb_api_v1_HubStage_MIN cbb_api_v1_HubStage_HUB_STAGE_UNSPECIFIED
+#define _cbb_api_v1_HubStage_MAX cbb_api_v1_HubStage_MOVING
+#define _cbb_api_v1_HubStage_ARRAYSIZE ((cbb_api_v1_HubStage)(cbb_api_v1_HubStage_MOVING+1))
+
 #define _cbb_api_v1_DeviceKind_MIN cbb_api_v1_DeviceKind_DEVICE_KIND_UNSPECIFIED
 #define _cbb_api_v1_DeviceKind_MAX cbb_api_v1_DeviceKind_SMALL
 #define _cbb_api_v1_DeviceKind_ARRAYSIZE ((cbb_api_v1_DeviceKind)(cbb_api_v1_DeviceKind_SMALL+1))
@@ -275,6 +294,7 @@ extern "C" {
 
 #define cbb_api_v1_Device_kind_ENUMTYPE cbb_api_v1_DeviceKind
 #define cbb_api_v1_Device_key_ENUMTYPE cbb_api_v1_KeyLevel
+#define cbb_api_v1_Device_hub_stage_ENUMTYPE cbb_api_v1_HubStage
 
 
 
@@ -299,7 +319,7 @@ extern "C" {
 
 
 /* Initializer values for message structs */
-#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0}
+#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
 #define cbb_api_v1_Rights_init_default           {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_default      {0}
 #define cbb_api_v1_DevicesListResult_init_default {0, NULL}
@@ -321,7 +341,7 @@ extern "C" {
 #define cbb_api_v1_DevicesWhyResult_init_default {0, NULL}
 #define cbb_api_v1_DevicesAddWatch_init_default  {NULL, NULL, NULL, NULL, NULL}
 #define cbb_api_v1_DevicesAddWatchResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
-#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0}
+#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
 #define cbb_api_v1_Rights_init_zero              {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_zero         {0}
 #define cbb_api_v1_DevicesListResult_init_zero   {0, NULL}
@@ -380,6 +400,7 @@ extern "C" {
 #define cbb_api_v1_Device_form_tag               29
 #define cbb_api_v1_Device_actions_tag            30
 #define cbb_api_v1_Device_near_tag               31
+#define cbb_api_v1_Device_hub_stage_tag          32
 #define cbb_api_v1_DevicesList_offline_tag       1
 #define cbb_api_v1_DevicesListResult_devices_tag 1
 #define cbb_api_v1_DevicesViewResult_tiles_tag   1
@@ -452,7 +473,8 @@ X(a, POINTER,  SINGULAR, STRING,   mac,              27) \
 X(a, POINTER,  REPEATED, STRING,   caps,             28) \
 X(a, POINTER,  SINGULAR, STRING,   form,             29) \
 X(a, POINTER,  REPEATED, STRING,   actions,          30) \
-X(a, STATIC,   SINGULAR, BOOL,     near,             31)
+X(a, STATIC,   SINGULAR, BOOL,     near,             31) \
+X(a, STATIC,   SINGULAR, UENUM,    hub_stage,        32)
 #define cbb_api_v1_Device_CALLBACK NULL
 #define cbb_api_v1_Device_DEFAULT NULL
 #define cbb_api_v1_Device_rights_MSGTYPE cbb_api_v1_Rights

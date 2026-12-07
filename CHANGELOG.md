@@ -15,7 +15,9 @@ All notable changes to cbb are documented in this file. The format follows
   draws. It changes only when something does, a device shows offline after 5 seconds without a
   way to it, and an action that waits for another device shows as pending until its outcome
   shows; `intent.cancel` sends its reverse once the device did it. The service keeps one for all
-  its clients, and the scenario's rows have tests on the fake engine.
+  its clients, and the scenario's rows have tests on the fake engine. Each device's `hub_stage`
+  shows a hub starting, serving or moving, and a change of strict networks on this device's hub
+  can be cancelled.
 - The Apple Watch's breaks reach the bug reports: the watch hands them to its iPhone, which offers
   the report as for its own.
 - The Apple Watch has **Leave the group**: after its passcode, its iPhone removes it from the

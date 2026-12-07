@@ -109,6 +109,8 @@ struct State {
     secret_ttl_ms: u64,
     root_generation: u64,
     away: bool,
+    /// How the group's hub hides its tunnel: AmneziaWG, VLESS.
+    tunnel: (bool, bool),
     settings: api::Settings,
     processes: BTreeMap<String, Process>,
     next_process: u64,
@@ -313,6 +315,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         secret_ttl_ms: SECRET_TTL_MS,
         root_generation: u64::from(in_group),
         away: false,
+        tunnel: (false, false),
         settings: api::Settings { max_copy: 200 << 20, max_copy_away: 20 << 20 },
         processes: BTreeMap::new(),
         next_process: 0,
@@ -475,6 +478,12 @@ impl Fake {
         let mut st = self.lock();
         let i = st.other(&a.device)?;
         st.devices[i].rights.relay = a.on;
+        // What the request turns on or off; the rest stays.
+        let (o, v) = st.tunnel;
+        st.tunnel = (
+            if a.obfuscate_on { true } else if a.obfuscate_off { false } else { o },
+            if a.vless_on { true } else if a.vless_off { false } else { v },
+        );
         drop(st);
         self.poke();
         Ok(R::Done(api::Done {}))
@@ -1096,7 +1105,11 @@ impl Fake {
             }
             st.away = s.on;
         }
-        Ok(R::Away(api::Away { on: st.away, period_due: st.period_due, ..Default::default() }))
+        // The hub this device goes through: the first device that is one.
+        let hub = st.away.then(|| st.devices.iter().enumerate().find(|(i, d)| d.rights.relay && *i != st.me)).flatten().map(|(_, d)| d);
+        let hub = hub.map(|d| api::DeviceRef { id: d.id.clone(), name: d.name.clone() });
+        let (obfuscated, vless) = st.tunnel;
+        Ok(R::Away(api::Away { on: st.away, period_due: st.period_due, hub, obfuscated, vless, ..Default::default() }))
     }
 }
 

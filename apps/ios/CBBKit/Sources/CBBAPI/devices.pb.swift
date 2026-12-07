@@ -30,6 +30,57 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
+/// A hub's steps shown as one each, without a return to "no hub" between.
+public nonisolated enum Cbb_Api_V1_HubStage: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case noHub // = 1
+
+  /// Asked to be a hub; it has not answered yet.
+  case starting // = 2
+  case serving // = 3
+
+  /// Asked to stop; its clients go to the next hub.
+  case moving // = 4
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .noHub
+    case 2: self = .starting
+    case 3: self = .serving
+    case 4: self = .moving
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .noHub: return 1
+    case .starting: return 2
+    case .serving: return 3
+    case .moving: return 4
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Cbb_Api_V1_HubStage] = [
+    .unspecified,
+    .noHub,
+    .starting,
+    .serving,
+    .moving,
+  ]
+
+}
+
 public nonisolated enum Cbb_Api_V1_DeviceKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -332,6 +383,14 @@ public nonisolated struct Cbb_Api_V1_Device: @unchecked Sendable {
   public var near: Bool {
     get {_storage._near}
     set {_uniqueStorage()._near = newValue}
+  }
+
+  /// Where the device stands as a hub, as the app's state shows it
+  /// (docs/api.md, "The app's state"); the engine's own lists leave it
+  /// unspecified.
+  public var hubStage: Cbb_Api_V1_HubStage {
+    get {_storage._hubStage}
+    set {_uniqueStorage()._hubStage = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -767,6 +826,10 @@ public nonisolated struct Cbb_Api_V1_DevicesAddWatchResult: Sendable {
 
 fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
 
+nonisolated extension Cbb_Api_V1_HubStage: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0HUB_STAGE_UNSPECIFIED\0\u{1}NO_HUB\0\u{1}STARTING\0\u{1}SERVING\0\u{1}MOVING\0")
+}
+
 nonisolated extension Cbb_Api_V1_DeviceKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DEVICE_KIND_UNSPECIFIED\0\u{1}COMPUTER\0\u{1}PHONE\0\u{1}WATCH\0\u{1}SMALL\0")
 }
@@ -777,7 +840,7 @@ nonisolated extension Cbb_Api_V1_KeyLevel: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Device"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{1}frozen\0\u{1}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{3}offers_admin\0\u{3}through_hub\0\u{1}rootless\0\u{3}may_hub\0\u{3}forward_only\0\u{1}mode\0\u{1}mac\0\u{1}caps\0\u{1}form\0\u{1}actions\0\u{1}near\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{1}frozen\0\u{1}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{3}offers_admin\0\u{3}through_hub\0\u{1}rootless\0\u{3}may_hub\0\u{3}forward_only\0\u{1}mode\0\u{1}mac\0\u{1}caps\0\u{1}form\0\u{1}actions\0\u{1}near\0\u{3}hub_stage\0")
 
   fileprivate class _StorageClass {
     var _id: Data = Data()
@@ -811,6 +874,7 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
     var _form: String = String()
     var _actions: [String] = []
     var _near: Bool = false
+    var _hubStage: Cbb_Api_V1_HubStage = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -852,6 +916,7 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       _form = source._form
       _actions = source._actions
       _near = source._near
+      _hubStage = source._hubStage
     }
   }
 
@@ -901,6 +966,7 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         case 29: try { try decoder.decodeSingularStringField(value: &_storage._form) }()
         case 30: try { try decoder.decodeRepeatedStringField(value: &_storage._actions) }()
         case 31: try { try decoder.decodeSingularBoolField(value: &_storage._near) }()
+        case 32: try { try decoder.decodeSingularEnumField(value: &_storage._hubStage) }()
         default: break
         }
       }
@@ -1006,6 +1072,9 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       if _storage._near != false {
         try visitor.visitSingularBoolField(value: _storage._near, fieldNumber: 31)
       }
+      if _storage._hubStage != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._hubStage, fieldNumber: 32)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1046,6 +1115,7 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         if _storage._form != rhs_storage._form {return false}
         if _storage._actions != rhs_storage._actions {return false}
         if _storage._near != rhs_storage._near {return false}
+        if _storage._hubStage != rhs_storage._hubStage {return false}
         return true
       }
       if !storagesAreEqual {return false}
