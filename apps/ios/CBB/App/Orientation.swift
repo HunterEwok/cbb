@@ -20,16 +20,32 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         MainActor.assumeIsolated { PushSetup.shared.failed(error) }
     }
 
-    /// A background push from the push service carries only a challenge
-    /// ("k"): kept for this phone's send key, and the group registers again.
+    /// A background push from the push service: a challenge ("k"), kept
+    /// for this phone's send key so that the group registers again; or a
+    /// body ("c") the sender marked silent, a copy or an event the person
+    /// needs no notification for. For a body the app wakes its group for
+    /// the half minute iOS gives it, takes what the group holds now, the
+    /// copy among it, and hands over what it has itself not yet given: the
+    /// next gesture finds the copy without waiting.
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
                      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
-        guard let k = userInfo["k"] as? String, let challenge = Data(base64Encoded: k) else {
+        let challenge = (userInfo["k"] as? String).flatMap { Data(base64Encoded: $0) }
+        let body = userInfo["c"] is String
+        guard challenge != nil || body else {
             completionHandler(.noData)
             return
         }
-        MainActor.assumeIsolated { PushSetup.shared.challenge(challenge) }
-        completionHandler(.newData)
+        MainActor.assumeIsolated {
+            if let challenge { PushSetup.shared.challenge(challenge) }
+            guard body else {
+                completionHandler(.newData)
+                return
+            }
+            Task { @MainActor in
+                await AppModel.shared.refreshInBackground(wait: .seconds(20), records: .seconds(3))
+                completionHandler(.newData)
+            }
+        }
     }
 
     /// The scene's delegate hears the long press on the icon's quick

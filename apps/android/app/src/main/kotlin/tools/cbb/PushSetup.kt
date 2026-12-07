@@ -8,9 +8,6 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -30,7 +27,6 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import tools.cbb.kit.Records as KitRecords
 
 /**
  * Push to this phone while the app is closed (docs/core-api.md, "Push"):
@@ -49,11 +45,9 @@ object PushSetup {
     private const val TAG = "cbb"
     const val ON = "push.on"
     private const val CHANNEL = "push"
-    private const val COPY_TTL = "copy_ttl_ms"
     private const val SHOWN = "shown"
     private const val SHOWN_MAX = 200
     private const val TOKEN = "push.token"
-    const val COPY_ACTION = "tools.cbb.PUSH_COPY"
 
     /** The token the platform gave: FCM's bytes, or a UnifiedPush endpoint. */
     class Token(val bytes: ByteArray?, val unifiedPush: Push.UnifiedPush?)
@@ -152,10 +146,7 @@ object PushSetup {
      * or a new root draws a new push key, so a removed member's bodies open
      * nothing here.
      */
-    fun group(c: Context, tag: String?, devices: List<LiveGroup.Device>, face: ByteArray? = null, copyTtlMS: Long? = null) {
-        // How long the group's copies live: a copy's notification, which
-        // shows its text, goes when the copy does.
-        copyTtlMS?.takeIf { it > 0 }?.let { prefs(c).edit { putLong(COPY_TTL, it) } }
+    fun group(c: Context, tag: String?, devices: List<LiveGroup.Device>, face: ByteArray? = null) {
         val me = devices.firstOrNull { it.isSelf }?.id?.let(::hex)
         if (tag == null || me == null || me.size != 16) return
         val list = devices.mapNotNull { hex(it.id) }
@@ -340,54 +331,49 @@ object PushSetup {
             } catch (e: Exception) {
                 continue
             }
-            show(c, tag, o)
+            show(c, tag, o, g.me)
             shown = true
             break
         }
         if (!shown) Log.i(TAG, "push: a body no key here opens")
     }
 
-    private fun show(c: Context, tag: String, o: Push.Opened) {
+    /**
+     * What a body says, on the phone's screen only when the person needs it
+     * at once: a new main device, the group stopping, or this phone itself
+     * removed. A copy and every other event go without a notification: the
+     * running app takes them from the group, as the senders mark them silent
+     * for the iPhone (docs/apps.md, "Push").
+     */
+    private fun show(c: Context, tag: String, o: Push.Opened, me: ByteArray?) {
         val id = o.id
         if (id != null) {
             if (seen(c, id)) return
             remember(c, id)
         }
-        var title: String? = null
-        var text = c.getString(R.string.push_neutral)
-        var copy: String? = null
-        when (o.kind) {
-            "copy" -> {
-                title = c.getString(R.string.push_new_copy)
-                val t = o.text
-                text = when {
-                    o.secret == true -> c.getString(R.string.push_secret)
-                    o.type == "text" && !t.isNullOrEmpty() -> t.take(300).also { copy = t }
-                    else -> c.getString(R.string.push_copy_waits)
-                }
-            }
-            "waits" -> text = c.getString(R.string.push_copy_waits)
-            "event" -> {
-                val e = o.event ?: 0
-                text = c.getString(
-                    when (e) {
-                        1L -> R.string.push_event_joined
-                        2L -> R.string.push_event_removed
-                        3L -> R.string.push_event_waiting
-                        4L -> R.string.push_event_root
-                        5L -> R.string.push_event_own
-                        6L -> R.string.push_event_stopped
-                        else -> R.string.push_neutral
-                    },
-                )
-                // A removal, a new root or a stop: hints only until the app has applied it.
-                if (e == 2L || e == 4L || e == 6L) marks(c).mark(tag, e, o.device, runCatching { vault(c).load(tag) }.getOrNull())
-            }
-        }
-        notify(c, title, text, copy, id)
+        if (o.kind != "event") return
+        val e = o.event ?: 0
+        // A removal, a new root or a stop: hints only until the app has applied it.
+        if (e == 2L || e == 4L || e == 6L) marks(c).mark(tag, e, o.device, runCatching { vault(c).load(tag) }.getOrNull())
+        if (!shown(e, o.device, me)) return
+        val text = c.getString(
+            when (e) {
+                2L -> R.string.push_event_removed
+                4L -> R.string.push_event_root
+                else -> R.string.push_event_stopped
+            },
+        )
+        notify(c, text, id)
     }
 
-    private fun notify(c: Context, title: String?, text: String, copy: String?, id: ByteArray?) {
+    /** Whether an event shows a notification on this phone (member/src/pusher.rs, `shown`). */
+    fun shown(event: Long, device: ByteArray?, me: ByteArray?): Boolean = when (event) {
+        4L, 6L -> true
+        2L -> device != null && me != null && device.contentEquals(me)
+        else -> false
+    }
+
+    private fun notify(c: Context, text: String, id: ByteArray?) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -399,19 +385,12 @@ object PushSetup {
         val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         val b = Notification.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title ?: c.getString(R.string.cbb_name))
+            .setContentTitle(c.getString(R.string.cbb_name))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-        if (copy != null) {
-            // The text goes with the copy, when its lifetime ends.
-            b.setTimeoutAfter(prefs(c).getLong(COPY_TTL, KitRecords.DEFAULT_TTL_MS))
-            val i = Intent(c, PushCopyReceiver::class.java).setAction(COPY_ACTION).putExtra("text", copy).putExtra("n", n)
-            val p = PendingIntent.getBroadcast(c, n, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            b.addAction(Notification.Action.Builder(null, c.getString(R.string.push_copy), p).build())
-        }
         id?.let { b.setGroup(b64(it)) }
         runCatching { nm.notify(n, b.build()) }.onFailure { Log.e(TAG, "push: notification not posted", it) }
     }
@@ -438,16 +417,6 @@ object PushSetup {
     fun hex(s: String): ByteArray? {
         if (s.length % 2 != 0) return null
         return runCatching { ByteArray(s.length / 2) { s.substring(2 * it, 2 * it + 2).toInt(16).toByte() } }.getOrNull()
-    }
-}
-
-/** The Copy button of a push notification: its text to the clipboard. */
-class PushCopyReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != PushSetup.COPY_ACTION) return
-        val text = intent.getStringExtra("text") ?: return
-        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("cbb", text))
-        context.getSystemService(NotificationManager::class.java).cancel(intent.getIntExtra("n", 0))
     }
 }
 

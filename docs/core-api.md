@@ -566,10 +566,11 @@ The sync layer interacts with `pusher.rs` solely through its seam:
   `ahead` responses.
 - `forget`: drops registrations for removed or frozen devices.
 - `copy`: sends a sealed copy body (`cbb_core::push::copy_body`) to eligible offline readers after
-  a 2-second grace delay.
+  a 2-second grace delay, always `silent`: the app takes it in the background and shows nothing.
 - `event`: sends record-change events (`joined`, `removed`, `root`, `own_record`, `stopped`) keyed
   by the first 16 bytes of the record ID and stamped with the record's own timestamp. Hubs send
-  events; when a group has no hub, the root or an admin sends them.
+  events; when a group has no hub, the root or an admin sends them. Only `root`, `stopped` and
+  the removal of the phone itself go visible (`shown`); the rest go `silent`.
 
 Every honest sender derives identical ciphertext bytes for a given copy or event (deterministic
 nonce from plaintext, copy reduced with age 0, record timestamp for events), allowing `cbb-push` to
@@ -602,7 +603,9 @@ on first start):
 Challenge delivery by platform:
 
 - **APNs**: payload key `k` (24 bytes base64: 16-byte challenge + 8-byte `key_hint`), or a
-  background push (`content-available`, priority 5); sent over HTTP/2 with the team ES256 key.
+  background push (`content-available`, priority 5); sent over HTTP/2 with the team ES256 key. A
+  `silent` send goes as such a background push, its body under key `c`; any other body goes as an
+  alert (`mutable-content`) that the notification extension opens.
 - **FCM / Push Kit**: data key `k`; FCM uses the HTTP v1 API with RS256 service-account OAuth
   tokens (cached until 5 minutes before expiry), data-only messages (`HIGH` priority for bodies,
   `NORMAL` for challenge-only), no collapse key, dropping `UNREGISTERED` or `SENDER_ID_MISMATCH`

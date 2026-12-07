@@ -236,6 +236,7 @@ pub static SEND: Table = Table {
         f(10, "push/send/seq", SEQ, true),
         f(11, "push/send/slot", Ty::Bytes(16), true),
         f(12, "push/send/challenge", Ty::Bytes(16), false),
+        f(13, "push/send/silent", Ty::Flag, false),
     ],
 };
 /// `push/sent` (t 103).
@@ -925,6 +926,9 @@ pub struct Send<'a> {
     pub slot: [u8; 16],
     /// The challenge the registration's signature covers, if it has one.
     pub challenge: Option<[u8; 16]>,
+    /// The phone takes the body without showing anything: the service
+    /// asks its platform for a push that wakes the app and no notification.
+    pub silent: bool,
 }
 
 impl<'a> Send<'a> {
@@ -946,6 +950,7 @@ impl<'a> Send<'a> {
                 None => None,
                 Some(c) => Some(c.as_bytes().and_then(|b| <[u8; 16]>::try_from(b).ok()).ok_or(bad)?),
             },
+            silent: m.get(13).is_some(),
         })
     }
 
@@ -967,6 +972,9 @@ impl<'a> Send<'a> {
         m.push((11, Value::Bytes(&self.slot)));
         if let Some(c) = &self.challenge {
             m.push((12, Value::Bytes(c)));
+        }
+        if self.silent {
+            m.push((13, Value::Uint(1)));
         }
         let f = frame::write(&Value::Map(m));
         let msg = frame::read(&f, MAX_SERVICE_FRAME).ok()?;

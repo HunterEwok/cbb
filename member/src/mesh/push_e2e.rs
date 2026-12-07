@@ -26,14 +26,15 @@ use super::tests::{own, root};
 use super::*;
 use crate::pushd::{Budgets, Config, Delivery, Outcome, Platform, Service};
 
-/// A platform that keeps each body it is handed.
+/// A platform that keeps each body it is handed, and whether it was to
+/// go silent.
 #[derive(Default)]
-struct Kept(Mutex<Vec<Vec<u8>>>);
+struct Kept(Mutex<Vec<(Vec<u8>, bool)>>);
 
 impl Platform for Kept {
     fn send(&self, d: &Delivery<'_>) -> Outcome {
         if let Some(b) = d.body {
-            self.0.lock().unwrap().push(b.to_vec());
+            self.0.lock().unwrap().push((b.to_vec(), d.silent));
         }
         Outcome::Sent
     }
@@ -45,7 +46,11 @@ impl Kept {
     }
 
     fn get(&self, i: usize) -> Vec<u8> {
-        self.0.lock().unwrap()[i].clone()
+        self.0.lock().unwrap()[i].0.clone()
+    }
+
+    fn silent(&self, i: usize) -> bool {
+        self.0.lock().unwrap()[i].1
     }
 }
 
@@ -241,6 +246,7 @@ fn a_registered_device_gets_its_copies_and_events_by_push() {
         Ok(Body::Copy(_)) => {}
         other => panic!("the first body opened as {other:?}"),
     }
+    assert!(platform.silent(0), "a copy wakes the phone without a notification");
 
     // b comes back with a new registration set before it connects, which
     // a gets on the connection; then b goes.
@@ -275,6 +281,7 @@ fn a_registered_device_gets_its_copies_and_events_by_push() {
         Ok(Body::Event { event, .. }) => assert_eq!(event, core_push::EVENT_REMOVED),
         other => panic!("the event's body opened as {other:?}"),
     }
+    assert!(platform.silent(2), "another device's removal shows nothing on b");
     until("nothing more to send", 20, || a.push.waiting() == 0 && c.push.waiting() == 0);
     assert_eq!(platform.len(), 3, "a body twice");
 

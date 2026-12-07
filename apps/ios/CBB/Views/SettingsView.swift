@@ -555,13 +555,12 @@ struct SwatchGrid: Layout {
 }
 
 extension SettingsView {
-    /// The root phone adds its paired watch to the group, with a key in the
+    /// The root or an admin phone adds its paired watch to the group, with a key in the
     /// watch's Secure Enclave (docs/protocol.md, section 10, "Watches";
     /// D-140), and the watch approves this iPhone's actions from then on;
     /// the watch's card makes it an admin, as any device's.
     @ViewBuilder var watchSection: some View {
         let watches = model.devices.filter { $0.role == "watch" }
-        let root = model.devices.contains { $0.isSelf && $0.isRoot }
         Section {
             // The watch's row opens its card, as its tile does.
             ForEach(watches) { w in
@@ -571,7 +570,7 @@ extension SettingsView {
                     NavigationLink(value: w.id) { Text(verbatim: w.name) }
                 }
             }
-            if root, watches.isEmpty {
+            if model.isAdmin, watches.isEmpty {
                 Button { Task { await model.addWatch() } } label: { Text("Add Apple Watch") }
             }
             if model.isAdmin, model.group.keyHasPassword {

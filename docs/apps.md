@@ -120,7 +120,10 @@ In the user interface, the device that holds the group's root key is called the 
        names the way to Back Tap, which iOS offers no link to. iOS shows no app its shortcuts or
        what Back Tap runs, so the section goes once **Sync clipboard** first runs. With the app in
      front the action runs silently (an empty dialog); its banner says what it did only when the
-     app is not on screen. The **Sync clipboard**
+     app is not on screen. The action only swaps the clipboard with the group's copy and says
+     "Done." at once; the copy goes in the background (`AppModel.deliverInBackground`, an iOS
+     background task of up to 30 seconds), and one not delivered by then goes at the next opening,
+     background refresh or push. The **Sync clipboard**
        home-screen widget (`SyncWidget`) opens the app briefly to swap the clipboard. The **Sync** Control Center control (`SyncControl`, iOS 18 and later) toggles
        **Sync** when in a group (it has no long press and does nothing without a group).
        **Share > Connect Beyond Borders** (`ShareViewController.swift`) accepts text, links, images,
@@ -669,11 +672,15 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   (`takeover`), and hub unreachable for 2 minutes (`Notifier.hubGrace = .seconds(120)`), under
   **Advanced settings**, **Notify me when**. Push follows iOS's permission: on once notifications are
   allowed (release builds carrying the app group), off, which takes the phone off the push list,
-  once they are turned off in iOS's settings. With push on,
-  group peers wake the phone through a sealed push decrypted in `NotificationService` via
-  `PushVault` (showing up to 300 characters with a **Copy** action for ordinary text, never secrets,
-  or an event notice). A copy's notification goes once the group's copy lifetime has passed, the
-  next time the app runs (`Notifier.clearCopies`); Android's goes by itself (`setTimeoutAfter`).
+  once they are turned off in iOS's settings. With push on, a group peer wakes a phone it is
+  not connected to; a connected phone gets no push. A copy comes as a silent push
+  (`push/send` `silent`): the app takes it in the background (`AppDelegate`, up to 20 seconds for
+  a peer) and shows nothing. Of the events only those the person must know show: the main device
+  changed, the hub stopped, and this phone removed (`pusher::shown`); the others are silent. A
+  shown push is decrypted in `NotificationService` via `PushVault`; from a push service without
+  the `silent` field a copy shows there with up to 300 characters and a **Copy** action, never a
+  secret's. A copy's notification goes once the group's copy lifetime has passed, the next time
+  the app runs (`Notifier.clearCopies`); Android's goes by itself (`setTimeoutAfter`).
   Otherwise, `BackgroundRefresh` requests iOS `BGAppRefreshTask` (`tools.cbb.refresh`),
   waiting up to 20 seconds for an online peer plus 3 seconds for records without touching the
   clipboard. Turning the switch on requests notification permission (`PushSetup.set(on:)`);
@@ -683,7 +690,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   2-minute hub grace) posted on channel `"The group's events"`. The foreground service (`SyncService`,
   type `connectedDevice`) keeps group connections alive in the background so events arrive
   immediately, acquiring a `WifiManager.MulticastLock` only during mDNS browsing. Closed-app sealed
-  push runs on channel `"While the app is closed"` with a **Copy** action (`PushCopyReceiver`),
+  push wakes the app; it notifies on channel `"While the app is closed"` only for the events
+  iPhone shows (`PushSetup.shown`), never for a copy,
   using Firebase Cloud Messaging in the `full` flavor (`src/full/.../PushPlatform.kt`) and
   UnifiedPush in the `fdroid` flavor (`src/fdroid/.../PushPlatform.kt`).
 - **Aurora OS** (`apps/silica/src/events.cpp`, `qml/system/Notifier.qml`, `qml/cover/CoverPage.qml`,

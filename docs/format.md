@@ -930,9 +930,12 @@ Push service messages (`cbb-push/1`):
 | 10 | `seq` | uint 1..9007199254740992 | yes |
 | 11 | `slot` | bytes 16 | yes |
 | 12 | `challenge` | bytes 16 | |
+| 13 | `silent` | flag | |
 
 `ttl` selects delivery lifetime: `1` one minute, `2` ten minutes, `4` one day, and `3` or absent
-one hour.
+one hour. `silent` asks the service to wake the app without showing anything: on APNs a
+background push (priority 5) with the body, on FCM the same data message as always. A service that
+does not know the field ignores it and sends a visible push.
 
 `push/sent` (103):
 

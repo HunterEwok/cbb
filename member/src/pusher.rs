@@ -140,6 +140,8 @@ struct Job {
     slot: [u8; 16],
     face: [u8; 16],
     challenge: Option<[u8; 16]>,
+    /// The phone takes it without a notification (`push/send` field 13).
+    silent: bool,
     at: Instant,
     tries: u32,
     /// When the body was made, and how long it is of use
@@ -291,7 +293,7 @@ impl Sender {
         }
     }
 
-    fn queue(&self, group: &GroupId, phone: &DeviceId, kind: u64, body: &Body, ttl: Option<u64>) {
+    fn queue(&self, group: &GroupId, phone: &DeviceId, kind: u64, body: &Body, ttl: Option<u64>, silent: bool) {
         let mut st = self.lock();
         if st.connected.contains_key(phone) {
             return;
@@ -315,6 +317,7 @@ impl Sender {
             slot: on.slot,
             face: on.face,
             challenge: on.challenge,
+            silent,
             at: Instant::now() + WAIT,
             tries: 0,
             made: Instant::now(),
@@ -343,7 +346,9 @@ impl Sender {
         for phone in readers {
             let wanted = self.lock().regs.contains_key(&(*group, *phone));
             if wanted && let Some(body) = body_for(phone) {
-                self.queue(group, phone, push::KIND_COPIES, &body, ttl);
+                // A copy never shows a notification: the phone takes it in
+                // the background, and the person's next gesture finds it.
+                self.queue(group, phone, push::KIND_COPIES, &body, ttl, true);
             }
         }
     }
@@ -371,7 +376,7 @@ impl Sender {
         let phones: Vec<DeviceId> =
             self.lock().regs.keys().filter(|(g, d)| g == group && to.is_none_or(|t| t == d)).map(|(_, d)| *d).collect();
         for p in phones {
-            self.queue(group, &p, push::KIND_EVENTS, &body, Some(4));
+            self.queue(group, &p, push::KIND_EVENTS, &body, Some(4), !shown(event, device.as_ref(), &p));
         }
     }
 
@@ -405,6 +410,18 @@ impl Sender {
     pub fn stop(&self) {
         self.lock().stop = true;
         self.inner.wake.notify_all();
+    }
+}
+
+/// Whether an event shows a notification on `phone`: only what the person
+/// needs to know at once, a new main device, the group stopping, or this
+/// phone itself removed. The rest (a device joined, a record changed,
+/// another device removed) the phone takes in the background.
+pub fn shown(event: u64, device: Option<&DeviceId>, phone: &DeviceId) -> bool {
+    match event {
+        push::EVENT_ROOT | push::EVENT_STOPPED => true,
+        push::EVENT_REMOVED => device == Some(phone),
+        _ => false,
     }
 }
 
@@ -493,6 +510,7 @@ impl Inner {
                     seq: job.seq,
                     slot: job.slot,
                     challenge: job.challenge,
+                    silent: job.silent,
                 })
             });
             st = self.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -558,5 +576,19 @@ mod tests {
         let mut left: Vec<u32> = q.iter().map(|j| j.0).collect();
         left.sort_unstable();
         assert_eq!(left, vec![0, 1, 2, 9]);
+    }
+
+    /// Only a new main device, the group stopping and this phone's own
+    /// removal show a notification; every other event goes silent.
+    #[test]
+    fn only_what_the_person_must_know_shows() {
+        let (phone, other) = (DeviceId([1; 16]), DeviceId([2; 16]));
+        assert!(shown(push::EVENT_ROOT, None, &phone));
+        assert!(shown(push::EVENT_STOPPED, None, &phone));
+        assert!(shown(push::EVENT_REMOVED, Some(&phone), &phone));
+        assert!(!shown(push::EVENT_REMOVED, Some(&other), &phone));
+        assert!(!shown(push::EVENT_REMOVED, None, &phone));
+        assert!(!shown(push::EVENT_JOINED, Some(&other), &phone));
+        assert!(!shown(push::EVENT_OWN_RECORD, Some(&phone), &phone));
     }
 }

@@ -98,8 +98,21 @@ final class AppModelTests: XCTestCase {
         g.hasGroup = true
         g.computers = [.init(id: "a", name: "pi", online: true)]
         let m = AppModel(group: g, defaults: freshDefaults())
-        let said = await m.syncFromShortcut(wait: .seconds(1))
-        XCTAssertEqual(said, String(localized: "Sent to the computers.", bundle: .app))
+        let said = await m.syncFromShortcut()
+        XCTAssertEqual(said, String(localized: "Done.", bundle: .app))
+    }
+
+    /// The gesture never waits for a computer: with none online it swaps at
+    /// once and says it is done; the copy goes behind the scenes.
+    func testSyncFromShortcutDoesNotWaitForAComputer() async {
+        let g = FakeGroup()
+        g.hasGroup = true
+        g.computers = [.init(id: "a", name: "pi", online: false)]
+        let m = AppModel(group: g, defaults: freshDefaults())
+        let started = ContinuousClock.now
+        let said = await m.syncFromShortcut()
+        XCTAssertEqual(said, String(localized: "Done.", bundle: .app))
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(2))
     }
 
     /// Send as a secret, from the long press on the icon: the next opening
@@ -130,8 +143,8 @@ final class AppModelTests: XCTestCase {
         g.computers = [.init(id: "a", name: "pi", online: true)]
         g.syncResult = .fetched(from: "Mac.lan", preview: "hunter2")
         let m = AppModel(group: g, defaults: freshDefaults())
-        let said = await m.syncFromShortcut(wait: .seconds(1))
-        XCTAssertEqual(said, String(localized: "Ready to paste, from \("Mac.lan").", bundle: .app))
+        let said = await m.syncFromShortcut()
+        XCTAssertEqual(said, String(localized: "Done.", bundle: .app))
         XCTAssertFalse(said.contains("hunter2"))
         XCTAssertTrue(String(describing: SyncClipboardIntent.authenticationPolicy).contains("requiresAuthentication"),
                       "the shortcut runs on a locked phone")
@@ -211,7 +224,7 @@ final class AppModelTests: XCTestCase {
     func testSyncFromShortcutWithoutAGroupDoesNotWait() async {
         let m = AppModel(group: PendingGroup(), defaults: freshDefaults())
         let started = ContinuousClock.now
-        let said = await m.syncFromShortcut(wait: .seconds(5))
+        let said = await m.syncFromShortcut()
         XCTAssertFalse(said.isEmpty)
         // Well under the five seconds it would wait; a busy simulator took 2.4 s.
         XCTAssertLessThan(ContinuousClock.now - started, .seconds(4))

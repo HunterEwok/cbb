@@ -449,6 +449,7 @@ fn a_unifiedpush_token_holds_the_endpoint_and_the_keys_within_its_bound() {
         seq: 1 << 53,
         slot: SLOT,
         challenge: Some([3; 16]),
+        silent: false,
     };
     assert_eq!(s.write().unwrap().len() - 4, 4096);
     // The longest token, send key and signature still fit one frame.
@@ -464,6 +465,12 @@ fn a_unifiedpush_token_holds_the_endpoint_and_the_keys_within_its_bound() {
     assert_eq!(back, s);
     assert!(back.sized());
     assert!(!Send { body: &body[..100], ..s.clone() }.sized());
+    // A silent send keeps its mark, and the longest one still fits a frame.
+    let q = Send { silent: true, ..s.clone() };
+    let f = q.write().unwrap();
+    assert!(f.len() - 4 <= MAX_SERVICE_FRAME);
+    assert_eq!(Send::read(&read_frame(&f)).unwrap(), q);
+    assert!(!Send::read(&read_frame(&s.write().unwrap())).unwrap().silent);
 }
 
 #[test]

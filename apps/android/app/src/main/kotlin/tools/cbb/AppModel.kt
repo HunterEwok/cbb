@@ -673,7 +673,7 @@ class AppModel(private val app: Context) {
         notifier.observe(d)
         // Push learns the devices as applied: a device gone or a new root draws a new push key.
         val tag = withContext(Dispatchers.IO) { group.groupTag }
-        withContext(Dispatchers.IO) { PushSetup.group(app, tag, d, group.pushFace, copyTtlMS = group.ttlMS.first) }
+        withContext(Dispatchers.IO) { PushSetup.group(app, tag, d, group.pushFace) }
         update06(root)
         if (shownMessage != null) {
             val now = situation()

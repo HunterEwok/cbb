@@ -756,6 +756,7 @@ mod tests {
             token,
             body: None,
             challenge: Some(super::super::Challenge { value: [5; 16], key: [6; 8] }),
+            silent: false,
             expires_s: far,
             tag: [tag; 32],
         };
@@ -876,6 +877,7 @@ mod tests {
             token: &t,
             body: Some(&body),
             challenge: None,
+            silent: false,
             expires_s: u64::MAX / 2,
             tag: [1; 32],
         };

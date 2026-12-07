@@ -270,7 +270,7 @@ extension GroupController {
     func setTtl(ms: Int64?, secretMS: Int64?) async throws { throw LiveGroup.Failure.notAdmin }
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
-    func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notRoot }
+    func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notAdmin }
     func renewWatch(_ request: WatchState.KeyRequest) async throws { throw LiveGroup.Failure.notRoot }
     var groupID: String? { hasGroup ? "67726f7570" : nil }
     func watchSign(_ ask: WatchState.Sign) async throws -> String { throw LiveGroup.Failure.notAdmin }
@@ -1063,19 +1063,23 @@ final class AppModel: ObservableObject {
     /// The one big button: the paste button hands over board; a button
     /// that is not one lets the app read the clipboard when it sends.
     /// secret sends a text as a secret (Send as a secret).
-    func sync(board: Board? = nil, preview: Bool = true, secret: Bool = false) async {
+    @discardableResult
+    func sync(board: Board? = nil, preview: Bool = true, secret: Bool = false) async -> Bool {
         busy = true
         defer { busy = false }
+        var ok = false
         do {
             let result = try await group.sync(board: board, secret: secret)
             message = Self.said(preview ? result : result.withoutPreview)
             if let message { Island.flash(message) }
             feel(result == .nothingNew ? .warning : .success)
+            ok = true
         } catch {
             message = Self.describe(error)
             feel(.error)
         }
         computers = group.computers
+        return ok
     }
 
     /// What the button says it did: where a text went or came from, and
@@ -1210,33 +1214,47 @@ final class AppModel: ObservableObject {
         pasteRefused = true
     }
 
-    /// The sync the Shortcuts action runs, with the app perhaps just
-    /// started for it: the Home button's, after waiting up to wait for a
-    /// computer to connect, with text from Shortcuts' Get Clipboard, which
-    /// an app in the background cannot read itself. Returns what it says.
-    func syncFromShortcut(text: String? = nil, wait: Duration = .seconds(5), progress: Progress? = nil) async -> String {
+    /// The gesture (Back Tap, the Action button, Siri, the Shortcuts app):
+    /// the phone's clipboard and the group's copy change places at once,
+    /// without waiting for the network, and the answer is only "Done.".
+    /// What goes to the other devices goes behind the scenes: iOS gives the
+    /// app about half a minute in the background (`deliverInBackground`),
+    /// and what it does not get through by then goes at the next wake.
+    func syncFromShortcut(text: String? = nil, progress: Progress? = nil) async -> String {
         defer { progress?.completedUnitCount = progress?.totalUnitCount ?? 0 }
-        // How long each step takes goes to the log, to tell a slow
-        // connection from a slow exchange.
+        guard group.hasGroup else {
+            await sync(board: text.map { Board(text: $0) }, preview: false)
+            return message ?? ""
+        }
+        progress?.localizedDescription = String(localized: "Syncing…", bundle: .app)
+        let ok = await sync(board: text.map { Board(text: $0) }, preview: false)
+        deliverInBackground()
+        // Siri and the Shortcuts app may speak or show the answer on the
+        // lock screen: it names nothing of the copy.
+        return ok ? String(localized: "Done.", bundle: .app) : (message ?? "")
+    }
+
+    /// Keeps the app running in the background for as long as iOS allows
+    /// (about 30 seconds), so that the member reaches a computer and hands
+    /// it the copy; it ends once a computer was connected for a moment, or
+    /// when iOS calls time.
+    func deliverInBackground(wait: Duration = .seconds(25), grace: Duration = .seconds(3)) {
         let clock = ContinuousClock()
         let start = clock.now
-        var connected: Bool?
-        if group.hasGroup, !computers.contains(where: \.online) {
-            let line = String(localized: "Connecting to the computers…", bundle: .app)
-            progress?.localizedDescription = line
-            Island.show(.exchange, line)
-            connected = await group.waitConnected(timeoutMS: Self.milliseconds(wait))
+        var task = UIBackgroundTaskIdentifier.invalid
+        let end = {
+            guard task != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(task)
+            task = .invalid
         }
-        if group.hasGroup { await refresh() }
-        let ready = clock.now
-        progress?.completedUnitCount = 1
-        progress?.localizedDescription = String(localized: "Syncing…", bundle: .app)
-        // Siri and the Shortcuts app may speak or show the answer on the
-        // lock screen: it names the device, never the copy.
-        await sync(board: text.map { Board(text: $0) }, preview: false)
-        let waited = connected.map { $0 ? "connected" : "not connected" } ?? "already connected"
-        log.info("shortcut sync: \(waited, privacy: .public) after \(Self.milliseconds(ready - start)) ms, exchange \(Self.milliseconds(clock.now - ready)) ms")
-        return message ?? ""
+        task = UIApplication.shared.beginBackgroundTask(withName: "deliver", expirationHandler: end)
+        Task { @MainActor in
+            let connected = await group.waitConnected(timeoutMS: Self.milliseconds(wait))
+            if connected { try? await Task.sleep(for: grace) }
+            await refresh()
+            log.info("gesture delivery: \(connected ? "connected" : "not connected", privacy: .public) after \(Self.milliseconds(clock.now - start)) ms")
+            end()
+        }
     }
 
     /// Hears of the group's events while iOS runs the app in the
@@ -2149,6 +2167,7 @@ final class AppModel: ObservableObject {
             case .noNetwork: return String(localized: "Connect this phone to your home Wi-Fi, then try again.", bundle: .app)
             case .timedOut: return String(localized: "No phone scanned the code in five minutes. Try again.", bundle: .app)
             case .notAdmin: return String(localized: "Only an admin phone can do this.", bundle: .app)
+            case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
             case .noWindow:
                 return String(localized: "No device of your group shows six digits on this network. On a phone of the group, tap +, or on a computer choose Add a device, then try again.", bundle: .app)
             case .twoWindows:

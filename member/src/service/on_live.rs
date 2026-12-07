@@ -823,7 +823,11 @@ impl Service {
                 "a relay learns which devices of the group talk, when and how much, and their addresses; run cbb global relay and read what it says"
             )));
         }
-        let given: Vec<(String, String)> = std::iter::once((h.relay.clone(), h.relay_key.clone()))
+        // The app names its relays in `relays` alone and leaves `relay`
+        // empty: an empty one is no relay.
+        let given: Vec<(String, String)> = (!h.relay.is_empty())
+            .then(|| (h.relay.clone(), h.relay_key.clone()))
+            .into_iter()
             .chain(h.relays.iter().map(|r| {
                 let (a, k) = r.split_once(' ').unwrap_or((r, ""));
                 (a.to_string(), k.to_string())

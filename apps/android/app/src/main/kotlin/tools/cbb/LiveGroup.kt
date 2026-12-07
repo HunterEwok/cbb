@@ -1797,12 +1797,17 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val mode = syncMode
         val sends = s.sends && b != null && b !is Clipboard.Board.Own && (!opening || Member.sends(mode))
         if (sends) {
-            if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             notMuted()
             when (b) {
                 // A secret when the copying app marked it so, or the user sent it as one.
+                // Text goes without a connection: the member keeps it as the group's
+                // copy and hands it to each peer as its connection opens.
                 is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text, secret = b.secret || secret)))
-                is Clipboard.Board.Image -> sendMedia(Files.Shared.Image(b.image))
+                is Clipboard.Board.Image -> {
+                    // An image waits for a computer, which fetches it from the phone.
+                    if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
+                    sendMedia(Files.Shared.Image(b.image))
+                }
                 is Clipboard.Board.Own -> {}
             }
         }

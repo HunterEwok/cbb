@@ -1688,11 +1688,11 @@ final class LiveGroup: GroupController {
     }
 
     /// Adds the group's watch with its key (docs/protocol.md, section 10,
-    /// "Watches"; D-140): the root key, after Face ID, signs its device
-    /// record with the role watch, a member until the root makes it an
-    /// admin as any device.
+    /// "Watches"; D-140, D-148): the root's or an admin's key, after Face
+    /// ID, signs its device record with the role watch, a member until the
+    /// root makes it an admin as any device.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission {
-        guard isRoot else { throw Failure.notRoot }
+        guard inGroup, isAdmin else { throw Failure.notAdmin }
         var w = Cbb_Api_V1_DevicesAddWatch()
         (w.key, w.name, w.os) = (request.key, request.name, "watchos")
         // The watch's own member key, for its own network (D-146): the
@@ -2548,10 +2548,13 @@ final class LiveGroup: GroupController {
     }
 
     /// Sends what the clipboard held to the group.
+    /// Text goes without a connection: the member keeps it as the group's
+    /// copy and hands it to each peer as its connection opens. An image
+    /// waits for a computer, which fetches it from the phone.
     private func send(_ board: AppModel.Board) async throws -> AppModel.SyncResult {
-        guard await connected() else { throw PendingGroup.Failure.noComputers }
         try notMuted()
         if let image = board.image {
+            guard await connected() else { throw PendingGroup.Failure.noComputers }
             var p = Cbb_Api_V1_MediaPart()
             (p.type, p.data) = (image.type, image.data)
             _ = try await sendMedia([p])

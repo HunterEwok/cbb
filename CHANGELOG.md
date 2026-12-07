@@ -189,6 +189,16 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The phones' gesture, widget and **Sync clipboard** shortcut only swap the clipboard with the
+  group's copy and say "Done." at once; the copy goes to the group in the background (on the
+  iPhone for up to 30 seconds), and one not delivered by then goes at the next opening,
+  background refresh or push. A text copied while no computer is connected waits on the phone
+  instead of failing.
+- A copy for the group reaches a phone that is not connected as a silent push, which wakes the
+  app and shows nothing. Of the group's events only a new main device, the group stopping and the
+  phone's own removal show a notification; the others come silently. `push/send` gets the
+  optional field 13 `silent`, which the push service sends on APNs as a background push; a
+  service without it sends a visible push as before.
 - The Mac's device card stands beside the tiles as a framed panel in the window's own color, no
   longer a lighter pane.
 - The iPhone and iPad app shows "Turn on notifications" only while iOS does not let it notify,
@@ -418,6 +428,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- Setting the group's relay in the Mac app no longer fails with "\"\" is not the relay's address
+  with a port".
+- An admin iPhone adds its paired Apple Watch to the group, as the main device does; it said
+  "only the main device" with no words of its own.
 - A phone that a computer admitted is recorded with the key store it named: one with its keys in
   hardware no longer shows as keeping its keys in a file. A phone that joined so leaves and joins
   again to be recorded right.

@@ -301,7 +301,7 @@ the shortcut first runs, the "Advanced settings" switch, "Leave the group", Abou
 | SE8 | Seven taps on the version | "Show error details" appears |
 | SE9 | "Show error details" | Under each error message its code and original text |
 | SE10 | Close | HM or ST |
-| SE11 | "Add the Back Tap shortcut" (iPhone) | The system's share sheet hands the shortcut to the Shortcuts app; the line under it names the way to Back Tap in the system's settings. With the app open, the gesture syncs silently; with the app closed, a banner says what it did |
+| SE11 | "Add the Back Tap shortcut" (iPhone) | The system's share sheet hands the shortcut to the Shortcuts app; the line under it names the way to Back Tap in the system's settings. The gesture works as OS1: with the app open silently, with the app closed with the banner "Done" |
 
 ### AV. Advanced settings
 
@@ -380,13 +380,14 @@ the app icon.
 
 | Row | Press or event | What happens |
 |---|---|---|
-| OS1 | The widget or the "Sync clipboard" shortcut | As HM1, without opening Home; a short outcome: "Sent" or "Received" |
+| OS1 | The widget, the "Sync clipboard" shortcut or a gesture that runs it | The device's clipboard and the group's copy swap places at once, without opening Home; a short "Done", nothing more. The copy goes to the group in the background; one not delivered by then goes at the next opening, background wake or push |
 | OS2 | The quick settings tile | As "Home network" (HM5, HM7) |
 | OS3 | Share, then CBB: "Send" | Text, a link, images or files go to the group |
 | OS4 | Share, then CBB: "Send as secret" | The same, as a secret |
 | OS5 | Long press on the icon: "Send as secret" | The clipboard goes as a secret |
 | OS6 | Any of OS1 to OS5 without a group | ST opens |
-| OS7 | A push about a group event | A tap opens the screen the event belongs to |
+| OS7 | A push about a group event the person must know: a new main device, the group stopped, this device removed | Shows; a tap opens the screen the event belongs to. Every other event comes silently |
+| OS8 | A copy for the group while this phone is not connected | A silent push wakes the app in the background; nothing shows; the copy is ready for the next OS1 or opening |
 
 ## Common states
 
@@ -411,6 +412,9 @@ These rules hold on every screen and are not repeated in the tables.
 - **Error.** One line in plain words with the next step, no blocking window. In debug mode its code
   and original text show under it ([errors](reference/errors.md)).
 - **Stale message.** An error message leaves the screen when what it depended on changed.
+- **Push.** Every device of the group sends pushes the same way, phones too; only a device that
+  is not connected to the sender gets one, and none says that it came online. A copy and most
+  events go silently (OS8); only OS7 shows.
 - **Online.** A device is online when it is seen or can be reached now through any channel.
   Reachable only by push means offline. "Offline" is set 5 seconds after the last path is lost;
   "online" at once.
@@ -452,7 +456,7 @@ One scenario; the kind of device changes only the layout and which branches exis
 | Phone | Screens one after another, DC and SE as sheets | The whole scenario; never a hub; has OS |
 | Tablet | A sidebar, tiles, the card beside them | As a phone |
 | Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; may be a hub; AV has paste, quick actions, "Can be made a hub"; the system confirms, not the app's biometrics |
-| Watch | The device list, the card, two switches, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and six digits, which the paired phone scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
+| Watch | The device list, the card, two switches, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and six digits, which the paired phone, the main device or an admin, scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
 | Small device and server | No screen, the console `cbb` | The same steps as commands: JN by code or digits, LV, the state of HM and WH as text; no actions on others with a key in a file |
 
 ## The console

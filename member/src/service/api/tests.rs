@@ -1352,6 +1352,13 @@ fn the_root_alone_refuses_what_its_requests_cannot_do() {
     refused(Header { name: "relay".into(), relay: "relay.example:443".into(), ..op("away") }, "a relay learns");
     let m = ask(Header { name: "relay".into(), relay: "off".into(), ..op("away") }).unwrap();
     assert!(m.header.relays.is_empty(), "the group meets at no relay");
+    // The apps name their relays in `relays` alone, with `relay` empty:
+    // the project's by name, and none with no relay named.
+    let m = ask(Header { name: "relay".into(), relays: vec!["default default".into()], consent: true, ..op("away") })
+        .unwrap();
+    assert_eq!(m.header.relays.len(), 1, "relays alone set the group's relay: {:?}", m.header.relays);
+    let m = ask(Header { name: "relay".into(), consent: true, ..op("away") }).unwrap();
+    assert!(m.header.relays.is_empty(), "no relay named meets at none");
 
     refused(op("arrange"), "which change");
     refused(Header { arrange: Some(json!({ "op": "sideways" })), ..op("arrange") }, "does not read");
