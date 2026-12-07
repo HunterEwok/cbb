@@ -1682,7 +1682,9 @@ final class AppModel: ObservableObject {
                 message = String(localized: "The watch is in your group.", bundle: .app)
             }
             return true
-        } catch WatchLink.Failure.notThisWatch, WatchLink.Failure.notReachable where code != nil {
+        } catch WatchLink.Failure.notThisWatch {
+            message = String(localized: "Only the iPhone this watch is paired with can add it.", bundle: .app)
+        } catch WatchLink.Failure.notReachable where code != nil {
             message = String(localized: "Only the iPhone this watch is paired with can add it.", bundle: .app)
         } catch WatchLink.Failure.notReachable {
             message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)
