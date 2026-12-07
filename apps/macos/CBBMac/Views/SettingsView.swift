@@ -123,15 +123,26 @@ struct SettingsView: View {
                         .fixedSize()
                     Spacer()
                 }
-                HStack(spacing: Tokens.spacingSmall) {
+                // Each look with its name under it, as on the iPhone.
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: Tokens.spacingSmall)], spacing: Tokens.spacingMedium) {
                     ForEach(Tokens.themes, id: \.name) { t in
                         let p = (Appearance(rawValue: appearance) ?? .system).palette(t.name, for: palette.dark ? .dark : .light)
-                        ThemeSwatch(palette: p).frame(width: 22, height: 22)
-                            .overlay(Circle().stroke(palette.text, lineWidth: t.name == theme ? 2 : 0).padding(-3))
-                            .onTapGesture { theme = t.name }
-                            .help(Text(ThemeChoice.title(t.name)))
-                            .accessibilityLabel(Text(ThemeChoice.title(t.name)))
-                            .accessibilityAddTraits(t.name == theme ? [.isButton, .isSelected] : .isButton)
+                        let chosen = t.name == theme
+                        Button { theme = t.name } label: {
+                            VStack(spacing: 4) {
+                                ThemeSwatch(palette: p).frame(width: 26, height: 26)
+                                    .overlay(Circle().stroke(chosen ? palette.accent : palette.line, lineWidth: 2).padding(-3))
+                                Text(ThemeChoice.title(t.name))
+                                    .font(.caption).multilineTextAlignment(.center)
+                                    .foregroundStyle(chosen ? palette.text : palette.textDim)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(ThemeChoice.title(t.name)))
+                        .accessibilityAddTraits(chosen ? .isSelected : [])
                     }
                 }
                 // A row of its own with its word, as in System Settings,
