@@ -150,10 +150,6 @@ final class WatchLink: NSObject {
         model.group.near(reachable ? watchDevice.map { [$0] } ?? [] : [])
     }
 
-    func eventsChanged() {
-        update(AppModel.shared)
-    }
-
     static func state(_ model: AppModel) -> WatchState {
         var s = WatchState()
         s.hasGroup = model.phase == .home
@@ -189,7 +185,6 @@ final class WatchLink: NSObject {
             }
         }
         s.sync = s.hasGroup ? model.syncOff == nil : nil
-        s.events = Notifier.shared.recent
         s.theme = UserDefaults.standard.string(forKey: ThemeChoice.key) ?? Tokens.themes[0].name
         return s
     }

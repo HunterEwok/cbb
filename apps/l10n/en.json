@@ -559,7 +559,7 @@
   "Last received from %s": {"in": ["harmony:main_last_received"]},
   "Last seen": {"in": ["mac", "tray"]},
   "Later": {"in": ["ios"]},
-  "Latest": {"in": ["harmony-wear:latest", "ios-watch", "wear:latest"]},
+  "Latest": {"in": ["harmony-wear:latest", "wear:latest"]},
   "Layout": {"in": ["mac"]},
   "Leave": {"in": ["mac", "tray"]},
   "Leave the group": {"in": ["android:leave_group", "aurora:GroupNotices", "aurora:MainPage", "harmony:settings_leave", "ios", "ios-watch", "mac", "tray"]},

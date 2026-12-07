@@ -81,8 +81,6 @@ struct WatchState: Codable, Equatable {
     var away: Away?
     /// Whether sync is on on the phone; nil without a group.
     var sync: Bool?
-    /// The latest events, newest first.
-    var events: [String] = []
     /// Whether the phone shows error details (its Settings' switch): the
     /// watch shows them under its messages too.
     var details: Bool?

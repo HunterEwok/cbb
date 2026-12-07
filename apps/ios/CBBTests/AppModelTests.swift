@@ -651,7 +651,6 @@ final class AppModelTests: XCTestCase {
         s.devices = [.init(id: "a", name: "deck", symbol: "gamecontroller", online: true)]
         s.away = .connected
         s.sync = false
-        s.events = ["deck joined the group."]
         s.group = "tag"
         XCTAssertEqual(WatchState(s.data), s)
         XCTAssertNil(WatchState([:]))

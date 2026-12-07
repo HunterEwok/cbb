@@ -166,6 +166,7 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The Apple Watch no longer lists the group's latest events under its devices; the logs keep them.
 - The iPhone's and the Mac's Settings end **Advanced settings** with **Servers and networks**, a
   switch for the main device and admins that shows the servers outside home and the hub's
   **Strict networks**, which the iPhone now sets on the group's hub too.

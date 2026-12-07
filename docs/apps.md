@@ -665,7 +665,6 @@ Using the phone's dark theme palette, it displays:
   (**Main device**, **Admin**, **Hub**, **Frozen**), grouped by the phone's collections.
 - The phone's **At home** (Wi-Fi symbol) and **Away from home** (globe) switches, plus where sync
   away from home stands.
-- Recent group events.
 
 Online follows one rule on every device (`host.near` in [api.md](api.md)): a device this one
 reaches now, without a push. The watch shows its iPhone online while WatchConnectivity reaches

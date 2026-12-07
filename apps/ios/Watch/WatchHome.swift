@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The one page: how many devices are online, the two switches of the
 /// phone (at home, sync; the globe, away from home), the devices, each
-/// opening its card, and the latest events.
+/// opening its card.
 struct WatchHome: View {
     @EnvironmentObject private var model: WatchModel
     @Environment(\.palette) private var palette
@@ -68,15 +68,6 @@ struct WatchHome: View {
                 } header: {
                     if let name = section.name { Text(verbatim: name) } else { Text("Devices") }
                 }
-            }
-        }
-        if !model.state.events.isEmpty {
-            Section {
-                ForEach(Array(model.state.events.enumerated()), id: \.offset) { _, e in
-                    Text(verbatim: e).font(.caption)
-                }
-            } header: {
-                Text("Latest")
             }
         }
         if model.admission != nil {
