@@ -1002,7 +1002,7 @@ joins with one Join button (`cbb_joiner_new`, `ffi/src/joiner.rs`).
   key is refused before message 64.
 - While the window is open the member announces it by mDNS (section 3): `v=1`, `g=<tag>`, `p=1`,
   `f=<fingerprint>` and `i=<window ID>`. A device without a camera (Aurora, a computer with
-  `cbb pair -code`, the ZX Spectrum Next) takes the six digits its person types, browses for
+  `cbb pair -code`, the ZX Spectrum Next, a phone whose person typed them) takes the six digits its person types, browses for
   such a window for up to 10 s and MUST refuse when more than one announces itself, since the
   digits fit one and each other would be one more guess; it dials the one, checks its key
   against `f` and builds the invitation from `i` and the digits. The announcement is not
@@ -1013,6 +1013,26 @@ joins with one Join button (`cbb_joiner_new`, `ffi/src/joiner.rs`).
   member or a phone reads, sends and takes secrets, a watch only reads, and a small device
   without a screen joins only by its own invitation. A phone joins as a member of the group with
   role `phone`; the root makes it an admin later, from the admin key its hellos offer.
+
+#### A joining device's code
+
+A device with a screen and no group may show its own code instead (D-154), for a device of the
+group with a camera to scan: whoever has the camera scans, and when both have one the admitting
+device does. The joiner still dials. Its code (section 7) holds a secret `S` of 32 random
+bytes, never all zero, the key hash of its member key and its name. The device that scans it
+asks its person "Add <name>?" and, on yes, opens a window from `S`
+(`join::invitation::JoinerLink::open`): its ID is the first 16 bytes of SHA-256(`cbb pair
+joiner id v1` 0x00 ‖ `S`) (never all zero: a zero ID takes 1 in its last byte), its secret
+SHA-256(`cbb pair joiner secret v1` 0x00 ‖ `S`), its profile home only, as a home window's. The
+window takes only the key whose hash the code gives: a session with another key ends before
+message 64 and counts as no attempt, so whoever only saw the code cannot join in the joiner's
+place. It shows no digits and no QR code, and is announced by mDNS as any window (`p=1`,
+`f`, `i`). The joiner, which knows `S`, looks for the window with that `i` for up to ten
+minutes, dials it, checks its key against `f` and builds the same invitation; from there the
+session runs as at any window. A host that browses itself (a phone app with `no_mdns`) finds
+the window and hands its addresses and `f` to the engine (`process.answer` `found`). Digits
+stay the fallback: a device that shows no code, or a person who prefers, uses a window's six
+digits as above.
 
 ## 7. The join QR code
 
@@ -1044,10 +1064,33 @@ The code carries the window's digits, so whoever sees it can join while the wind
 as whoever is told the digits can: the window takes one attempt at a time and closes after
 three failed ones (section 6).
 
+### A joining device's code (0.6)
+
+Source: `core/src/join/invitation.rs` (`JoinerLink`, `JOINER_PREFIX`, `MAX_JOINER_TEXT`,
+`MAX_JOINER_NAME`); `cbb pair` with no code, the Mac and tray apps' Join and a phone's Join
+show it (section 6, "A joining device's code").
+
+```
+cbb://joiner?s=<64 hex digits>&fp=<64 hex digits>&n=Office%20Mac
+```
+
+| Field | Count | Meaning |
+|-------|-------|---------|
+| `s` | one | the secret `S`, 32 random bytes in lowercase hex, not all zero |
+| `fp` | one | the key hash of the joiner's member key ([format](format.md), section 12), 64 lowercase hex digits |
+| `n` | one | the device's name, 1 to 128 bytes of UTF-8, percent-encoded |
+
+A reader takes a text of at most 512 bytes (`MAX_JOINER_TEXT`) that starts with
+`cbb://joiner?`, matched without regard to case, after leading and trailing white space. It
+refuses a second `s`, `fp` or `n`, a value of the wrong form, an all-zero `s` or a missing
+field; it skips a field it does not know. A maker cuts a longer name at a character boundary.
+The code lets a device of the group open a window for this key only, so seeing it gives no way
+in; it is still shown only while the device waits to join.
+
 ### The join QR code of the ESP32 firmware
 
 The ESP32 firmware joins no group in this release and shows no join QR code (`esp32/src`
-has no join); the only join QR code is the window's, above.
+has no join); the join QR codes are the window's and the joining device's, above.
 
 ## 8. Local control socket
 

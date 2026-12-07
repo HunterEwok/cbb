@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 46c9e866af3a -->
+<!-- source: e0e092781e95 -->
 # Kuanza haraka
 
 Kwa yeyote anayeweka Connect Beyond Borders kwa mara ya kwanza akiwa na simu na kompyuta kwenye mtandao wa nyumbani. Katika hatua nne, unasakinisha programu ya simu, unaunda kikundi, unaongeza kompyuta yako ya kwanza, na unashiriki ubao wako wa kunakili kati yao.
@@ -8,7 +8,7 @@ Connect Beyond Borders hushiriki ubao mmoja wa kunakili uliosimbwa kati ya vifaa
 
 ![Simu inayoshikilia ufunguo wa kikundi huunganishwa na kompyuta za Linux, Mac, na Windows ili kila kifaa kishiriki ubao mmoja wa kunakili moja kwa moja kwenye mtandao wako wa nyumbani](../images/group.svg)
 
-Ikiwa unataka kuanzisha kikundi bila programu ya simu (kwa kutumia kompyuta pekee), fuata [Bila programu](without-app.md). Ikiwa una simu pekee, ruka hatua ya 2 na 3, gusa **+** kwenye simu ya kwanza, kisha uguse **Jiunge na kikundi** kwenye kila simu nyingine ili kuchanganua msimbo wake wa QR (tazama [aina mbili za kikundi](how-it-works.md#two-kinds-of-group)).
+Ikiwa unataka kuanzisha kikundi bila programu ya simu (kwa kutumia kompyuta pekee), fuata [Bila programu](without-app.md). Ikiwa una simu pekee, ruka hatua ya 2 na 3, gusa **Jiunge na kikundi** kwenye kila simu ya ziada na uchanganue msimbo wake kwa **+** kwenye simu ya kwanza (tazama [aina mbili za kikundi](how-it-works.md#two-kinds-of-group)).
 
 ## 1. Sakinisha programu na uunde kikundi kwenye simu yako
 
@@ -51,15 +51,17 @@ Kwenye Linux, toka na uingie tena mara moja ili akaunti yako iweze kuendesha `cb
 
 ## 3. Ongeza kompyuta kwenye kikundi chako
 
-1. Kwenye simu yako, hakikisha **Ongeza kifaa** iko wazi. Ikiwa uko kwenye **Mwanzo**, gusa **+** na uchague **Ongeza kifaa**. Skrini inaonyesha msimbo wa QR na tarakimu sita, na inasubiri kwa dakika tano.
-2. Kwenye kompyuta yako, jiunge kwa kutumia terminal au programu ya kompyuta:
-   - **Kwenye terminal (Linux na macOS):** endesha `sudo cbb pair -code`, kisha andika tarakimu sita zinazoonyeshwa kwenye simu yako.
-   - **Kwenye terminal (Windows):** fungua terminal kama msimamizi wa mfumo, endesha `cbb pair -code`, kisha andika tarakimu sita.
-   - **Kwenye programu ya kompyuta (programu ya trei ya Linux, programu ya trei ya Windows, au programu ya upau wa menyu ya macOS):** fungua **CBB**, chagua **Jiunge na kikundi**, andika tarakimu sita, na uthibitishe kwa nywila yako ya msimamizi wa mfumo unapoulizwa.
+1. Kwenye kompyuta yako, onyesha msimbo wake kwa kutumia terminal au programu ya kompyuta:
+   - **Kwenye terminal (Linux na macOS):** endesha `sudo cbb pair`. Inachora msimbo wa QR.
+   - **Kwenye terminal (Windows):** fungua terminal kama msimamizi wa mfumo na uendeshe `cbb pair`.
+   - **Kwenye programu ya kompyuta (programu ya trei ya Linux, programu ya trei ya Windows, au programu ya upau wa menyu ya macOS):** fungua **CBB**, chagua **Jiunge na kikundi**, na uthibitishe kwa nywila yako ya msimamizi wa mfumo unapoulizwa.
+2. Kwenye iPhone yako, hakikisha **Ongeza kifaa** iko wazi. Ikiwa uko kwenye **Mwanzo**, gusa **+** na uchague **Ongeza kifaa**. Changanua msimbo wa kompyuta na uguse **Ongeza**.
+
+Ikiwa simu yako inaonyesha badala yake msimbo wa QR na tarakimu sita (simu ya Android, HarmonyOS au Aurora OS, au baada ya **Onyesha tarakimu** kwenye iPhone), andika tarakimu sita kwenye kompyuta: endesha `sudo cbb pair -code` (kama msimamizi wa mfumo kwenye Windows) na uziandike, au uziandike katika **Jiunge na kikundi** ya programu ya kompyuta.
 
 **Unachoona:** Kompyuta yako inathibitisha kuwa imejiunga na kikundi, na skrini ya **Ongeza kifaa** kwenye simu yako inafungwa. Kwenye skrini ya **Mwanzo** ya simu yako, kompyuta inaonekana katika orodha yako ya vifaa na inaonyesha kuwa iko mtandaoni.
 
-Ongeza kompyuta nyingine zozote kwa njia ileile: sakinisha Connect Beyond Borders, fungua **Ongeza kifaa** kwenye simu yako, na uendeshe `cbb pair -code` (au tumia **Jiunge na kikundi** katika programu ya kompyuta).
+Ongeza kompyuta nyingine zozote kwa njia ileile: sakinisha Connect Beyond Borders, endesha `cbb pair` (au tumia **Jiunge na kikundi** katika programu ya kompyuta), na uchanganue msimbo wake kwa **Ongeza kifaa** kwenye simu yako.
 
 ## 4. Nakili kwenye kimoja, bandika kwenye kingine
 
@@ -81,7 +83,7 @@ Kwa vipengele na ishara zote za programu katika majukwaa mbalimbali, tazama [Pro
 Mara simu yako ya kwanza na kompyuta vinaposawazisha, fikiria nyongeza hizi mbili:
 
 - **Pandisha cheo kompyuta inayowashwa kila wakati iwe msimamizi na kitovu:** Ikiwa una kompyuta inayobaki imewashwa (kama kompyuta ya mezani, seva ya nyumbani, au Raspberry Pi), ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi**. Kompyuta ya msimamizi inaweza kuongeza na kuondoa vifaa (`sudo cbb pair` na `sudo cbb remove NAME`) simu yako isipokuwa karibu. Kompyuta isiyo na chipu ya usalama ya maunzi (TPM au Secure Enclave) huhifadhi funguo zake kwenye faili na haiwezi kuwa msimamizi, lakini inaweza kuwa kitovu ([Funguo na uthibitisho](keys.md#admins-and-attestation)). Unaweza pia kuifanya kompyuta inayowashwa kila wakati kuwa **kitovu** cha kikundi chako ili vifaa vyako viendelee kusawazisha vikiwa mbali na nyumbani; tazama [Mbali na nyumbani](away-from-home.md).
-- **Ongeza simu ya pili:** Gusa **+** kwenye simu yako kuu, kisha uguse **Jiunge na kikundi** kwenye simu ya pili na uchanganue msimbo wa QR. Simu ya pili inajiunga kama mwanachama. Ili kuiruhusu isimamie vifaa pia, ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi**. Weka ufunguo wako wa urejeshaji salama endapo utawahi kuhitaji kuhamishia kikundi kwenye kifaa kingine kikuu ([Kifaa kikipotea](lost-device.md)).
+- **Ongeza simu ya pili:** Gusa **Jiunge na kikundi** kwenye simu ya pili, kisha uguse **+** kwenye simu yako kuu na uchanganue msimbo unaoonyeshwa na simu ya pili (ikiwa simu kuu ni ya Android, HarmonyOS au Aurora OS, simu ya pili ndiyo huchanganua msimbo wa simu kuu). Simu ya pili inajiunga kama mwanachama. Ili kuiruhusu isimamie vifaa pia, ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi**. Weka ufunguo wako wa urejeshaji salama endapo utawahi kuhitaji kuhamishia kikundi kwenye kifaa kingine kikuu ([Kifaa kikipotea](lost-device.md)).
 
 ## Kinachofuata
 

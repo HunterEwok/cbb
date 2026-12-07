@@ -29,6 +29,10 @@ struct CBBMacApp: App {
             MenuContent().environmentObject(model)
         } label: {
             TrayLabel().environmentObject(model)
+                // cbb:// links the system opened in the app (MacModel.open).
+                .onReceive(NotificationCenter.default.publisher(for: LaunchDelegate.openedLink)) { n in
+                    if let url = n.object as? URL { Task { await model.open(url) } }
+                }
         }
     }
 }
@@ -123,6 +127,13 @@ struct TrayLabel: View {
 /// Dock icon with the menu bar, as an ordinary app, and leaves the login
 /// items alone.
 final class LaunchDelegate: NSObject, NSApplicationDelegate {
+    /// Posted with each cbb:// link the system hands the app.
+    static let openedLink = Notification.Name("tools.cbb.mac.openedLink")
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls { NotificationCenter.default.post(name: Self.openedLink, object: url) }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if UserDefaults.standard.bool(forKey: "WindowAtLaunch") {
             NSApp.setActivationPolicy(.regular)

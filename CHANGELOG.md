@@ -7,6 +7,12 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- Joining at home, whoever has the camera scans: a computer (`cbb pair` alone, the Mac and tray
+  apps) or an iPhone that joins shows its own code, a phone of the group scans it on **Add a
+  device** and confirms the device's name, and the device joins; **Show digits** and a window's
+  QR code stay for devices that show no code. The Mac and tray apps take a window's pasted link as
+  well as its digits, the iPhone and Mac apps open `cbb://` links, and the Linux and OpenWrt
+  installers show the code at the end.
 - A device that leaves the group by itself tells the devices that are on, signed with its own
   key; they drop it from their lists, pass the word on to the devices that were off, and the apps
   say once "X left the group".

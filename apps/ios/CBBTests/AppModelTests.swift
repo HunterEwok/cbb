@@ -32,6 +32,31 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(g.windows, [qr])
     }
 
+    /// A joining device's code (D-154) names the device for "Add …?";
+    /// anything else is no such code.
+    func testJoinerName() {
+        let s = String(repeating: "ab", count: 32), fp = String(repeating: "cd", count: 32)
+        XCTAssertEqual(AppModel.joinerName("cbb://joiner?s=\(s)&fp=\(fp)&n=Mac%20mini"), "Mac mini")
+        XCTAssertEqual(AppModel.joinerName(" CBB://JOINER?s=\(s)&fp=\(fp)\n"), "")
+        for text in ["", qr, "cbb://joiner?n=x", "cbb://joiner?s=\(s)&n=x", "https://cbb.tools/joiner?s=\(s)&fp=\(fp)"] {
+            XCTAssertNil(AppModel.joinerName(text), text)
+        }
+    }
+
+    /// Links the system opens: a window's link goes to the join screen on a
+    /// phone in no group, a joining device's code to Add a device.
+    func testLinksOpen() {
+        let g = FakeGroup()
+        let m = AppModel(group: g)
+        m.open(URL(string: qr)!)
+        XCTAssertEqual(m.linkedWindow, qr)
+        let code = "cbb://joiner?s=" + String(repeating: "ab", count: 32) + "&fp=" + String(repeating: "cd", count: 32) + "&n=Pi"
+        m.open(URL(string: code)!)
+        XCTAssertEqual(m.linkedJoiner, code)
+        m.open(URL(string: "cbb://other?x")!)
+        XCTAssertEqual(m.linkedJoiner, code)
+    }
+
     /// Six digits typed from a window's screen, spaces aside, go to the
     /// window found at home.
     /// A phone the group removed is no longer among its devices; leaving

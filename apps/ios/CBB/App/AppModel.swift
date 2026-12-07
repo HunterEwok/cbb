@@ -184,11 +184,16 @@ protocol GroupController: AnyObject {
     /// Drops a change of root the person did not confirm.
     func cancelChangeRoot()
     /// Opens the group's home window: shown gets its QR code and
-    /// six digits; returns the name of the device that joined.
-    func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
+    /// six digits; returns the name of the device that joined. With
+    /// joiner, a joining device's scanned code (D-154), the window takes
+    /// that device alone and shows nothing.
+    func openWindow(joiner: String, shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
     /// Joins a group by a window's QR code, or by the six digits
     /// typed from its screen (qr empty).
     func joinByWindow(_ qr: String, digits: String) async throws
+    /// Joins a group by this phone's own code (D-154): shown gets its text
+    /// for a device of the group to scan.
+    func joinByOwnCode(shown: @escaping @MainActor (String) -> Void) async throws
 }
 
 extension GroupController {
@@ -202,10 +207,11 @@ extension GroupController {
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
     func readInvite(_ text: String) throws { throw PendingGroup.Failure.notReady }
     func cancelChangeRoot() {}
-    func openWindow(shown _: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
+    func openWindow(joiner _: String, shown _: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
         throw PendingGroup.Failure.notReady
     }
     func joinByWindow(_ qr: String, digits: String) async throws { throw PendingGroup.Failure.notReady }
+    func joinByOwnCode(shown _: @escaping @MainActor (String) -> Void) async throws { throw PendingGroup.Failure.notReady }
     var notices: [Notice] { [] }
     func dismissNotice(_ id: String) async throws {}
     var rootChanged: AppModel.RootChange? { nil }
@@ -827,7 +833,7 @@ final class AppModel: ObservableObject {
     /// A group made here takes the phone Home only once the window ends:
     /// Start shows this window, and leaving Start while it is open would
     /// close it the moment it opened.
-    func addByWindow() async -> Bool {
+    func addByWindow(joiner: String = "") async -> Bool {
         message = nil
         var made = false
         defer {
@@ -843,7 +849,7 @@ final class AppModel: ObservableObject {
                 await refresh()
                 isAdmin = group.isAdmin
             }
-            let name = try await group.openWindow { [weak self] qr, digits in
+            let name = try await group.openWindow(joiner: joiner) { [weak self] qr, digits in
                 self?.windowQr = qr
                 self?.windowDigits = digits
             }
@@ -891,6 +897,72 @@ final class AppModel: ObservableObject {
             return false
         }
     }
+
+    /// This phone's own code while the join screen shows it (D-154).
+    @Published private(set) var ownCode: String?
+
+    /// Joins a group of 0.6 by this phone's own code, which a phone of the
+    /// group scans on its Add a device screen; then goes Home. The join
+    /// screen runs it, so leaving it, or a join by a window's code, cancels
+    /// it.
+    func joinByOwnCode() async -> Bool {
+        // A message stays: the join by a window's code that failed before
+        // the code shows again said it.
+        defer { ownCode = nil }
+        do {
+            try await group.joinByOwnCode { [weak self] code in self?.ownCode = code }
+            await refresh()
+            isAdmin = group.isAdmin
+            phase = .home
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            message = Self.describe(error)
+            return false
+        }
+    }
+
+    /// A joining device's code a link opened (open), for Add a device to
+    /// ask about, and a pairing window's link, for the join screen to dial.
+    @Published var linkedJoiner: String?
+    @Published var linkedWindow: String?
+
+    /// A cbb:// link the system opened in the app (docs/apps.md, "Links"):
+    /// an invitation goes to the screen that accepts it, a pairing window's
+    /// link to the join screen, a joining device's code to Add a device.
+    func open(_ url: URL) {
+        let text = url.absoluteString.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = text.lowercased()
+        if lower.hasPrefix("cbb://join#") {
+            _ = readInvitation(text)
+        } else if lower.hasPrefix(Self.windowQR) {
+            guard phase == .start else {
+                message = String(localized: "This phone is in a group already. Leave it first to join another.", bundle: .app)
+                return
+            }
+            linkedWindow = text
+        } else if Self.joinerName(text) != nil {
+            guard !group.hasGroup || isAdmin else {
+                message = String(localized: "Only an admin of the group adds devices.", bundle: .app)
+                return
+            }
+            linkedJoiner = text
+        }
+    }
+
+    /// The name in a joining device's code (cbb://joiner?…, D-154), for
+    /// "Add <name>?"; nil when text is no such code.
+    nonisolated static func joinerName(_ text: String) -> String? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.lowercased().hasPrefix(joinerCode), let items = URLComponents(string: t)?.queryItems else { return nil }
+        guard items.contains(where: { $0.name == "s" }), items.contains(where: { $0.name == "fp" }) else { return nil }
+        return items.first { $0.name == "n" }?.value ?? ""
+    }
+
+    /// How a joining device's own code starts (docs/protocol.md, section
+    /// 7, "A joining device's code").
+    nonisolated static let joinerCode = "cbb://joiner?"
 
     /// How the QR code of a pairing window of 0.6 starts (docs/protocol.md,
     /// section 7, "The window's QR code").

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f9abeeb245e1 -->
+<!-- source: 495fb59b0b40 -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -75,7 +75,7 @@ Usa una instalación sin root solo cuando no sea posible una instalación normal
 
 SteamOS reemplaza su sistema de archivos raíz en cada actualización del sistema operativo, así que el instalador coloca Connect Beyond Borders en `/opt/cbb` en lugar de `/usr/local` y registra sus archivos de configuración de `/etc` en `/etc/atomic-update.conf.d/cbb.conf`. Tu instalación y tu pertenencia al grupo se conservan tras las actualizaciones de SteamOS.
 
-- Después de cerrar sesión y volver a iniciarla, `cbb` está en tu `PATH` en Konsole. Como `sudo` no busca en `/opt/cbb/bin`, los comandos que requieren `sudo` deben usar la ruta completa, como `sudo /opt/cbb/bin/cbb pair -code`.
+- Después de cerrar sesión y volver a iniciarla, `cbb` está en tu `PATH` en Konsole. Como `sudo` no busca en `/opt/cbb/bin`, los comandos que requieren `sudo` deben usar la ruta completa, como `sudo /opt/cbb/bin/cbb pair`.
 - En el Modo escritorio, el portapapeles se sincroniza como en cualquier escritorio KDE Plasma.
 - En el Modo juego no hay portapapeles de escritorio, así que allí no se sincroniza nada; el servicio sigue ejecutándose y se pone al día cuando vuelves al Modo escritorio.
 - Para quitarlo, ejecuta `sudo sh /opt/cbb/share/uninstall.sh`.
@@ -179,10 +179,10 @@ Para un NAS o un servidor doméstico siempre encendido sin escritorio (consulta 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/HunterEwok/cbb/main/packaging/docker/compose.home.yaml
 docker compose -f compose.home.yaml up -d
-docker compose -f compose.home.yaml exec cbb cbb pair -code
+docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-Abre primero una ventana de emparejamiento en tu teléfono o en un ordenador administrador y escribe los seis dígitos cuando `cbb pair -code` los pida.
+`cbb pair` dibuja el código de este dispositivo; escanéalo con **Añadir un dispositivo** en tu iPhone. Con un teléfono que muestra seis dígitos en su lugar, ejecuta `cbb pair -code` y escríbelos.
 
 ## El cortafuegos
 

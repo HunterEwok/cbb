@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 3de5c34cdcbc -->
+<!-- source: 3b49935c5a65 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -30,10 +30,10 @@ Para ver qué apps se han probado en hardware real frente a emuladores y CI, con
 Cuando abres la app sin ningún grupo configurado, tienes tres opciones:
 
 - **Crear un grupo:** La app crea la clave principal del grupo dentro del hardware de seguridad de tu teléfono (Secure Enclave en iPhone, Keystore en Android, OP-TEE en Aurora OS 5 o HUKS en HarmonyOS) y te pide confirmar con tu cara, huella, código o (en Aurora OS) el PIN propio de la app. Después muestra una sola vez la **clave de recuperación** del grupo y ofrece **Escribir en una hoja**, **Escribir en la YubiKey** (por NFC o USB-C donde sea compatible), o ambas. Cuando la guardes, la app abre la ventana de emparejamiento **Añadir un dispositivo**.
-- **Unirse a un grupo:** Escanea el código QR que muestra **Añadir un dispositivo** en un teléfono o un ordenador administrador de tu red doméstica, o te deja escribir sus seis dígitos. Un teléfono siempre se une como miembro; el dispositivo principal puede hacerlo administrador después.
+- **Unirse a un grupo:** En un iPhone, muestra el código de este teléfono para que un teléfono del grupo lo escanee con **Añadir un dispositivo**; **¿Te acepta un ordenador? Escanea su código** escanea el código QR que muestra un ordenador administrador, y puedes escribir sus seis dígitos. En Android, HarmonyOS y Aurora OS, escanea el código QR que muestra **Añadir un dispositivo** en un teléfono o un ordenador administrador de tu red doméstica, o te deja escribir sus seis dígitos. Un teléfono siempre se une como miembro; el dispositivo principal puede hacerlo administrador después.
 - **Unirse con una invitación:** Escanea el código QR de una invitación, pega su texto o abre un archivo de invitación para unirte a un grupo desde fuera de casa a través del hub del grupo.
 
-Para añadir un dispositivo desde **Inicio** en el dispositivo principal o en un teléfono administrador, toca **+** y elige **Añadir un dispositivo** (muestra un código QR y seis dígitos durante cinco minutos) o **Enviar una invitación** (para un dispositivo que está fuera de casa).
+Para añadir un dispositivo desde **Inicio** en el dispositivo principal o en un teléfono administrador, toca **+** y elige **Añadir un dispositivo** (en un iPhone abre la cámara para escanear el código del dispositivo nuevo, y **Mostrar dígitos** muestra en cambio un código QR y seis dígitos; en otros teléfonos los muestra durante cinco minutos) o **Enviar una invitación** (para un dispositivo que está fuera de casa).
 
 ### Sincronización diaria
 
@@ -92,7 +92,7 @@ Cada acción que cambia el grupo pide tu cara, huella, código o (en Aurora OS) 
 
 ### Un segundo teléfono y un teléfono perdido
 
-- **Añadir un segundo teléfono:** Toca **+** en tu teléfono principal, luego toca **Unirse a un grupo** en el segundo teléfono y escanea el código QR. El segundo teléfono se une como miembro. Ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador** para tener un segundo teléfono administrador.
+- **Añadir un segundo teléfono:** Toca **Unirse a un grupo** en el segundo teléfono, luego toca **+** en tu teléfono principal y escanea el código que muestra el segundo teléfono (con un teléfono principal Android, HarmonyOS o Aurora OS, es el segundo teléfono el que escanea el código del principal). El segundo teléfono se une como miembro. Ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador** para tener un segundo teléfono administrador.
 - **Si se pierde un teléfono:** Quítalo desde **Inicio** en otro teléfono administrador. Tus demás dispositivos siguen en el grupo. Si el teléfono perdido era el **dispositivo principal**, abre **Ajustes > Mover el grupo a este teléfono** en otro dispositivo del grupo, aporta tu clave de recuperación (hoja o YubiKey) y deja sin marcar el teléfono perdido para que el grupo lo rechace. Consulta [Si se pierde un dispositivo](lost-device.md).
 
 ### Ajustes

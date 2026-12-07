@@ -26,13 +26,14 @@ network, since mDNS and the member port must be on the home network:
 
 ```sh
 docker compose -f compose.home.yaml up -d
-docker compose -f compose.home.yaml exec cbb cbb pair -code
+docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-The container is named `cbb`, so `docker exec -it cbb cbb pair -code` works
-too. Open a pairing window on the group's main device or an admin (`cbb pair`, or **Add a
-device** in the app), then type its 6-digit code here; the container finds the window on the
-home network. Join it as an ordinary member: the keys that admit devices belong
+The container is named `cbb`, so `docker exec -it cbb cbb pair` works too. It draws the
+container's code: scan it with **Add a device** on an iPhone of the group, and the container
+finds the window the phone opens for it on the home network. To use digits instead, open a
+pairing window on the group's main device or an admin (`cbb pair` there, or **Show digits** in
+the app) and run `cbb pair -code` here. Join it as an ordinary member: the keys that admit devices belong
 on the devices you hold, not on a server. The container cannot change the host's firewall;
 let the home network reach TCP 8764 (or `CBB_PORT`) and UDP 5353.
 

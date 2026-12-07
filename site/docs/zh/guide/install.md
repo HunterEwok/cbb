@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f9abeeb245e1 -->
+<!-- source: 495fb59b0b40 -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -75,7 +75,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 SteamOS 每次系统更新都会替换根文件系统，因此安装程序会把 Connect Beyond Borders 安装在 `/opt/cbb` 而非 `/usr/local`，并将 `/etc` 下的配置文件登记在 `/etc/atomic-update.conf.d/cbb.conf` 中。你的安装和群组成员身份在 SteamOS 更新后会继续保留。
 
-- 注销并重新登录后，`cbb` 会位于 Konsole 的 `PATH` 中。由于 `sudo` 不会搜索 `/opt/cbb/bin`，需要 `sudo` 的命令必须使用完整路径，例如 `sudo /opt/cbb/bin/cbb pair -code`。
+- 注销并重新登录后，`cbb` 会位于 Konsole 的 `PATH` 中。由于 `sudo` 不会搜索 `/opt/cbb/bin`，需要 `sudo` 的命令必须使用完整路径，例如 `sudo /opt/cbb/bin/cbb pair`。
 - 在桌面模式下，剪贴板同步方式与其他任何 KDE Plasma 桌面相同。
 - 在游戏模式下没有桌面剪贴板，因此不会同步；服务会继续运行，并在你回到桌面模式时追上进度。
 - 要卸载，请运行 `sudo sh /opt/cbb/share/uninstall.sh`。
@@ -179,10 +179,10 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/HunterEwok/cbb/main/packaging/docker/compose.home.yaml
 docker compose -f compose.home.yaml up -d
-docker compose -f compose.home.yaml exec cbb cbb pair -code
+docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-先在手机或管理员电脑上打开配对窗口，然后在 `cbb pair -code` 提示时输入这六位数字。
+`cbb pair` 会画出此设备的二维码；在 iPhone 上用**添加设备**扫描它。如果手机显示的是六位数字，请运行 `cbb pair -code` 并输入它们。
 
 ## 防火墙
 

@@ -39,6 +39,9 @@ go.work.sum
 /apps/macos/CBBMac/Info.plist
 /interop-out/
 
+# The tray app's program, from go build in its folder
+/apps/desktop/desktop
+
 # The Android app's build output
 /apps/android/**/build/
 # The ZX Spectrum Next's dot command

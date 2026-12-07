@@ -135,7 +135,7 @@ CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	الترقية المُساعَدة (ASU، owut) تستبعد الحزم التي ليست من مستودعات OpenWrt: ثبّته مرة أخرى بعد الترقية.
 Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	التالي: افتح نافذة الاقتران على جهاز من المجموعة، ثم شغّل هنا cbb pair -code -name router واكتب الأرقام الستة التي تعرضها.
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	أُزيل CBB. تبقى مفاتيحه في /etc/cbb لإعادة التثبيت؛ ويحذفها --purge.
-This device is in no group yet. Open a pairing window on a device of the group (cbb pair there), then type the six digits it shows here (--no-pair skips this).	هذا الجهاز ليس في أي مجموعة بعد. افتح نافذة الاقتران على جهاز من المجموعة (cbb pair هناك)، ثم اكتب هنا الأرقام الستة التي تعرضها (--no-pair يتخطّى ذلك).
+This device is in no group yet. On a phone of the group, tap Add a device and scan the code shown here (--no-pair skips this).	هذا الجهاز ليس في أي مجموعة بعد. على هاتف من المجموعة، اضغط «إضافة جهاز» وامسح الرمز المعروض هنا (‎--no-pair يتخطى ذلك).
 could not record how CBB was installed; cbb update takes it as get.sh	تعذّر تسجيل طريقة تثبيت CBB؛ سيعدّها cbb update تثبيتًا عبر get.sh
 automatic updates are on or off, not %s	التحديثات التلقائية on أو off، وليست %s
 CBB can check once a day for a release the project signed and install it; the check tells GitHub this device's address, as any download does.	يمكن لـ CBB أن يبحث مرة يوميًا عن إصدار وقّعه المشروع ويثبّته؛ ويُطلع البحث GitHub على عنوان هذا الجهاز، كما يفعل أي تنزيل.

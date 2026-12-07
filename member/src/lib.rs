@@ -163,6 +163,7 @@ Usage: cbb <command> [arguments]
 
 Start
   new                  Create a group, with this computer as its main device
+  pair                 Join a group: show this device's code to a phone
   pair -code           Join a group: type the six digits a group device shows
   leave                Leave the group
 
@@ -252,6 +253,9 @@ fn help_all_first() -> &'static str {
 
 Start
   new                     Create a group with this computer as its main device.
+  pair [-name NAME] [-caps LIST]
+                          In no group: show this device's code (a QR code here) for a phone
+                          of the group to scan on Add a device; this device then joins.
   pair -code [ADDRESS:PORT] [-name NAME] [-caps LIST]
                           In no group: join a pairing window by its six digits, typed here;
                           -caps joins as a member that can do a comma-separated subset of

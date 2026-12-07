@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f9abeeb245e1 -->
+<!-- source: 495fb59b0b40 -->
 # التثبيت
 
 لمن يثبّت Connect Beyond Borders أو يحدّثه أو يتحقق منه أو يزيله على حاسوب أو موجّه أو خادم منزلي. لتطبيقات الهواتف والأجهزة اللوحية والساعات والتلفاز، انظر [التطبيقات](apps.md).
@@ -75,7 +75,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 يستبدل SteamOS نظام ملفاته الجذري مع كل تحديث للنظام، لذا يضع المثبّت Connect Beyond Borders في `/opt/cbb` بدلًا من `/usr/local` ويسجّل ملفات إعداده في `/etc` ضمن `/etc/atomic-update.conf.d/cbb.conf`. ويبقى تثبيتك وعضويتك في المجموعة محفوظَين عبر تحديثات SteamOS.
 
-- بعد تسجيل الخروج ثم تسجيل الدخول مجددًا، يصبح `cbb` ضمن `PATH` في Konsole. ولأن `sudo` لا يبحث في `/opt/cbb/bin`، يجب أن تستخدم الأوامر التي تتطلب `sudo` المسار الكامل، مثل `sudo /opt/cbb/bin/cbb pair -code`.
+- بعد تسجيل الخروج ثم تسجيل الدخول مجددًا، يصبح `cbb` ضمن `PATH` في Konsole. ولأن `sudo` لا يبحث في `/opt/cbb/bin`، يجب أن تستخدم الأوامر التي تتطلب `sudo` المسار الكامل، مثل `sudo /opt/cbb/bin/cbb pair`.
 - في وضع سطح المكتب، تتزامن الحافظة كما على أي سطح مكتب KDE Plasma.
 - في وضع الألعاب، لا توجد حافظة لسطح المكتب، لذا لا يتزامن شيء هناك؛ وتستمر الخدمة في العمل وتلحق بالمزامنة عند عودتك إلى وضع سطح المكتب.
 - لإزالته، شغّل `sudo sh /opt/cbb/share/uninstall.sh`.
@@ -179,10 +179,10 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/HunterEwok/cbb/main/packaging/docker/compose.home.yaml
 docker compose -f compose.home.yaml up -d
-docker compose -f compose.home.yaml exec cbb cbb pair -code
+docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-افتح نافذة اقتران على هاتفك أو على حاسوب مشرف أولًا، ثم اكتب الأرقام الستة عندما يطلبها `cbb pair -code`.
+يرسم `cbb pair` رمز هذا الجهاز؛ امسحه بـ**إضافة جهاز** على iPhone. ومع هاتف يعرض ستة أرقام بدلًا من ذلك، شغّل `cbb pair -code` واكتبها.
 
 ## جدار الحماية
 

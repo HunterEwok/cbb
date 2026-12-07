@@ -39,14 +39,18 @@ When you open the app with no group configured, you have three choices:
   PIN. It then shows the group's **recovery key** once and offers **Write on a sheet**, **Write
   to YubiKey** (over NFC or USB-C where supported), or both. After you save it, the app opens the
   **Add a device** pairing window.
-- **Join a group:** Scans the QR code shown by **Add a device** on an existing phone or admin
-  computer on your home network, or lets you type its six digits. A phone always joins as a
+- **Join a group:** On an iPhone, shows this phone's code for a phone of the group to scan with
+  **Add a device**; **Is a computer accepting? Scan its code** scans the QR code an admin
+  computer shows, and you can type its six digits. On Android, HarmonyOS and Aurora OS, scans the
+  QR code shown by **Add a device** on an existing phone or admin computer on your home network,
+  or lets you type its six digits. A phone always joins as a
   member; the main device can promote it to an admin afterward.
 - **Join with an invitation:** Scans an invitation QR code, pastes its text, or opens an
   invitation file to join a group from away from home through the group's hub.
 
 To add a device from **Home** on the main device or an admin phone, tap **+** and choose
-**Add a device** (shows a QR code and six digits for five minutes) or **Send an invitation** (for
+**Add a device** (on an iPhone it opens the camera to scan the new device's code, and **Show
+digits** shows a QR code and six digits instead; on other phones it shows them for five minutes) or **Send an invitation** (for
 a device away from home).
 
 ### Everyday syncing
@@ -154,8 +158,9 @@ the app also asks to renew the group's away-from-home server credentials every 3
 
 ### A second phone and a lost phone
 
-- **Add a second phone:** Tap **+** on your main phone, then tap **Join a group** on the second
-  phone and scan the QR code. The second phone joins as a member. Open it on **Home** on your
+- **Add a second phone:** Tap **Join a group** on the second phone, then tap **+** on your main
+  phone and scan the code the second phone shows (with an Android, HarmonyOS or Aurora OS main
+  phone, the second phone scans the main phone's code instead). The second phone joins as a member. Open it on **Home** on your
   main phone and tap **Make it an admin** so you have a second admin phone.
 - **If a phone is lost:** Remove it from **Home** on another admin phone. Your other devices stay
   in the group. If the lost phone was the **main device**, open **Settings > Move the group to

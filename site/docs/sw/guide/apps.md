@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 3de5c34cdcbc -->
+<!-- source: 3b49935c5a65 -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -30,10 +30,10 @@ Ili kuona ni programu zipi zimejaribiwa kwenye maunzi halisi dhidi ya viigaji na
 Unapofungua programu bila kikundi kilichosanidiwa, una chaguo tatu:
 
 - **Unda kikundi:** Programu inaunda ufunguo mkuu wa kikundi ndani ya maunzi ya usalama ya simu yako (Secure Enclave kwenye iPhone, Keystore kwenye Android, OP-TEE kwenye Aurora OS 5, au HUKS kwenye HarmonyOS) na kukuomba uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN ya programu yenyewe. Kisha inaonyesha **ufunguo wa urejeshaji** wa kikundi mara moja na kutoa chaguo la **Andika kwenye karatasi**, **Andika kwenye YubiKey** (kupitia NFC au USB-C inapoungwa mkono), au vyote viwili. Baada ya kuuhifadhi, programu inafungua dirisha la kuoanisha la **Ongeza kifaa**.
-- **Jiunge na kikundi:** Huchanganua msimbo wa QR unaoonyeshwa na **Ongeza kifaa** kwenye simu iliyopo au kompyuta ya msimamizi kwenye mtandao wako wa nyumbani, au hukuruhusu kuandika tarakimu zake sita. Simu hujiunga kama mwanachama kila mara; kifaa kikuu kinaweza kuipandisha cheo kuwa msimamizi baadaye.
+- **Jiunge na kikundi:** Kwenye iPhone, huonyesha msimbo wa simu hii ili simu ya kikundi iuchanganue kwa **Ongeza kifaa**; **Kompyuta inakubali? Changanua msimbo wake** huchanganua msimbo wa QR unaoonyeshwa na kompyuta ya msimamizi, na unaweza kuandika tarakimu zake sita. Kwenye Android, HarmonyOS na Aurora OS, huchanganua msimbo wa QR unaoonyeshwa na **Ongeza kifaa** kwenye simu iliyopo au kompyuta ya msimamizi kwenye mtandao wako wa nyumbani, au hukuruhusu kuandika tarakimu zake sita. Simu hujiunga kama mwanachama kila mara; kifaa kikuu kinaweza kuipandisha cheo kuwa msimamizi baadaye.
 - **Jiunge kwa mwaliko:** Huchanganua msimbo wa QR wa mwaliko, hubandika maandishi yake, au hufungua faili ya mwaliko ili kujiunga na kikundi ukiwa mbali na nyumbani kupitia kitovu cha kikundi.
 
-Ili kuongeza kifaa kutoka **Mwanzo** kwenye kifaa kikuu au simu ya msimamizi, gusa **+** na uchague **Ongeza kifaa** (huonyesha msimbo wa QR na tarakimu sita kwa dakika tano) au **Tuma mwaliko** (kwa kifaa kilicho mbali na nyumbani).
+Ili kuongeza kifaa kutoka **Mwanzo** kwenye kifaa kikuu au simu ya msimamizi, gusa **+** na uchague **Ongeza kifaa** (kwenye iPhone hufungua kamera ili kuchanganua msimbo wa kifaa kipya, na **Onyesha tarakimu** huonyesha badala yake msimbo wa QR na tarakimu sita; kwenye simu nyingine huvionyesha kwa dakika tano) au **Tuma mwaliko** (kwa kifaa kilicho mbali na nyumbani).
 
 ### Usawazishaji wa kila siku
 
@@ -92,7 +92,7 @@ Kila kitendo kinachobadilisha kikundi huomba uso wako, alama ya kidole, nambari 
 
 ### Simu ya pili na simu iliyopotea
 
-- **Ongeza simu ya pili:** Gusa **+** kwenye simu yako kuu, kisha uguse **Jiunge na kikundi** kwenye simu ya pili na uchanganue msimbo wa QR. Simu ya pili inajiunga kama mwanachama. Ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi** ili uwe na simu ya pili ya msimamizi.
+- **Ongeza simu ya pili:** Gusa **Jiunge na kikundi** kwenye simu ya pili, kisha uguse **+** kwenye simu yako kuu na uchanganue msimbo unaoonyeshwa na simu ya pili (ikiwa simu kuu ni ya Android, HarmonyOS au Aurora OS, simu ya pili ndiyo huchanganua msimbo wa simu kuu). Simu ya pili inajiunga kama mwanachama. Ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi** ili uwe na simu ya pili ya msimamizi.
 - **Simu ikipotea:** Iondoe kutoka **Mwanzo** kwenye simu nyingine ya msimamizi. Vifaa vyako vingine hubaki kwenye kikundi. Ikiwa simu iliyopotea ilikuwa **kifaa kikuu**, fungua **Mipangilio > Hamishia kikundi kwenye simu hii** kwenye kifaa kingine cha kikundi, weka ufunguo wako wa urejeshaji (karatasi au YubiKey), na uache simu iliyopotea bila alama ili kikundi kiikatae. Tazama [Kifaa kikipotea](lost-device.md).
 
 ### Mipangilio

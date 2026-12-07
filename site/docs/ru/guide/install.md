@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f9abeeb245e1 -->
+<!-- source: 495fb59b0b40 -->
 # Установка
 
 Для всех, кто устанавливает, обновляет, проверяет или удаляет Connect Beyond Borders на компьютере,
@@ -108,7 +108,7 @@ Connect Beyond Borders в `/opt/cbb` вместо `/usr/local` и регистр
 
 - После выхода из системы и повторного входа `cbb` появится в `PATH` в Konsole. Поскольку `sudo` не
   ищет в `/opt/cbb/bin`, для команд, требующих `sudo`, нужно указывать полный путь, например
-  `sudo /opt/cbb/bin/cbb pair -code`.
+  `sudo /opt/cbb/bin/cbb pair`.
 - В режиме рабочего стола буфер обмена синхронизируется как на любом рабочем столе KDE Plasma.
 - В игровом режиме нет буфера обмена рабочего стола, поэтому там ничего не синхронизируется; служба
   продолжает работать и догоняет изменения, когда вы возвращаетесь в режим рабочего стола.
@@ -243,11 +243,11 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/HunterEwok/cbb/main/packaging/docker/compose.home.yaml
 docker compose -f compose.home.yaml up -d
-docker compose -f compose.home.yaml exec cbb cbb pair -code
+docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-Сначала откройте окно сопряжения на телефоне или на компьютере-администраторе, а затем введите шесть
-цифр, когда `cbb pair -code` запросит их.
+`cbb pair` рисует код этого устройства; отсканируйте его экраном **Добавить устройство** на iPhone.
+Если телефон вместо этого показывает шесть цифр, выполните `cbb pair -code` и введите их.
 
 ## Файрвол
 

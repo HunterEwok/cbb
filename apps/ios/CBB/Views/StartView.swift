@@ -41,6 +41,10 @@ struct StartView: View {
         }
         .task { model.prepare() }
         .sheet(isPresented: $adding) { AddDeviceView() }
+        // A link opened in the app (AppModel.open): a joining device's code
+        // opens Add a device, a window's link the join screen.
+        .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
+        .onChange(of: model.linkedWindow, initial: true) { _, w in if w != nil { join(.code) } }
         .sheet(isPresented: $invited) { InvitationView() }
         .sheet(item: $notice) { way in
             JoinNotice(go: { notice = nil; enter(way) }, cancel: { notice = nil })

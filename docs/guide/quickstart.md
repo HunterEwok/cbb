@@ -14,8 +14,8 @@ devices.
 ![A phone holding the group's key connects with Linux, Mac, and Windows computers so every device shares one clipboard directly on your home network](../images/group.svg)
 
 If you want to start a group without a phone app (using computers only), follow
-[Without the app](without-app.md). If you have phones only, skip steps 2 and 3, tap **+** on the
-first phone, and tap **Join a group** on each additional phone to scan its QR code (see
+[Without the app](without-app.md). If you have phones only, skip steps 2 and 3, tap **Join a group** on
+each additional phone and scan its code with **+** on the first phone (see
 [two kinds of group](how-it-works.md#two-kinds-of-group)).
 
 ## 1. Install the app and create a group on your phone
@@ -77,24 +77,25 @@ see [Installing](install.md).
 
 ## 3. Add the computer to your group
 
-1. On your phone, make sure **Add a device** is open. If you are on **Home**, tap **+** and
-   choose **Add a device**. The screen displays a QR code and six digits, and waits for five
-   minutes.
-2. On your computer, join using a terminal or the desktop app:
-   - **In a terminal (Linux and macOS):** run `sudo cbb pair -code`, then type the six digits
-     shown on your phone.
-   - **In a terminal (Windows):** open a terminal as administrator, run `cbb pair -code`, then
-     type the six digits.
+1. On your computer, show its code using a terminal or the desktop app:
+   - **In a terminal (Linux and macOS):** run `sudo cbb pair`. It draws a QR code.
+   - **In a terminal (Windows):** open a terminal as administrator and run `cbb pair`.
    - **In the desktop app (Linux tray app, Windows tray app, or macOS menu bar app):** open
-     **CBB**, select **Join a group**, type the six digits, and confirm with your administrator
-     password when asked.
+     **CBB**, select **Join a group**, and confirm with your administrator password when asked.
+2. On your iPhone, make sure **Add a device** is open. If you are on **Home**, tap **+** and
+   choose **Add a device**. Scan the computer's code and tap **Add**.
+
+If your phone shows a QR code and six digits instead (an Android, HarmonyOS or Aurora OS phone,
+or after **Show digits** on an iPhone), type the six digits on the computer: run
+`sudo cbb pair -code` (as administrator on Windows) and type them, or type them in the desktop
+app's **Join a group**.
 
 **What you see:** Your computer confirms that it joined the group, and the **Add a device** screen
 on your phone closes. On your phone's **Home** screen, the computer appears in your device list
 and shows as online.
 
-Add any other computers the same way: install Connect Beyond Borders, open **Add a device** on
-your phone, and run `cbb pair -code` (or use **Join a group** in the desktop app).
+Add any other computers the same way: install Connect Beyond Borders, run `cbb pair` (or use
+**Join a group** in the desktop app), and scan its code with **Add a device** on your phone.
 
 ## 4. Copy on one, paste on another
 
@@ -132,8 +133,10 @@ Once your first phone and computer are syncing, consider these two additions:
   ([Keys and attestation](keys.md#admins-and-attestation)). You can also make an always-on
   computer your group's **hub** so your devices keep syncing away from home; see
   [Away from home](away-from-home.md).
-- **Add a second phone:** Tap **+** on your main phone, then tap **Join a group** on the second
-  phone and scan the QR code. The second phone joins as a member. To let it manage devices as
+- **Add a second phone:** Tap **Join a group** on the second phone, then tap **+** on your main
+  phone and scan the code the second phone shows (with an Android, HarmonyOS or Aurora OS main
+  phone, the second phone scans the main phone's code instead). The second phone joins as a
+  member. To let it manage devices as
   well, open it on **Home** on your main phone and tap **Make it an admin**. Keep your recovery
   key safe in case you ever need to move the group to another main device
   ([If a device is lost](lost-device.md)).

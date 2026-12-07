@@ -41,6 +41,8 @@ struct HomeView: View {
         .sheet(isPresented: $inviting) { InviteSheet() }
         .sheet(isPresented: Binding(get: { pasteChoice == nil && model.phase == .home }, set: { _ in })) { PasteNote() }
         .sheet(isPresented: $adding) { AddDeviceView() }
+        // A joining device's code a link opened (AppModel.open).
+        .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
         .sheet(item: Binding(get: { arrange.pasting.flatMap { id in model.devices.first { $0.id == id } } },
                              set: { if $0 == nil { arrange.pasting = nil } })) { d in
             PasteView(device: d)

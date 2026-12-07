@@ -19459,6 +19459,52 @@
         }
       }
     },
+    "This device is in a group already. Leave it first to join another.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الجهاز في مجموعة بالفعل. غادرها أولًا للانضمام إلى أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo ya está en un grupo. Sal de él antes de unirte a otro."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה כבר בקבוצה. צאו ממנה קודם כדי להצטרף לאחרת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस पहले से एक समूह में है। दूसरे में शामिल होने के लिए पहले इसे छोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство уже в группе. Чтобы вступить в другую, сначала выйдите из неё."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki tayari kiko kwenye kikundi. Kiondoke kwanza ili ujiunge na kingine."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备已在一个群组中。请先退出，再加入其他群组。"
+          }
+        }
+      }
+    },
     "This device is in no group yet": {
       "localizations": {
         "ar": {

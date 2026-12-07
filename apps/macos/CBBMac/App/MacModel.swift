@@ -795,6 +795,23 @@ final class MacModel: ObservableObject {
         }
     }
 
+    /// A cbb:// link the system opened in the app: a pairing window's link
+    /// joins by it, as when pasted in the join sheet, on a Mac in no group;
+    /// the window opens to show how it goes.
+    func open(_ url: URL) async {
+        let text = url.absoluteString
+        guard text.lowercased().hasPrefix("cbb://pair?") else {
+            Self.log.notice("a link this app does not open: \(url.scheme ?? "", privacy: .public)")
+            return
+        }
+        showWindow()
+        guard !inGroup else {
+            message = String(localized: "This device is in a group already. Leave it first to join another.")
+            return
+        }
+        await joinGroup(text)
+    }
+
     /// Gives up showing this Mac's own code.
     func stopOwnCode() async {
         guard let p = processes[.ownCode] else { return }

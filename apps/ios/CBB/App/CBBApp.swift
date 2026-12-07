@@ -28,6 +28,8 @@ struct CBBApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(model)
+                // cbb:// links (AppModel.open).
+                .onOpenURL { model.open($0) }
         }
         // The member follows the app to the front and to the background.
         .onChange(of: scenePhase, initial: true) { _, phase in

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f9abeeb245e1 -->
+<!-- source: 495fb59b0b40 -->
 # इंस्टॉल करना
 
 उन लोगों के लिए जो किसी कंप्यूटर, राउटर या होम सर्वर पर Connect Beyond Borders इंस्टॉल, अपडेट, सत्यापित या हटा रहे हैं। फ़ोन, टैबलेट, घड़ी और टीवी ऐप्स के लिए [ऐप](apps.md) देखें।
@@ -75,7 +75,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 SteamOS हर OS अपडेट पर अपना रूट फ़ाइल सिस्टम बदल देता है, इसलिए इंस्टॉलर Connect Beyond Borders को `/usr/local` के बजाय `/opt/cbb` में रखता है और इसकी `/etc` कॉन्फ़िगरेशन फ़ाइलों को `/etc/atomic-update.conf.d/cbb.conf` में पंजीकृत करता है। आपका इंस्टॉलेशन और समूह सदस्यता SteamOS अपडेट के बाद भी बने रहते हैं।
 
-- लॉग आउट करके दोबारा लॉग इन करने के बाद `cbb` Konsole में आपके `PATH` पर होता है। चूँकि `sudo` `/opt/cbb/bin` में नहीं खोजता, इसलिए `sudo` की ज़रूरत वाले कमांड को पूरा पाथ इस्तेमाल करना होता है, जैसे `sudo /opt/cbb/bin/cbb pair -code`।
+- लॉग आउट करके दोबारा लॉग इन करने के बाद `cbb` Konsole में आपके `PATH` पर होता है। चूँकि `sudo` `/opt/cbb/bin` में नहीं खोजता, इसलिए `sudo` की ज़रूरत वाले कमांड को पूरा पाथ इस्तेमाल करना होता है, जैसे `sudo /opt/cbb/bin/cbb pair`।
 - डेस्कटॉप मोड में क्लिपबोर्ड किसी भी KDE Plasma डेस्कटॉप की तरह सिंक होता है।
 - गेम मोड में कोई डेस्कटॉप क्लिपबोर्ड नहीं होता, इसलिए वहाँ कुछ सिंक नहीं होता; सेवा चलती रहती है और डेस्कटॉप मोड में लौटने पर बकाया सिंक पूरा कर लेती है।
 - इसे हटाने के लिए `sudo sh /opt/cbb/share/uninstall.sh` चलाएँ।
@@ -179,10 +179,10 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/HunterEwok/cbb/main/packaging/docker/compose.home.yaml
 docker compose -f compose.home.yaml up -d
-docker compose -f compose.home.yaml exec cbb cbb pair -code
+docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-पहले अपने फ़ोन या किसी एडमिन कंप्यूटर पर पेयरिंग विंडो खोलें, फिर जब `cbb pair -code` पूछे तब छह अंक टाइप करें।
+`cbb pair` इस डिवाइस का कोड बनाता है; उसे अपने iPhone पर **डिवाइस जोड़ें** से स्कैन करें। जो फ़ोन इसके बजाय छह अंक दिखाता है, उसके साथ `cbb pair -code` चलाएँ और उन्हें टाइप करें।
 
 ## फ़ायरवॉल
 

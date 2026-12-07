@@ -58,6 +58,11 @@ targets:
         # Lives in the menu bar only, as the tray app on Windows and Linux:
         # no Dock icon; the window opens from the menu.
         LSUIElement: true
+        # cbb:// links open in the app (MacModel.open): a pairing window's
+        # link joins by it, as when pasted in the join sheet.
+        CFBundleURLTypes:
+          - CFBundleURLName: tools.cbb.mac.link
+            CFBundleURLSchemes: [cbb]
         # The type of a dragged tile, which stays in the app (Views/Arrange.swift).
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: tools.cbb.mac.tile

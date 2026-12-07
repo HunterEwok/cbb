@@ -135,7 +135,7 @@ CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	attended sysupgrade（ASU、owut）不会保留 OpenWrt 软件源以外的软件包：升级后请重新安装。
 Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	下一步：在群组中的某台设备上打开配对窗口，然后在这里运行 cbb pair -code -name router，并输入它显示的六位数字。
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 /etc/cbb 中以便重新安装；--purge 会删除它们。
-This device is in no group yet. Open a pairing window on a device of the group (cbb pair there), then type the six digits it shows here (--no-pair skips this).	此设备尚未加入群组。请在群组中的某台设备上打开配对窗口（在那里运行 cbb pair），然后在这里输入它显示的六位数字（--no-pair 可跳过）。
+This device is in no group yet. On a phone of the group, tap Add a device and scan the code shown here (--no-pair skips this).	此设备尚未加入任何群组。在群组中的手机上轻点“添加设备”，并扫描此处显示的二维码（--no-pair 可跳过此步）。
 could not record how CBB was installed; cbb update takes it as get.sh	无法记录 CBB 的安装方式；cbb update 将把它视为 get.sh
 automatic updates are on or off, not %s	自动更新应为 on 或 off，而不是 %s
 CBB can check once a day for a release the project signed and install it; the check tells GitHub this device's address, as any download does.	CBB 可以每天检查一次项目签名的新版本并安装；与任何下载一样，检查时 GitHub 会得知此设备的地址。

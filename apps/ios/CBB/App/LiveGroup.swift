@@ -949,7 +949,11 @@ final class LiveGroup: GroupController {
     /// that dials proves the digits; nobody is asked. Returns the name of
     /// the device that joined; the window closes when it does, when its
     /// time is up, after three wrong codes, or when the task is cancelled.
-    func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
+    ///
+    /// With joiner, the code of a joining device this phone scanned
+    /// (cbb://joiner?…, D-154), the window takes that device's key alone and
+    /// shows nothing: shown gets empty texts once it is announced.
+    func openWindow(joiner: String = "", shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
         guard inGroup, isAdmin else { throw Failure.noGroup }
         // The device that joins gets its record signed with the group's
         // key, while the window is open.
@@ -959,6 +963,7 @@ final class LiveGroup: GroupController {
             guard !hosts.isEmpty else { throw Failure.noNetwork }
             var open = Cbb_Api_V1_ProcessOpen()
             open.addDevice.addrs = hosts
+            open.addDevice.joiner = joiner
             let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
             let p = opened.process
             var announced: BonjourPublisher?
@@ -1030,6 +1035,81 @@ final class LiveGroup: GroupController {
         try await offeringAdminKey {
             let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
             try await follow(opened.process, opened.state, invite: false) { _ in }
+        }
+    }
+
+    /// Joins a group of 0.6 by this phone's own code (D-154): shown gets
+    /// the code's text while the screen shows it, for a device of the group
+    /// with a camera to scan; that device opens a window for this phone
+    /// alone, which the app finds by Bonjour (the core's own mDNS would need
+    /// the multicast entitlement) and hands to the engine, and this phone
+    /// dials it. The screen runs it, so leaving it cancels it.
+    func joinByOwnCode(shown: @escaping @MainActor (String) -> Void) async throws {
+        guard !inGroup else { return }
+        var open = Cbb_Api_V1_ProcessOpen()
+        open.join.ownCode = Cbb_Api_V1_ProcessOpen.Join.OwnCode()
+        open.join.name = Self.validName(UIDevice.current.name)
+        try await offeringAdminKey {
+            let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+            let p = opened.process
+            defer { closeProcess(p) }
+            var st = opened.state
+            var browsing: Task<Void, Never>?
+            defer { browsing?.cancel() }
+            while true {
+                try Task.checkCancellation()
+                switch st.state {
+                case let .showCode(c)?:
+                    if browsing == nil, !c.qr.isEmpty {
+                        shown(c.qr)
+                        let window = c.announce.window
+                        let version = st.version
+                        browsing = Task { [weak self] in await self?.handOver(window: window, to: p, at: version) }
+                    }
+                case .done?:
+                    try modeBox.newDevice()
+                    joined()
+                    return
+                case let .failed(f)?:
+                    if !f.retry { throw Engine.Failure(f.error) }
+                case .closed?:
+                    throw Failure.timedOut
+                default:
+                    break
+                }
+                st = try await next(p, st.version)
+            }
+        }
+    }
+
+    /// Browses for the window whose ID is window (TXT i) and hands it to
+    /// the joining process p; gives up when cancelled.
+    private func handOver(window: String, to p: String, at version: UInt64) async {
+        let found = OSAllocatedUnfairLock<FoundMember?>(initialState: nil)
+        let b = BonjourBrowser { all in
+            found.withLock { $0 = all.first { $0.pairing && $0.windowID?.lowercased() == window.lowercased() && $0.fingerprint != nil } }
+        }
+        b.start()
+        defer { b.stop() }
+        while !Task.isCancelled {
+            if let w = found.withLock({ $0 }), let fp = w.fingerprint {
+                let addrs = await b.addresses(of: w.device)
+                if !addrs.isEmpty {
+                    var a = Cbb_Api_V1_ProcessAnswer()
+                    a.process = p
+                    a.version = version
+                    a.found.addrs = addrs
+                    a.found.fingerprint = fp
+                    do {
+                        try await call(.processAnswer(a))
+                        pairLog.notice("handed over the window found for this phone's own code")
+                        return
+                    } catch {
+                        pairLog.error("the window found was not taken: \(String(reflecting: error), privacy: .public)")
+                    }
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(200))
         }
     }
 

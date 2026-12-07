@@ -47,7 +47,12 @@ In the user interface, the device that holds the group's root key is called the 
      nothing replaces or removes it afterward; losing it prevents changing the main device, so
      recovery requires creating a new group (D-126).
    - **Join a group:** The new device always dials the admin's pairing window
-     ([protocol.md](protocol.md), section 6, "The window and who dials"; D-119). On iOS and Android,
+     ([protocol.md](protocol.md), section 6, "The window and who dials"; D-119). On iOS **Join a
+     group** shows this phone's own code (`cbb://joiner?...`, the engine's `join` with `own_code`;
+     D-154), which a phone of the group scans on **Add a device**; the app browses Bonjour for the
+     window that phone opens for it (the `i` the code's state names) and hands it to the engine
+     (`process.answer` `found`). **Is a computer accepting? Scan its code** opens the camera for a
+     window's QR code, and a field takes 6 digits or a pasted `cbb://pair?...` link. On Android
      **Join a group** opens the camera to scan the window's QR code and accepts a 6-digit code or
      pasted `cbb://pair?...` link. When the user types 6 digits, the app browses Bonjour (iOS) or
      NSD (Android) for `_cbb._tcp` records carrying `p=1`, `f`, and `i` (never the digits) and
@@ -162,13 +167,20 @@ In the user interface, the device that holds the group's root key is called the 
    (`PairingView.swift` / `AddDeviceView.swift`, `Pairing06.kt`, `WindowPage.qml`,
    `OpenWindow.ets`), showing a QR code and 6 digits while announcing `_cbb._tcp` (`p=1`, `f`, `i`)
    on the home network. The joining device scans the QR code or enters the 6 digits and joins
-   directly without a second confirmation prompt.
+   directly without a second confirmation prompt. On iOS the screen opens the camera first: a
+   joining device's own code (D-154) asks **Add <name>?**, and on yes the window opens for that
+   device alone (`AddDevice.joiner`), showing nothing while it dials; **Show digits** opens the
+   window above, which a phone without a camera starts with.
    The window's page, the joining page and an invitation's QR code are kept out of screenshots,
    screen recordings and the recent apps' preview, as the recovery sheet is: `FLAG_SECURE` on
    Android, the window's privacy mode on HarmonyOS (`common/Private.ets`). iOS lets no app refuse
    a screenshot, so there those pages and the recovery sheet only go blank in the app switcher
    (`Shielded.swift`); Aurora OS shows the app's cover there, never a page, and has no way to
    refuse a screenshot either.
+   The iPhone and Mac apps open `cbb://` links (`CFBundleURLTypes`): on iOS an invitation (`cbb://join#...`) opens the screen
+   that accepts it, a window's link (`cbb://pair?...`) the join screen, which dials it, and a
+   joining device's code (`cbb://joiner?...`) **Add a device**, which asks about it
+   (`AppModel.open`); the Mac joins by a window's link in no group (`MacModel.open`).
 
 4. **Devices** (tiles on Home and each device's detail card). Each tile shows the device glyph
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,
@@ -748,7 +760,8 @@ polls status and devices every 4 seconds.
   launch via `SMAppService.mainApp`, toggled by **Open at sign-in**. Launches with no window when
   already in a group, and opens the main window automatically once if not in a group.
 - **Start window:** When not in a group, offers **Create a group** (`cbb new`), **Join a group**
-  (`JoinSheet.swift`, `cbb pair -code`), **Join with an invitation** (`JoinInviteSheet.swift`,
+  (`JoinSheet.swift`: this Mac's own code, the API's `join` with `own_code`, beside a field for a
+  window's 6 digits or its pasted `cbb://pair?...` link), **Join with an invitation** (`JoinInviteSheet.swift`,
   `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
   joining), and **Recovery key**.
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
@@ -861,7 +874,9 @@ clipboard agent keep syncing independently.
   `cbb pair -app FILE` and reads the status JSON (`code`, `qr`,
   `address`, `expires`, `refused`, `done`, `name`); on Linux `cbb` overwrites the pre-created file
   with `O_NOFOLLOW` without creating files in `/tmp`. **Send an invitation** runs
-  `cbb invite -for 1h -app FILE -answers FILE`. **Join a group** runs `cbb pair -code`, and
+  `cbb invite -for 1h -app FILE -answers FILE`. **Join a group** runs `cbb pair -app FILE` in no group, showing this computer's own code from
+  the file's `code` (D-154) beside a field for a window's 6 digits or link, which runs
+  `cbb pair -code`; and
   **Join with an invitation** runs `cbb pair -invite - -app FILE`.
 
 CI vets, tests, and builds `cbb-desktop` in the `tray app` jobs on Linux and Windows. Windows
