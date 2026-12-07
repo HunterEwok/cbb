@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # D-148: No role in invitations
 
-- Status: accepted
+- Status: partly replaced by [D-151](0151-best-key-store-and-no-file-key-admins.md)
 - Decided: the owner, 2026-12-05
 
 ## Decision

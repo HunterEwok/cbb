@@ -82,17 +82,17 @@ among the replaced decisions and names a decision that exists.
 | [D-56](0056-syncing-images-files-and-folders.md) | Syncing images, files and folders | accepted |
 | [D-57](0057-large-content-fetched-outside-events.md) | Large content fetched outside events | accepted |
 | [D-58](0058-images-and-files-protection.md) | Images and files use text protection | partly replaced by [D-84](0084-end-to-end-sealed-copies.md) |
-| [D-59](0059-remote-paste-is-opt-in.md) | Remote paste is opt-in on each device | accepted |
+| [D-59](0059-remote-paste-is-opt-in.md) | Remote paste is opt-in on each device | partly replaced by [D-152](0152-everything-on-when-a-device-joins.md) |
 | [D-61](0061-service-reaches-only-group-servers.md) | Service reaches only group servers | accepted |
 | [D-62](0062-separate-control-and-admin-sockets.md) | Separate control and admin sockets | accepted |
 | [D-63](0063-mdns-publishing-only-on-group-networks.md) | mDNS publishing only on group networks | accepted |
 | [D-65](0065-several-hubs-in-user-order.md) | Several hubs in user order | partly replaced by [D-96](0096-computers-before-phones-as-hubs.md) |
-| [D-66](0066-group-key-level.md) | Group key level | partly replaced by [D-84](0084-end-to-end-sealed-copies.md) |
+| [D-66](0066-group-key-level.md) | Group key level | partly replaced by [D-151](0151-best-key-store-and-no-file-key-admins.md) |
 | [D-67](0067-server-credentials-instead-of-group-records.md) | Server credentials instead of group records | accepted |
 | [D-68](0068-open-blind-relay-at-cbb-tools.md) | Open blind relay at cbb.tools | accepted |
 | [D-69](0069-offline-signed-releases.md) | Offline-signed releases | accepted |
 | [D-70](0070-offline-and-strict-key-attestation.md) | Offline and strict key attestation | accepted |
-| [D-71](0071-quick-actions-on-device-itself.md) | Quick actions turned on on device itself | accepted |
+| [D-71](0071-quick-actions-on-device-itself.md) | Quick actions turned on on device itself | partly replaced by [D-152](0152-everything-on-when-a-device-joins.md) |
 | [D-72](0072-collections-belong-to-each-app.md) | Collections belong to each app installation | accepted |
 | [D-73](0073-no-iphone-hub-network-extension.md) | No iPhone hub as Network Extension | accepted |
 | [D-74](0074-encrypted-iphone-push-notifications.md) | Encrypted iPhone push notifications | accepted |
@@ -103,8 +103,8 @@ among the replaced decisions and names a decision that exists.
 | [D-79](0079-rootless-linux-install.md) | Rootless Linux install | accepted |
 | [D-80](0080-every-phone-joins-through-its-app.md) | Every phone joins through its app | accepted |
 | [D-81](0081-remote-paste-on-zx-spectrum-next.md) | Remote paste on ZX Spectrum Next | accepted |
-| [D-82](0082-sync-away-from-home-consent.md) | Consent once for sync away from home | accepted |
-| [D-83](0083-device-leaves-group-by-itself.md) | Device leaves its group by itself | partly replaced by [D-138](0138-root-leaves-removing-other-devices.md) |
+| [D-82](0082-sync-away-from-home-consent.md) | Consent once for sync away from home | partly replaced by [D-152](0152-everything-on-when-a-device-joins.md) |
+| [D-83](0083-device-leaves-group-by-itself.md) | Device leaves its group by itself | partly replaced by [D-153](0153-device-that-leaves-goes-from-every-list.md) |
 | [D-84](0084-end-to-end-sealed-copies.md) | End-to-end sealed copies | accepted |
 | [D-85](0085-one-clipboard-rule-and-live-window.md) | One clipboard rule and live window | accepted |
 | [D-86](0086-phones-run-rust-core-member.md) | Phones run the Rust core member | accepted |
@@ -163,10 +163,18 @@ among the replaced decisions and names a decision that exists.
 | [D-144](0144-watch-makes-new-admin-key.md) | Watch makes new admin key again | accepted |
 | [D-142](0142-phone-offers-admin-key-on-join.md) | Phone offers admin key on join | accepted |
 | [D-143](0143-release-publishes-through-store-apis.md) | Release publishes through store APIs | accepted |
-| [D-145](0145-apple-watch-confirms-root-signing.md) | Apple Watch confirms root signing | accepted |
+| [D-145](0145-apple-watch-confirms-root-signing.md) | Apple Watch confirms root signing | partly replaced by [D-156](0156-watch-passcode-for-each-action.md) |
 | [D-146](0146-watch-reaches-group-over-https.md) | Watch reaches group over HTTPS | accepted |
 | [D-147](0147-project-servers-in-build-settings-only.md) | Project servers in build settings only | accepted |
-| [D-148](0148-no-role-in-invitations.md) | No role in invitations | accepted |
+| [D-148](0148-no-role-in-invitations.md) | No role in invitations | partly replaced by [D-151](0151-best-key-store-and-no-file-key-admins.md) |
+| [D-149](0149-plain-wireguard-on-hubs-by-default.md) | Plain WireGuard on hubs by default | accepted |
+| [D-150](0150-hubs-known-with-everywhere-off.md) | Hubs known with sync over the internet off | accepted |
+| [D-151](0151-best-key-store-and-no-file-key-admins.md) | Best key store and no file-key admins | accepted |
+| [D-152](0152-everything-on-when-a-device-joins.md) | Everything on when a device joins | accepted |
+| [D-153](0153-device-that-leaves-goes-from-every-list.md) | Device that leaves goes from every list | accepted |
+| [D-154](0154-whoever-has-the-camera-scans.md) | Whoever has the camera scans | accepted |
+| [D-155](0155-watch-joins-as-a-device-without-a-camera.md) | Watch joins as a device without a camera | accepted |
+| [D-156](0156-watch-passcode-for-each-action.md) | Watch passcode for each action | accepted |
 
 ## Replaced decisions
 

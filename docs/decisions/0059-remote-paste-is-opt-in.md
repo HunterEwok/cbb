@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # D-59: Remote paste is opt-in on each device
 
-- Status: accepted
+- Status: partly replaced by [D-152](0152-everything-on-when-a-device-joins.md)
 
 ## Decision
 
