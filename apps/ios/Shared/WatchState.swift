@@ -120,6 +120,11 @@ struct WatchState: Codable, Equatable {
     /// own (D-155).
     static let codeKey = "code", notThisWatch = "not-this-watch"
 
+    /// The watch's hello, every two seconds while it shows its code: it
+    /// wakes the iPhone's app and keeps the link awake while the iPhone
+    /// scans the code and asks for the key.
+    static let helloKey = "hello"
+
     /// The code a watch that is in no group shows (D-155):
     /// cbb://watch?n=NAME&c=NONCE, the nonce 16 random bytes in hex. A watch
     /// has no window to dial: the iPhone it is paired with scans the code on

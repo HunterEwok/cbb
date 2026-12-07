@@ -363,6 +363,9 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- Adding the Apple Watch no longer fails at once when WatchConnectivity says it is out of reach:
+  the iPhone looks for it for 30 seconds, the watch says hello every two seconds while it shows
+  its code, and both log where the link stands.
 - On the Apple Watch two steps that ask for the passcode at once share one check, as Face ID does
   on the iPhone: a second check cancelled the first. One check counts for ten seconds.
 - The iPhone's **Show QR Code** under the camera no longer opens an empty screen when a message

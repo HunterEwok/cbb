@@ -81,7 +81,9 @@ final class WatchLink: NSObject {
     func keyRequest(renew: String? = nil, code: String? = nil) async throws -> WatchState.KeyRequest {
         var ask: [String: Any] = renew.map { [WatchState.renewKey: $0] } ?? [WatchState.certifyKey: true]
         if let code { ask[WatchState.codeKey] = code }
-        let reply = try await send(ask)
+        // Adding the watch: it is looked for over WatchConnectivity for a
+        // while, so that a moment when it is out of reach fails nothing.
+        let reply = try await send(ask, lookingFor: Self.looking)
         if let d = reply[WatchState.requestKey] as? Data { return try JSONDecoder().decode(WatchState.KeyRequest.self, from: d) }
         switch reply[WatchState.refusedKey] as? String {
         case WatchState.notProtected: throw Failure.notProtected
@@ -93,19 +95,51 @@ final class WatchLink: NSObject {
 
     /// Tells the watch its place in the group once the root added it.
     func admit(_ a: WatchState.Admission) async throws {
-        let reply = try await send([WatchState.admittedKey: try JSONEncoder().encode(a)])
+        let reply = try await send([WatchState.admittedKey: try JSONEncoder().encode(a)], lookingFor: Self.looking)
         guard reply[WatchState.admittedKey] as? Bool == true else { throw Failure.refused(reply[WatchState.refusedKey] as? String ?? "") }
     }
 
-    private func send(_ message: [String: Any]) async throws -> [String: Any] {
+    /// How long adding the watch looks for it.
+    static let looking: Duration = .seconds(30)
+
+    /// Sends message to the watch's app and returns its answer. With
+    /// lookingFor, a watch out of reach is looked for that long: tried
+    /// again every half second while WatchConnectivity says it is not
+    /// reachable; the watch's app, while it shows its code, says hello
+    /// every two seconds, which wakes this app's side of the link.
+    private func send(_ message: [String: Any], lookingFor: Duration = .seconds(2)) async throws -> [String: Any] {
         start()
-        guard let session, session.isReachable else { throw Failure.notReachable }
+        guard let session else { throw Failure.notReachable }
         nonisolated(unsafe) let m = message
-        return try await withCheckedThrowingContinuation { (c: CheckedContinuation<[String: Any], Error>) in
-            session.sendMessage(m, replyHandler: { reply in
-                nonisolated(unsafe) let r = reply
-                c.resume(returning: r)
-            }, errorHandler: { c.resume(throwing: $0) })
+        let clock = ContinuousClock()
+        let end = clock.now.advanced(by: lookingFor)
+        var said = false
+        while true {
+            if session.activationState == .activated, session.isReachable {
+                do {
+                    return try await withCheckedThrowingContinuation { (c: CheckedContinuation<[String: Any], Error>) in
+                        session.sendMessage(m, replyHandler: { reply in
+                            nonisolated(unsafe) let r = reply
+                            c.resume(returning: r)
+                        }, errorHandler: { c.resume(throwing: $0) })
+                    }
+                } catch let e as WCError where e.code == .notReachable && clock.now < end {
+                    log.notice("the watch went out of reach while it was asked; looking for it again")
+                }
+            } else if clock.now >= end {
+                log.error("""
+                    the watch is not reachable: session \(session.activationState.rawValue, privacy: .public), \
+                    paired \(session.isPaired, privacy: .public), app installed \(session.isWatchAppInstalled, privacy: .public)
+                    """)
+                throw Failure.notReachable
+            } else if !said {
+                said = true
+                log.info("""
+                    looking for the watch: session \(session.activationState.rawValue, privacy: .public), \
+                    paired \(session.isPaired, privacy: .public), app installed \(session.isWatchAppInstalled, privacy: .public)
+                    """)
+            }
+            try await Task.sleep(for: .milliseconds(500))
         }
     }
 
@@ -461,6 +495,14 @@ extension WatchLink: WCSessionDelegate {
         Task { @MainActor in
             self.watchDevice = device
             self.reportNear(AppModel.shared)
+        }
+    }
+
+    /// The watch's hello while it shows its code: nothing to answer; it
+    /// keeps this side of the link awake while the person scans.
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if message[WatchState.helloKey] != nil {
+            log.debug("the watch says it shows its code")
         }
     }
 

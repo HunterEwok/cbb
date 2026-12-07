@@ -162,6 +162,7 @@ struct WatchJoinView: View {
         }
         .navigationTitle(Text("Join a group"))
         .onAppear { model.showJoinCode() }
+        .task { await model.helloWhileShowing() }
     }
 }
 

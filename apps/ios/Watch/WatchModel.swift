@@ -392,6 +392,25 @@ final class WatchModel: NSObject, ObservableObject {
                                        nonce: nonce.map { String(format: "%02x", $0) }.joined())
     }
 
+    /// Says hello to the iPhone every two seconds while the Join a group
+    /// screen shows the code, until the screen goes: a message from the
+    /// watch wakes the iPhone's app and keeps the link awake, so that the
+    /// iPhone that scans the code reaches this watch at once.
+    func helloWhileShowing() async {
+        showJoinCode()
+        while !Task.isCancelled, joinCode != nil {
+            let session = WCSession.default
+            if session.activationState == .activated, session.isReachable {
+                session.sendMessage([WatchState.helloKey: true], replyHandler: nil) { e in
+                    log.debug("hello to the iPhone: \(String(reflecting: e), privacy: .public)")
+                }
+            } else {
+                log.info("the iPhone is not reachable while the code shows (session \(session.activationState.rawValue, privacy: .public))")
+            }
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
     /// Answers the root phone: a new key for the group, or the watch's
     /// place in the group once it is in. An ask with the nonce of a scanned
     /// code is answered only while this watch shows that code (D-155).
