@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e0e092781e95 -->
+<!-- source: a045fc0b576c -->
 # Inicio rápido
 
 Para cualquiera que configure Connect Beyond Borders por primera vez con un teléfono y un ordenador en una red doméstica. En cuatro pasos, instalas la app del teléfono, creas un grupo, añades tu primer ordenador y compartes tu portapapeles entre ellos.
@@ -57,7 +57,7 @@ En Linux, cierra sesión y vuelve a iniciarla una vez para que tu cuenta pueda e
    - **En la app de escritorio (app de bandeja en Linux, app de bandeja en Windows o app de la barra de menús en macOS):** abre **CBB**, selecciona **Unirse a un grupo** y confirma con tu contraseña de administrador cuando te lo pida.
 2. En tu iPhone, asegúrate de que **Añadir un dispositivo** esté abierto. Si estás en **Inicio**, toca **+** y elige **Añadir un dispositivo**. Escanea el código del ordenador y toca **Añadir**.
 
-Si tu teléfono muestra en cambio un código QR y seis dígitos (un teléfono Android, HarmonyOS o Aurora OS, o tras **Mostrar dígitos** en un iPhone), escribe los seis dígitos en el ordenador: ejecuta `sudo cbb pair -code` (como administrador en Windows) y escríbelos, o escríbelos en **Unirse a un grupo** de la app de escritorio.
+Si tu teléfono muestra en cambio un código QR y seis dígitos (un teléfono Android, HarmonyOS o Aurora OS, o tras **Mostrar código QR** en un iPhone), escribe los seis dígitos en el ordenador: ejecuta `sudo cbb pair -code` (como administrador en Windows) y escríbelos, o escríbelos en **Unirse a un grupo** de la app de escritorio.
 
 **Qué verás:** Tu ordenador confirma que se unió al grupo y la pantalla **Añadir un dispositivo** se cierra en tu teléfono. En la pantalla **Inicio** de tu teléfono, el ordenador aparece en tu lista de dispositivos y se muestra en línea.
 

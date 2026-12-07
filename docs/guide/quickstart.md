@@ -86,7 +86,7 @@ see [Installing](install.md).
    choose **Add a device**. Scan the computer's code and tap **Add**.
 
 If your phone shows a QR code and six digits instead (an Android, HarmonyOS or Aurora OS phone,
-or after **Show digits** on an iPhone), type the six digits on the computer: run
+or after **Show QR Code** on an iPhone), type the six digits on the computer: run
 `sudo cbb pair -code` (as administrator on Windows) and type them, or type them in the desktop
 app's **Join a group**.
 

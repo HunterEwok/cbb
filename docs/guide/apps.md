@@ -50,8 +50,8 @@ When you open the app with no group configured, you have three choices:
   invitation file to join a group from away from home through the group's hub.
 
 To add a device from **Home** on the main device or an admin phone, tap **+** and choose
-**Add a device** (on an iPhone it opens the camera to scan the new device's code, and **Show
-digits** shows a QR code and six digits instead; on other phones it shows them for five minutes) or **Send an invitation** (for
+**Add a device** (on an iPhone it opens the camera to scan the new device's code, and **Show QR
+Code** shows a QR code and six digits instead; on other phones it shows them for five minutes) or **Send an invitation** (for
 a device away from home).
 
 ### Everyday syncing

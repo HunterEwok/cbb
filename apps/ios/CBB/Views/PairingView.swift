@@ -5,8 +5,8 @@ import SwiftUI
 
 /// "Add a device" on 0.6 (docs/apps.md, "Screens"; D-154): the camera reads
 /// the code a joining device shows, the person confirms its name, and a
-/// window opens for that device alone, which it finds and dials. Show digits
-/// opens the home window instead, its QR code and six digits on screen, for
+/// window opens for that device alone, which it finds and dials. Show QR
+/// Code opens the home window instead, its QR code and six digits on screen, for
 /// a device that shows no code (a computer pairing by digits, an old
 /// version); a phone without a camera starts there. A phone without a group
 /// makes one first and shows its recovery sheet. Leaving the sheet closes
@@ -16,7 +16,7 @@ struct WindowView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @Environment(\.themeStyle) private var style
-    /// The window shows its digits (Show digits, or no camera).
+    /// The window shows its QR code and digits (Show QR Code, or no camera).
     @State private var digits = !QRScanner.available
     /// A scanned joining device's code and name, until the person answers.
     @State private var asked: Scanned?
@@ -48,7 +48,6 @@ struct WindowView: View {
                             }
                     } else if digits {
                         window
-                            .task { if await model.addByWindow() { dismiss() } }
                     } else {
                         QRScanner { text in scanned(text) }
                             .clipShape(RoundedRectangle(cornerRadius: style.radiusCard, style: .continuous))
@@ -56,7 +55,7 @@ struct WindowView: View {
                         Text("Scan the code the new device shows: on it, choose Join a group.")
                             .multilineTextAlignment(.center)
                             .foregroundStyle(palette.textDim)
-                        Button(String(localized: "Show digits", bundle: .app)) { digits = true }
+                        Button(String(localized: "Show QR Code", bundle: .app)) { digits = true }
                             .buttonStyle(GlassButtonStyle())
                     }
                     if let message = model.message {
@@ -80,8 +79,15 @@ struct WindowView: View {
             }
             // The code and the digits let whoever sees them join.
             .shielded()
-            // A joining device's code a link opened asks as a scanned one.
+            // The window opens from the screen itself, so that nothing on it,
+            // such as an earlier message, keeps it from opening.
+            .task(id: digits) {
+                if digits, adding == nil, await model.addByWindow() { dismiss() }
+            }
+            // A joining device's code a link opened asks as a scanned one;
+            // a message from before the screen opened is not about it.
             .onAppear {
+                model.message = nil
                 if let j = model.linkedJoiner {
                     model.linkedJoiner = nil
                     scanned(j)

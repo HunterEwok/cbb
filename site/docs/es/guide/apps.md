@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 632ebc9cf735 -->
+<!-- source: 5baecffa3476 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -33,7 +33,7 @@ Cuando abres la app sin ningún grupo configurado, tienes tres opciones:
 - **Unirse a un grupo:** En un iPhone, muestra el código de este teléfono para que un teléfono del grupo lo escanee con **Añadir un dispositivo**; **Escanear código QR** escanea el código QR que muestra un ordenador administrador, y puedes escribir sus seis dígitos. En Android, HarmonyOS y Aurora OS, escanea el código QR que muestra **Añadir un dispositivo** en un teléfono o un ordenador administrador de tu red doméstica, o te deja escribir sus seis dígitos. Un teléfono siempre se une como miembro; el dispositivo principal puede hacerlo administrador después.
 - **Unirse con una invitación:** Escanea el código QR de una invitación, pega su texto o abre un archivo de invitación para unirte a un grupo desde fuera de casa a través del hub del grupo.
 
-Para añadir un dispositivo desde **Inicio** en el dispositivo principal o en un teléfono administrador, toca **+** y elige **Añadir un dispositivo** (en un iPhone abre la cámara para escanear el código del dispositivo nuevo, y **Mostrar dígitos** muestra en cambio un código QR y seis dígitos; en otros teléfonos los muestra durante cinco minutos) o **Enviar una invitación** (para un dispositivo que está fuera de casa).
+Para añadir un dispositivo desde **Inicio** en el dispositivo principal o en un teléfono administrador, toca **+** y elige **Añadir un dispositivo** (en un iPhone abre la cámara para escanear el código del dispositivo nuevo, y **Mostrar código QR** muestra en cambio un código QR y seis dígitos; en otros teléfonos los muestra durante cinco minutos) o **Enviar una invitación** (para un dispositivo que está fuera de casa).
 
 ### Sincronización diaria
 

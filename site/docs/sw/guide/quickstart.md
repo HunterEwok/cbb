@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e0e092781e95 -->
+<!-- source: a045fc0b576c -->
 # Kuanza haraka
 
 Kwa yeyote anayeweka Connect Beyond Borders kwa mara ya kwanza akiwa na simu na kompyuta kwenye mtandao wa nyumbani. Katika hatua nne, unasakinisha programu ya simu, unaunda kikundi, unaongeza kompyuta yako ya kwanza, na unashiriki ubao wako wa kunakili kati yao.
@@ -57,7 +57,7 @@ Kwenye Linux, toka na uingie tena mara moja ili akaunti yako iweze kuendesha `cb
    - **Kwenye programu ya kompyuta (programu ya trei ya Linux, programu ya trei ya Windows, au programu ya upau wa menyu ya macOS):** fungua **CBB**, chagua **Jiunge na kikundi**, na uthibitishe kwa nywila yako ya msimamizi wa mfumo unapoulizwa.
 2. Kwenye iPhone yako, hakikisha **Ongeza kifaa** iko wazi. Ikiwa uko kwenye **Mwanzo**, gusa **+** na uchague **Ongeza kifaa**. Changanua msimbo wa kompyuta na uguse **Ongeza**.
 
-Ikiwa simu yako inaonyesha badala yake msimbo wa QR na tarakimu sita (simu ya Android, HarmonyOS au Aurora OS, au baada ya **Onyesha tarakimu** kwenye iPhone), andika tarakimu sita kwenye kompyuta: endesha `sudo cbb pair -code` (kama msimamizi wa mfumo kwenye Windows) na uziandike, au uziandike katika **Jiunge na kikundi** ya programu ya kompyuta.
+Ikiwa simu yako inaonyesha badala yake msimbo wa QR na tarakimu sita (simu ya Android, HarmonyOS au Aurora OS, au baada ya **Onyesha msimbo wa QR** kwenye iPhone), andika tarakimu sita kwenye kompyuta: endesha `sudo cbb pair -code` (kama msimamizi wa mfumo kwenye Windows) na uziandike, au uziandike katika **Jiunge na kikundi** ya programu ya kompyuta.
 
 **Unachoona:** Kompyuta yako inathibitisha kuwa imejiunga na kikundi, na skrini ya **Ongeza kifaa** kwenye simu yako inafungwa. Kwenye skrini ya **Mwanzo** ya simu yako, kompyuta inaonekana katika orodha yako ya vifaa na inaonyesha kuwa iko mtandaoni.
 

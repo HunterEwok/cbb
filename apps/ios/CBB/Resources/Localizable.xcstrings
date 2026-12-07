@@ -19738,48 +19738,48 @@
         }
       }
     },
-    "Show digits": {
+    "Show QR Code": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إظهار الأرقام"
+            "value": "إظهار رمز QR"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar dígitos"
+            "value": "Mostrar código QR"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הצגת ספרות"
+            "value": "הצגת קוד QR"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अंक दिखाएँ"
+            "value": "QR कोड दिखाएँ"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Показать цифры"
+            "value": "Показать QR-код"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Onyesha tarakimu"
+            "value": "Onyesha msimbo wa QR"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示数字"
+            "value": "显示二维码"
           }
         }
       }

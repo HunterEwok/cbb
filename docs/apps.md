@@ -171,7 +171,7 @@ In the user interface, the device that holds the group's root key is called the 
    on the home network. The joining device scans the QR code or enters the 6 digits and joins
    directly without a second confirmation prompt. On iOS the screen opens the camera first: a
    joining device's own code (D-154) asks **Add <name>?**, and on yes the window opens for that
-   device alone (`AddDevice.joiner`), showing nothing while it dials; **Show digits** opens the
+   device alone (`AddDevice.joiner`), showing nothing while it dials; **Show QR Code** opens the
    window above, which a phone without a camera starts with.
    The window's page, the joining page and an invitation's QR code are kept out of screenshots,
    screen recordings and the recent apps' preview, as the recovery sheet is: `FLAG_SECURE` on

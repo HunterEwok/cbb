@@ -166,6 +166,7 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- On the iPhone, **Add a device**'s **Show digits** is called **Show QR Code**: it shows both.
 - The iPhone's Settings no longer show a **Recovery key** section on the main device: the key is
   shown once, when the group is made, and nothing in Settings acts on it.
 - The Mac app's Settings name each color theme under its swatch, as the iPhone app does.
@@ -358,6 +359,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The iPhone's **Show QR Code** under the camera no longer opens an empty screen when a message
+  from before was showing: the window opens from the screen itself.
 - On the iPhone two steps that need Face ID at once share one check: a second check cancelled
   the first ("Canceled by another authentication"), and adding a device failed.
 - The Mac app writes a refusal of remote paste, such as no group yet, to the log once instead of
