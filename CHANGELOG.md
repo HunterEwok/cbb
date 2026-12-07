@@ -308,6 +308,10 @@ All notable changes to cbb are documented in this file. The format follows
 - A device admitted by one admin no longer vanishes from the group when another admin's record
   for it does not count (signed before that admin saw its own grant, or cut by a freeze): the
   record that does not count is passed over and the one that counts admits the device.
+- Builds use serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
+- The rooms are judged again after they turn records away, until they keep everything the set
+  holds: with a root's checkpoint that keeps more than a room, one pass left the set holding a
+  record that the rooms would turn away, so a restart could keep less than the live set.
 - A device that restarts, or joins, now takes a root's record that makes a key an admin when the
   root's room only has place for it once its next checkpoint counts, and that checkpoint keeps
   the new admin's records: each waited for the other, and the device lost the admin and its

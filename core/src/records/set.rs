@@ -1680,23 +1680,30 @@ impl RecordSet {
             return;
         }
         self.drop_off_cuts();
-        let j = self.judge();
-        // Who is no longer an admin, as the rooms just read it (`beyond`).
-        self.second = j.second;
-        // A record the rooms turned away may be the only one that named an
-        // admin key: that key's records then have no known signer, as in
-        // an evaluation of what the set keeps, and go too.
-        let names_key = j
-            .drop
-            .iter()
-            .any(|id| self.held(id).is_some_and(|r| matches!(&r.body().kind, Kind::Device(d) if d.admin.is_some())));
-        for id in j.drop {
-            self.drop_or_aside(&id, &j.wanted);
+        // What goes can change what may count, and so what the rooms keep
+        // first: they are judged again until they keep all the set holds.
+        // Each pass takes at least one record out, so the passes end.
+        loop {
+            let j = self.judge();
+            // Who is no longer an admin, as the rooms just read it (`beyond`).
+            self.second = j.second;
+            self.pre = j.pre;
+            if j.drop.is_empty() {
+                break;
+            }
+            // A record the rooms turned away may be the only one that named
+            // an admin key: that key's records then have no known signer, as
+            // in an evaluation of what the set keeps, and go too.
+            let names_key = j.drop.iter().any(|id| {
+                self.held(id).is_some_and(|r| matches!(&r.body().kind, Kind::Device(d) if d.admin.is_some()))
+            });
+            for id in j.drop {
+                self.drop_or_aside(&id, &j.wanted);
+            }
+            if names_key {
+                self.relearn();
+            }
         }
-        if names_key {
-            self.relearn();
-        }
-        self.pre = j.pre;
         self.trim_aside();
     }
 
