@@ -90,8 +90,8 @@ In the user interface, the device that holds the group's root key is called the 
      consent; while **Sync** is off, **Everywhere** waits in a disabled state.
    - On the iPhone and iPad, the reference ([The reference apps](#the-reference-apps)), the two
      are switches named **At home** (Wi-Fi symbol, with times to turn sync off for) and **Away from
-     home** (globe), and Home shows **Why it does not sync** under them while something is wrong;
-     the other phone apps follow them.
+     home** (globe), and while something is wrong a small symbol at the bottom of Home opens **Why
+     it does not sync**; the other phone apps follow them.
    - **Opening-app sync rule (D-128):** Home has no manual Send button. On launch or return from the
      background (ignoring system sheets or screen rotation), the app sends the clipboard if it
      changed since the app last saw it, or fetches the group's current copy if not, without
@@ -306,7 +306,9 @@ each notice above the device list (under alerts on macOS and the tray app):
 The phone apps also include UI text for `admins_silent` and `recovery_not_saved` if supplied.
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
 without administrator elevation; non-dismissable notices stay until the condition clears. Unknown
-notice kinds are ignored.
+notice kinds are ignored. The Apple apps show one notice at a time, each with a close button: a
+closed notice never shows again on that device (its ID kept in `ClosedNotices`), and a dismissable
+one is also sent `dismiss`.
 
 ### Before you join
 
@@ -419,8 +421,9 @@ their screens, words and behaviour. What they share:
   8 hours**, **Until tomorrow** (8 in the morning) and **Until I turn it back on**, as Slack pauses
   its notifications (`MuteTime`); a muted device's card says **Muted until …** with **Unmute**. An
   offline device cannot be muted and says why.
-- **Why it does not sync** is no setting: a button under the switches shows the first warning or
-  stop while there is one, as Home shows No Response on an accessory, and opens the reasons
+- **Why it does not sync** is no setting: while there is a warning or a stop, a small symbol
+  (`wifi.exclamationmark`) at the bottom of Home or the window shows the first one (on the Mac when
+  the pointer rests on it) and opens the reasons; nothing shows while sync works
   ([Why it does not sync](#why-it-does-not-sync)).
 - **Settings** (the iPhone's, which the Mac's sheet follows): the look (light or dark and the
   color), the language in a row of its own (**Language**), **Push notifications** with
@@ -522,7 +525,7 @@ phone-level trust; without both, the device warns before creating a group.
     key, Away from home [status and blind relay], Group rules for admins, and About with Leave). Each settings section opens directly in the detail column without an
     **Advanced settings** switch. Below 1100 pt window width, the sidebar collapses behind its
     toggle button; **+** always resides in the detail toolbar.
-  - **Devices column and detail pane:** **Why it does not sync** while something is wrong, notices
+  - **Devices column and detail pane:** notices
     and last received copy above tiles (default), list, or orbit (orbit for **All devices** only),
     with toolbar search. The toolbar's **View** menu chooses the layout and the tile size; the
     tiles take the size the column leaves them ([The reference apps](#the-reference-apps)). Selecting a device opens its
@@ -800,9 +803,10 @@ polls status and devices every 4 seconds.
   joining), and **Recovery key**.
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
   header with the **At home** switch (direct control socket `sync`) and the **Away from home**
-  switch (`cbb global`), the **Why it does not sync** button while something is wrong, update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
+  switch (`cbb global`), update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
   with `cbb resolve` / `cbb remove` on main device, local mute banner, newer records), group notices
-  with **Hide** (`dismiss` over the control socket), crash bug-report prompt (`BugSheet.swift`),
+  one at a time with a close button (`dismiss` over the control socket when dismissable), the **Why it
+  does not sync** symbol at the bottom while something is wrong, crash bug-report prompt (`BugSheet.swift`),
   and devices as tiles, list, or orbit around this Mac ([The reference apps](#the-reference-apps)).
   The detail pane always stands beside the devices: this Mac's at first, then the device chosen
   last, with no close button; search and filters appear with more than 12 other devices

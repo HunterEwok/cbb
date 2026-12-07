@@ -313,7 +313,6 @@ struct PadDevices: View {
     @ViewBuilder private var devices: some View {
         let orbit = layout == .orbit && section == .all && !arrange.on && query.isEmpty
         VStack(alignment: .leading, spacing: Tokens.spacingMedium) {
-            WhyButton()
             AlertsCard()
             FallbackPaste()
             LastReceived()

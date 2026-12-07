@@ -1321,7 +1321,6 @@
   "There is no text to send.": "אין טקסט לשליחה.",
   "There is nothing to send: no file could be read.": "אין מה לשלוח: לא ניתן היה לקרוא אף קובץ.",
   "This Mac": "ה-Mac הזה",
-  "This Mac has a removal to confirm; it does so with your next admin action.": "ל-Mac הזה יש הסרה לאשר; הוא יעשה זאת בפעולת הניהול הבאה שלכם.",
   "This Mac is no admin of the group: add the device on the phone or on an admin computer.": "ה-Mac הזה אינו מנהל בקבוצה: הוסיפו את המכשיר בטלפון או במחשב מנהל.",
   "This Mac is the group's main device now.": "ה-Mac הזה הוא עכשיו המכשיר הראשי של הקבוצה.",
   "This Mac then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: keep FileVault on, keep the service's folder out of unencrypted backups, and remove the Mac at once if it is lost.": "אז ה-Mac הזה מגיע לרכזת של הקבוצה מהאינטרנט דרך מנהרת ה-WireGuard של הקבוצה עצמה, והלוח מוצפן מקצה לקצה. המפתחות שלו הם קבצים: השאירו את FileVault מופעל, השאירו את תיקיית השירות מחוץ לגיבויים לא מוצפנים, והסירו את ה-Mac מיד אם הוא אובד.",

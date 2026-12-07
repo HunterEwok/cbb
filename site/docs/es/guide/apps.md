@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ad1ed0fdd9b6 -->
+<!-- source: c17831c1b1ee -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -42,7 +42,7 @@ La pantalla **Inicio** muestra cuántos dispositivos están en línea junto con 
 - **Sincronizar** (icono de casa): Toca para desactivar o activar la sincronización en este teléfono. Mantén pulsado para pausar la sincronización durante 15 minutos, 1 hora, 8 horas o hasta que vuelvas a activarla. Mientras la sincronización está desactivada, tu portapapeles es privado de este teléfono.
 - **En todas partes** (icono de globo): Activa o desactiva la sincronización fuera de casa. Mientras **Sincronizar** está desactivado, **En todas partes** espera hasta que vuelvas a activar **Sincronizar**.
 
-En iPhone y iPad los dos interruptores se llaman **En casa** (icono de Wi-Fi) y **Fuera de casa** (globo), y cuando algo deja de sincronizarse, **Por qué no se sincroniza** aparece debajo de ellos y explica qué hacer.
+En iPhone y iPad los dos interruptores se llaman **En casa** (icono de Wi-Fi) y **Fuera de casa** (globo). Cuando algo deja de sincronizarse, aparece un pequeño símbolo de conexión en la parte inferior de Inicio: tócalo para ver por qué y qué hacer. Los avisos del grupo se muestran de uno en uno; uno que cierres no vuelve a aparecer.
 
 Debajo de la cabecera, **Inicio** muestra los avisos del grupo, la última copia recibida (con un botón **Copiar** para devolverla a tu portapapeles) y los dispositivos de tu grupo en mosaicos o en lista. Cada mosaico de dispositivo muestra su estado de conexión tanto con un punto como con texto en su página de detalles.
 
@@ -144,6 +144,6 @@ Ambas apps de escritorio ofrecen:
 - **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). Cuando estás en un grupo como administrador, **+** abre una ventana de emparejamiento (código QR y seis dígitos) o envía una invitación.
 - **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub (incluidos los ajustes de AmneziaWG, VLESS y reenviador) y ajustar las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
 - **Pegado remoto en macOS:** La app para Mac actúa como receptor de pegado remoto mientras está abierta, una vez que le concedes permiso de Accesibilidad en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
-- **Ajustes:** Apariencia, los once temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app de Mac muestra **Por qué no se sincroniza** en su ventana mientras algo va mal, y su barra de menús y su ventana usan los interruptores **En casa** y **Fuera de casa**.
+- **Ajustes:** Apariencia, los once temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app de Mac muestra un pequeño símbolo de conexión en la parte inferior de su ventana mientras algo va mal (apunta a él para leer por qué y haz clic para ver más), y su barra de menús y su ventana usan los interruptores **En casa** y **Fuera de casa**.
 
 Cuando algo no funciona como se esperaba, consulta [Solución de problemas](troubleshooting.md).

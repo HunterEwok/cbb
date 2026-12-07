@@ -1321,7 +1321,6 @@
   "There is no text to send.": "Нечего отправлять: нет текста.",
   "There is nothing to send: no file could be read.": "Нечего отправлять: ни один файл не удалось прочитать.",
   "This Mac": "Этот Mac",
-  "This Mac has a removal to confirm; it does so with your next admin action.": "Этому Mac нужно подтвердить удаление; он сделает это при вашем следующем действии администратора.",
   "This Mac is no admin of the group: add the device on the phone or on an admin computer.": "Этот Mac не администратор группы: добавьте устройство на телефоне или на компьютере-администраторе.",
   "This Mac is the group's main device now.": "Теперь этот Mac — главное устройство группы.",
   "This Mac then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: keep FileVault on, keep the service's folder out of unencrypted backups, and remove the Mac at once if it is lost.": "Тогда этот Mac связывается с хабом группы через интернет по собственному туннелю WireGuard группы, а буфер обмена зашифрован от устройства до устройства. Его ключи хранятся в файлах: держите FileVault включённым, не кладите папку службы в незашифрованные резервные копии и сразу удалите Mac из группы, если он потерян.",

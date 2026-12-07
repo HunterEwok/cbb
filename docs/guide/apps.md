@@ -65,8 +65,9 @@ The **Home** screen shows how many devices are online alongside two switches:
   **Everywhere** waits until you turn **Sync** back on.
 
 On iPhone and iPad the two switches are called **At home** (Wi-Fi icon) and **Away from home**
-(globe), and when something stops syncing, **Why it does not sync** appears under them and
-explains what to do.
+(globe). When something stops syncing, a small connection symbol appears at the bottom of Home:
+tap it to see why and what to do. Group notices show one at a time; close one and it does not
+come back.
 
 Under the header, **Home** shows any group notices, the latest copy received (with a **Copy**
 button to put it back on your clipboard), and your group's devices as tiles or a list. Each
@@ -269,8 +270,8 @@ Both desktop apps provide:
   grant it Accessibility permission in **System Settings > Privacy & Security > Accessibility**.
 - **Settings:** Appearance, all eleven themes, eight languages, **Open at sign-in**, **Advanced
   settings** (on the tray app including **Why it does not sync**), and **Show error details**
-  (seven clicks on the version). The Mac app shows **Why it does not sync** in its window while
-  something is wrong, and its menu bar and window use the **At home** and **Away from home**
+  (seven clicks on the version). The Mac app shows a small connection symbol at the bottom of its
+  window while something is wrong (point at it to read why, click it for more), and its menu bar and window use the **At home** and **Away from home**
   switches.
 
 When something does not work as expected, see [Troubleshooting](troubleshooting.md).

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ad1ed0fdd9b6 -->
+<!-- source: c17831c1b1ee -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -42,7 +42,7 @@ Skrini ya **Mwanzo** huonyesha vifaa vingapi viko mtandaoni pamoja na swichi mbi
 - **Sawazisha** (ikoni ya nyumba): Gusa ili kuzima au kuwasha usawazishaji kwa simu hii. Gusa na ushikilie ili kusitisha usawazishaji kwa dakika 15, saa 1, saa 8, au hadi ukiwashe tena. Wakati usawazishaji umezimwa, ubao wako wa kunakili unabaki wa faragha kwenye simu hii.
 - **Kila mahali** (ikoni ya dunia): Huwasha au kuzima usawazishaji ukiwa mbali na nyumbani. Wakati **Sawazisha** imezimwa, **Kila mahali** husubiri hadi uwashe **Sawazisha** tena.
 
-Kwenye iPhone na iPad swichi hizo mbili zinaitwa **Nyumbani** (ikoni ya Wi-Fi) na **Mbali na nyumbani** (dunia), na kitu kinapoacha kusawazisha, **Kwa nini haisawazishi** huonekana chini yake na kueleza la kufanya.
+Kwenye iPhone na iPad swichi hizo mbili zinaitwa **Nyumbani** (ikoni ya Wi-Fi) na **Mbali na nyumbani** (dunia). Kitu kinapoacha kusawazisha, alama ndogo ya muunganisho huonekana chini ya Mwanzo: igonge uone sababu na la kufanya. Arifa za kikundi huonyeshwa moja baada ya nyingine; uliyoifunga haionekani tena.
 
 Chini ya kichwa, **Mwanzo** huonyesha taarifa zozote za kikundi, nakala ya karibuni iliyopokelewa (ikiwa na kitufe cha **Nakili** ili kuiweka tena kwenye ubao wako wa kunakili), na vifaa vya kikundi chako kama vigae au orodha. Kila kigae cha kifaa huonyesha hali yake ya mtandaoni kama kitone na pia kama maandishi kwenye ukurasa wake wa maelezo.
 
@@ -144,6 +144,6 @@ Programu zote mbili za kompyuta hutoa:
 - **Kuanza na kuoanisha:** Isipokuwa kwenye kikundi, hutoa **Unda kikundi**, **Jiunge na kikundi**, **Jiunge kwa mwaliko**, na **Hamishia kikundi kwenye kompyuta hii** (kwa kutumia ufunguo wa urejeshaji). Ikiwa kwenye kikundi kama msimamizi, **+** hufungua dirisha la kuoanisha (msimbo wa QR na tarakimu sita) au hutuma mwaliko.
 - **Vidhibiti vya msimamizi na kitovu:** Hukuruhusu kubadilisha jina, kunyamazisha, kugandisha, kuondoa, kupandisha cheo wasimamizi, kusanidi kompyuta kama kitovu (ikiwemo mipangilio ya AmneziaWG, VLESS, na kisambazaji), na kurekebisha muda wa nakala na uthibitisho wa kikundi. Vitendo vinavyobadilisha kikundi huomba nywila yako ya msimamizi wa mfumo au uthibitisho wa mfumo (Touch ID, Windows Hello, au polkit).
 - **Kubandika kwa mbali kwenye macOS:** Programu ya Mac hufanya kazi kama kipokeaji cha kubandika kwa mbali ikiwa wazi, mara unapoiwekea ruhusa ya Ufikivu katika **Mipangilio ya Mfumo > Faragha na Usalama > Ufikivu**.
-- **Mipangilio:** Mwonekano, mandhari zote kumi na moja, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (kwenye programu ya trei ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo). Programu ya Mac huonyesha **Kwa nini haisawazishi** kwenye dirisha lake wakati kuna hitilafu, na upau wake wa menyu na dirisha hutumia swichi za **Nyumbani** na **Mbali na nyumbani**.
+- **Mipangilio:** Mwonekano, mandhari zote kumi na moja, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (kwenye programu ya trei ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo). Programu ya Mac huonyesha alama ndogo ya muunganisho chini ya dirisha lake wakati kuna hitilafu (elekeza kiashiria juu yake usome sababu, bofya kwa zaidi), na upau wake wa menyu na dirisha hutumia swichi za **Nyumbani** na **Mbali na nyumbani**.
 
 Kitu kisipofanya kazi kama inavyotarajiwa, tazama [Utatuzi wa matatizo](troubleshooting.md).

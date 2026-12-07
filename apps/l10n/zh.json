@@ -1321,7 +1321,6 @@
   "There is no text to send.": "没有要发送的文本。",
   "There is nothing to send: no file could be read.": "没有可发送的内容：无法读取任何文件。",
   "This Mac": "这台 Mac",
-  "This Mac has a removal to confirm; it does so with your next admin action.": "这台 Mac 有一项移除待确认；它会在你下一次管理操作时确认。",
   "This Mac is no admin of the group: add the device on the phone or on an admin computer.": "这台 Mac 不是群组的管理员：请在手机或管理员电脑上添加设备。",
   "This Mac is the group's main device now.": "这台 Mac 现在是群组的主设备。",
   "This Mac then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: keep FileVault on, keep the service's folder out of unencrypted backups, and remove the Mac at once if it is lost.": "之后这台 Mac 会通过群组自己的 WireGuard 隧道从互联网连接群组的中心节点，剪贴板端到端加密。它的密钥是文件：请保持 FileVault 开启，不要让服务的文件夹进入未加密的备份，Mac 丢失时立即将其移除。",

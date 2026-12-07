@@ -1321,7 +1321,6 @@
   "There is no text to send.": "Hakuna maandishi ya kutuma.",
   "There is nothing to send: no file could be read.": "Hakuna cha kutuma: hakuna faili iliyoweza kusomwa.",
   "This Mac": "Mac hii",
-  "This Mac has a removal to confirm; it does so with your next admin action.": "Mac hii ina uondoaji wa kuthibitisha; itafanya hivyo kwa hatua yako ijayo ya msimamizi.",
   "This Mac is no admin of the group: add the device on the phone or on an admin computer.": "Mac hii si msimamizi wa kikundi: ongeza kifaa kwenye simu au kwenye kompyuta ya msimamizi.",
   "This Mac is the group's main device now.": "Mac hii sasa ndiyo kifaa kikuu cha kikundi.",
   "This Mac then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: keep FileVault on, keep the service's folder out of unencrypted backups, and remove the Mac at once if it is lost.": "Kisha Mac hii hufikia kitovu cha kikundi kutoka intaneti kupitia handaki la WireGuard la kikundi chenyewe, ubao wa kunakili ukiwa umesimbwa mwisho hadi mwisho. Funguo zake ni faili: acha FileVault ikiwa imewashwa, weka folda ya huduma nje ya nakala rudufu zisizosimbwa, na uondoe Mac mara moja ikipotea.",

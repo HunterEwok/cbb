@@ -1321,7 +1321,6 @@
   "There is no text to send.": "भेजने के लिए कोई टेक्स्ट नहीं है।",
   "There is nothing to send: no file could be read.": "भेजने को कुछ नहीं: कोई फ़ाइल पढ़ी नहीं जा सकी।",
   "This Mac": "यह Mac",
-  "This Mac has a removal to confirm; it does so with your next admin action.": "इस Mac को एक हटाने की पुष्टि करनी है; यह आपकी अगली एडमिन कार्रवाई के साथ होगी।",
   "This Mac is no admin of the group: add the device on the phone or on an admin computer.": "यह Mac समूह का एडमिन नहीं है: डिवाइस को फ़ोन या किसी एडमिन कंप्यूटर पर जोड़ें।",
   "This Mac is the group's main device now.": "अब यह Mac समूह का मुख्य डिवाइस है।",
   "This Mac then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: keep FileVault on, keep the service's folder out of unencrypted backups, and remove the Mac at once if it is lost.": "तब यह Mac समूह की अपनी WireGuard सुरंग के ज़रिए इंटरनेट से समूह के हब तक पहुँचता है, और क्लिपबोर्ड एंड-टू-एंड एन्क्रिप्टेड रहता है। इसकी कुंजियाँ फ़ाइलें हैं: FileVault चालू रखें, सेवा के फ़ोल्डर को बिना एन्क्रिप्शन वाले बैकअप से बाहर रखें, और Mac खो जाने पर उसे तुरंत हटाएँ।",

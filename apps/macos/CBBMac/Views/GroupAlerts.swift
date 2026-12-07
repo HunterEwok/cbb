@@ -100,14 +100,19 @@ struct GroupAlerts: View {
 }
 
 /// The member's notices about the group (docs/apps.md, "Notices"), as the
-/// phones show them: each in a sentence, with Hide when it may be hidden.
+/// phones show them: one at a time, in a sentence, each with a close
+/// button; a notice the person closed never shows again on this device.
 struct GroupNotices: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
+    @AppStorage(NoticesClosed.key) private var closed = ""
 
     var body: some View {
         let names = Dictionary(model.devices.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
-        let shown = (model.status?.notices ?? []).compactMap { n in Self.text(n, names: names).map { Shown(notice: n, text: $0) } }
+        let shown = (model.status?.notices ?? [])
+            .filter { !NoticesClosed.has($0.id, in: closed) }
+            .compactMap { n in Self.text(n, names: names).map { Shown(notice: n, text: $0) } }
+            .prefix(1)
         if !shown.isEmpty {
             VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
                 ForEach(shown) { s in
@@ -119,10 +124,16 @@ struct GroupNotices: View {
                             Button { Task { await model.lift(why: s.notice.args["why"] ?? "", notice: s.notice.id) } } label: { Text("Allow") }
                                 .disabled(model.busy)
                         }
-                        if s.notice.dismissable {
-                            Button { Task { await model.dismiss(s.notice) } } label: { Text("Hide") }
-                                .disabled(model.busy)
+                        Button {
+                            closed = NoticesClosed.adding(s.notice.id, to: closed)
+                            if s.notice.dismissable { Task { await model.dismiss(s.notice) } }
+                        } label: {
+                            Image(systemName: "xmark")
                         }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(palette.textDim)
+                        .help(Text("Close"))
+                        .accessibilityLabel(Text("Close"))
                     }
                 }
             }
@@ -152,7 +163,7 @@ struct GroupNotices: View {
             let share = "\(n.args["percent"] ?? "0")%"
             return String(localized: "Removals that wait for admins fill \(share) of the main device's room for records: bring those admins online.")
         case "ack_owed":
-            return String(localized: "This Mac has a removal to confirm; it does so with your next admin action.")
+            return String(localized: "This computer has a removal to confirm; it does so with your next admin action.")
         case "frozen_holding":
             return String(localized: "The frozen admin \(device) holds removals back: unfreeze it or remove it.")
         case "checkpoint_stuck":
@@ -168,5 +179,19 @@ struct GroupNotices: View {
         default:
             return nil
         }
+    }
+}
+
+/// The notices the person closed on this device, by ID, one per line: none
+/// of them shows again.
+enum NoticesClosed {
+    static let key = "ClosedNotices"
+
+    static func has(_ id: String, in closed: String) -> Bool {
+        closed.split(separator: "\n").contains { $0 == id }
+    }
+
+    static func adding(_ id: String, to closed: String) -> String {
+        has(id, in: closed) ? closed : (closed.isEmpty ? id : closed + "\n" + id)
     }
 }

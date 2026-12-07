@@ -85,7 +85,6 @@ struct PhoneHome: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     GroupHeader()
-                    WhyButton()
                     AlertsCard()
                     FallbackPaste()
                     if let message = model.message {
@@ -372,9 +371,9 @@ struct SyncSwitches: View {
     }
 }
 
-/// Diagnostics on Home, only while something stops sync on this device, as
-/// Apple's Home shows No Response on an accessory: a tap opens why, with
-/// what to do (docs/apps.md, "Why it does not sync").
+/// Why it does not sync: a small symbol at the bottom of Home, only while
+/// something stops sync on this device; a tap opens why, with what to do
+/// (docs/apps.md, "Why it does not sync"). Nothing while sync works.
 struct WhyButton: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
@@ -382,20 +381,16 @@ struct WhyButton: View {
     var body: some View {
         if let first = model.warnings.first {
             NavigationLink { WhyScreen() } label: {
-                HStack(spacing: Tokens.spacingSmall) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.danger).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Why it does not sync").font(.headline).foregroundStyle(palette.text)
-                        WhyList.title(first).font(.footnote).foregroundStyle(palette.textDim).lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(palette.textDim)
+                HStack(spacing: 4) {
+                    Image(systemName: "wifi.exclamationmark").foregroundStyle(palette.danger).accessibilityHidden(true)
+                    WhyList.title(first).font(.caption).foregroundStyle(palette.textDim).lineLimit(1)
                 }
-                .padding(Tokens.spacingMedium)
-                .glassCard()
+                // A target a finger hits.
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text("Why it does not sync"))
             .accessibilityIdentifier("why")
         }
     }
@@ -436,7 +431,10 @@ struct HomeFooter: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
             DeviceLegend(devices: model.devices)
-            ServersLine()
+            HStack(spacing: Tokens.spacingSmall) {
+                WhyButton()
+                ServersLine()
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -1321,7 +1321,6 @@
   "There is no text to send.": "No hay texto que enviar.",
   "There is nothing to send: no file could be read.": "No hay nada que enviar: no se pudo leer ningún archivo.",
   "This Mac": "Este Mac",
-  "This Mac has a removal to confirm; it does so with your next admin action.": "Este Mac tiene una eliminación que confirmar; lo hace con tu próxima acción de administrador.",
   "This Mac is no admin of the group: add the device on the phone or on an admin computer.": "Este Mac no es administrador del grupo: añade el dispositivo en el teléfono o en un ordenador administrador.",
   "This Mac is the group's main device now.": "Ahora este Mac es el dispositivo principal del grupo.",
   "This Mac then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: keep FileVault on, keep the service's folder out of unencrypted backups, and remove the Mac at once if it is lost.": "Entonces este Mac llega al hub del grupo desde internet por el propio túnel WireGuard del grupo, con el portapapeles cifrado de extremo a extremo. Sus claves son archivos: mantén FileVault activado, deja la carpeta del servicio fuera de las copias de seguridad sin cifrar y quita el Mac enseguida si se pierde.",

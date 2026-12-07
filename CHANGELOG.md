@@ -168,6 +168,9 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The Mac, iPhone and iPad apps show the group's notices one at a time, each with a close button;
+  a closed notice does not show again. **Why it does not sync** is a small symbol at the bottom of
+  Home and the Mac window, only while something is wrong.
 - The Apple Watch no longer lists the group's latest events under its devices; the logs keep them.
 - The iPhone's and the Mac's Settings end **Advanced settings** with **Servers and networks**, a
   switch for the main device and admins that shows the servers outside home and the hub's

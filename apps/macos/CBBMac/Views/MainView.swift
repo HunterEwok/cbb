@@ -100,7 +100,6 @@ struct MainView: View {
                     StartView(recovering: $recovering, joining: $joining, joiningByInvite: $joiningByInvite)
                 } else {
                     header
-                    WhyButton()
                     UpdateCard()
                     GroupAlerts()
                     GroupNotices()
@@ -115,6 +114,7 @@ struct MainView: View {
                     // Small at the bottom: what the tiles' symbols mean,
                     // and the servers the group uses outside home.
                     HStack(alignment: .firstTextBaseline, spacing: Tokens.spacingMedium) {
+                        WhyButton()
                         DeviceLegend(devices: model.devices)
                         Spacer(minLength: Tokens.spacingSmall)
                         ServersLine()
@@ -500,9 +500,9 @@ private struct LeaveDialog: ViewModifier {
     }
 }
 
-/// Why it does not sync, as a button under the switches only while
-/// something is wrong (a warning or worse), as Apple's Home shows No
-/// Response on an accessory; it opens the reasons.
+/// Why it does not sync: a small symbol at the bottom of the window, only
+/// while something is wrong (a warning or worse); hovering shows the reason,
+/// a click opens them all. Nothing while sync works.
 struct WhyButton: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
@@ -511,20 +511,11 @@ struct WhyButton: View {
     var body: some View {
         if let first = model.status?.why.first(where: { $0.level != "info" }) {
             Button { shown = true } label: {
-                HStack(spacing: Tokens.spacingSmall) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.danger).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Why it does not sync").font(.headline).foregroundStyle(palette.text)
-                        WhyList.title(first).font(.callout).foregroundStyle(palette.textDim).lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").foregroundStyle(palette.textDim).accessibilityHidden(true)
-                }
-                .padding(Tokens.spacingMedium)
-                .glassCard()
-                .contentShape(Rectangle())
+                Image(systemName: "wifi.exclamationmark").foregroundStyle(palette.danger)
             }
             .buttonStyle(.plain)
+            .help(WhyList.title(first))
+            .accessibilityLabel(Text("Why it does not sync"))
             .accessibilityIdentifier("why")
             .sheet(isPresented: $shown) { WhySheet().environmentObject(model).modifier(Themed()) }
         }
