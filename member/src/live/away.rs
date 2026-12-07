@@ -355,7 +355,15 @@ impl Live {
                 self.mesh.send(d, f);
             }
         }
-        away.unhub()
+        // A hub that serves says it stopped once the loop sees it; one that
+        // stood by never served, so it says so here, or the devices it told
+        // it is a hub (hub_tell) would show it as one still.
+        let served = self.hub.lock().unwrap().is_some();
+        away.unhub()?;
+        if !served {
+            self.hubs_say(None, cbb_core::hubkey::HubSays::Stopped, false);
+        }
+        Ok(())
     }
 
     /// This hub moves to the hub `to`, which the order made one (option C
