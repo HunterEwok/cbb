@@ -66,7 +66,7 @@ func TestContainerHoldsNoKeys(t *testing.T) {
 
 // TestRootlessHoldsNoKeys checks a rootless install (D-79): it makes no
 // group and offers no admin key, the root records it as rootless from its
-// hello and refuses to make it an admin even with -allow-file-key, and it
+// hello and refuses to make it an admin, and it
 // cannot be the hub; nothing allows any of it.
 func TestRootlessHoldsNoKeys(t *testing.T) {
 	var h hub

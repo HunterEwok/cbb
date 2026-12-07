@@ -1225,6 +1225,10 @@ func TestAloneRemotePaste(t *testing.T) {
 		}
 		clock.nextSecond(t) // one paste a second from one sender
 	}
+	// Remote paste is on from the join (D-152): its user turns it off.
+	if m, err := small.do(t, control.Header{Op: control.OpReceive, Name: "off"}, ""); err != nil || m.Status == nil || m.Status.Paste == nil || m.Status.Paste.On {
+		t.Fatalf("paste-receive off: %+v, %v", m, err)
+	}
 	wantRefused("off", "ls", control.Header{}, "remote paste is off on this device")
 	if m, err := small.do(t, control.Header{Op: control.OpReceive, Name: "on"}, ""); err != nil || m.Status == nil || m.Status.Paste == nil || !m.Status.Paste.On {
 		t.Fatalf("paste-receive on: %+v, %v", m, err)
@@ -1426,6 +1430,10 @@ func TestAloneQuickActions(t *testing.T) {
 		}
 	}
 
+	// Every action is on from the join (D-152): its user turns them off.
+	for _, name := range actions.Presets {
+		set(control.Action{Name: name})
+	}
 	wantRefused(actions.Restart, "the action restart is off on this device")
 	wantRefused(actions.Lock, "the action lock is off on this device")
 	wantRefused("backup", "this device has no action")

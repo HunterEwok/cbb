@@ -844,7 +844,7 @@ export class AppModel {
   // The other devices the main device's leave removes first, named in the
   // one question before it leaves; empty on any other device.
   leaveNames(): string[] {
-    return this.isRoot() ? this.devices.filter((d: Device) => !d.self).map((d: Device) => d.name) : [];
+    return this.isRoot() ? this.member.devices.filter((d: Device) => !d.self).map((d: Device) => d.name) : [];
   }
 
   async leave(removingAll: boolean = false): Promise<boolean> {

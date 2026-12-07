@@ -204,6 +204,7 @@ mod tests {
     /// Only a device the records list says it of itself: not one in no
     /// record, not the root's device, not a key in place of another's, not
     /// for another group.
+    // refuses: left/signer, left/group
     #[test]
     fn only_a_listed_device_says_it_of_itself() {
         let mut g = G::new();
@@ -233,6 +234,15 @@ mod tests {
         assert_eq!(g.set.lefts().count(), 0);
     }
 
+    /// A message of another type carries no word of leaving.
+    // refuses: left/shape
+    #[test]
+    fn another_message_is_no_left() {
+        let other = Value::Map(alloc::vec![(frame::FIELD_T, Value::Uint(999))]).encode();
+        assert_eq!(of_message(&other).err().map(|e| e.name()), Some("left/shape"));
+    }
+
+    // refuses: left/type, left/time, left/group
     #[test]
     fn left_rows() {
         let (gid, s) = ([1u8; 16], k("laptop").hash.0);

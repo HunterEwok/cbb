@@ -50,13 +50,9 @@ refuses to make a group, and it offers no admin key, so the root cannot make it 
 (the image sets `CBB_CONTAINER`). Make the group on the phone or on a computer you hold.
 
 It can still pass copies on for sync away from home without reading them: on the main device,
-`sudo cbb global hub -on NAME -forward-only` makes it a forwarding-only hub. To be a full hub it
-has to be an admin, since the members take a full hub's offer from the root or an admin only.
-If you accept the risk and guard the volume,
-set `CBB_KEYS_IN_FILE: "yes"` in its `environment`, make it an admin (`cbb admin -allow-file-key NAME` on the
-root), turn on sync away from home and run `cbb global hub -firewall no PUBLIC_ADDRESS:8764`
-(or with `-forwarder`), which prints the
-rule the host needs for its UDP port.
+`sudo cbb global hub -on NAME -forward-only` makes it a forwarding-only hub. It is never a full
+hub, which has to be an admin: its keys are in a file in its volume, and no root makes such a key
+an admin's.
 
 ## On a server
 

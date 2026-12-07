@@ -82,17 +82,15 @@ func TestComputerAdmin(t *testing.T) {
 	waitFor(t, "the laptop is cut off", func() bool { return len(c.status(t).Peers) == 0 })
 }
 
-// The root makes a computer whose keys sit in a file an admin only when
-// the user allows it, and its record says where its keys live.
+// A computer whose keys sit in a file is never an admin (D-151): the
+// tests' root counts its key as in hardware (TestMain), and its record
+// still says where its keys live.
 func TestAdminOfFileKeys(t *testing.T) {
 	var h hub
 	pi := startService(t, &h, "pi")
 	deck := startService(t, &h, "deck")
 	pairWith(t, pi, deck)
 	waitFor(t, "deck is connected to the root", func() bool { return len(pi.status(t).Peers) == 1 })
-	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "deck"}, ""); err == nil || !strings.Contains(err.Error(), "-allow-file-key") {
-		t.Fatalf("admin without consent: %v", err)
-	}
 	makeAdmin(t, pi, deck)
 	for _, d := range pi.devices(t) {
 		if d.Name == "deck" && (!d.Admin || d.Store != group.StoreFile) {

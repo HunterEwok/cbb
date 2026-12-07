@@ -1041,10 +1041,13 @@ class AppModel(private val app: Context) {
         update()
     }
 
-    /** Makes an admin computer a hub, through the project's forwarder, with a hub command (D-134). */
-    suspend fun makeHub(id: String) = waitingOn(id) {
+    /**
+     * Makes a computer a hub with a hub command (D-134): through the project's
+     * forwarder, or at addrs, the hub's addresses from the internet, on port.
+     */
+    suspend fun makeHub(id: String, addrs: List<String> = emptyList(), port: Int = 0) = waitingOn(id) {
         message = try {
-            group.makeHub(id)
+            group.makeHub(id, addrs, port)
             Note(R.string.made_hub)
         } catch (e: CancellationException) {
             throw e

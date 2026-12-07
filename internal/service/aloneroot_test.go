@@ -36,7 +36,7 @@ func adminOn(t *testing.T, cli string, root *testService, name string) {
 	var out string
 	var err error
 	waitFor(t, name+" connected to "+root.name+" for cbb admin", func() bool {
-		out, err = runCLI(cli, root.socket, "", "admin", "-allow-file-key", name)
+		out, err = runCLI(cli, root.socket, "", "admin", name)
 		return err == nil || !strings.Contains(out, "is not connected")
 	})
 	if err != nil {
@@ -550,7 +550,7 @@ func TestAloneTakeover(t *testing.T) {
 
 	adminOn(t, cli, desk, "rust")
 	waitFor(t, "the Rust member an admin", func() bool { return rust.isAdmin(t) })
-	if out, err := runCLI(cli, desk.socket, "", "admin", "-allow-file-key", "laptop"); err != nil {
+	if out, err := runCLI(cli, desk.socket, "", "admin", "laptop"); err != nil {
 		t.Fatalf("cbb admin laptop on the desk: %v\n%s", err, out)
 	}
 	waitFor(t, "the laptop an admin", func() bool { return laptop.isAdmin(t) })

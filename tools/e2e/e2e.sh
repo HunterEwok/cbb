@@ -79,10 +79,12 @@ eventually() {
 
 say "starting three members"
 docker network create "$net" >/dev/null
+# The members keep their keys in files, which a root never makes admins
+# (D-151); the test build's root does with CBB_TEST_ADMIN_IN_FILE.
 for m in $members; do
 	# shellcheck disable=SC2046 # mounts prints several flags
 	docker run -d --rm --name "$run-$m" --hostname "host-$m" --network "$net" \
-		-e CBB_SOCKET=/tmp/c.sock $(mounts) -v "$cover:/cover" -e GOCOVERDIR=/cover "$image" \
+		-e CBB_SOCKET=/tmp/c.sock -e CBB_TEST_ADMIN_IN_FILE=yes $(mounts) -v "$cover:/cover" -e GOCOVERDIR=/cover "$image" \
 		/cb/cbb service -state /tmp -socket /tmp/c.sock >/dev/null
 done
 for m in $members; do
@@ -100,7 +102,7 @@ pair() { # admin, joiner
 say "pairing: a creates the group and admits b, makes b an admin; b admits c"
 cb a new >/dev/null || fail "a could not create the group"
 pair a b
-eventually "a makes b an admin" cb a admin -allow-file-key host-b
+eventually "a makes b an admin" cb a admin host-b
 is_admin() { cb "$1" status | grep '(this device)' | grep -q ' admin '; }
 eventually "b is an admin" is_admin b
 pair b c

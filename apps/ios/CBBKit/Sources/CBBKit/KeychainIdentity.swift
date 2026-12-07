@@ -165,6 +165,12 @@ public enum KeychainIdentity {
         var out: CFTypeRef?
         let status = SecItemCopyMatching(inGroup(query) as CFDictionary, &out)
         guard status == errSecSuccess, let attrs = out as? [CFString: Any] else { return (false, "no key item (\(status))") }
+        return inSecureEnclave(attributes: attrs)
+    }
+
+    /// Whether a key item's attributes name the Secure Enclave as its token;
+    /// a software key's item names none.
+    static func inSecureEnclave(attributes attrs: [CFString: Any]) -> (yes: Bool, found: String) {
         guard let token = attrs[kSecAttrTokenID] as? String else { return (false, "no token") }
         return (token == (kSecAttrTokenIDSecureEnclave as String), token)
     }

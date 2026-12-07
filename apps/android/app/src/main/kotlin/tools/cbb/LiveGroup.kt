@@ -1219,11 +1219,11 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         admin(R.string.reason_freeze) { call(Request(admins_freeze = AdminsFreeze(device = id.decodeHex()))) }
     }
 
-    /** Makes an admin computer a hub through the project's forwarder; the computer answers. */
-    suspend fun makeHub(id: String) {
+    /** Makes a computer a hub, through the project's forwarder or at addrs on port; the computer answers. */
+    suspend fun makeHub(id: String, addrs: List<String> = emptyList(), port: Int = 0) {
         admin(R.string.reason_make_hub) {
             try {
-                call(Request(away_serve = AwayServe(device = id.decodeHex(), on = true)))
+                call(Request(away_serve = AwayServe(device = id.decodeHex(), on = true, addrs = addrs, port = port)))
             } catch (e: Engine.Failure) {
                 if (e.code == "commands/not_done" || e.code.startsWith("command/")) {
                     val word = e.code.removePrefix("command/").takeIf { e.code.startsWith("command/") && it != "refused" } ?: ""

@@ -134,6 +134,10 @@ fn the_roots_settings() {
 
 /// Making a computer an admin, freezing and unfreezing it, and handing the
 /// group over to it.
+// The tests' computers keep their keys in files, which a root makes
+// admins only in a build that reads the tests' hooks
+// (CBB_TEST_ADMIN_IN_FILE, D-151): the service tests' job runs this one.
+#[cfg(feature = "testhooks")]
 #[test]
 fn makes_an_admin_and_hands_the_group_over() {
     let g = group(&["root", "desk", "lap"]);
@@ -211,6 +215,10 @@ fn makes_an_admin_and_hands_the_group_over() {
 /// An admin does not take the group over from its lost root on the records
 /// of 0.6, whatever delay: the root changes only with the recovery key
 /// (rule 33).
+// The tests' computers keep their keys in files, which a root makes
+// admins only in a build that reads the tests' hooks
+// (CBB_TEST_ADMIN_IN_FILE, D-151): the service tests' job runs this one.
+#[cfg(feature = "testhooks")]
 #[test]
 fn an_admin_does_not_take_the_group_over() {
     let mut g = group(&["root", "desk", "lap"]);
@@ -308,9 +316,12 @@ fn hub_commands_reach_a_member() {
     let g = group(&["root", "desk"]);
     let (root, desk) = (&g[0], &g[1]);
     let port = || std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    // The root names desk among its hubs as it makes it one (D-141); desk
-    // has sync away from home off: it refuses, with why, once it took the
+    // The root names desk among its hubs as it makes it one (D-141); desk,
+    // whose user turned sync away from home and being made a hub off (both
+    // are on from the join, D-152), refuses, with why, once it took the
     // hubs record.
+    desk.ok(true, json!({"op": "away", "name": "off"}));
+    desk.ok(true, json!({"op": "hub_allow", "name": "off"}));
     let off = json!({"op": "away", "name": "hub", "device": "desk", "addrs": [format!("127.0.0.1:{}", port())]});
     wait_for(
         "desk refuses for sync away from home",
@@ -416,7 +427,8 @@ fn a_qr_admission_is_gone() {
 
 /// What the root answers of a QR code and refuses of a recovery; and that on the
 /// records of 0.6 it makes a device that is not connected an admin, as the
-/// device's record carries the admin key it offered when it paired.
+/// device's record carries the admin key it offered when it paired; a
+/// device whose keys are in a file only in a test build (D-151).
 #[test]
 fn refuses_bad_admissions_and_recoveries() {
     let mut g = group(&["root", "desk"]);
@@ -452,8 +464,14 @@ fn refuses_bad_admissions_and_recoveries() {
         || root.status()["peers"].as_array().is_none_or(|p| p.is_empty()).then_some(()),
         || root.log(),
     );
-    let m = root.ok(true, json!({"op": "make_admin", "device": "desk"}));
-    assert_eq!(m.s("name"), "desk");
+    // Its keys are in a file: a root makes it an admin only in a build
+    // that reads the tests' hooks (D-151).
+    if cfg!(feature = "testhooks") {
+        let m = root.ok(true, json!({"op": "make_admin", "device": "desk"}));
+        assert_eq!(m.s("name"), "desk");
+    } else {
+        has(&root.err(true, json!({"op": "make_admin", "device": "desk"})), "never an admin");
+    }
     let _ = &mut g;
 }
 
@@ -542,7 +560,7 @@ fn recovers_without_the_lost_root() {
 }
 
 /// Leaving: the root only alone; a member leaves and its service stops,
-/// with its group's files deleted.
+/// with its group's files deleted, and it is gone from the root's list.
 #[test]
 fn leaves_the_group() {
     let mut g = group(&["root", "desk"]);
@@ -554,7 +572,9 @@ fn leaves_the_group() {
     g[1].restart(&[], &[]);
     assert_eq!(g[1].status()["group"], serde_json::Value::Null);
     has(&g[1].err(true, json!({"op": "leave"})), "");
-    g[0].ok(true, json!({"op": "remove", "device": "desk"}));
+    // It said it left (D-153): it is gone from the root's list, so the
+    // root, alone now, leaves without removing it.
+    wait_for("desk is gone from the root's list", || g[0].find("desk").is_none().then_some(()), || g[0].log());
     g[0].ok(true, json!({"op": "leave"}));
     g[0].wait_exit(Duration::from_secs(20));
     assert!(!g[0].state().join("identity.json").exists());

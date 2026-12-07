@@ -5,6 +5,9 @@
 import Crypto
 import Foundation
 import XCTest
+#if canImport(Security)
+import Security
+#endif
 
 /// The values the kit reads and hands the engine: the records' names and
 /// levels, a hello's device and a key's evidence, names as Go checks them,
@@ -134,6 +137,17 @@ final class KitValuesTests: XCTestCase {
         XCTAssertTrue(soft.publicKey.isValidSignature(digest, for: data))
         XCTAssertEqual(KeychainIdentity.inGroup([kSecAttrLabel: "x"]).count, KeychainIdentity.accessGroup == nil ? 1 : 2)
         XCTAssertNil(try KeychainIdentity.loadKey(label: "cbb-test-no-such-key-\(UUID().uuidString)"))
+    }
+
+    /// A software key is no Secure Enclave key: its keychain item names no
+    /// token, so the phone's member key that is one goes to the group as a
+    /// key in a file. An item that names the enclave is one.
+    func testASoftwareKeyIsNoEnclaveKey() {
+        let software: [CFString: Any] = [kSecAttrKeyClass: kSecAttrKeyClassPrivate, kSecAttrLabel: "member"]
+        XCTAssertEqual(KeychainIdentity.inSecureEnclave(attributes: software).yes, false)
+        XCTAssertEqual(KeychainIdentity.inSecureEnclave(attributes: software).found, "no token")
+        let enclave: [CFString: Any] = [kSecAttrTokenID: kSecAttrTokenIDSecureEnclave as String]
+        XCTAssertEqual(KeychainIdentity.inSecureEnclave(attributes: enclave).yes, true)
     }
 
     /// No key under a label is no Secure Enclave key, and the answer says
