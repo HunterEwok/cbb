@@ -7,6 +7,9 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- Apple Watch without its iPhone: with **Sync without iPhone** on and the iPhone out of reach, the
+  watch shows the state of its own engine and runs an admin watch's actions, their cancel and
+  **Leave the group** on it, signed with the watch's own keys after its passcode.
 - The app scenario ([docs/scenario.md](docs/scenario.md)): every screen of every app and the
   console as numbered rows, which the app API and the scenario tests follow. The console `cbb` has a
   command for each row, and tests named by their rows run them against a real group.

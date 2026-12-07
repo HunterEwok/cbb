@@ -52,6 +52,16 @@ struct WatchHome: View {
             if let note = model.note {
                 Text(verbatim: note).font(.caption2).foregroundStyle(palette.danger)
             }
+            // What the watch's own engine could not do (U8), until closed.
+            ForEach(model.state.outcomes ?? []) { o in
+                HStack(alignment: .top) {
+                    outcomeLine(o).font(.caption2).foregroundStyle(palette.danger)
+                    Spacer()
+                    Button { model.dismiss(o) } label: { Image(systemName: "xmark") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Close"))
+                }
+            }
             // The phone near opens the window with its own key (D-155).
             if model.approves {
                 NavigationLink { WatchAddView() } label: {
@@ -76,6 +86,10 @@ struct WatchHome: View {
                 Toggle(isOn: Binding(get: { model.ownNetwork }, set: { model.setOwnNetwork($0) })) {
                     Text("Sync without iPhone")
                 }
+                // The watch syncs on its own now: how it reaches the group.
+                if model.onOwn, let away = model.ownAway {
+                    awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)
+                }
             } footer: {
                 Text("Over the watch's own Wi-Fi or cellular network, only while the iPhone is out of reach.")
             }
@@ -95,9 +109,13 @@ struct WatchHome: View {
         .confirmationDialog(Text("Leave the group?"), isPresented: $confirmLeave) {
             Button(String(localized: "Leave the group"), role: .destructive) { Task { await model.leave() } }
         } message: {
-            Text("The iPhone removes this watch from the group, and the watch deletes its keys.")
+            if model.onOwn {
+                Text("This watch leaves the group and deletes its keys.")
+            } else {
+                Text("The iPhone removes this watch from the group, and the watch deletes its keys.")
+            }
         }
-        if !model.reachable {
+        if !model.reachable, !model.onOwn {
             Text("As the iPhone last said.").font(.caption2).foregroundStyle(palette.textDim)
         }
     }
@@ -116,6 +134,14 @@ struct WatchHome: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(d.online ? Text("online") : Text("offline"))
+    }
+
+    private func outcomeLine(_ o: WatchState.Outcome) -> Text {
+        switch o.kind {
+        case "no_answer": Text("\(o.device) did not answer in time. Try again.")
+        case "cancel_refused": Text("\(o.device) refused the cancel: the change stays.")
+        default: Text("\(o.device) refused it.")
+        }
     }
 
     private func awayLine(_ away: WatchState.Away) -> Text {

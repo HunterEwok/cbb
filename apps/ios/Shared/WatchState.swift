@@ -36,6 +36,18 @@ struct WatchState: Codable, Equatable {
         /// An action waits for it, as the phone's app state says
         /// (docs/api.md, "Actions that wait").
         var waits: Bool?
+        /// The waiting action's ID while it may be cancelled (DC20): only
+        /// from the watch's own engine.
+        var cancel: String?
+    }
+
+    /// The outcome of an action that did not go through (U8): "refused",
+    /// "no_answer" or "cancel_refused", with the device's name. Only from
+    /// the watch's own engine; the iPhone shows its own.
+    struct Outcome: Codable, Equatable, Identifiable {
+        var id: String
+        var kind: String
+        var device: String
     }
 
     /// What a watch that is an admin signs with its own key, of the
@@ -84,6 +96,8 @@ struct WatchState: Codable, Equatable {
     var away: Away?
     /// Whether sync is on on the phone; nil without a group.
     var sync: Bool?
+    /// The outcomes of actions that did not go through, newest last.
+    var outcomes: [Outcome]?
     /// Whether the phone shows error details (its Settings' switch): the
     /// watch shows them under its messages too.
     var details: Bool?

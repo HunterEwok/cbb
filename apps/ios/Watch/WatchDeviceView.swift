@@ -62,6 +62,11 @@ struct WatchDeviceView: View {
                 ProgressView().fixedSize()
                 Text("Waiting for \(d.name) to confirm…").font(.caption2)
             }
+            // On the watch's own engine the wait may be cancelled (DC20):
+            // the engine sends the reverse once the outcome is known.
+            if d.cancel != nil {
+                Button { Task { await model.cancel(on: d.id) } } label: { Text("Cancel") }
+            }
         } else if !can.isEmpty {
             Section {
                 ForEach(can, id: \.self) { a in button(a) }

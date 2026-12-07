@@ -689,8 +689,17 @@ out of reach, the watch runs the kit's engine itself (`WatchEngine`, CBBKit on w
 member key it made in its Secure Enclave when its iPhone added it, reaching its hub through the
 forwarder the group's records name: the member's XHTTP goes through URLSession (`WatchWeb`,
 `cbb_member_set_web`), which wakes the watch's Wi-Fi or cellular network for each request (D-146).
-Once the iPhone is in reach again the engine stops. A watch added before it made such a key goes
-only through its iPhone. The engine runs while the app does. When the watch's engine breaks or does
+Once the iPhone is in reach again the engine stops and the watch shows what the iPhone says. A
+watch added before it made such a key goes only through its iPhone. While the engine runs, the
+watch draws the engine's own app state (`state.watch`, `WatchModel.own`): the devices, what each
+card may press as the state's `can` says, what waits, and the outcomes of actions that did not go
+through, each closable (`group.dismiss`); under **Sync without iPhone** it says whether it goes
+through the hub. Its actions go to its engine, not to the iPhone: after the watch's passcode
+(D-156) the engine signs them with the watch's admin key (`host.group_key`), which signs for 30
+seconds after the passcode and refuses otherwise; a wait shows **Cancel**, which the engine turns
+into the reverse action (`intent.cancel`). **Leave the group** then leaves on the watch's own: the
+engine tells the others that the watch left (D-153) and the watch deletes its keys. The iPhone's
+switches, **Add a device** and the actions with the phone's rights (D-145) need the iPhone. The engine runs while the app does. When the watch's engine breaks or does
 not start, the watch hands the break to its iPhone (`WatchState.bugKey`, queued until the iPhone is
 in reach), which files the bug report and offers it as for its own breaks.
 Using the phone's dark theme palette, it displays:
