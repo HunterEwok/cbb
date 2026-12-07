@@ -658,7 +658,9 @@ member key it made in its Secure Enclave when its iPhone added it, reaching its 
 forwarder the group's records name: the member's XHTTP goes through URLSession (`WatchWeb`,
 `cbb_member_set_web`), which wakes the watch's Wi-Fi or cellular network for each request (D-146).
 Once the iPhone is in reach again the engine stops. A watch added before it made such a key goes
-only through its iPhone. The engine runs while the app does.
+only through its iPhone. The engine runs while the app does. When the watch's engine breaks or does
+not start, the watch hands the break to its iPhone (`WatchState.bugKey`, queued until the iPhone is
+in reach), which files the bug report and offers it as for its own breaks.
 Using the phone's dark theme palette, it displays:
 
 - Online device count and each device with its icon, live status dot and its role under its name

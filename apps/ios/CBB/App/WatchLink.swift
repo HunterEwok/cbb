@@ -501,6 +501,17 @@ extension WatchLink: WCSessionDelegate {
         }
     }
 
+    /// Something broke on the watch: the iPhone files the report and asks
+    /// the person, as for its own breaks.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        guard let b = userInfo[WatchState.bugKey] as? [String: String] else { return }
+        log.error("the watch broke: \(b["name"] ?? "", privacy: .public): \(b["details"] ?? "", privacy: .public)")
+        Task { @MainActor in
+            AppModel.shared.broke(kind: b["kind"] ?? "error", name: b["name"] ?? "watch", details: b["details"] ?? "",
+                                  model: b["model"], build: b["build"])
+        }
+    }
+
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
 
     /// After the user switches to another watch.

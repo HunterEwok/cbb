@@ -123,6 +123,12 @@ struct WatchState: Codable, Equatable {
     /// scans the code and asks for the key.
     static let helloKey = "hello"
 
+    /// Something broke on the watch (`transferUserInfo`, queued until the
+    /// iPhone is in reach): `kind` panic or error, `name`, `details`,
+    /// `model` and `build`. The iPhone files it as its own break and asks
+    /// the person, as it does for itself (docs/api.md, "Bug reports").
+    static let bugKey = "bug"
+
     /// The code a watch that is in no group shows (D-155):
     /// cbb://watch?n=NAME&c=NONCE, the nonce 16 random bytes in hex. A watch
     /// has no window to dial: the iPhone it is paired with scans the code on

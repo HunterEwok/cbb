@@ -7,6 +7,8 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The Apple Watch's breaks reach the bug reports: the watch hands them to its iPhone, which offers
+  the report as for its own.
 - The Apple Watch has **Leave the group**: after its passcode, its iPhone removes it from the
   group, and the watch deletes its keys and shows **Join a group** again.
 - The Apple Watch joins and admits as any device without a camera: in no group it shows **Join a

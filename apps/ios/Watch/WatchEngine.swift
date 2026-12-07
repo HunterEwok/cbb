@@ -3,6 +3,7 @@
 import CBBKit
 import Foundation
 import os
+import WatchConnectivity
 import WatchKit
 
 private let log = Logger(subsystem: "tools.cbb.watch", category: "engine")
@@ -95,6 +96,7 @@ final class WatchEngine {
             log.notice("the watch's own network is on, in a group: \(h.inGroup, privacy: .public)")
         } catch {
             log.error("the engine did not start: \(String(reflecting: error), privacy: .public)")
+            WatchBugs.tell(kind: "error", name: "engine_start", details: String(reflecting: error))
             WatchWeb.shared.install(false)
         }
         changed?()
@@ -124,12 +126,34 @@ final class WatchEngine {
             return try m.signature(digest: digest)
         }
 
-        func event(_ event: ApiEvent) {}
+        /// The member broke and the engine started it again: the iPhone
+        /// offers the report.
+        func event(_ event: ApiEvent) {
+            if case let .engineBug(b)? = event.event {
+                Logger(subsystem: "tools.cbb.watch", category: "engine").error("the engine broke: \(b.code, privacy: .public): \(b.details, privacy: .public)")
+                WatchBugs.tell(kind: "panic", name: b.code.isEmpty ? "panic" : b.code, details: b.details.isEmpty ? b.message : b.details)
+            }
+        }
 
         func log(_ line: String) {
             Logger(subsystem: "tools.cbb.watch", category: "engine").debug("\(line, privacy: .public)")
         }
 
         func transmit(_ apdu: Data, cap: Int) -> Data? { nil }
+    }
+}
+
+/// Hands the watch's breaks to its iPhone, which files and offers the
+/// report (WatchState.bugKey): the watch has no screen for the question.
+enum WatchBugs {
+    static func tell(kind: String, name: String, details: String) {
+        guard WCSession.isSupported() else { return }
+        var u = utsname()
+        uname(&u)
+        let model = withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        WCSession.default.transferUserInfo([WatchState.bugKey: [
+            "kind": kind, "name": name, "details": details, "model": model, "build": build,
+        ]])
     }
 }

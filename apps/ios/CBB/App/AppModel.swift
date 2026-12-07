@@ -683,12 +683,13 @@ final class AppModel: ObservableObject {
     /// Something broke: in debug mode `message` shows it whole; in release
     /// mode the core's report is offered (asked, sent by itself when the
     /// user allowed always, or not made again).
-    func broke(kind: String, name: String, details: String) {
+    /// `model` and `build` name another device's break, the watch's.
+    func broke(kind: String, name: String, details: String, model: String? = nil, build: String? = nil) {
         log.error("\(kind, privacy: .public): \(details, privacy: .public)")
         let summary = String(localized: "Something in CBB broke. It started again.", bundle: .app)
         var i = BugReports.Input(kind: kind, name: name, message: "Something in CBB broke, and it started again.", details: details)
-        i.build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-        i.model = Self.machine
+        i.build = build ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        i.model = model ?? Self.machine
         #if arch(arm64)
         i.arch = "arm64"
         #else
