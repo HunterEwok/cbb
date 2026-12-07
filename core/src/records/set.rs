@@ -915,6 +915,19 @@ impl RecordSet {
             {
                 return self.insert_early_by(r, &key);
             }
+            // An admin key that only a record of the place aside makes
+            // known, signing a record a checkpoint above the counting one
+            // keeps: kept aside beside that record. The checkpoint is whole
+            // with both and takes them in together (`switch`); one alone
+            // could never come in, as on a restore that brings the
+            // checkpoint before the room has a place for the admission.
+            if self.halted.is_none()
+                && let Some(key) = self.aside_admin(&r.body().signer)
+                && self.waits_for(&id)
+            {
+                r.verify(&key).map_err(Refused::Broken)?;
+                return Ok(self.put_aside(r, Role::Admin, false));
+            }
             return Err(Refused::UnknownSigner);
         };
         let key = key.clone();
@@ -1164,6 +1177,18 @@ impl RecordSet {
             };
             self.settled_ids.remove(&old);
         }
+    }
+
+    /// The admin key h, when a device record of the current root in the
+    /// place aside names it.
+    fn aside_admin(&self, h: &KeyHash) -> Option<Key> {
+        let current = self.current_root();
+        self.kept_aside.values().find_map(|(r, role, _)| match &r.body().kind {
+            Kind::Device(d) if *role == Role::Root && r.body().signer == current => {
+                d.admin.as_ref().filter(|a| a.hash() == *h).cloned()
+            }
+            _ => None,
+        })
     }
 
     /// The record of the place aside at `at` (seq, key), if any.
@@ -1487,6 +1512,7 @@ impl RecordSet {
             if r.body().group == self.group
                 && self.keys.signer(&r.body().signer).is_none()
                 && !self.early_admins(|h| !self.promoted.contains(h)).contains_key(&r.body().signer)
+                && self.aside_admin(&r.body().signer).is_none()
             {
                 waiting.push((r, mark));
                 continue;
@@ -1659,23 +1685,30 @@ impl RecordSet {
             return;
         }
         self.drop_off_cuts();
-        let j = self.judge();
-        // Who is no longer an admin, as the rooms just read it (`beyond`).
-        self.second = j.second;
-        // A record the rooms turned away may be the only one that named an
-        // admin key: that key's records then have no known signer, as in
-        // an evaluation of what the set keeps, and go too.
-        let names_key = j
-            .drop
-            .iter()
-            .any(|id| self.held(id).is_some_and(|r| matches!(&r.body().kind, Kind::Device(d) if d.admin.is_some())));
-        for id in j.drop {
-            self.drop_or_aside(&id, &j.wanted);
+        // What goes can change what may count, and so what the rooms keep
+        // first: they are judged again until they keep all the set holds.
+        // Each pass takes at least one record out, so the passes end.
+        loop {
+            let j = self.judge();
+            // Who is no longer an admin, as the rooms just read it (`beyond`).
+            self.second = j.second;
+            self.pre = j.pre;
+            if j.drop.is_empty() {
+                break;
+            }
+            // A record the rooms turned away may be the only one that named
+            // an admin key: that key's records then have no known signer, as
+            // in an evaluation of what the set keeps, and go too.
+            let names_key = j.drop.iter().any(|id| {
+                self.held(id).is_some_and(|r| matches!(&r.body().kind, Kind::Device(d) if d.admin.is_some()))
+            });
+            for id in j.drop {
+                self.drop_or_aside(&id, &j.wanted);
+            }
+            if names_key {
+                self.relearn();
+            }
         }
-        if names_key {
-            self.relearn();
-        }
-        self.pre = j.pre;
         self.trim_aside();
     }
 
