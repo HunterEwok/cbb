@@ -173,10 +173,13 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Section {
-                Toggle(isOn: $advanced) { Text("Advanced settings") }
+            // Out of a group no advanced settings (ST6).
+            if model.inGroup {
+                Section {
+                    Toggle(isOn: $advanced) { Text("Advanced settings") }
+                }
             }
-            if advanced {
+            if advanced, model.inGroup {
                 Section {
                     // The service's switches: each change is confirmed by
                     // this Mac's user, as the service asks.

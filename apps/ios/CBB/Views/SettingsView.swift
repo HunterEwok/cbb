@@ -65,67 +65,8 @@ struct SettingsView: View {
                 .listRowBackground(palette.surface)
             }
             if shows(.look) { lookSection }
-            if shows(.notifications) {
-                NotificationSettings()
-                if part == .notifications { NotificationKinds() }
-                if model.phase == .home, WatchLink.shared.watchApp {
-                    watchSection
-                }
-            }
-            if part == nil { BackTapSection() }
-            if part == nil {
-                Section {
-                    Toggle(isOn: $advanced) {
-                        // Its own height, so that a script with tall marks
-                        // (Devanagari) is not cut at the line's edge.
-                        Text("Advanced settings").fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .listRowBackground(palette.surface)
-            }
-            if part == nil, advanced {
-                NotificationKinds()
-            }
-            if part == nil ? advanced : part == .group {
-                if model.isAdmin, model.phase == .home {
-                    lifetimeSection
-                }
-                if let level = model.keyLevel {
-                    keyLevelSection(level)
-                }
-            }
-            // Among the advanced ones (AV12): a rare step, for a lost main
-            // device.
-            if part == nil ? advanced : part == .recovery, !model.isRoot, model.phase == .home {
-                Section {
-                    Button { changeRoot = true } label: { Text("Move the group to this phone") }
-                        .accessibilityIdentifier("change-root")
-                } footer: {
-                    Text("With the group's recovery key, this phone becomes the main device, for example when the old one is lost.")
-                }
-                .listRowBackground(palette.surface)
-            }
-            // Last of the advanced ones, behind a switch of their own: the
-            // servers outside home and the hub's strict networks, which the
-            // root and the admins set.
-            if part == nil, advanced, model.isAdmin, model.phase == .home {
-                Section {
-                    Toggle(isOn: $relaySettings) {
-                        Text("Servers and networks").fixedSize(horizontal: false, vertical: true)
-                    }
-                    .accessibilityIdentifier("relay-settings")
-                }
-                .listRowBackground(palette.surface)
-            }
-            if part == nil ? advanced && relaySettings && model.isAdmin && model.phase == .home : part == .away {
-                if let away = model.away {
-                    awaySection(away)
-                    if model.isAdmin { strictSection }
-                }
-                if let relay = model.blindRelay {
-                    relaySection(relay)
-                }
-            }
+            // Out of a group only the look, the language and About (ST6).
+            if model.phase == .home { groupSettings }
             if shows(.about) { aboutSections }
         }
         .scrollContentBackground(.hidden)
@@ -136,6 +77,71 @@ struct SettingsView: View {
         // the app's state; the hub's strict networks are read again with
         // each change of the devices.
         .task(id: model.devices) { await model.refreshHubTunnel() }
+    }
+
+    /// The settings that concern this phone in its group.
+    @ViewBuilder private var groupSettings: some View {
+        if shows(.notifications) {
+            NotificationSettings()
+            if part == .notifications { NotificationKinds() }
+            if model.phase == .home, WatchLink.shared.watchApp {
+                watchSection
+            }
+        }
+        if part == nil { BackTapSection() }
+        if part == nil {
+            Section {
+                Toggle(isOn: $advanced) {
+                    // Its own height, so that a script with tall marks
+                    // (Devanagari) is not cut at the line's edge.
+                    Text("Advanced settings").fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .listRowBackground(palette.surface)
+        }
+        if part == nil, advanced {
+            NotificationKinds()
+        }
+        if part == nil ? advanced : part == .group {
+            if model.isAdmin, model.phase == .home {
+                lifetimeSection
+            }
+            if let level = model.keyLevel {
+                keyLevelSection(level)
+            }
+        }
+        // Among the advanced ones (AV12): a rare step, for a lost main
+        // device.
+        if part == nil ? advanced : part == .recovery, !model.isRoot, model.phase == .home {
+            Section {
+                Button { changeRoot = true } label: { Text("Move the group to this phone") }
+                    .accessibilityIdentifier("change-root")
+            } footer: {
+                Text("With the group's recovery key, this phone becomes the main device, for example when the old one is lost.")
+            }
+            .listRowBackground(palette.surface)
+        }
+        // Last of the advanced ones, behind a switch of their own: the
+        // servers outside home and the hub's strict networks, which the
+        // root and the admins set.
+        if part == nil, advanced, model.isAdmin, model.phase == .home {
+            Section {
+                Toggle(isOn: $relaySettings) {
+                    Text("Servers and networks").fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityIdentifier("relay-settings")
+            }
+            .listRowBackground(palette.surface)
+        }
+        if part == nil ? advanced && relaySettings && model.isAdmin && model.phase == .home : part == .away {
+            if let away = model.away {
+                awaySection(away)
+                if model.isAdmin { strictSection }
+            }
+            if let relay = model.blindRelay {
+                relaySection(relay)
+            }
+        }
     }
 
     /// The theme, the language and the colour, as icons without a heading.
