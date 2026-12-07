@@ -1880,6 +1880,98 @@ final class LiveGroup: GroupController {
         closeProcess(c.process)
     }
 
+    // MARK: Restoring the group
+
+    /// Restores the group with its recovery key on this phone in no group
+    /// (docs/protocol.md, "Restoring with the recovery key"): a new root key
+    /// in the Secure Enclave behind Face ID, then the engine reads the key,
+    /// and the app browses the home network by Bonjour for the devices of
+    /// the group the sheet names and hands them over; the engine takes the
+    /// group from the first that answers and makes this phone its main
+    /// device. Every device stays; the group runs at once.
+    func restoreGroup(_ recovery: RecoveryInput) async throws {
+        guard !inGroup, engine != nil else { return }
+        let root = try await newRootKey(reason: String(localized: "Make this phone the group's main device", bundle: .app))
+        let token = host.unlock(root)
+        defer { host.lock(token) }
+        var k = Cbb_Api_V1_HostGroupKey()
+        k.key = Self.point(root.publicKeyDER)
+        try await call(.hostGroupKey(k))
+        do {
+            var open = Cbb_Api_V1_ProcessOpen()
+            open.changeRoot = .init()
+            let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+            let p = opened.process
+            defer { closeProcess(p) }
+            var a = Cbb_Api_V1_ProcessAnswer()
+            a.process = p
+            switch recovery {
+            case let .qr(t): a.sheet.qr = t
+            case let .text(t): a.sheet.text = t
+            case .card: throw Failure.unreachable
+            }
+            try await call(.processAnswer(a))
+            var st = try await next(p, 0, timeoutMS: 0)
+            var browsing: Task<Void, Never>?
+            defer { browsing?.cancel() }
+            while true {
+                try Task.checkCancellation()
+                switch st.state {
+                case let .connecting(c)?:
+                    if browsing == nil, c.hasBrowse {
+                        let group = c.browse.group.lowercased()
+                        browsing = Task { [weak self] in await self?.handMembers(of: group, to: p) }
+                    }
+                case .done?:
+                    try modeBox.newDevice()
+                    joined()
+                    return
+                case let .failed(f)?:
+                    throw Engine.Failure(f.error)
+                case .closed?:
+                    throw Failure.timedOut
+                default:
+                    break
+                }
+                st = try await next(p, st.version)
+            }
+        } catch {
+            KeychainIdentity.removeKey(label: Self.caLabel)
+            _ = try? await call(.hostGroupKey(.init()))
+            throw error
+        }
+    }
+
+    /// Browses for the devices of the group whose tag is group (TXT g; any
+    /// group's when empty), without an open pairing window, and hands each
+    /// new one's addresses to the restoring process p until cancelled.
+    private func handMembers(of group: String, to p: String) async {
+        let found = OSAllocatedUnfairLock<Set<FoundMember>>(initialState: [])
+        let b = BonjourBrowser { all in
+            found.withLock { $0 = all.filter { !$0.pairing && $0.group != nil && (group.isEmpty || $0.group?.lowercased() == group) } }
+        }
+        b.start()
+        defer { b.stop() }
+        var handed = Set<String>()
+        while !Task.isCancelled {
+            for m in found.withLock({ $0 }) where !handed.contains(m.device) {
+                let addrs = await b.addresses(of: m.device)
+                guard !addrs.isEmpty else { continue }
+                var a = Cbb_Api_V1_ProcessAnswer()
+                a.process = p
+                a.found.addrs = addrs
+                do {
+                    try await call(.processAnswer(a))
+                    handed.insert(m.device)
+                    pairLog.notice("handed over a device of the group to restore from")
+                } catch {
+                    pairLog.error("the device found was not taken: \(String(reflecting: error), privacy: .public)")
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+    }
+
     // MARK: Internet and the relay
 
     /// Sync over the internet as the member runs it; nil outside a group.

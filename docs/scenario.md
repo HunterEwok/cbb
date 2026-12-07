@@ -70,7 +70,7 @@ The scenario has 16 screens. A screen's code starts its row numbers.
 | WH | Why it does not sync | HM, only while there is a reason | everyone |
 | SE | Settings | ST, HM | everyone |
 | AV | Advanced settings | SE | everyone; some rows by rights |
-| MV | Move the group to this device | AV | a device with a hardware key that is not the main device |
+| MV | Move the group to this device | AV, ST | a device with a hardware key that is not the main device, or in no group |
 | LV | Leave the group | SE | everyone |
 | NT | Group notices | over HM | everyone |
 | OS | Outside the app | the system: widget, shortcut, Share | phones, watches |
@@ -82,7 +82,7 @@ happens".
 
 ### ST. Start
 
-Shows: the name, three actions, the settings button. If the device was removed from its group,
+Shows: the name, three actions, a small "Restore a group", the settings button. If the device was removed from its group,
 one line says so at the top.
 
 | Row | Press or event | What happens |
@@ -95,6 +95,7 @@ one line says so at the top.
 | ST6 | Settings | SE, only look, language and About |
 | ST7 | A join or invitation link opened | JN or JI with the code filled in |
 | ST8 | Launch, the group's folder is of an old format | Instead of ST a sheet with one button, "Leave the group" |
+| ST9 | "Restore a group" | MV in no group: the recovery key, without joining the group first (MV9) |
 
 ### CR. Create a group
 
@@ -322,7 +323,8 @@ networks, the blind relay.
 
 ### MV. Move the group to this device
 
-Shows, step by step: the recovery key, the devices after the move, the confirmation.
+Shows, step by step: the recovery key, the devices after the move, the confirmation. Opened from
+ST in no group, it restores the group on this device (MV9).
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -334,6 +336,7 @@ Shows, step by step: the recovery key, the devices after the move, the confirmat
 | MV6 | "Move" | Human confirmation; this device becomes the main device; HM with the new rights and buttons |
 | MV7 | Cancel at any step | AV, the key forgotten, nothing written |
 | MV8 | The move reaches any other device of the group | The engine hands the app the whole state anew, not a change: who is the main device, who are admins and hubs, which devices remain, what each may press. Every open screen redraws at once, without a restart; running waits close with a reason; one group notice says the main device is now NAME. A device that was offline gets the same at its first contact |
+| MV9 | In no group (ST9): the key is taken | The device looks for a device of the group on the home network. None within 30 s: one line with the reason, the step stays. Found: human confirmation, the device takes the group from it and becomes the main device; every device stays, so there is no list (no MV3 to MV5); HM, where a lost device is removed. The other devices get MV8. A watch cannot restore: it has no home network of its own |
 
 ### LV. Leave the group
 

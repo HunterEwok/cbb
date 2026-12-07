@@ -144,7 +144,7 @@ struct StartView: View {
             }
             .frame(width: 260)
             .disabled(model.busy)
-            Button { recovering = true } label: { Text("Recovery key") }
+            Button { recovering = true } label: { Text("Restore a group") }
                 .buttonStyle(.link)
                 .font(.callout)
             // Out of a group the message says here why a step failed.
@@ -161,8 +161,9 @@ struct StartView: View {
 }
 
 /// Moves the group to this Mac with its recovery key, for example when the
-/// phone that was its main device is lost; this Mac must be in that group,
-/// so out of a group it says so.
+/// phone that was its main device is lost; out of a group it restores the
+/// group here instead (ST9, MV9): the service finds a device of the group
+/// on the home network and takes the group from it, and every device stays.
 struct RecoverySheet: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
@@ -179,7 +180,7 @@ struct RecoverySheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
-            Text("Move the group to this Mac").font(.title2.weight(.semibold))
+            Text(model.inGroup ? "Move the group to this Mac" : "Restore a group").font(.title2.weight(.semibold))
             if model.inGroup {
                 Text("Type the key from the sheet, or paste its QR code's text. This Mac becomes the group's main device at once.")
                     .foregroundStyle(palette.textDim)
@@ -208,9 +209,16 @@ struct RecoverySheet: View {
                     RecoveryKeyField($key)
                 }
             } else {
-                Text("With the group's recovery key, this Mac becomes the main device, for example when the old one is lost. Join the group first, then move it here in Settings.")
+                Text("Type the key from the sheet, or paste its QR code's text. This Mac becomes the group's main device, and every device stays. A device of the group must be on, on the same network as this Mac.")
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
+                Toggle(isOn: $card) { Text("Use a YubiKey instead") }
+                if card {
+                    SecureField(text: $pin) { Text("The YubiKey's PIN") }
+                        .textFieldStyle(.roundedBorder)
+                } else {
+                    RecoveryKeyField($key)
+                }
             }
             HStack {
                 Spacer()
@@ -221,6 +229,14 @@ struct RecoverySheet: View {
                         dismiss()
                         Task { await model.recover(s, leave: out, card: c) }
                     } label: { Text("Make this Mac the main device") }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(secret.isEmpty || model.busy)
+                } else {
+                    Button {
+                        let (s, c) = (secret, card)
+                        dismiss()
+                        Task { await model.restore(s, card: c) }
+                    } label: { Text("Restore the group") }
                         .keyboardShortcut(.defaultAction)
                         .disabled(secret.isEmpty || model.busy)
                 }

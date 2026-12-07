@@ -9894,48 +9894,48 @@
         }
       }
     },
-    "Keep this sheet somewhere safe, away from your phones. Anyone who has it and a device of the group can move your group to that device.": {
+    "Keep this sheet somewhere safe, away from your phones. Anyone who has it can make any device the group's main device.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "احفظ هذه الورقة في مكان آمن بعيدًا عن هواتفك. أي شخص يملكها ويملك جهازًا من المجموعة يستطيع نقل مجموعتك إلى ذلك الجهاز."
+            "value": "احتفظ بهذه الورقة في مكان آمن بعيدًا عن هواتفك. يستطيع أي شخص يملكها أن يجعل أي جهاز الجهاز الرئيسي للمجموعة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guarda esta hoja en un lugar seguro, lejos de tus teléfonos. Cualquiera que la tenga y un dispositivo del grupo puede mover tu grupo a ese dispositivo."
+            "value": "Guarda esta hoja en un lugar seguro, lejos de tus teléfonos. Cualquiera que la tenga puede hacer de cualquier dispositivo el dispositivo principal del grupo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמרו את הדף הזה במקום בטוח, הרחק מהטלפונים שלכם. כל מי שמחזיק בו ובמכשיר של הקבוצה יכול להעביר את הקבוצה שלכם לאותו מכשיר."
+            "value": "שמרו את הדף הזה במקום בטוח, הרחק מהטלפונים שלכם. כל מי שיש לו אותו יכול להפוך כל מכשיר למכשיר הראשי של הקבוצה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इस शीट को अपने फ़ोनों से दूर किसी सुरक्षित जगह रखें। जिसके पास यह और समूह का कोई डिवाइस हो, वह आपके समूह को उस डिवाइस पर ले जा सकता है।"
+            "value": "इस शीट को अपने फ़ोनों से दूर, किसी सुरक्षित जगह रखें। जिसके पास यह है, वह किसी भी डिवाइस को समूह का मुख्य डिवाइस बना सकता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Храните этот лист в надёжном месте, отдельно от телефонов. Любой, у кого есть он и устройство группы, может перенести вашу группу на это устройство."
+            "value": "Храните этот лист в надёжном месте, отдельно от телефонов. Любой, у кого он есть, может сделать любое устройство главным устройством группы."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weka karatasi hii mahali salama, mbali na simu zako. Yeyote aliye nayo pamoja na kifaa cha kikundi anaweza kuhamishia kikundi chako kwenye kifaa hicho."
+            "value": "Weka karatasi hii mahali salama, mbali na simu zako. Yeyote aliye nayo anaweza kufanya kifaa chochote kuwa kifaa kikuu cha kikundi."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请把这张纸保存在安全的地方，与手机分开。任何拿到它并拥有群组中一台设备的人都能把你的群组移到那台设备。"
+            "value": "请将此页保存在安全的地方，远离你的手机。任何拿到它的人都能让任意设备成为群组的主设备。"
           }
         }
       }
@@ -10994,6 +10994,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "锁定屏幕"
+          }
+        }
+      }
+    },
+    "Looking for a device of the group on this network…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ البحث عن جهاز من المجموعة على هذه الشبكة…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando un dispositivo del grupo en esta red…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחפשים מכשיר של הקבוצה ברשת הזו…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस नेटवर्क पर समूह का कोई डिवाइस खोजा जा रहा है…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищем устройство группы в этой сети…"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inatafuta kifaa cha kikundi kwenye mtandao huu…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在此网络中查找群组的设备…"
           }
         }
       }
@@ -18220,6 +18266,98 @@
         }
       }
     },
+    "Restore a group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة مجموعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar un grupo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחזור קבוצה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बहाल करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить группу по ключу"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejesha kikundi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复群组"
+          }
+        }
+      }
+    },
+    "Restore the group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة المجموعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar el grupo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לשחזר את הקבוצה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बहाल करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить группу"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejesha kikundi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复群组"
+          }
+        }
+      }
+    },
     "Retro": {
       "localizations": {
         "ar": {
@@ -18860,6 +18998,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "扫描群组恢复单上的二维码，或输入其文字。密钥只为这次更换留在这部手机上。"
+          }
+        }
+      }
+    },
+    "Scan the code on the group's recovery sheet, or type its text. This phone becomes the group's main device, and every device stays. A device of the group must be on, on the same network as this phone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "امسح الرمز الموجود على ورقة استرداد المجموعة أو اكتب نصه. يصبح هذا الهاتف الجهاز الرئيسي للمجموعة، وتبقى كل الأجهزة فيها. يجب أن يكون أحد أجهزة المجموعة قيد التشغيل وعلى الشبكة نفسها التي عليها هذا الهاتف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea el código de la hoja de recuperación del grupo o escribe su texto. Este teléfono pasa a ser el dispositivo principal del grupo y todos los dispositivos se quedan. Un dispositivo del grupo debe estar encendido, en la misma red que este teléfono."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סרקו את הקוד שבדף השחזור של הקבוצה, או הקלידו את הטקסט שלו. הטלפון הזה יהפוך למכשיר הראשי של הקבוצה, וכל המכשירים יישארו בה. אחד ממכשירי הקבוצה צריך להיות דלוק, באותה רשת כמו הטלפון הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह की रिकवरी शीट का कोड स्कैन करें, या उसका टेक्स्ट टाइप करें। यह फ़ोन समूह का मुख्य डिवाइस बन जाता है, और हर डिवाइस समूह में रहता है। समूह का कोई डिवाइस चालू होना चाहिए, इसी फ़ोन वाले नेटवर्क पर।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отсканируйте код на листе восстановления группы или введите его текст. Этот телефон станет главным устройством группы, и все устройства останутся в ней. Одно из устройств группы должно быть включено и находиться в одной сети с этим телефоном."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changanua msimbo ulio kwenye karatasi ya urejeshaji ya kikundi, au andika maandishi yake. Simu hii inakuwa kifaa kikuu cha kikundi, na kila kifaa kinabaki. Kifaa kimoja cha kikundi lazima kiwe kimewashwa, kwenye mtandao uleule na simu hii."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描群组恢复页上的代码，或输入其文本。此手机将成为群组的主设备，所有设备都会保留。群组中的一台设备必须开着，并与此手机在同一网络中。"
           }
         }
       }
@@ -23506,6 +23690,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "群组包含 %lld 条更高版本的记录：请更新应用以读取它们。"
+          }
+        }
+      }
+    },
+    "The group is restored: this phone is its main device, and every device stays. Remove a lost one from Home.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت استعادة المجموعة: هذا الهاتف هو جهازها الرئيسي، وبقيت كل الأجهزة فيها. أزِل الجهاز المفقود من الشاشة الرئيسية."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo está restaurado: este teléfono es su dispositivo principal y todos los dispositivos se quedan. Quita uno perdido desde Inicio."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה שוחזרה: הטלפון הזה הוא המכשיר הראשי שלה, וכל המכשירים נשארו בה. הסירו מכשיר שאבד ממסך הבית."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बहाल हो गया: यह फ़ोन उसका मुख्य डिवाइस है, और हर डिवाइस समूह में है। खोया हुआ डिवाइस होम से हटाएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа восстановлена: этот телефон — её главное устройство, все устройства остались в ней. Потерянное устройство удалите на главном экране."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kimerejeshwa: simu hii ndiyo kifaa chake kikuu, na kila kifaa kinabaki. Ondoa kilichopotea kutoka Mwanzo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组已恢复：此手机是它的主设备，所有设备都保留。请在主页中移除丢失的设备。"
           }
         }
       }
@@ -28478,48 +28708,48 @@
         }
       }
     },
-    "To move the group to another device of it: on a phone, choose Move the group to this phone in its settings and scan the code; on a computer, run cbb recovery and type the key.": {
+    "To restore the group on another device: on a phone, choose Restore a group on its start screen, or Move the group to this phone in its settings, and scan the code; on a computer, run cbb recovery and type the key.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لنقل المجموعة إلى جهاز آخر منها: على الهاتف، اختر «نقل المجموعة إلى هذا الهاتف» في إعداداته وامسح الرمز؛ وعلى الحاسوب، شغّل cbb recovery واكتب المفتاح."
+            "value": "لاستعادة المجموعة على جهاز آخر: على الهاتف، اختر «استعادة مجموعة» في شاشة البدء، أو «نقل المجموعة إلى هذا الهاتف» في إعداداته، وامسح الرمز؛ وعلى الحاسوب، شغّل cbb recovery واكتب المفتاح."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para mover el grupo a otro de sus dispositivos: en un teléfono, elige Mover el grupo a este teléfono en sus ajustes y escanea el código; en un ordenador, ejecuta cbb recovery y escribe la clave."
+            "value": "Para restaurar el grupo en otro dispositivo: en un teléfono, elige Restaurar un grupo en su pantalla de inicio, o Mover el grupo a este teléfono en sus ajustes, y escanea el código; en un ordenador, ejecuta cbb recovery y escribe la clave."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כדי להעביר את הקבוצה למכשיר אחר שלה: בטלפון, בחרו בהגדרות שלו ״להעביר את הקבוצה לטלפון הזה״ וסרקו את הקוד; במחשב, הריצו cbb recovery והקלידו את המפתח."
+            "value": "כדי לשחזר את הקבוצה במכשיר אחר: בטלפון, בחרו ״שחזור קבוצה״ במסך הפתיחה שלו, או ״להעביר את הקבוצה לטלפון הזה״ בהגדרות שלו, וסרקו את הקוד; במחשב, הריצו cbb recovery והקלידו את המפתח."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह को उसके किसी दूसरे डिवाइस पर ले जाने के लिए: फ़ोन पर, उसकी सेटिंग्स में “समूह को इस फ़ोन पर ले आएँ” चुनें और कोड स्कैन करें; कंप्यूटर पर, cbb recovery चलाएँ और कुंजी लिखें।"
+            "value": "समूह को किसी दूसरे डिवाइस पर बहाल करने के लिए: फ़ोन पर, उसकी शुरुआती स्क्रीन पर समूह बहाल करें, या उसकी सेटिंग्स में समूह को इस फ़ोन पर ले जाएँ चुनें, और कोड स्कैन करें; कंप्यूटर पर, cbb recovery चलाएँ और कुंजी टाइप करें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Чтобы перенести группу на другое её устройство: на телефоне выберите в настройках «Перенести группу на этот телефон» и отсканируйте код; на компьютере запустите cbb recovery и введите ключ."
+            "value": "Чтобы восстановить группу на другом устройстве: на телефоне выберите «Восстановить группу по ключу» на начальном экране или «Перенести группу на этот телефон» в настройках и отсканируйте код; на компьютере запустите cbb recovery и введите ключ."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kuhamishia kikundi kwenye kifaa kingine chake: kwenye simu, chagua Hamishia kikundi kwenye simu hii katika mipangilio yake na uchanganue msimbo; kwenye kompyuta, endesha cbb recovery na uandike ufunguo."
+            "value": "Ili kurejesha kikundi kwenye kifaa kingine: kwenye simu, chagua Rejesha kikundi kwenye skrini yake ya mwanzo, au Hamisha kikundi kwenye simu hii katika mipangilio yake, kisha changanua msimbo; kwenye kompyuta, endesha cbb recovery na uandike ufunguo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要把群组移到群组中的另一台设备：在手机上，在设置中选择“把群组移到这部手机”并扫描二维码；在电脑上，运行 cbb recovery 并输入密钥。"
+            "value": "要在另一台设备上恢复群组：在手机上，于开始屏幕选择“恢复群组”，或在设置中选择“将群组移到这部手机”，然后扫描代码；在电脑上，运行 cbb recovery 并输入密钥。"
           }
         }
       }

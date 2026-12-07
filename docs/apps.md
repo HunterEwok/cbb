@@ -48,6 +48,9 @@ In the user interface, the device that holds the group's root key is called the 
      device**. Because the recovery key is part of the group ID,
      nothing replaces or removes it afterward; losing it prevents changing the main device, so
      recovery requires creating a new group (D-126).
+   - **Restore a group** (iPhone, iPad and Mac, small under the ways in): the recovery key
+     brings the group back on a device in no group, without joining first ("Changing the main
+     device").
    - **Join a group:** The new device always dials the admin's pairing window
      ([protocol.md](protocol.md), section 6, "The window and who dials"; D-119). On iOS **Join a
      group** opens the camera for a window's QR code, beside a field that takes 6 digits or a
@@ -409,6 +412,13 @@ another main-device change is already arriving, the screen warns and requires an
 overwrite it. Biometric, passcode, or PIN confirmation signs the change (`change_root`). On Android,
 the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECURE`) to prevent
 screenshots.
+
+On a device in no group, **Restore a group** on Start takes the same key and restores the group
+there (D-158): the engine finds a device of the group on the home network (the iPhone browses
+Bonjour for the group the sheet names and hands it the addresses; the Mac's service browses mDNS),
+takes the group from it and makes this device the main device. Every device stays, so nothing is
+previewed; a lost one is removed from Home afterward. A YubiKey works on the Mac; on the iPhone the
+sheet's QR code or text.
 
 Every device in the group displays a notice naming the new and previous main devices until dismissed,
 with a **This wasn't me** button that explains someone holds the recovery key and offers
@@ -842,7 +852,7 @@ polls status and devices every 4 seconds.
   (`JoinSheet.swift`: this Mac's own code, the API's `join` with `own_code`, beside a field for a
   window's 6 digits or its pasted `cbb://pair?...` link), **Join with an invitation** (`JoinInviteSheet.swift`,
   `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
-  joining), and **Recovery key**.
+  joining), and **Restore a group** (`RecoverySheet` in no group: the recovery key, or a YubiKey).
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
   header with the **Home network** switch (direct control socket `sync`) and the **Internet**
   switch (`cbb global`), update banner, alerts card (`GroupAlerts.swift`: stops, conflicts

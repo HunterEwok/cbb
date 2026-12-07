@@ -211,6 +211,9 @@ protocol GroupController: AnyObject {
     /// Joins a group by this phone's own code (D-154): shown gets its text
     /// for a device of the group to scan.
     func joinByOwnCode(shown: @escaping @MainActor (String) -> Void) async throws
+    /// Restores the group with its recovery key on this phone in no group:
+    /// it becomes the group's main device and every device stays.
+    func restoreGroup(_ recovery: RecoveryInput) async throws
 }
 
 extension GroupController {
@@ -232,6 +235,7 @@ extension GroupController {
     }
     func joinByWindow(_ qr: String, digits: String) async throws { throw PendingGroup.Failure.notReady }
     func joinByOwnCode(shown _: @escaping @MainActor (String) -> Void) async throws { throw PendingGroup.Failure.notReady }
+    func restoreGroup(_ recovery: RecoveryInput) async throws { throw PendingGroup.Failure.notReady }
     var notices: [Notice] { [] }
     func dismissNotice(_ id: String) async throws {}
     var rootChanged: AppModel.RootChange? { nil }
@@ -943,6 +947,29 @@ final class AppModel: ObservableObject {
             await refresh()
             isAdmin = group.isAdmin
             phase = .home
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            message = Self.describe(error)
+            return false
+        }
+    }
+
+    /// Restores the group with its recovery key (D-158), in no group: this
+    /// phone becomes the main device, every device stays, and the app goes
+    /// Home; false, with the message set, when it did not.
+    func restoreGroup(_ recovery: RecoveryInput) async -> Bool {
+        guard phase == .start, !busy else { return false }
+        message = nil
+        busy = true
+        defer { busy = false }
+        do {
+            try await group.restoreGroup(recovery)
+            await refresh()
+            isAdmin = group.isAdmin
+            phase = .home
+            message = String(localized: "The group is restored: this phone is its main device, and every device stays. Remove a lost one from Home.", bundle: .app)
             return true
         } catch is CancellationError {
             return false

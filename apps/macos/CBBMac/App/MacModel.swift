@@ -404,6 +404,38 @@ final class MacModel: ObservableObject {
         }
     }
 
+    /// Restores the group with its recovery key on this Mac in no group
+    /// (D-158): the service finds a device of the group on the home network
+    /// and takes the group from it; this Mac becomes its main device and
+    /// every device stays. The key is the sheet's text, or the YubiKey's
+    /// PIN when card.
+    func restore(_ secret: String, card: Bool = false) async {
+        let secret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !secret.isEmpty, !inGroup else { return }
+        await act { [self] in
+            var o = Cbb_Api_V1_ProcessOpen()
+            o.kind = .changeRoot(.init())
+            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
+            let p = opened.process
+            do {
+                if card {
+                    var c = Cbb_Api_V1_ProcessAnswer.Card()
+                    c.pin = secret
+                    try await answer(p, .card(c))
+                } else {
+                    var s = Cbb_Api_V1_ProcessAnswer.Sheet()
+                    s.sheet = .text(secret)
+                    try await answer(p, .sheet(s))
+                }
+                _ = try await follow(p, version: opened.state.version) { _ in }
+            } catch {
+                await close(p)
+                throw error
+            }
+            return String(localized: "The group is restored: this Mac is its main device, and every device stays.")
+        }
+    }
+
     /// Sets how long a copy and a secret live in the group (D-129), in
     /// milliseconds; nil keeps one as it is.
     func setTTL(copyMS: Int64?, secretMS: Int64?) async {

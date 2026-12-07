@@ -10,6 +10,7 @@ All notable changes to cbb are documented in this file. The format follows
 - The group's recovery key restores the group on a device in no group, without joining first:
   `cbb recovery` on a computer in no group, and the change of the main device in the app engine,
   take the group from a device of it on the home network and make this device the main device.
+  The iPhone, iPad and Mac offer it on Start as **Restore a group**.
 - Apple Watch without its iPhone: with **Sync without iPhone** on and the iPhone out of reach, the
   watch shows the state of its own engine and runs an admin watch's actions, their cancel and
   **Leave the group** on it, signed with the watch's own keys after its passcode.

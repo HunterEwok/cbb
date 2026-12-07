@@ -5,15 +5,17 @@ import UIKit
 
 /// No group yet: settings and the language at the top, the name, and the
 /// ways in: Create a group (this phone becomes its root and shows the
-/// recovery sheet; Home then offers Add a device), Join a group (this phone shows its QR code and six digits),
+/// recovery sheet; Home then offers Add a device), Join a group (the camera, or this phone's QR code and six digits),
 /// Join with an invitation (from afar: its QR code, file or text, accepted
-/// or declined first), and the recovery key, small (docs/apps.md, Start).
+/// or declined first), and Restore a group with the recovery key, small
+/// (docs/apps.md, Start).
 struct StartView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @State private var adding = false
     @State private var invited = false
     @State private var settings = false
+    @State private var restoring = false
     /// The way in that waits for the notice of what a device allows.
     @State private var notice: Way?
     @AppStorage(JoinNotice.key) private var noticeHidden = false
@@ -46,6 +48,7 @@ struct StartView: View {
         .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
         .onChange(of: model.linkedWindow, initial: true) { _, w in if w != nil { join(.code) } }
         .sheet(isPresented: $invited) { InvitationView() }
+        .sheet(isPresented: $restoring) { RestoreGroupView() }
         // The group just made: its recovery sheet, once; Home comes after.
         .fullScreenCover(item: Binding(get: { adding ? nil : model.newSheet.map(NewSheet.init) }, set: { if $0 == nil { model.sheetKept() } })) { s in
             RecoverySheetView(sheet: s.sheet, group: model.group.groupTag, made: Date()) { model.sheetKept() }
@@ -147,6 +150,12 @@ struct StartView: View {
                 .buttonStyle(GlassButtonStyle())
             Button { join(.invitation) } label: { Text("Join with an invitation") }
                 .buttonStyle(GlassButtonStyle())
+            // The recovery key, small (ST9): the group comes back on this
+            // phone without joining it first.
+            Button { restoring = true } label: { Text("Restore a group") }
+                .font(.callout)
+                .foregroundStyle(palette.accent)
+                .disabled(model.busy)
             // Why the phone is here again, as when the group removed it.
             if let message = model.message {
                 Text(message)
