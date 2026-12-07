@@ -469,12 +469,13 @@ final class AppModel: ObservableObject {
     @Published private(set) var warnings: [WhyReason] = []
     /// One line about the last action, in plain words.
     @Published var message: String? {
-        didSet { messageIn = message == nil ? nil : situation }
+        didSet { messageIn = nil }
     }
 
-    /// How things stood when the message came: once they stand otherwise,
-    /// as when the hub that refused is a hub no more, refresh takes the
-    /// message off the screen.
+    /// How things stood at the first refresh after the message came, which
+    /// already shows what its action changed (a new hub stays a hub): once
+    /// they stand otherwise, as when the hub that refused is a hub no more,
+    /// refresh takes the message off the screen.
     private var messageIn: String?
 
     /// What a message may depend on: sync over the internet here and which
@@ -1233,7 +1234,13 @@ final class AppModel: ObservableObject {
         keep(\.secretTtlMS, ttl.1)
         await refreshAway()
         await refreshRelay()
-        if let then = messageIn, then != situation { message = nil }
+        if message != nil {
+            if let then = messageIn {
+                if then != situation { message = nil }
+            } else {
+                messageIn = situation
+            }
+        }
         if notifies {
             Notifier.shared.observe(devices)
             Notifier.shared.clearCopies(lifetimeMS: ttl.0)

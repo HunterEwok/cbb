@@ -114,10 +114,10 @@ class AppModel(private val app: Context) {
         get() = shownMessage
         set(value) {
             shownMessage = value
-            messageIn = if (value == null) null else situation()
+            messageIn = null
         }
 
-    /** How things stood when the message came: once they stand otherwise, as when the hub that refused is a hub no more, update takes it off the screen. */
+    /** How things stood at the first update after the message came, which already shows what its action changed (a new hub stays a hub): once they stand otherwise, as when the hub that refused is a hub no more, update takes it off the screen. */
     private var messageIn: String? = null
 
     /** What a message may depend on: sync from the internet here and which devices are hubs. */
@@ -675,7 +675,10 @@ class AppModel(private val app: Context) {
         val tag = withContext(Dispatchers.IO) { group.groupTag }
         withContext(Dispatchers.IO) { PushSetup.group(app, tag, d, group.pushFace, copyTtlMS = group.ttlMS.first) }
         update06(root)
-        if (messageIn != null && messageIn != situation()) message = null
+        if (shownMessage != null) {
+            val now = situation()
+            if (messageIn == null) messageIn = now else if (messageIn != now) message = null
+        }
         WatchLink.update(app, this)
     }
 

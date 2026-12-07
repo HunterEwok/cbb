@@ -68,8 +68,9 @@ func TestAloneAdminCommands(t *testing.T) {
 		t.Errorf("an action on itself: %v", err)
 	}
 
-	// A paste reaches the deck sealed, whose remote paste is off.
-	if _, err := rust.do(t, control.Header{Op: control.OpPasteOn, Device: "deck", Kind: control.KindSecret}, "hello"); err == nil || !strings.Contains(err.Error(), "remote paste is off on this device") {
+	// A paste reaches the deck sealed, whose remote paste is on from the
+	// join (D-152) with nothing there that pastes.
+	if _, err := rust.do(t, control.Header{Op: control.OpPasteOn, Device: "deck", Kind: control.KindSecret}, "hello"); err == nil || !strings.Contains(err.Error(), "nothing on this device can paste") {
 		t.Errorf("a paste on the deck: %v", err)
 	}
 	if _, err := rust.do(t, control.Header{Op: control.OpPasteOn, Device: "deck"}, "\x01"); err == nil || !strings.Contains(err.Error(), "nothing to paste") {
@@ -85,6 +86,10 @@ func TestAloneAdminCommands(t *testing.T) {
 	}
 	if set, err := remotepaste.Load(deck.dir); err != nil || set.On {
 		t.Errorf("remote paste on the deck: %+v, %v", set, err)
+	}
+	clock.nextSecond(t)
+	if _, err := rust.do(t, control.Header{Op: control.OpPasteOn, Device: "deck"}, "hello"); err == nil || !strings.Contains(err.Error(), "remote paste is off on this device") {
+		t.Errorf("a paste on the deck with remote paste off: %v", err)
 	}
 	if _, err := rust.do(t, control.Header{Op: control.OpReceive, Name: "on", Device: "deck"}, ""); err == nil || !strings.Contains(err.Error(), "own user") {
 		t.Errorf("remote paste on for another device: %v", err)
