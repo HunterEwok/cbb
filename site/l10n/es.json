@@ -440,5 +440,7 @@
   "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "Notificaciones y funcionamiento en segundo plano: para mostrar lo que pasa en tu grupo y seguir sincronizando con la aplicación cerrada.",
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "Impresión, en HarmonyOS: para imprimir tu tarjeta de recuperación cuando lo pidas.",
   "The record rules against the simulation": "Las reglas de los registros frente a la simulación",
-  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "Generado: cada regla de registros del protocolo y cada rechazo, si los casos guardados de la simulación llegan a su código y qué caso llega primero."
+  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "Generado: cada regla de registros del protocolo y cada rechazo, si los casos guardados de la simulación llegan a su código y qué caso llega primero.",
+  "The app scenario": "El escenario de la app",
+  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "Lo que una persona ve y hace en cada pantalla de cada app y en la consola, en filas numeradas que siguen la API y las pruebas del escenario."
 }

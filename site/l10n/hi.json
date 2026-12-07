@@ -440,5 +440,7 @@
   "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "सूचनाएँ और बैकग्राउंड में चलना: आपके समूह में क्या हो रहा है यह दिखाने के लिए, और ऐप बंद होने पर भी सिंक जारी रखने के लिए।",
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "प्रिंटिंग, HarmonyOS पर: आपके कहने पर आपका रिकवरी कार्ड प्रिंट करने के लिए।",
   "The record rules against the simulation": "रिकॉर्ड के नियम बनाम सिमुलेशन",
-  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "स्वतः बनाया गया: प्रोटोकॉल का हर रिकॉर्ड नियम और हर अस्वीकृति, क्या सिमुलेशन के सहेजे गए केस उसके कोड तक पहुँचते हैं, और कौन-सा केस सबसे पहले पहुँचता है।"
+  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "स्वतः बनाया गया: प्रोटोकॉल का हर रिकॉर्ड नियम और हर अस्वीकृति, क्या सिमुलेशन के सहेजे गए केस उसके कोड तक पहुँचते हैं, और कौन-सा केस सबसे पहले पहुँचता है।",
+  "The app scenario": "ऐप का परिदृश्य",
+  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "हर ऐप की हर स्क्रीन पर और कंसोल में व्यक्ति क्या देखता और करता है, क्रमांकित पंक्तियों के रूप में, जिनका API और परिदृश्य परीक्षण पालन करते हैं।"
 }

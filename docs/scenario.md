@@ -1,0 +1,448 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# The app scenario
+
+For developers of every Connect Beyond Borders app and of the console `cbb`: what a person sees
+and does on any device, screen by screen. The app API ([api.md](api.md)) follows from this page,
+and the apps only draw what it says. How each app is built is in [App specification](apps.md);
+what each platform may do differently is in [Platform parity](parity.md).
+
+## Rules
+
+- **One scenario on every platform.** Screens are named by what they do, not by iPhone, Android or
+  the tray. A platform chooses its native form (a sheet, a window, a page), never the contents or
+  their order.
+- **The screen draws the engine's state.** Everything a screen shows comes in one snapshot of the
+  state. The app computes nothing and polls nothing.
+- **A button is an engine action.** For every button the engine says whether it may be pressed
+  and, if not, why. The reason is a code; its text comes from the shared catalogue
+  (`apps/l10n`).
+- **The engine shows the waiting.** After a press the button shows "Waiting for NAME…" until the
+  device answers. The outcome or the error arrives in the state. The engine also runs a cancel:
+  the app only asks for it.
+- **Differences only through capabilities.** A branch depends on what the device can do (camera,
+  hardware key, kind of device), never on the platform's name.
+- **Extensions by request.** A platform adds something of its own only when it cannot do
+  otherwise or its system requires it. The request names the scenario row, and the difference is
+  recorded in [Platform parity](parity.md).
+- **Words from the glossary.** One name on every platform: "This device", "Main device", "Home
+  network", "Internet" ([glossary](reference/glossary.md)). Buttons name an action and never ask
+  the person a question.
+- **The console is an implementation too.** The console `cbb` follows the same scenario with the
+  same row numbers: each row has a command, and the scenario tests run on it as well.
+- **The reason only on request.** When sync does not work, Home shows only a small symbol. The
+  explanation opens only when the person taps it; Settings has no such screen, on every platform.
+
+Rows are numbered by the screen's code and a number, for example **HM4**. The API, the tests and
+requests for differences refer to these numbers. A number that was removed is never used again.
+
+## Capabilities
+
+Branches depend only on these capabilities. The device tells the engine about them at start, and
+the screen reads them from the state.
+
+| Capability | What it changes | Who has it |
+|---|---|---|
+| Kind: phone, tablet, computer, watch, small device | The layout; a computer may be a hub, a phone or a watch never | everyone |
+| Screen | Without one, the scenario runs in the console `cbb` with the same steps | not small devices or servers |
+| Camera | With one: scans another device's code. Without: shows its own code and digits | phones, tablets, some computers |
+| Hardware key with human confirmation | May create a group, become an admin or the main device | Secure Enclave, Android Keystore with biometrics, HUKS, TPM, YubiKey |
+| Key in a file | Member only; "Make it an admin" is unavailable with a reason | Linux without a TPM, Aurora OS 4, Sailfish OS |
+| Remote paste and quick actions | The device card has "Paste on NAME" and actions | computers, small devices |
+| Own internet access | Without it: works through its paired device | watches without their own network |
+| Clipboard in the background | Without it: sync when the app opens and with one tap from outside | phones |
+| Push notifications | The notifications item in Settings | phones, watches |
+
+## Screens
+
+The scenario has 16 screens. A screen's code starts its row numbers.
+
+| Code | Screen | Opens from | Who sees it |
+|---|---|---|---|
+| ST | Start | launch without a group | everyone |
+| CR | Create a group | ST | devices with a hardware key |
+| JN | Join | ST | everyone |
+| JI | Join by invitation | ST, a link, a file | everyone |
+| HM | Home | launch in a group | everyone |
+| AD | Add a device | HM | the main device and admins |
+| IN | Send an invitation | HM | the main device and admins |
+| DC | Device card | HM | everyone; actions by rights |
+| PS | Paste on a device | DC | admins, for devices that take remote paste |
+| WH | Why it does not sync | HM, only while there is a reason | everyone |
+| SE | Settings | ST, HM | everyone |
+| AV | Advanced settings | SE | everyone; some rows by rights |
+| MV | Move the group to this device | AV | a device with a hardware key that is not the main device |
+| LV | Leave the group | SE | everyone |
+| NT | Group notices | over HM | everyone |
+| OS | Outside the app | the system: widget, shortcut, Share | phones, watches |
+
+## Screens and rows
+
+Each screen is described the same way: what it shows, then numbered rows "press or event: what
+happens".
+
+### ST. Start
+
+Shows: the name, three actions, the settings button. If the device was removed from its group,
+one line says so at the top.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| ST1 | Launch, no group | ST opens |
+| ST2 | Launch, in a group | HM opens |
+| ST3 | "Create a group" | CR. The button exists only with a hardware key |
+| ST4 | "Join" | JN, after the "Before you join" sheet |
+| ST5 | "Join by invitation" | JI, after the "Before you join" sheet |
+| ST6 | Settings | SE, only look, language and About |
+| ST7 | A join or invitation link opened | JN or JI with the code filled in |
+| ST8 | Launch, the group's folder is of an old format | Instead of ST a sheet with one button, "Leave the group" |
+
+### CR. Create a group
+
+Shows, step by step: human confirmation, the recovery key, done.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| CR1 | The screen opens | The system asks for a face, a finger or a passcode; the engine makes the main device's key |
+| CR2 | Confirmation refused | Back to ST, no group, one line with the reason |
+| CR3 | The key is made | The recovery key, shown once: a QR code and the text as a grid of four rows of four groups of four characters, the same grid it is typed into later (MV1). "Save to a sheet" and, with a YubiKey, "Save to a YubiKey" |
+| CR4 | "I saved the key" | The group is made, HM opens |
+| CR5 | Close before CR4 | A warning that the key will not be shown again; on agreement the group is made without a saved key, and HM keeps a notice |
+| CR6 | The group is made, on HM | Nothing is offered and nothing opens by itself. The "+" button is highlighted once, until its first press or until the app closes, and never again |
+
+### JN. Join
+
+Shows: with a camera, "Scan QR Code" at once, a field for digits or a link, and "Show QR Code",
+which opens the device's own code (a QR code and six digits); without a camera, the own code at
+once. Before the screen, once, the "Before you join" sheet: from the join on, everything is
+allowed on this device, and each permission turns off in Settings.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| JN1 | Sheet: "Continue" | JN opens |
+| JN2 | Sheet: "Cancel" | Back to ST |
+| JN3 | Sheet: "Don't show again" | The sheet no longer appears on this device |
+| JN4 | The screen opens without a camera, or "Show QR Code" | The own code shows (a QR code and six digits), and from now on the device looks for the window opened for it. With a camera, before the press, no code shows and no window is sought |
+| JN5 | A device of the group scanned the code and confirmed | "Joining…", then JN9 |
+| JN6 | "Scan QR Code" | The camera; the group window's code leads to "Joining…" |
+| JN7 | Six digits typed | The window is sought on the home network, then "Joining…" |
+| JN8 | Wrong code | One line with the reason; three mistakes close the window on the other side |
+| JN9 | The join succeeded | HM; the device is a member, everything allowed |
+| JN10 | No window found in time | One line: open "Add a device" on a device of the group; the screen stays |
+| JN11 | Back | ST, nothing written |
+
+A device with a hardware key asks once for a face or a finger before JN5 to JN7, to offer its
+admin key; a refusal does not stop the join.
+
+### JI. Join by invitation
+
+Shows: how to get the invitation, then the confirmation, then the key's fingerprint.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| JI1 | Scan, paste text or open a file | The invitation is read |
+| JI2 | The invitation does not read or has expired | One line with the reason; the screen stays |
+| JI3 | The invitation is read | "Join only with an invitation you asked for": "Join" and "Decline" |
+| JI4 | "Decline" | ST, nothing sent |
+| JI5 | "Join" | "Joining…" and the key's fingerprint, to compare with the one who invited |
+| JI6 | An admin accepted | HM |
+| JI7 | An admin refused, or time ran out | One line with the reason, back to ST |
+
+### HM. Home
+
+Shows, top to bottom: how many devices are online; two switches, "Home network" and "Internet",
+each only on or off; one group notice, if any; the last copy received; the devices as tiles, this
+device first; at the bottom a small "Why it does not sync" symbol, only while there is a reason;
+the "+" button for the main device and admins.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| HM1 | The app opens or comes back | The clipboard changed since last time: the copy goes to the group. It did not: the group's current copy is taken |
+| HM2 | A copy arrives while the app is open | The copy is on the clipboard; the last-copy line is updated |
+| HM3 | "Copy" on the last-copy line | The copy is on the clipboard |
+| HM4 | The copy's lifetime ends | The last-copy line goes; a secret is always hidden |
+| HM5 | "Home network" off | Sync is off until the person turns it on; "Internet" turns off too and is disabled |
+| HM7 | "Home network" on | Sync is on; "Internet" returns to what it was |
+| HM8 | "Internet" on for the first time | One consent question; "Yes" turns it on, "No" leaves it off |
+| HM9 | "Internet" on or off | The state changes; if connecting fails, the "Why" symbol appears |
+| HM10 | Tap on a tile | DC of that device |
+| HM11 | Corner of another device's tile (admin) | Mute or unmute; the tile shows the new state at once and returns on refusal |
+| HM13 | "+" | AD |
+| HM14 | "+", menu: "Send an invitation" | IN |
+| HM15 | The "Why" symbol | WH |
+| HM16 | Settings | SE |
+| HM17 | Close a group notice | It no longer shows on this device; the next one shows |
+| HM18 | A device comes online or goes | The tile's dot and the count change; "offline" after a delay, without blinking |
+| HM19 | The group stopped, or this device is frozen or removed | One card over the tiles with the reason and one action |
+| HM20 | Tiles reordered, sets | The order and the sets are kept; this device does not move |
+| HM21 | The app opens on a main device that is a phone, and the group's keys for sync over the internet are due: 14 days or less are left | The keys are renewed silently with the same check as the app's entry: no separate prompt, button or setting. If it fails, again at the next entry. On a computer the service renews them by itself, without a prompt |
+
+### AD. Add a device
+
+Shows: with a camera, the camera at once and "Show QR Code"; without a camera, the window at once
+with a QR code and six digits. The window lives 5 minutes.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| AD1 | The screen opens, a camera present | The camera is open |
+| AD2 | The joining device's code is scanned | "Add NAME?" |
+| AD3 | "Add" | Human confirmation, then "Waiting for NAME…" |
+| AD4 | "Cancel" in AD2 | The camera again |
+| AD5 | "Show QR Code", or no camera | The window: QR code, six digits, time left |
+| AD6 | The device joined | "NAME joined", the screen closes to HM, the tile is there |
+| AD7 | Three wrong codes | The window closes, one line with the reason, "Open again" |
+| AD8 | The window's time ran out | The window closes, "Open again" |
+| AD9 | Human confirmation refused | One line with the reason; the screen stays |
+| AD10 | Close | The window closes, HM |
+| AD11 | A code not from CBB, or of another group | One line with the reason; the camera stays |
+
+### IN. Send an invitation
+
+Shows: the invitation's QR code, "Share file", a lifetime of one hour. A hub must be connected.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| IN1 | The screen opens, a hub connected | The invitation is made and shown |
+| IN2 | The screen opens, no hub | One line with the reason and what to do; no invitation |
+| IN3 | "Share" | The system's sheet with the invitation file |
+| IN4 | A device arrives with the invitation | Its name and key fingerprint, and "Accept NAME?" |
+| IN5 | "Accept" | Human confirmation; the device is in the group, HM |
+| IN6 | "Decline" | The device is refused; the invitation is used |
+| IN7 | Time runs out, or close | The invitation is void, HM |
+
+### DC. Device card
+
+Shows: the symbol, the name, online or not, marks (This device, Main device, Admin, Hub, Frozen,
+Muted until…), one line "system, version, where the keys are". Below, the buttons the engine
+allows for this device now; an action that is possible but waits for something is grey with the
+reason. Under the buttons, "Details": kind, role, MAC, copies, over the internet, last online,
+device ID.
+
+Anyone else sees no buttons and one line: only an admin adds and removes devices.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| DC1 | "Rename" | A name field; after confirmation "Waiting for NAME…", then the new name |
+| DC2 | "Mute" | Menu: for an hour, for 8 hours, until tomorrow, until I turn it on; the "Muted until…" mark at once |
+| DC3 | "Unmute" | The mark goes at once; on refusal it returns with the reason |
+| DC4 | "Paste on NAME" | PS |
+| DC5 | A quick action from the list | Human confirmation; restart and shut down ask twice; "Waiting for NAME…", then "Done" or the reason |
+| DC6 | "Make it an admin" (main device) | Human confirmation, "Waiting for NAME…", then the "Admin" mark and "Take back admin rights" |
+| DC7 | "Take back admin rights" | The same, the other way |
+| DC8 | "Make it a hub" (computer) | Confirmation, "Waiting for NAME…"; the hub starts, the "Hub" mark and "Stop being a hub" |
+| DC9 | "Stop being a hub" | If it is the last hub, a question about that; then "Waiting for NAME…", the mark goes |
+| DC10 | "Freeze" (another admin) | Confirmation, "Waiting…", the "Frozen" mark |
+| DC11 | "Thaw" (main device) | Confirmation, "Waiting…", the mark goes |
+| DC12 | "Remove from the group" | One question, human confirmation; the tile goes, the card closes to HM |
+| DC13 | The device refused | Instead of "Waiting…" one line: what is off on NAME and where to turn it on there |
+| DC14 | The device did not answer in time | Instead of "Waiting…" the line "NAME did not answer", the state as before |
+| DC15 | While "Waiting…" runs | The card's buttons are disabled, except "Cancel"; the action cannot be repeated. "Cancel" exists when the action has a reverse and this device may do it |
+| DC16 | The device went offline | Actions that need its answer are grey with the reason "offline" |
+| DC17 | Tap on the device ID | The ID is copied |
+| DC18 | The card of this device | No actions on another device, and no "Home network" switch: there is one, at the top of Home. A computer shows "Stop being a hub" when it is a hub |
+| DC19 | Close | HM |
+| DC20 | "Cancel" while waiting | The waiting ends at once; the card shows the earlier state and "Cancelling…". If the device did carry out the action, the engine sends the reverse by itself; if it did not within 30 seconds, it sends nothing. The mark goes when the earlier state is confirmed |
+| DC21 | The reverse after a cancel failed | "Cancelling…" goes; the card shows what is true, with one line giving the reason; the reverse button is available |
+
+The "Hub" mark has two steps, both from the state: the hub serves; the hub stands by (another one
+above it works). A start in between shows as "Waiting…", never as marks changing back and forth.
+
+### PS. Paste on a device
+
+Shows: a text field (empty means "take the clipboard"), switches "With Enter" and "As a secret",
+a choice of images and files, the "Paste" button.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| PS1 | "Paste" with text | Human confirmation, "Waiting for NAME…", then "Pasted" |
+| PS2 | "Paste" with an empty field | This device's clipboard text is taken |
+| PS3 | Images or files chosen | They go instead of the text, up to 100 MB; the progress shows |
+| PS4 | The device refused | One line: what is off on NAME and where to turn it on (paste, Enter, console) |
+| PS5 | The device is locked or did not answer | One line with the reason; the text stays in the field |
+| PS6 | Close | DC |
+
+### WH. Why it does not sync
+
+Shows: the main reason large with one action, the other reasons smaller below. The engine makes
+the list and its order. The screen exists only while there is a reason of level "stop" or
+"warning".
+
+| Row | Press or event | What happens |
+|---|---|---|
+| WH1 | Reason "sync is off" | "Turn on", then HM7 |
+| WH2 | Reason "nobody on this network" | "Turn on Internet", then HM8 |
+| WH3 | Reason "no hub" | For an admin: to the devices that may become a hub; for others only the text |
+| WH4 | Reason "a new network" (computer) | "This is my home network", confirmed by the system |
+| WH5 | Reason "this device was removed" | "Leave the group", then LV |
+| WH6 | Reason "the group stopped, the main device decides" | On the main device the action that decides; on others the text |
+| WH7 | Reason "an update is needed" | The update button, where the system allows it |
+| WH8 | A reason went | Its line goes; when the last one goes, the screen closes to HM and the symbol on HM goes |
+| WH9 | "Show error details" is on | Under each reason its code and detail |
+| WH10 | Close | HM |
+
+### SE. Settings
+
+Shows: look (light, dark, theme), language, "Turn on notifications" (only while the system does
+not allow them), the watch (with a paired watch), the "Advanced settings" switch, "Leave the
+group", About.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| SE1 | Look or theme | Changes at once, kept on the device |
+| SE2 | Language | Changes at once |
+| SE3 | "Turn on notifications" | The system's permission prompt; once allowed, the item goes. If the person refused before, the system's settings open on CBB's page. Notifications turn off in the system's settings; then the item shows again, and the engine takes the device off the push list by itself |
+| SE4 | "Approve with Apple Watch" | Human confirmation; the watch may approve; on failure one line with the reason |
+| SE6 | "Advanced settings" on | AV appears |
+| SE7 | "Leave the group" | LV |
+| SE8 | Seven taps on the version | "Show error details" appears |
+| SE9 | "Show error details" | Under each error message its code and original text |
+| SE10 | Close | HM or ST |
+
+### AV. Advanced settings
+
+Shows: "Notify me when" (a switch per kind of event); on a computer "Paste from other devices"
+with "Enter and line breaks", "Quick actions", "Can be made a hub"; for admins "Group" (copy
+lifetime, secret lifetime; for the main device also "Require attestation"); "Move the group to
+this device" (a device with a hardware key that is not the main device); last, for the main
+device and admins, "Servers and networks" behind its own switch: the hub's forwarder, strict
+networks, the blind relay.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| AV1 | An event switch | Kept on the device |
+| AV2 | "Paste from other devices" (computer) | The system confirms; the switch changes; on a Mac also the Accessibility prompt |
+| AV3 | "Quick actions" (computer) | The list of actions with switches; "Turn all off" |
+| AV4 | "Can be made a hub" (computer) | The system confirms; the switch changes |
+| AV5 | Copy lifetime, secret lifetime | Human confirmation; the new value for the whole group |
+| AV6 | "Require attestation" | Human confirmation; when the group's rules refuse, one line with the reason |
+| AV7 | "Servers and networks" on | Three server rows with their state appear |
+| AV8 | Forwarder: "Project server" or "Own server" | Own: address and key; confirmation; the state "registered" or the reason |
+| AV9 | "Strict networks" | The hub turns its disguise on; "Waiting for NAME…", then the new state |
+| AV10 | "Blind relay" (main device) | First the sheet "what the relay sees"; then on; others see the state without editing |
+| AV12 | "Move the group to this device" | MV |
+
+### MV. Move the group to this device
+
+Shows, step by step: the recovery key, the devices after the move, the confirmation.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| MV1 | Scan the sheet, type the text, or hold a YubiKey to the phone. The text goes into the same grid as on the sheet: four rows of four groups of four characters. The cursor moves to the next group by itself, letters become capitals, and a key pasted from the clipboard as one line into any cell spreads over all groups, with spaces, line breaks or none | The recovery key is taken |
+| MV2 | The key does not fit | One line with the reason; the step stays |
+| MV3 | The key is taken | The devices, each with its outcome: stays, stays an admin, loses rights, is removed; the old main device is not marked |
+| MV4 | Mark or unmark a device | The device is removed or stays in the same operation |
+| MV5 | Another move is under way | A warning and an explicit switch "Replace it" |
+| MV6 | "Move" | Human confirmation; this device becomes the main device; HM with the new rights and buttons |
+| MV7 | Cancel at any step | AV, the key forgotten, nothing written |
+| MV8 | The move reaches any other device of the group | The engine hands the app the whole state anew, not a change: who is the main device, who are admins and hubs, which devices remain, what each may press. Every open screen redraws at once, without a restart; running waits close with a reason; one group notice says the main device is now NAME. A device that was offline gets the same at its first contact |
+
+### LV. Leave the group
+
+Shows: one question, then "Leaving the group…" over the whole screen.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| LV1 | A plain device: "Leave" | The group's keys and files are deleted, the look settings stay; ST |
+| LV2 | The main device, others present | The question names them: "Remove all devices and leave?" |
+| LV3 | "Remove and leave" | Human confirmation; connected devices learn at once; one line naming those that were off and stay with the group; ST |
+| LV4 | Leaving failed | One line with the reason; the group stays |
+| LV5 | Cancel | SE |
+| LV6 | Another device removed this one | It leaves by itself; ST shows "This device was removed from the group. It may join again" |
+
+### NT. Group notices
+
+Shows: one notice at a time on HM, each with a close button. Dangerous ones (stop, freeze,
+removal) do not close while their cause remains.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| NT1 | The main device changed | The notice names the new one and the old one; "It wasn't me" |
+| NT2 | "It wasn't me" | The explanation: someone has the recovery key; "Leave the group", then LV |
+| NT3 | A device left the group by itself | "NAME left the group", closable |
+| NT4 | A computer refused a command because of its own switch | On that computer a notice with "Allow"; it turns the switch on after the system confirms |
+| NT5 | An admin must confirm a removal | A notice with the count and the deadline; it goes after the admin's next action |
+| NT6 | A change of the main device is still arriving | A notice without a close button; it goes by itself |
+| NT7 | The group has one admin | Once "Lost your phone?" with a link to the guide, closable |
+| NT8 | A device refused or did not answer, and the action's screen is closed | A notice with the device's name and the reason, closable. On success nothing shows: the tile shows the new state |
+| NT9 | Close | It no longer shows on this device |
+
+### OS. Outside the app
+
+Shows: what the system offers: a widget, a shortcut, a quick settings tile, Share, a long press on
+the app icon.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| OS1 | The widget or the "Sync clipboard" shortcut | As HM1, without opening Home; a short outcome: "Sent" or "Received" |
+| OS2 | The quick settings tile | As "Home network" (HM5, HM7) |
+| OS3 | Share, then CBB: "Send" | Text, a link, images or files go to the group |
+| OS4 | Share, then CBB: "Send as secret" | The same, as a secret |
+| OS5 | Long press on the icon: "Send as secret" | The clipboard goes as a secret |
+| OS6 | Any of OS1 to OS5 without a group | ST opens |
+| OS7 | A push about a group event | A tap opens the screen the event belongs to |
+
+## Common states
+
+These rules hold on every screen and are not repeated in the tables.
+
+- **Entering the app.** On a phone the app asks for a face, a finger or the device's passcode at
+  every open; without it no screen shows. The same check is the human confirmation for the next
+  30 seconds, and with it the main device silently renews the group's keys when they are due
+  (HM21). The widget, Share and shortcuts do not open the app and work without the entry. A
+  computer has no entry: signing in to the system takes its place. A watch uses the watch's
+  passcode.
+- **Human confirmation.** An action of the main device or an admin asks for a face, a finger, a
+  passcode or a PIN once. A refusal changes nothing and gives one line with the reason.
+- **Waiting.** An action that needs another device's answer shows "Waiting for NAME…" from the
+  moment it is sent until the answer, at most 30 seconds: then the line "NAME did not answer" and
+  the earlier state. The buttons for that device are disabled meanwhile, except "Cancel". One
+  exception: muting changes the view at once and returns on refusal.
+- **Outcome.** Success shows as the new state, without a message, except for actions that leave no
+  visible trace (paste, quick action): there a short "Done".
+- **A device's refusal.** One line says what is off on NAME and where to turn it on there. The
+  device's own words go to the log.
+- **Error.** One line in plain words with the next step, no blocking window. In debug mode its code
+  and original text show under it ([errors](reference/errors.md)).
+- **Stale message.** An error message leaves the screen when what it depended on changed.
+- **Online.** A device is online when it is seen or can be reached now through any channel.
+  Reachable only by push means offline. "Offline" is set 5 seconds after the last path is lost;
+  "online" at once.
+- **Fixed point.** When nothing happens, the screen does not change: no blinking, no "updating"
+  counters, no message appearing again.
+- **Secret screens.** The recovery key, the add window and the invitation are hidden from
+  screenshots and the recent apps list, where the system allows it.
+
+### Actions with waiting
+
+One list for all screens. Each such action lives in the engine's state as an intent: sent, waiting
+for the answer, cancelling, outcome or reason. The app only shows it.
+
+| Action | Rows | Reverse | "Cancel" |
+|---|---|---|---|
+| Rename | DC1 | Restore the earlier name | yes |
+| Make it an admin | DC6 | Take back admin rights | yes |
+| Take back admin rights | DC7 | Make it an admin | yes |
+| Make it a hub | DC8 | Stop being a hub | yes |
+| Stop being a hub | DC9 | Make it a hub | yes |
+| Freeze | DC10 | Thaw | only on the main device, which thaws |
+| Thaw | DC11 | Freeze | yes |
+| Strict networks | AV9 | Restore the earlier setting | yes |
+| Add a device | AD3 | Close the window | yes, it is "Close" (AD10) |
+| Remove from the group | DC12 | none: the device joins again | no |
+| Paste on a device | PS1, PS2 | none | no |
+| Quick action, restart, shut down | DC5 | none | no |
+| Mute, unmute | HM11, DC2, DC3 | the opposite | not needed: the view changes at once |
+
+Without a reverse, the waiting ends by itself within 30 seconds. A new action with waiting enters
+this table first.
+
+## Kinds of devices
+
+One scenario; the kind of device changes only the layout and which branches exist.
+
+| Kind | Layout | What differs |
+|---|---|---|
+| Phone | Screens one after another, DC and SE as sheets | The whole scenario; never a hub; has OS |
+| Tablet | A sidebar, tiles, the card beside them | As a phone |
+| Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; may be a hub; AV has paste, quick actions, "Can be made a hub"; the system confirms, not the app's biometrics |
+| Watch | The device list, the card, two switches | No CR, IN, MV, PS, AV; JN shows its own code, which the paired phone scans; admin actions are confirmed with the watch's passcode; without its own network everything goes through the paired phone |
+| Small device and server | No screen, the console `cbb` | The same steps as commands: JN by code or digits, LV, the state of HM and WH as text; no actions on others with a key in a file |

@@ -441,5 +441,7 @@
   "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "通知和后台运行：显示群组中发生的事情，并在应用关闭时继续同步。",
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "打印（HarmonyOS）：在你要求时打印恢复卡片。",
   "The record rules against the simulation": "记录规则与模拟",
-  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "自动生成：协议中的每条记录规则和每种拒绝，模拟保存的用例是否到达其代码，以及哪个用例最先到达。"
+  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "自动生成：协议中的每条记录规则和每种拒绝，模拟保存的用例是否到达其代码，以及哪个用例最先到达。",
+  "The app scenario": "应用场景",
+  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "用户在每个应用的每个界面以及控制台中看到和执行的操作，以编号行列出，API 和场景测试都以此为依据。"
 }

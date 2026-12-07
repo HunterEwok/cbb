@@ -440,5 +440,7 @@
   "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "Уведомления и работа в фоне: чтобы показывать, что происходит в группе, и продолжать синхронизацию, когда приложение закрыто.",
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "Печать, на HarmonyOS: чтобы распечатать карточку восстановления, когда вы попросите.",
   "The record rules against the simulation": "Правила записей и симуляция",
-  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "Создаётся автоматически: каждое правило записей из протокола и каждый отказ — доходят ли до их кода сохранённые случаи симуляции и какой случай доходит первым."
+  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "Создаётся автоматически: каждое правило записей из протокола и каждый отказ — доходят ли до их кода сохранённые случаи симуляции и какой случай доходит первым.",
+  "The app scenario": "Сценарий приложения",
+  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "Что человек видит и делает на каждом экране каждого приложения и в консоли: пронумерованные строки, по которым строятся API и тесты сценария."
 }

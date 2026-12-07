@@ -441,5 +441,7 @@
   "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "התראות ופעולה ברקע: כדי להציג מה קורה בקבוצה שלכם ולהמשיך לסנכרן כשהאפליקציה סגורה.",
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "הדפסה, ב-HarmonyOS: כדי להדפיס את כרטיס השחזור כשתבקשו.",
   "The record rules against the simulation": "כללי הרשומות מול הסימולציה",
-  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "נוצר אוטומטית: כל כלל רשומות בפרוטוקול וכל סירוב, האם המקרים השמורים של הסימולציה מגיעים לקוד שלו, ואיזה מקרה מגיע ראשון."
+  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "נוצר אוטומטית: כל כלל רשומות בפרוטוקול וכל סירוב, האם המקרים השמורים של הסימולציה מגיעים לקוד שלו, ואיזה מקרה מגיע ראשון.",
+  "The app scenario": "תרחיש האפליקציה",
+  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "מה שאדם רואה ועושה בכל מסך של כל אפליקציה ובמסוף, בשורות ממוספרות שה-API ובדיקות התרחיש עוקבים אחריהן."
 }

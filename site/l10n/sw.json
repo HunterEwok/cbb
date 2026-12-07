@@ -440,5 +440,7 @@
   "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "Arifa na kuendeshwa chinichini: kuonyesha kinachotokea katika kikundi chako na kuendelea kusawazisha programu ikiwa imefungwa.",
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "Kuchapisha, kwenye HarmonyOS: kuchapisha kadi yako ya urejeshaji unapoomba.",
   "The record rules against the simulation": "Kanuni za rekodi dhidi ya uigaji",
-  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "Imetengenezwa kiotomatiki: kila kanuni ya rekodi ya itifaki na kila kukataa, kama visa vilivyohifadhiwa vya uigaji vinafikia msimbo wake, na kisa kipi kinafika kwanza."
+  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "Imetengenezwa kiotomatiki: kila kanuni ya rekodi ya itifaki na kila kukataa, kama visa vilivyohifadhiwa vya uigaji vinafikia msimbo wake, na kisa kipi kinafika kwanza.",
+  "The app scenario": "Hali ya matumizi ya programu",
+  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "Kile mtu anachoona na kufanya kwenye kila skrini ya kila programu na kwenye konsoli, kama safu zenye namba zinazofuatwa na API na majaribio ya hali hiyo."
 }
