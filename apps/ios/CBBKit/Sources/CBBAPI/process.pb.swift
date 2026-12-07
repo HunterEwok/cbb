@@ -257,7 +257,11 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     public init() {}
   }
 
-  /// Make this device the main device with the recovery key.
+  /// Make this device the main device with the recovery key. On a device
+  /// in no group it restores the group: the app gives the key of the main
+  /// device first (host.group_key), answers need_key with the sheet, and
+  /// the engine takes the group from a device of it at home (connecting,
+  /// with browse); done when this device is the group's main device.
   public nonisolated struct ChangeRoot: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -574,7 +578,8 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
     // methods supported on all messages.
 
-    /// Where the window listens, host:port each.
+    /// Where the window, or a member a restore looks for, listens,
+    /// host:port each.
     public var addrs: [String] = []
 
     /// The hash of its member's key in hex, as its announcement gives it
@@ -881,9 +886,37 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
 
     public var name: String = String()
 
+    /// A change of the main device on a device in no group, which restores
+    /// the group with its recovery key, looks for a device of the group at
+    /// home. A host that browses itself (EngineConfig.no_mdns) finds the
+    /// members that announce this group's tag (TXT g; any member when it
+    /// is empty) and hands each with process.answer found.
+    public var browse: Cbb_Api_V1_ProcessState.Connecting.Browse {
+      get {_browse ?? Cbb_Api_V1_ProcessState.Connecting.Browse()}
+      set {_browse = newValue}
+    }
+    /// Returns true if `browse` has been explicitly set.
+    public var hasBrowse: Bool {self._browse != nil}
+    /// Clears the value of `browse`. Subsequent reads from it will return its default value.
+    public mutating func clearBrowse() {self._browse = nil}
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
+    public nonisolated struct Browse: Sendable {
+      // SwiftProtobuf.Message conformance is added in an extension below. See the
+      // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+      // methods supported on all messages.
+
+      public var group: String = String()
+
+      public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+      public init() {}
+    }
+
     public init() {}
+
+    fileprivate var _browse: Cbb_Api_V1_ProcessState.Connecting.Browse? = nil
   }
 
   /// Ask the person; answer with process.answer confirm.
@@ -2622,7 +2655,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.ShowCode.Announce: SwiftProtobuf.M
 
 nonisolated extension Cbb_Api_V1_ProcessState.Connecting: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".Connecting"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}browse\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2631,20 +2664,59 @@ nonisolated extension Cbb_Api_V1_ProcessState.Connecting: SwiftProtobuf.Message,
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._browse) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.name.isEmpty {
       try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
     }
+    try { if let v = self._browse {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessState.Connecting, rhs: Cbb_Api_V1_ProcessState.Connecting) -> Bool {
     if lhs.name != rhs.name {return false}
+    if lhs._browse != rhs._browse {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_ProcessState.Connecting.Browse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_ProcessState.Connecting.protoMessageName + ".Browse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}group\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.group) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.group.isEmpty {
+      try visitor.visitSingularStringField(value: self.group, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_ProcessState.Connecting.Browse, rhs: Cbb_Api_V1_ProcessState.Connecting.Browse) -> Bool {
+    if lhs.group != rhs.group {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

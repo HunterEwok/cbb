@@ -73,7 +73,11 @@ typedef struct _cbb_api_v1_ProcessOpen_CreateGroup {
     char *name;
 } cbb_api_v1_ProcessOpen_CreateGroup;
 
-/* Make this device the main device with the recovery key. */
+/* Make this device the main device with the recovery key. On a device
+ in no group it restores the group: the app gives the key of the main
+ device first (host.group_key), answers need_key with the sheet, and
+ the engine takes the group from a device of it at home (connecting,
+ with browse); done when this device is the group's main device. */
 typedef struct _cbb_api_v1_ProcessOpen_ChangeRoot {
     char dummy_field;
 } cbb_api_v1_ProcessOpen_ChangeRoot;
@@ -136,7 +140,8 @@ typedef struct _cbb_api_v1_ProcessAnswer_Sheet {
 } cbb_api_v1_ProcessAnswer_Sheet;
 
 typedef struct _cbb_api_v1_ProcessAnswer_Found {
-    /* Where the window listens, host:port each. */
+    /* Where the window, or a member a restore looks for, listens,
+ host:port each. */
     pb_size_t addrs_count;
     char **addrs;
     /* The hash of its member's key in hex, as its announcement gives it
@@ -238,8 +243,19 @@ typedef struct _cbb_api_v1_ProcessState_ShowCode {
     cbb_api_v1_ProcessState_ShowCode_Announce announce;
 } cbb_api_v1_ProcessState_ShowCode;
 
+typedef struct _cbb_api_v1_ProcessState_Connecting_Browse {
+    char *group;
+} cbb_api_v1_ProcessState_Connecting_Browse;
+
 typedef struct _cbb_api_v1_ProcessState_Connecting {
     char *name;
+    /* A change of the main device on a device in no group, which restores
+ the group with its recovery key, looks for a device of the group at
+ home. A host that browses itself (EngineConfig.no_mdns) finds the
+ members that announce this group's tag (TXT g; any member when it
+ is empty) and hands each with process.answer found. */
+    bool has_browse;
+    cbb_api_v1_ProcessState_Connecting_Browse browse;
 } cbb_api_v1_ProcessState_Connecting;
 
 /* Ask the person; answer with process.answer confirm. */
@@ -387,7 +403,8 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Starting_init_default {0}
 #define cbb_api_v1_ProcessState_ShowCode_init_default {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_default}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_default {0, NULL, NULL}
-#define cbb_api_v1_ProcessState_Connecting_init_default {NULL}
+#define cbb_api_v1_ProcessState_Connecting_init_default {NULL, false, cbb_api_v1_ProcessState_Connecting_Browse_init_default}
+#define cbb_api_v1_ProcessState_Connecting_Browse_init_default {NULL}
 #define cbb_api_v1_ProcessState_Confirm_init_default {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_default}
 #define cbb_api_v1_ProcessState_SentToRoot_init_default {NULL}
 #define cbb_api_v1_ProcessState_ShowFingerprint_init_default {NULL}
@@ -425,7 +442,8 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Starting_init_zero {0}
 #define cbb_api_v1_ProcessState_ShowCode_init_zero {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_zero}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_zero {0, NULL, NULL}
-#define cbb_api_v1_ProcessState_Connecting_init_zero {NULL}
+#define cbb_api_v1_ProcessState_Connecting_init_zero {NULL, false, cbb_api_v1_ProcessState_Connecting_Browse_init_zero}
+#define cbb_api_v1_ProcessState_Connecting_Browse_init_zero {NULL}
 #define cbb_api_v1_ProcessState_Confirm_init_zero {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_zero}
 #define cbb_api_v1_ProcessState_SentToRoot_init_zero {NULL}
 #define cbb_api_v1_ProcessState_ShowFingerprint_init_zero {NULL}
@@ -501,7 +519,9 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowCode_expires_ms_tag 4
 #define cbb_api_v1_ProcessState_ShowCode_modules_tag 5
 #define cbb_api_v1_ProcessState_ShowCode_announce_tag 6
+#define cbb_api_v1_ProcessState_Connecting_Browse_group_tag 1
 #define cbb_api_v1_ProcessState_Connecting_name_tag 1
+#define cbb_api_v1_ProcessState_Connecting_browse_tag 2
 #define cbb_api_v1_ProcessState_Confirm_name_tag 1
 #define cbb_api_v1_ProcessState_Confirm_os_tag   2
 #define cbb_api_v1_ProcessState_Confirm_fingerprint_tag 3
@@ -766,9 +786,16 @@ X(a, POINTER,  SINGULAR, STRING,   fingerprint,       3)
 #define cbb_api_v1_ProcessState_ShowCode_Announce_DEFAULT NULL
 
 #define cbb_api_v1_ProcessState_Connecting_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, STRING,   name,              1)
+X(a, POINTER,  SINGULAR, STRING,   name,              1) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  browse,            2)
 #define cbb_api_v1_ProcessState_Connecting_CALLBACK NULL
 #define cbb_api_v1_ProcessState_Connecting_DEFAULT NULL
+#define cbb_api_v1_ProcessState_Connecting_browse_MSGTYPE cbb_api_v1_ProcessState_Connecting_Browse
+
+#define cbb_api_v1_ProcessState_Connecting_Browse_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   group,             1)
+#define cbb_api_v1_ProcessState_Connecting_Browse_CALLBACK NULL
+#define cbb_api_v1_ProcessState_Connecting_Browse_DEFAULT NULL
 
 #define cbb_api_v1_ProcessState_Confirm_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   name,              1) \
@@ -875,6 +902,7 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Starting_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_ShowCode_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_ShowCode_Announce_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_Connecting_msg;
+extern const pb_msgdesc_t cbb_api_v1_ProcessState_Connecting_Browse_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_Confirm_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_SentToRoot_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_ShowFingerprint_msg;
@@ -915,6 +943,7 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 #define cbb_api_v1_ProcessState_ShowCode_fields &cbb_api_v1_ProcessState_ShowCode_msg
 #define cbb_api_v1_ProcessState_ShowCode_Announce_fields &cbb_api_v1_ProcessState_ShowCode_Announce_msg
 #define cbb_api_v1_ProcessState_Connecting_fields &cbb_api_v1_ProcessState_Connecting_msg
+#define cbb_api_v1_ProcessState_Connecting_Browse_fields &cbb_api_v1_ProcessState_Connecting_Browse_msg
 #define cbb_api_v1_ProcessState_Confirm_fields &cbb_api_v1_ProcessState_Confirm_msg
 #define cbb_api_v1_ProcessState_SentToRoot_fields &cbb_api_v1_ProcessState_SentToRoot_msg
 #define cbb_api_v1_ProcessState_ShowFingerprint_fields &cbb_api_v1_ProcessState_ShowFingerprint_msg
@@ -952,6 +981,7 @@ union cbb_api_v1_ProcessOpen_WatchSign_op_size_union {char f2[(6 + cbb_api_v1_Ad
 /* cbb_api_v1_ProcessState_ShowCode_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_ShowCode_Announce_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_Connecting_size depends on runtime parameters */
+/* cbb_api_v1_ProcessState_Connecting_Browse_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_Confirm_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_SentToRoot_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_ShowFingerprint_size depends on runtime parameters */

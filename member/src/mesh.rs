@@ -52,6 +52,10 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 /// The most connections of keys this device does not know that wait for
 /// their intro at once.
 const MAX_INTROS_WAITING: usize = 8;
+/// How long a member waits for a restoring device's change of root after
+/// it sent the set: the device writes it with its new root key, which may
+/// ask for a face or a finger.
+const RESTORE_WAIT: Duration = Duration::from_secs(120);
 
 /// One place among those counted by a counter, given back when dropped.
 struct Waiting<'a>(&'a AtomicUsize);
@@ -1910,6 +1914,11 @@ impl Mesh {
             media::In::Msg(m) => m,
             media::In::Chunk(_) => return Err(Error::msg(cbb_core::en!("it sent no intro first"))),
         };
+        // A device in no group that restores it with the recovery key asks
+        // for the set in place of an intro (docs/protocol.md, section 6).
+        if cbb_core::join::restore::type_of(&msg) == Some(cbb_core::join::restore::T_ASK) {
+            return self.serve_restore(conn, &msg, &mut reader);
+        }
         let intro = Intro::read(&msg)
             .map_err(|r| Error::msg(cbb_core::en!("it sent no intro first, or one that breaks {}", r)))?;
         let hello = {
@@ -1942,6 +1951,67 @@ impl Mesh {
         self.broadcast(&hello, None);
         self.take_held_hubs();
         self.reseal_for_new_readers();
+        Ok(())
+    }
+
+    /// Serves a device that restores the group with its recovery key
+    /// (`cbb_core::join::restore`): its ask must prove the group's K1 over
+    /// both TLS keys; it gets the whole set in a Welcome, as a device of the
+    /// group would, and sends back a change of root that makes it the root,
+    /// which is kept as any change of root and answered with `done`. The
+    /// connection then ends: the device dials again as the root.
+    fn serve_restore(&self, conn: &Conn, ask: &[u8], reader: &mut Reader<'_>) -> Result<()> {
+        use cbb_core::join::{restore, welcome};
+        let asker = Key::es256(conn.point.to_vec()).hash();
+        let me = self.own().hash();
+        let now = crate::uptime::wall_ms().max(0) as u64;
+        let frames = {
+            let set = self.set.lock().unwrap();
+            restore::check_ask(ask, set.recovery(), &asker, &me)
+                .map_err(|r| Error::msg(cbb_core::en!("its proof of the group's recovery key breaks {}", r)))?;
+            let st = set.state();
+            if st.stopped() {
+                return Err(Error::msg(cbb_core::en!("the group is stopped: it cannot be restored from here")));
+            }
+            let (w, parts) = welcome::Welcome::build(&set, &st, &me, &me, now)
+                .map_err(|_| Error::msg(cbb_core::en!("the group's records are too large to send")))?;
+            let mut frames = vec![restore::set_message(&w)];
+            frames.extend(parts.iter().map(welcome::part_message));
+            frames
+        };
+        self.logf(&cbb_core::said!(
+            "{} holds the group's recovery key and restores the group from here",
+            hex(&conn.peer.0[..4])
+        ));
+        for f in &frames {
+            conn.write(f).map_err(|e| Error::with(cbb_core::en!("cannot send the group's records"), e))?;
+        }
+        reader.until = Some(Instant::now() + RESTORE_WAIT);
+        let msg = match media::read_limited(reader, frame::LIMIT_MEMBER)? {
+            media::In::Msg(m) => m,
+            media::In::Chunk(_) => return Err(Error::msg(cbb_core::en!("it sent no change of root"))),
+        };
+        let v = cbb_core::format::cbor::decode(&msg).map_err(|r| Error::msg(r.to_string()))?;
+        if v.get(frame::FIELD_T).and_then(Value::as_uint) != Some(welcome::T_RECORDS) {
+            return Err(Error::msg(cbb_core::en!("it sent no change of root")));
+        }
+        let v = cbb_core::msg::read_map(&cbb_core::msg::tables::RECORDS, &v).map_err(|r| Error::msg(r.to_string()))?;
+        let (records, lists) = welcome::read_part(&v).map_err(|r| Error::msg(r.to_string()))?;
+        {
+            let mut set = self.set.lock().unwrap();
+            let lists: Vec<&[u8]> = lists.iter().map(Vec::as_slice).collect();
+            set.take_part(&records, &lists);
+            let st = set.state();
+            let root = st.root_device.and_then(|d| st.device(&d));
+            if root.map(|d| d.key.hash()) != Some(asker) {
+                return Err(Error::msg(cbb_core::en!("its change does not make it the group's root")));
+            }
+        }
+        self.changed()?;
+        conn.write(&restore::done_message())
+            .map_err(|e| Error::with(cbb_core::en!("cannot say the change was kept"), e))?;
+        self.logf(&cbb_core::said!("{} is the group's root now, by the group's recovery key", hex(&conn.peer.0[..4])));
+        conn.close();
         Ok(())
     }
 

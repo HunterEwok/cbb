@@ -481,8 +481,20 @@ impl Fake {
         // What the request turns on or off; the rest stays.
         let (o, v) = st.tunnel;
         st.tunnel = (
-            if a.obfuscate_on { true } else if a.obfuscate_off { false } else { o },
-            if a.vless_on { true } else if a.vless_off { false } else { v },
+            if a.obfuscate_on {
+                true
+            } else if a.obfuscate_off {
+                false
+            } else {
+                o
+            },
+            if a.vless_on {
+                true
+            } else if a.vless_off {
+                false
+            } else {
+                v
+            },
         );
         drop(st);
         self.poke();
@@ -644,7 +656,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
             } else {
                 return Err(error::refused("api/args", "This is not the code of a joining device."));
             };
-            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), browse: None });
             let added = done(pixel, Some(me), st.root_generation);
             (Kind::AddDevice, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
         }
@@ -655,7 +667,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 expires_ms: NOW_MS + 3_600_000,
                 ..Default::default()
             });
-            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), browse: None });
             let added = done(pixel, Some(me), st.root_generation);
             (Kind::Invite, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
         }
@@ -680,7 +692,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 Kind::Join,
                 vec![
                     step(first),
-                    step(Ps::Connecting(s::Connecting { name: "Mac".into() })),
+                    step(Ps::Connecting(s::Connecting { name: "Mac".into(), browse: None })),
                     step(Ps::ShowFingerprint(s::ShowFingerprint { fingerprint: FINGERPRINT.into() })),
                     step(done(me, Some(mac), 1)),
                 ],
@@ -1106,7 +1118,11 @@ impl Fake {
             st.away = s.on;
         }
         // The hub this device goes through: the first device that is one.
-        let hub = st.away.then(|| st.devices.iter().enumerate().find(|(i, d)| d.rights.relay && *i != st.me)).flatten().map(|(_, d)| d);
+        let hub = st
+            .away
+            .then(|| st.devices.iter().enumerate().find(|(i, d)| d.rights.relay && *i != st.me))
+            .flatten()
+            .map(|(_, d)| d);
         let hub = hub.map(|d| api::DeviceRef { id: d.id.clone(), name: d.name.clone() });
         let (obfuscated, vless) = st.tunnel;
         Ok(R::Away(api::Away { on: st.away, period_due: st.period_due, hub, obfuscated, vless, ..Default::default() }))

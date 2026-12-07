@@ -885,3 +885,32 @@ fn a_phone_joins_by_its_own_code() {
     assert!(matches!(r.end(&w), Ps::Done(_)));
     assert_eq!(r.names(), ["Root phone", "Tablet"]);
 }
+
+#[test]
+fn a_phone_in_no_group_restores_the_group_with_the_recovery_key() {
+    let _calm = crate::guard::no_panics_on_purpose();
+    let (r, sheet) = root("restore-root");
+    let R::HostListen(l) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
+    let c = Phone::new("restore-new", "New phone", true);
+    assert!(!c.has_set());
+    let (p, st) = c.open(Open::ChangeRoot(Default::default())).unwrap();
+    assert!(matches!(st.state, Some(Ps::NeedKey(_))));
+    c.answer(&p, sheet_answer(&sheet)).unwrap();
+    // A host that browses itself is asked for the group's devices.
+    let st = c.until(&p, 0, |s| matches!(s, Ps::Connecting(x) if x.browse.is_some()));
+    let Some(Ps::Connecting(conn)) = st.state else { panic!() };
+    assert_eq!(conn.browse.unwrap().group.len(), 16, "the sheet's QR code names the group");
+    let found = api::process_answer::Answer::Found(api::process_answer::Found {
+        addrs: vec![format!("127.0.0.1:{}", l.port)],
+        fingerprint: String::new(),
+    });
+    c.answer(&p, found).unwrap();
+    let Ps::Done(done) = c.end(&p) else { panic!() };
+    assert!(c.has_set());
+    let me = done.device.unwrap().id;
+    c.until_true("the new phone as the main device", |c| c.c().hello().role == Role::Root as i32);
+    r.until_true("the old main device learns of the change", |r| {
+        let R::DevicesList(l) = r.c().ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
+        l.devices.iter().any(|d| d.id == me)
+    });
+}

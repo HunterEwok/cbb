@@ -84,6 +84,9 @@ PB_BIND(cbb_api_v1_ProcessState_ShowCode_Announce, cbb_api_v1_ProcessState_ShowC
 PB_BIND(cbb_api_v1_ProcessState_Connecting, cbb_api_v1_ProcessState_Connecting, AUTO)
 
 
+PB_BIND(cbb_api_v1_ProcessState_Connecting_Browse, cbb_api_v1_ProcessState_Connecting_Browse, AUTO)
+
+
 PB_BIND(cbb_api_v1_ProcessState_Confirm, cbb_api_v1_ProcessState_Confirm, AUTO)
 
 

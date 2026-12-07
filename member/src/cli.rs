@@ -480,7 +480,9 @@ fn read_secret_line(limit: usize) -> Result<String> {
 
 /// cbb recovery: claims the group with its recovery key, typed from the
 /// sheet or its QR code's text, or on a YubiKey with -yubikey, as Go's
-/// cmdRecovery. The key comes from standard input, never the command line.
+/// cmdRecovery; on a device in no group it restores the group from a
+/// device of it at home. The key comes from standard input, never the
+/// command line.
 pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     use std::io::{IsTerminal, Write as _};
     fn use_text() -> &'static str {
@@ -505,7 +507,13 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     let terminal = std::io::stdin().is_terminal();
     // Who stays and who leaves, asked once before the key is typed: a
     // change of root cannot be undone.
-    if terminal && let Ok(m) = request(g, &Message::new(header("devices"), Vec::new())) {
+    // In no group, the key restores the group from a device of it at home.
+    let devices = request(g, &Message::new(header("devices"), Vec::new())).ok();
+    let restoring = devices.as_ref().is_none_or(|m| m.header.devices.is_empty());
+    if terminal
+        && !restoring
+        && let Some(m) = devices
+    {
         let leaves = |d: &crate::control::Device| {
             h.leave
                 .iter()
@@ -550,6 +558,15 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
         eprintln!("{}", tr!("Touch the YubiKey when it blinks."));
     }
     let m = request(g, &Message::new(h, text.into_bytes()))?;
+    if m.header.done && restoring {
+        println!(
+            "{}",
+            tr!(
+                "The group is restored: this device is its root now, and every device stays in the group; cbb remove takes out a lost one."
+            )
+        );
+        return Ok(());
+    }
     // The group changes its root at once (rule 33).
     if m.header.done {
         println!(

@@ -1873,6 +1873,11 @@ impl Service {
                 }
                 res.map(|()| control::reply(Header::default(), Vec::new()))
             }
+            // cbb recovery in no group restores the group with its
+            // recovery key, this device its root.
+            control::op::RECOVER if self.live().is_none() && !on_live::in_group(&self.state_dir) => {
+                self.restore_group(m)
+            }
             // The group's operations, out of a group or while its files do
             // not open.
             op if GROUP_OPS.contains(&op) => {

@@ -398,7 +398,7 @@ fn a_process_belongs_to_the_user_who_opened_it() {
     let mine = svc.api.subscribe(Some(1000));
     let theirs = svc.api.subscribe(Some(1001));
     let p = svc.api.process(&name, Some(1000)).unwrap();
-    p.set(&svc, Ps::Connecting(ps::Connecting { name: String::new() }), Waits::Nothing);
+    p.set(&svc, Ps::Connecting(ps::Connecting { name: String::new(), browse: None }), Waits::Nothing);
     assert!(matches!(mine.try_recv(), Ok(api::Event { event: Some(E::Process(_)) })));
     assert!(theirs.try_recv().is_err());
     let _ = std::fs::remove_dir_all(&base);

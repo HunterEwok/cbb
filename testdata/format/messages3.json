@@ -876,7 +876,30 @@
     "type": "text 1..261",
     "needed": false
    }
-  ]
+  ],
+  "restore/ask": [
+   {
+    "n": 2,
+    "rule": "restore/ask/k1",
+    "type": "key 1",
+    "needed": true
+   },
+   {
+    "n": 3,
+    "rule": "restore/ask/sig",
+    "type": "bytes 64",
+    "needed": true
+   }
+  ],
+  "restore/set": [
+   {
+    "n": 2,
+    "rule": "restore/set/welcome",
+    "type": "map welcome",
+    "needed": true
+   }
+  ],
+  "restore/done": []
  },
  "types": {
   "5": "records",
@@ -887,6 +910,9 @@
   "17": "guest",
   "26": "waiting",
   "27": "dismiss",
+  "33": "restore/ask",
+  "34": "restore/set",
+  "35": "restore/done",
   "64": "pair/start",
   "65": "pair/reply",
   "66": "pair/confirm",

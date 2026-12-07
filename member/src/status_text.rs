@@ -168,11 +168,7 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         ),
         "sync_off" => format!("{} {}", tr!("Sync is off on this device."), tr!("Turn sync on.")),
         "only_device" => format!("{} {}", tr!("This is the group's only device."), tr!("Add a phone or a computer.")),
-        "away_off" => format!(
-            "{} {}",
-            tr!("No device of the group is on this network."),
-            tr!("Turn on Internet.")
-        ),
+        "away_off" => format!("{} {}", tr!("No device of the group is on this network."), tr!("Turn on Internet.")),
         "new_network" => format!(
             "{} {}",
             tr!("This computer has not met its group on this network."),

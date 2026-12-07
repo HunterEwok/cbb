@@ -47,7 +47,7 @@ equality.
 - [8. Server credentials and cards](#8-server-credentials-and-cards)
 - [9. Frames and messages](#9-frames-and-messages)
 - [10. The copy](#10-the-copy)
-- [11. Pairing, the invitation and the intro](#11-pairing-the-invitation-and-the-intro)
+- [11. Pairing, the invitation, the intro and restoring](#11-pairing-the-invitation-the-intro-and-restoring)
 - [12. The key container for TLS](#12-the-key-container-for-tls)
 - [13. Ceilings](#13-ceilings)
 - [14. Registries](#14-registries)
@@ -1140,7 +1140,7 @@ encoding to the smallest step that fits: 1 KiB, 4 KiB, 16 KiB, 64 KiB, 256 KiB, 
   resealed copy preserves `id`, `origin`, and `time`, lists only the requester in `readers`, and
   has a new header.
 
-## 11. Pairing, the invitation and the intro
+## 11. Pairing, the invitation, the intro and restoring
 
 ### 11.1 Pairing messages
 
@@ -1393,6 +1393,20 @@ connecting the peer to the root the receiver holds:
 
 The receiver verifies every signature up to its held root before accepting and continuing; any
 failure closes the connection without storing anything (`intro/shape`, `intro/record`).
+
+### 11.5 Restoring with the recovery key (t 33, 34, 35)
+
+A device in no group restores the group from a member (docs/protocol.md, section 6). Its first
+message on the member connection is `restore/ask` in place of an intro:
+
+| t | Message | Field | Type | Needed | Meaning |
+|---|---|---|---|---|---|
+| 33 | `restore/ask` | 2 `k1` | key (ES256) | yes | The group's recovery key K1 (`restore/ask/k1`) |
+| | | 3 `sig` | bytes 64 | yes | K1's signature, label `cbb restore ask v1`, over the asker's key hash then the member's, 64 bytes (`restore/ask/sig`) |
+| 34 | `restore/set` | 2 `welcome` | map Welcome | yes | The whole set, as in 11.2, with a digest; its parts follow as `records` (t 5) |
+| 35 | `restore/done` | | | | The member kept the change of root |
+
+The asker sends its change of root as one `records` message (t 5) between t 34 and t 35.
 
 ## 12. The key container for TLS
 

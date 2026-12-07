@@ -1419,6 +1419,41 @@ impl Service {
         self.live_join_until(m, Some(hung), out)
     }
 
+    /// cbb recovery in no group: restores the group of the recovery key
+    /// typed from the sheet (or opened on a YubiKey) from a device of it
+    /// at home, and makes this device its root (`crate::restoring`); the
+    /// service then starts in the group. The recovery key is not kept.
+    pub(super) fn restore_group(&self, m: &Message) -> Result<Message> {
+        let h = &m.header;
+        if in_group(&self.state_dir) {
+            return Err(Error::msg(cbb_core::en!("this device is already in a group")));
+        }
+        let Ok(_one) = self.creating.try_lock() else {
+            return Err(Error::msg(cbb_core::en!("a join or a pairing is already running here")));
+        };
+        crate::admin::keys_allowed()?;
+        let text = Zeroizing::new(String::from_utf8_lossy(&m.payload).into_owned());
+        let sheet = if h.name == "yubikey" {
+            crate::restoring::Sheet { secret: crate::piv::recovery::open_one(text.trim())?, group: None }
+        } else {
+            crate::restoring::Sheet::read(&text)?
+        };
+        let me = crate::restoring::Me {
+            name: &self.name,
+            os: cbb_core::format::print::os_number(crate::admin::os_name()),
+            caps: roster::caps_number(&self.caps),
+            role: cbb_core::records::body::ROLE_MEMBER,
+        };
+        let at = if h.address.is_empty() { None } else { Some(crate::resolve(&h.address)?) };
+        let r = crate::restoring::restore(&self.state_dir, &sheet, &me, at)?;
+        (self.log)(&cbb_core::said!(
+            "cbb: restored the group {} with its recovery key: this device is its root, with {} devices",
+            cbb_core::bytes::hex(&r.group.0[..8]),
+            r.devices
+        ));
+        Ok(control::reply(Header { done: true, ..Default::default() }, Vec::new()))
+    }
+
     fn live_join_until(&self, m: &Message, hung: Option<Arc<AtomicBool>>, out: &mut impl std::io::Write) -> Result<()> {
         let h = &m.header;
         if in_group(&self.state_dir) {

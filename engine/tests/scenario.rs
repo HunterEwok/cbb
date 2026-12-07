@@ -333,7 +333,8 @@ fn dc20_cancel_of_strict_networks_sets_the_hubs_tunnel_back() {
     app.call(Op::AwaySet(api::AwaySet { on: true, consent: true })).unwrap();
     app.until(|s| hub(s, &MAC) && s.internet.as_ref().is_some_and(|i| i.hub.as_ref().is_some_and(|h| h.id == MAC)));
     app.fake.hold_answers();
-    let strict = api::AwayServe { device: MAC.to_vec(), on: true, keep: true, obfuscate_on: true, ..Default::default() };
+    let strict =
+        api::AwayServe { device: MAC.to_vec(), on: true, keep: true, obfuscate_on: true, ..Default::default() };
     let call = app.start(Op::AwayServe(strict));
     let s = app.until(|s| s.pending.iter().any(|p| p.action == "strict_networks"));
     assert!(s.pending[0].can_cancel);

@@ -282,6 +282,19 @@ pub fn window_by_id(id: [u8; 16]) -> crate::error::Result<Option<Window>> {
     Ok(open.into_iter().next().map(|(_, (addrs, fp))| Window { addrs, id, fp }))
 }
 
+/// The members of a group announced at home, for a device that restores
+/// the group with its recovery key: each one's addresses, browsed for up
+/// to wait. `tag`, when the sheet named the group, is the group's tag
+/// (`g`); without it every member found is given, and the dial tells the
+/// group by its answer.
+pub fn find_members(wait: Duration, tag: Option<&str>) -> crate::error::Result<Vec<Vec<SocketAddr>>> {
+    let found = browse_txt(wait, |info| {
+        let g = info.get_property_val_str("g")?;
+        (info.get_property_val_str("p") != Some("1") && tag.is_none_or(|t| t == g)).then_some(())
+    })?;
+    Ok(found.into_values().map(|(addrs, ())| addrs).collect())
+}
+
 /// Browses for up to wait for the members whose TXT pick takes, then a
 /// moment more for the others; by instance name, their addresses and what
 /// pick made of them.

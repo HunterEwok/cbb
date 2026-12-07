@@ -673,7 +673,8 @@ impl Keeper {
             // The hub's step: starting while it is asked to be one, moving
             // while it is asked to stop and its clients go on; a hub that
             // stops by itself for a moment stays serving, as held above.
-            let asked = |action: &str| st.intents.iter().any(|i| i.device == d.id && i.action == action && !i.cancelled);
+            let asked =
+                |action: &str| st.intents.iter().any(|i| i.device == d.id && i.action == action && !i.cancelled);
             let (starting, moving) = (asked("make_hub"), asked("stop_hub"));
             d.hub_stage = if moving {
                 api::HubStage::Moving

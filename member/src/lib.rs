@@ -111,7 +111,7 @@ mod relay;
 pub mod relayd;
 mod releases;
 mod remotepaste;
-mod restore;
+pub mod restoring;
 mod rootless;
 pub mod roster;
 mod sealed;

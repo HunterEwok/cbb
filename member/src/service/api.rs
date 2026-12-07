@@ -1123,7 +1123,7 @@ impl Conn {
             _ => {
                 let first = match h.op.as_str() {
                     "join" if h.invite.trim().starts_with("cbb://join") => Ps::Starting(ps::Starting {}),
-                    "join" => Ps::Connecting(ps::Connecting { name: String::new() }),
+                    "join" => Ps::Connecting(ps::Connecting { name: String::new(), browse: None }),
                     _ => Ps::Starting(ps::Starting {}),
                 };
                 start_stream(&self.svc, self.caller.owner, first, Message::new(h, payload))
@@ -1160,7 +1160,7 @@ impl Conn {
                 writeln!(w, "{line}").map_err(|e| {
                     error::failed("process/answer", "The answer did not reach the process.").details(e.to_string())
                 })?;
-                p.set(&self.svc, Ps::Connecting(ps::Connecting { name: String::new() }), Waits::Nothing);
+                p.set(&self.svc, Ps::Connecting(ps::Connecting { name: String::new(), browse: None }), Waits::Nothing);
             }
             (Waits::Saved, A::Saved(true) | A::Skip(true)) => {
                 let (device, group) = match &p.slot.lock().unwrap().work {

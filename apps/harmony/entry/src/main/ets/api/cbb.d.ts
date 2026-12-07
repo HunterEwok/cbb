@@ -4298,15 +4298,33 @@ export namespace cbb {
 
                 interface IConnecting {
                     name?: (string|null);
+                    browse?: (cbb.api.v1.ProcessState.Connecting.IBrowse|null);
                 }
 
                 class Connecting implements IConnecting {
                     constructor(properties?: cbb.api.v1.ProcessState.IConnecting);
                     public name: string;
+                    public browse?: (cbb.api.v1.ProcessState.Connecting.IBrowse|null);
                     public static create(properties?: cbb.api.v1.ProcessState.IConnecting): cbb.api.v1.ProcessState.Connecting;
                     public static encode(message: cbb.api.v1.ProcessState.IConnecting, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Connecting;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                namespace Connecting {
+
+                    interface IBrowse {
+                        group?: (string|null);
+                    }
+
+                    class Browse implements IBrowse {
+                        constructor(properties?: cbb.api.v1.ProcessState.Connecting.IBrowse);
+                        public group: string;
+                        public static create(properties?: cbb.api.v1.ProcessState.Connecting.IBrowse): cbb.api.v1.ProcessState.Connecting.Browse;
+                        public static encode(message: cbb.api.v1.ProcessState.Connecting.IBrowse, writer?: $protobuf.Writer): $protobuf.Writer;
+                        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Connecting.Browse;
+                        public static getTypeUrl(typeUrlPrefix?: string): string;
+                    }
                 }
 
                 interface IConfirm {

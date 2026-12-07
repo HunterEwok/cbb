@@ -1035,6 +1035,34 @@ the window and hands its addresses and `f` to the engine (`process.answer` `foun
 stay the fallback: a device that shows no code, or a person who prefers, uses a window's six
 digits as above.
 
+#### Restoring with the recovery key
+
+A device in no group restores a group with its recovery key and becomes the group's root,
+without joining first (`cbb recovery` in no group, "Restore a group" in the apps; core
+`join::restore`, `member/src/restoring.rs`, the member's side in `Mesh::serve_restore`). It
+takes the secret from the sheet (or opens it on a YubiKey), derives both halves of the recovery
+key, makes its member key and finds a member at home by mDNS: one that announces the group's tag
+when the sheet's QR code names the Group ID, else any member (a host that browses itself gets
+the process state `connecting` with `browse` and hands each member back with `found`).
+
+1. The device dials the member port with ALPN `cbb/4` and its fresh member key, which no record
+   names. Its first message is `restore/ask` (t 33) in place of an intro: K1 and K1's signature
+   (`cbb restore ask v1`) over the device's and the member's key hashes from the handshake.
+2. A member whose group has that K1 and is not stopped answers `restore/set` (t 34): a Welcome
+   of the whole set, as for a device of the group (`Welcome::build` for its own key), with its
+   parts as `records` (t 5) after it. Any other ask closes the connection.
+3. The device checks the Welcome against both halves of its recovery key (and the sheet's Group
+   ID when it has one, `Welcome::check_restore`): digest, records and lists, group not stopped.
+   It makes its root key, writes the change of root (rule 33) whose first records include its
+   own device record signed by the new root, and sends it as one `records` message.
+4. The member keeps the change as any change of root, which must make the device's key the
+   root's, says `restore/done` (t 35) and closes. The device saves the set and starts in the
+   group as its root; every device stays, and a lost one is removed as usual.
+
+The member gives the records only to a key that proves K1 over this connection, and the change
+counts only with both halves' signatures, so nothing but the recovery key restores the group.
+A restore counts against the intros' limits and waits at most 120 s for the change.
+
 ## 7. The join QR code
 
 ### The window's QR code (0.6)

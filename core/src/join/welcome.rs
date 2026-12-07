@@ -555,6 +555,29 @@ impl Welcome {
         if !confirmed {
             return Err(Refusal::Unconfirmed);
         }
+        let (set, state) = self.take_set(Some(group))?;
+        self.check_admitted(set, state, admitter, own, joining)
+    }
+
+    /// The checks of a Welcome a member sends a device that restores the
+    /// group with its recovery key (`super::restore`), which is no device
+    /// of the group yet: the Welcome's recovery key must be `recovery`, the
+    /// one the device holds, and its Group ID `group` when the sheet named
+    /// one. Returns the set and its state, without the device's record.
+    pub fn check_restore(&self, recovery: &Recovery, group: Option<&GroupId>) -> Result<(RecordSet, State), Refusal> {
+        if self.recovery != recovery.k1.public() || self.recovery2 != recovery.k2.public() {
+            return Err(Refusal::OtherGroup);
+        }
+        if self.digest.is_none() || self.grant.is_some() {
+            return Err(Refusal::Damaged);
+        }
+        self.take_set(group)
+    }
+
+    /// Takes the Welcome's set: its keys give the Group ID, `group` when
+    /// one is given; the set is the one the admitter sent (its digest and
+    /// every record and list it was sent), and the group is not stopped.
+    fn take_set(&self, group: Option<&GroupId>) -> Result<(RecordSet, State), Refusal> {
         let root = Key::es256(self.root.clone());
         let k2 = Key::new(crate::records::key::ALG_SLH_DSA, self.recovery2.clone());
         let Some(recovery) = Recovery::new(Key::es256(self.recovery.clone()), k2) else {
@@ -563,7 +586,7 @@ impl Welcome {
         if root.check().is_err() {
             return Err(Refusal::Damaged);
         }
-        if group_id(&root, &recovery).0 != group.0 {
+        if group.is_some_and(|g| group_id(&root, &recovery).0 != g.0) {
             return Err(Refusal::OtherGroup);
         }
         let mut set = RecordSet::new(root, recovery);
@@ -606,6 +629,18 @@ impl Welcome {
                 return Err(Refusal::Digest);
             }
         }
+        Ok((set, state))
+    }
+
+    /// The joiner's own record and its admitter, in the set taken.
+    fn check_admitted(
+        &self,
+        set: RecordSet,
+        state: State,
+        admitter: &[u8; 65],
+        own: &[u8; 65],
+        joining: Joining,
+    ) -> Result<(RecordSet, State), Refusal> {
         let own_key = Key::es256(own.to_vec());
         let me = own_key.hash();
         if state.device_by_key(&me).is_none() {

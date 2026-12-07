@@ -2671,7 +2671,11 @@ pub mod process_open {
         #[prost(string, tag = "1")]
         pub name: ::prost::alloc::string::String,
     }
-    /// Make this device the main device with the recovery key.
+    /// Make this device the main device with the recovery key. On a device
+    /// in no group it restores the group: the app gives the key of the main
+    /// device first (host.group_key), answers need_key with the sheet, and
+    /// the engine takes the group from a device of it at home (connecting,
+    /// with browse); done when this device is the group's main device.
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct ChangeRoot {}
     /// An admin operation signed on the wrist by a watch that is an admin of
@@ -2780,7 +2784,8 @@ pub mod process_answer {
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct Found {
-        /// Where the window listens, host:port each.
+        /// Where the window, or a member a restore looks for, listens,
+        /// host:port each.
         #[prost(string, repeated, tag = "1")]
         pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
         /// The hash of its member's key in hex, as its announcement gives it
@@ -2911,6 +2916,21 @@ pub mod process_state {
     pub struct Connecting {
         #[prost(string, tag = "1")]
         pub name: ::prost::alloc::string::String,
+        /// A change of the main device on a device in no group, which restores
+        /// the group with its recovery key, looks for a device of the group at
+        /// home. A host that browses itself (EngineConfig.no_mdns) finds the
+        /// members that announce this group's tag (TXT g; any member when it
+        /// is empty) and hands each with process.answer found.
+        #[prost(message, optional, tag = "2")]
+        pub browse: ::core::option::Option<connecting::Browse>,
+    }
+    /// Nested message and enum types in `Connecting`.
+    pub mod connecting {
+        #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+        pub struct Browse {
+            #[prost(string, tag = "1")]
+            pub group: ::prost::alloc::string::String,
+        }
     }
     /// Ask the person; answer with process.answer confirm.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

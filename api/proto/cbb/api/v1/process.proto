@@ -84,7 +84,11 @@ message ProcessOpen {
     string name = 1;
   }
 
-  // Make this device the main device with the recovery key.
+  // Make this device the main device with the recovery key. On a device
+  // in no group it restores the group: the app gives the key of the main
+  // device first (host.group_key), answers need_key with the sheet, and
+  // the engine takes the group from a device of it at home (connecting,
+  // with browse); done when this device is the group's main device.
   message ChangeRoot {}
 
   // An admin operation signed on the wrist by a watch that is an admin of
@@ -169,7 +173,8 @@ message ProcessAnswer {
     }
   }
   message Found {
-    // Where the window listens, host:port each.
+    // Where the window, or a member a restore looks for, listens,
+    // host:port each.
     repeated string addrs = 1;
     // The hash of its member's key in hex, as its announcement gives it
     // (TXT f).
@@ -247,6 +252,16 @@ message ProcessState {
 
   message Connecting {
     string name = 1;
+    // A change of the main device on a device in no group, which restores
+    // the group with its recovery key, looks for a device of the group at
+    // home. A host that browses itself (EngineConfig.no_mdns) finds the
+    // members that announce this group's tag (TXT g; any member when it
+    // is empty) and hands each with process.answer found.
+    Browse browse = 2;
+
+    message Browse {
+      string group = 1;
+    }
   }
 
   // Ask the person; answer with process.answer confirm.
