@@ -322,9 +322,15 @@ private slots:
         e.kind = cbb_api_v1_Error_Kind_REFUSED;
         e.message = a.str(QStringLiteral("Not in a group."));
         e.details = a.str(QStringLiteral("why"));
+        // The app's own words by the code (docs/api.md, "Errors and logs"):
+        // a code it has no words for gets the general text, and the
+        // engine's English goes to the details.
         Failure f = Api::failure(e);
-        QCOMPARE(f.message, QStringLiteral("Not in a group."));
-        QCOMPARE(f.details, QStringLiteral("engine: group/none (refused)\nwhy"));
+        QCOMPARE(f.message, QStringLiteral("Something went wrong. Try again."));
+        QCOMPARE(f.details, QStringLiteral("engine: group/none (refused)\nwhy\nNot in a group."));
+        e.code = a.str(QStringLiteral("rights/not_root"));
+        QCOMPARE(Api::failure(e).message, QStringLiteral("Only an admin can do this."));
+        e.code = a.str(QStringLiteral("group/none"));
         e.message = nullptr;
         e.details = nullptr;
         e.kind = _cbb_api_v1_Error_Kind(9);
