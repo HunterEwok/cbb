@@ -978,7 +978,6 @@
   "Send to the computers": {"in": ["android:send_share"]},
   "Send to your computers?": {"in": ["android:share_files_title"]},
   "Send what I copied": {"in": ["android:send_copy"]},
-  "Send what you copied": {"in": ["ios"]},
   "Send what you copy by itself": {"in": ["ios"]},
   "Sending failed.": {"in": ["harmony:share_failed", "ios-share"]},
   "Sends what this phone copied to your computers, or fetches what a computer copied a moment ago.": {"in": ["ios"]},

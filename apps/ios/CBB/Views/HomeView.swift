@@ -82,7 +82,6 @@ struct PhoneHome: View {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     GroupHeader()
                     AlertsCard()
-                    FallbackPaste()
                     if let message = model.message {
                         Text(message).foregroundStyle(palette.textDim)
                     }
@@ -264,29 +263,6 @@ struct GroupHeader: View {
                     .font(.footnote)
                     .foregroundStyle(palette.danger)
             }
-        }
-    }
-}
-
-/// The system's paste button, only when iOS refused the app the clipboard
-/// or its user chose not to let it read it: it hands the clipboard over
-/// without asking (UIPasteControl).
-struct FallbackPaste: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        if model.pasteRefused, model.syncOff == nil {
-            PasteButton(supportedContentTypes: [.plainText, .image]) { providers in
-                Task { @MainActor in await model.sync(board: await AppModel.Board.load(providers)) }
-            }
-            .labelStyle(.iconOnly)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .tint(palette.accent)
-            .frame(maxWidth: .infinity)
-            .disabled(model.busy)
-            .accessibilityLabel(Text("Send what you copied"))
         }
     }
 }

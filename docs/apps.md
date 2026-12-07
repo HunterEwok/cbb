@@ -108,7 +108,7 @@ In the user interface, the device that holds the group's root key is called the 
      and a **Copy** button. Secrets hide their text and clear when their lifetime expires (D-129).
    - **Platform clipboard prompts:** On first Home launch on iOS, `PasteNote.swift` prompts once to
      trigger the system setting so **Settings > CBB > Paste from Other Apps** appears and can be set
-     to **Allow**; if declined or unreadable, Home shows an icon-only system `PasteButton`. On
+     to **Allow**; if declined, Home offers no paste button of its own (the scenario's choice). On
      Android, if automatic foreground reading fails, Home shows **Send what I copied**.
    - **One-tap triggers outside the app:**
      - **iOS:** The app's **CBB** shortcut (`apps/ios/Shortcuts/CBB.plist`, signed by
@@ -118,7 +118,9 @@ In the user interface, the device that holds the group's root key is called the 
        action alone cannot read the clipboard from the background. **Settings → Add the Back Tap
        shortcut** hands the file to the Shortcuts app through the share sheet, and its footer
        names the way to Back Tap, which iOS offers no link to. iOS shows no app its shortcuts or
-       what Back Tap runs, so the section goes once **Sync clipboard** first runs. The **Sync clipboard**
+       what Back Tap runs, so the section goes once **Sync clipboard** first runs. With the app in
+     front the action runs silently (an empty dialog); its banner says what it did only when the
+     app is not on screen. The **Sync clipboard**
        home-screen widget (`SyncWidget`) opens the app briefly to swap the clipboard. The **Sync** Control Center control (`SyncControl`, iOS 18 and later) toggles
        **Sync** when in a group (it has no long press and does nothing without a group).
        **Share > Connect Beyond Borders** (`ShareViewController.swift`) accepts text, links, images,
