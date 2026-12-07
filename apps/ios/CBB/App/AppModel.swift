@@ -400,9 +400,9 @@ final class AppModel: ObservableObject {
         return d.muted != nil
     }
 
-    /// Whether this phone may mute the device from its tile: its own sync
-    /// always, another device only as an admin.
-    func mayMute(_ d: Computer) -> Bool { d.isSelf || isAdmin }
+    /// Whether this phone may mute the device from its tile: another
+    /// device, as an admin; its own tile has no corner (HM12 is gone).
+    func mayMute(_ d: Computer) -> Bool { !d.isSelf && isAdmin }
 
     /// Sync turned off on this phone; nil while it is on.
     var syncOff: Hold? { devices.first(where: \.isSelf)?.syncOff }

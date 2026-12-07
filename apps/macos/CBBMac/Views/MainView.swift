@@ -333,8 +333,8 @@ struct DeviceTile: View {
 }
 
 /// The small button in a tile's corner (docs/apps.md, "Muting from the
-/// tile"): on this Mac's own tile it turns sync off or on, on another
-/// device's an admin mutes it for the group or unmutes it. A click holds
+/// tile"): on another device's tile an admin mutes it for the group or
+/// unmutes it; this Mac's own tile has none (HM12 is gone). A click holds
 /// until undone; a right click or a hold picks a time. The tile shows the
 /// new state at once.
 struct MuteCorner: View {
@@ -382,17 +382,12 @@ struct MuteCorner: View {
     }
 
     private func label(_ muted: Bool) -> Text {
-        if device.isSelf {
-            return muted ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("Sync is on")
-        }
-        return muted ? Text("Unmute") : Text("Mute")
+        muted ? Text("Unmute") : Text("Mute")
     }
 
     private func set(_ on: Bool, forMS: Int64) {
         Task {
-            if device.isSelf {
-                await model.turnSyncFromTile(device.id, on: !on, forMS: forMS)
-            } else if on {
+            if on {
                 await model.mute(device.id, forMS: forMS)
             } else {
                 await model.unmute(device.id)

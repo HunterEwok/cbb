@@ -376,8 +376,10 @@ struct MenuContent: View {
                     .disabled(model.busy)
             }
             Toggle(isOn: Binding(get: { model.awayOn }, set: { on in
-                if on {
-                    // The window asks first.
+                if on, model.internetConsented {
+                    Task { await model.setAway(true) }
+                } else if on {
+                    // The window asks first, the first time only (HM8).
                     open()
                     model.askingAway = true
                 } else {

@@ -1059,7 +1059,7 @@
   "Sync is off until %s": {"in": ["harmony:main_sync_off_until"]},
   "Sync is off: nothing goes out or comes in.": {"in": ["android:sync_turned_off"]},
   "Sync is off: the clipboard is this phone's own.": {"in": ["ios"]},
-  "Sync is on": {"in": ["android:sync_on", "aurora:DeviceCard", "aurora:MainPage", "harmony:main_sync_on", "ios", "mac", "tray"]},
+  "Sync is on": {"in": ["android:sync_on", "aurora:DeviceCard", "aurora:MainPage", "harmony:main_sync_on", "tray"]},
   "Sync is on [android:tile_sync_on]": {"en": "Sync is on", "in": ["android:tile_sync_on"]},
   "Sync is on here: copies go to the group and come from it.": {"in": ["mac", "tray"]},
   "Sync is on.": {"in": ["android:sync_turned_on"]},

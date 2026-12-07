@@ -31,7 +31,14 @@ struct SyncSwitches: View {
                 // Off while At home is off: turning that off turns this off
                 // too, and this turns on only after it.
                 Toggle(isOn: Binding(get: { model.awayOn && !model.syncOff }, set: { on in
-                    if on { model.askingAway = true } else { Task { await model.setAway(false) } }
+                    // The question only the first time (HM8).
+                    if !on {
+                        Task { await model.setAway(false) }
+                    } else if model.internetConsented {
+                        Task { await model.setAway(true) }
+                    } else {
+                        model.askingAway = true
+                    }
                 })) {
                     Label { Text("Internet") } icon: { Image(systemName: "globe") }
                 }
@@ -42,7 +49,10 @@ struct SyncSwitches: View {
         .toggleStyle(.switch)
         .fixedSize()
         .alert(Text("Turn sync over the internet on?"), isPresented: $model.askingAway) {
-            Button { Task { await model.setAway(true) } } label: { Text("Turn on") }
+            Button {
+                model.internetConsented = true
+                Task { await model.setAway(true) }
+            } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             Text("This Mac then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: keep FileVault on, keep the service's folder out of unencrypted backups, and remove the Mac at once if it is lost.")

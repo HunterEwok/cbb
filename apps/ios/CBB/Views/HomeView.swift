@@ -319,13 +319,14 @@ struct LostPhoneCard: View {
 /// The two switches, as on the Mac (docs/apps.md, "The reference apps"):
 /// Home network (Wi-Fi's symbol) turns sync on this phone on or off, Internet
 /// (the globe) sync over the internet: off and greyed while At home is off,
-/// which turns it off too.
-/// Sync off for a time comes from this device's tile; the switch then says
-/// until when.
+/// which turns it off too. Internet asks once, the first time (HM8).
 struct SyncSwitches: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @State private var askingAway = false
+    /// The person said yes to Internet once on this phone (HM8): later it
+    /// turns on without the question.
+    @AppStorage("InternetConsented") private var consented = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
@@ -340,7 +341,13 @@ struct SyncSwitches: View {
             }
             if let away = model.away {
                 Toggle(isOn: Binding(get: { away.on && off == nil }, set: { on in
-                    if on { askingAway = true } else { Task { await model.setAway(false) } }
+                    if !on {
+                        Task { await model.setAway(false) }
+                    } else if consented {
+                        Task { await model.setAway(true) }
+                    } else {
+                        askingAway = true
+                    }
                 })) {
                     Label { Text("Internet") } icon: { Image(systemName: "globe") }
                 }
@@ -349,7 +356,10 @@ struct SyncSwitches: View {
         }
         .tint(palette.accent)
         .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
-            Button { Task { await model.setAway(true) } } label: { Text("Turn on") }
+            Button {
+                consented = true
+                Task { await model.setAway(true) }
+            } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             Text("When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
@@ -561,11 +571,11 @@ struct DeviceTile: View {
     }
 }
 
-/// The small button in a tile's corner (docs/apps.md, "Muting from the
-/// tile"): on this phone's own tile it turns sync off or on, on another
-/// device's an admin mutes it for the group or unmutes it. A tap holds
-/// until undone; touch and hold picks a time. The tile shows the new state
-/// at once.
+/// The small button in another device's tile corner (docs/apps.md,
+/// "Muting from the tile"): an admin mutes it for the group or unmutes it.
+/// This phone's own tile has none: sync on this phone is the switch at the
+/// top of Home (HM12 is gone). A tap holds until undone; touch and hold
+/// picks a time. The tile shows the new state at once.
 struct MuteCorner: View {
     let device: AppModel.Computer
     @EnvironmentObject private var model: AppModel
@@ -602,18 +612,11 @@ struct MuteCorner: View {
     }
 
     private func label(_ muted: Bool) -> Text {
-        if device.isSelf {
-            return muted ? Text(verbatim: SyncSwitches.syncOffTitle(until: device.syncOff?.until)) : Text("Sync is on")
-        }
-        return muted ? Text("Unmute") : Text("Mute")
+        muted ? Text("Unmute") : Text("Mute")
     }
 
     private func set(_ on: Bool, forMS: Int64) {
-        if device.isSelf {
-            model.turnSync(!on, forMS: forMS)
-        } else {
-            Task { await model.setMuted(device.id, on, forMS: forMS) }
-        }
+        Task { await model.setMuted(device.id, on, forMS: forMS) }
     }
 }
 

@@ -42,6 +42,9 @@ final class MacModel: ObservableObject {
     /// The window asks before Internet turns on (D-82); the menu bar's
     /// item sets it and opens the window.
     @Published var askingAway = false
+    /// The person said yes to Internet once on this Mac (HM8): later it
+    /// turns on without the question.
+    @AppStorage("InternetConsented") var internetConsented = false
     /// Settings, a sheet on the window, which the menu bar item opens too.
     @Published var settingsShown = false
     /// A click on a refusal's notification asks for the window, which the
@@ -688,15 +691,9 @@ final class MacModel: ObservableObject {
     /// at once; for this Mac, its sync turned off.
     func shownMuted(_ d: Device) -> Bool { d.isSelf ? syncOff : d.muted }
 
-    /// Whether this Mac may mute the device from its tile: its own sync
-    /// always, another device only as an admin.
-    func mayMute(_ d: Device) -> Bool { d.isSelf || isAdmin }
-
-    /// Turns this Mac's sync off, or on, from its tile, showing the new
-    /// state while the service answers.
-    func turnSyncFromTile(_ id: String, on: Bool, forMS: Int64 = 0) async {
-        await turnSync(on, forMS: forMS)
-    }
+    /// Whether this Mac may mute the device from its tile: another device,
+    /// as an admin; its own tile has no corner (HM12 is gone).
+    func mayMute(_ d: Device) -> Bool { !d.isSelf && isAdmin }
 
     nonisolated static func date(ms: Int64?) -> Date? {
         guard let ms, ms > 0 else { return nil }
