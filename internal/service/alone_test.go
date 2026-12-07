@@ -502,18 +502,19 @@ func TestFFIPhoneAway(t *testing.T) {
 		return a
 	}
 
-	// At home: off until the user turns it on; then, on the next
-	// connection, the hub's offer comes.
+	// At home: on from the join (D-152); turning it on again keeps it so;
+	// on the next connection, the hub's offer comes.
 	call("found", map[string]any{"key": "pi", "addrs": []string{pi.addr()}})
 	waitFor(t, "the phone connected", func() bool { return peers() == 1 })
-	if a := away(); a != nil {
-		t.Fatalf("sync over the internet is on before it was turned on: %v", a)
-	}
+	joinedOn := away() != nil
 	if _, e := try("away", map[string]any{"on": true}); e != nil {
 		if strings.Contains(fmt.Sprint(e), "no tunnel") {
 			t.Skip("phone-on-linux was built without the feature tunnel")
 		}
 		t.Fatalf("away: %v", e)
+	}
+	if !joinedOn {
+		t.Error("sync over the internet was off after the join")
 	}
 	call("pause", nil)
 	waitFor(t, "the phone let go", func() bool { return peers() == 0 })
@@ -1701,8 +1702,12 @@ func TestFFIPhoneRemoves(t *testing.T) {
 		return next("MANAGED ")
 	}
 	// A remote paste the root phone signs (the HarmonyOS and Aurora apps'
-	// paste): the computer refuses it while its user has not turned remote
-	// paste on, and takes the order to turn it off.
+	// paste): the computer refuses it while its user has remote paste off
+	// (on from the join, D-152, and turned off here), and takes the order
+	// to turn it off.
+	if _, err := pc.do(t, control.Header{Op: control.OpReceive, Name: "off"}, ""); err != nil {
+		t.Fatal(err)
+	}
 	if got := manage(`{"action":"paste","device":"` + pcID + `","method":"type","text":"hello","enter":true}`); !strings.Contains(got, `"status":"refused"`) || !strings.Contains(got, "remote paste is off") {
 		t.Fatalf("a paste on a computer with remote paste off: %s", got)
 	}

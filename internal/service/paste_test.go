@@ -32,6 +32,10 @@ func TestRemotePaste(t *testing.T) {
 			t.Errorf("%s: %v, want %q", what, err, reason)
 		}
 	}
+	// On from the join (D-152); the deck's user turns it off.
+	if _, err := deck.do(t, control.Header{Op: control.OpReceive, Name: "off"}, ""); err != nil {
+		t.Fatal(err)
+	}
 	wantRefused("off", "ls", control.Header{}, "remote paste is off on this device")
 	if _, err := pi.do(t, control.Header{Op: control.OpReceive, Name: "on", Device: "deck"}, ""); err == nil {
 		t.Error("an admin turned remote paste on on another device")

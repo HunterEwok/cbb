@@ -497,9 +497,15 @@ class GroupTest {
         Bench.run(hub, "cbb global on", stdin = "yes\n")
         runBlocking { model.makeHub(idOf(hub), listOf("${Bench.HOST}:$udp"), udp) }
         assertEquals("making it a hub says ${model.message}", R.string.made_hub, model.message?.text)
-        until(60, "$hub is the hub") {
-            val global = Bench.run(hub, "cbb global")
-            global.contains("this device is the hub, on UDP port $udp") && global.contains("${Bench.HOST}:$udp")
+        // What the hub last said, for the failure's message.
+        var global = ""
+        try {
+            until(60, "$hub is the hub") {
+                global = Bench.run(hub, "cbb global")
+                global.contains("this device is the hub, on UDP port $udp") && global.contains("${Bench.HOST}:$udp")
+            }
+        } catch (e: AssertionError) {
+            throw AssertionError("${e.message}; cbb global on $hub says: $global", e)
         }
         // G36: the phone admits a second computer, which the hub lists.
         val guest = Bench.add()

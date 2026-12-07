@@ -73,6 +73,8 @@ func TestQuickActions(t *testing.T) {
 		}
 	}
 
+	// On from the join (D-152); the deck's user turns it off.
+	set(control.Action{Name: actions.Lock})
 	wantRefused(actions.Lock, "the action lock is off on this device")
 	wantRefused("format-disk", "this device has no action")
 	set(control.Action{Name: actions.Lock, On: true})
