@@ -37,3 +37,11 @@ unit.gb	ГБ
 bot.status	Состояние cbb.tools сейчас
 bot.help-short	Что умеет бот
 bot.help	/status — состояние cbb.tools сейчас\n/help — этот список
+backup.locked	Бэкап cbb.tools: диск для бэкапа не открыт
+backup.pull	Бэкап cbb.tools: не удалось забрать копию с сервера
+backup.old	Бэкап cbb.tools: копия на сервере старше 30 часов (проверьте cbb-backup.timer на сервере)
+backup.store	Бэкап cbb.tools: restic не сохранил копию
+backup.forget	Бэкап cbb.tools: restic не удалил старые копии
+backup.check	Бэкап cbb.tools: еженедельная проверка архива не прошла
+backup.restore	Бэкап cbb.tools: еженедельное пробное восстановление не прошло
+backup.differs	Бэкап cbb.tools: пробное восстановление дало другой файл

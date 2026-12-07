@@ -65,6 +65,13 @@ A variable set in the process environment takes precedence over the same key in 
 | `CBB_ALERT_LANG` | `site/deploy/cbb-alert.sh` | The alerts' language, `en` or `ru`; the locale's when unset, else English. |
 | `CBB_ALERT_TOKEN` | `site/deploy/cbb-alert.sh` | The Telegram bot's token that sends the alerts; kept like `CBB_ALERT_CHAT`. |
 | `CBB_ALERT_WWW` | `site/deploy/cbb-alert-bot.sh` | The site's directory whose `status/traffic.json` and signed files `/status` reads (`/srv/cbb.tools` by default). |
+| `CBB_BACKUP_ALERT` | `site/deploy/cbb-backup-pull.sh` | The alert script the backup computer sends failures with (`/usr/local/lib/cbb/cbb-alert.sh` by default; [Backups](../maintainers/server.md#backups)). |
+| `CBB_BACKUP_DIR` | `site/deploy/cbb-backup-pull.sh` | Where the backup computer keeps the pulled copy, restic's repository and its cache; required. |
+| `CBB_BACKUP_ENV` | `site/deploy/cbb-backup-pull.sh` | The file the backup settings are read from (`/etc/cbb/backup.env` by default). |
+| `CBB_BACKUP_KEY` | `site/deploy/cbb-backup-pull.sh` | The SSH key the backup computer pulls with (`/root/.ssh/cbb-backup` by default). |
+| `CBB_BACKUP_MOUNT` | `site/deploy/cbb-backup-pull.sh` | A mount point that must be open before a pull, such as an encrypted disk unlocked by hand; an alert when it is not. |
+| `CBB_BACKUP_PORT` | `site/deploy/cbb-backup-pull.sh` | The server's SSH port for the pull (22 by default). |
+| `CBB_BACKUP_SERVER` | `site/deploy/cbb-backup-pull.sh` | The server the backup computer pulls from (`cbb.tools` by default). |
 | `CBB_FORWARD_FLAGS` | `cbb-forward.service` | Command-line flags passed to `cbb-forward` (for example `-vless-xhttp vpn.example.org`). |
 | `CBB_PUSH_FLAGS` | `cbb-push.service` | Command-line flags passed to `cbb-push` (`-apns-team`, `-apns-key-id`, `-apns-sandbox-key-id`, and `-new-state` on first start only; platform keys come from systemd credentials). |
 | `CBB_DIGEST_FLAGS` | `cbb-digest.service` | Command-line flags passed to `cbb-digest` (`-ai-url`, `-ai-model`, `-mail-url`, `-mail-db`, `-mail-query`, `-github-workflows`, `-weekly-hour`; its secrets come from systemd credentials). |

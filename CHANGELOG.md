@@ -7,6 +7,10 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The nightly backup of cbb.tools is in the repository: the server's copy (`site/deploy/cbb-backup-prepare.sh`,
+  `cbb-backup.timer`), the backup computer's pull into restic with a weekly test restore and
+  Telegram alerts (`site/deploy/cbb-backup-pull.sh`), and the steps to restore a file or the whole
+  server (maintaining, "Backups").
 - **Sync without iPhone** on the Apple Watch, off by default: while its iPhone is out of reach the
   watch runs the engine itself on its own Wi-Fi or cellular network, its XHTTP through URLSession,
   and goes back through the iPhone once it is in reach (D-146).

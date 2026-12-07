@@ -12,7 +12,7 @@ already in place.
 | [CI](ci.md) | CI, Dependencies and SDKs, Workflow rules |
 | [Releases](releases.md) | Releases (Prepare and publish a release, Release archives, Test builds, What a release is built from, A rehearsal of a release) |
 | [Signed releases](signed-releases.md) | Signed releases (Root keys and release keys, Channel key and automatic renewal, Publishing with release-sign, Entry points and server key pins, Renewal reminders and key compromise, The status key, TPM makers' certificates, Two signatures: Hardware post-quantum halves (Mac), Server post-quantum halves (`cbb.tools`)) |
-| [Server](server.md) | Watching cbb.tools (An abuse report), Ways out carry only cbb |
+| [Server](server.md) | Watching cbb.tools (An abuse report), Backups (Restore one file, Restore the whole server), Ways out carry only cbb |
 | [Distribution](distribution.md) | Homebrew, winget, The OpenWrt feed, The ZX Spectrum Next's files, The mirror |
 | [Signing for Windows](signing-windows.md) | Signing for Windows |
 | [Signing for macOS](signing-macos.md) | Signing for macOS (Command-line binaries, Mac app and `.pkg` installer, iPhone app to TestFlight, Apple Developer account inventory) |
