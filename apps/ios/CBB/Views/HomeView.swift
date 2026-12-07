@@ -383,15 +383,13 @@ struct WhyButton: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        if let first = model.warnings.first {
+        // The symbol alone: the reasons show only on the screen it opens.
+        if !model.warnings.isEmpty {
             NavigationLink { WhyScreen() } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "wifi.exclamationmark").foregroundStyle(palette.danger).accessibilityHidden(true)
-                    WhyList.title(first).font(.caption).foregroundStyle(palette.textDim).lineLimit(1)
-                }
-                // A target a finger hits.
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                Image(systemName: "wifi.exclamationmark").foregroundStyle(palette.danger).accessibilityHidden(true)
+                    // A target a finger hits.
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Why it does not sync"))

@@ -466,8 +466,8 @@ their screens, words and behaviour. What they share:
   its notifications (`MuteTime`); a muted device's card says **Muted until …** with **Unmute**. An
   offline device cannot be muted and says why.
 - **Why it does not sync** is no setting: while there is a warning or a stop, a small symbol
-  (`wifi.exclamationmark`) at the bottom of Home or the window shows the first one (on the Mac when
-  the pointer rests on it) and opens the reasons; nothing shows while sync works
+  (`wifi.exclamationmark`) at the bottom of Home or the window, alone (the Mac names the first
+  reason when the pointer rests on it), opens the reasons; nothing shows while sync works
   ([Why it does not sync](#why-it-does-not-sync)).
 - **Settings** (the iPhone's, which the Mac's sheet follows): the look (light or dark and the
   color), the language in a row of its own (**Language**), **Turn on notifications** while the
