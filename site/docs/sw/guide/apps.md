@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b67b417a9a14 -->
+<!-- source: d0903dba45a5 -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -101,8 +101,8 @@ Mipangilio ya msingi huonekana kwanza kwenye skrini ya **Mipangilio**:
 
 - **Mwonekano na mandhari:** Chagua mwonekano wa **Mfumo**, **Giza**, au **Mwanga** na mojawapo ya **mandhari kumi na moja** (Ubao, Ramani, Sahihi, Kioo, Laini, Uswisi, Maunzi, Art Deco, Kioo kiowevu, Terminal, na Zamani). Android 12 na mpya zaidi pia hutoa **Material You** (rangi za mandhari ya skrini); Aurora OS hufuata mandhari ya mfumo.
 - **Lugha:** Fuata lugha ya mfumo au chagua kutoka lugha nane: Kiingereza, Kichina (Kilichorahisishwa), Kihispania, Kirusi, Kiarabu, Kiswahili, Kiebrania, na Kihindi. Kiarabu na Kiebrania hupanga kiolesura kutoka kulia kwenda kushoto.
-- **Arifa:** Washa au zima swichi moja moja kwa vifaa vinavyojiunga au kuondoka, mabadiliko ya wasimamizi, ugandishaji, mabadiliko ya kifaa kikuu, na matatizo ya muunganisho wa kitovu (kwenye iPhone, chini ya **Mipangilio ya kina**, **Niarifu wakati**). Kwenye Android, **Niarifu programu ikiwa imefungwa**, na kwenye iPhone **Arifa za push**, imezimwa hadi uiwashe, huwasha arifa zilizofungwa zinazoiamsha simu bila kufichua nakala zako; swichi hiyo husema kile ambacho Apple au Google na huduma ya arifa za kusukuma ya mradi hupata kujua. Kwenye iPhone, **Mipangilio ya arifa katika iOS** hufungua mipangilio ya mfumo kwa sauti na mabango ya programu.
-- **Ufunguo wa urejeshaji** (kwenye kifaa kikuu) au **Hamishia kikundi kwenye simu hii** (kwenye simu nyingine).
+- **Arifa:** Washa au zima swichi moja moja kwa vifaa vinavyojiunga au kuondoka, mabadiliko ya wasimamizi, ugandishaji, mabadiliko ya kifaa kikuu, na matatizo ya muunganisho wa kitovu (kwenye iPhone, chini ya **Mipangilio ya kina**, **Niarifu wakati**). Kwenye Android, **Niarifu programu ikiwa imefungwa** huwasha arifa zilizofungwa zinazoiamsha simu bila kufichua nakala zako; swichi hiyo husema kile ambacho Google na huduma ya arifa za kusukuma ya mradi hupata kujua. Kwenye iPhone, **Washa arifa** huonekana wakati arifa zimezimwa na husema kile ambacho Apple na huduma ya arifa za kusukuma ya mradi hupata kujua; ukiziruhusu, arifa zilizofungwa huja zenyewe, na huzimwa katika mipangilio ya iOS.
+- **Ufunguo wa urejeshaji** (kwenye kifaa kikuu), au kwenye simu nyingine **Hamishia kikundi kwenye simu hii** chini ya **Mipangilio ya kina**.
 - **Ondoka kwenye kikundi:** Hufuta funguo za simu hii na data ya kikundi huku ikibakiza mapendeleo yako. Vifaa vya kikundi vilivyowashwa vinaiondoa simu hii kwenye orodha zao mara moja. Ikiwa simu hii ndiyo kifaa kikuu na bado kuna vifaa vingine, huuliza tena na kuvitaja kwa majina, kisha huviondoa vyote na kuondoka. Vifaa vilivyowashwa hupata habari mara moja; vilivyozimwa hubaki na kikundi hadi uondoke kwenye kila kimoja.
 - **Kuhusu na maelezo ya hitilafu:** Gusa safu ya **Toleo** mara saba ili kufichua **Onyesha maelezo ya hitilafu**, ambayo huonyesha chanzo chini ya ujumbe mfupi wa hitilafu unaporipoti tatizo. Kwenye Android (APK ya toleo kamili), **Kuhusu** pia hujumuisha ukaguzi wa masasisho na mipangilio ya masasisho ya kiotomatiki.
 

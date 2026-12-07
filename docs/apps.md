@@ -233,15 +233,17 @@ In the user interface, the device that holds the group's root key is called the 
      the **11 themes** (iOS and Android; Aurora OS follows system ambience and omits the theme
      selector), **Notifications**, **Apple Watch** / **Wear OS watch** (on main device when
      applicable), **Recovery key** (main device, Android and HarmonyOS; the iPhone shows the key
-     only once, when the group is made) or **Move the group to this phone** (other devices), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
+     only once, when the group is made) or **Move the group to this phone** (other devices; among the advanced settings on iPhone, iPad and Mac), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
      [The admin PIN on Aurora](#the-admin-pin-on-aurora)), **Leave the group**, and **About**.
      Tapping the version row 7 times reveals **Show error details**, which prints the underlying
      error under each user-facing message (enabled by default in debug builds; overridden by launch
      argument `-ShowErrorDetails` on iOS, debug-only intent extra `ShowErrorDetails` on Android, and
      `CBB_ERROR_DETAILS` on Aurora OS).
-   - **iPhone and iPad:** the main page's **Notifications** has only **Push notifications** and
-     **Notification settings in iOS**; **Advanced settings** has the event switches (**Notify me
-     when**), the group's settings and, last, **Servers and networks** (the main device and admins),
+   - **iPhone and iPad:** the main page's **Notifications** shows **Turn on notifications** only
+     while iOS does not let the app notify: the first press asks iOS, a later one opens the app's
+     page in iOS's settings, where notifications also turn off. **Advanced settings** has the event
+     switches (**Notify me when**), the group's settings, **Move the group to this phone** (on the
+     Mac **Move the group to this Mac**, also among the advanced ones) and, last, **Servers and networks** (the main device and admins),
      a switch that shows **Internet**, **Strict networks** (the group's hub) and **Blind
      relay** (on the iPad, the sidebar's **Internet** part shows them at once). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
@@ -452,10 +454,10 @@ their screens, words and behaviour. What they share:
   the pointer rests on it) and opens the reasons; nothing shows while sync works
   ([Why it does not sync](#why-it-does-not-sync)).
 - **Settings** (the iPhone's, which the Mac's sheet follows): the look (light or dark and the
-  color), the language in a row of its own (**Language**), **Push notifications** with
-  a link to the system's notification settings (iPhone), moving the group to this device with the
-  recovery key, then **Advanced settings**: the switches for each kind of event (**Notify me
-  when**), remote paste (Mac), the group's lifetimes and admin keys, and last, for the main device
+  color), the language in a row of its own (**Language**), **Turn on notifications** while the
+  system does not let the app notify (iPhone), then **Advanced settings**: the switches for each
+  kind of event (**Notify me when**), remote paste (Mac), the group's lifetimes and admin keys,
+  moving the group to this device with the recovery key, and last, for the main device
   and admins, **Servers and networks** behind its own switch (where this device stands with the
   hub's forwarder and the blind relay, the hub's strict networks, the relay's address), then
   **About**. Each server outside home is **Project server** (cbb.tools, filled in, not edited) or
@@ -644,8 +646,9 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   `BackgroundRefresh.swift`, `apps/ios/NotificationService/NotificationService.swift`): Five event
   switches—devices joined or removed, admin changes, freezes or unfreezes, main-device changes
   (`takeover`), and hub unreachable for 2 minutes (`Notifier.hubGrace = .seconds(120)`), under
-  **Advanced settings**, **Notify me when**. Settings' main page has **Push notifications** and a
-  link to the app's notification settings in iOS. With **Push notifications** turned on (off until the person turns it on; release builds carrying the app group),
+  **Advanced settings**, **Notify me when**. Push follows iOS's permission: on once notifications are
+  allowed (release builds carrying the app group), off, which takes the phone off the push list,
+  once they are turned off in iOS's settings. With push on,
   group peers wake the phone through a sealed push decrypted in `NotificationService` via
   `PushVault` (showing up to 300 characters with a **Copy** action for ordinary text, never secrets,
   or an event notice). A copy's notification goes once the group's copy lifetime has passed, the

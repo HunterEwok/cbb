@@ -184,12 +184,13 @@ Basic settings appear first on the **Settings** screen:
   the interface right to left.
 - **Notifications:** Turn individual switches on or off for devices joining or leaving, admin
   changes, freezes, main-device changes, and hub connection problems (on iPhone, under
-  **Advanced settings**, **Notify me when**). On Android, **Notify me when the app is closed**,
-  and on iPhone **Push notifications**, off until you turn it on, enables sealed push notices
-  that wake the phone without revealing your copies; the switch says what Apple or Google and
-  the project's push service learn. On iPhone, **Notification settings in iOS** opens the
-  system's settings for the app's sounds and banners.
-- **Recovery key** (on the main device) or **Move the group to this phone** (on other phones).
+  **Advanced settings**, **Notify me when**). On Android, **Notify me when the app is closed**
+  enables sealed push notices that wake the phone without revealing your copies; the switch says
+  what Google and the project's push service learn. On iPhone, **Turn on notifications** shows
+  while notifications are off and says what Apple and the project's push service learn; once you
+  allow them, sealed push notices come by themselves, and they turn off in iOS's settings.
+- **Recovery key** (on the main device), or on other phones **Move the group to this phone**
+  under **Advanced settings**.
 - **Leave the group:** Deletes this phone's keys and group data while keeping your preferences. Devices of the group that are on drop this phone from their lists at once.
   If this phone is the main device and other devices remain, it asks again and names them, then
   removes them all and leaves. Devices that are on learn it at once; devices that are off keep

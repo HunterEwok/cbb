@@ -7,9 +7,9 @@ import SwiftUI
 
 /// The app's settings, laid out as the iPhone's (docs/apps.md, "The
 /// reference apps"): the look (light or dark, the colour, the language) as
-/// icons in a row, opening at sign-in, moving the group here with its
-/// recovery key, the advanced ones behind a switch (remote paste, the
-/// group's lifetimes and admin keys, and last, behind a switch of their
+/// icons in a row, opening at sign-in, the advanced ones behind a switch
+/// (remote paste, the group's lifetimes and admin keys, moving the group
+/// here with its recovery key, and last, behind a switch of their
 /// own for the root and the admins, the servers and strict networks), and
 /// about, where seven clicks on the
 /// version show the switch for error details. Why it does not sync is no
@@ -173,17 +173,6 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            // As the iPhone's main page: the group moves here with its
-            // recovery key, for example when the main device is lost.
-            if model.inGroup, !model.isRoot {
-                Section {
-                    Button { recovering = true } label: { Text("Move the group to this Mac") }
-                } footer: {
-                    Text("With the group's recovery key, this Mac becomes the main device, for example when the old one is lost.")
-                        .foregroundStyle(palette.textDim)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
             Section {
                 Toggle(isOn: $advanced) { Text("Advanced settings") }
             }
@@ -224,6 +213,18 @@ struct SettingsView: View {
                 } header: { Text("Advanced") }
                 if model.inGroup, model.isAdmin {
                     groupSection
+                }
+                // Among the advanced ones, as on the iPhone (AV12): the group
+                // moves here with its recovery key, for example when the main
+                // device is lost.
+                if model.inGroup, !model.isRoot {
+                    Section {
+                        Button { recovering = true } label: { Text("Move the group to this Mac") }
+                    } footer: {
+                        Text("With the group's recovery key, this Mac becomes the main device, for example when the old one is lost.")
+                            .foregroundStyle(palette.textDim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 // Last of the advanced ones, behind a switch of their own, as
                 // on the iPhone: the servers outside home and the hub's strict

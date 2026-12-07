@@ -21,7 +21,7 @@ import UserNotifications
 final class PushSetup {
     static let shared = PushSetup()
 
-    /// The user's switch in Settings, on unless turned off.
+    /// Whether push is on: it follows iOS's permission (SE3).
     static let onKey = "push.on"
     /// The notification's category with the Copy button, and the button.
     nonisolated static let copyCategory = "copy"
@@ -43,7 +43,7 @@ final class PushSetup {
     /// removed phone), so that leaving still deletes that group's keys and
     /// secrets (threat 32); nil once the phone left.
     private(set) var kept: String?
-    /// The last problem, shown in Settings under the switch.
+    /// The last problem, for the log.
     private(set) var problem: String?
     /// Where the group's registration goes once it is made: the 0.6
     /// member's `push` (LiveGroup); nil while no member runs.

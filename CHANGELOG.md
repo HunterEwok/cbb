@@ -177,6 +177,10 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The iPhone and iPad app shows "Turn on notifications" only while iOS does not let it notify,
+  with what Apple and the push service learn, in place of the push switch and the link to iOS's
+  settings; push follows iOS's permission, and the app no longer asks for it when it joins.
+  "Move the group to this phone" (and "to this Mac") moved into the advanced settings.
 - The iPhone, iPad and Mac apps take the recovery key's text in the sheet's grid of four rows of
   four groups: the typing moves on by itself, and a pasted key spreads over every group.
 - The switch for sync over the internet is called Internet, and the Apple apps' switch

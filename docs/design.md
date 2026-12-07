@@ -594,7 +594,7 @@ Service Extension on the iPhone); Apple sees that a push was sent, and when, but
 Apple, Firebase and UnifiedPush), since only the app's developer holds the key for Apple's
 push service. The user agrees to it first, after being told what the platform and `cbb.tools`
 learn (the push token, the sending member's address and the time of each push), with the
-setting "Push notifications" on the iPhone ("Notify me when the app is closed" on Android); without it, iPhone notifications come with the
+item "Turn on notifications" on the iPhone, which says it before the system's prompt ("Notify me when the app is closed" on Android); without it, iPhone notifications come with the
 next sync or a background refresh. The lock screen shows the full text, and the app points to
 the system setting that hides previews until the phone is unlocked.
 

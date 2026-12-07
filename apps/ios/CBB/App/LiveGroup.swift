@@ -460,6 +460,12 @@ final class LiveGroup: GroupController {
         a.pushAllowed = notify == .authorized || notify == .provisional || notify == .ephemeral
         a.pairedWatch = WatchLink.shared.watchApp
         _ = try? await call(.hostAbilities(a))
+        // Push follows iOS's permission (SE3): on once notifications are
+        // allowed, and off, which takes this phone off the push list, once
+        // they are turned off in iOS's settings.
+        if PushSetup.accessGroup != nil, UserDefaults.standard.bool(forKey: PushSetup.onKey) != a.pushAllowed {
+            PushSetup.shared.set(on: a.pushAllowed)
+        }
     }
 
     /// Hands the engine the push registration, which the member sends to
