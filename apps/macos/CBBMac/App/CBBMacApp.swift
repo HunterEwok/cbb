@@ -8,8 +8,9 @@ import SwiftUI
 /// The Mac app: a menu bar item and a window over the cbb service, which
 /// syncs the clipboard by itself (docs/apps.md, The Mac app). Like the tray
 /// app on Windows and Linux it lives in the menu bar: no Dock icon
-/// (LSUIElement), no window at launch, and it starts at login. While the
-/// window is open it is an ordinary app (MainView).
+/// (LSUIElement) and it starts at login. Opened by the person it shows its
+/// window; at login it stays in the menu bar. Closing the window leaves it
+/// there. While the window is open it is an ordinary app (MainView).
 @main
 struct CBBMacApp: App {
     @NSApplicationDelegateAdaptor(LaunchDelegate.self) private var launch
@@ -104,6 +105,10 @@ struct TrayLabel: View {
         Image(model.trayImage)
             .onAppear { model.start() }
             // A click on a refusal's notification asks for the window.
+            // Opened again while it runs (LaunchDelegate).
+            .onReceive(NotificationCenter.default.publisher(for: LaunchDelegate.reopened)) { _ in
+                model.showWindow()
+            }
             .onChange(of: model.windowAsked) { _, asked in
                 guard asked else { return }
                 model.windowAsked = false
@@ -121,14 +126,18 @@ struct TrayLabel: View {
     }
 }
 
-/// Keeps the window closed at launch, which SwiftUI opens for the first
-/// scene, and makes the app a login item the first time it runs. The
+/// Shows the window when the person opens the app (Finder, Launchpad,
+/// Spotlight, or the app again while it runs), as menu bar apps such as
+/// Dropbox and Tailscale do, and keeps it closed when macOS starts the app
+/// at login; makes the app a login item the first time it runs. The
 /// argument -WindowAtLaunch YES, for the UI tests, keeps the window and a
 /// Dock icon with the menu bar, as an ordinary app, and leaves the login
 /// items alone.
 final class LaunchDelegate: NSObject, NSApplicationDelegate {
     /// Posted with each cbb:// link the system hands the app.
     static let openedLink = Notification.Name("tools.cbb.mac.openedLink")
+    /// Posted when the person opens the app again while it runs.
+    static let reopened = Notification.Name("tools.cbb.mac.reopened")
 
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls { NotificationCenter.default.post(name: Self.openedLink, object: url) }
@@ -140,12 +149,34 @@ final class LaunchDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate(ignoringOtherApps: true)
             return
         }
-        DispatchQueue.main.async {
-            for w in NSApp.windows where w.identifier?.rawValue.hasPrefix("main") == true {
-                w.close()
+        if Self.launchedAtLogin(notification) {
+            DispatchQueue.main.async {
+                for w in NSApp.windows where w.identifier?.rawValue.hasPrefix("main") == true {
+                    w.close()
+                }
             }
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
         }
         LoginItem.registerOnce()
+    }
+
+    /// The Dock, Finder or Spotlight opened the app while it runs with no
+    /// window: the window comes back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { NotificationCenter.default.post(name: Self.reopened, object: nil) }
+        return true
+    }
+
+    /// Whether macOS started the app as a login item: the launch's Apple
+    /// event says so.
+    static func launchedAtLogin(_ notification: Notification) -> Bool {
+        if let launch = notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool, !launch {
+            return false
+        }
+        guard let event = NSAppleEventManager.shared().currentAppleEvent else { return false }
+        return event.eventID == kAEOpenApplication
+            && event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
     }
 }
 

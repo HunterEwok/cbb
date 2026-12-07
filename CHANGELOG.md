@@ -363,6 +363,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The Mac app opened by the user shows its window instead of going straight to the menu bar;
+  started at sign-in it still stays in the menu bar.
 - Adding the Apple Watch no longer fails at once when WatchConnectivity says it is out of reach:
   the iPhone looks for it for 30 seconds, the watch says hello every two seconds while it shows
   its code, and both log where the link stands.
