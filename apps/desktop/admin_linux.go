@@ -34,7 +34,10 @@ func runAdmin(args []string, input string, details bool) error {
 	}
 	pkexec, err := pkexecPath(pkexecPlaces)
 	if err != nil {
-		return &adminError{msg: "pkexec is not installed: run sudo cbb " + strings.Join(args, " ") + " in a terminal instead.", detail: err.Error()}
+		// The text is one the window translates; the command goes to the
+		// details, where no catalog has to match it.
+		return &adminError{msg: "pkexec is not installed: run the command with sudo in a terminal instead.",
+			detail: "sudo cbb " + strings.Join(args, " ") + "; " + err.Error()}
 	}
 	cmd := exec.Command(pkexec, pkexecArgs(cbb, args, details)...)
 	if input != "" {

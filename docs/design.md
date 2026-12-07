@@ -212,8 +212,8 @@ Bluetooth keyboard.
   reads in the same folder, or when `cbb`'s records stop taking its command, when `cbb`
   sends `peripheral-stop` (`TestAlonePeripherals`).
 - **Attestation.** `attest-android`, `attest-tpm`, `tpm-evidence`, `tpm-activate` and
-  `attest-status` check an Android key attestation and a TPM's evidence for the key levels
-  ([keys](guide/keys.md#the-three-levels); `internal/attest`).
+  `attest-status` check an Android key attestation and a TPM's evidence, which a group that
+  requires attestation asks of its admins ([keys](guide/keys.md#require-attestation); `internal/attest`).
 - **The way over VLESS.** `cbb` makes it itself, over XHTTP (`member/src/vless.rs`); the
   helper has no part in it (D-91).
 - **The agent.** `cbb agent`, which the user's session starts, links that session's clipboard
@@ -281,8 +281,8 @@ Bluetooth keyboard.
   while they meet the new hub at home or at the relay (option C of D-122, `TestMoveHub`;
   `CBB_TEST_MOVE_LINGER` in tests). A hub with a forwarder registers with the hubs'
   credential of the forwarder's face (`TestAloneHubCredential`), keeps the forwarder's VLESS
-  settings once the registration returns them and has the members connect again for the
-  offer with them; VLESS brings AmneziaWG (`TestAloneHubVLESS`). The root signs the `hubs`
+  settings once the registration returns them and sends the members connected the offer with
+  them on their connections, which stay up; VLESS brings AmneziaWG (`TestAloneHubVLESS`). The root signs the `hubs`
   record and sends `away-off` (`Order::AwayOff`) to another device. `hub -on DEVICE
   -forward-only` on the root signs the device's record with `forward_only` first; an
   admin's is refused (D-122). Such a member takes the hub command, seals no
@@ -743,13 +743,13 @@ sync over the internet, the admins, and remote paste.
   group until it leaves, or until it takes the group with the recovery sheet (`cbb recovery`
   makes it the root of what is left), since no record reached it; a device that took its
   removal cannot take the group, as recovery refuses a removed device. Without the service
-  `cbb leave -force` warns that no device learns it. The apps ask the same second question,
+  `cbb leave -force` warns that no device learns it. The apps ask the same, in one question that names the devices,
   and `group.leave` takes `remove_all` (`group.proto`, docs/api.md). A removed device and one whose group file is damaged leave the same way; a removed
   device need not learn that it was removed, since the group refuses it and gives it no
   records (protocol section 10, "Exchange in the member protocol").
   `cbb leave` does it through the service, or by
   itself when the service does not run. The phones, the tray app and the Mac app have a
-  "Leave the group" button (docs/apps.md). The group keeps the device's entry until an admin removes it.
+  "Leave the group" button in their Settings (docs/apps.md). A device other than the main one first tells the devices connected then that it leaves, with a word signed by its member key, and they pass it on and drop the device from their lists (D-153); one that leaves with none connected stays listed until an admin removes it.
   Every device deletes its member key when it leaves, and the next group knows it by a new
   one: removing its old entry revoked the old key, and a group never takes a removed key
   back. An admitter refuses a removed key before it writes anything, and the joiner hears
@@ -950,7 +950,7 @@ prompt, and the service checks that confirmation itself, never what the caller s
   30 seconds, on computers and phones alike. None of them lets a device in, sends copies anywhere new or lets anything type
   on this computer.
 - **What cannot be undone, changes who holds the group, or lets another device in for good**
-  (making a group, leaving it, recovering its root, making a device an admin, the key level;
+  (making a group, leaving it, recovering its root, making a device an admin, whether the group requires attestation;
   admitting a device, by its code or
   an invitation, joining a group, a hub and sync over the internet; taking remote pastes, and
   pairing a Bluetooth keyboard or a TV's remote): a confirmation each time.
@@ -1194,10 +1194,14 @@ Every widening of what the group exposes is the user's own choice, made in turn:
    the device from anywhere until it is removed, and gives the measures: encrypt the disk
    (LUKS, BitLocker, FileVault), keep the state directory out of unencrypted backups, and
    remove the device at once when it is lost or its root may be taken. `cbb devices` shows
-   where each device keeps its keys.
+   where each device keeps its keys. The tunnel keys exist from the device's start, so that it
+   learns its hubs at home with the switch off (D-150): what the consent warns of holds from
+   then on, and the switch only decides whether the device itself goes through a hub.
 4. **Remote invitations**, possible only once sync over the internet is on at the hub.
 
-Each step can be turned off again, which forgets its keys. The documentation and the apps
+Each step can be turned off again. Sync over the internet, off from the start or turned off,
+keeps its keys and the hubs' offers, so that the device still learns its hubs at home and reaches them as soon as
+it is turned on again; it only goes through no hub. The documentation and the apps
 explain each step where it is turned on, in the same words.
 
 #### Rules
@@ -1548,9 +1552,10 @@ relay, or a hub.
 #### Blocked networks
 
 1. **AmneziaWG**, WireGuard with randomised message headers, junk and imitation packets
-   before the handshake and padded messages. Same keys and cryptography; a hub speaks it
-   unless the user switches it off (`cbb global hub -no-obfuscate -no-vless`, or the hub's
-   setting in the apps, which `cbb global hub -keep` keeps on the computers). `cbb` and the
+   before the handshake and padded messages. Same keys and cryptography; a hub speaks plain
+   WireGuard unless the user switches AmneziaWG on (`cbb global hub -obfuscate`, or the hub's
+   setting in the apps); setting the hub again, also by another device's hub command, keeps
+   what it had. `cbb` and the
    phones' tunnel always wrap GotaTun's messages in AmneziaWG (`member/src/awg.rs`); without
    settings it is plain WireGuard on the wire.
    - The hub makes the group's settings at random and keeps them for a period of the
@@ -1623,8 +1628,11 @@ relay, or a hub.
    XHTTP on Linux, a client of its own on rustls and HTTP/1.1 (`member/src/vless.rs`, its bytes
    in `cbb_core::vless`), without Chrome's TLS fingerprint: a network sees rustls's
    ClientHello and HTTP/1.1 where Xray's client shows a browser's and HTTP/2. The site's
-   certificate is checked against the system's roots with `cbb_core::tls::web`, which adds
-   RSA and P-384 to the members' provider. REALITY, which borrows a well-known site's TLS,
+   certificate is checked with `cbb_core::tls::web`, which adds RSA and P-384 to the members'
+   provider, against the system's trust: the system's own check on Apple's systems and
+   Windows (rustls-platform-verifier), which keep no CA file every app may read, and the
+   system's CA files elsewhere (Linux's bundles, Android's folders). A way over VLESS that
+   cannot start leaves the hub's addresses over UDP, unless it is the device's only way. REALITY, which borrows a well-known site's TLS,
    is not written in Rust (D-91): it needs a browser's ClientHello, which rustls does not
    make, and `cbb.tools` runs XHTTP.
 
@@ -1901,9 +1909,8 @@ section 10, "Removals and freezes keep what the author saw".
 always on) is often the admin a person relies on most, and splitting admins by what protects
 their keys leaves such a group with no device that can undo a stolen admin. The person who
 makes a device an admin accepts the risk that whoever holds it acts as an admin, other admins'
-removal included. A key in a file is the easiest to steal: the root makes such a device an
-admin only when told so (`cbb admin -allow-file-key`), and the warning says that it can remove
-the other admins.
+removal included. A key in a file is the easiest to steal, so it is never an admin's: such a
+device can still be a hub that only passes copies on (D-151).
 
 **Freezing first.** A freeze stops a stolen admin at once from any admin device and loses
 nothing: what the frozen admin did before stays, and an unfreeze undoes it. A removal cannot
@@ -1927,10 +1934,11 @@ does not, the screen's own session.
 
 #### Who may paste where
 
-A device in a group trusts its admins: they already admit it and remove it. Still, typing into a device is more than syncing a clipboard, so **remote paste
-is off on every device until its own user turns it on there** (`cbb paste-receive on`, a
-switch in the apps; D-59). Once it is on, every admin may paste on it with no further
-consent. The admins are the root and admin phones, the admin computers of a phone group,
+A device in a group trusts its admins: they already admit it and remove it, and every
+device of a group is its owner's. So **remote paste is on, with Enter and the text
+consoles, from the moment a computer or small device joins** (D-152), and its own user
+turns it off there (`cbb paste-receive off`, a switch in the apps); an admin turns it off
+from afar, never on. While it is on, every admin may paste on it with no further consent. The admins are the root and admin phones, the admin computers of a phone group,
 and in a group a computer created the root computer and the admins it made. Members that
 are not admins never send. Besides the switch, the target's user sets up only the
 permissions the operating system demands once (below); without them the system refuses the
@@ -2085,7 +2093,8 @@ computer running.
 
 ### Quick actions
 
-Quick actions (D-71) reuse remote paste's signed commands and opt-in. How to use them is in
+Quick actions (D-71) reuse remote paste's signed commands, and are on from the join as
+remote paste is (D-152). How to use them is in
 the guide, [quick actions](guide/quick-actions.md).
 
 One button runs an action on a member: in the phone apps, or with
@@ -2096,8 +2105,8 @@ action is defined on the member that runs it, and the button sends only its name
 #### Presets and the user's own
 
 - **Presets**: lock the screen, sleep, reboot, shut down, cancel a pending shutdown, restart
-  the service. Each is off until the device's own user turns it on, as with remote paste
-  (D-59).
+  the service. Each is on once the device joins and its own user turns it off there, as with
+  remote paste (D-152).
 - **The user's own**: added on the device itself, with a name and a command line,
   `cbb action add <name> -- <command>`, a program by its full path with fixed arguments and
   no shell, which must end within 15 seconds. The command takes no arguments from the network, so nothing a sender writes reaches a shell.
@@ -2106,9 +2115,11 @@ action is defined on the member that runs it, and the button sends only its name
   in the cbb folder of the user's settings (`os.UserConfigDir`), and the agent runs a command
   the service names only when that very command is there for the action. The service's
   account cannot write the user's settings, so it cannot make the user's session run a
-  command of its own. An action that needs root, like reboot, gets exactly that
-  right only with the user's consent, after a prompt that lists what it grants, as the
-  firewall prompt does; the installer adds nothing by itself (D-71):
+  command of its own. An action that needs root, like reboot, gets exactly that right: the
+  Linux installer writes the polkit rule for the presets, which the service runs only while
+  they are on (D-152), `cbb action disable` as root narrows the rule again, and an action of
+  the user's own that needs a sudoers line gets it only after a prompt that lists what it
+  grants (D-71):
   - on Linux the service's unit sets `NoNewPrivileges=yes`, so sudo cannot work for it: the
     presets go to logind over D-Bus with a polkit rule, and sudoers lines are only for
     actions the agent runs as the desktop user;
@@ -2117,10 +2128,10 @@ action is defined on the member that runs it, and the button sends only its name
   - on Windows the service runs as `NT SERVICE\cbb` with almost no rights, and the
     agent runs the presets as the signed-in user; for a PC with nobody signed in the service
     gets `SeShutdownPrivilege` and nothing more.
-- **Consent on the device only.** Every action, preset or own, is off until the device's own
-  user turns it on there (`sudo cbb action enable NAME`), never by a command from the
-  network; a request for an action that is off is refused with that instruction. Any admin
-  may turn actions off remotely.
+- **Turned on only on the device.** Every action, preset or own, is on once the device
+  joins (D-152); its own user turns one off there and on again (`sudo cbb action enable
+  NAME`), never a command from the network; a request for an action that is off is refused
+  with that instruction. Any admin may turn actions off remotely.
 - The member lists its actions in its hello, so the apps show them as buttons.
   A preset may ask for a second tap (reboot, shut down).
 
@@ -2372,11 +2383,10 @@ NAS (Synology, QNAP, TrueNAS, Unraid), a home server, a VPS. Like a router, the 
 infrastructure, not a place to copy and paste:
 
 - **An always-on member, and the hub only by choice.** At home it keeps the group's events
-  while no computer is on. Only the root or an admin can be
-  the hub, so a container is the hub for sync over the internet only once the user made it an
-  admin, with its keys in a file in the volume: the least safe of the key levels (roadmap item 31),
-  which the user must allow explicitly. The service enforces it: in the image
-  (`CBB_CONTAINER`) it makes no group and offers no admin key unless `CBB_KEYS_IN_FILE=yes`.
+  while no computer is on. Its keys sit in a file in the volume, so it is never an admin
+  (D-151): it serves sync over the internet only as a hub that only passes copies on. The
+  service enforces it: in the image (`CBB_CONTAINER`) it makes no group and offers no admin
+  key unless `CBB_KEYS_IN_FILE=yes`, and no root makes an admin of a key in a file.
 - **A forwarder or a relay on a VPS.** `cbb forward` and `cbb relay` hold no group keys, so
   a container on a rented server is the natural way to run them.
 - **Never the creator, and an admin only by choice.** It joins as an ordinary member; the
@@ -2449,11 +2459,11 @@ has lingering). So a rootless device:
 
 - says `rootless` in its hello's `key_store` and gets it as `store` in its device record
   (docs/protocol.md, section 17); a reader that does not know the value takes it as `file`;
-- is never the group's root, an admin or a trusted hub, not even after the warning that lets
-  a device with keys in a file be one (D-66), nor a hub that only passes copies on: any
+- is never the group's root, an admin or a trusted hub, as no device with keys in a file is
+  (D-151), nor a hub that only passes copies on: any
   program of the user can copy its keys;
-- has quick actions and remote paste off, as every device until its own user turns them on
-  (D-71);
+- has remote paste only into tmux and the quick actions that need no polkit rule, which only
+  root writes (D-152);
 - is shown as rootless in `cbb status` and on the phones' device pages.
 
 A rootless install of `cbb` without its helper loses little more than its own account, since
@@ -2528,7 +2538,7 @@ defence, is in [threat-model.md](threat-model.md). In short:
 | Requests from outside the home network                         | the service accepts connections only from private, unique-local and link-local addresses, checked in the program and by systemd; over the internet only through the group's WireGuard tunnel, whose port drops every packet without a key from the group's records |
 | Someone copies a computer's keys                               | the identity and tunnel files are readable only by the service; whoever copies them can act as that device until it is removed, so removing it makes every member and the hub refuse it at once. A Linux computer with a TPM keeps its member, admin and tunnel keys there, a Windows PC with a TPM and a Mac with a Secure Enclave their member and admin keys; every device shows where its keys are ([roadmap.md](roadmap.md#device-keys-in-hardware)) |
 | Someone on the internet reads or traces the traffic           | the member TLS inside the group's own WireGuard tunnel, a preshared key per client, frames padded to a fixed grid of sizes; clients talk only to the hub; the project's forwarder holds no keys and passes each packet only to its own group's hub |
-| An admin orders a paste on a member                           | off until the target's user turns it on, Enter and root consoles separately; any admin turns it off everywhere; only admins send; the command is signed and expires in 30 seconds, and the target checks the signature, the removals and a replay cache; control characters removed; a notification and a log on the target; a rate limit; a phone signs only behind Face ID or the fingerprint; a stolen admin is frozen and removed by any other admin (see "Who may remove an admin") |
+| An admin orders a paste on a member                           | on from the join, Enter and root consoles too, and the target's user turns each off (D-152); any admin turns it off everywhere; only admins send; the command is signed and expires in 30 seconds, and the target checks the signature, the removals and a replay cache; control characters removed; a notification and a log on the target; a rate limit; a phone signs only behind Face ID or the fingerprint; a stolen admin is frozen and removed by any other admin (see "Who may remove an admin") |
 | A compromised dependency or build                              | few dependencies, `govulncheck` and OSV-Scanner, actions pinned to commit SHAs, release builds in CI with checksums and build provenance |
 
 ### Device keys in hardware

@@ -7,6 +7,24 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The Apple Watch's breaks reach the bug reports: the watch hands them to its iPhone, which offers
+  the report as for its own.
+- The Apple Watch has **Leave the group**: after its passcode, its iPhone removes it from the
+  group, and the watch deletes its keys and shows **Join a group** again.
+- The Apple Watch joins and admits as any device without a camera: in no group it shows **Join a
+  group**, a code its own iPhone scans on **Add a device**; a watch that approves its iPhone's
+  actions shows **Add a device**, the code and six digits of a window its iPhone keeps open.
+- Joining at home, whoever has the camera scans: a computer (`cbb pair` alone, the Mac and tray
+  apps) or an iPhone that joins shows its own code, a phone of the group scans it on **Add a
+  device** and confirms the device's name, and the device joins; **Show digits** and a window's
+  QR code stay for devices that show no code. The Mac and tray apps take a window's pasted link as
+  well as its digits, the iPhone and Mac apps open `cbb://` links, and the Linux and OpenWrt
+  installers show the code at the end.
+- A device that leaves the group by itself tells the devices that are on, signed with its own
+  key; they drop it from their lists, pass the word on to the devices that were off, and the apps
+  say once "X left the group".
+- The installers warn of another `cbb` on `PATH`, such as an old Homebrew copy, that the `cbb`
+  command may run instead of the one just installed.
 - The nightly backup of cbb.tools is in the repository: the server's copy (`site/deploy/cbb-backup-prepare.sh`,
   `cbb-backup.timer`), the backup computer's pull into restic with a weekly test restore and
   Telegram alerts (`site/deploy/cbb-backup-pull.sh`), and the steps to restore a file or the whole
@@ -150,6 +168,60 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- On the Mac, iPhone, iPad and Apple Watch turning **At home** off turns **Everywhere** off too, and
+  **Everywhere** turns on only while **At home** is on.
+- The device card on the Mac, iPhone and iPad puts its buttons first, with **More** under them, open
+  at first.
+- The Mac, iPhone and iPad apps show the group's notices one at a time, each with a close button;
+  a closed notice does not show again. **Why it does not sync** is a small symbol at the bottom of
+  Home and the Mac window, only while something is wrong.
+- The Apple Watch no longer lists the group's latest events under its devices; the logs keep them.
+- The iPhone's and the Mac's Settings end **Advanced settings** with **Servers and networks**, a
+  switch for the main device and admins that shows the servers outside home and the hub's
+  **Strict networks**, which the iPhone now sets on the group's hub too.
+- The iPhone's Settings stop offering the Back Tap shortcut once **Sync clipboard** has run.
+- On the iPhone, **Add a device**'s **Show digits** is called **Show QR Code**: it shows both.
+- The iPhone's Settings no longer show a **Recovery key** section on the main device: the key is
+  shown once, when the group is made, and nothing in Settings acts on it.
+- The Mac app's Settings name each color theme under its swatch, as the iPhone app does.
+- The Mac app's device details always stand beside the devices: this Mac's when the window
+  opens, then the device chosen last; the pane has no close button.
+- On the iPhone, iPad and Mac every device tile is as high as the others: its marks are symbols
+  in one row, and a legend under the tiles names them; the servers the group uses outside home
+  stand small at the bottom of Home, the project's as `cbb.tools` with a seal, another by its
+  address and port.
+- On the iPhone **Create a group** makes the group and shows its recovery sheet first; Home's **+**,
+  in the accent color, opens the camera. **Join a group** offers **Scan QR Code** for a
+  computer's window, and the device card's confirmations are alerts of one size.
+- Everything is on when a device joins a group: remote paste with Enter and the text consoles,
+  every quick action, being made a hub, and sync over the internet on every device that joins,
+  phones and watches too. Each is turned off in the device's Settings; an admin still turns them
+  off from afar and never on. **Before you join** says so once in every app, with **Don't show
+  again**; the Linux installer writes the polkit rule for every preset. Devices already in a
+  group keep their settings.
+- `cbb paste-receive` run through the tray app (pkexec) now writes the session's own consent for
+  the user who ran it, as under sudo.
+- The tray app, Android, HarmonyOS and Aurora OS offer the blind relay as **Off**, **Project
+  server** or **Your own server**, as the iPhone and the Mac do; the tray app's hub settings
+  (strict networks, the forwarder as the project's or your own) move to its Settings.
+- A hub serves plain WireGuard unless its user turns AmneziaWG or VLESS on (`cbb global hub
+  -obfuscate`, `-vless`, or **Strict networks** in the Mac and tray apps), and making it a hub
+  again, from a phone or another computer too, keeps what was chosen: before, every hub request
+  without the off switches turned both back on (D-149).
+- Every device makes its tunnel keys as it starts and learns its hubs at home with **Everywhere**
+  off too, and turning **Everywhere** off (`cbb global off`) keeps the keys and the hubs' offers:
+  the device reaches its hub at once when it is turned on, even a computer made a hub meanwhile;
+  it only goes through no hub while off (D-150).
+- The group no longer picks a level for its admins' keys: every device keeps its keys in the best
+  store it has, a device whose keys are in a file is never made an admin (it can still be a hub),
+  and one switch remains, **Require attestation** in the apps (`cbb keys proven|hardware`).
+  `cbb admin -allow-file-key`, `cbb keys files`, **Admin keys** and the warning about admins below
+  the level are gone, and a group made on a computer without a TPM or Secure Enclave no longer
+  starts at `files`; a record that says `files` reads as hardware (D-151).
+- Turning **Everywhere** (`cbb global off`) off keeps the tunnel keys and the hubs' offers: the
+  device goes on learning its hubs at home and reaches them at once when it is turned on again,
+  even a computer made a hub meanwhile; it only goes through no hub while off (D-150).
+
 - The project no longer says "away from home": the apps, cbb, the website, the store texts and the
   guides say the home network and the internet in every language, and the switch is
   **Everywhere** on every platform. The guide's page is now
@@ -316,6 +388,77 @@ All notable changes to cbb are documented in this file. The format follows
   root's room only has place for it once its next checkpoint counts, and that checkpoint keeps
   the new admin's records: each waited for the other, and the device lost the admin and its
   removals.
+- **Make hub** on a phone gives the computer the address and port typed for it, as a computer's
+  hub command does; the phone sent only the project's forwarder, and the hub served on its member
+  port.
+- A hub that hands its clients over stops its tunnel and says it stopped at once: made a hub again
+  a moment later, it served without saying so, and the hub below it never gave way.
+- CI's container e2e runs a build for tests, whose root makes the members, with their keys in
+  files, admins; a release build refused them as it should.
+- On the Apple Watch an action through the iPhone (such as **Remove admin rights** or **Stop being
+  a hub**) no longer fails when the link to the iPhone drops for a moment: the watch looks for the
+  iPhone for ten seconds instead of trying its own key, which cannot do it. After the iPhone took an
+  action the card's buttons wait until it shows, as on the iPhone.
+- The Mac app opened by the user shows its window instead of going straight to the menu bar;
+  started at sign-in it still stays in the menu bar.
+- Adding the Apple Watch no longer fails at once when WatchConnectivity says it is out of reach:
+  the iPhone looks for it for 30 seconds, the watch says hello every two seconds while it shows
+  its code, and both log where the link stands.
+- On the Apple Watch two steps that ask for the passcode at once share one check, as Face ID does
+  on the iPhone: a second check cancelled the first. One check counts for 30 seconds, as on
+  the iPhone and computers.
+- The iPhone's **Show QR Code** under the camera no longer opens an empty screen when a message
+  from before was showing: the window opens from the screen itself.
+- On the iPhone two steps that need Face ID at once share one check: a second check cancelled
+  the first ("Canceled by another authentication"), and adding a device failed.
+- The Mac app writes a refusal of remote paste, such as no group yet, to the log once instead of
+  every 5 seconds.
+- The iPhone and the Apple Watch tell a member key in the Secure Enclave by the key's keychain
+  item, so an iPhone that joins with its key there is offered **Make it an admin**.
+- After **Make it a hub**, **Make it an admin** and the other device actions on the iPhone and Mac,
+  the button stays as **Waiting for … to confirm** until the group's state shows the change, so a
+  second press cannot sign it again.
+- On the Mac **Leave the group** in Settings closes Settings and shows the start screen.
+- The Apple Watch keeps the code it shows on **Join a group** until it is in a group or 10 minutes
+  pass, and the iPhone names why it could not add the watch or turn on **Approve with Apple Watch**.
+- On the iPhone, Android and the Mac a failed action's message leaves the screen once things stand
+  otherwise, instead of staying after its cause went.
+- **Add Apple Watch** also turns on **Approve with Apple Watch**; the watch's row in Settings opens
+  its card; the phone checks that the watch answers before asking for Face ID and shows
+  **Waiting for the watch…**; Settings on the iPhone and the Mac shows the message of its own
+  changes. The watch asks for its passcode for each action it approves or signs (D-145).
+- On the iPhone, iPad and Mac a tile's chips wrap and the tile grows with them, instead of
+  running past its edge.
+- Leaving the group asks one question in every app: the group's main device names the devices
+  it removes in that question, where the Mac app's second question never showed. **Leaving the
+  group…** covers the window until it is done, instead of the old screen standing still. The Mac
+  and tray apps leave in Settings, as the phones do. `cbb leave` names every device the
+  service's leave removes.
+- A change asked of a device (hub, admin, freeze, name) shows **Waiting for … to confirm** on its
+  card until the device answers, and cannot be sent twice meanwhile, in every app.
+- The Mac app, the tray, Aurora and HarmonyOS say an engine's or the service's error in their own
+  words, by its code, as the iPhone and Android do, with the English the engine gives in the
+  error's details; an iPhone and an Android phone say that a device is not connected instead of a
+  general text. `cbb next link` answers in the user's language, and the tray's text for a missing
+  pkexec is translated.
+- A computer made a hub no longer drops the connections of the devices at home a few seconds
+  later, when its forwarder answers or its next key is made: it sends them its new offer on the
+  connections they have. The hub's log shows each client's tunnel as it begins and when it goes
+  quiet, and a refused connection from the same address is logged once in ten minutes.
+- A computer made a hub from the Mac app with no address is reached through the project's
+  forwarder, as `cbb global hub` and the phones have it, instead of failing with "the hub needs
+  an address on the internet or a forwarder"; `-forwarder default` works from the apps too.
+- The Mac app's and the iPhone's Settings offer each server outside home as **Project server**
+  or **Your own server**: the hub's forwarder and strict networks move from the Mac's device card
+  to Settings, the main device picks the group's blind relay (off, the project's, or its own), and
+  Home shows the forwarder and the relay with where each stands.
+- The device lists show a hub as the hub itself last said, with **Everywhere** on or off, so a
+  phone no longer offers only "Stop being a hub" for a computer that stopped, nor misses an admin
+  computer that became one; a device that hears a hub stop forgets its offer (D-150).
+- The iPhone, iPad, Mac, Windows and Android reach a hub over VLESS again: the way over VLESS
+  looked only for Linux's CA files, which the phones and Windows do not have, and its failure
+  stopped the tunnel's tries over UDP as well. It now checks the site's certificate with the
+  system's trust, and a way over VLESS that does not start leaves UDP.
 - A device that a fork of the root key had stopped now takes the change of root that ends the
   fork from any peer: the peer gave the new root's records without the change's list, so the
   device stayed stopped for good. This held for `cbb` and the phone apps alike.

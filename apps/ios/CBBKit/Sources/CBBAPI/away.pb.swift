@@ -257,6 +257,10 @@ public nonisolated struct Cbb_Api_V1_AwayServe: Sendable {
   /// Base64 pin or "default".
   public var forwarderKey: String = String()
 
+  /// A hub serves plain WireGuard; obfuscate_on turns AmneziaWG on, for
+  /// networks that block VPNs, and vless_on VLESS at its forwarder as well,
+  /// for networks that let only the web through. A hub set again keeps what
+  /// it had where the request says neither on nor off.
   public var obfuscateOff: Bool = false
 
   public var vlessOff: Bool = false
@@ -271,6 +275,10 @@ public nonisolated struct Cbb_Api_V1_AwayServe: Sendable {
   /// Another computer that is no admin becomes a hub that only passes the
   /// copies on and reads none of them.
   public var forwardOnly: Bool = false
+
+  public var obfuscateOn: Bool = false
+
+  public var vlessOn: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -674,7 +682,7 @@ nonisolated extension Cbb_Api_V1_AwayHubs: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Cbb_Api_V1_AwayServe: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AwayServe"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}on\0\u{1}addrs\0\u{1}port\0\u{1}forwarder\0\u{3}forwarder_key\0\u{3}obfuscate_off\0\u{3}vless_off\0\u{1}keep\0\u{1}consent\0\u{1}force\0\u{3}forward_only\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}on\0\u{1}addrs\0\u{1}port\0\u{1}forwarder\0\u{3}forwarder_key\0\u{3}obfuscate_off\0\u{3}vless_off\0\u{1}keep\0\u{1}consent\0\u{1}force\0\u{3}forward_only\0\u{3}obfuscate_on\0\u{3}vless_on\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -694,6 +702,8 @@ nonisolated extension Cbb_Api_V1_AwayServe: SwiftProtobuf.Message, SwiftProtobuf
       case 10: try { try decoder.decodeSingularBoolField(value: &self.consent) }()
       case 11: try { try decoder.decodeSingularBoolField(value: &self.force) }()
       case 12: try { try decoder.decodeSingularBoolField(value: &self.forwardOnly) }()
+      case 13: try { try decoder.decodeSingularBoolField(value: &self.obfuscateOn) }()
+      case 14: try { try decoder.decodeSingularBoolField(value: &self.vlessOn) }()
       default: break
       }
     }
@@ -736,6 +746,12 @@ nonisolated extension Cbb_Api_V1_AwayServe: SwiftProtobuf.Message, SwiftProtobuf
     if self.forwardOnly != false {
       try visitor.visitSingularBoolField(value: self.forwardOnly, fieldNumber: 12)
     }
+    if self.obfuscateOn != false {
+      try visitor.visitSingularBoolField(value: self.obfuscateOn, fieldNumber: 13)
+    }
+    if self.vlessOn != false {
+      try visitor.visitSingularBoolField(value: self.vlessOn, fieldNumber: 14)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -752,6 +768,8 @@ nonisolated extension Cbb_Api_V1_AwayServe: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.consent != rhs.consent {return false}
     if lhs.force != rhs.force {return false}
     if lhs.forwardOnly != rhs.forwardOnly {return false}
+    if lhs.obfuscateOn != rhs.obfuscateOn {return false}
+    if lhs.vlessOn != rhs.vlessOn {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

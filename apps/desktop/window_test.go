@@ -576,14 +576,14 @@ func (w *window) admin(t *testing.T) {
 	w.eval(`$click('.tile[data-id="iphone"]')`, nil)
 	w.wait(`$q('[data-action="freeze"]') && !$q('[data-action="unfreeze"]')`)
 
-	// Making a computer an admin warns that its key is a file.
+	// Making a computer an admin: its keys are in its hardware (D-151).
 	w.eval(`$click('.tile[data-id="srv"]')`, nil)
 	w.wait(`$q('[data-action="admin"]')`)
 	w.eval(`$click('[data-action="admin"]')`, nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("file")`)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("hardware")`)
 	w.eval(`$click("#confirm-ok")`, nil)
 	w.wait(`$q("#message").textContent === "It is an admin now."`)
-	if r := ran(); !reflect.DeepEqual(r, [][]string{{"admin", "-allow-file-key", "srv"}}) {
+	if r := ran(); !reflect.DeepEqual(r, [][]string{{"admin", "srv"}}) {
 		t.Errorf("make it an admin ran %q", r)
 	}
 
@@ -622,19 +622,21 @@ func (w *window) admin(t *testing.T) {
 		w.svc.status.Away = nil
 		w.svc.mu.Unlock()
 	}()
-	w.eval(`$click('.tile[data-id="self"]')`, nil)
-	// Strict networks: a plain hub has both switches off, and the one for
-	// networks that let only the web through waits for the other.
+	// Strict networks, in Settings as on the Mac: a plain hub has both
+	// switches off, and the one for networks that let only the web through
+	// waits for the other.
 	w.wait(`$q('[data-strict="vpn"]') && !$q('[data-strict="vpn"]').checked && $q('[data-strict="web"]').disabled`)
+	w.eval(`$click("#settings")`, nil)
 	w.eval(`$click('[data-strict="vpn"]')`, nil)
 	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("next time they meet this hub at home")`)
 	w.eval(`$click("#confirm-ok")`, nil)
 	w.wait(`$q("#message").textContent === "The hub's settings are saved."`)
-	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no", "-no-vless"}}) {
+	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no", "-obfuscate", "-no-vless"}}) {
 		t.Errorf("the disguise ran %q", r)
 	}
-	w.wait(`$q('[data-action="forwarder"]') && !$q('[data-action="forwarder"]').disabled`)
-	w.eval(`$click('[data-action="forwarder"]')`, nil)
+	// The forwarder is the project's; the user's own takes its address and key.
+	w.wait(`$q('[data-server="forwarder-project"]').getAttribute("aria-checked") === "true" && !$q('[data-server="forwarder-own"]').disabled`)
+	w.eval(`$click('[data-server="forwarder-own"]')`, nil)
 	w.wait(`$q("#confirm").open && !$q("#confirm-input").hidden`)
 	w.eval(`$q("#confirm-input").value = " 203.0.113.9:8764   KEY "; $click("#confirm-ok")`, nil)
 	w.eval(`$settled()`, nil)
@@ -643,10 +645,25 @@ func (w *window) admin(t *testing.T) {
 		t.Errorf("the forwarder ran %q", r)
 	}
 
-	// A hub with AmneziaWG turns VLESS on with the second switch.
+	// The group's blind relay, which the main device picks: the project's,
+	// after the person read what a relay learns.
+	w.wait(`!$q('[data-server="relay-project"]').disabled && $q('[data-server="relay-off"]').getAttribute("aria-checked") === "true"`)
+	w.eval(`$click('[data-server="relay-project"]')`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("relay cannot read it")`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.eval(`$settled()`, nil)
+	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "relay", "default", "-yes"}}) {
+		t.Errorf("the project's relay ran %q", r)
+	}
+
+	// A hub with AmneziaWG turns VLESS on with the second switch. The
+	// window refreshes with Settings closed.
 	w.svc.mu.Lock()
 	w.svc.status.Away = &control.Away{Hub: true, Obfuscated: true, Forwarder: &control.Forwarder{Endpoint: "198.51.100.20:8764", Registered: true}}
 	w.svc.mu.Unlock()
+	w.eval(`$q("#settings-dialog").close(); true`, nil)
+	w.wait(`$q('[data-strict="vpn"]').checked`)
+	w.eval(`$click("#settings")`, nil)
 	w.wait(`$q('[data-strict="vpn"]').checked && !$q('[data-strict="web"]').disabled && !$q('[data-strict="web"]').checked`)
 	w.eval(`$click('[data-strict="web"]')`, nil)
 	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("over VLESS")`)
@@ -654,7 +671,7 @@ func (w *window) admin(t *testing.T) {
 	// The message is still the one of the switch above, so wait for the run.
 	w.eval(`$settled()`, nil)
 	r = ran()
-	if !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no"}}) {
+	if !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no", "-vless"}}) {
 		t.Errorf("VLESS on ran %q", r)
 	}
 
@@ -669,8 +686,9 @@ func (w *window) admin(t *testing.T) {
 		w.svc.status.Why = nil
 		w.svc.mu.Unlock()
 	}()
-	// The window refreshes only with no dialog open: the hub's card going
-	// away shows it has read the new status.
+	// The window refreshes only with no dialog open: the hub's switches
+	// going away shows it has read the new status.
+	w.eval(`$q("#settings-dialog").close(); true`, nil)
 	w.wait(`!$q('[data-strict="vpn"]')`)
 	w.eval(`$click("#advanced-why")`, nil)
 	w.wait(`$q("[data-home-network]") && !$q("[data-home-network]").disabled && !$q("#why-list").textContent.includes("sudo")`)
@@ -694,7 +712,7 @@ func (w *window) admin(t *testing.T) {
 		return fmt.Sprintf(`(() => { const s = $q("#%s"); s.value = %q; s.dispatchEvent(new Event("change")); return true; })()`, id, value)
 	}
 	w.eval(`$click("#settings"); true`, nil)
-	w.wait(`$q("#settings-dialog").open && !$q("#group-box").hidden && !$q("#key-level-row").hidden && $q("#ttl").value === "300000" && $q("#key-level").value === "hardware"`)
+	w.wait(`$q("#settings-dialog").open && !$q("#group-box").hidden && !$q("#key-level-row").hidden && $q("#ttl").value === "300000" && !$q("#require-attestation").checked`)
 	var labels string
 	w.eval(`[...$q("#ttl").options].map((o) => o.textContent).join(",") + "|" + [...$q("#secret-ttl").options].map((o) => o.textContent).join(",")`, &labels)
 	if labels != "1 min,5 min,15 min,30 min,60 min|5 s,15 s,30 s,1 min" {
@@ -705,16 +723,8 @@ func (w *window) admin(t *testing.T) {
 	w.wait(`!$q("#settings-dialog").hidden && $q("#secret-ttl")`)
 	w.eval(pick("secret-ttl", "15000"), nil)
 	waitRan("a secret lifetime of 15 seconds", [][]string{{"ttl", "-", "15s"}})
-	w.eval(pick("key-level", "files"), nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("file")`)
-	w.eval(`$clickText("#confirm menu button", "Cancel")`, nil)
-	w.wait(`!$q("#confirm").open && $q("#key-level").value === "hardware"`)
-	w.eval(pick("key-level", "files"), nil)
-	w.wait(`$q("#confirm").open`)
-	w.eval(`$click("#confirm-ok")`, nil)
-	waitRan("admin keys in files too", [][]string{{"keys", "files"}})
-	w.eval(pick("key-level", "proven"), nil)
-	waitRan("admin keys proven only", [][]string{{"keys", "proven"}})
+	w.eval(`$click("#require-attestation"); true`, nil)
+	waitRan("attestation required", [][]string{{"keys", "proven"}})
 
 	// Moving the group here: who stays, every other device ticked but the
 	// old main device; the key from a YubiKey with its PIN.
@@ -774,21 +784,81 @@ func (w *window) joinGroup(t *testing.T) {
 		t.Error("the switches or + show on the start window")
 	}
 
-	// Cancelled: nothing runs, and the window says nothing.
+	// The notice of what the computer allows once it joins comes first
+	// (D-152); cancelled there, nothing more is asked.
 	w.eval(`$click("#join")`, nil)
-	w.wait(`$q("#confirm").open && !$q("#confirm-input").hidden && $q("#confirm-text").textContent.includes("six digits")`)
-	w.eval(`$clickText("#confirm menu button", "Cancel")`, nil)
-	w.wait(`!$q("#confirm").open && $q("#message").textContent === ""`)
+	w.wait(`$q("#join-notice").open && $q("#join-notice").textContent.includes("allows everything")`)
+	w.eval(`$clickText("#join-notice menu button", "Cancel")`, nil)
+	w.wait(`!$q("#join-notice").open && !$q("#confirm").open`)
+
+	// The join window shows this computer's own code (D-154), which cbb
+	// pair -app writes into the window's file while it waits for a phone.
+	ownRelease := make(chan bool)
+	adminRun = func(args []string, in string, _ bool) error {
+		ran <- run{args, in}
+		if len(args) != 3 || args[1] != "-app" {
+			return nil
+		}
+		code := `{"code":"cbb://joiner?s=` + strings.Repeat("ab", 32) + `&fp=` + strings.Repeat("cd", 32) + `&n=desk"}`
+		if err := os.WriteFile(args[2], []byte(code+"\n"), 0o600); err != nil {
+			return err
+		}
+		for {
+			select {
+			case ok := <-ownRelease:
+				if ok {
+					return nil
+				}
+				return errors.New("cbb: cancelled")
+			case <-time.After(50 * time.Millisecond):
+				if _, err := os.Stat(args[2]); err != nil {
+					return errors.New("cbb: cancelled")
+				}
+			}
+		}
+	}
+
+	// Cancelled: the code is given up, and the window says nothing.
+	w.eval(`$click("#join")`, nil)
+	w.wait(`$q("#join-notice").open`)
+	w.eval(`$clickText("#join-notice menu button", "Continue")`, nil)
+	if r := <-ran; len(r.args) != 3 || r.args[0] != "pair" || r.args[1] != "-app" || r.in != "" {
+		t.Errorf("the join by this computer's code ran %q with %q", r.args, r.in)
+	}
+	w.wait(`$q("#join-dialog").open && !$q("#join-code").hidden && $q("#join-qr").src.startsWith("data:image/png") && $q("#join-text").textContent.startsWith("cbb://joiner?") && $q("#join-ok").disabled`)
+	w.eval(`$clickText("#join-dialog menu button", "Cancel")`, nil)
+	w.wait(`!$q("#join-dialog").open && $q("#message").textContent === ""`)
 	select {
 	case r := <-ran:
 		t.Errorf("a cancelled join ran %q", r.args)
 	default:
 	}
 
-	// Joined: the digits go on standard input, never the command line.
+	// Joined by the code: a phone of the group scanned it. The join given
+	// up is still ending: the window waits for it.
+	w.wait(`!$q("#join").disabled`)
 	w.eval(`$click("#join")`, nil)
-	w.wait(`$q("#confirm").open`)
-	w.eval(`$q("#confirm-input").value = " 123 456 "; $click("#confirm-ok"); true`, nil)
+	w.wait(`$q("#join-notice").open`)
+	w.eval(`$clickText("#join-notice menu button", "Continue")`, nil)
+	<-ran
+	w.wait(`$q("#join-dialog").open && !$q("#join-code").hidden`)
+	ownRelease <- true
+	w.wait(`!$q("#join-dialog").open && $q("#message").textContent === "Joined the group."`)
+
+	// Joined by digits: the code is given up first, then the digits go on
+	// standard input, never the command line. Don't show again keeps the
+	// notice away from then on.
+	w.wait(`!$q("#join").disabled`)
+	w.eval(`$click("#join")`, nil)
+	w.wait(`$q("#join-notice").open`)
+	w.eval(`$click("#join-notice-hide"); $clickText("#join-notice menu button", "Continue"); true`, nil)
+	<-ran
+	w.wait(`$q("#join-dialog").open`)
+	w.eval(`$type("#join-digits", "12345")`, nil)
+	w.wait(`$q("#join-ok").disabled`)
+	w.eval(`$type("#join-digits", " 123 456 ")`, nil)
+	w.wait(`!$q("#join-ok").disabled`)
+	w.eval(`$click("#join-ok")`, nil)
 	w.wait(`$q("#message").textContent === "Joined the group."`)
 	if r := <-ran; !reflect.DeepEqual(r.args, []string{"pair", "-code"}) || r.in != "123 456\n" {
 		t.Errorf("join ran %q with %q", r.args, r.in)

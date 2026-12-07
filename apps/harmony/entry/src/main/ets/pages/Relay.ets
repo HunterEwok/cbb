@@ -9,7 +9,7 @@
 import { router } from '@kit.ArkUI';
 import { t } from '../core/Text';
 import { app } from '../model/AppModel';
-import { BusyLine, EMPHASIZED_BUTTON, ErrorText, NORMAL_BUTTON, PageTitle } from '../components/Common';
+import { BusyLine, EMPHASIZED_BUTTON, ErrorText, PageTitle } from '../components/Common';
 
 // A server's key: the pin of its public key, 44 characters of base64.
 const KEY_LENGTH: number = 44;
@@ -21,10 +21,13 @@ struct Relay {
   @Local relayKey: string = '';
   @Local busy: boolean = false;
   @Local error: string = '';
+  // Off, the project's relay or the user's own, as picked here; '' until a
+  // pick, the group's own choice shown.
+  @Local choice: string = '';
 
   aboutToAppear(): void {
     // The relay is the group's, as the member meets it.
-    this.relay = app.member.relayAt;
+    this.relay = app.member.relayProject ? '' : app.member.relayAt;
     this.relayKey = '';
     app.show('');
   }
@@ -74,6 +77,57 @@ struct Relay {
     });
   }
 
+  // The group's choice now: off, the project's or its own.
+  current(): string {
+    if (app.member.relayAt.length === 0) {
+      return 'off';
+    }
+    return app.member.relayProject ? 'project' : 'own';
+  }
+
+  shown(): string {
+    return this.choice.length > 0 ? this.choice : this.current();
+  }
+
+  pick(choice: string): void {
+    this.choice = choice;
+    this.error = '';
+    if (choice === this.current()) {
+      return;
+    }
+    if (choice === 'off') {
+      this.leave();
+    } else if (choice === 'project') {
+      this.getUIContext().showAlertDialog({
+        title: t('relay_ask_title'),
+        message: t('relay_ask_body'),
+        primaryButton: { value: t('cancel'), action: () => {
+          this.choice = '';
+        } },
+        secondaryButton: { value: t('relay_meet'), action: async () => {
+          this.busy = true;
+          await app.setRelay('default', 'default');
+          this.busy = false;
+          this.choice = '';
+        } }
+      });
+    }
+  }
+
+  @Builder
+  choiceRow(label: string, value: string) {
+    Row({ space: 8 }) {
+      Radio({ value: value, group: 'relay' }).checked(this.shown() === value)
+        .enabled(!this.busy && !app.busy)
+        .onChange((on: boolean) => {
+          if (on) {
+            this.pick(value);
+          }
+        })
+      Text(label).fontColor($r('app.color.text'))
+    }
+  }
+
   async leave(): Promise<void> {
     this.busy = true;
     if (await app.setRelay('', '')) {
@@ -112,34 +166,34 @@ struct Relay {
           ErrorText({ text: app.member.relayError })
         } else {
           this.note(t('relay_body'))
-          TextInput({ placeholder: $r('app.string.relay_address'), text: this.relay })
-            .onChange((v: string) => {
-              this.relay = v;
-            })
-          TextInput({ placeholder: $r('app.string.relay_key'), text: this.relayKey })
-            .maxLength(KEY_LENGTH)
-            .onChange((v: string) => {
-              this.relayKey = v;
-            })
-          Text(this.relayLine()).fontSize(13).fontColor($r('app.color.secondary'))
-          ErrorText({ text: app.member.relayError })
-          Row({ space: 8 }) {
+          // Off, the project's (cbb.tools, filled in) or the user's own, as
+          // the iPhone and the Mac offer it.
+          this.choiceRow(t('server_off'), 'off')
+          this.choiceRow(t('server_project'), 'project')
+          this.choiceRow(t('server_own'), 'own')
+          if (this.shown() === 'project') {
+            Text('cbb.tools').fontFamily('monospace').fontColor($r('app.color.secondary'))
+          }
+          if (this.shown() === 'own') {
+            TextInput({ placeholder: $r('app.string.relay_address'), text: this.relay })
+              .onChange((v: string) => {
+                this.relay = v;
+              })
+            TextInput({ placeholder: $r('app.string.relay_key'), text: this.relayKey })
+              .maxLength(KEY_LENGTH)
+              .onChange((v: string) => {
+                this.relayKey = v;
+              })
             Button($r('app.string.relay_meet'), { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.EMPHASIZED }).attributeModifier(EMPHASIZED_BUTTON)
-              .layoutWeight(1)
-              .enabled(!this.busy && !app.busy && app.member.running)
+              .width('100%')
+              .enabled(!this.busy && !app.busy && app.member.running && this.relay.trim().length > 0 &&
+                this.relayKey.trim().length > 0)
               .onClick(() => {
                 this.meet();
               })
-            if (app.member.relayAt.length > 0) {
-              Button($r('app.string.relay_leave'), { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }).attributeModifier(NORMAL_BUTTON)
-                .layoutWeight(1)
-                .enabled(!this.busy && !app.busy)
-                .onClick(() => {
-                  this.leave();
-                })
-            }
           }
-          .width('100%')
+          Text(this.relayLine()).fontSize(13).fontColor($r('app.color.secondary'))
+          ErrorText({ text: app.member.relayError })
         }
 
         BusyLine({ busy: this.busy || app.busy })

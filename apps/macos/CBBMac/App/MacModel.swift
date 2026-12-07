@@ -16,7 +16,32 @@ private let log = MacModel.log
 @MainActor
 final class MacModel: ObservableObject {
     @Published private(set) var status: Status?
-    @Published private(set) var devices: [Device] = []
+    @Published private(set) var devices: [Device] = [] {
+        didSet {
+            // A change the card shows now waits no more.
+            let shown = expecting.filter { e in devices.first { $0.id == e.key }?.may(e.value) == true }
+            if shown != expecting { expecting = shown }
+        }
+    }
+    /// A change the service took and the device has not shown yet, by the
+    /// action taken: until its card offers the opposite, or 30 seconds
+    /// pass, the card still waits, so that the same action cannot be sent
+    /// twice.
+    @Published private(set) var expecting: [String: String] = [:]
+
+    /// Whether a device's card waits: asked and not answered, or answered
+    /// and not yet shown.
+    func isWaiting(_ d: Device) -> Bool {
+        waiting.contains(d.id) || expecting[d.id].map { d.may($0) } == true
+    }
+
+    private func expect(_ id: String, _ action: String) {
+        expecting[id] = action
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(30))
+            if self?.expecting[id] == action { self?.expecting[id] = nil }
+        }
+    }
     /// The devices and collections, this Mac among them, in the user's
     /// order as the service keeps it (docs/apps.md, "What the member
     /// shows"), and whether the user changed it.
@@ -29,6 +54,10 @@ final class MacModel: ObservableObject {
     /// The mutes asked for and not yet answered, by device (this Mac's
     /// own sync by its id too): the tile shows the new state at once and
     /// goes back only when the change is refused.
+    /// The devices asked to change (hub, admin, freeze, name) that have not
+    /// answered yet: their card says "Waiting for … to confirm" and sends
+    /// nothing again meanwhile (docs/apps.md, "Waiting for a device").
+    @Published private(set) var waiting: Set<String> = []
     @Published private(set) var pendingMute: [String: Bool] = [:]
     @Published private(set) var busy = false
     /// Whether a pairing window is open (AddDeviceSheet), and its digits
@@ -61,6 +90,9 @@ final class MacModel: ObservableObject {
     /// this Mac's key fingerprint once the service shows it.
     @Published private(set) var joiningByInvite = false
     @Published private(set) var joinFingerprint: String?
+    /// This Mac's own code while the join sheet shows it (D-154), for a
+    /// phone of the group to scan; nil until the service made it.
+    @Published private(set) var ownCode: String?
     /// The recovery sheet of a group made here (NewGroupSheet), until the
     /// user kept it.
     @Published private(set) var newSheet: NewSheet?
@@ -70,7 +102,7 @@ final class MacModel: ObservableObject {
     /// The processes open now, by what they are: closing a sheet closes its
     /// process.
     private var processes: [Flow: String] = [:]
-    private enum Flow { case window, invite, join, newGroup }
+    private enum Flow { case window, invite, join, ownCode, newGroup }
 
     private let defaults: UserDefaults
     private let engine = ServiceEngine()
@@ -194,6 +226,24 @@ final class MacModel: ObservableObject {
     func show(status: Status?, devices list: [Cbb_Api_V1_Device], view: Cbb_Api_V1_DevicesViewResult) {
         self.status = status
         show(devices: list, view: view)
+        // A refusal says how things stood: once they stand otherwise, as
+        // when the forwarder the hub lacked came, it goes from the screen.
+        if let then = failedIn, then != situation {
+            message = nil
+            failedIn = nil
+        }
+    }
+
+    /// How things stood when the last action failed, while its message
+    /// shows; nil otherwise.
+    private var failedIn: String?
+
+    /// What a failed action's message may depend on: why it does not sync,
+    /// sync over the internet here, and which devices are hubs.
+    private var situation: String {
+        let why = status?.why.map(\.code) ?? []
+        let away = status?.away.map { [$0.hub, $0.through, $0.forwarder != nil, $0.relay != nil] } ?? []
+        return "\(why)|\(away)|\(devices.filter(\.hub).map(\.id))"
     }
 
     /// Shows the member's tiles, and the devices in them: each as the list
@@ -368,8 +418,8 @@ final class MacModel: ObservableObject {
         await change(.groupLifetimes(l), done: String(localized: "Saved. Every device of the group follows it."))
     }
 
-    /// Sets which keys may be the group's admins and hubs, on the main
-    /// device.
+    /// Requires attestation of the main device's and admins' keys, or not,
+    /// on the main device (D-151).
     func setKeyLevel(_ level: Cbb_Api_V1_KeyLevel) async {
         var k = Cbb_Api_V1_GroupKeyLevel()
         k.level = level
@@ -378,6 +428,9 @@ final class MacModel: ObservableObject {
 
     /// Renames a device in its record, as the root or an admin.
     func rename(_ id: String, to name: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, let device = Data(hex: id) else { return }
         var r = Cbb_Api_V1_DevicesDisplayName()
@@ -392,28 +445,39 @@ final class MacModel: ObservableObject {
         await change(.membersRemove(r), done: String(localized: "Removed from the group."))
     }
 
-    /// The dialog that asks first warns that the computer's key is a file,
-    /// which allowFileKey consents to.
+    /// Makes a device an admin, on the main device; never one whose key is
+    /// in a file, which offers no such action (D-151).
     func makeAdmin(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var a = Cbb_Api_V1_AdminsMake()
-        (a.device, a.allowFileKey) = (device, true)
-        await change(.adminsMake(a), done: String(localized: "It is an admin now."))
+        a.device = device
+        if await change(.adminsMake(a), done: String(localized: "It is an admin now.")) { expect(id, "make_admin") }
     }
 
     /// On the main device: takes an admin's rights back; the device stays
     /// in the group as a member (cbb admin -revoke).
     func takeAdmin(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var a = Cbb_Api_V1_AdminsTake()
         a.device = device
-        await change(.adminsTake(a), done: String(localized: "It is no admin any more: it stays in the group."))
+        if await change(.adminsTake(a), done: String(localized: "It is no admin any more: it stays in the group.")) { expect(id, "take_admin") }
     }
 
     /// The other devices that this Mac's leave removes first, as the
     /// service named them when it refused a leave without removingAll;
     /// empty otherwise. LeaveDialog asks about them.
     @Published var leaveRemoves: [String] = []
+
+    /// What runs while a change of the whole window runs, as "Leaving the
+    /// group…": the window shows it over everything instead of the old
+    /// screen; nil otherwise.
+    @Published private(set) var covering: String?
 
     /// Takes this Mac out of its group (D-83): its keys and the group's
     /// files go, its settings stay, and it may join again. The main device
@@ -422,9 +486,14 @@ final class MacModel: ObservableObject {
     /// connected: they keep the group until each one leaves it.
     func leave(removingAll: Bool = false) async {
         leaveRemoves = []
+        covering = String(localized: "Leaving the group…")
+        defer { covering = nil }
         var l = Cbb_Api_V1_GroupLeave()
         l.removeAll = removingAll
-        await act { [self] in
+        var left = false
+        // Out of the group, Settings close and the window shows Start.
+        defer { if left { settingsShown = false } }
+        left = await act { [self] in
             do {
                 let r = try await engine.call(.groupLeave(l))
                 guard removingAll, case let .groupLeave(left)? = r else {
@@ -436,23 +505,29 @@ final class MacModel: ObservableObject {
                 return String(localized: "Left the group. These devices were not connected and keep the group until each one leaves it: \(names).")
             } catch let f as ApiFailure where f.code == "group/root_leaves" && !removingAll {
                 leaveRemoves = f.error.details.split(separator: "\n").map(String.init)
-                return ""
+                throw ServiceEngine.Cancelled()
             }
         }
     }
 
     func freeze(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var f = Cbb_Api_V1_AdminsFreeze()
         f.device = device
-        await change(.adminsFreeze(f), done: String(localized: "Frozen."))
+        if await change(.adminsFreeze(f), done: String(localized: "Frozen.")) { expect(id, "freeze") }
     }
 
     func unfreeze(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var t = Cbb_Api_V1_AdminsThaw()
         t.device = device
-        await change(.adminsThaw(t), done: String(localized: "Unfrozen."))
+        if await change(.adminsThaw(t), done: String(localized: "Unfrozen.")) { expect(id, "thaw") }
     }
 
     /// Makes a device a hub of the group for sync over the internet, reached
@@ -463,7 +538,10 @@ final class MacModel: ObservableObject {
     /// computer that is no admin becomes a hub that only passes them on and
     /// reads none.
     func makeHub(_ d: Device, forwardOnly: Bool = false) async {
-        await act { [self] in
+        guard !waiting.contains(d.id) else { return }
+        waiting.insert(d.id)
+        defer { waiting.remove(d.id) }
+        let made = await act { [self] in
             if d.isSelf, !awayOn {
                 var on = Cbb_Api_V1_AwaySet()
                 (on.on, on.consent) = (true, true)
@@ -480,19 +558,23 @@ final class MacModel: ObservableObject {
                 ? String(localized: "It is a hub now that only passes the copies on, and reads none of them.")
                 : String(localized: "It is a hub now.")
         }
+        if made { expect(d.id, "make_hub") }
     }
 
     /// Makes a hub stop being one: this Mac, or another device, to which
     /// the service sends a signed hub command. Its clients go to the next
     /// hub; the app warned first when there is none.
     func stopHub(_ d: Device) async {
+        guard !waiting.contains(d.id) else { return }
+        waiting.insert(d.id)
+        defer { waiting.remove(d.id) }
         var s = Cbb_Api_V1_AwayServe()
         (s.on, s.force) = (false, true)
         if !d.isSelf { s.device = Data(hex: d.id) ?? Data() }
-        await act { [self] in
+        if await act({ [self] in
             try await refusing(d.name) { try await engine.call(.awayServe(s)) }
             return String(localized: "It is no hub any more.")
-        }
+        }) { expect(d.id, "stop_hub") }
     }
 
     /// Takes the networks this Mac is on now as ones where the group is.
@@ -518,8 +600,9 @@ final class MacModel: ObservableObject {
         return a.vless ? .vless : a.obfuscated ? .obfuscate : .plain
     }
 
-    /// Sets how this hub's tunnel hides (VLESS, which a hub with a
-    /// forwarder offers by default, AmneziaWG alone or plain WireGuard) and,
+    /// Sets how this hub's tunnel hides (plain WireGuard, as a hub serves
+    /// by default, AmneziaWG alone, or VLESS at its forwarder over
+    /// AmneziaWG) and,
     /// with forwarder, its forwarder ("default" for the project's), keeping
     /// its addresses and port.
     func setHub(_ tunnel: HubTunnel, forwarder: String? = nil, key: String? = nil) async {
@@ -527,14 +610,35 @@ final class MacModel: ObservableObject {
         (s.on, s.keep, s.consent) = (true, true, true)
         switch tunnel {
         case .plain: (s.obfuscateOff, s.vlessOff) = (true, true)
-        case .obfuscate: s.vlessOff = true
-        case .vless: break
+        case .obfuscate: (s.obfuscateOn, s.vlessOff) = (true, true)
+        case .vless: s.vlessOn = true
         }
         if let forwarder, !forwarder.isEmpty {
             s.forwarder = forwarder
             if let key, !key.isEmpty { s.forwarderKey = key }
         }
         await change(.awayServe(s), done: String(localized: "The hub's settings are saved."))
+    }
+
+    /// Where the group's blind relay is: none, the project's at cbb.tools,
+    /// or the user's own by its address and key.
+    enum RelayChoice: String, CaseIterable, Identifiable {
+        case off, project, own
+        var id: String { rawValue }
+    }
+
+    /// On the root: the group's blind relay (docs/design.md, "Blind
+    /// relay"), which every device of the group takes from its settings;
+    /// the window asked first what a relay learns.
+    func setRelay(_ choice: RelayChoice, address: String = "", key: String = "") async {
+        var r = Cbb_Api_V1_AwayRelays()
+        switch choice {
+        case .off: break
+        case .project: r.relays = ["default default"]
+        case .own: r.relays = ["\(address.trimmingCharacters(in: .whitespaces)) \(key.trimmingCharacters(in: .whitespaces))"]
+        }
+        r.consent = true
+        await change(.awayRelays(r), done: String(localized: "The group's relay is set."))
     }
 
     /// On the group's root: voids both histories of every key that signed two.
@@ -594,8 +698,10 @@ final class MacModel: ObservableObject {
 
     /// Turns this Mac's sync on, or off for forMS milliseconds, 0 for until
     /// turned on again: the clipboard is then this Mac's own. Any user of
-    /// the Mac may.
+    /// the Mac may. Off turns sync over the internet off too: it waits for
+    /// the user to turn it on again after At home.
     func turnSync(_ on: Bool, forMS: Int64 = 0) async {
+        if !on, awayOn { await setAway(false) }
         var s = Cbb_Api_V1_ClipSync()
         s.on = on
         if !on, forMS > 0 { s.forMs = UInt64(forMS) }
@@ -685,16 +791,80 @@ final class MacModel: ObservableObject {
         Task { await close(p) }
     }
 
+    /// Shows this Mac's own code in the join sheet (D-154): a phone of the
+    /// group scans it and opens a window for this Mac alone, which the
+    /// service finds and dials. Returns when the Mac joined, the code ran
+    /// out, or stopOwnCode gave it up; the sheet's digits are the other way.
+    func showOwnCode() async {
+        guard processes[.ownCode] == nil, !inGroup else { return }
+        var j = Cbb_Api_V1_ProcessOpen.Join()
+        j.code = .ownCode(.init())
+        var o = Cbb_Api_V1_ProcessOpen()
+        o.kind = .join(j)
+        defer {
+            processes[.ownCode] = nil
+            ownCode = nil
+        }
+        do {
+            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
+            processes[.ownCode] = opened.process
+            let end = try await follow(opened.process, first: opened.state) { [weak self] st in
+                if case let .showCode(c) = st, !c.qr.isEmpty, self?.ownCode != c.qr { self?.ownCode = c.qr }
+            }
+            if case .done = end {
+                message = String(localized: "Joined the group.")
+                await refresh()
+            }
+        } catch is ServiceEngine.Cancelled {
+            // The person closed the system's prompt: the digits still work.
+        } catch {
+            // Given up for digits, or out of time: the sheet says nothing
+            // unless the sheet is still waiting on it.
+            if processes[.ownCode] != nil {
+                Self.log.error("own code: \(Self.describe(error), privacy: .public)")
+            }
+        }
+    }
+
+    /// A cbb:// link the system opened in the app: a pairing window's link
+    /// joins by it, as when pasted in the join sheet, on a Mac in no group;
+    /// the window opens to show how it goes.
+    func open(_ url: URL) async {
+        let text = url.absoluteString
+        guard text.lowercased().hasPrefix("cbb://pair?") else {
+            Self.log.notice("a link this app does not open: \(url.scheme ?? "", privacy: .public)")
+            return
+        }
+        showWindow()
+        guard !inGroup else {
+            message = String(localized: "This device is in a group already. Leave it first to join another.")
+            return
+        }
+        await joinGroup(text)
+    }
+
+    /// Gives up showing this Mac's own code.
+    func stopOwnCode() async {
+        guard let p = processes[.ownCode] else { return }
+        processes[.ownCode] = nil
+        await close(p)
+    }
+
     /// Joins a group by the six digits of a pairing window open on one of
-    /// its devices (D-119).
+    /// its devices (D-119), or by the window's link (cbb://pair?…) pasted
+    /// in their place. Showing this Mac's own code stops first.
     func joinGroup(_ text: String) async {
-        guard let digits = Self.shownCode(text) else {
+        let link = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isLink = link.lowercased().hasPrefix("cbb://pair?")
+        let digits = Self.shownCode(text)
+        guard isLink || digits != nil else {
             message = String(localized: "Type the six digits the pairing window shows.")
             return
         }
+        await stopOwnCode()
         await act { [self] in
             var j = Cbb_Api_V1_ProcessOpen.Join()
-            j.code = .digits(digits)
+            if isLink { j.code = .qr(link) } else if let digits { j.code = .digits(digits) }
             var o = Cbb_Api_V1_ProcessOpen()
             o.kind = .join(j)
             let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
@@ -758,8 +928,8 @@ final class MacModel: ObservableObject {
         await change(.computerPasteReceive(p), done: "")
     }
 
-    /// Whether the group's admins may make this Mac a hub while sync away
-    /// from home is off (computer.hub_allow), which the service asks the
+    /// Whether the group's admins may make this Mac a hub while sync over the
+    /// internet is off (computer.hub_allow), which the service asks the
     /// user to confirm.
     func setHubAllow(_ on: Bool) async {
         var a = Cbb_Api_V1_ComputerHubAllow()
@@ -967,27 +1137,36 @@ final class MacModel: ObservableObject {
         }
     }
 
-    private func change(_ op: ApiRequest.OneOf_Op, done: String) async {
+    /// True once the service took the change.
+    @discardableResult
+    private func change(_ op: ApiRequest.OneOf_Op, done: String) async -> Bool {
         await act { [self] in
             try await engine.call(op)
             return done
         }
     }
 
-    private func act(_ work: @escaping () async throws -> String) async {
+    /// True once the work is done.
+    @discardableResult
+    private func act(_ work: @escaping () async throws -> String) async -> Bool {
         busy = true
         defer { busy = false }
+        failedIn = nil
+        var ok = false
         do {
             let done = try await work()
             message = done.isEmpty ? nil : done
+            ok = true
         } catch is ServiceEngine.Cancelled {
             message = nil
         } catch Admin.Failure.cancelled {
             message = nil
         } catch {
             message = Self.describe(error)
+            failedIn = situation
         }
         await refresh()
+        return ok
     }
 
     /// Whether a message names the error underneath, to find out what
@@ -1040,6 +1219,27 @@ final class MacModel: ObservableObject {
         }
     }
 
+    /// The app's own text for an engine's error, by its code and kind.
+    nonisolated static func ownText(_ f: ApiFailure) -> String {
+        // The core tells some failures in words only.
+        let words = f.error.message + " " + f.error.details
+        if words.contains("the device is not connected") {
+            return String(localized: "The device is not connected. Try again when it shows as connected.")
+        }
+        if words.contains("wrong code") {
+            return String(localized: "The code did not match. Check the digits and try again.")
+        }
+        if f.code == "host/authorize" { return String(localized: "macOS did not confirm it.") }
+        if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }
+        if f.code.hasPrefix("rights/") { return String(localized: "Only an admin can do this.") }
+        if f.code == "group/refused" { return String(localized: "The group does not allow this now.") }
+        switch f.error.kind {
+        case .unavailable: return String(localized: "This device cannot do this yet.")
+        case .bug: return String(localized: "The service answered something unexpected.")
+        default: return String(localized: "The service could not do it. Try again.")
+        }
+    }
+
     nonisolated static func summary(_ error: Error) -> (String, String) {
         switch error {
         case Control.Failure.notRunning(let why):
@@ -1051,7 +1251,10 @@ final class MacModel: ObservableObject {
         case let r as CommandRefused:
             return (refusal(r.why, on: r.device), "\(r.why): \(r.reason)")
         case let f as ApiFailure:
-            return (f.message.isEmpty ? String(localized: "The service answered something unexpected.") : f.message, f.description)
+            // The app's own words by the error's code, as the iPhone's: the
+            // service's English goes to the details (docs/api.md, "Errors
+            // and logs").
+            return (f.message.isEmpty ? String(localized: "The service answered something unexpected.") : ownText(f), f.description)
         case Admin.Failure.noCommand:
             return (String(localized: "cbb is not installed in /usr/local/bin or /opt/homebrew/bin."), String(reflecting: error))
         case Admin.Failure.failed(let text, let detail):

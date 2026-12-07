@@ -91,13 +91,20 @@ export class AppModel {
   // The other devices the main device's leave removes first, as the engine
   // named them; the page asks about them (leave).
   @Trace leaveRemoves: string[] = [];
+  // True while the phone leaves: the pages show "Leaving the group…" over
+  // everything instead of the old screen (LeavingCover).
+  @Trace leavingNow: boolean = false;
+  // The device (hex ID) asked to change (hub, admin, freeze, name) that
+  // has not answered yet: its card says whom it waits for, and app.busy
+  // keeps every button from sending again (docs/apps.md, "Waiting for a
+  // device").
+  @Trace waitingFor: string = '';
   // The recovery sheet of the group the phone just made, shown once.
   @Trace recoveryText: string = '';
   @Trace recoveryModules: string[] = [];
   // The sheet's QR code text, which sealing it onto a YubiKey takes.
   recoveryQr: string = '';
   // The admins and hubs the key level set last does not let in.
-  @Trace belowLevel: string[] = [];
   // Bumped when the user's arrangement of the tiles changes.
   @Trace arrangement: number = 0;
   @Trace deviceList: boolean = false;
@@ -406,7 +413,17 @@ export class AppModel {
         this.show(Errors.shown(new Failure(t('error_broken'), `manage: no action ${action}`)));
         return false;
     }
-    return await this.runManage(request, `manage: ${action} ${device}`) !== undefined;
+    const waits = ['rename', 'freeze', 'thaw', 'make_admin', 'hub', 'hub_off'].includes(action);
+    if (waits) {
+      this.waitingFor = device;
+    }
+    try {
+      return await this.runManage(request, `manage: ${action} ${device}`) !== undefined;
+    } finally {
+      if (waits) {
+        this.waitingFor = '';
+      }
+    }
   }
 
   // Puts text where a computer's focus is (docs/design.md, "Remote paste"),
@@ -443,13 +460,7 @@ export class AppModel {
     if (!this.isRoot()) {
       return;
     }
-    const a = await this.runManage({ groupKeyLevel: { level: levelOf(level) } }, `key level: ${level}`);
-    if (a !== undefined) {
-      this.belowLevel = (a.groupKeyLevel?.below ?? []).map((d: cbb.api.v1.IDeviceRef) => {
-        const n = d.name ?? '';
-        return n.length > 0 ? n : this.member.nameOf(hex(d.id));
-      });
-    }
+    await this.runManage({ groupKeyLevel: { level: levelOf(level) } }, `key level: ${level}`);
   }
 
   // Sets how long a copy or a secret lives for the whole group (D-129);
@@ -830,10 +841,25 @@ export class AppModel {
   // The main device of a group with other devices leaves only removingAll:
   // a leave without it fills leaveRemoves with the devices the engine named,
   // which the page asks about.
+  // The other devices the main device's leave removes first, named in the
+  // one question before it leaves; empty on any other device.
+  leaveNames(): string[] {
+    return this.isRoot() ? this.member.devices.filter((d: Device) => !d.self).map((d: Device) => d.name) : [];
+  }
+
   async leave(removingAll: boolean = false): Promise<boolean> {
     if (this.busy) {
       return false;
     }
+    this.leavingNow = true;
+    try {
+      return await this.leaveHere(removingAll);
+    } finally {
+      this.leavingNow = false;
+    }
+  }
+
+  private async leaveHere(removingAll: boolean): Promise<boolean> {
     this.leaveRemoves = [];
     const left = await this.member.leave(removingAll);
     if (left.others.length > 0) {

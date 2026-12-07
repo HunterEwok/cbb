@@ -5,9 +5,12 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"strings"
+
+	"rsc.io/qr"
 
 	"github.com/HunterEwok/cbb/internal/control"
 )
@@ -119,6 +122,108 @@ func (d *Desk) CancelJoin() {
 	path := d.joinPath
 	if path != "" {
 		d.joinCancelled = true
+	}
+	d.mu.Unlock()
+	if path != "" {
+		os.Remove(path)
+	}
+}
+
+// OwnCode is a join by this computer's own code as the window shows it
+// (D-154): under way, and the code once cbb wrote it, as its text and as
+// a QR code (a data: URL of a PNG) that a phone of the group scans.
+type OwnCode struct {
+	Running bool   `json:"running"`
+	Text    string `json:"text,omitempty"`
+	Image   string `json:"image,omitempty"`
+}
+
+// appOwnCode is what cbb pair -app writes in no group (member/src/lib.rs,
+// join_by_own_code).
+type appOwnCode struct {
+	Code string `json:"code"`
+	Done bool   `json:"done"`
+}
+
+// JoinOwnCode joins a group by this computer's own code (cbb pair -app as
+// the administrator, in no group): cbb writes the code into a file the
+// window reads while it waits (OwnCodeState), a phone of the group scans
+// it and opens a pairing window for this computer's key, and cbb dials
+// it. Removing the file gives up (CancelOwnCode), as the window does
+// before it joins by digits instead.
+func (d *Desk) JoinOwnCode() {
+	f, err := os.CreateTemp("", "cbb-own-*.json")
+	if err != nil {
+		msg := d.describe(err) // describe takes d.mu
+		d.mu.Lock()
+		d.message = msg
+		d.mu.Unlock()
+		return
+	}
+	path := f.Name()
+	f.Close()
+	defer os.Remove(path)
+	d.mu.Lock()
+	if d.ownPath != "" {
+		d.mu.Unlock()
+		return
+	}
+	d.ownPath, d.ownCancelled = path, false
+	d.mu.Unlock()
+	defer func() {
+		d.mu.Lock()
+		d.ownPath = ""
+		d.mu.Unlock()
+	}()
+	details := d.showDetails()
+	d.act(func() (string, error) {
+		err := adminRun([]string{"pair", "-app", path}, "", details)
+		d.mu.Lock()
+		cancelled := d.ownCancelled
+		d.mu.Unlock()
+		switch {
+		case cancelled:
+			return "", nil
+		case err != nil:
+			return "", err
+		}
+		return d.T("Joined the group."), nil
+	})
+}
+
+// OwnCodeState is the join by this computer's own code now: its code as
+// soon as cbb wrote it.
+func (d *Desk) OwnCodeState() OwnCode {
+	d.mu.Lock()
+	path := d.ownPath
+	d.mu.Unlock()
+	if path == "" {
+		return OwnCode{}
+	}
+	o := OwnCode{Running: true}
+	data, err := os.ReadFile(path)
+	if err != nil || len(bytes.TrimSpace(data)) == 0 {
+		return o
+	}
+	var a appOwnCode
+	if json.Unmarshal(data, &a) != nil || a.Code == "" {
+		return o // cbb is still writing it
+	}
+	o.Text = a.Code
+	if code, err := qr.Encode(a.Code, qr.M); err == nil {
+		code.Scale = 8
+		o.Image = "data:image/png;base64," + base64.StdEncoding.EncodeToString(code.PNG())
+	}
+	return o
+}
+
+// CancelOwnCode gives up the join by this computer's own code: cbb sees
+// its file gone and hangs up.
+func (d *Desk) CancelOwnCode() {
+	d.mu.Lock()
+	path := d.ownPath
+	if path != "" {
+		d.ownCancelled = true
 	}
 	d.mu.Unlock()
 	if path != "" {

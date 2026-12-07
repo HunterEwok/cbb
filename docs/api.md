@@ -230,6 +230,15 @@ refused with `process/stale`, so a late answer never admits the next device. The
 answer to the device's fingerprint as well, and on a computer `cbb invite` answers with the
 device's ID.
 
+A device in no group that joins by its own code (D-154) opens `join` with `own_code`: its
+`show_code` state carries the code (`cbb://joiner?...`) in `qr` with its modules. The device of
+the group that scanned it opens `add_device` with `joiner`, whose `show_code` has no digits and
+no QR code, only the announcement for a host that announces itself; the joiner then dials that
+window. On a host that browses itself (`EngineConfig.no_mdns`) the joiner's `show_code` names the
+window to look for in `announce.window`, and the app answers with `found` (the window's
+addresses and its `f`); otherwise the engine looks itself. The service shows a computer's own
+code the same way and opens no window for one: a computer has no camera to scan with.
+
 A watch that is an admin signs an admin operation on the wrist through the process `watch_sign`
 on its phone (D-140): it names the watch, its key and the operation (`admins.make`,
 `admins.take`, `admins.freeze`, `admins.thaw`, `members.remove`, `away.serve` or

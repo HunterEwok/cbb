@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 20a2e8abed24 -->
+<!-- source: eb0459b2ae48 -->
 # Sin la app
 
 Para cualquiera que quiera crear y gestionar un grupo de Connect Beyond Borders usando solo ordenadores, sin una app de teléfono. En esta página creas un grupo en un ordenador, añades más ordenadores en tu red doméstica, configuras un segundo administrador y añades ordenadores desde otra red por SSH o por una VPN.
@@ -20,7 +20,7 @@ Elige un ordenador que esté encendido con regularidad (Linux, macOS, Windows o 
 
 2. Guarda la **hoja de recuperación** que se muestra en pantalla: cuatro líneas de letras y dígitos más un código QR. Imprímela o anótala y guárdala separada de tus dispositivos.
 
-**Resultado:** Este ordenador pasa a ser el dispositivo principal del grupo. En un Mac con chip de Apple o chip T2, o en un PC con Linux o Windows con TPM 2.0, sus claves viven en hardware de seguridad; si no, viven en archivos protegidos (`cbb keys` empieza en `files`; consulta [Claves y atestación](keys.md)). Nada guarda una copia de la hoja de recuperación: es la única forma de mover el grupo si se pierde este ordenador.
+**Resultado:** Este ordenador pasa a ser el dispositivo principal del grupo. En un Mac con chip de Apple o chip T2, o en un PC con Linux o Windows con TPM 2.0, sus claves viven en hardware de seguridad; si no, viven en archivos protegidos de los que avisa `cbb new` (consulta [Claves y atestación](keys.md)). Nada guarda una copia de la hoja de recuperación: es la única forma de mover el grupo si se pierde este ordenador.
 
 ## 2. Añade ordenadores en tu red doméstica
 
@@ -48,19 +48,12 @@ Haz **administrador** a un segundo ordenador para poder seguir añadiendo y quit
 
 1. Consulta el nombre o el ID de dispositivo del ordenador con `cbb status`.
 2. En el dispositivo principal, haz administrador al ordenador:
-   - **Ordenador con TPM 2.0 o Secure Enclave:**
 
-     ```sh
-     sudo cbb admin NAME
-     ```
+   ```sh
+   sudo cbb admin NAME
+   ```
 
-   - **Ordenador cuyas claves viven en archivos** (requiere el nivel de claves `files`, fijado con `sudo cbb keys files`):
-
-     ```sh
-     sudo cbb admin -allow-file-key NAME
-     ```
-
-     Cualquiera que copie los archivos de claves de un administrador con claves en archivo puede actuar como administrador hasta que otro administrador quite ese ordenador, así que haz administradores solo a ordenadores que mantengas físicamente seguros y con el disco cifrado.
+   Solo un ordenador cuyas claves viven en un TPM 2.0 o un Secure Enclave puede ser administrador; uno cuyas claves viven en archivos aún puede ser hub ([Claves y atestación](keys.md#admins-and-attestation)).
 
 **Resultado:** `cbb status` muestra el segundo ordenador como administrador, y puede ejecutar `sudo cbb pair` y `sudo cbb remove NAME` para miembros normales.
 

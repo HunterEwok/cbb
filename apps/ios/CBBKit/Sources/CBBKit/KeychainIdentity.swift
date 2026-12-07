@@ -146,14 +146,36 @@ public enum KeychainIdentity {
         return (out as! SecKey)
     }
 
-    /// Removes the key stored under label, before a new one replaces it.
-    /// Whether key lives in the Secure Enclave, where it signs only on
-    /// this device and can never be read out.
-    public static func inSecureEnclave(_ key: SecKey) -> Bool {
-        guard let attrs = SecKeyCopyAttributes(key) as? [CFString: Any] else { return false }
-        return (attrs[kSecAttrTokenID] as? String) == (kSecAttrTokenIDSecureEnclave as String)
+    /// Whether the private key stored under label lives in the Secure
+    /// Enclave, where it signs only on this device and can never be read
+    /// out. The token is fixed when the key is made (kSecAttrTokenID), and
+    /// the keychain item's own attributes carry it, as Apple documents; a
+    /// SecKey's attributes may leave it out. The answer names what was
+    /// found, for the log: the token, or why there is none.
+    public static func inSecureEnclave(label: String) -> (yes: Bool, found: String) {
+        var query: [CFString: Any] = [
+            kSecClass: kSecClassKey,
+            kSecAttrLabel: label,
+            kSecAttrKeyClass: kSecAttrKeyClassPrivate,
+            kSecReturnAttributes: true,
+        ]
+        #if os(macOS)
+        query[kSecUseDataProtectionKeychain] = false
+        #endif
+        var out: CFTypeRef?
+        let status = SecItemCopyMatching(inGroup(query) as CFDictionary, &out)
+        guard status == errSecSuccess, let attrs = out as? [CFString: Any] else { return (false, "no key item (\(status))") }
+        return inSecureEnclave(attributes: attrs)
     }
 
+    /// Whether a key item's attributes name the Secure Enclave as its token;
+    /// a software key's item names none.
+    static func inSecureEnclave(attributes attrs: [CFString: Any]) -> (yes: Bool, found: String) {
+        guard let token = attrs[kSecAttrTokenID] as? String else { return (false, "no token") }
+        return (token == (kSecAttrTokenIDSecureEnclave as String), token)
+    }
+
+    /// Removes the key stored under label, before a new one replaces it.
     public static func removeKey(label: String) {
         var query: [CFString: Any] = [kSecClass: kSecClassKey, kSecAttrLabel: label]
         #if os(macOS)

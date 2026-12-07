@@ -418,23 +418,30 @@ fn device_commands() {
             },
             Case {
                 name: "key level",
-                args: &["keys", "hardware"],
-                answer: json!({"below": ["desk"]}),
-                sent: Some(("key_level", Some(|s| s.s("value") == "hardware"))),
-                stdout: "Below it: desk.",
+                args: &["keys", "proven"],
+                answer: json!({}),
+                sent: Some(("key_level", Some(|s| s.s("value") == "proven"))),
+                stdout: "Attestation required",
                 ..Case::default()
             },
             Case {
                 name: "key level shown",
                 args: &["keys"],
-                answer: status(json!({"group": "g", "key_level": "files"})),
+                answer: status(json!({"group": "g", "key_level": "hardware"})),
                 sent: Some(("status", None)),
-                stdout: "Key level files",
+                stdout: "Admins keep their keys in hardware",
+                ..Case::default()
+            },
+            Case {
+                name: "key level files is gone",
+                args: &["keys", "files"],
+                code: 2,
+                stderr: "usage: cbb keys",
                 ..Case::default()
             },
             Case {
                 name: "key level with two",
-                args: &["keys", "files", "hardware"],
+                args: &["keys", "proven", "hardware"],
                 code: 2,
                 stderr: "usage: cbb keys",
                 ..Case::default()
@@ -523,11 +530,10 @@ fn device_commands() {
                 ..Case::default()
             },
             Case {
-                name: "admin with a file key",
+                name: "admin with a file key is gone",
                 args: &["admin", "-allow-file-key", "desk"],
-                answer: json!({"name": "desk"}),
-                sent: Some(("make_admin", Some(|s| s.b("allow_file_key")))),
-                stdout: "guard it",
+                code: 2,
+                stderr: "usage: cbb admin",
                 ..Case::default()
             },
             Case {
@@ -1080,23 +1086,8 @@ fn pair_with_a_code() {
                 stderr: "usage",
                 ..Case::default()
             },
-            // On 0.6 no device waits for a phone to dial it (D-119): cbb
-            // pair in no group, and the QR code's old flags, say to dial a
-            // pairing window instead.
-            Case {
-                name: "pair in no group",
-                args: &["pair"],
-                code: 1,
-                stderr: "open a pairing window",
-                ..Case::default()
-            },
-            Case {
-                name: "pair -app",
-                args: &["pair", "-app", "join.json"],
-                code: 1,
-                stderr: "open a pairing window",
-                ..Case::default()
-            },
+            // On 0.6 no device waits for a phone to dial it (D-119): the
+            // QR code's old flags say to dial a pairing window instead.
             Case {
                 name: "pair -port -addr",
                 args: &["pair", "-port", "0", "-addr", "192.0.2.7"],
@@ -1213,6 +1204,37 @@ fn pairing_by_a_home_window() {
     let long = format!("{}\n", "1".repeat(1025));
     let r = run_with(&dir, &["pair", "-code"], &long, joiner(), &[]);
     want("too long", &r, 1, "", "the input is longer than 1024 bytes");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// cbb pair in no group (D-154): the computer shows its own code, the
+/// QR code and its text, while a phone of the group scans it and opens a
+/// window for it; with -app FILE the code goes into the app's file as one
+/// line of JSON, rewritten with done once the computer joined.
+#[test]
+fn pairing_by_its_own_code() {
+    let dir = tempdir("pair-own");
+    const CODE: &str = "cbb://joiner?s=c2VjcmV0&fp=0011&n=laptop";
+    let own = || {
+        group_then("", |s| match (s.op(), s.s("kind")) {
+            ("join", "own_code") => {
+                vec![(json!({"kind": "own_code", "invite": CODE}), Vec::new()), done(json!({"kind": "own_code"}))]
+            }
+            _ => Vec::new(),
+        })
+    };
+    let r = run_with(&dir, &["pair"], "", own(), &[]);
+    want("pair in no group", &r, 0, "Joined the group.", "");
+    assert!(r.stdout.contains("Add a device") && r.stdout.contains(CODE), "pair shows no code: {:?}", r.stdout);
+    let file = dir.join("join.json");
+    let path = file.to_str().unwrap().to_string();
+    let r = run_with(&dir, &["pair", "-app", &path], "", own(), &[]);
+    want("pair -app without its file", &r, 1, "", "");
+    std::fs::write(&file, "").unwrap();
+    let r = run_with(&dir, &["pair", "-app", &path], "", own(), &[]);
+    want("pair -app", &r, 0, "Joined the group.", "");
+    let line: Value = serde_json::from_str(std::fs::read_to_string(&file).unwrap().trim()).unwrap();
+    assert!(line["code"] == CODE && line["done"] == true, "{line}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2206,6 +2228,29 @@ fn global_commands() {
                 args: &["global", "hub", "-on", "desk", "-no-obfuscate"],
                 code: 2,
                 stderr: "-on takes only",
+                ..Case::default()
+            },
+            Case {
+                name: "hub with the strict networks' switches",
+                args: &["global", "hub", "-firewall", "no", "-keep", "-obfuscate", "-vless"],
+                sent: Some((
+                    "away",
+                    Some(|s| {
+                        s.s("name") == "hub"
+                            && s.b("keep")
+                            && s.b("obfuscate_on")
+                            && s.b("vless_on")
+                            && !s.b("obfuscate_off")
+                            && !s.b("vless_off")
+                    }),
+                )),
+                ..Case::default()
+            },
+            Case {
+                name: "another device's hub takes no strict networks' switch",
+                args: &["global", "hub", "-on", "mac", "-vless"],
+                code: 2,
+                stderr: "its own settings stay its own",
                 ..Case::default()
             },
             Case {

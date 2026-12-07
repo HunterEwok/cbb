@@ -130,6 +130,14 @@ pub struct State {
     /// The user agreed to sync over the internet with the keys in files.
     #[serde(default, skip_serializing_if = "is_false")]
     pub keys_in_file: bool,
+    /// Sync over the internet is off here, but the device has its keys and
+    /// the hubs' offers, from its start or from when it was on: it
+    /// still sends `tunnel` to the hubs it meets and keeps what they offer,
+    /// so that it knows its hubs and reaches them as soon as its user turns
+    /// sync over the internet on; it only does not go through them
+    /// (docs/protocol.md, section 11).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub paused: bool,
     /// Where the hub registers for the clients that cannot reach it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forwarder: Option<Forwarder>,
@@ -595,6 +603,7 @@ impl State {
             listen_port: 0,
             members: Vec::new(),
             keys_in_file: false,
+            paused: false,
             forwarder: None,
             relay: None,
             obfuscation: None,
@@ -1246,8 +1255,21 @@ impl Link {
                 "the group's hub has no way through a forwarder over VLESS, the only one this device has"
             )));
         }
+        // A way over VLESS that cannot start, as where the system gives no
+        // CA certificates, leaves the hub's addresses over UDP, unless it
+        // is the only way this device has.
         let vless = match &hub.vless {
-            Some(v) => Some(crate::vless::Client::start(v, log.clone())?),
+            Some(v) => match crate::vless::Client::start(v, log.clone()) {
+                Ok(c) => Some(c),
+                Err(e) if host_web || hub.endpoints.is_empty() => return Err(e),
+                Err(e) => {
+                    log(&cbb_core::said!(
+                        "cbb: the way over VLESS to the hub does not start ({}); the hub's addresses over UDP are tried alone",
+                        e.for_log()
+                    ));
+                    None
+                }
+            },
             None => None,
         };
         let vless_only = vless.is_some() && (hub.obfuscation.is_none() || host_web);
@@ -1958,6 +1980,35 @@ pub(crate) mod tests {
     /// where the hub answers: the rekey's handshake gets the whole wait
     /// there, as the way over VLESS must not be left for a blocked UDP
     /// every time WireGuard renews its keys.
+    /// A way over VLESS that cannot start leaves the hub's addresses over
+    /// UDP, and says why; with no address it is the error itself.
+    #[test]
+    fn a_way_over_vless_that_does_not_start_leaves_udp() {
+        let st = State::new("g").unwrap();
+        let me = DeviceId::parse("0123456789abcdef0123456789abcdef").unwrap();
+        let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let hub = Hub {
+            device: "fedcba98765432100123456789abcd0e".into(),
+            key: PublicKey::from(&StaticSecret::from([7u8; 32])).as_bytes().to_vec(),
+            psk: st.psk.clone(),
+            endpoints: vec![udp.local_addr().unwrap()],
+            obfuscation: Some(crate::awg::Obfuscation::random().unwrap().to_value()),
+            vless: Some(serde_json::json!({"not": "a way"})),
+            ..Default::default()
+        };
+        let said = Arc::new(Mutex::new(Vec::<String>::new()));
+        let s = said.clone();
+        let link = Link::start(&st, &hub, &me, Arc::new(move |l: &str| s.lock().unwrap().push(l.into()))).unwrap();
+        assert!(
+            said.lock().unwrap().iter().any(|l| l.contains("over UDP are tried alone")),
+            "{:?}",
+            said.lock().unwrap()
+        );
+        drop(link);
+        let alone = Hub { endpoints: vec![], ..hub };
+        assert!(Link::start(&st, &alone, &me, Arc::new(|_: &str| {})).is_err());
+    }
+
     #[test]
     fn rekey_keeps_the_endpoint_that_works() {
         let st = State::new("g").unwrap();

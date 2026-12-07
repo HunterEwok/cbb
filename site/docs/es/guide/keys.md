@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 0e119fd5f421 -->
+<!-- source: 9c424bd98bf1 -->
 # Claves y atestación
 
-Para cualquiera que quiera entender dónde guarda cada dispositivo sus claves criptográficas, cómo demuestran los dispositivos que sus claves viven en hardware de seguridad y qué **nivel de claves** elegir para su grupo. Para la especificación completa del protocolo, consulta [Protocolo](../protocol.md), sección 17, y [Criptografía](../cryptography.md).
+Para cualquiera que quiera entender dónde guarda cada dispositivo sus claves criptográficas, cómo demuestran los dispositivos que sus claves viven en hardware de seguridad y cuándo **exigir atestación** en su grupo. Para la especificación completa del protocolo, consulta [Protocolo](../protocol.md), sección 17, y [Criptografía](../cryptography.md).
 
 Cada dispositivo de un grupo guarda una **clave de miembro** que demuestra su identidad ante tus demás dispositivos. El **dispositivo principal** (llamado *root* en las herramientas de línea de comandos) guarda la clave principal del grupo, y cada **administrador** guarda una clave de administrador que firma cambios y órdenes del grupo. El lugar donde un dispositivo guarda esas claves determina qué puede extraer un atacante si el dispositivo es robado.
 
@@ -41,30 +41,29 @@ Cualquier dispositivo puede afirmar que su clave vive en hardware, y un programa
 - **Claves de atestación de Android revocadas:** Google publica una lista de dispositivos cuyas claves de atestación de hardware fueron comprometidas. El servidor del proyecto en `cbb.tools` descarga esa lista una vez al día y sirve una copia firmada (`https://cbb.tools/attest/`). El dispositivo principal descarga la copia firmada de `cbb.tools`, así que tus dispositivos nunca contactan con Google. Cualquier teléfono cuyo número de serie de certificado aparezca en la lista baja de **verificado** a **hardware**.
 - **Atestación TPM 2.0 en ordenadores:** Un ordenador Linux o Windows con un TPM 2.0 y `cbb-helper` guarda sus claves en el TPM. Cuando el TPM tiene en el propio chip un certificado de Endorsement Key (EK) de su fabricante (habitual en chips TPM discretos de Infineon, ST y Nuvoton, como las placas TPM para Raspberry Pi), el dispositivo principal verifica sin conexión la activación de credenciales del TPM sin contactar con ningún servidor externo y registra el ordenador como **verificado**. Los TPM de firmware (habituales en CPU Intel y AMD) suelen omitir el certificado EK en el chip y por tanto permanecen en **hardware**.
 
-## Los tres niveles
+## Administradores y atestación
 
-El **nivel de claves** de tu grupo establece el nivel mínimo de almacenamiento de claves necesario para que un dispositivo actúe como **dispositivo principal**, **administrador** o **hub que lee las copias**.
+Cada dispositivo guarda sus claves en el mejor almacén que tiene, y ahí se quedan: una clave creada en hardware nunca pasa a un archivo, y una clave en un archivo nunca pasa al hardware. Solo una clave en hardware (`hardware` o `proven`) puede ser la de un **administrador** o de un **hub que lee las copias**: un dispositivo cuyas claves viven en un archivo puede ser miembro o **hub que solo reenvía las copias**, pero nunca administrador. Un **miembro sin root** nunca puede ser dispositivo principal, administrador ni hub.
 
-Un **hub que solo reenvía las copias** no necesita ningún nivel de claves porque cada copia va sellada de extremo a extremo sin incluirlo: un atacante que copie sus claves puede retrasar el tráfico y observar metadatos (consulta [Privacidad: qué ven los dispositivos intermedios](privacy.md#what-the-devices-in-between-see)), pero no puede leer ni falsificar copias. Un **miembro sin root** nunca puede ser dispositivo principal, administrador ni hub en ningún nivel de claves.
+Un hub que solo reenvía las copias no necesita una clave en hardware porque cada copia va sellada de extremo a extremo sin incluirlo: un atacante que copie sus claves puede retrasar el tráfico y observar metadatos (consulta [Privacidad: qué ven los dispositivos intermedios](privacy.md#what-the-devices-in-between-see)), pero no puede leer ni falsificar copias.
 
-1. **Solo hardware verificado (`proven`):** Solo los dispositivos cuyas claves están demostradas mediante atestación de hardware (`proven`) pueden ser el dispositivo principal, un administrador o un hub que lee las copias. En Android, la verificación estricta exige cadenas emitidas a través de Google Remote Key Provisioning (RKP). Un dispositivo principal cuya propia clave no sea `proven` no puede poner el grupo en este nivel.
-2. **Claves en hardware (`hardware`, predeterminado y recomendado):** Cualquier dispositivo cuyas claves vivan en hardware de seguridad (`hardware` o `proven`) puede ser el dispositivo principal, un administrador o un hub que lee las copias. Las pruebas sin conexión (Android Key Attestation y los TPM con certificado EK en el chip) se siguen verificando y mostrando, y ninguna información del dispositivo sale de tu red doméstica más allá de descargar la lista compartida de revocaciones de `cbb.tools`.
-3. **Claves también en archivos (`files`):** También permite que los dispositivos cuyas claves vivan en archivos (`file`) sean el dispositivo principal, un administrador o un hub que lee las copias, tras una advertencia explícita cada vez (`cbb admin -allow-file-key` en una terminal, o el cuadro de advertencia en las apps). Un grupo creado en un ordenador sin TPM ni Secure Enclave empieza en `files`.
+Un grupo creado en un ordenador sin TPM ni Secure Enclave guarda la clave de su dispositivo principal en un archivo: `cbb new` lo advierte, y ese ordenador necesita el mismo cuidado que el propio archivo.
 
-### Ver o cambiar el nivel de claves
+### Exigir atestación
 
-Solo el **dispositivo principal** del grupo puede cambiar el nivel de claves:
+Un ajuste del grupo va más allá: **Exigir atestación** (`proven`). Con él activado, solo los dispositivos cuyas claves están demostradas mediante atestación de hardware (`proven`) pueden ser el dispositivo principal o un administrador. En Android, la verificación estricta exige cadenas emitidas a través de Google Remote Key Provisioning (RKP). Un dispositivo principal cuya propia clave no sea `proven` no puede activarlo. Con él desactivado (lo predeterminado), las pruebas sin conexión (Android Key Attestation y los TPM con certificado EK en el chip) se siguen verificando y mostrando, y ninguna información del dispositivo sale de tu red doméstica más allá de descargar la lista compartida de revocaciones de `cbb.tools`.
 
-- **En la app del teléfono o de escritorio:** Abre **Ajustes**, activa **Ajustes avanzados** y ve a **Grupo > Claves de administrador**.
-- **En una terminal de un ordenador principal:** Ejecuta `cbb keys` para ver el nivel actual, o cámbialo con:
+Solo el **dispositivo principal** del grupo lo cambia:
+
+- **En la app del teléfono o de escritorio:** Abre **Ajustes**, activa **Ajustes avanzados** y activa **Grupo > Exigir atestación**.
+- **En una terminal de un ordenador principal:** Ejecuta `cbb keys` para verlo, o cámbialo con:
 
   ```sh
   sudo cbb keys proven
   sudo cbb keys hardware
-  sudo cbb keys files
   ```
 
-Los administradores y hubs que ya están en el grupo con claves más débiles permanecen activos hasta que los quites, y Connect Beyond Borders te avisa de qué dispositivos quedan por debajo del nuevo nivel.
+Los administradores que ya están en el grupo se quedan hasta que les retires los derechos o los quites.
 
 ## Si se pierde un dispositivo
 

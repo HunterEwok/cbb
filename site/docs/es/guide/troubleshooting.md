@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 1145d66b0b47 -->
+<!-- source: 2a010dd754df -->
 # Solución de problemas
 
 Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o devuelvan errores. Cada entrada siguiente indica el **síntoma**, la **causa** y la **solución**.
@@ -89,7 +89,7 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 
 - **Causa:** Uno de cuatro problemas habituales:
   - Tu router no redirige el puerto UDP 8764 al hub, el cortafuegos del hub lo descarta o la dirección pública dada a `cbb global hub` está detrás de un NAT de operador.
-  - El dispositivo fuera de la red de casa no se ha encontrado con el hub en tu red doméstica desde que se activó la sincronización por internet o desde que el hub cambió sus ajustes del túnel (`-no-obfuscate`, `-no-vless`).
+  - El dispositivo fuera de la red de casa no se ha encontrado con el hub en tu red doméstica desde que se activó la sincronización por internet o desde que el hub cambió sus ajustes del túnel (`-obfuscate`, `-vless` y sus formas `-no-`).
   - La dirección IP de tu casa cambió y la regla saliente del sistema en el ordenador solo permite todavía la dirección antigua.
   - La red que estás visitando bloquea el tráfico WireGuard o UDP.
 - **Solución:**

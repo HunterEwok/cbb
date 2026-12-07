@@ -64,6 +64,11 @@ struct PadHome: View {
         switch section ?? .all {
         case .settings(let part):
             SettingsView(part: part)
+                .environment(\.openDevice) { id in
+                    section = .all
+                    // After the change of section, which closes the card.
+                    Task { @MainActor in selected = id }
+                }
         case let devices:
             PadDevices(section: devices, selected: $selected)
                 .toolbar {
@@ -308,7 +313,6 @@ struct PadDevices: View {
     @ViewBuilder private var devices: some View {
         let orbit = layout == .orbit && section == .all && !arrange.on && query.isEmpty
         VStack(alignment: .leading, spacing: Tokens.spacingMedium) {
-            WhyButton()
             AlertsCard()
             FallbackPaste()
             LastReceived()
@@ -330,6 +334,7 @@ struct PadDevices: View {
                 .environment(\.tileMetrics, metrics)
             }
             LostPhoneCard()
+            HomeFooter()
         }
         .padding(Tokens.spacingLarge)
         // Text or a picture dropped beside the tiles goes to the group, as

@@ -32,20 +32,18 @@ public enum Records {
     /// A rootless install's keys: in a file every program of its user may
     /// read, so the device is never the root, an admin or a hub (D-79).
     public static let rootless = "rootless"
-    /// The group's key levels (docs/guide/keys.md, "The three levels"):
-    /// which keys may be its root, an admin or a hub. The levels proven and
-    /// hardware share their names with the stores they let in; files lets
-    /// in keys in files too, each after a warning.
-    public static let levelFiles = "files"
-    public static let keyLevels = [proven, hardware, levelFiles]
+    /// The group's key levels (docs/guide/keys.md; D-151): proven when the
+    /// group requires attestation of its root's and admins' keys, else
+    /// hardware. A key in a file is never an admin's.
+    public static let keyLevels = [proven, hardware]
 
-    /// Whether the key level lets a device whose keys are in store be the
-    /// group's root, an admin or a hub; a key in a file needs consent too.
-    public static func levelAllows(_ level: String, store: String, consent: Bool) -> Bool {
+    /// Whether a device whose keys are in store may be the group's root or
+    /// an admin at the key level: never a key in a file nor a rootless
+    /// install; with attestation required only a proven key.
+    public static func levelAllows(_ level: String, store: String) -> Bool {
         switch store {
-        case rootless: return false
+        case rootless, file: return false
         case proven: return true
-        case file: return level == levelFiles && consent
         default: return level != proven
         }
     }

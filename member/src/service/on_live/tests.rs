@@ -345,11 +345,14 @@ fn a_device_joins_as_a_plain_member_and_the_root_makes_it_an_admin_later() {
     assert!(done.header.detail.is_empty(), "{}", done.header.detail);
     let laptop = la.mesh.state().devices.iter().find(|d| d.name == "laptop").cloned().unwrap();
     assert!(laptop.admin.is_none() && laptop.powers == 0, "a plain member");
-    // Its offer stays: cbb admin makes it one (-allow-file-key: the test's
-    // laptop keeps its keys in a file).
+    // Its offer stays: cbb admin makes it one, once it keeps its keys in
+    // hardware (D-151; the test's laptop keeps them in a file).
     let id = crate::roster::id_text(&laptop.id);
     assert!(crate::offered::get(&da, &id).unwrap().is_some());
-    let h = Header { device: id, allow_file_key: true, ..Default::default() };
+    let h = Header { device: id, ..Default::default() };
+    let e = a.live_make_admin(&la, &h).unwrap_err().to_string();
+    assert!(e.contains("keeps its keys in a file") && e.contains("hub"), "{e}");
+    in_hardware(&la, &laptop.id);
     a.live_make_admin(&la, &h).unwrap();
     assert!(la.mesh.state().devices.iter().any(|d| d.name == "laptop" && d.admin.is_some()));
     la.close();
@@ -377,7 +380,8 @@ fn a_device_whose_admin_key_is_taken_back_offers_a_new_one_without_a_restart() {
     let (_c, lc) = pair_at_home(&a, &la, &dc, "laptop", &["admin"]);
     let id = crate::roster::id_text(&lc.mesh.device());
     until("the laptop's offer", || crate::offered::get(&da, &id).is_ok_and(|o| o.is_some()));
-    let make = || a.live_make_admin(&la, &Header { device: id.clone(), allow_file_key: true, ..Default::default() });
+    in_hardware(&la, &lc.mesh.device());
+    let make = || a.live_make_admin(&la, &Header { device: id.clone(), ..Default::default() });
     make().unwrap();
     let old = lc.mesh.own().admin.clone().unwrap().public();
     until("the laptop learns it is an admin", || {
@@ -538,6 +542,7 @@ fn a_computer_joins_from_afar_with_an_invitation() {
         addrs: vec![format!("127.0.0.1:{hub_port}")],
         port: i64::from(hub_port),
         consent: true,
+        obfuscate_on: true,
         ..Default::default()
     };
     la.away().unwrap().make_hub(&h).unwrap();
@@ -858,4 +863,12 @@ fn an_admin_alone_writes_the_records_and_commands_another_device() {
     for op in ["status", "devices", "paste", "copy"] {
         assert!(!super::writes(&h(op, ""), true), "{op}");
     }
+}
+
+/// The root records that device keeps its keys in hardware, as its hello
+/// would say on a computer with a TPM, so that it may be an admin (D-151).
+fn in_hardware(root: &Live, device: &cbb_core::format::DeviceId) {
+    let now = uptime::wall_ms() as u64;
+    let hw = cbb_core::records::body::STORE_HARDWARE;
+    root.mesh.write(|set, k| writers::store_from_hello(set, k, device, hw, now)).unwrap().unwrap();
 }

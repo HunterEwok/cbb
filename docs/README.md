@@ -21,7 +21,7 @@ User guides in plain language for anyone sharing a clipboard across phones and c
 | [The lab](guide/lab.md) | Experimental features: keyboards, TV remotes, Arduino Nano ESP32, and ZX Spectrum Next. |
 | [Quick actions](guide/quick-actions.md) | Lock, sleep, restart, or run approved actions on a computer from an admin device. |
 | [Privacy: who sees what](guide/privacy.md) | What networks, servers, update checks, push services, and app stores can observe. |
-| [Keys and attestation](guide/keys.md) | Where each device stores its keys, how hardware attestation works, and the three key levels. |
+| [Keys and attestation](guide/keys.md) | Where each device stores its keys, how hardware attestation works, and why only keys in hardware are admins'. |
 | [If a device is lost or stolen](guide/lost-device.md) | Remove a lost device, freeze a stolen admin computer, and move the group to a new main device. |
 | [Without the app](guide/without-app.md) | Create and manage a group held by a computer, and pair over SSH or a VPN. |
 | [Troubleshooting](guide/troubleshooting.md) | Diagnose logs, firewalls, pairing failures, and cross-network issues. |

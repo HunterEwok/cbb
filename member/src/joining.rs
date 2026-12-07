@@ -71,6 +71,17 @@ pub fn window_of(code: &str, at: Option<SocketAddr>) -> Result<(Vec<SocketAddr>,
     Ok((w.addrs, invitation, w.fp))
 }
 
+/// This computer's own code (D-154; docs/protocol.md, section 7), with
+/// its member key, made in dir if it has none yet, and name: shown for a
+/// device with a camera to scan, which opens a window for this key alone.
+pub fn own_code(dir: &Path, name: &str) -> Result<cbb_core::join::invitation::JoinerLink> {
+    std::fs::create_dir_all(dir).map_err(|e| Error::with(cbb_core::en!("cannot make {}", dir.display()), e))?;
+    Ok(cbb_core::join::invitation::JoinerLink::new(crate::own::Own::load(dir)?.hash(), name))
+}
+
+/// How long a computer shows its own code and waits for its window.
+pub const OWN_CODE_WAIT: Duration = Duration::from_secs(600);
+
 /// Joins the group of the member at addr, at home, by its window's
 /// invitation (`Invitation::typed` from the window's ID and six digits):
 /// `fp`, when known (the window's QR code or its mDNS announcement), is
@@ -181,7 +192,11 @@ pub fn over_with(
     let now = || crate::uptime::wall_ms().max(0) as u64;
     let got = join::joiner(&mut stream, j, &now, &mut |a| {
         before(a)?;
-        crate::set::save(dir, &a.set, &local)
+        crate::set::save(dir, &a.set, &local)?;
+        // Everything is on from the start, the device's user turns off
+        // what they will (D-152); the join stands either way.
+        crate::joined::allow_all_logged(dir, &|s| eprintln!("{s}"));
+        Ok(())
     });
     // A member with no window open ends the connection at once: an end of
     // the stream, or a reset when the joiner's first message was still
@@ -241,6 +256,7 @@ mod tests {
         assert!(e.message().contains("not the window's"), "{e:?}");
         assert!(!rx.recv_timeout(Duration::from_secs(10)).unwrap());
         assert!(crate::set::load(&dir, &crate::set::local_key(&dir).unwrap()).unwrap().is_none());
+        assert!(!crate::huballow::on(&dir), "a refused join turns nothing on");
         // Another key than the window announces: refused before CPace.
         let typed = || Invitation::typed(id, &digits).unwrap();
         let e = at_home(&dir, addr, &me, typed(), Some(KeyHash([7; 32]))).err().unwrap();
@@ -255,6 +271,11 @@ mod tests {
         assert_eq!(kept.digest(), a.set.digest());
         let own = Own::load(&dir).unwrap();
         assert!(kept.state().device_by_key(&own.hash()).is_some());
+        // Everything is on from the start (D-152).
+        assert!(crate::remotepaste::load(&dir).unwrap().enter);
+        assert!(crate::huballow::on(&dir));
+        assert_eq!(crate::actions::load(&dir).unwrap().on().len(), crate::actions::PRESETS.len());
+        assert!(dir.join(crate::joined::AWAY_ON).exists());
         // Joined once, it does not join again.
         assert!(at_home(&dir, addr, &me, typed(), None).is_err());
         desk.close();

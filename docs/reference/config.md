@@ -155,6 +155,7 @@ These variables do not affect standard installations. See
 | `CBB_STORE_SCREENSHOTS` | Android unit tests | Any value draws the Android stores' screenshots into fastlane's `images` (`StoreScreenshotsTest`, [Store pictures](../maintainers/store-pictures.md#store-pictures)); skipped when unset. |
 | `CBB_TEAM` | `apps/ios/device.sh` | 10-character Apple Team ID for signing local iOS builds (defaults to Xcode's signed-in Personal Team). |
 | `CBB_TEST_ACTIONS` | `cbb` (`testhooks` build only) | Directory simulating quick actions (`refuse-NAME` refuses an action; other presets log to `ran`). Ignored in release builds. |
+| `CBB_TEST_ADMIN_IN_FILE` | `cbb` (`testhooks` build only) | `yes`: a root takes a device whose keys are in a file as hardware when making it an admin, so the end-to-end tests and the test bench, whose machines have no TPM, can make admins. Ignored in release builds. |
 | `CBB_TEST_AHEAD_FILE` | `cbb` (`testhooks` build only) | File holding wall-clock offset in milliseconds, re-read dynamically during tests. Ignored in release builds. |
 | `CBB_TEST_ALONE` | Go end-to-end tests | Path to the `cbb` binary tested without `cbb-helper`. |
 | `CBB_TEST_APPLETV_NAME` | `cbb-helper` (`testhooks` build only) | Static Apple TV mDNS name used in tests instead of live browsing. Ignored in release builds. |

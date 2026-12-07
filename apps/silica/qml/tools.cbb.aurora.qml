@@ -60,6 +60,32 @@ ApplicationWindow {
         onBusyChanged: showPin()
     }
 
+    // While the phone leaves, the old screen goes at once: the step and a
+    // spinner cover it, and it takes no touches.
+    Rectangle {
+        anchors.fill: parent
+        z: 100
+        visible: app.leavingNow
+        color: Theme.rgba(Theme.highlightDimmerColor, 0.95)
+        MouseArea { anchors.fill: parent }
+        Column {
+            anchors.centerIn: parent
+            spacing: Theme.paddingLarge
+            BusyIndicator {
+                anchors.horizontalCenter: parent.horizontalCenter
+                size: BusyIndicatorSize.Large
+                running: app.leavingNow
+            }
+            Label {
+                textFormat: Text.PlainText
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Leaving the group…")
+                color: Theme.highlightColor
+                font.pixelSize: Theme.fontSizeLarge
+            }
+        }
+    }
+
     // The bug report's question (Bugs), when the member broke in release mode.
     Connections {
         target: app.bugs

@@ -285,6 +285,10 @@ pub struct AwayServe {
     /// Base64 pin or "default".
     #[prost(string, tag = "6")]
     pub forwarder_key: ::prost::alloc::string::String,
+    /// A hub serves plain WireGuard; obfuscate_on turns AmneziaWG on, for
+    /// networks that block VPNs, and vless_on VLESS at its forwarder as well,
+    /// for networks that let only the web through. A hub set again keeps what
+    /// it had where the request says neither on nor off.
     #[prost(bool, tag = "7")]
     pub obfuscate_off: bool,
     #[prost(bool, tag = "8")]
@@ -300,6 +304,10 @@ pub struct AwayServe {
     /// copies on and reads none of them.
     #[prost(bool, tag = "12")]
     pub forward_only: bool,
+    #[prost(bool, tag = "13")]
+    pub obfuscate_on: bool,
+    #[prost(bool, tag = "14")]
+    pub vless_on: bool,
 }
 /// network.home: the networks this computer is on now are home.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1533,7 +1541,9 @@ pub struct GroupSnapshotResult {
     pub copy_ttl_ms: u64,
     #[prost(uint64, tag = "11")]
     pub secret_ttl_ms: u64,
-    /// Core 0.6: the lowest key level of admins and hubs.
+    /// Core 0.6: KEY_PROVEN when the group requires attestation of its main
+    /// device's and admins' keys, else KEY_HARDWARE: an admin's key is never
+    /// in a file (D-151).
     #[prost(enumeration = "KeyLevel", tag = "12")]
     pub key_level: i32,
     /// Core cpb: postmen and hubs need a proven hardware key.
@@ -1676,19 +1686,16 @@ pub struct GroupLifetimesResult {
     #[prost(uint64, tag = "2")]
     pub secret_ms: u64,
 }
-/// group.key_level (core 0.6, the main device): the lowest key level of
-/// admins and hubs.
+/// group.key_level (core 0.6, the main device): KEY_PROVEN requires
+/// attestation of the main device's and admins' keys, KEY_HARDWARE does
+/// not; the main device's own key must pass it. Admins already made stay.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupKeyLevel {
     #[prost(enumeration = "KeyLevel", tag = "1")]
     pub level: i32,
 }
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct GroupKeyLevelResult {
-    /// Admins and hubs below the new level; they stay until removed.
-    #[prost(message, repeated, tag = "1")]
-    pub below: ::prost::alloc::vec::Vec<DeviceRef>,
-}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GroupKeyLevelResult {}
 /// group.hardware_for_helpers (core cpb, the main device).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupHardwareForHelpers {
@@ -1757,11 +1764,9 @@ pub struct MembersCommandsResult {}
 /// the admin key it offered when it paired.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AdminsMake {
+    /// Never a device whose keys are in a file (D-151).
     #[prost(bytes = "vec", tag = "1")]
     pub device: ::prost::alloc::vec::Vec<u8>,
-    /// Accept an admin key kept in a file.
-    #[prost(bool, tag = "2")]
-    pub allow_file_key: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AdminsMakeResult {
@@ -2561,6 +2566,11 @@ pub mod process_open {
         /// opens the port first (host.listen).
         #[prost(string, repeated, tag = "2")]
         pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+        /// The code a joining device shows, which this device scanned
+        /// (cbb://joiner?…, D-154): the window takes that device's key alone,
+        /// and show_code then carries no code of its own.
+        #[prost(string, tag = "4")]
+        pub joiner: ::prost::alloc::string::String,
     }
     /// Join a group from this device.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2570,11 +2580,13 @@ pub mod process_open {
         /// The person agreed to reach a server outside home (an invitation).
         #[prost(bool, tag = "5")]
         pub consent: bool,
-        #[prost(oneof = "join::Code", tags = "1, 2, 3")]
+        #[prost(oneof = "join::Code", tags = "1, 2, 3, 6")]
         pub code: ::core::option::Option<join::Code>,
     }
     /// Nested message and enum types in `Join`.
     pub mod join {
+        #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+        pub struct OwnCode {}
         #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
         pub enum Code {
             #[prost(string, tag = "1")]
@@ -2583,6 +2595,13 @@ pub mod process_open {
             Digits(::prost::alloc::string::String),
             #[prost(string, tag = "3")]
             Invite(::prost::alloc::string::String),
+            /// Show this device's own code (D-154): show_code carries it in qr
+            /// with its modules, for a device with a camera to scan; the device
+            /// then dials the window that one opens for it. A host that browses
+            /// itself (EngineConfig.no_mdns) finds that window, whose ID
+            /// show_code.announce.window names, and answers with found.
+            #[prost(message, tag = "6")]
+            OwnCode(OwnCode),
         }
     }
     /// Invite a device from afar through a hub.
@@ -2696,7 +2715,7 @@ pub struct ProcessAnswer {
     /// the next device's.
     #[prost(uint64, tag = "8")]
     pub version: u64,
-    #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7, 9")]
+    #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7, 9, 10")]
     pub answer: ::core::option::Option<process_answer::Answer>,
 }
 /// Nested message and enum types in `ProcessAnswer`.
@@ -2715,6 +2734,16 @@ pub mod process_answer {
             #[prost(string, tag = "2")]
             Qr(::prost::alloc::string::String),
         }
+    }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Found {
+        /// Where the window listens, host:port each.
+        #[prost(string, repeated, tag = "1")]
+        pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+        /// The hash of its member's key in hex, as its announcement gives it
+        /// (TXT f).
+        #[prost(string, tag = "2")]
+        pub fingerprint: ::prost::alloc::string::String,
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct Card {
@@ -2761,6 +2790,10 @@ pub mod process_answer {
         /// with SHA-256 in DER.
         #[prost(bytes, tag = "9")]
         Signature(::prost::alloc::vec::Vec<u8>),
+        /// show_code of a join by this device's own code, on a host that
+        /// browses itself: the window it found.
+        #[prost(message, tag = "10")]
+        Found(Found),
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]

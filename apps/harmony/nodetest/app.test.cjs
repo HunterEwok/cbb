@@ -231,7 +231,7 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(await a.pasteMedia(MAC, [path.join(a.dirUsed, 'gone')], ['text/plain'], false), false);
     assert.match(a.error, /^error_share_nothing/);
     await a.setGroupKeyLevel('proven');
-    assert.deepStrictEqual(a.belowLevel, []);
+    assert.strictEqual(a.error, '');
     await a.setGroupTtl(120000, undefined);
     assert.strictEqual(a.error, '');
     await until(() => a.member.ttlMs === 120000);
@@ -482,14 +482,15 @@ describe('the app on a scripted engine', () => {
     assert.strictEqual(await first, true);
   });
 
-  it('the key level names the devices it leaves out', async () => {
-    const { a } = onScript({ groupKeyLevel: () => ({ groupKeyLevel: { below: [{ name: 'Old PC' }, { id: Buffer.from(MAC, 'hex') }] } }) });
-    a.member.devices = [{ id: MAC, name: 'Mac' }];
+  it('requires attestation or not, only on the root (D-151)', async () => {
+    const asked = [];
+    const { a } = onScript({ groupKeyLevel: (r) => { asked.push(r.level); return { groupKeyLevel: {} }; } });
     await a.setGroupKeyLevel('proven');
-    assert.deepStrictEqual(a.belowLevel, ['Old PC', 'Mac']);
+    await a.setGroupKeyLevel('hardware');
+    assert.deepStrictEqual(asked, [V1.KeyLevel.KEY_PROVEN, V1.KeyLevel.KEY_HARDWARE]);
     a.membership = Membership.of06(ME, GROUP, false);
-    await a.setGroupKeyLevel('files');
-    assert.deepStrictEqual(a.belowLevel, ['Old PC', 'Mac']);
+    await a.setGroupKeyLevel('proven');
+    assert.strictEqual(asked.length, 2, 'a member sets no level');
   });
 
   it('adds a watch and sets the relay', async () => {
@@ -586,7 +587,9 @@ describe('the app on a scripted engine', () => {
     let open = () => ({ processOpen: { process: 'p1', state: { process: 'p1', failed: { error: { code: 'group/x', message: 'No group.' } } } } });
     a.member.engine = scripted({ hostGroupKey: () => done(), processOpen: () => open(), processClose: () => done(), engineStatus: () => ({ engineStatus: {} }) });
     assert.strictEqual(await a.makeGroup(), false);
-    assert.match(a.error, /^No group\./);
+    // The app's own words, the engine's English in the details.
+    assert.match(a.error, /^error_generic\n/);
+    assert.match(a.error, /\nNo group\.$/);
     open = () => ({ processOpen: { process: 'p1', state: { process: 'p1', failed: {} } } });
     assert.strictEqual(await a.makeGroup(), false);
     assert.match(a.error, /^error_broken/);
@@ -627,7 +630,8 @@ describe('the app on a scripted engine', () => {
     a.membership = Membership.of06(ME, GROUP, false);
     a.membership.member.admin06 = true;
     assert.strictEqual(await a.changeRoot({ text: 'x' }, [], false), false);
-    assert.match(a.error, /^Root failed\./);
+    assert.match(a.error, /^error_generic\n/);
+    assert.match(a.error, /\nRoot failed\.$/);
     // An admin gets its admin key back.
     assert.ok(keys.at(-1) > 0);
   });

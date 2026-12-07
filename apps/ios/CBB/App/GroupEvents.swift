@@ -104,8 +104,6 @@ final class Notifier {
     private var asked = false
     private var failingSince: ContinuousClock.Instant?
     private var hubNotified = false
-    /// The latest events, newest first, for the watch.
-    private(set) var recent: [String] = []
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -148,7 +146,6 @@ final class Notifier {
     /// group: the next group's devices are not news of this one.
     func forget() {
         defaults.removeObject(forKey: Self.seenKey)
-        recent = []
         failingSince = nil
         hubNotified = false
     }
@@ -171,9 +168,6 @@ final class Notifier {
     }
 
     func post(_ event: GroupEvent) {
-        recent.insert(event.text, at: 0)
-        recent = Array(recent.prefix(5))
-        WatchLink.shared.eventsChanged()
         guard event.kind.on(defaults) else { return }
         let content = UNMutableNotificationContent()
         content.title = "CBB"

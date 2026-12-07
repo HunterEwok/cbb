@@ -42,7 +42,8 @@ pub fn run(g: &Global, args: &[String]) -> i32 {
             return match crate::nextlink::link::run(g, &args[1..]) {
                 Ok(()) => 0,
                 Err(e) => {
-                    eprintln!("cbb: {}", e.for_user());
+                    // In the user's language, as every other command's.
+                    eprintln!("cbb: {}", crate::l10n::error_text(&e));
                     1
                 }
             };

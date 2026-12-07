@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d8f9191e3352 -->
+<!-- source: ee2486f2bb9a -->
 # Mitandao inayozuia VPN
 
 Kwa yeyote anayesawazisha kupitia intaneti kwenye mitandao inayochuja au kuzuia WireGuard, kama vile Wi-Fi ya hoteli, mitandao ya ofisi, waendeshaji wa simu, au nchi zenye uchujaji mkali wa trafiki. Kwenye ukurasa huu, unahakiki au kubadilisha jinsi kitovu chako kinavyoficha handaki lake.
 
-Kupitia intaneti, vifaa vyako hufikia kitovu chako kupitia handaki la WireGuard la kikundi chako. Kwa chaguo-msingi, kitovu hutumia **AmneziaWG** na (kinapooanishwa na kisambazaji chenye uwezo wa VLESS) **VLESS** pia ili handaki lako lipite kwenye mitandao inayochuja. Bila kujali ufichaji unaotumika, nakala zako hubaki ndani ya WireGuard, TLS 1.3 ya pande zote mbili, na usimbaji wa mwisho hadi mwisho; tazama [Jinsi inavyofanya kazi](how-it-works.md#networks-that-block-vpns).
+Ukiwa nje ya mtandao wa nyumbani, vifaa vyako hufikia kitovu chako kupitia handaki la WireGuard la kikundi chako. Kwa chaguo-msingi, kitovu hutumia WireGuard ya kawaida. Kwa mitandao inayochuja VPN, wewe mwenyewe huwasha **AmneziaWG** na, ukiwa na kisambazaji chenye uwezo wa VLESS, **VLESS**; kuifanya kompyuta kuwa kitovu tena, kutoka kompyuta hiyo au kifaa kingine, huhifadhi ulichochagua. Bila kujali ufichaji unaotumika, nakala zako hubaki ndani ya WireGuard, TLS 1.3 ya pande zote mbili, na usimbaji wa mwisho hadi mwisho; tazama [Jinsi inavyofanya kazi](how-it-works.md#networks-that-block-vpns).
 
 | Njia ya usafirishaji | Kinachoonwa na mtandao | Mahitaji | Vifaa vinavyotumika |
 |---|---|---|---|
-| **AmneziaWG** (imewashwa kwa chaguo-msingi) | Pakiti za UDP zenye vichwa na ujazaji wa nasibu | Kitovu au kisambazaji | Kompyuta, vifaa vidogo (isipokuwa vipanga njia vya MIPS), simu |
-| **VLESS** (imewashwa kwa chaguo-msingi na kisambazaji cha VLESS) | Muunganisho wa HTTPS kwenda tovuti ya kisambazaji | Kisambazaji chenye VLESS imewashwa (kisambazaji cha mradi kwenye `cbb.tools` kinayo) | Kompyuta, vifaa vidogo (isipokuwa vipanga njia vya MIPS), simu |
-| **WireGuard ya kawaida** (`-no-obfuscate -no-vless`) | Pakiti za kawaida za UDP za WireGuard | Kitovu au kisambazaji | Kompyuta, vifaa vidogo (isipokuwa vipanga njia vya MIPS), simu |
+| **AmneziaWG** (`-obfuscate`) | Pakiti za UDP zenye vichwa na ujazaji wa nasibu | Kitovu au kisambazaji | Kompyuta, vifaa vidogo (isipokuwa vipanga njia vya MIPS), simu |
+| **VLESS** (`-vless`, pamoja na AmneziaWG) | Muunganisho wa HTTPS kwenda tovuti ya kisambazaji | Kisambazaji chenye VLESS imewashwa (kisambazaji cha mradi kwenye `cbb.tools` kinayo) | Kompyuta, vifaa vidogo (isipokuwa vipanga njia vya MIPS), simu |
+| **WireGuard ya kawaida** (chaguo-msingi) | Pakiti za kawaida za UDP za WireGuard | Kitovu au kisambazaji | Kompyuta, vifaa vidogo (isipokuwa vipanga njia vya MIPS), simu |
 
 ## Jinsi vifaa vinavyochagua
 
@@ -35,25 +35,17 @@ Kwenye kitovu kinachoendesha programu ya Mac au programu ya trei ya Linux na Win
 
 ## AmneziaWG
 
-Kila kitovu huwasha AmneziaWG kwa chaguo-msingi mara tu unapokiweka:
-
-```sh
-sudo cbb global hub 203.0.113.7:8764
-```
-
-Kitovu hutengeneza vigezo vya nasibu vya AmneziaWG kwa kikundi chako na kuvibadilisha kiotomatiki katika kila kipindi cha vitambulisho vya seva (takriban mara moja kwa mwezi), kikishiriki seti inayofuata mapema.
-
-Ili kubadilisha kwenda WireGuard ya kawaida kwenye mitandao ambapo hakuna kinachozuia VPN (jambo linalopunguza mzigo wa ziada kwenye pakiti):
+Ili kuwasha AmneziaWG kwa mitandao inayozuia VPN:
 
 1. Endesha kwenye kitovu (tumia `-keep` ili kuhifadhi anwani na kisambazaji kilichopo cha kitovu):
 
    ```sh
-   sudo cbb global hub -keep -no-obfuscate -no-vless
+   sudo cbb global hub -keep -obfuscate
    ```
 
 2. Unganisha kila kompyuta mpakato na simu iliyo nje ya mtandao wa nyumbani kwenye mtandao wako wa nyumbani mara moja (acha programu ya simu wazi kwa muda mfupi) ili ipokee mipangilio mipya.
 
-**Matokeo:** Vifaa vyako hutumia WireGuard ya kawaida mara tu vinapochukua toleo jipya la mipangilio nyumbani.
+**Matokeo:** Kitovu hutengeneza vigezo vya nasibu vya AmneziaWG kwa kikundi chako na kuvibadilisha kiotomatiki katika kila kipindi cha vitambulisho vya seva (takriban mara moja kwa mwezi), kikishiriki seti inayofuata mapema. Ili kurudi kwenye WireGuard ya kawaida, yenye mzigo mdogo zaidi kwenye pakiti, endesha `sudo cbb global hub -keep -no-obfuscate`; VLESS huzimika pamoja na AmneziaWG.
 
 ## VLESS
 
@@ -81,9 +73,17 @@ VLESS hubeba handaki lako lililofichwa kwa AmneziaWG ndani ya kile kinachoonekan
    sudo cbb global hub -forwarder 198.51.100.9:8764 -forwarder-key KEY
    ```
 
-   **Matokeo:** Kitovu huomba VLESS kiotomatiki. Ikiwa kisambazaji kinatumia VLESS, hukitumia kitovu jina la tovuti yake na njia; vinginevyo kitovu hujisajili kwa UDP pekee. Ili kuzima VLESS huku ukiendelea kutumia AmneziaWG, ongeza `-no-vless` (kwa mfano, `sudo cbb global hub -keep -no-vless`).
+   **Matokeo:** Kitovu hutoa WireGuard ya kawaida kupitia kisambazaji.
 
-3. **Sawazisha mara moja nyumbani:** Leta kila kompyuta mpakato na simu kwenye mtandao wako wa nyumbani (na fungua programu ya simu kwa muda mfupi) baada ya kubadilisha mipangilio ya kitovu.
+3. **Washa VLESS:** Kwenye kitovu, endesha:
+
+   ```sh
+   sudo cbb global hub -keep -vless
+   ```
+
+   **Matokeo:** Kitovu huwasha AmneziaWG pamoja na VLESS na kuomba VLESS kutoka kwa kisambazaji. Ikiwa kisambazaji kinatumia VLESS, hukitumia kitovu jina la tovuti yake na njia; vinginevyo kitovu hujisajili kwa UDP pekee. Ili kuzima VLESS huku ukiendelea kutumia AmneziaWG, ongeza `-no-vless` (kwa mfano, `sudo cbb global hub -keep -no-vless`).
+
+4. **Sawazisha mara moja nyumbani:** Leta kila kompyuta mpakato na simu kwenye mtandao wako wa nyumbani (na fungua programu ya simu kwa muda mfupi) baada ya kubadilisha mipangilio ya kitovu.
 
    **Matokeo:** Vifaa vyako hupokea toleo la VLESS la kitovu na kulitumia kiotomatiki kila wakati UDP inapozuiwa.
 

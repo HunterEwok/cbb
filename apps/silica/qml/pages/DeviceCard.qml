@@ -59,7 +59,7 @@ Item {
 
         PullDownMenu {
             visible: page.pane || page.acts || (app.admin && app.member.running)
-            busy: app.busy
+            busy: app.busy || app.waitingFor === page.device.id
             MenuItem {
                 visible: page.pane
                 text: qsTr("Close")
@@ -152,6 +152,27 @@ Item {
                 }
                 title: Devices.name(page.device)
                 description: [Devices.mark(page.device), page.device.self ? "" : Devices.status(page.device)].filter(function(s) { return s !== "" }).join(" · ")
+            }
+
+            // Asked and not yet answered: whom it waits for; the menu stays
+            // busy meanwhile, so nothing goes twice.
+            Row {
+                visible: app.waitingFor === page.device.id
+                x: Theme.horizontalPageMargin
+                spacing: Theme.paddingMedium
+                BusyIndicator {
+                    size: BusyIndicatorSize.ExtraSmall
+                    running: parent.visible
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Label {
+                    textFormat: Text.PlainText
+                    width: column.width - 2 * Theme.horizontalPageMargin - Theme.iconSizeExtraSmall - Theme.paddingMedium
+                    text: qsTr("Waiting for %1 to confirm…").arg(Devices.name(page.device))
+                    color: Theme.secondaryHighlightColor
+                    font.pixelSize: Theme.fontSizeSmall
+                    wrapMode: Text.Wrap
+                }
             }
 
             // One line: its system and its CBB version.

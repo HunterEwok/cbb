@@ -117,7 +117,7 @@ Before changing settings, check what Connect Beyond Borders reports:
   - Your router does not forward UDP port 8764 to the hub, the hub's firewall drops it, or the
     public address given to `cbb global hub` is behind carrier-grade NAT.
   - The device outside the home network has not met the hub on your home network since syncing over the internet was
-    turned on or since the hub changed its tunnel settings (`-no-obfuscate`, `-no-vless`).
+    turned on or since the hub changed its tunnel settings (`-obfuscate`, `-vless` and their `-no-` forms).
   - Your home IP address changed and the computer's system outbound rule still allows only the old
     address.
   - The network you are visiting blocks WireGuard or UDP traffic.

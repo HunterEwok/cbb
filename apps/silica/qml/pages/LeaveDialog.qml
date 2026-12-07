@@ -5,11 +5,12 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // The main device of a group with other devices leaves only by removing
-// them all (D-83): the engine named them, and the person says whether all
-// go. The admin PIN comes after.
+// them all (D-83): Settings names them from the list, or the engine named
+// them when it refused a leave, and the person says whether all go. The
+// admin PIN comes after.
 Dialog {
     id: dialog
-    // The devices the leave removes, as the engine named them.
+    // The devices the leave removes.
     property var others: []
 
     onAccepted: app.leave(true)

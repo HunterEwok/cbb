@@ -1,6 +1,52 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ joined the group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انضم %@ إلى المجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ se unió al grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ הצטרף לקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ समूह में शामिल हुआ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ вступил в группу."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kimejiunga na kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 加入了群组。"
+          }
+        }
+      }
+    },
     "%lld of %lld online": {
       "localizations": {
         "ar": {
@@ -43,6 +89,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "%2$lld 台中 %1$lld 台在线"
+          }
+        }
+      }
+    },
+    "Add a device": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة جهاز"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir un dispositivo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת מכשיר"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिवाइस जोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить устройство"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ongeza kifaa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加设备"
           }
         }
       }
@@ -691,48 +783,140 @@
         }
       }
     },
-    "Latest": {
+    "Join a group": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الأحدث"
+            "value": "الانضمام إلى مجموعة"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo último"
+            "value": "Unirse a un grupo"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האחרון"
+            "value": "הצטרפות לקבוצה"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "नवीनतम"
+            "value": "समूह से जुड़ें"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Последнее"
+            "value": "Вступить в группу"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Karibuni zaidi"
+            "value": "Jiunge na kikundi"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最新"
+            "value": "加入群组"
+          }
+        }
+      }
+    },
+    "Leave the group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مغادرة المجموعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandonar el grupo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עזיבת הקבוצה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह छोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти из группы"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ondoka kwenye kikundi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出群组"
+          }
+        }
+      }
+    },
+    "Leave the group?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مغادرة المجموعة؟"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Abandonar el grupo?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לעזוב את הקבוצה?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह छोड़ें?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти из группы?"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uondoke kwenye kikundi?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出群组？"
           }
         }
       }
@@ -1151,6 +1335,98 @@
         }
       }
     },
+    "On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على الـ iPhone المقترن بهذه الساعة، افتح CBB واضغط على «إضافة جهاز» وامسح هذا الرمز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el iPhone enlazado con este reloj, abre CBB, toca Añadir un dispositivo y escanea este código."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ב-iPhone שהשעון הזה מותאם אליו, פתחו את CBB, הקישו על ״הוספת מכשיר״ וסרקו את הקוד הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जिस iPhone से यह घड़ी जुड़ी है, उस पर CBB खोलें, “डिवाइस जोड़ें” पर टैप करें और यह कोड स्कैन करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На iPhone, с которым связаны эти часы, откройте CBB, нажмите «Добавить устройство» и отсканируйте этот код."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwenye iPhone ambayo saa hii imeoanishwa nayo, fungua CBB, gusa Ongeza kifaa na uchanganue msimbo huu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在与此手表配对的 iPhone 上打开 CBB，轻点“添加设备”并扫描此代码。"
+          }
+        }
+      }
+    },
+    "On the new device, choose Join a group and scan this code, or type these digits. Keep this screen open.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على الجهاز الجديد، اختر «الانضمام إلى مجموعة» وامسح هذا الرمز أو اكتب هذه الأرقام. أبقِ هذه الشاشة مفتوحة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el dispositivo nuevo, elige Unirse a un grupo y escanea este código, o escribe estos dígitos. Mantén esta pantalla abierta."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במכשיר החדש בחרו ״הצטרפות לקבוצה״ וסרקו את הקוד הזה, או הקלידו את הספרות האלה. השאירו את המסך הזה פתוח."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नए डिवाइस पर “समूह से जुड़ें” चुनें और यह कोड स्कैन करें, या ये अंक लिखें। यह स्क्रीन खुली रखें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На новом устройстве выберите «Вступить в группу» и отсканируйте этот код или введите эти цифры. Не закрывайте этот экран."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwenye kifaa kipya, chagua Jiunge na kikundi kisha uchanganue msimbo huu, au uandike tarakimu hizi. Acha skrini hii wazi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在新设备上选择“加入群组”，然后扫描此代码或输入这些数字。请保持此屏幕打开。"
+          }
+        }
+      }
+    },
     "Online": {
       "localizations": {
         "ar": {
@@ -1193,52 +1469,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在线"
-          }
-        }
-      }
-    },
-    "Open CBB on the iPhone to make or join a group.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "افتح CBB على الـ iPhone لإنشاء مجموعة أو الانضمام إليها."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre CBB en el iPhone para crear un grupo o unirte a uno."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פתחו את CBB ב-iPhone כדי ליצור קבוצה או להצטרף לאחת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह बनाने या उससे जुड़ने के लिए iPhone पर CBB खोलें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Откройте CBB на iPhone, чтобы создать группу или вступить в неё."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fungua CBB kwenye iPhone ili kuunda kikundi au kujiunga nacho."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 iPhone 上打开 CBB 以创建或加入群组。"
           }
         }
       }
@@ -1289,6 +1519,52 @@
         }
       }
     },
+    "Or open CBB on the iPhone to make a group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أو افتح CBB على الـ iPhone لإنشاء مجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O abre CBB en el iPhone para crear un grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "או פתחו את CBB ב-iPhone כדי ליצור קבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "या समूह बनाने के लिए iPhone पर CBB खोलें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Или откройте CBB на iPhone, чтобы создать группу."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au fungua CBB kwenye iPhone ili kuunda kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "或在 iPhone 上打开 CBB 以创建群组。"
+          }
+        }
+      }
+    },
     "Over the watch's own Wi-Fi or cellular network, only while the iPhone is out of reach.": {
       "localizations": {
         "ar": {
@@ -1331,6 +1607,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "仅在 iPhone 不在范围内时，通过手表自身的 Wi-Fi 或蜂窝网络。"
+          }
+        }
+      }
+    },
+    "QR code to join the group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز QR للانضمام إلى المجموعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código QR para unirse al grupo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קוד QR להצטרפות לקבוצה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह से जुड़ने का QR कोड"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR-код для вступления в группу"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Msimbo wa QR wa kujiunga na kikundi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入群组的二维码"
           }
         }
       }
@@ -1887,6 +2209,52 @@
         }
       }
     },
+    "The iPhone cannot do that now.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستطيع الـ iPhone فعل ذلك الآن."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El iPhone no puede hacerlo ahora."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-iPhone לא יכול לעשות זאת עכשיו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone अभी यह नहीं कर सकता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone сейчас не может это сделать."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone haiwezi kufanya hivyo sasa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 现在无法执行此操作。"
+          }
+        }
+      }
+    },
     "The iPhone did not answer. Try again.": {
       "localizations": {
         "ar": {
@@ -1975,6 +2343,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "iPhone 没有执行。请重试。"
+          }
+        }
+      }
+    },
+    "The iPhone removes this watch from the group, and the watch deletes its keys.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يزيل iPhone هذه الساعة من المجموعة، وتحذف الساعة مفاتيحها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El iPhone quita este reloj del grupo y el reloj borra sus claves."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-iPhone מסיר את השעון הזה מהקבוצה, והשעון מוחק את המפתחות שלו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone इस घड़ी को समूह से हटा देता है, और घड़ी अपनी कुंजियाँ मिटा देती है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone удалит эти часы из группы, а часы удалят свои ключи."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone huiondoa saa hii kwenye kikundi, na saa hufuta funguo zake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 会将这块手表移出群组，手表会删除其密钥。"
           }
         }
       }
@@ -2619,6 +3033,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消 %@ 的静音？"
+          }
+        }
+      }
+    },
+    "Waiting for %@ to confirm…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في انتظار تأكيد %@…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a que %@ lo confirme…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממתינים לאישור של %@…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ की पुष्टि का इंतज़ार…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ждём, пока %@ подтвердит…"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inasubiri %@ kuthibitisha…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待 %@ 确认…"
           }
         }
       }

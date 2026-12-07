@@ -218,23 +218,89 @@ function hubLine(d, me) {
   return `<div class="card actions"><button data-action="hub-forward" ${busy}>${esc(t("Make it a hub that only passes them on"))}</button></div>`;
 }
 
-// The hub's own settings, on this computer's page while it is a hub.
-function hubCard(d) {
+// The servers outside home in Settings, as the Mac app has them: this
+// hub's strict networks and its forwarder, and the group's blind relay,
+// which the main device sets. Each server is the project's (cbb.tools,
+// filled in) or the user's own (its address and key); the forwarder is the
+// project's from the start, the relay off until the main device picks one.
+function serversBox() {
   const a = state.status?.away;
-  if (!d.self || !a?.hub || !state.settings.advanced) return "";
-  const cur = hubTunnel(a);
-  const fwd = a.forwarder ? a.forwarder.endpoint : t("none");
+  if (!state.status?.group || state.status?.removed) return "";
+  const me = state.devices?.find((x) => x.self);
   const busy = state.busy ? "disabled" : "";
-  return `<div class="card"><div class="dim small">${esc(t("Strict networks"))}</div>` +
-    `<label class="switch"><input type="checkbox" data-strict="vpn" ${cur !== "plain" ? "checked" : ""} ${busy}> <span>${esc(t("Networks that block VPNs (AmneziaWG)"))}</span></label>` +
-    `<label class="switch"><input type="checkbox" data-strict="web" ${cur === "vless" ? "checked" : ""} ${cur === "plain" || busy ? "disabled" : ""}> <span>${esc(t("Networks that let only the web through (VLESS)"))}</span></label>` +
-    `<div class="line"><span class="dim">${esc(t("Forwarder"))}</span><span class="value mono">${esc(fwd)}</span></div>` +
-    // The project's forwarder does not answer and the list of its entry
-    // points has expired (docs/protocol.md, section 16).
-    (a.forwarder?.entries_stale ? `<p class="small">⚠ ${esc(t("The list of the project's entry points is out of date, and the forwarder does not answer on the ways this device knows. Update CBB on a computer of the group, or import a new list there with cbb global entries import; the group passes it on."))}</p>` : "") +
-    `<div class="actions"><button data-action="forwarder" ${state.busy ? "disabled" : ""}>${esc(t("Change the forwarder…"))}</button>` +
-    `<button data-action="terms">${esc(t("Terms of the project's servers"))}</button></div></div>`;
+  const pick = (attr, value, label, on, off) =>
+    `<button type="button" role="radio" data-server="${attr}-${value}" aria-checked="${on}" ${off ? "disabled" : ""}>${esc(label)}</button>`;
+  let h = "";
+  if (a?.hub) {
+    const cur = hubTunnel(a);
+    const project = a.forwarder?.project !== false;
+    h += `<h3>${esc(t("Strict networks"))}</h3>` +
+      `<label class="switch"><input type="checkbox" data-strict="vpn" ${cur !== "plain" ? "checked" : ""} ${busy}> <span>${esc(t("Networks that block VPNs (AmneziaWG)"))}</span></label>` +
+      `<label class="switch"><input type="checkbox" data-strict="web" ${cur === "vless" ? "checked" : ""} ${cur === "plain" || busy ? "disabled" : ""}> <span>${esc(t("Networks that let only the web through (VLESS)"))}</span></label>` +
+      `<h3>${esc(t("Forwarder"))}</h3>` +
+      `<div class="segmented" role="radiogroup">${pick("forwarder", "project", t("Project server"), project, state.busy)}${pick("forwarder", "own", t("Your own server"), !project, state.busy)}</div>` +
+      `<div class="line"><span class="dim">${esc(t("Address"))}</span><span class="value mono">${esc(project ? "cbb.tools" : a.forwarder?.endpoint ?? "")}</span></div>` +
+      // The project's forwarder does not answer and the list of its entry
+      // points has expired (docs/protocol.md, section 16).
+      (a.forwarder?.entries_stale ? `<p class="small">⚠ ${esc(t("The list of the project's entry points is out of date, and the forwarder does not answer on the ways this device knows. Update CBB on a computer of the group, or import a new list there with cbb global entries import; the group passes it on."))}</p>` : "") +
+      `<p><button type="button" class="link small" data-server="terms">${esc(t("Terms of the project's servers"))}</button></p>`;
+  }
+  const r = a?.relay;
+  const relay = !r ? "off" : r.project ? "project" : "own";
+  const root = !!me?.root;
+  h += `<h3>${esc(t("Blind relay"))}</h3>` +
+    `<div class="segmented" role="radiogroup">${pick("relay", "off", t("Off"), relay === "off", !root || state.busy)}` +
+    `${pick("relay", "project", t("Project server"), relay === "project", !root || state.busy)}${pick("relay", "own", t("Your own server"), relay === "own", !root || state.busy)}</div>` +
+    (r ? `<div class="line"><span class="dim">${esc(t("Address"))}</span><span class="value mono">${esc(r.project ? "cbb.tools" : r.endpoint)}</span></div>` : "") +
+    `<p class="dim small">${esc(root ? t("For a group without a hub: the devices meet at the relay from the internet. Off by default.") : t("The group's main device sets the relay for every device."))}</p>`;
+  return h;
 }
+
+// server acts on a choice in Settings' servers.
+async function server(choice) {
+  const a = state.status?.away;
+  switch (choice) {
+    case "terms":
+      await call("OpenTerms").catch((e) => console.error("OpenTerms", e));
+      return;
+    case "forwarder-project":
+      if (a?.forwarder?.project === false) await act("SetHub", hubTunnel(a), "default", "");
+      break;
+    case "forwarder-own": {
+      const text = await ask(t("Change the forwarder"), t("Your own forwarder's address and key, as cbb forward prints them, with a space between; leave it empty for the project's forwarder at cbb.tools."), t("Save"), "");
+      if (text === null) break;
+      const [addr, key, extra] = text.trim().split(/\s+/).filter(Boolean);
+      if (extra || (addr && !key)) {
+        $("message").textContent = t("Give the forwarder's address and its key, such as 203.0.113.9:8764 and the key cbb forward prints.");
+        break;
+      }
+      await act("SetHub", hubTunnel(a), addr ?? "default", key ?? "");
+      break;
+    }
+    case "relay-off":
+      if (a?.relay) await act("SetRelay", "off", "");
+      break;
+    case "relay-project":
+      if (a?.relay?.project) break;
+      if (await ask(t("Meet at this relay?"), relayLearns(), t("Meet at this relay"))) await act("SetRelay", "default", "");
+      break;
+    case "relay-own": {
+      const text = await ask(t("Meet at this relay?"), relayLearns() + "\n\n" + t("Your own relay's address and key, as cbb relay prints them, with a space between."), t("Meet at this relay"), "");
+      if (text === null) break;
+      const [addr, key, extra] = text.trim().split(/\s+/).filter(Boolean);
+      if (!addr || !key || extra) {
+        $("message").textContent = t("Give the relay's address with its port and its key, as cbb relay prints them.");
+        break;
+      }
+      await act("SetRelay", addr, key);
+      break;
+    }
+  }
+  renderSettings();
+}
+
+// What a relay learns, which the person reads before the group meets there.
+const relayLearns = () => t("The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group's own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.");
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const dot = (on) => `<span class="dot${on ? " on" : ""}"></span>`;
@@ -252,10 +318,13 @@ function render() {
   renderSwitches(inGroup);
   renderAlerts(inGroup ? s.status : undefined);
   if ($("why-dialog").open) renderWhy();
+  // The servers in Settings follow the status, open or not.
+  $("servers-box").innerHTML = serversBox();
   for (const b of document.querySelectorAll("[data-layout]")) b.setAttribute("aria-checked", String(b.dataset.layout === s.settings.layout));
   $("layouts").hidden = $("add").hidden = !inGroup;
   $("message").textContent = s.message ?? "";
   $("message").hidden = !s.message || !inGroup;
+  $("leaving").hidden = !s.leavingNow;
 
   // The details first: the orbits fit the room they leave.
   renderDetail();
@@ -455,6 +524,8 @@ function noticeText(n) {
     case "frozen_holding": return t("The frozen admin %s holds removals back: unfreeze it or remove it.", device);
     case "checkpoint_stuck": return t("The main device's records wait for records no device has passed on.");
     case "refused": return refusalText(a);
+    // The device is gone from the list: its name comes with the notice.
+    case "device_left": return t("%s left the group.", a.name ?? device);
     case "returned_after_removal": return t("%s was removed before the main device changed, and counts again now: remove it again if it should not be in the group.", device);
     default: return null;
   }
@@ -902,7 +973,8 @@ function renderDetail() {
     if (d.muted) row.push(["unmute", t("Unmute")]);
     else if (d.online || d.self) row.push(["mute", t("Mute")]);
   }
-  // The menu: rename, make it an admin, freeze, unfreeze, remove, leave;
+  // The menu: rename, make it an admin, freeze, unfreeze, remove (this
+  // computer leaves in Settings);
   // what the service says this computer may do to it (Device.actions), as
   // every app shows.
   const may = (a) => (d.actions || []).includes(a);
@@ -912,8 +984,6 @@ function renderDetail() {
   if (may("freeze")) actions.push(["freeze", t("Freeze"), true]);
   if (may("make_admin")) actions.push(["admin", t("Make it an admin")]);
   if (may("remove")) actions.push(["remove", t("Remove"), true]);
-  // Any computer leaves by itself; the root by removing every other device first.
-  if (d.self) actions.push(["leave", t("Leave the group"), true]);
   pane.innerHTML = `<div class="detail-head">${glyph(d, 56)}<div><div class="name">${esc(d.name)} ${dot(d.online || d.self)}</div>` +
     `<div class="badges">${badges.map((b) => `<span class="badge">${esc(b)}</span>`).join("")}</div>` +
     `<div class="dim small">${esc(summary)}</div></div>` +
@@ -923,7 +993,7 @@ function renderDetail() {
     `<details class="card more-lines"><summary>${esc(t("More"))}</summary>` +
     lines.map(([k, v, mono]) => `<div class="line"><span class="dim">${esc(k)}</span><span class="value${mono ? " mono" : ""}">${esc(v)}</span></div>`).join("") + `</details>` +
     hubLine(d, me) +
-    hubCard(d) +
+    (state.waiting === d.id ? `<p class="dim small waiting">… ${esc(t("Waiting for %s to confirm…", d.name))}</p>` : "") +
     (actions.length
       ? `<div class="card actions">${actions.map(([a, label, danger]) => `<button data-action="${a}"${danger ? ' class="danger"' : ""} ${busy}>${esc(label)}</button>`).join("")}</div>` : "") +
     (me?.admin ? "" : `<p class="dim small">${esc(t("This computer is no admin of the group: the phone or an admin computer adds and removes devices."))}</p>`);
@@ -979,22 +1049,37 @@ async function act(method, ...args) {
   await refresh();
 }
 
+// waitAct sends a change that the device d must confirm (hub, admin,
+// freeze, name): its card says whom it waits for, and every button stays
+// off until the answer (docs/apps.md, "Waiting for a device").
+async function waitAct(d, method, ...args) {
+  state.waiting = d.id;
+  try {
+    await act(method, ...args);
+  } finally {
+    state.waiting = null;
+    render();
+  }
+}
+
 // leave asks, then takes this computer out of its group (D-83). The main
 // device of a group with other devices names them: it removes them all
-// first, which the service does (cbb leave -force).
+// first, which the service does (cbb leave -force). While it leaves,
+// "Leaving the group…" covers the window.
 async function leave() {
   const me = state.devices.find((x) => x.self);
   const others = me?.root ? state.devices.filter((x) => !x.self).map((x) => x.name) : [];
-  if (others.length) {
-    if (await ask(t("Remove every device and leave?"), t("This device is the group's main device, so leaving removes every other device first: %s. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.", others.join(", ")), t("Remove all and leave"))) {
-      selected = null;
-      await act("Leave", true);
-    }
-    return;
-  }
-  if (await ask(t("Leave the group?"), t("This computer's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it."), t("Leave"))) {
-    selected = null;
-    await act("Leave", false);
+  const yes = others.length
+    ? await ask(t("Remove every device and leave?"), t("This device is the group's main device, so leaving removes every other device first: %s. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.", others.join(", ")), t("Remove all and leave"))
+    : await ask(t("Leave the group?"), t("This computer's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it."), t("Leave"));
+  if (!yes) return;
+  selected = null;
+  state.leavingNow = true;
+  try {
+    await act("Leave", others.length > 0);
+  } finally {
+    state.leavingNow = false;
+    render();
   }
 }
 
@@ -1004,7 +1089,7 @@ async function deviceAction(action) {
   switch (action) {
     case "rename": {
       const name = await ask(t("Rename %s", d.name), t("Every device of the group shows the new name."), t("Rename"), d.name);
-      if (name?.trim()) await act("Rename", d.id, name.trim());
+      if (name?.trim()) await waitAct(d, "Rename", d.id, name.trim());
       break;
     }
     case "remove":
@@ -1014,10 +1099,12 @@ async function deviceAction(action) {
       await leave();
       break;
     case "admin": {
+      // A key in a file is never an admin's, so its device offers no such
+      // action (D-151).
       const text = d.role === "phone"
         ? t("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
-        : t("It can then add and remove devices with cbb pair and cbb remove. Its key is a file on the computer, so do this only for a computer you keep safe.");
-      if (await ask(t("Make %s an admin?", d.name), text, t("Make it an admin"))) await act("MakeAdmin", d.id);
+        : t("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.");
+      if (await ask(t("Make %s an admin?", d.name), text, t("Make it an admin"))) await waitAct(d, "MakeAdmin", d.id);
       break;
     }
     case "hub": {
@@ -1029,33 +1116,19 @@ async function deviceAction(action) {
         : d.self
           ? t("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools.")
           : t("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.");
-      if (await ask(t("Make %s a hub?", d.name), text, t("Make it a hub"))) await act("MakeHub", d.self ? "" : d.id, awayOn, false);
+      if (await ask(t("Make %s a hub?", d.name), text, t("Make it a hub"))) await waitAct(d, "MakeHub", d.self ? "" : d.id, awayOn, false);
       break;
     }
     case "hub-forward":
       if (await ask(t("Make %s a hub?", d.name), t("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.") +
-        " " + t("A hub that only passes the copies on cannot read them: they are sealed to your other devices only, so its keys need no hardware."), t("Make it a hub"))) await act("MakeHub", d.id, false, true);
+        " " + t("A hub that only passes the copies on cannot read them: they are sealed to your other devices only, so its keys need no hardware."), t("Make it a hub"))) await waitAct(d, "MakeHub", d.id, false, true);
       break;
     case "unhub": {
       const other = state.devices.some((x) => x.id !== d.id && x.hub);
       const text = other
         ? t("Your devices outside the home network then go through the group's next hub.")
         : t("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.");
-      if (await ask(t("Stop %s being the hub?", d.name), text, t("Stop being the hub"))) await act("StopHub", d.self ? "" : d.id);
-      break;
-    }
-    case "terms":
-      await call("OpenTerms").catch((e) => console.error("OpenTerms", e));
-      break;
-    case "forwarder": {
-      const text = await ask(t("Change the forwarder"), t("Your own forwarder's address and key, as cbb forward prints them, with a space between; leave it empty for the project's forwarder at cbb.tools."), t("Save"), "");
-      if (text === null) break;
-      const [addr, key, extra] = text.trim().split(/\s+/).filter(Boolean);
-      if (extra || (addr && !key)) {
-        $("message").textContent = t("Give the forwarder's address and its key, such as 203.0.113.9:8764 and the key cbb forward prints.");
-        break;
-      }
-      await act("SetHub", hubTunnel(state.status?.away), addr ?? "default", key ?? "");
+      if (await ask(t("Stop %s being the hub?", d.name), text, t("Stop being the hub"))) await waitAct(d, "StopHub", d.self ? "" : d.id);
       break;
     }
     case "mute": {
@@ -1067,10 +1140,10 @@ async function deviceAction(action) {
       await act("Unmute", d.id);
       break;
     case "freeze":
-      if (await ask(t("Freeze %s?", d.name), t("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it."), t("Freeze"))) await act("Freeze", d.id);
+      if (await ask(t("Freeze %s?", d.name), t("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it."), t("Freeze"))) await waitAct(d, "Freeze", d.id);
       break;
     case "unfreeze":
-      if (await ask(t("Unfreeze %s?", d.name), t("Unfreeze it only if it is in safe hands; otherwise remove it."), t("Unfreeze"))) await act("Unfreeze", d.id);
+      if (await ask(t("Unfreeze %s?", d.name), t("Unfreeze it only if it is in safe hands; otherwise remove it."), t("Unfreeze"))) await waitAct(d, "Unfreeze", d.id);
       break;
   }
 }
@@ -1122,6 +1195,12 @@ function renderSettings() {
   $("advanced").checked = !!s.advanced;
   $("advanced-box").hidden = !s.advanced;
   $("advanced-recovery").hidden = !state.status?.group;
+  // Leaving is here, as on the phones (D-83).
+  const me = state.devices?.find((x) => x.self);
+  $("leave-box").hidden = !state.status?.group || !!state.status?.removed;
+  $("leave-footer").textContent = me?.root ? t("This device is the group's main device: leaving removes every other device first.")
+    : t("Deletes this device's keys and the group's files here; the settings stay.");
+  $("settings-leave").disabled = state.busy;
   // The service's switches for this computer, which it confirms with the
   // user at each change.
   const paste = state.status?.paste;
@@ -1131,6 +1210,7 @@ function renderSettings() {
   $("paste-enter-row").hidden = !paste?.on;
   $("hub-allow").checked = !!state.status?.hub_allow;
   for (const id of ["paste-on", "paste-enter", "hub-allow"]) $(id).disabled = state.busy;
+  $("servers-box").innerHTML = serversBox();
   renderGroupSettings();
   $("details").checked = s.details ?? state.show_details;
   // Seven taps on the version show the switch, as on the phones; it stays
@@ -1142,10 +1222,10 @@ let versionTaps = 0;
 
 // The group's settings, as the phones have them (docs/apps.md, Settings):
 // how long a copy and a secret live (D-129), on the root and the admins,
-// and which keys may be admins, on the root. Each choice signs a record.
+// and whether the group requires attestation of its main device's and
+// admins' keys, on the root (D-151). Each choice signs a record.
 export const ttlChoices = [60000, 300000, 900000, 1800000, 3600000];
 export const secretTtlChoices = [5000, 15000, 30000, 60000];
-export const keyLevels = [["proven", "Proven hardware only"], ["hardware", "Keys in hardware"], ["files", "Keys in files too"]];
 export function lifetime(ms) {
   const s = Math.round(ms / 1000);
   return s >= 60 && s % 60 === 0 ? t("%d min", s / 60) : t("%d s", s);
@@ -1163,14 +1243,9 @@ function renderGroupSettings() {
   $("ttl").innerHTML = lifetimeOptions(ttlChoices, s.ttl_ms || 300000);
   $("secret-ttl").innerHTML = lifetimeOptions(secretTtlChoices, s.secret_ttl_ms || 60000);
   $("key-level-row").hidden = !me.root;
-  const level = s.key_level || "hardware";
-  $("key-level").innerHTML = keyLevels.map(([v, name]) => `<option value="${v}" ${v === level ? "selected" : ""}>${esc(t(name))}</option>`).join("");
+  $("require-attestation").checked = s.key_level === "proven";
 }
 async function setKeyLevel(level) {
-  if (level === "files" && !(await ask(t("Admin keys"), t("Which devices may be the group's admins and hubs. Keys in hardware never leave the device; whoever gets a key in a file can copy it. Admins already in the group stay until you remove them."), t("Keys in files too")))) {
-    renderGroupSettings();
-    return;
-  }
   await act("SetKeyLevel", level);
   renderGroupSettings();
 }
@@ -1433,11 +1508,81 @@ async function recovery() {
   if (secret) await act("Recover", secret, leave, card);
 }
 
-// Joining a group: the six digits of a pairing window open on a device
-// of the group, which cbb pair -code takes as the administrator (join.go).
+// Before joining, what this computer allows once it joins (D-152): a
+// notice, not a list of consents, until Don't show again is ticked. It
+// resolves whether to go on.
+async function joinNotice() {
+  if (state.settings?.join_notice_hidden) return true;
+  const dlg = $("join-notice");
+  $("join-notice-hide").checked = false;
+  const answer = await new Promise((resolve) => {
+    dlg.onclose = () => { if (!dlg.open) resolve(dlg.returnValue); };
+    dlg.returnValue = "";
+    dlg.showModal();
+  });
+  if (answer !== "ok") return false;
+  if ($("join-notice-hide").checked) await saveSettings({ join_notice_hidden: true });
+  return true;
+}
+
+// Joining a group (D-154): this computer shows its own code, which a
+// phone of the group scans with Add a device (JoinOwnCode, cbb pair -app
+// as the administrator, join.go); or the six digits or the link of a
+// pairing window open on another computer, which cbb pair -code takes
+// (JoinGroup) once the code is given up.
+let joinTail = Promise.resolve();
 async function joinGroup() {
-  const code = await ask(t("Join a group"), t("On a device of the group, open a pairing window: tap + there. Then type the six digits it shows."), t("Join"), "");
-  if (code?.trim()) await act("JoinGroup", code.trim());
+  // A join given up a moment ago is still ending: this one waits for it.
+  await joinTail;
+  if (!(await joinNotice())) return;
+  const dlg = $("join-dialog");
+  const field = $("join-digits");
+  field.value = "";
+  field.placeholder = t("Six digits or the window's link");
+  $("join-wait").hidden = false;
+  $("join-code").hidden = true;
+  const sync = () => {
+    const v = field.value.trim();
+    $("join-ok").disabled = !(/^\d{3}\s?\d{3}$/.test(v) || v.startsWith("cbb://pair?"));
+  };
+  field.oninput = sync;
+  sync();
+  let running = true;
+  const ended = act("JoinOwnCode").finally(() => {
+    running = false;
+    if (dlg.open) dlg.close("done");
+  });
+  joinTail = ended;
+  // Closed by the person: the code is given up at once, before the
+  // digits, if any, go to cbb pair -code.
+  let shut;
+  const shutting = new Promise((r) => { shut = r; });
+  dlg.onclose = () => {
+    if (dlg.open) return;
+    shut();
+    if (running) call("CancelOwnCode").catch((e) => console.error("CancelOwnCode", e));
+  };
+  dlg.returnValue = "";
+  dlg.showModal();
+  while (running && dlg.open) {
+    let o;
+    try {
+      o = await call("OwnCodeState");
+    } catch (e) {
+      console.error("OwnCodeState", e);
+    }
+    if (o?.image) {
+      $("join-wait").hidden = true;
+      $("join-code").hidden = false;
+      $("join-qr").src = o.image;
+      $("join-text").textContent = o.text;
+    }
+    await Promise.race([ended, shutting, new Promise((r) => setTimeout(r, 500))]);
+  }
+  const typed = dlg.returnValue === "ok" ? field.value.trim() : "";
+  field.value = "";
+  await ended;
+  if (typed) await act("JoinGroup", typed);
 }
 
 // Joining a group far away with an invitation (join.go): its text, which
@@ -1446,6 +1591,7 @@ async function joinGroup() {
 let joiningByInvite = false;
 async function joinInvite() {
   if (joiningByInvite) return;
+  if (!(await joinNotice())) return;
   const dlg = $("join-invite-dialog");
   const text = $("join-invite-text");
   text.value = "";
@@ -1556,6 +1702,7 @@ document.addEventListener("click", async (e) => {
     if (d) return setMute(d, !shownMuted(d), 0);
     return;
   }
+  if (el.dataset.server) return server(el.dataset.server);
   if (el.dataset.action) return deviceAction(el.dataset.action);
   if (el.dataset.menu) return openMenu(el.dataset.menu, el.dataset.level);
   if (el.dataset.filter) {
@@ -1618,6 +1765,7 @@ document.addEventListener("click", async (e) => {
       versionTaps++;
       return renderSettings();
     case "leave": return leave();
+    case "settings-leave": $("settings-dialog").close(); return leave();
     case "settings": return openSettings();
   }
 });
@@ -1654,7 +1802,7 @@ $("paste-enter").addEventListener("change", (e) => act("SetPaste", true, e.targe
 $("hub-allow").addEventListener("change", (e) => act("SetHubAllow", e.target.checked).then(renderSettings));
 $("ttl").addEventListener("change", (e) => act("SetTTL", Number(e.target.value), 0).then(renderGroupSettings));
 $("secret-ttl").addEventListener("change", (e) => act("SetTTL", 0, Number(e.target.value)).then(renderGroupSettings));
-$("key-level").addEventListener("change", (e) => setKeyLevel(e.target.value));
+$("require-attestation").addEventListener("change", (e) => setKeyLevel(e.target.checked ? "proven" : "hardware"));
 
 // The house: a tap turns sync off until turned on again, or on; holding it
 // (or its context menu) picks a time first.

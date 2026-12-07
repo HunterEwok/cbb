@@ -96,7 +96,7 @@ final class CBBMacTests: XCTestCase {
         newer.value = "4"
         s.why = [blocked, muted, newer]
         var g = Cbb_Api_V1_GroupSnapshotResult()
-        g.keyLevel = .keyFiles
+        g.keyLevel = .keyProven
         g.copyTtlMs = 120_000
         var c = Cbb_Api_V1_GroupSnapshotResult.Conflict()
         c.kind = "admins"
@@ -119,7 +119,7 @@ final class CBBMacTests: XCTestCase {
         XCTAssertEqual(st.why[0].device, "pi")
         XCTAssertNotNil(st.why[1].until)
         XCTAssertEqual(st.newer, 4)
-        XCTAssertEqual(st.keyLevel, .keyFiles)
+        XCTAssertEqual(st.keyLevel, .keyProven)
         XCTAssertEqual(st.ttlMS, 120_000)
         XCTAssertEqual(st.secretTTLMS, 60_000, "an unset lifetime keeps the default")
         XCTAssertEqual(st.conflicts, [Conflict(kind: "admins", signers: [.init(name: "studio", id: "0b"), .init(name: "laptop", id: nil)])])
@@ -203,6 +203,19 @@ final class CBBMacTests: XCTestCase {
         XCTAssertFalse(text.contains("remote paste is off here"), text)
         XCTAssertTrue(detail.contains("remote paste is off here"), detail)
         XCTAssertTrue(MacModel.refusal("a later word", on: "").contains(String(localized: "The device")))
+    }
+
+    /// An engine's error shows in the app's own words by its code, its
+    /// English only in the details.
+    func testEngineErrorsInOwnWords() {
+        let rights = ApiFailure(code: "rights/admin", kind: .refused, message: "only an admin does this")
+        let (text, detail) = MacModel.summary(rights)
+        XCTAssertEqual(text, String(localized: "Only an admin can do this."))
+        XCTAssertTrue(detail.contains("only an admin does this"), detail)
+        let gone = ApiFailure(code: "core/failed", kind: .failed, message: "MacBook: the device is not connected")
+        XCTAssertEqual(MacModel.summary(gone).0, String(localized: "The device is not connected. Try again when it shows as connected."))
+        XCTAssertEqual(MacModel.summary(ApiFailure(code: "core/failed", kind: .failed, message: "something")).0,
+                       String(localized: "The service could not do it. Try again."))
     }
 
     /// The pairing window shows its six digits in two groups, and its QR

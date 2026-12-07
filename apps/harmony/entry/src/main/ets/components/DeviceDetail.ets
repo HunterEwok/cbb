@@ -252,7 +252,11 @@ export struct DeviceDetail {
           } })
           Text($r('app.string.device_gone')).fontColor($r('app.color.secondary'))
         }
-        BusyLine({ busy: app.busy })
+        BusyLine({
+          busy: app.busy,
+          label: app.waitingFor === this.deviceId && this.device() !== undefined ?
+            t('waiting_confirm', (this.device() as DeviceInfo).name) : $r('app.string.busy')
+        })
         ErrorText({ text: app.error })
       }
       .padding(24)

@@ -31,7 +31,9 @@ message GroupSnapshotResult {
   // The group's lifetimes; 0 for the defaults (5 minutes, 60 seconds).
   uint64 copy_ttl_ms = 10;
   uint64 secret_ttl_ms = 11;
-  // Core 0.6: the lowest key level of admins and hubs.
+  // Core 0.6: KEY_PROVEN when the group requires attestation of its main
+  // device's and admins' keys, else KEY_HARDWARE: an admin's key is never
+  // in a file (D-151).
   KeyLevel key_level = 12;
   // Core cpb: postmen and hubs need a proven hardware key.
   bool hardware_for_helpers = 13;
@@ -114,15 +116,16 @@ message GroupLifetimesResult {
   uint64 secret_ms = 2;
 }
 
-// group.key_level (core 0.6, the main device): the lowest key level of
-// admins and hubs.
+// group.key_level (core 0.6, the main device): KEY_PROVEN requires
+// attestation of the main device's and admins' keys, KEY_HARDWARE does
+// not; the main device's own key must pass it. Admins already made stay.
 message GroupKeyLevel {
   KeyLevel level = 1;
 }
 
 message GroupKeyLevelResult {
-  // Admins and hubs below the new level; they stay until removed.
-  repeated DeviceRef below = 1;
+  reserved 1;
+  reserved "below";
 }
 
 // group.hardware_for_helpers (core cpb, the main device).
@@ -178,9 +181,10 @@ message MembersCommandsResult {}
 // admins.make (core 0.6, the main device): make a device an admin with
 // the admin key it offered when it paired.
 message AdminsMake {
+  reserved 2;
+  reserved "allow_file_key";
+  // Never a device whose keys are in a file (D-151).
   bytes device = 1;
-  // Accept an admin key kept in a file.
-  bool allow_file_key = 2;
 }
 
 message AdminsMakeResult {

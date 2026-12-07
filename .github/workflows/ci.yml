@@ -1013,10 +1013,12 @@ jobs:
       - name: cbb and cbb-helper beside it
         run: |
           rustup toolchain install
-          cargo build --locked --release -p cbb-member
+          # A build for tests: its root reads CBB_TEST_ADMIN_IN_FILE, which
+          # e2e.sh sets, and makes the containers' file-key members admins.
+          cargo build --locked --release -p cbb-member --features "$E2E_FEATURES"
           mkdir -p "$RUNNER_TEMP/rust"
           cp target/release/cbb "$RUNNER_TEMP/rust/cbb"
-          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/rust/cbb-helper" ./cmd/cbb-helper
+          CGO_ENABLED=0 go build -tags "$E2E_TAGS" -trimpath -o "$RUNNER_TEMP/rust/cbb-helper" ./cmd/cbb-helper
       - name: four members and avahi in containers
         run: sh tools/e2e/e2e.sh "$RUNNER_TEMP/rust/cbb"
 

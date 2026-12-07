@@ -115,7 +115,9 @@ public nonisolated struct Cbb_Api_V1_GroupSnapshotResult: @unchecked Sendable {
     set {_uniqueStorage()._secretTtlMs = newValue}
   }
 
-  /// Core 0.6: the lowest key level of admins and hubs.
+  /// Core 0.6: KEY_PROVEN when the group requires attestation of its main
+  /// device's and admins' keys, else KEY_HARDWARE: an admin's key is never
+  /// in a file (D-151).
   public var keyLevel: Cbb_Api_V1_KeyLevel {
     get {_storage._keyLevel}
     set {_uniqueStorage()._keyLevel = newValue}
@@ -360,8 +362,9 @@ public nonisolated struct Cbb_Api_V1_GroupLifetimesResult: Sendable {
   public init() {}
 }
 
-/// group.key_level (core 0.6, the main device): the lowest key level of
-/// admins and hubs.
+/// group.key_level (core 0.6, the main device): KEY_PROVEN requires
+/// attestation of the main device's and admins' keys, KEY_HARDWARE does
+/// not; the main device's own key must pass it. Admins already made stay.
 public nonisolated struct Cbb_Api_V1_GroupKeyLevel: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -378,9 +381,6 @@ public nonisolated struct Cbb_Api_V1_GroupKeyLevelResult: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
-
-  /// Admins and hubs below the new level; they stay until removed.
-  public var below: [Cbb_Api_V1_DeviceRef] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -557,10 +557,8 @@ public nonisolated struct Cbb_Api_V1_AdminsMake: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Never a device whose keys are in a file (D-151).
   public var device: Data = Data()
-
-  /// Accept an admin key kept in a file.
-  public var allowFileKey: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1329,29 +1327,18 @@ nonisolated extension Cbb_Api_V1_GroupKeyLevel: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Cbb_Api_V1_GroupKeyLevelResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GroupKeyLevelResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}below\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{b}below\0\u{c}\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.below) }()
-      default: break
-      }
-    }
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.below.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.below, fieldNumber: 1)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_GroupKeyLevelResult, rhs: Cbb_Api_V1_GroupKeyLevelResult) -> Bool {
-    if lhs.below != rhs.below {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1679,7 +1666,7 @@ nonisolated extension Cbb_Api_V1_MembersCommandsResult: SwiftProtobuf.Message, S
 
 nonisolated extension Cbb_Api_V1_AdminsMake: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AdminsMake"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{3}allow_file_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{b}allow_file_key\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1688,7 +1675,6 @@ nonisolated extension Cbb_Api_V1_AdminsMake: SwiftProtobuf.Message, SwiftProtobu
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularBytesField(value: &self.device) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.allowFileKey) }()
       default: break
       }
     }
@@ -1698,15 +1684,11 @@ nonisolated extension Cbb_Api_V1_AdminsMake: SwiftProtobuf.Message, SwiftProtobu
     if !self.device.isEmpty {
       try visitor.visitSingularBytesField(value: self.device, fieldNumber: 1)
     }
-    if self.allowFileKey != false {
-      try visitor.visitSingularBoolField(value: self.allowFileKey, fieldNumber: 2)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_AdminsMake, rhs: Cbb_Api_V1_AdminsMake) -> Bool {
     if lhs.device != rhs.device {return false}
-    if lhs.allowFileKey != rhs.allowFileKey {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

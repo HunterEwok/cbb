@@ -52,6 +52,16 @@ pub fn of(set: &RecordSet, me: &DeviceId, now_ms: u64) -> Vec<Value> {
     if !set.stuck_checkpoints().is_empty() {
         out.push(notice("checkpoint_stuck".into(), "checkpoint_stuck", json!({}), false));
     }
+    // A device that left by itself (D-153): told once, by name, until the
+    // person dismisses it.
+    for (id, device, name) in set.left_notices() {
+        out.push(notice(
+            cbb_core::bytes::b64::encode(&id.0),
+            "device_left",
+            json!({ "device": id_text(&device), "name": name }),
+            true,
+        ));
+    }
     for (id, keys) in set.notices(&st) {
         let devices: Vec<String> = keys.iter().filter_map(device_of).collect();
         let Some(first) = devices.first() else { continue };

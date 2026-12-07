@@ -78,6 +78,11 @@ type Desk struct {
 	// "" when none; joinCancelled whether the window gave it up.
 	joinPath      string
 	joinCancelled bool
+	// ownPath is the file of a join by this computer's own code under way
+	// (join.go, D-154), "" when none; ownCancelled whether the window gave
+	// it up.
+	ownPath      string
+	ownCancelled bool
 
 	// ask is what the window asks for next, once it reads it (TakeAsk):
 	// the tray's Settings, or the question before sync over the internet.
@@ -122,6 +127,9 @@ type Settings struct {
 	// Advanced shows the advanced settings: why the computer does not
 	// sync, making a device the hub and the hub's tunnel.
 	Advanced bool `json:"advanced,omitempty"`
+	// JoinNoticeHidden skips the notice of what this computer allows once
+	// it joins (D-152), which Don't show again ticked hides.
+	JoinNoticeHidden bool `json:"join_notice_hidden,omitempty"`
 }
 
 // NewDesk reads the settings and the language; it reaches the service only
@@ -143,6 +151,17 @@ func NewDesk() *Desk {
 }
 
 // T translates an English text into the user's language.
+// translated is s in the window's language, and whether the window can
+// show it: its catalog has s, or the window is in English.
+func (d *Desk) translated(s string) (string, bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if t, ok := d.tr[s]; ok {
+		return t, true
+	}
+	return s, d.lang == "" || d.lang == "en"
+}
+
 func (d *Desk) T(s string) string {
 	d.mu.Lock()
 	t, ok := d.tr[s]
@@ -264,12 +283,10 @@ func (d *Desk) CreateGroup() {
 
 // Rename, Remove, MakeAdmin, Freeze, Unfreeze, MakeHub, StopHub, SetAway and SetSync change the group:
 // cbb does them as the administrator (admin_*.go), after the system asks.
-// MakeAdmin's dialog warns that the computer's key is a file, which
-// -allow-file-key consents to.
 func (d *Desk) Rename(id, name string) { d.admin([]string{"rename", id, name}, false, "Renamed.") }
 func (d *Desk) Remove(id string)       { d.admin([]string{"remove", id}, false, "Removed from the group.") }
 func (d *Desk) MakeAdmin(id string) {
-	d.admin([]string{"admin", "-allow-file-key", id}, false, "It is an admin now.")
+	d.admin([]string{"admin", id}, false, "It is an admin now.")
 }
 
 // Leave takes this computer out of its group (cbb leave, D-83): its keys
@@ -298,8 +315,8 @@ func (d *Desk) SetTTL(copyMS, secretMS int64) {
 	d.admin([]string{"ttl", value(copyMS), value(secretMS)}, false, "Saved. Every device of the group follows it.")
 }
 
-// SetKeyLevel sets which keys may be the group's admins and hubs (cbb
-// keys), on the root: proven, hardware or files.
+// SetKeyLevel requires attestation of the main device's and admins' keys
+// (proven) or not (hardware), on the root (cbb keys; D-151).
 func (d *Desk) SetKeyLevel(level string) {
 	d.admin([]string{"keys", level}, false, "Saved. Every device of the group follows it.")
 }
@@ -339,8 +356,9 @@ func (d *Desk) StopHub(id string) {
 	d.admin(args, false, "It is no hub any more.")
 }
 
-// SetHub sets how this hub's tunnel hides (plain, obfuscate for
-// AmneziaWG, vless, which a hub with a forwarder offers by default) and,
+// SetHub sets how this hub's tunnel hides (plain WireGuard, as a hub
+// serves by default, obfuscate for AmneziaWG, vless for VLESS at its
+// forwarder over AmneziaWG) and,
 // when fwd is given, its forwarder ("default" for the project's), keeping
 // its addresses and port: cbb global hub -keep.
 func (d *Desk) SetHub(tunnel, fwd, key string) {
@@ -349,7 +367,9 @@ func (d *Desk) SetHub(tunnel, fwd, key string) {
 	case "plain":
 		args = append(args, "-no-obfuscate", "-no-vless")
 	case "obfuscate":
-		args = append(args, "-no-vless")
+		args = append(args, "-obfuscate", "-no-vless")
+	case "vless":
+		args = append(args, "-vless")
 	}
 	if fwd != "" {
 		args = append(args, "-forwarder", fwd)
@@ -358,6 +378,20 @@ func (d *Desk) SetHub(tunnel, fwd, key string) {
 		}
 	}
 	d.admin(args, false, "The hub's settings are saved.")
+}
+
+// SetRelay sets the group's blind relay, on the main device: "off" for
+// none, "default" for the project's, else addr with its key (cbb global
+// relay). The person read what a relay learns before.
+func (d *Desk) SetRelay(addr, key string) {
+	switch addr {
+	case "off":
+		d.admin([]string{"global", "relay", "off"}, false, "The group meets at no relay now.")
+	case "default":
+		d.admin([]string{"global", "relay", "default", "-yes"}, false, "The group meets at the project's relay now.")
+	default:
+		d.admin([]string{"global", "relay", addr, "-key", key, "-yes"}, false, "The group meets at this relay now.")
+	}
 }
 
 // HomeNetwork takes the networks this computer is on now as ones where
@@ -626,7 +660,14 @@ func (d *Desk) summary(err error) (string, string) {
 	case errors.As(err, &dial):
 		return d.T("The CBB service is not running on this computer."), fmt.Sprint(dial.Err)
 	case errors.As(err, &req):
-		return req.Msg, req.Detail
+		// The service answers in English: a text the window's catalog has
+		// shows translated, any other as the window's own general text,
+		// with the service's English in the details (docs/api.md, "Errors
+		// and logs").
+		if t, ok := d.translated(req.Msg); ok {
+			return t, req.Detail
+		}
+		return d.T("The service could not do it. Try again."), strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
 	case errors.As(err, &adm):
 		return d.T(adm.msg), adm.detail
 	}

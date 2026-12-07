@@ -24,6 +24,8 @@ final class ShowcaseGroup: GroupController {
     init(alerts: Bool = false, noDevices: Bool = false) {
         before06 = alerts
         notices = alerts ? Self.someNotices : []
+        // Each run shows its notices from the first again.
+        if alerts { UserDefaults.standard.removeObject(forKey: NoticesClosed.key) }
         self.noDevices = noDevices
         if noDevices { computers = [] }
     }
@@ -31,8 +33,8 @@ final class ShowcaseGroup: GroupController {
     /// The group lists no devices, this one included.
     private let noDevices: Bool
 
-    /// A notice that may be hidden and one that may not, as the member
-    /// tells them.
+    /// A notice the member lets hide and one it does not; Home shows the
+    /// first, then the second once the first is closed.
     private static let someNotices: [Notice] = [
         notice("recovery", "recovery_not_saved", [:], dismissable: true),
         notice("silent", "admins_silent", ["device": "deck", "days_left": "12"], dismissable: false),

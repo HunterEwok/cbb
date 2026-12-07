@@ -131,7 +131,8 @@ impl Away {
     pub fn live_status_as(&self, standby: bool, order: &[String]) -> Option<crate::control::Away> {
         let st = self.st.lock().unwrap();
         let error = self.error.lock().unwrap().clone();
-        let Some(st) = st.as_ref() else {
+        // Off, with the keys kept (State::paused), it shows as off.
+        let Some(st) = st.as_ref().filter(|s| !s.paused) else {
             return error.map(|(e, d)| crate::control::Away { error: e, detail: d, ..Default::default() });
         };
         let allow = st.destinations().iter().map(ToString::to_string).collect();

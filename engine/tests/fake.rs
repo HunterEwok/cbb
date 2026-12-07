@@ -445,3 +445,27 @@ fn a_device_the_apps_own_link_reaches_shows_online_and_near() {
     let office_now = app.devices().into_iter().find(|d| d.id == office.id).unwrap();
     assert!(!office_now.online && !office_now.near, "reachable only by a push is offline");
 }
+
+#[test]
+fn a_device_shows_its_own_code_and_a_phone_that_scans_it_opens_its_window() {
+    use api::process_open::{AddDevice, Join, join::Code};
+    let mut app = App::new("no_group");
+    let p = app.open(api::process_open::Kind::Join(Join {
+        code: Some(Code::OwnCode(Default::default())),
+        ..Default::default()
+    }));
+    let Some(Ps::ShowCode(own)) = &p.state.as_ref().unwrap().state else { panic!("{p:?}") };
+    assert!(own.qr.starts_with("cbb://joiner?") && own.digits.is_empty());
+
+    let mut root = App::new("root");
+    let bad = root.call(Op::ProcessOpen(api::ProcessOpen {
+        kind: Some(api::process_open::Kind::AddDevice(AddDevice {
+            joiner: "cbb://pair?x".into(),
+            ..Default::default()
+        })),
+    }));
+    assert_eq!(bad.unwrap_err().code, "api/args");
+    let w = root.open(api::process_open::Kind::AddDevice(AddDevice { joiner: own.qr.clone(), ..Default::default() }));
+    let Some(Ps::ShowCode(code)) = &w.state.as_ref().unwrap().state else { panic!("{w:?}") };
+    assert!(code.qr.is_empty() && code.digits.is_empty(), "the scanned device dials: nothing to show");
+}

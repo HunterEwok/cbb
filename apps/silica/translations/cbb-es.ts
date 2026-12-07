@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>Reactivar</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>Esperando a que %1 lo confirme…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>
@@ -577,6 +581,10 @@
         <translation>En %1 solo hay abierta una consola de texto, y el pegado en consolas está desactivado allí.</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>Solo un administrador puede hacerlo.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>Solo un administrador crea invitaciones: un teléfono administrador aquí, o cbb invite en un ordenador administrador.</translation>
     </message>
@@ -609,6 +617,10 @@
         <translation>Algo se rompió en CBB. Vuelve a empezar.</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>Algo salió mal. Vuelve a intentarlo.</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>La YubiKey no respondió como se esperaba. Vuelve a conectarla e inténtalo de nuevo.</translation>
     </message>
@@ -635,6 +647,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>El dispositivo no aceptó la orden.</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>El dispositivo no está conectado. Inténtalo de nuevo cuando aparezca como conectado.</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>El grupo no lo permite ahora.</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -737,6 +757,10 @@
         <translation>Esta compilación de CBB está dañada.</translation>
     </message>
     <message>
+        <source>This device cannot do this yet.</source>
+        <translation>Este dispositivo todavía no puede hacerlo.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Esto no es una invitación de CBB.</translation>
     </message>
@@ -805,6 +829,10 @@
     <message>
         <source>%1 is now the group's main device, in place of %2.</source>
         <translation>%1 es ahora el dispositivo principal del grupo, en lugar de %2.</translation>
+    </message>
+    <message>
+        <source>%1 left the group.</source>
+        <translation>%1 salió del grupo.</translation>
     </message>
     <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
@@ -963,6 +991,25 @@
     <message>
         <source>Try again</source>
         <translation>Volver a intentarlo</translation>
+    </message>
+</context>
+<context>
+    <name>JoinNoticeDialog</name>
+    <message>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
+        <translation>Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: la sincronización por internet está activada y los administradores pueden gestionarlo. Puedes desactivar cualquiera de estas opciones en Ajustes.</translation>
+    </message>
+    <message>
+        <source>Before you join</source>
+        <translation>Antes de unirte</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuar</translation>
+    </message>
+    <message>
+        <source>Don't show again</source>
+        <translation>No volver a mostrar</translation>
     </message>
 </context>
 <context>
@@ -1631,24 +1678,28 @@
         <translation>Conectando con el relé…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>Para un grupo sin hub propio: los dispositivos se encuentran en un relé, como uno montado con cbb relay, mientras la app sincroniza. El portapapeles sigue cifrado entre los dispositivos, pero el relé sabe cuáles están en línea y sus direcciones, y cuáles hablan entre sí, cuándo y cuánto. Deja ambos campos vacíos para dejar de usarlo.</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>Para un grupo sin hub: los dispositivos se encuentran en el relé desde internet. Desactivado de forma predeterminada.</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>Indica la dirección del relé con su puerto y su clave, tal como los imprime cbb relay, o deja ambos vacíos.</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>Dejar el relé</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>Encontrarse en este relé</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>Desactivado</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>Desactivado: este teléfono no se encuentra con nadie en un relé.</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>Servidor del proyecto</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1673,6 +1724,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>Esperando: el relé funciona mientras la app sincroniza.</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>Tu propio servidor</translation>
     </message>
 </context>
 <context>
@@ -1719,10 +1774,6 @@
     <message>
         <source>Act as a Bluetooth keyboard</source>
         <translation>Actuar como teclado Bluetooth</translation>
-    </message>
-    <message>
-        <source>Admin keys</source>
-        <translation>Claves de administrador</translation>
     </message>
     <message>
         <source>Advanced settings</source>
@@ -1775,14 +1826,6 @@
     <message>
         <source>Group</source>
         <translation>Grupo</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>Hardware</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>Hardware o un archivo</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1892,8 @@
         <translation>Activado</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>Solo hardware verificado</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>Solo un dispositivo cuyo fabricante demuestre que su clave está en hardware puede ser el dispositivo principal o un administrador. Los administradores que ya están en el grupo se quedan.</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1902,10 @@
     <message>
         <source>Recovery key</source>
         <translation>Clave de recuperación</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>Exigir atestación</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1922,6 @@
     <message>
         <source>Show error details</source>
         <translation>Mostrar detalles de los errores</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>Algunos administradores guardan claves más débiles; siguen hasta que se eliminen</translation>
     </message>
     <message>
         <source>System</source>
@@ -2292,6 +2335,13 @@
     <message>
         <source>this phone</source>
         <translation>este teléfono</translation>
+    </message>
+</context>
+<context>
+    <name>tools.cbb.aurora</name>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>Saliendo del grupo…</translation>
     </message>
 </context>
 </TS>

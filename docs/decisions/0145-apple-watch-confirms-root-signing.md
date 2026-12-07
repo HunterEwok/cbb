@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # D-145: Apple Watch confirms root signing
 
-- Status: accepted
+- Status: partly replaced by [D-156](0156-watch-passcode-for-each-action.md)
 - Decided: the owner, 2026-12-05
 
 ## Context

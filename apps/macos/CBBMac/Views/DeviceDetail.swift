@@ -4,14 +4,15 @@ import CBBAPI
 import CBBModel
 import SwiftUI
 
-/// One device beside the devices: a summary of what it is and where it
+/// One device beside the devices, always there: this Mac's at first, then
+/// the one chosen last, and this Mac's again once that one leaves the
+/// group. A summary of what it is and where it
 /// stands, then the actions this Mac may take on it now, as the service
 /// lists them (Device.actions), each confirmed with macOS's prompt; a
 /// paired action turns into its opposite once taken, and an action that
 /// can never be taken is not shown (docs/apps.md, "The reference apps").
 struct DeviceDetail: View {
     let id: String
-    let close: () -> Void
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
     @State private var removing = false
@@ -21,17 +22,10 @@ struct DeviceDetail: View {
     @State private var thawing = false
     @State private var hubbing = false
     @State private var unhubbing = false
-    @State private var leaving = false
     @State private var renaming = false
     @State private var newName = ""
-    @State private var tunnelTo: MacModel.HubTunnel?
-    /// The hub and its tunnel are chosen by themselves; making a device the
-    /// hub and the tunnel's settings show only in the advanced settings.
-    @AppStorage("AdvancedSettings") private var advanced = false
-    @State private var changingForwarder = false
-    @State private var forwarderAddress = ""
-    @State private var forwarderKey = ""
-    @State private var more = false
+    /// The details under the buttons, open at first.
+    @State private var more = true
     @State private var copied = false
 
     private var device: Device? { model.devices.first { $0.id == id } }
@@ -42,18 +36,13 @@ struct DeviceDetail: View {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     header(d)
                     muteCard(d)
-                    DisclosureGroup(isExpanded: $more) { summary(d) } label: { Text("More") }
                     actions(d)
-                    if advanced { hubSettings(d) }
+                    DisclosureGroup(isExpanded: $more) { summary(d) } label: { Text("More") }
                 }
                 .padding(Tokens.spacingLarge)
             }
         }
         .background(palette.glass.opacity(0.6))
-        .onChange(of: device == nil) { _, gone in
-            // Removed here or by another admin.
-            if gone { close() }
-        }
         .confirmationDialog(Text("Remove \(device?.name ?? "")?"), isPresented: $removing) {
             Button(role: .destructive) { Task { await model.remove(id) } } label: { Text("Remove") }
         } message: {
@@ -65,7 +54,7 @@ struct DeviceDetail: View {
             if device?.role == .phone {
                 Text("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
             } else {
-                Text("It can then add and remove devices with cbb pair and cbb remove. Its key is a file on the computer, so do this only for a computer you keep safe.")
+                Text("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.")
             }
         }
         .confirmationDialog(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting) {
@@ -142,10 +131,6 @@ struct DeviceDetail: View {
             }
             .accessibilityElement(children: .combine)
             Spacer()
-            Button(action: close) { Image(systemName: "xmark").font(.body.weight(.semibold)) }
-                .buttonStyle(.borderless)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel(Text("Close"))
         }
     }
 
@@ -278,75 +263,6 @@ struct DeviceDetail: View {
 
     private var line: some View { Divider().overlay(palette.line) }
 
-    /// This Mac's own settings as a hub: strict networks and its
-    /// forwarder, kept apart from its addresses and port (cbb global hub
-    /// -keep).
-    @ViewBuilder private func hubSettings(_ d: Device) -> some View {
-        if d.isSelf, let away = model.status?.away, away.hub == true {
-            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
-                // Strict networks: AmneziaWG for networks that block VPNs,
-                // and VLESS over it for those that let only the web through.
-                Text("Strict networks").font(.footnote).foregroundStyle(palette.textDim)
-                Toggle(isOn: Binding(get: { model.hubTunnel != .plain }, set: { tunnelTo = $0 ? .obfuscate : .plain })) {
-                    Text("Networks that block VPNs (AmneziaWG)")
-                }
-                Toggle(isOn: Binding(get: { model.hubTunnel == .vless }, set: { tunnelTo = $0 ? .vless : .obfuscate })) {
-                    Text("Networks that let only the web through (VLESS)")
-                }
-                .disabled(model.hubTunnel == .plain)
-                line
-                if let f = away.forwarder, f.project {
-                    ProjectServer(title: Text("Forwarder"), address: f.endpoint)
-                } else {
-                    // Another forwarder, by the address it was set with.
-                    row(Text("Forwarder"), away.forwarder.map { Text(verbatim: $0.endpoint).monospaced() } ?? Text("none"))
-                }
-                if away.forwarder?.entriesStale == true {
-                    Label {
-                        Text("The list of the project's entry points is out of date, and the forwarder does not answer on the ways this Mac knows. Update CBB on a computer of the group, or import a new list there with cbb global entries import; the group passes it on.")
-                    } icon: { Image(systemName: "exclamationmark.triangle") }
-                        .font(.footnote)
-                }
-                if away.forwarder?.project == true {
-                    Link(destination: URL(string: "https://cbb.tools/?p=terms.html")!) { Text("Terms of the project's servers") }
-                        .font(.footnote)
-                }
-                action("arrow.triangle.swap", "Change the forwarder…") {
-                    (forwarderAddress, forwarderKey) = ("", "")
-                    changingForwarder = true
-                }
-            }
-            .padding(Tokens.spacingMedium)
-            .glassTile(.card)
-            .disabled(model.busy)
-            .confirmationDialog(Text("Change how the hub's tunnel hides?"), isPresented: Binding(get: { tunnelTo != nil }, set: { if !$0 { tunnelTo = nil } })) {
-                Button {
-                    if let t = tunnelTo { Task { await model.setHub(t) } }
-                } label: { Text("Change") }
-            } message: {
-                if tunnelTo == .vless {
-                    Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings the next time they meet this hub at home; until then they do not reach it from outside the home network.")
-                } else {
-                    Text("Your devices get the new settings the next time they meet this hub at home; until then they do not reach it from outside the home network.")
-                }
-            }
-            .alert(Text("Change the forwarder"), isPresented: $changingForwarder) {
-                TextField(text: $forwarderAddress) { Text(verbatim: "203.0.113.9:8764") }
-                TextField(text: $forwarderKey) { Text("The key cbb forward prints") }
-                Button {
-                    Task { await model.setHub(model.hubTunnel, forwarder: forwarderAddress.trimmingCharacters(in: .whitespaces), key: forwarderKey.trimmingCharacters(in: .whitespaces)) }
-                } label: { Text("Save") }
-                    .disabled(forwarderAddress.trimmingCharacters(in: .whitespaces).isEmpty || forwarderKey.trimmingCharacters(in: .whitespaces).isEmpty)
-                Button {
-                    Task { await model.setHub(model.hubTunnel, forwarder: "default") }
-                } label: { Text("The project's forwarder") }
-                Button(role: .cancel) {} label: { Text("Cancel") }
-            } message: {
-                Text("Your own forwarder's address and key, as cbb forward prints them, or the project's forwarder at cbb.tools.")
-            }
-        }
-    }
-
     /// Whether this Mac, an admin, can make d a hub that only passes the
     /// copies on: another member that may be a hub, is no admin and not rootless.
     private func mayPassOn(_ d: Device) -> Bool {
@@ -376,6 +292,14 @@ struct DeviceDetail: View {
             Text("This device is no admin of the group: the main device or an admin adds and removes devices.")
                 .font(.footnote).foregroundStyle(palette.textDim)
         }
+        if model.isWaiting(d) {
+            // Asked and not yet answered: whom it waits for, and nothing to
+            // send again until the answer.
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Waiting for \(d.name) to confirm…").font(.footnote).foregroundStyle(palette.textDim)
+            }
+        }
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
@@ -384,7 +308,7 @@ struct DeviceDetail: View {
                 }
             }
             .glassTile(.card)
-            .disabled(model.busy)
+            .disabled(model.busy || model.isWaiting(d))
         }
         if model.isAdmin, let message = model.message {
             Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)
@@ -416,9 +340,8 @@ struct DeviceDetail: View {
         } else if d.may("freeze") {
             rows.append(AnyView(action("snowflake", "Freeze", danger: true) { freezing = true }))
         }
-        if d.isSelf {
-            rows.append(AnyView(leaveAction))
-        } else if d.may("remove") {
+        // This Mac leaves its group in Settings, as the phones do.
+        if !d.isSelf, d.may("remove") {
             rows.append(AnyView(action("xmark.circle", "Remove", danger: true) { removing = true }))
         }
         return rows
@@ -435,13 +358,6 @@ struct DeviceDetail: View {
         .padding(.horizontal, Tokens.spacingMedium)
         .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
-    }
-
-    /// This Mac leaves its group; the root only when it is alone, which
-    /// the service checks.
-    private var leaveAction: some View {
-        action("rectangle.portrait.and.arrow.right", "Leave the group", danger: true) { leaving = true }
-            .leaveDialog(isPresented: $leaving)
     }
 
     private func action(_ symbol: String, _ title: LocalizedStringKey, danger: Bool = false, perform: @escaping () -> Void) -> some View {

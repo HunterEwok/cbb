@@ -53,7 +53,16 @@ struct WatchDeviceView: View {
             .font(.caption)
         }
         let can = model.actions(d)
-        if !can.isEmpty {
+        if model.acting {
+            ProgressView()
+        } else if model.waits(d.id) {
+            // The phone took the action; the buttons wait until the
+            // group's state shows it, as on the iPhone.
+            HStack {
+                ProgressView().fixedSize()
+                Text("Waiting for \(d.name) to confirm…").font(.caption2)
+            }
+        } else if !can.isEmpty {
             Section {
                 ForEach(can, id: \.self) { a in button(a) }
             }

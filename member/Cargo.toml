@@ -88,7 +88,7 @@ testhooks = []
 fuzzing = []
 # Sync over the internet. GotaTun needs 64-bit atomics, which 32-bit MIPS lacks,
 # so the MIPS builds leave it out (docs/roadmap.md, item 37).
-tunnel = ["cbb-core/web", "dep:rustls", "dep:gotatun", "dep:bytes", "dep:smoltcp", "dep:blake2", "dep:chacha20", "dep:chacha20poly1305", "dep:socket2", "dep:rsa"]
+tunnel = ["cbb-core/web", "dep:rustls", "dep:rustls-platform-verifier", "dep:gotatun", "dep:bytes", "dep:smoltcp", "dep:blake2", "dep:chacha20", "dep:chacha20poly1305", "dep:socket2", "dep:rsa"]
 
 [dependencies]
 # The app API on the service's sockets (src/service/api.rs).
@@ -148,6 +148,12 @@ socket2 = { version = "0.6.5", optional = true }
 
 # AF_UNIX sockets, the socket's access list, the process's user and the
 # service's control on Windows (src/sys).
+# The way over VLESS checks the web server's certificate with the system's
+# own trust on Apple's systems and Windows, which keep no CA file that every
+# app may read (src/vless.rs); the others read the system's CA files.
+[target.'cfg(any(target_vendor = "apple", windows))'.dependencies]
+rustls-platform-verifier = { version = "0.7.1", optional = true }
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement_NetManagement", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_System_Console", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # Windows Hello, which confirms an admin action (src/confirm.rs).

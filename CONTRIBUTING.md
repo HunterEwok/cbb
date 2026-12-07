@@ -339,8 +339,7 @@ The app for Aurora OS and Sailfish OS (`apps/silica`, Qt 5.6 with Silica QML aro
 core; docs/roadmap.md, item 60): one code in `src/` and `qml/`, and what differs by system in
 `src/platform/` (where the key is kept, the application shell) and `packaging/<target>` (the
 `.spec` and `.desktop`), chosen by qmake's `CBB_TARGET`: `aurora5` (the key in OP-TEE),
-`aurora4` and `sailfish` (the package `harbour-cbb`), the last two with the key in a file
-(level 3). Each RPM is built in its system's Platform SDK (Aurora 5.1.5, Aurora 4.0.2,
+`aurora4` and `sailfish` (the package `harbour-cbb`), the last two with the key in a file. Each RPM is built in its system's Platform SDK (Aurora 5.1.5, Aurora 4.0.2,
 Sailfish OS 4.6), which `psdk.sh` sets up as root (about 10 GB) for the `SYSTEM` in the
 environment; CI's `Aurora app` jobs build every package and architecture unsigned
 (`ci.sh`), and the workflow `aurora` signs Aurora 5's with the developer certificate after

@@ -119,6 +119,8 @@ struct Away: Equatable {
     var vless = false
     /// On the hub: its forwarder; nil without one.
     var forwarder: Forwarder?
+    /// The group's blind relay this Mac meets the others at; nil without one.
+    var relay: Relay?
 
     init() {}
 
@@ -131,7 +133,20 @@ struct Away: Equatable {
         obfuscated = a.obfuscated
         vless = a.vless
         forwarder = a.hasForwarder ? Forwarder(endpoint: a.forwarder.endpoint, registered: a.forwarder.registered, entriesStale: a.forwarder.entriesStale, project: a.forwarder.project) : nil
+        relay = a.hasRelay && !a.relay.endpoint.isEmpty
+            ? Relay(endpoint: a.relay.endpoint, connected: a.relay.connected, online: Int(a.relay.online), project: a.relay.project)
+            : nil
     }
+}
+
+/// The group's blind relay as this Mac meets the others there.
+struct Relay: Equatable {
+    var endpoint: String
+    var connected = false
+    /// The other devices of the group at the relay now.
+    var online = 0
+    /// The project's own relay, which the window names.
+    var project = false
 }
 
 /// A hub's registration on its forwarder.

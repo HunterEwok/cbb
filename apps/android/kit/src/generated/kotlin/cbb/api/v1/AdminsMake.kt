@@ -26,7 +26,6 @@ import kotlin.Long
 import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
-import kotlin.Unit
 import okio.ByteString
 
 /**
@@ -34,6 +33,9 @@ import okio.ByteString
  * the admin key it offered when it paired.
  */
 public class AdminsMake(
+  /**
+   * Never a device whose keys are in a file (D-151).
+   */
   @field:WireField(
     tag = 1,
     adapter = "com.squareup.wire.ProtoAdapter#BYTES",
@@ -41,17 +43,6 @@ public class AdminsMake(
     schemaIndex = 0,
   )
   public val device: ByteString = ByteString.EMPTY,
-  /**
-   * Accept an admin key kept in a file.
-   */
-  @field:WireField(
-    tag = 2,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "allowFileKey",
-    schemaIndex = 1,
-  )
-  public val allow_file_key: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<AdminsMake, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -65,7 +56,6 @@ public class AdminsMake(
     if (other !is AdminsMake) return false
     if (unknownFields != other.unknownFields) return false
     if (device != other.device) return false
-    if (allow_file_key != other.allow_file_key) return false
     return true
   }
 
@@ -74,7 +64,6 @@ public class AdminsMake(
     if (result == 0) {
       result = unknownFields.hashCode()
       result = result * 37 + device.hashCode()
-      result = result * 37 + allow_file_key.hashCode()
       super.hashCode = result
     }
     return result
@@ -83,15 +72,10 @@ public class AdminsMake(
   override fun toString(): String {
     val result = mutableListOf<String>()
     result += """device=$device"""
-    result += """allow_file_key=$allow_file_key"""
     return result.joinToString(prefix = "AdminsMake{", separator = ", ", postfix = "}")
   }
 
-  public fun copy(
-    device: ByteString = this.device,
-    allow_file_key: Boolean = this.allow_file_key,
-    unknownFields: ByteString = this.unknownFields,
-  ): AdminsMake = AdminsMake(device, allow_file_key, unknownFields)
+  public fun copy(device: ByteString = this.device, unknownFields: ByteString = this.unknownFields): AdminsMake = AdminsMake(device, unknownFields)
 
   public companion object {
     @JvmField
@@ -108,9 +92,6 @@ public class AdminsMake(
         if (value.device != okio.ByteString.EMPTY) {
           size += ProtoAdapter.BYTES.encodedSizeWithTag(1, value.device)
         }
-        if (value.allow_file_key != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.allow_file_key)
-        }
         return size
       }
 
@@ -118,17 +99,11 @@ public class AdminsMake(
         if (value.device != okio.ByteString.EMPTY) {
           ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.device)
         }
-        if (value.allow_file_key != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.allow_file_key)
-        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: AdminsMake) {
         writer.writeBytes(value.unknownFields)
-        if (value.allow_file_key != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.allow_file_key)
-        }
         if (value.device != okio.ByteString.EMPTY) {
           ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.device)
         }
@@ -136,25 +111,14 @@ public class AdminsMake(
 
       override fun decode(reader: ProtoReader): AdminsMake {
         var device: ByteString = ByteString.EMPTY
-        var allow_file_key: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
-          if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
-            when (tag) {
-              2 -> {
-                reader.readUnknownField(tag)
-                return@forEachTag Unit
-              }
-            }
-          }
           when (tag) {
             1 -> device = ProtoAdapter.BYTES.decode(reader)
-            2 -> allow_file_key = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
         return AdminsMake(
           device = device,
-          allow_file_key = allow_file_key,
           unknownFields = unknownFields
         )
       }

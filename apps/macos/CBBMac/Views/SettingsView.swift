@@ -9,7 +9,9 @@ import SwiftUI
 /// reference apps"): the look (light or dark, the colour, the language) as
 /// icons in a row, opening at sign-in, moving the group here with its
 /// recovery key, the advanced ones behind a switch (remote paste, the
-/// group's lifetimes and admin keys), and about, where seven clicks on the
+/// group's lifetimes and admin keys, and last, behind a switch of their
+/// own for the root and the admins, the servers and strict networks), and
+/// about, where seven clicks on the
 /// version show the switch for error details. Why it does not sync is no
 /// setting: the window shows it while something is wrong. A sheet
 /// on the window, as the tray app's dialog, so that they belong to the app
@@ -29,12 +31,13 @@ struct SettingsView: View {
     @AppStorage(Appearance.key) private var appearance = Appearance.system.rawValue
     @AppStorage("ShowErrorDetails") private var errorDetails = MacModel.showsErrorDetails
     @AppStorage("AdvancedSettings") private var advanced = false
+    @AppStorage("RelaySettings") private var servers = false
     @State private var atLogin = LoginItem.isOn
     @State private var loginError: String?
     @State private var language = AppLanguage.chosen
     @State private var versionClicks = 0
     @State private var recovering = false
-    @State private var askingFiles = false
+    @State private var leaving = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,12 +56,6 @@ struct SettingsView: View {
         .frame(maxHeight: maxHeight > 0 ? max(maxHeight - 48, 320) : .infinity)
         .fixedSize(horizontal: false, vertical: true)
         .sheet(isPresented: $recovering) { RecoverySheet().environmentObject(model).modifier(Themed()) }
-        .alert(Text("Admin keys"), isPresented: $askingFiles) {
-            Button { Task { await model.setKeyLevel(.keyFiles) } } label: { Text("Keys in files too") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("Which devices may be the group's admins and hubs. Keys in hardware never leave the device; whoever gets a key in a file can copy it. Admins already in the group stay until you remove them.")
-        }
     }
 
     /// The choices of a lifetime, as on the phones (D-129).
@@ -87,20 +84,36 @@ struct SettingsView: View {
                 ForEach(Self.choices(Self.secretTTLChoices, secret), id: \.self) { ms in Text(verbatim: Self.lifetime(ms)).tag(ms) }
             } label: { Text("Secret lifetime") }
             if model.isRoot {
-                Picker(selection: Binding(get: { model.status?.keyLevel ?? .keyHardware }, set: { new in
-                    if new == .keyFiles { askingFiles = true } else { Task { await model.setKeyLevel(new) } }
-                })) {
-                    Text("Proven hardware only").tag(Cbb_Api_V1_KeyLevel.keyProven)
-                    Text("Keys in hardware").tag(Cbb_Api_V1_KeyLevel.keyHardware)
-                    Text("Keys in files too").tag(Cbb_Api_V1_KeyLevel.keyFiles)
-                } label: { Text("Admin keys") }
+                // D-151: an admin's key is always in hardware; the root may
+                // require its maker's proof of it too.
+                Toggle(isOn: Binding(get: { model.status?.keyLevel == .keyProven }, set: { on in
+                    Task { await model.setKeyLevel(on ? .keyProven : .keyHardware) }
+                })) { Text("Require attestation") }
             }
-        } header: { Text("Group") }
+        } header: { Text("Group") } footer: {
+            if model.isRoot {
+                Text("Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.")
+            }
+        }
         .disabled(model.busy)
     }
 
     private var form: some View {
         Form {
+            // What the last change made here said, a refusal above all:
+            // the sheet shows it, not only the window behind it.
+            if let note = model.message {
+                Section {
+                    HStack(alignment: .top) {
+                        Text(verbatim: note).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Button { model.message = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(palette.textDim) }
+                            .buttonStyle(.plain)
+                            .help(Text("Close"))
+                            .accessibilityLabel(Text("Close"))
+                    }
+                }
+            }
             Section {
                 HStack(spacing: Tokens.spacingMedium) {
                     Picker(selection: $appearance) {
@@ -113,15 +126,26 @@ struct SettingsView: View {
                         .fixedSize()
                     Spacer()
                 }
-                HStack(spacing: Tokens.spacingSmall) {
+                // Each look with its name under it, as on the iPhone.
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: Tokens.spacingSmall)], spacing: Tokens.spacingMedium) {
                     ForEach(Tokens.themes, id: \.name) { t in
                         let p = (Appearance(rawValue: appearance) ?? .system).palette(t.name, for: palette.dark ? .dark : .light)
-                        ThemeSwatch(palette: p).frame(width: 22, height: 22)
-                            .overlay(Circle().stroke(palette.text, lineWidth: t.name == theme ? 2 : 0).padding(-3))
-                            .onTapGesture { theme = t.name }
-                            .help(Text(ThemeChoice.title(t.name)))
-                            .accessibilityLabel(Text(ThemeChoice.title(t.name)))
-                            .accessibilityAddTraits(t.name == theme ? [.isButton, .isSelected] : .isButton)
+                        let chosen = t.name == theme
+                        Button { theme = t.name } label: {
+                            VStack(spacing: 4) {
+                                ThemeSwatch(palette: p).frame(width: 26, height: 26)
+                                    .overlay(Circle().stroke(chosen ? palette.accent : palette.line, lineWidth: 2).padding(-3))
+                                Text(ThemeChoice.title(t.name))
+                                    .font(.caption).multilineTextAlignment(.center)
+                                    .foregroundStyle(chosen ? palette.text : palette.textDim)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(ThemeChoice.title(t.name)))
+                        .accessibilityAddTraits(chosen ? .isSelected : [])
                     }
                 }
                 // A row of its own with its word, as in System Settings,
@@ -200,6 +224,31 @@ struct SettingsView: View {
                 } header: { Text("Advanced") }
                 if model.inGroup, model.isAdmin {
                     groupSection
+                }
+                // Last of the advanced ones, behind a switch of their own, as
+                // on the iPhone: the servers outside home and the hub's strict
+                // networks, which the root and the admins set.
+                if model.inGroup, model.isAdmin {
+                    Section {
+                        Toggle(isOn: $servers) { Text("Servers and networks") }
+                    }
+                    if servers {
+                        ServersSection()
+                    }
+                }
+            }
+            // Leaving is here, as on the phones (D-83); the main device of
+            // a group with other devices removes them first, and the
+            // dialog names them.
+            if model.inGroup {
+                Section {
+                    Button(role: .destructive) { leaving = true } label: { Text("Leave the group") }
+                        .disabled(model.busy)
+                        .leaveDialog(isPresented: $leaving)
+                } footer: {
+                    (model.isRoot ? Text("This device is the group's main device: leaving removes every other device first.") : Text("Deletes this device's keys and the group's files here; the settings stay."))
+                        .foregroundStyle(palette.textDim)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Section {

@@ -36,7 +36,7 @@ func adminOn(t *testing.T, cli string, root *testService, name string) {
 	var out string
 	var err error
 	waitFor(t, name+" connected to "+root.name+" for cbb admin", func() bool {
-		out, err = runCLI(cli, root.socket, "", "admin", "-allow-file-key", name)
+		out, err = runCLI(cli, root.socket, "", "admin", name)
 		return err == nil || !strings.Contains(out, "is not connected")
 	})
 	if err != nil {
@@ -295,10 +295,12 @@ func TestAloneRoot(t *testing.T) {
 	}
 	root.logMu.Unlock()
 
-	if out, err := cbb("", "admin", "desk"); err == nil || !strings.Contains(out, "allow-file-key") {
-		t.Errorf("cbb admin of a computer whose keys are in a file: %v\n%s", err, out)
+	// A key in a file is never an admin's (D-151): no flag allows one. The
+	// tests' root counts the laptop's key as in hardware (TestMain).
+	if out, err := cbb("", "admin", "-allow-file-key", "desk"); err == nil || !strings.Contains(out, "usage: cbb admin") {
+		t.Errorf("cbb admin -allow-file-key: %v\n%s", err, out)
 	}
-	if out := must("", "admin", "-allow-file-key", "desk"); !strings.Contains(out, "desk is an admin now") {
+	if out := must("", "admin", "desk"); !strings.Contains(out, "desk is an admin now") {
 		t.Errorf("cbb admin:\n%s", out)
 	}
 	waitFor(t, "the laptop an admin", func() bool { return listed("desk", true)() && laptop.isAdmin(t) })
@@ -331,14 +333,14 @@ func TestAloneRoot(t *testing.T) {
 	must("", "unfreeze", "desk")
 	waitFor(t, "the laptop unfrozen", listed("desk", true))
 
-	// The root's own keys are in a file, so the level stays files.
-	if out, err := cbb("", "keys", "hardware"); err == nil || !strings.Contains(out, "the group's root, keeps its keys in a file") {
-		t.Errorf("cbb keys hardware on a root whose keys are in a file: %v\n%s", err, out)
+	// The root's own keys are in a file, which attestation never proves.
+	if out, err := cbb("", "keys", "proven"); err == nil || !strings.Contains(out, "the group's root, keeps its key in hardware") {
+		t.Errorf("cbb keys proven on a root whose keys are in a file: %v\n%s", err, out)
 	}
-	if out := must("", "keys", "files"); !strings.Contains(out, "Key level files") {
-		t.Errorf("cbb keys files:\n%s", out)
+	if out := must("", "keys", "hardware"); !strings.Contains(out, "Admins keep their keys in hardware") {
+		t.Errorf("cbb keys hardware:\n%s", out)
 	}
-	if out := must("", "keys"); !strings.Contains(out, "Key level files") {
+	if out := must("", "keys"); !strings.Contains(out, "Admins keep their keys in hardware") {
 		t.Errorf("cbb keys:\n%s", out)
 	}
 	if out, err := cbb("", "resolve"); err == nil || !strings.Contains(out, "no key of the group signed two histories") {
@@ -548,7 +550,7 @@ func TestAloneTakeover(t *testing.T) {
 
 	adminOn(t, cli, desk, "rust")
 	waitFor(t, "the Rust member an admin", func() bool { return rust.isAdmin(t) })
-	if out, err := runCLI(cli, desk.socket, "", "admin", "-allow-file-key", "laptop"); err != nil {
+	if out, err := runCLI(cli, desk.socket, "", "admin", "laptop"); err != nil {
 		t.Fatalf("cbb admin laptop on the desk: %v\n%s", err, out)
 	}
 	waitFor(t, "the laptop an admin", func() bool { return laptop.isAdmin(t) })
@@ -699,6 +701,11 @@ func TestAloneHubForwarder(t *testing.T) {
 	rust := startAlone(t, bin, dir, "-no-mdns", "-no-listen", "-peer", desk.addr(), "-peer", laptop.addr())
 	adminOn(t, cli, desk, "rust")
 	forwardHub(t, cli, desk, rust, "rust", f.Addr().String(), forward.Pin(cert.Leaf))
+	// A hub serves plain WireGuard; its own switch turns VLESS on, and
+	// the root's hub command keeps it.
+	if _, err := rust.do(t, control.Header{Op: control.OpAway, Name: "hub", Keep: true, VLESSOn: true}, ""); err != nil {
+		t.Fatal(err)
+	}
 	waitFor(t, "the Rust hub registers with the forwarder", func() bool {
 		a := rust.status(t).Away
 		return a != nil && a.Forwarder != nil && a.Forwarder.Registered && a.Forwarder.Seen != ""
@@ -917,6 +924,11 @@ func TestAloneHubVLESS(t *testing.T) {
 	rust := startAlone(t, bin, rustDir, "-no-mdns", "-port", strings.TrimPrefix(rustAt, "127.0.0.1:"), "-peer", desk.addr())
 	adminOn(t, cli, desk, "rust")
 	forwardHub(t, cli, desk, rust, "rust", f.Addr().String(), forward.Pin(cert.Leaf))
+	// A hub serves plain WireGuard until its own user turns VLESS on, which
+	// keeps the forwarder the root gave it.
+	if _, err := rust.do(t, control.Header{Op: control.OpAway, Name: "hub", Keep: true, VLESSOn: true}, ""); err != nil {
+		t.Fatal(err)
+	}
 	waitFor(t, "the Rust hub registers with the forwarder", func() bool {
 		a := rust.status(t).Away
 		return a != nil && a.Forwarder != nil && a.Forwarder.Registered

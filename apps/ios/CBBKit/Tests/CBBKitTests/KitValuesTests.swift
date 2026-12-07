@@ -5,6 +5,9 @@
 import Crypto
 import Foundation
 import XCTest
+#if canImport(Security)
+import Security
+#endif
 
 /// The values the kit reads and hands the engine: the records' names and
 /// levels, a hello's device and a key's evidence, names as Go checks them,
@@ -14,18 +17,17 @@ final class KitValuesTests: XCTestCase {
     private func decode<T: Decodable>(_: T.Type, _ json: String) throws -> T { try JSONDecoder().decode(T.self, from: Data(json.utf8)) }
 
     func testRecordsLevelsAndStores() {
-        XCTAssertFalse(Records.levelAllows(Records.levelFiles, store: Records.rootless, consent: true))
-        XCTAssertTrue(Records.levelAllows(Records.proven, store: Records.proven, consent: false))
-        XCTAssertTrue(Records.levelAllows(Records.levelFiles, store: Records.file, consent: true))
-        XCTAssertFalse(Records.levelAllows(Records.levelFiles, store: Records.file, consent: false))
-        XCTAssertFalse(Records.levelAllows(Records.hardware, store: Records.file, consent: true))
-        XCTAssertTrue(Records.levelAllows(Records.hardware, store: Records.hardware, consent: false))
-        XCTAssertFalse(Records.levelAllows(Records.proven, store: Records.hardware, consent: false))
+        XCTAssertFalse(Records.levelAllows(Records.hardware, store: Records.rootless))
+        XCTAssertTrue(Records.levelAllows(Records.proven, store: Records.proven))
+        XCTAssertFalse(Records.levelAllows(Records.hardware, store: Records.file))
+        XCTAssertFalse(Records.levelAllows(Records.proven, store: Records.file))
+        XCTAssertTrue(Records.levelAllows(Records.hardware, store: Records.hardware))
+        XCTAssertFalse(Records.levelAllows(Records.proven, store: Records.hardware))
         XCTAssertEqual(Records.store(Records.proven, role: "computer"), Records.proven)
         XCTAssertEqual(Records.store(nil, role: "phone"), Records.hardware)
         XCTAssertEqual(Records.store("tpm", role: "watch"), Records.hardware)
         XCTAssertEqual(Records.store(nil, role: "computer"), Records.file)
-        XCTAssertEqual(Records.keyLevels, [Records.proven, Records.hardware, Records.levelFiles])
+        XCTAssertEqual(Records.keyLevels, [Records.proven, Records.hardware])
         XCTAssertEqual(Records.keyHash(spki: Data([1])).count, 32)
         XCTAssertEqual(Records.ms(Date(timeIntervalSince1970: 1.5)), 1500)
         XCTAssertTrue(Records.ttlBounds.contains(Records.defaultTtlMS))
@@ -137,11 +139,25 @@ final class KitValuesTests: XCTestCase {
         XCTAssertNil(try KeychainIdentity.loadKey(label: "cbb-test-no-such-key-\(UUID().uuidString)"))
     }
 
-    /// A software key is no Secure Enclave key: the phone's member key that
-    /// is one goes to the group as a key in a file, and is made again in the
-    /// enclave once the phone is in no group.
-    func testASoftwareKeyIsNoEnclaveKey() throws {
-        XCTAssertFalse(KeychainIdentity.inSecureEnclave(try KeychainIdentity.secKey(P256.Signing.PrivateKey())))
+    /// A software key is no Secure Enclave key: its keychain item names no
+    /// token, so the phone's member key that is one goes to the group as a
+    /// key in a file. An item that names the enclave is one.
+    func testASoftwareKeyIsNoEnclaveKey() {
+        let software: [CFString: Any] = [kSecAttrKeyClass: kSecAttrKeyClassPrivate, kSecAttrLabel: "member"]
+        XCTAssertEqual(KeychainIdentity.inSecureEnclave(attributes: software).yes, false)
+        XCTAssertEqual(KeychainIdentity.inSecureEnclave(attributes: software).found, "no token")
+        let enclave: [CFString: Any] = [kSecAttrTokenID: kSecAttrTokenIDSecureEnclave as String]
+        XCTAssertEqual(KeychainIdentity.inSecureEnclave(attributes: enclave).yes, true)
+    }
+
+    /// No key under a label is no Secure Enclave key, and the answer says
+    /// why for the log: the phone's member key that is none goes to the
+    /// group as a key in a file, and is made again in the enclave once the
+    /// phone is in no group.
+    func testNoKeyIsNoEnclaveKey() {
+        let got = KeychainIdentity.inSecureEnclave(label: "cbb-test-no-such-key-\(UUID().uuidString)")
+        XCTAssertFalse(got.yes)
+        XCTAssertTrue(got.found.hasPrefix("no key item"), got.found)
     }
 
     /// A key that needs its person opens by Face ID, Touch ID or the

@@ -329,6 +329,10 @@ pub struct RecordSet {
     /// Records the place aside had no room for, among those still asked
     /// for (`missing`): they were offered.
     no_room: BTreeSet<RecordId>,
+    /// The words of the devices that left by themselves (D-153), checked
+    /// when they came, by device: kept beside the records and saved with
+    /// them, passed on to every peer, and applied to the state.
+    lefts: crate::left::Lefts,
 }
 
 /// The units of the new root's room a change's re-issued removals leave to
@@ -518,6 +522,7 @@ impl RecordSet {
             batch: None,
             stuck: BTreeMap::new(),
             no_room: BTreeSet::new(),
+            lefts: crate::left::Lefts::default(),
         }
     }
 
@@ -1821,7 +1826,7 @@ impl RecordSet {
         // The tests that count signatures count the set's own.
         #[cfg(test)]
         super::VERIFIED.with(|v| v.set(verified));
-        debug_assert_eq!(self.state(), fresh, "the set's state is not the evaluation of what it holds");
+        debug_assert_eq!(self.records_state(), fresh, "the set's state is not the evaluation of what it holds");
     }
 
     /// Whether signer, which signs as role, is a root on the set's path.
@@ -2392,6 +2397,57 @@ impl RecordSet {
 
     /// The group's state.
     pub fn state(&self) -> State {
+        let mut st = self.records_state();
+        self.lefts.apply(&mut st);
+        st
+    }
+
+    /// Takes a device's word that it left (`crate::left`), checked against
+    /// the records' state: true when it is new here, and so to be kept
+    /// and passed on; false for one held already. A word of a device the
+    /// records do not list, or not signed by its member key, is refused.
+    pub fn take_left(&mut self, envelope: &[u8]) -> Result<bool, crate::format::Rule> {
+        let st = self.records_state();
+        let left = crate::left::check(envelope, &st)?;
+        let id = left.device();
+        if self.lefts.0.contains_key(&id) {
+            return Ok(false);
+        }
+        self.lefts.0.insert(id, (left, envelope.to_vec()));
+        self.lefts.retain_named(&st);
+        Ok(true)
+    }
+
+    /// The words of the devices that left, as they came, to pass on and
+    /// to save.
+    pub fn lefts(&self) -> impl Iterator<Item = (&crate::left::Left, &[u8])> {
+        self.lefts.0.values().map(|(l, e)| (l, e.as_slice()))
+    }
+
+    /// The devices that left by their own word (`take_left`) whose notice
+    /// was not dismissed: the notice's ID (the SHA-256 of the word, which
+    /// `dismiss` takes as a record's), the device and its name in the
+    /// records (docs/apps.md, "Notices").
+    pub fn left_notices(&self) -> Vec<(RecordId, DeviceId, alloc::string::String)> {
+        if self.lefts.0.is_empty() {
+            return Vec::new();
+        }
+        let st = self.records_state();
+        self.lefts
+            .0
+            .iter()
+            .filter_map(|(d, (_, env))| {
+                let id = RecordId(crate::bytes::sha256(env));
+                let name = st.device(d)?.name.clone();
+                (!self.dismissed.contains(&id)).then_some((id, *d, name))
+            })
+            .collect()
+    }
+
+    /// The state of the records alone, before the words of the devices
+    /// that left (`take_left`) take them out: what the rooms, checkpoints
+    /// and the words themselves are judged by.
+    pub fn records_state(&self) -> State {
         let lists = self.list_refs();
         let by = eval::Compacted { proven: &self.checkpoints };
         let early: Vec<&Record> = self.early.values().collect();
@@ -3407,7 +3463,7 @@ impl RecordSet {
         }
         let mut out = Vec::new();
         for (a, why) in lagging {
-            let now = self.state();
+            let now = self.records_state();
             out.push((why, self.take_back(&now, root, &a, time_ms)?));
         }
         Ok(out)
@@ -4581,7 +4637,7 @@ impl RecordSet {
     /// counts does not change.
     pub fn stuck_checkpoints(&self) -> Vec<(RecordId, Stuck)> {
         let (first, above) = self.line();
-        let st = self.state();
+        let st = self.records_state();
         let below = |cp: &RecordId| match (st.root_pair, st.roots.last(), self.held(cp)) {
             (Some((fork, _, _)), Some(cur), Some(r)) => r.body().signer == *cur && r.body().seq < fork,
             _ => false,
@@ -4673,7 +4729,7 @@ impl RecordSet {
     /// Compacts by the set's own state until nothing more goes.
     fn settle(&mut self) {
         for _ in 0..4 {
-            let st = self.state();
+            let st = self.records_state();
             let before = self.checkpoints.clone();
             if self.compact(&st) == 0 && self.checkpoints == before {
                 if self.switch() {

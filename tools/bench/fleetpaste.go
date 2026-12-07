@@ -216,7 +216,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		// A command goes only through the group's hubs, the root and the
 		// admins (docs/protocol.md, section 15): the member in between is
 		// made one.
-		if err := succeeds(ctx, admin, "cbb admin -allow-file-key "+member.Name, "", "is an admin now"); err != nil {
+		if err := succeeds(ctx, admin, "cbb admin "+member.Name, "", "is an admin now"); err != nil {
 			return err
 		}
 		if err := cut(ctx, admin, b); err != nil {

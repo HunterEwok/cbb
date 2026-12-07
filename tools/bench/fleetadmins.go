@@ -80,7 +80,7 @@ func takeoverRefused(ctx context.Context, r *Report, f *Fleet, timeout time.Dura
 	}
 	root, admin := g.members[0], g.members[1]
 	if r.Do(p+"admin", func() error {
-		if err := succeeds(ctx, root, "cbb admin -allow-file-key "+admin.Name, "", "is an admin now"); err != nil {
+		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
 			return err
 		}
 		return listsAs(ctx, g.members, admin.Name, "admin", false, timeout)
@@ -107,7 +107,7 @@ func concurrentAdmins(ctx context.Context, r *Report, f *Fleet, timeout time.Dur
 	root, a1, a2, x, y, z := g.members[0], g.members[1], g.members[2], g.members[3], g.members[4], g.members[5]
 	if r.Do(p+"admins", func() error {
 		for _, a := range []*Device{a1, a2} {
-			if err := succeeds(ctx, root, "cbb admin -allow-file-key "+a.Name, "", "is an admin now"); err != nil {
+			if err := succeeds(ctx, root, "cbb admin "+a.Name, "", "is an admin now"); err != nil {
 				return err
 			}
 		}
@@ -253,7 +253,7 @@ func stolenAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}
 	root, admin, m1, m2 := g.members[0], g.members[1], g.members[2], g.members[3]
 	if r.Do(p+"admin", func() error {
-		if err := succeeds(ctx, root, "cbb admin -allow-file-key "+admin.Name, "", "is an admin now"); err != nil {
+		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
 			return err
 		}
 		return listsAs(ctx, g.members, admin.Name, "admin", false, timeout)

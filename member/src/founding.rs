@@ -106,15 +106,6 @@ pub fn found_with(
     let st = set.state();
     set.write_record(&st, &*root, Kind::device(d), now_ms)
         .map_err(|e| Error::msg(cbb_core::en!("cannot write this device's record: {}", e)))?;
-    // A root whose key is in a file starts the group at the key level
-    // files, which its own key meets; cbb keys raises it.
-    if root.held().is_none() {
-        let st = set.state();
-        let mut settings = st.settings.clone();
-        settings.key_level = cbb_core::records::body::LEVEL_FILES;
-        set.write_record(&st, &*root, Kind::settings(settings), now_ms)
-            .map_err(|e| Error::msg(cbb_core::en!("cannot write the group's settings: {}", e)))?;
-    }
     let local = crate::set::local_key(dir)?;
     crate::set::save(dir, &set, &local)?;
     let group = set.state().group;

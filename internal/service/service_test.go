@@ -455,7 +455,7 @@ func makeAdmin(t *testing.T, root, s *testService) {
 	var err error
 	deadline := time.Now().Add(10 * time.Second)
 	for {
-		m, err = root.do(t, control.Header{Op: control.OpMakeAdmin, Device: s.name, AllowFileKey: true}, "")
+		m, err = root.do(t, control.Header{Op: control.OpMakeAdmin, Device: s.name}, "")
 		if err == nil || !strings.Contains(err.Error(), "is not connected") || time.Now().After(deadline) {
 			break
 		}

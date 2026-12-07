@@ -1577,7 +1577,7 @@ impl Service {
             && (m.header.invite.is_empty() || m.header.invite.trim().starts_with(cbb_core::join::invitation::PREFIX))
             && !m.header.listen
         {
-            if let Err(e) = self.live_join(&m, &mut out) {
+            if let Err(e) = self.live_join_read(&m, r, &mut out) {
                 (self.log)(&cbb_core::said!("cbb: join: {}", e.for_log()));
                 let _ = control::write(&mut out, &control::failure(&e));
             }
@@ -1913,14 +1913,15 @@ impl Service {
             role: "member".into(),
             os: crate::admin::os_name().into(),
             version: VERSION.into(),
-            key_level: if f.root_held { "hardware" } else { "files" }.into(),
+            key_level: "hardware".into(),
             key_problem: f.key_problem.clone(),
             ..Default::default()
         };
         // The recovery sheet goes to the person who made the group, once:
         // the service keeps no copy.
-        let sheet = serde_json::to_vec(&serde_json::json!({ "sheet": &*f.sheet, "qr": &*f.qr }))
-            .context(cbb_core::en!("cannot encode the recovery sheet"))?;
+        let sheet =
+            serde_json::to_vec(&serde_json::json!({ "sheet": &*f.sheet, "qr": &*f.qr, "root_in_file": !f.root_held }))
+                .context(cbb_core::en!("cannot encode the recovery sheet"))?;
         Ok(control::reply(Header { status: Some(status), done: true, ..Default::default() }, sheet))
     }
 

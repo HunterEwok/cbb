@@ -277,7 +277,7 @@ and `cbb` give every admin one combination of `powers` and `commands`
 
 | # | Field | Type | Needed | Values | Default |
 |---|---|---|---|---|---|
-| 11 | `key_level` | uint | no | Minimum key store required to receive secrets: `1` proven, `2` hardware, `3` files | `2` |
+| 11 | `key_level` | uint | no | Key store required of the root and admins: `1` proven (attestation required), `2` hardware; `3` files, written before D-151, is read as `2` | `2` |
 | 12 | `min_rules` | uint | no | Minimum rules version (`≥ 1`, section 3.3) | `1` |
 | 14 | `shared` | flag | no | Marks a shared group where copies are sent only on explicit user action | |
 | 15 | `servers` | array | no | At most 16 entries `[kind: uint, endpoint: text, pin: bytes 32]` in user-chosen order, each `(kind, endpoint)` pair at most once. `kind`: `1` forwarder, `2` relay, `3` push (reserved); unknown kinds are kept and ignored. `endpoint`: `host:port`, 1 to 255 bytes, no control character. `pin`: `SHA-256` of the server's TLS SubjectPublicKeyInfo. Members write relay entries only (D-121). | empty |
@@ -585,6 +585,7 @@ authority, change operating mode, or alter values shown for user approval.
 | 29 | `push-renew` | Member to phone; section 9.6 | Member |
 | 30 | `want` | `2` record IDs (set of 1..4096), `3` recovery list hash (bytes 32); at least one required ("send me these") | Member |
 | 31 | `admin-offer` | Device to its root: `2` `admin` (ES256 Key, required), `3` `pop` (bytes 64, required): the key's ES256 signature over `"cbb admin offer v1" ‖ 0x00 ‖ group_id ‖ device_id ‖ point`, the group's and the sender's 16-byte IDs and the key's point ([protocol.md](protocol.md), section 10, "A new admin key") | Member |
+| 32 | `left` | `2` `envelope` (required): a device's word that it left the group, section 9.7; passed on to every peer | Member |
 | 64–69 | Pairing | Section 11.1 | `cbb-pair/3` |
 | 80–84 | Forwarder | Section 9.5 | `cbb-forward/3` |
 | 90–99 | Relay | Section 9.5 | `cbb-relay/3` |
@@ -998,6 +999,26 @@ UnifiedPush token (`env` 4), CBOR-encoded inside `token`:
 `url` must be printable ASCII starting with `https://`, with no userinfo or fragment, a hostname of
 at least two DNS labels (not an IP address), and port 443 if a port is specified (`push-up/url`).
 `p256dh` must be an uncompressed P-256 public point (`push-up/p256dh`).
+
+### 9.7 The word that a device left
+
+Label: `cbb left v1`. Signed by the member key of a device that leaves the group by itself
+(`cbb leave`, or Leave in an app), stating "I left this group." It is not a record and does not
+enter record evaluation: a member that holds it leaves the device out of the group's state after
+the evaluation, as if it were removed ([protocol.md](protocol.md), section 10, "A device that
+leaves"). Message `left` (t 32) carries it.
+
+| # | Field | Type | Needed | Values |
+|---|---|---|---|---|
+| 1 | `type` | uint | yes | `1` (`left/type`) |
+| 2 | `group` | bytes 16 | yes | Group ID (`left/group`) |
+| 3 | `signer` | bytes 32 | yes | The leaving device's member key hash (`left/signer`) |
+| 6 | `time_ms` | Time | yes | `≥ 1` (`left/time`) |
+
+The body ceiling is 256 bytes (`env/size`). Any undefined field below 256 refuses the word
+(`form/critical`), and so does a second signature (`env/shape`). A member takes a word whose group is
+its own, whose signer is the member key of a device its records list, other than the root's device,
+and whose signature checks; it refuses any other (`left/group`, `left/signer`, `sig/verify`).
 
 ## 10. The copy
 
@@ -1458,6 +1479,7 @@ same change.
 | `cbb beacon v1` | Freshness beacons |
 | `cbb admin pop v1` | Admin key proof of possession during pairing |
 | `cbb admin offer v1` | Admin key proof in an `admin-offer` (t 31) |
+| `cbb left v1` | A device's word that it left the group (t 32) |
 | `cbb copy v2` | Copy header hash `h` |
 | `cbb copy sig v2` | Copy signature |
 | `cbb copy payload v2`, `cbb copy blob v2`, `cbb copy commit v2` | Copy HKDF info strings |

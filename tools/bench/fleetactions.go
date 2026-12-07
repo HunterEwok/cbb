@@ -39,7 +39,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	}
 	root, admin, t := g.members[0], g.members[1], g.members[2]
 	if r.Do(p+"admin", func() error {
-		if err := succeeds(ctx, root, "cbb admin -allow-file-key "+admin.Name, "", "is an admin now"); err != nil {
+		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
 			return err
 		}
 		return listsAs(ctx, g.members, admin.Name, "admin", false, timeout)

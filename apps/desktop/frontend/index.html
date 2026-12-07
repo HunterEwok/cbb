@@ -31,6 +31,8 @@
     </div>
   </header>
   <section id="alerts" hidden></section>
+  <!-- While this computer leaves, the old window goes at once. -->
+  <div id="leaving" class="cover" role="status" hidden><div class="spinner"></div><h2 data-t>Leaving the group…</h2></div>
   <main>
     <section id="devices"></section>
     <aside id="detail" hidden></aside>
@@ -45,6 +47,18 @@
       <menu>
         <button value="cancel" class="glass" data-t>Cancel</button>
         <button value="ok" class="accent" id="confirm-ok"></button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="join-notice">
+    <form method="dialog">
+      <h2 data-t>Before you join</h2>
+      <p class="dim" data-t>All devices in your group are yours, so this one allows everything from the start: admins can paste here and press Enter, run quick actions such as restart and shut down, and make it a hub. Sync over the internet is on too. You can turn any of this off in Settings.</p>
+      <label><input type="checkbox" id="join-notice-hide"> <span data-t>Don't show again</span></label>
+      <menu>
+        <button value="cancel" class="glass" data-t>Cancel</button>
+        <button value="ok" class="accent" data-t>Continue</button>
       </menu>
     </form>
   </dialog>
@@ -156,6 +170,27 @@
     </form>
   </dialog>
 
+  <dialog id="join-dialog">
+    <form method="dialog">
+      <h2 data-t>Join a group</h2>
+      <p id="join-wait" class="dim" data-t>Allow cbb to run as the administrator; this computer's code shows next.</p>
+      <div id="join-code" hidden>
+        <img id="join-qr" alt="" data-t-title="This computer's code">
+        <p data-t>On a phone of the group, tap Add a device and scan this code.</p>
+        <details>
+          <summary class="dim small" data-t>The code's text</summary>
+          <code id="join-text" class="mono"></code>
+        </details>
+      </div>
+      <p class="dim" data-t>Joining through a computer? Open a pairing window there and type its six digits or paste its link here.</p>
+      <input id="join-digits" class="field mono" autocomplete="off" spellcheck="false" data-t-title="Six digits or the window's link">
+      <menu>
+        <button value="cancel" class="glass" data-t>Cancel</button>
+        <button value="ok" class="accent" id="join-ok" data-t>Join</button>
+      </menu>
+    </form>
+  </dialog>
+
   <dialog id="join-invite-dialog">
     <form method="dialog">
       <h2 data-t>Join with an invitation</h2>
@@ -201,6 +236,8 @@
           <label class="switch"><input type="checkbox" id="hub-allow"> <span data-t>Can be made a hub</span></label>
           <p class="dim small" data-t>The group's admins may make this computer a hub even while Everywhere is off here; that turns it on.</p>
         </div>
+        <!-- The servers outside home: this hub's strict networks and forwarder, and the group's relay. -->
+        <div id="servers-box"></div>
         <div class="menu-items">
           <button type="button" class="glass" id="advanced-why" data-t>Why it does not sync</button>
           <button type="button" class="glass" id="advanced-away" data-t>Everywhere: hub and tunnel</button>
@@ -210,8 +247,16 @@
           <h3 data-t>Group</h3>
           <label class="field-row"><span data-t>Copy lifetime</span> <select id="ttl" class="field"></select></label>
           <label class="field-row"><span data-t>Secret lifetime</span> <select id="secret-ttl" class="field"></select></label>
-          <label class="field-row" id="key-level-row"><span data-t>Admin keys</span> <select id="key-level" class="field"></select></label>
+          <div id="key-level-row">
+            <label class="switch"><input type="checkbox" id="require-attestation"> <span data-t>Require attestation</span></label>
+            <p class="dim small" data-t>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</p>
+          </div>
         </div>
+      </div>
+      <div id="leave-box" hidden>
+        <h3 data-t>Leave the group</h3>
+        <p class="dim small" id="leave-footer"></p>
+        <button type="button" class="glass danger" id="settings-leave" data-t>Leave the group</button>
       </div>
       <h3 data-t>About</h3>
       <button type="button" class="link dim small mono" id="version"></button>

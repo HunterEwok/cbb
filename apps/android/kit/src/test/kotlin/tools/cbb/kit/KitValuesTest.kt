@@ -169,14 +169,13 @@ class KitValuesTest {
         assertFalse(Records.validName("a\u0001"))
         assertFalse(Records.validName("x".repeat(65)))
         assertFalse(Records.validName(null))
-        assertFalse(Records.levelAllows(Records.LEVEL_FILES, Records.ROOTLESS, true))
-        assertTrue(Records.levelAllows(Records.PROVEN, Records.PROVEN, false))
-        assertTrue(Records.levelAllows(Records.LEVEL_FILES, Records.FILE, true))
-        assertFalse(Records.levelAllows(Records.LEVEL_FILES, Records.FILE, false))
-        assertFalse(Records.levelAllows(Records.HARDWARE, Records.FILE, true))
-        assertTrue(Records.levelAllows(Records.HARDWARE, Records.HARDWARE, false))
-        assertFalse(Records.levelAllows(Records.PROVEN, Records.HARDWARE, false))
-        assertEquals(listOf(Records.PROVEN, Records.HARDWARE, Records.LEVEL_FILES), Records.KEY_LEVELS)
+        assertFalse(Records.levelAllows(Records.HARDWARE, Records.ROOTLESS))
+        assertTrue(Records.levelAllows(Records.PROVEN, Records.PROVEN))
+        assertFalse(Records.levelAllows(Records.HARDWARE, Records.FILE))
+        assertFalse(Records.levelAllows(Records.PROVEN, Records.FILE))
+        assertTrue(Records.levelAllows(Records.HARDWARE, Records.HARDWARE))
+        assertFalse(Records.levelAllows(Records.PROVEN, Records.HARDWARE))
+        assertEquals(listOf(Records.PROVEN, Records.HARDWARE), Records.KEY_LEVELS)
     }
 
     @Test

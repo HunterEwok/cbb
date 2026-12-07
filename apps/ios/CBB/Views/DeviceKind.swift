@@ -92,50 +92,71 @@ extension AppModel.Computer {
     }
 }
 
-/// A device's marks in a row, the same on its tile and its card, and the
-/// same as the Mac app's: This device for the one the app runs on, its role
-/// when it is above a plain member, a hub, frozen. Where the row does not
-/// fit, the marks keep only their symbols; VoiceOver reads the words.
+/// A device's marks, the same on its tile and its card, and the same as
+/// the Mac app's: This device for the one the app runs on, its role when it
+/// is above a plain member, a hub, frozen. The card shows them with their
+/// words; a tile shows only their symbols, in one row, so that every tile
+/// is as high as the others, and the legend under the tiles names them
+/// (DeviceLegend). VoiceOver reads the words.
 struct DeviceChips: View {
     let device: AppModel.Computer
     var hub = false
     var large = false
+    /// With their words, as on the card; a tile shows the symbols alone.
+    var words = true
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var textSize
 
-    private struct Mark: Identifiable {
+    struct Mark: Identifiable {
         let id: String
         let symbol: String
         let title: LocalizedStringKey
         var danger = false
     }
 
-    private var marks: [Mark] {
-        var out: [Mark] = []
-        if device.isSelf { out.append(Mark(id: "self", symbol: "location.fill", title: "This device")) }
-        if device.isRoot {
-            out.append(Mark(id: "root", symbol: "star.fill", title: "Main device"))
-        } else if device.admin {
-            out.append(Mark(id: "admin", symbol: "star", title: "Admin"))
+    /// Every mark there is, in the order they stand.
+    static let all = [
+        Mark(id: "self", symbol: "location.fill", title: "This device"),
+        Mark(id: "root", symbol: "star.fill", title: "Main device"),
+        Mark(id: "admin", symbol: "star", title: "Admin"),
+        Mark(id: "hub", symbol: "antenna.radiowaves.left.and.right", title: "Hub"),
+        Mark(id: "frozen", symbol: "snowflake", title: "Frozen", danger: true),
+    ]
+
+    static func marks(_ device: AppModel.Computer, hub: Bool) -> [Mark] {
+        all.filter { m in
+            switch m.id {
+            case "self": device.isSelf
+            case "root": device.isRoot
+            case "admin": !device.isRoot && device.admin
+            case "hub": hub || device.hub
+            default: device.frozen
+            }
         }
-        if hub || device.hub { out.append(Mark(id: "hub", symbol: "antenna.radiowaves.left.and.right", title: "Hub")) }
-        if device.frozen { out.append(Mark(id: "frozen", symbol: "snowflake", title: "Frozen", danger: true)) }
-        return out
     }
 
     var body: some View {
-        let marks = marks
-        if !marks.isEmpty {
+        let marks = Self.marks(device, hub: hub)
+        if !words {
+            // A tile keeps the row even without marks, so that every tile
+            // is as high as the others.
+            HStack(spacing: 4) {
+                if marks.isEmpty {
+                    chip(Self.all[0], words: false).hidden().accessibilityHidden(true)
+                } else {
+                    ForEach(marks) { chip($0, words: false) }
+                }
+            }
+            .accessibilityElement(children: .combine)
+        } else if !marks.isEmpty {
             Group {
-                // At the accessibility sizes the words stand one under the
-                // other, free to wrap, as DeviceSubtitle's parts do.
                 if textSize.isAccessibilitySize {
+                    // At the accessibility sizes the words stand one under
+                    // the other, free to wrap, as DeviceSubtitle's parts do.
                     VStack(alignment: .leading, spacing: 2) { ForEach(marks) { chip($0, words: true) } }
                 } else {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 4) { ForEach(marks) { chip($0, words: true) } }
-                        HStack(spacing: 4) { ForEach(marks) { chip($0, words: false) } }
-                    }
+                    // They wrap to the next line when the card is narrow.
+                    ChipFlow { ForEach(marks) { chip($0, words: true) } }
                 }
             }
             .accessibilityElement(children: .combine)
@@ -156,6 +177,78 @@ struct DeviceChips: View {
         .foregroundStyle(m.danger ? palette.danger : palette.text)
         .padding(.horizontal, 6).padding(.vertical, 2)
         .background(m.danger ? palette.danger.opacity(0.15) : palette.soft, in: Capsule())
+    }
+}
+
+/// What the tiles' symbols mean, small under the tiles: only the marks some
+/// device of the group carries.
+struct DeviceLegend: View {
+    let devices: [AppModel.Computer]
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        let shown = Set(devices.flatMap { DeviceChips.marks($0, hub: model.hubMark($0) != nil).map(\.id) })
+        ChipFlow(spacing: Tokens.spacingSmall) {
+            ForEach(DeviceChips.all.filter { shown.contains($0.id) }) { m in
+                Label { Text(m.title) } icon: { Image(systemName: m.symbol) }
+                    .foregroundStyle(m.danger ? palette.danger : palette.textDim)
+                    .lineLimit(1)
+            }
+        }
+        .font(.caption)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Lays its chips out in rows, left to right, starting a new row when the
+/// next one does not fit: a tile's marks wrap and the tile grows with
+/// them, instead of running past its edge.
+struct ChipFlow: Layout {
+    var spacing: CGFloat = 4
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rows(subviews, width: proposal.width ?? .infinity)
+        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(rows.count - 1, 0))
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(subviews, width: bounds.width) {
+            var x = bounds.minX
+            for i in row.items {
+                let size = subviews[i].sizeThatFits(.unspecified)
+                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var items: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func rows(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var out: [Row] = []
+        var row = Row()
+        for i in subviews.indices {
+            let size = subviews[i].sizeThatFits(.unspecified)
+            let needed = row.items.isEmpty ? size.width : row.width + spacing + size.width
+            if !row.items.isEmpty, needed > width {
+                out.append(row)
+                row = Row()
+            }
+            row.width = row.items.isEmpty ? size.width : row.width + spacing + size.width
+            row.height = max(row.height, size.height)
+            row.items.append(i)
+        }
+        if !row.items.isEmpty { out.append(row) }
+        return out
     }
 }
 

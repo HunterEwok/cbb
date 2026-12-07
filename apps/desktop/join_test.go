@@ -104,6 +104,76 @@ func TestInviteAndWindowFail(t *testing.T) {
 	}
 }
 
+// TestJoinOwnCode: Join a group runs cbb pair -app FILE as the
+// administrator in no group (D-154); the window shows this computer's own
+// code, as text and as a QR code, while cbb waits for a phone to scan it;
+// one runs at a time, and giving it up (before digits are typed instead)
+// removes the file and says nothing.
+func TestJoinOwnCode(t *testing.T) {
+	type run struct{ args, input, path string }
+	runs := make(chan run, 4)
+	release := make(chan error)
+	old := adminRun
+	adminRun = func(args []string, input string, _ bool) error {
+		r := run{strings.Join(args, " "), input, args[len(args)-1]}
+		runs <- r
+		return <-release
+	}
+	t.Cleanup(func() { adminRun = old })
+	off := false
+	d := &Desk{tr: map[string]string{}}
+	d.settings.Details = &off
+	if o := d.OwnCodeState(); o.Running {
+		t.Fatalf("a code before a join: %+v", o)
+	}
+	d.CancelOwnCode() // nothing to give up
+
+	done := make(chan struct{})
+	go func() { d.JoinOwnCode(); close(done) }()
+	r := <-runs
+	if !strings.HasPrefix(r.args, "pair -app ") || r.input != "" {
+		t.Errorf("ran cbb %s with %q", r.args, r.input)
+	}
+	if o := d.OwnCodeState(); !o.Running || o.Text != "" || o.Image != "" {
+		t.Errorf("before cbb wrote the code: %+v", o)
+	}
+	for _, text := range []string{" \n", `{"code":"cbb://jo`, `{"done":true}`} {
+		os.WriteFile(r.path, []byte(text), 0o600)
+		if o := d.OwnCodeState(); o.Text != "" {
+			t.Errorf("%q read as %+v", text, o)
+		}
+	}
+	code := "cbb://joiner?s=" + strings.Repeat("ab", 32) + "&fp=" + strings.Repeat("cd", 32) + "&n=desk"
+	os.WriteFile(r.path, []byte(`{"code":"`+code+`"}`+"\n"), 0o600)
+	o := d.OwnCodeState()
+	if !o.Running || o.Text != code || !strings.HasPrefix(o.Image, "data:image/png;base64,") {
+		t.Errorf("while waiting: %+v", o)
+	}
+	d.JoinOwnCode() // one at a time: returns at once
+	d.CancelOwnCode()
+	if _, err := os.Stat(r.path); !os.IsNotExist(err) {
+		t.Errorf("giving up left the file: %v", err)
+	}
+	release <- os.ErrNotExist // cbb hung up as the file went
+	<-done
+	if d.message != "" {
+		t.Errorf("given up: the window says %q", d.message)
+	}
+	if o := d.OwnCodeState(); o.Running {
+		t.Errorf("still joining: %+v", o)
+	}
+
+	// Joined: the window says so.
+	go func() { d.JoinOwnCode(); close(runs) }()
+	<-runs
+	release <- nil
+	for range runs {
+	}
+	if d.message != "Joined the group." {
+		t.Errorf("joined: the window says %q", d.message)
+	}
+}
+
 // With no temporary folder to write the status file in, each of them says
 // why in the window and runs no cbb.
 func TestNoTemporaryFolder(t *testing.T) {
@@ -125,6 +195,7 @@ func TestNoTemporaryFolder(t *testing.T) {
 		"invite":         d.Invite,
 		"pairing window": func() { d.OpenWindow() },
 		"join":           func() { d.JoinInvite("cbb://join#x") },
+		"own code":       d.JoinOwnCode,
 	} {
 		d.message = ""
 		do()

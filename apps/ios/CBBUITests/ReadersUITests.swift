@@ -354,15 +354,14 @@ final class ReadersUITests: XCTestCase {
             let recovery = app.staticTexts[tr("The group's recovery key is not saved yet: without it, losing this phone means making the group again.", language)]
             XCTAssertTrue(recovery.exists, "\(language): no notice of the recovery key")
             let silent = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'deck'")).firstMatch
-            XCTAssertTrue(silent.exists, "\(language): no notice of the silent admin")
+            XCTAssertFalse(silent.exists, "\(language): two notices at once")
             picture("group-cards-\(language)")
             audit(app, checks, "Home's cards about the group in \(language)", settled: true)
 
-            let hide = app.buttons[tr("Hide", language)]
-            XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", tr("Hide", language))).count, 1, "\(language): only the recovery key's notice may be hidden")
-            hide.tap()
-            XCTAssertTrue(recovery.waitForNonExistence(timeout: 10), "\(language): Hide did not hide the notice")
-            XCTAssertTrue(silent.exists, "\(language): Hide hid the notice that may not be hidden")
+            // Each notice closes, one at a time, the next showing then.
+            app.buttons["close-notice"].tap()
+            XCTAssertTrue(recovery.waitForNonExistence(timeout: 10), "\(language): Close did not close the notice")
+            XCTAssertTrue(silent.waitForExistence(timeout: 10), "\(language): no next notice after Close")
             app.terminate()
         }
     }

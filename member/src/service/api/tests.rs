@@ -539,6 +539,17 @@ fn operations_run_as_the_json_tables_requests() {
         (h["op"].as_str(), h["name"].as_str(), h["device"].as_str()),
         (Some("away"), Some("hub"), Some(hexdev.as_str()))
     );
+    // With no address and no forwarder, the project's forwarder; one kept
+    // or given stays as it is.
+    assert_eq!((h["forwarder"].as_str(), h["forwarder_key"].as_str()), (Some("default"), Some("default")));
+    let (h, _) = request(Op::AwayServe(api::AwayServe { on: true, keep: true, ..Default::default() }));
+    assert!(h["forwarder"].as_str().unwrap_or_default().is_empty(), "kept: {h}");
+    let (h, _) = request(Op::AwayServe(api::AwayServe {
+        on: true,
+        addrs: vec!["203.0.113.9:8764".into()],
+        ..Default::default()
+    }));
+    assert!(h["forwarder"].as_str().unwrap_or_default().is_empty(), "its own address: {h}");
     let (h, _) = request(Op::AwayServe(api::AwayServe::default()));
     assert_eq!((h["name"].as_str(), h["device"].as_str().unwrap_or_default()), (Some("hub-off"), ""));
 
@@ -550,8 +561,10 @@ fn operations_run_as_the_json_tables_requests() {
         (h["op"].as_str(), h["code"].as_str(), h["name"].as_str()),
         (Some("join"), Some("123456"), Some("Desk"))
     );
-    let (h, _) = request(join(Code::Qr("cbb:qr".into()), false));
-    assert_eq!(h["invite"].as_str(), Some("cbb:qr"));
+    let (h, _) = request(join(Code::Qr("cbb://pair?x".into()), false));
+    assert_eq!((h["code"].as_str(), h.get("invite")), (Some("cbb://pair?x"), None));
+    let (h, _) = request(join(Code::OwnCode(Default::default()), false));
+    assert_eq!((h["kind"].as_str(), h.get("code")), (Some("own_code"), None));
     assert_eq!(refusal(join(Code::Invite("cbb:invite".into()), false)).code, "away/consent");
     let (h, _) = request(join(Code::Invite("cbb:invite".into()), true));
     assert_eq!((h["invite"].as_str(), h["consent"].as_bool()), (Some("cbb:invite"), Some(true)));
@@ -1103,22 +1116,18 @@ fn group_and_computer_operations_run_as_their_requests() {
     let (_, h, _) = op_of(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: None, secret_ms: Some(30_000) }));
     assert_eq!(h["value"].as_str(), Some("- 30000ms"));
 
-    for (level, want) in [
-        (api::KeyLevel::KeyProven, "proven"),
-        (api::KeyLevel::KeyHardware, "hardware"),
-        (api::KeyLevel::KeyFiles, "files"),
-    ] {
+    for (level, want) in [(api::KeyLevel::KeyProven, "proven"), (api::KeyLevel::KeyHardware, "hardware")] {
         let (op, h, _) = op_of(Op::GroupKeyLevel(api::GroupKeyLevel { level: level as i32 }));
         assert_eq!((op.as_str(), h["value"].as_str()), ("key_level", Some(want)));
     }
-    let no_level = refusal(Op::GroupKeyLevel(api::GroupKeyLevel { level: api::KeyLevel::Unspecified as i32 }));
-    assert_eq!(no_level.code, "api/args");
+    for level in [api::KeyLevel::Unspecified, api::KeyLevel::KeyFiles] {
+        let no_level = refusal(Op::GroupKeyLevel(api::GroupKeyLevel { level: level as i32 }));
+        assert_eq!(no_level.code, "api/args", "{level:?}");
+    }
 
-    let (op, h, _) = op_of(Op::AdminsMake(api::AdminsMake { device: dev.clone(), allow_file_key: true }));
-    assert_eq!(
-        (op.as_str(), h["device"].as_str(), h["allow_file_key"].as_bool()),
-        ("make_admin", Some(hexdev.as_str()), Some(true))
-    );
+    let (op, h, _) = op_of(Op::AdminsMake(api::AdminsMake { device: dev.clone() }));
+    assert_eq!((op.as_str(), h["device"].as_str()), ("make_admin", Some(hexdev.as_str())));
+    assert!(h.get("allow_file_key").is_none(), "{h}");
     let (op, h, _) = op_of(Op::AdminsTake(api::AdminsTake { device: dev.clone() }));
     assert_eq!((op.as_str(), h["device"].as_str()), ("take_admin", Some(hexdev.as_str())));
 
@@ -1179,8 +1188,7 @@ fn group_and_computer_operations_run_as_their_requests() {
 
 /// The answers of docs/core-api.md's computer requests become the app
 /// API's results: `{name}` names the device acted on (resolve's, every
-/// device, comma-separated), `{below}` the devices below a key level,
-/// `{leave, reached}` those removed and reached, and `{status}` the
+/// device, comma-separated), /// `{leave, reached}` those removed and reached, and `{status}` the
 /// switches of remote paste, the keyboard and the TVs; a command that the
 /// service took is done.
 #[test]
@@ -1221,14 +1229,7 @@ fn the_requests_answers_become_the_apis_results() {
         answer(Op::DevicesDisplayName(Default::default()), json!({ "name": "old" })),
         R::DevicesDisplayName(api::DevicesDisplayNameResult { previous: "old".into() })
     );
-    assert_eq!(
-        answer(Op::GroupKeyLevel(Default::default()), json!({ "below": ["tv", "pi"] })),
-        R::GroupKeyLevel(api::GroupKeyLevelResult { below: vec![named("tv").unwrap(), named("pi").unwrap()] })
-    );
-    assert_eq!(
-        answer(Op::GroupKeyLevel(Default::default()), json!({})),
-        R::GroupKeyLevel(api::GroupKeyLevelResult { below: Vec::new() })
-    );
+    assert_eq!(answer(Op::GroupKeyLevel(Default::default()), json!({})), R::GroupKeyLevel(api::GroupKeyLevelResult {}));
     assert_eq!(
         answer(Op::GroupLeave(Default::default()), json!({ "leave": ["pi"], "reached": [] })),
         R::GroupLeave(api::GroupLeaveResult { removed: vec!["pi".into()], reached: Vec::new() })
@@ -1330,12 +1331,13 @@ fn the_root_alone_refuses_what_its_requests_cannot_do() {
         assert!(e.to_string().contains(why), "{}: {e}", h.op);
     };
 
-    refused(Header { value: "strong".into(), ..op("key_level") }, "proven, hardware or files");
+    refused(Header { value: "strong".into(), ..op("key_level") }, "proven or hardware");
+    refused(Header { value: "files".into(), ..op("key_level") }, "proven or hardware");
+    // The root's own key is in a file here, which attestation never proves.
     refused(Header { value: "proven".into(), ..op("key_level") }, "root");
-    let m = ask(Header { value: "files".into(), ..op("key_level") }).unwrap();
-    assert!(m.header.below.is_empty(), "no admin or hub below it");
+    ask(Header { value: "hardware".into(), ..op("key_level") }).unwrap();
     let s = ask(op("status")).unwrap().header.status.unwrap();
-    assert_eq!(s.key_level, "files");
+    assert_eq!(s.key_level, "hardware");
 
     refused(Header { device: "desk".into(), ..op("make_admin") }, "the group's root");
     refused(Header { device: "nobody".into(), ..op("make_admin") }, "nobody");
@@ -1390,9 +1392,9 @@ fn an_app_reads_the_root_alone() {
     let mut admin = App::new(&a, true);
     let mut app = App::new(&a, false);
 
-    admin.ok(Op::GroupKeyLevel(api::GroupKeyLevel { level: api::KeyLevel::KeyFiles as i32 }));
+    admin.ok(Op::GroupKeyLevel(api::GroupKeyLevel { level: api::KeyLevel::KeyHardware as i32 }));
     let R::GroupSnapshot(g) = app.ok(Op::GroupSnapshot(Default::default())) else { panic!() };
-    assert_eq!(g.key_level, api::KeyLevel::KeyFiles as i32);
+    assert_eq!(g.key_level, api::KeyLevel::KeyHardware as i32);
     assert_eq!(g.role, api::engine_hello_result::Role::Root as i32);
     assert_eq!(g.stop, api::group_snapshot_result::Stop::None as i32);
     let R::GroupLifetimes(l) =

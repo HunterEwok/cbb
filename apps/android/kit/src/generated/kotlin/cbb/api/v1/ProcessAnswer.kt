@@ -123,6 +123,17 @@ public class ProcessAnswer(
   )
   public val signature: ByteString? = null,
   /**
+   * show_code of a join by this device's own code, on a host that
+   * browses itself: the window it found.
+   */
+  @field:WireField(
+    tag = 10,
+    adapter = "cbb.api.v1.ProcessAnswer${'$'}Found#ADAPTER",
+    oneofName = "answer",
+    schemaIndex = 8,
+  )
+  public val found: Found? = null,
+  /**
    * The version of the state the answer is to (ProcessState.version). A
    * confirm whose version is not the process's now is refused
    * (process/stale): a late answer to a question that ended never answers
@@ -132,14 +143,14 @@ public class ProcessAnswer(
     tag = 8,
     adapter = "com.squareup.wire.ProtoAdapter#UINT64",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 8,
+    schemaIndex = 9,
   )
   public val version: Long = 0L,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ProcessAnswer, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(confirm, saved, sheet, card, skip, leave_out, signature) <= 1) {
-      "At most one of confirm, saved, sheet, card, skip, leave_out, signature may be non-null"
+    require(countNonNull(confirm, saved, sheet, card, skip, leave_out, signature, found) <= 1) {
+      "At most one of confirm, saved, sheet, card, skip, leave_out, signature, found may be non-null"
     }
   }
 
@@ -161,6 +172,7 @@ public class ProcessAnswer(
     if (skip != other.skip) return false
     if (leave_out != other.leave_out) return false
     if (signature != other.signature) return false
+    if (found != other.found) return false
     if (version != other.version) return false
     return true
   }
@@ -177,6 +189,7 @@ public class ProcessAnswer(
       result = result * 37 + (skip?.hashCode() ?: 0)
       result = result * 37 + (leave_out?.hashCode() ?: 0)
       result = result * 37 + (signature?.hashCode() ?: 0)
+      result = result * 37 + (found?.hashCode() ?: 0)
       result = result * 37 + version.hashCode()
       super.hashCode = result
     }
@@ -193,6 +206,7 @@ public class ProcessAnswer(
     if (skip != null) result += """skip=$skip"""
     if (leave_out != null) result += """leave_out=$leave_out"""
     if (signature != null) result += """signature=$signature"""
+    if (found != null) result += """found=$found"""
     result += """version=$version"""
     return result.joinToString(prefix = "ProcessAnswer{", separator = ", ", postfix = "}")
   }
@@ -206,9 +220,10 @@ public class ProcessAnswer(
     skip: Boolean? = this.skip,
     leave_out: LeaveOut? = this.leave_out,
     signature: ByteString? = this.signature,
+    found: Found? = this.found,
     version: Long = this.version,
     unknownFields: ByteString = this.unknownFields,
-  ): ProcessAnswer = ProcessAnswer(process, confirm, saved, sheet, card, skip, leave_out, signature, version, unknownFields)
+  ): ProcessAnswer = ProcessAnswer(process, confirm, saved, sheet, card, skip, leave_out, signature, found, version, unknownFields)
 
   public companion object {
     @JvmField
@@ -232,6 +247,7 @@ public class ProcessAnswer(
         size += ProtoAdapter.BOOL.encodedSizeWithTag(6, value.skip)
         size += LeaveOut.ADAPTER.encodedSizeWithTag(7, value.leave_out)
         size += ProtoAdapter.BYTES.encodedSizeWithTag(9, value.signature)
+        size += Found.ADAPTER.encodedSizeWithTag(10, value.found)
         if (value.version != 0L) {
           size += ProtoAdapter.UINT64.encodedSizeWithTag(8, value.version)
         }
@@ -252,11 +268,13 @@ public class ProcessAnswer(
         ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.skip)
         LeaveOut.ADAPTER.encodeWithTag(writer, 7, value.leave_out)
         ProtoAdapter.BYTES.encodeWithTag(writer, 9, value.signature)
+        Found.ADAPTER.encodeWithTag(writer, 10, value.found)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ProcessAnswer) {
         writer.writeBytes(value.unknownFields)
+        Found.ADAPTER.encodeWithTag(writer, 10, value.found)
         ProtoAdapter.BYTES.encodeWithTag(writer, 9, value.signature)
         LeaveOut.ADAPTER.encodeWithTag(writer, 7, value.leave_out)
         ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.skip)
@@ -281,6 +299,7 @@ public class ProcessAnswer(
         var skip: Boolean? = null
         var leave_out: LeaveOut? = null
         var signature: ByteString? = null
+        var found: Found? = null
         var version: Long = 0L
         var answer_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
@@ -338,6 +357,14 @@ public class ProcessAnswer(
               answer_tag = 9
             }
 
+            10 -> run {
+              if (answer_tag != 10) {
+                found = null
+              }
+              found = decodeMessageOrMerge(Found.ADAPTER, reader, found)
+              answer_tag = 10
+            }
+
             8 -> version = ProtoAdapter.UINT64.decode(reader)
             else -> reader.readUnknownField(tag)
           }
@@ -351,6 +378,7 @@ public class ProcessAnswer(
           skip = if (answer_tag == 6) skip else null,
           leave_out = if (answer_tag == 7) leave_out else null,
           signature = if (answer_tag == 9) signature else null,
+          found = if (answer_tag == 10) found else null,
           version = version,
           unknownFields = unknownFields
         )
@@ -360,6 +388,7 @@ public class ProcessAnswer(
         sheet = value.sheet?.let(Sheet.ADAPTER::redact),
         card = value.card?.let(Card.ADAPTER::redact),
         leave_out = value.leave_out?.let(LeaveOut.ADAPTER::redact),
+        found = value.found?.let(Found.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }
@@ -487,6 +516,132 @@ public class ProcessAnswer(
         }
 
         override fun redact(`value`: Sheet): Sheet = value.copy(
+          unknownFields = ByteString.EMPTY
+        )
+      }
+
+      private const val serialVersionUID: Long = 0L
+    }
+  }
+
+  public class Found(
+    addrs: List<String> = emptyList(),
+    /**
+     * The hash of its member's key in hex, as its announcement gives it
+     * (TXT f).
+     */
+    @field:WireField(
+      tag = 2,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 1,
+    )
+    public val fingerprint: String = "",
+    unknownFields: ByteString = ByteString.EMPTY,
+  ) : Message<Found, Nothing>(ADAPTER, unknownFields) {
+    /**
+     * Where the window listens, host:port each.
+     */
+    @field:WireField(
+      tag = 1,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.REPEATED,
+      schemaIndex = 0,
+    )
+    public val addrs: List<String> = immutableCopyOf("addrs", addrs)
+
+    @Deprecated(
+      message = "Shouldn't be used in Kotlin",
+      level = DeprecationLevel.HIDDEN,
+    )
+    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+    override fun equals(other: Any?): Boolean {
+      if (other === this) return true
+      if (other !is Found) return false
+      if (unknownFields != other.unknownFields) return false
+      if (addrs != other.addrs) return false
+      if (fingerprint != other.fingerprint) return false
+      return true
+    }
+
+    override fun hashCode(): Int {
+      var result = super.hashCode
+      if (result == 0) {
+        result = unknownFields.hashCode()
+        result = result * 37 + addrs.hashCode()
+        result = result * 37 + fingerprint.hashCode()
+        super.hashCode = result
+      }
+      return result
+    }
+
+    override fun toString(): String {
+      val result = mutableListOf<String>()
+      if (addrs.isNotEmpty()) result += """addrs=${sanitize(addrs)}"""
+      result += """fingerprint=${sanitize(fingerprint)}"""
+      return result.joinToString(prefix = "Found{", separator = ", ", postfix = "}")
+    }
+
+    public fun copy(
+      addrs: List<String> = this.addrs,
+      fingerprint: String = this.fingerprint,
+      unknownFields: ByteString = this.unknownFields,
+    ): Found = Found(addrs, fingerprint, unknownFields)
+
+    public companion object {
+      @JvmField
+      public val ADAPTER: ProtoAdapter<Found> = object : ProtoAdapter<Found>(
+        FieldEncoding.LENGTH_DELIMITED,
+        Found::class,
+        "type.googleapis.com/cbb.api.v1.ProcessAnswer.Found",
+        PROTO_3,
+        null,
+        "cbb/api/v1/process.proto"
+      ) {
+        override fun encodedSize(`value`: Found): Int {
+          var size = value.unknownFields.size
+          size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(1, value.addrs)
+          if (value.fingerprint != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(2, value.fingerprint)
+          }
+          return size
+        }
+
+        override fun encode(writer: ProtoWriter, `value`: Found) {
+          ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 1, value.addrs)
+          if (value.fingerprint != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 2, value.fingerprint)
+          }
+          writer.writeBytes(value.unknownFields)
+        }
+
+        override fun encode(writer: ReverseProtoWriter, `value`: Found) {
+          writer.writeBytes(value.unknownFields)
+          if (value.fingerprint != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 2, value.fingerprint)
+          }
+          ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 1, value.addrs)
+        }
+
+        override fun decode(reader: ProtoReader): Found {
+          val addrs = mutableListOf<String>()
+          var fingerprint: String = ""
+          val unknownFields = reader.forEachTag { tag ->
+            when (tag) {
+              1 -> addrs.add(ProtoAdapter.STRING.decode(reader))
+              2 -> fingerprint = ProtoAdapter.STRING.decode(reader)
+              else -> reader.readUnknownField(tag)
+            }
+          }
+          return Found(
+            addrs = addrs,
+            fingerprint = fingerprint,
+            unknownFields = unknownFields
+          )
+        }
+
+        override fun redact(`value`: Found): Found = value.copy(
           unknownFields = ByteString.EMPTY
         )
       }

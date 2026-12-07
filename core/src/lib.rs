@@ -117,6 +117,7 @@ pub mod join;
 pub mod keyboard;
 pub mod keylevel;
 pub mod keystore;
+pub mod left;
 #[cfg(test)]
 mod longrules;
 pub mod media;

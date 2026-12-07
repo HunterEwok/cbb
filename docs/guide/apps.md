@@ -37,17 +37,22 @@ When you open the app with no group configured, you have three choices:
   (Secure Enclave on iPhone, Keystore on Android, OP-TEE on Aurora OS 5, or HUKS on HarmonyOS)
   and asks you to confirm with your face, fingerprint, passcode, or (on Aurora OS) the app's own
   PIN. It then shows the group's **recovery key** once and offers **Write on a sheet**, **Write
-  to YubiKey** (over NFC or USB-C where supported), or both. After you save it, the app opens the
-  **Add a device** pairing window.
-- **Join a group:** Scans the QR code shown by **Add a device** on an existing phone or admin
-  computer on your home network, or lets you type its six digits. A phone always joins as a
+  to YubiKey** (over NFC or USB-C where supported), or both. After you save it, the app opens
+  the **Add a device** pairing window; an iPhone opens **Home**, where **+** opens the
+  camera.
+- **Join a group:** On an iPhone, shows this phone's code for a phone of the group to scan with
+  **Add a device**; **Scan QR Code** scans the QR code an admin
+  computer shows, and you can type its six digits. On Android, HarmonyOS and Aurora OS, scans the
+  QR code shown by **Add a device** on an existing phone or admin computer on your home network,
+  or lets you type its six digits. A phone always joins as a
   member; the main device can promote it to an admin afterward.
 - **Join with an invitation:** Scans an invitation QR code, pastes its text, or opens an
   invitation file to join a group from outside the home network through the group's hub.
 
 To add a device from **Home** on the main device or an admin phone, tap **+** and choose
-**Add a device** (shows a QR code and six digits for five minutes) or **Send an invitation** (for
-a device outside the home network).
+**Add a device** (on an iPhone it opens the camera to scan the new device's code, and **Show QR
+Code** shows a QR code and six digits instead; on other phones it shows them for five minutes) or **Send an invitation** (for
+a device over the internet).
 
 ### Everyday syncing
 
@@ -60,8 +65,10 @@ The **Home** screen shows how many devices are online alongside two switches:
   **Everywhere** waits until you turn **Sync** back on.
 
 On iPhone and iPad the two switches are called **At home** (Wi-Fi icon) and **Everywhere**
-(globe), and when something stops syncing, **Why it does not sync** appears under them and
-explains what to do.
+(globe); turning **At home** off turns **Everywhere** off too, and **Everywhere** turns on only
+while **At home** is on. When something stops syncing, a small connection symbol appears at the bottom of Home:
+tap it to see why and what to do. Group notices show one at a time; close one and it does not
+come back.
 
 Under the header, **Home** shows any group notices, the latest copy received (with a **Copy**
 button to put it back on your clipboard), and your group's devices as tiles or a list. Each
@@ -139,8 +146,8 @@ If your phone is the main device or an admin, a device's page lets you:
 - **Rename:** Change the device's name across the whole group.
 - **Make it an admin** (main device only): Let another phone or computer add and remove devices.
   Macs with Apple silicon or a T2 chip keep admin keys in the Secure Enclave, and Linux and
-  Windows PCs with a TPM keep them in the TPM. If a computer keeps its keys in a file, the app
-  warns you before promoting it ([Keys and attestation](keys.md#the-three-levels)).
+  Windows PCs with a TPM keep them in the TPM. A computer that keeps its keys in a file is never
+  an admin; it can still be a hub ([Keys and attestation](keys.md#admins-and-attestation)).
 - **Make it a hub:** Turn an admin computer into a hub for syncing over the internet (a phone is
   never a hub).
 - **Freeze / Unfreeze:** Freeze a stolen admin computer so nothing it signs counts until the main
@@ -154,8 +161,9 @@ the app also asks to renew the group's server credentials for sync over the inte
 
 ### A second phone and a lost phone
 
-- **Add a second phone:** Tap **+** on your main phone, then tap **Join a group** on the second
-  phone and scan the QR code. The second phone joins as a member. Open it on **Home** on your
+- **Add a second phone:** Tap **Join a group** on the second phone, then tap **+** on your main
+  phone and scan the code the second phone shows (with an Android, HarmonyOS or Aurora OS main
+  phone, the second phone scans the main phone's code instead). The second phone joins as a member. Open it on **Home** on your
   main phone and tap **Make it an admin** so you have a second admin phone.
 - **If a phone is lost:** Remove it from **Home** on another admin phone. Your other devices stay
   in the group. If the lost phone was the **main device**, open **Settings > Move the group to
@@ -182,7 +190,7 @@ Basic settings appear first on the **Settings** screen:
   the project's push service learn. On iPhone, **Notification settings in iOS** opens the
   system's settings for the app's sounds and banners.
 - **Recovery key** (on the main device) or **Move the group to this phone** (on other phones).
-- **Leave the group:** Deletes this phone's keys and group data while keeping your preferences.
+- **Leave the group:** Deletes this phone's keys and group data while keeping your preferences. Devices of the group that are on drop this phone from their lists at once.
   If this phone is the main device and other devices remain, it asks again and names them, then
   removes them all and leaves. Devices that are on learn it at once; devices that are off keep
   the group until you leave it on each one.
@@ -196,11 +204,12 @@ Turn on **Advanced settings** to access:
 - **Why it does not sync:** Explains in plain words why this device is not syncing and what to do
   next (on iPhone and iPad it is on **Home** instead, while something is wrong).
 - **Everywhere** and **Blind relay:** Shows tunnel status and lets the main device configure
-  a blind relay for groups without a hub ([Over the internet](over-the-internet.md)). On iPhone they
-  sit behind their own switch, **Relay and forwarder**.
+  a blind relay for groups without a hub ([Over the internet](over-the-internet.md)). On the iPhone and
+  the Mac they come last, for the main device and admins, behind their own switch, **Servers and
+  networks**, with the hub's **Strict networks**.
 - **Group** (admins only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by default),
-  **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Admin keys** (the
-  group's key level, on the main device).
+  **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Require attestation**
+  (on the main device; [Keys and attestation](keys.md#require-attestation)).
 - **Lab** (Android, Aurora OS, and HarmonyOS): Experimental features such as the Bluetooth
   keyboard ([The lab](lab.md)).
 
@@ -233,6 +242,10 @@ On Apple Watch every device opens its card, where the iPhone's admin and hub act
 admin or a hub, or take that back) ask your iPhone to do them; open CBB on the iPhone if it says
 so.
 
+To add an Apple Watch, open CBB on the watch and tap **Join a group**: it shows a code, which you
+scan on its own iPhone with **Add a device**. Once the watch approves your iPhone's actions, its
+**Add a device** shows a code and six digits for a new device, while your iPhone keeps them valid.
+
 ## Desktop apps
 
 The **Mac app** (menu bar) and the **tray app for Linux and Windows** (system tray) connect to
@@ -252,14 +265,14 @@ Both desktop apps provide:
   invitation.
 - **Admin and hub controls:** Lets you rename, mute, freeze, remove, promote admins, configure
   the computer as a hub (including AmneziaWG, VLESS, and forwarder settings), and adjust group
-  lifetimes and key levels. Actions that change the group ask for your administrator password or
+  lifetimes and attestation. Actions that change the group ask for your administrator password or
   system confirmation (Touch ID, Windows Hello, or polkit).
 - **Remote paste on macOS:** The Mac app acts as the remote paste receiver while open, once you
   grant it Accessibility permission in **System Settings > Privacy & Security > Accessibility**.
 - **Settings:** Appearance, all eleven themes, eight languages, **Open at sign-in**, **Advanced
   settings** (on the tray app including **Why it does not sync**), and **Show error details**
-  (seven clicks on the version). The Mac app shows **Why it does not sync** in its window while
-  something is wrong, and its menu bar and window use the **At home** and **Everywhere**
+  (seven clicks on the version). The Mac app shows a small connection symbol at the bottom of its
+  window while something is wrong (point at it to read why, click it for more), and its menu bar and window use the **At home** and **Everywhere**
   switches.
 
 When something does not work as expected, see [Troubleshooting](troubleshooting.md).

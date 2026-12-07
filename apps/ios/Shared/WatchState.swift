@@ -81,8 +81,6 @@ struct WatchState: Codable, Equatable {
     var away: Away?
     /// Whether sync is on on the phone; nil without a group.
     var sync: Bool?
-    /// The latest events, newest first.
-    var events: [String] = []
     /// Whether the phone shows error details (its Settings' switch): the
     /// watch shows them under its messages too.
     var details: Bool?
@@ -112,6 +110,55 @@ struct WatchState: Codable, Equatable {
     /// Why a watch makes no key: no passcode or no wrist detection, or no
     /// Secure Enclave.
     static let notProtected = "not-protected", noSecureEnclave = "no-secure-enclave"
+
+    /// The nonce of the code the watch shows on its Join a group screen,
+    /// sent with certifyKey by the iPhone that scanned it: the watch makes a
+    /// key only while it shows that code, and refuses with notThisWatch
+    /// otherwise, which tells the iPhone it scanned another watch than its
+    /// own (D-155).
+    static let codeKey = "code", notThisWatch = "not-this-watch"
+
+    /// The watch's hello, every two seconds while it shows its code: it
+    /// wakes the iPhone's app and keeps the link awake while the iPhone
+    /// scans the code and asks for the key.
+    static let helloKey = "hello"
+
+    /// Something broke on the watch (`transferUserInfo`, queued until the
+    /// iPhone is in reach): `kind` panic or error, `name`, `details`,
+    /// `model` and `build`. The iPhone files it as its own break and asks
+    /// the person, as it does for itself (docs/api.md, "Bug reports").
+    static let bugKey = "bug"
+
+    /// The code a watch that is in no group shows (D-155):
+    /// cbb://watch?n=NAME&c=NONCE, the nonce 16 random bytes in hex. A watch
+    /// has no window to dial: the iPhone it is paired with scans the code on
+    /// its Add a device screen and adds it over WatchConnectivity.
+    struct JoinCode: Equatable {
+        static let prefix = "cbb://watch?"
+        var name: String
+        var nonce: String
+
+        init(name: String, nonce: String) {
+            self.name = name
+            self.nonce = nonce
+        }
+
+        /// Reads a scanned text; nil when it is no watch's code.
+        init?(_ text: String) {
+            let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard t.hasPrefix(Self.prefix), let items = URLComponents(string: t)?.queryItems,
+                  let c = items.first(where: { $0.name == "c" })?.value,
+                  c.count == 32, c.allSatisfy(\.isHexDigit) else { return nil }
+            self.init(name: items.first(where: { $0.name == "n" })?.value ?? "", nonce: c.lowercased())
+        }
+
+        /// The code's text, for the QR code.
+        var text: String {
+            var c = URLComponents()
+            c.queryItems = [URLQueryItem(name: "n", value: name), URLQueryItem(name: "c", value: nonce)]
+            return Self.prefix + (c.percentEncodedQuery ?? "")
+        }
+    }
 
     /// The key a watch made for the group.
     struct KeyRequest: Codable, Equatable {
@@ -150,6 +197,36 @@ struct WatchState: Codable, Equatable {
         /// The password of the phone's root or admin key, which opens it
         /// for this action alone.
         var password: Data
+    }
+
+    /// The watch's ask, a Near with action addDevice and no device, that
+    /// its phone open a window with its own key (D-155): the watch has no
+    /// camera and cannot listen, so it shows the window's QR code and digits
+    /// while the phone keeps the window open. The phone answers with
+    /// windowKey, a Window, once it is open, or refusedKey; closeWindowKey
+    /// closes it; the phone tells the end with windowEndKey, the name of
+    /// the device that joined, or empty with refusedKey, why not.
+    static let windowKey = "window", closeWindowKey = "close-window", windowEndKey = "window-end"
+    static let addDevice = "add_device"
+
+    struct Window: Codable, Equatable {
+        var qr: String
+        var digits: String
+    }
+
+    /// The watch's ask, a Leave, that its phone remove it from the group:
+    /// the watch cannot sign its own removal, so the phone does with its
+    /// root or admin key, opened by the password the watch sends where it
+    /// keeps one, else by Face ID. The phone answers with doneKey or
+    /// refusedKey; once done, the watch deletes its keys.
+    static let leaveKey = "leave"
+
+    struct Leave: Codable, Equatable {
+        /// The watch's device ID in the group.
+        var device: String
+        /// Higher than any the phone took from this watch before.
+        var counter: UInt64
+        var password: Data?
     }
 
     /// The phone's ask, a Password, that the watch keep the password of the

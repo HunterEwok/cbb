@@ -10,7 +10,8 @@ home through your group's own encrypted WireGuard tunnel. For how hubs, forwarde
 relays work, see [How it works](how-it-works.md#over-the-internet-the-hub). For what each server can
 see, see [Privacy: who sees what](privacy.md).
 
-Syncing over the internet stays off until you turn it on at the hub and on each device that needs it.
+A device that joins your group has syncing over the internet on from the start. On a device that
+joined before, or where you turned it off, turn it on as below, and make a hub at home.
 Set it up **while all devices are on your home network**, because devices exchange tunnel keys
 locally with the hub.
 
@@ -25,8 +26,8 @@ syncing directly.
 Choose which kind of hub you want:
 
 - **A hub that reads copies:** Your group's **main device** (if it is a computer) or an **admin**
-  computer. Devices seal copies to it like to any other reading device, and your group's
-  [key level](keys.md#the-three-levels) applies to its keys.
+  computer. Devices seal copies to it like to any other reading device, so its keys must be in
+  hardware, as every admin's ([Keys and attestation](keys.md#admins-and-attestation)).
 - **A hub that only passes copies on:** Any ordinary computer or small board in your group.
   Devices seal copies end to end past it, so it reads no copies, makes no copies of its own, takes
   no remote pastes or quick actions, and needs no hardware security chip. Only the group's main
@@ -180,9 +181,9 @@ addresses first and fall back to the forwarder if direct connections fail.
 
 ## 6. Networks that block VPNs
 
-Hotels, offices, mobile operators, and some countries block WireGuard. By default, a hub disguises
-its tunnel with **AmneziaWG** and (when using a forwarder that supports it) **VLESS** over HTTPS.
-To configure or adjust tunnel disguising, see [Networks that block VPNs](blocked-networks.md).
+Hotels, offices, mobile operators, and some countries block WireGuard. A hub speaks plain WireGuard
+until you turn on **AmneziaWG** and (with a forwarder that supports it) **VLESS** over HTTPS. To
+turn them on, see [Networks that block VPNs](blocked-networks.md).
 
 ## A computer that is not at home: an invitation
 
@@ -275,7 +276,7 @@ to confirm), because devices outside the home network stop syncing until another
   terminal), or turn **Everywhere** off in the desktop app.
 - **On a phone:** Turn **Everywhere** off on **Home**.
 
-**Result:** The device forgets its tunnel keys and stops syncing over the internet. On Linux and
-Windows, `cbb global off` also removes the group's servers from the system outbound network rule.
-Because new tunnel keys are exchanged with the hub on your home network, a device that turns
-syncing over the internet off while outside the home network resumes syncing over the internet only after it reconnects at home.
+**Result:** The device stops syncing over the internet. It keeps its tunnel keys and goes on
+learning the group's hubs on your home network, so when you turn **Everywhere** on again it
+syncs over the internet at once, even if a computer became a hub meanwhile. On Linux and Windows,
+`cbb global off` also removes the group's servers from the system outbound network rule.

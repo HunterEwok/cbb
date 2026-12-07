@@ -97,12 +97,14 @@ fn runs_a_quick_action_on_a_member() {
     let clock = Clock::new(&dir);
     let g = group_with(&["root", "desk"], &[("CBB_TEST_ACTIONS", acts), clock.env()]);
     let (root, desk) = (&g[0], &g[1]);
-    // Off on desk: refused there.
-    has(&root.err(true, json!({"op": "action_on", "device": "desk", "name": "lock"})), "desk");
-    let on = |name: &str| {
-        let m = desk.ask(true, json!({"op": "action_set", "actions": [{"name": name, "on": true}]}), b"");
+    let set = |name: &str, on: bool| {
+        let m = desk.ask(true, json!({"op": "action_set", "actions": [{"name": name, "on": on}]}), b"");
         assert!(m.error().is_empty(), "{:?}", m.h);
     };
+    let on = |name: &str| set(name, true);
+    // On from the join (D-152); desk's user turns it off: refused there.
+    set("lock", false);
+    has(&root.err(true, json!({"op": "action_on", "device": "desk", "name": "lock"})), "desk");
     on("lock");
     root.ok(true, json!({"op": "action_on", "device": "desk", "name": "lock"}));
     let ran = std::fs::read_to_string(dir.join("ran")).unwrap_or_default();
@@ -153,6 +155,8 @@ fn pastes_on_a_member() {
     let clock = Clock::new(&dir);
     let g = group_with(&["root", "desk"], &[clock.env()]);
     let (root, desk) = (&g[0], &g[1]);
+    // On from the join (D-152); desk's user turns it off.
+    desk.ok(true, json!({"op": "paste_receive", "name": "off"}));
     has(&root.err_with(true, json!({"op": "paste_on", "device": "desk"}), b"hi"), "remote paste is off");
     // Desk's own user can turn it on: its app shows the refusal, by word
     // and sender, until then.

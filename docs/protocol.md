@@ -526,7 +526,7 @@ would grant more, change the mode, or change what the person compares or approve
 | 13 | `get` | a range of a blob: its SHA-256, offset and length (0 cancels) | 4 |
 | 14 | `missing` | as `get`: "I do not hold it" | 4 |
 | 15 | `tunnel` | to a hub only: the device's tunnel key | 11 |
-| 16 | `hubs` | hub to hub | 11 |
+| 16 | `hubs` | a hub to the other members | 11 |
 | 17 | `guest` | an admin and a hub, about an invitation's guest | 12 |
 | 18 | `reach` | the device IDs a member is connected to | 4 |
 | 19 | `evidence` | an attestation of a key | 17 |
@@ -1003,7 +1003,7 @@ joins with one Join button (`cbb_joiner_new`, `ffi/src/joiner.rs`).
   key is refused before message 64.
 - While the window is open the member announces it by mDNS (section 3): `v=1`, `g=<tag>`, `p=1`,
   `f=<fingerprint>` and `i=<window ID>`. A device without a camera (Aurora, a computer with
-  `cbb pair -code`, the ZX Spectrum Next) takes the six digits its person types, browses for
+  `cbb pair -code`, the ZX Spectrum Next, a phone whose person typed them) takes the six digits its person types, browses for
   such a window for up to 10 s and MUST refuse when more than one announces itself, since the
   digits fit one and each other would be one more guess; it dials the one, checks its key
   against `f` and builds the invitation from `i` and the digits. The announcement is not
@@ -1014,6 +1014,26 @@ joins with one Join button (`cbb_joiner_new`, `ffi/src/joiner.rs`).
   member or a phone reads, sends and takes secrets, a watch only reads, and a small device
   without a screen joins only by its own invitation. A phone joins as a member of the group with
   role `phone`; the root makes it an admin later, from the admin key its hellos offer.
+
+#### A joining device's code
+
+A device with a screen and no group may show its own code instead (D-154), for a device of the
+group with a camera to scan: whoever has the camera scans, and when both have one the admitting
+device does. The joiner still dials. Its code (section 7) holds a secret `S` of 32 random
+bytes, never all zero, the key hash of its member key and its name. The device that scans it
+asks its person "Add <name>?" and, on yes, opens a window from `S`
+(`join::invitation::JoinerLink::open`): its ID is the first 16 bytes of SHA-256(`cbb pair
+joiner id v1` 0x00 ‖ `S`) (never all zero: a zero ID takes 1 in its last byte), its secret
+SHA-256(`cbb pair joiner secret v1` 0x00 ‖ `S`), its profile home only, as a home window's. The
+window takes only the key whose hash the code gives: a session with another key ends before
+message 64 and counts as no attempt, so whoever only saw the code cannot join in the joiner's
+place. It shows no digits and no QR code, and is announced by mDNS as any window (`p=1`,
+`f`, `i`). The joiner, which knows `S`, looks for the window with that `i` for up to ten
+minutes, dials it, checks its key against `f` and builds the same invitation; from there the
+session runs as at any window. A host that browses itself (a phone app with `no_mdns`) finds
+the window and hands its addresses and `f` to the engine (`process.answer` `found`). Digits
+stay the fallback: a device that shows no code, or a person who prefers, uses a window's six
+digits as above.
 
 ## 7. The join QR code
 
@@ -1045,10 +1065,33 @@ The code carries the window's digits, so whoever sees it can join while the wind
 as whoever is told the digits can: the window takes one attempt at a time and closes after
 three failed ones (section 6).
 
+### A joining device's code (0.6)
+
+Source: `core/src/join/invitation.rs` (`JoinerLink`, `JOINER_PREFIX`, `MAX_JOINER_TEXT`,
+`MAX_JOINER_NAME`); `cbb pair` with no code, the Mac and tray apps' Join and a phone's Join
+show it (section 6, "A joining device's code").
+
+```
+cbb://joiner?s=<64 hex digits>&fp=<64 hex digits>&n=Office%20Mac
+```
+
+| Field | Count | Meaning |
+|-------|-------|---------|
+| `s` | one | the secret `S`, 32 random bytes in lowercase hex, not all zero |
+| `fp` | one | the key hash of the joiner's member key ([format](format.md), section 12), 64 lowercase hex digits |
+| `n` | one | the device's name, 1 to 128 bytes of UTF-8, percent-encoded |
+
+A reader takes a text of at most 512 bytes (`MAX_JOINER_TEXT`) that starts with
+`cbb://joiner?`, matched without regard to case, after leading and trailing white space. It
+refuses a second `s`, `fp` or `n`, a value of the wrong form, an all-zero `s` or a missing
+field; it skips a field it does not know. A maker cuts a longer name at a character boundary.
+The code lets a device of the group open a window for this key only, so seeing it gives no way
+in; it is still shown only while the device waits to join.
+
 ### The join QR code of the ESP32 firmware
 
 The ESP32 firmware joins no group in this release and shows no join QR code (`esp32/src`
-has no join); the only join QR code is the window's, above.
+has no join); the join QR codes are the window's and the joining device's, above.
 
 ## 8. Local control socket
 
@@ -1252,7 +1295,8 @@ has a root of the same form, which the computer holds in a file (section 10, "Ad
   "The window and who dials").
 - **Finding the members.** The app finds members through mDNS browsing (section 3), and TLS
   checks each peer by its member key in the group's records (section 4).
-- **Removal.** A device leaves the group by a removal record (section 10); a lost root phone
+- **Removal.** A device leaves the group by a removal record, or by its own word that it left
+  (section 10, "A device that leaves"); a lost root phone
   is replaced with the recovery key ("The recovery sheet (0.6)", section 10, "The recovery
   key").
 
@@ -1454,9 +1498,9 @@ The rules evaluate any powers and commands; the writers give only one set
 (`records::body::admin_grants`), so every client gives the same, whatever kind of device the
 admin is and whatever keeps its admin key (D-148): the powers `admit`, `manage`, `remove`,
 `remove-admins`, `freeze`, `thaw` and `hub`, and all commands. A device becomes an admin when
-it offered an admin key with its proof and its store is one the group's `key_level` accepts
-(attested, or its word for hardware); a key in a file only when the root says so
-(`cbb admin -allow-file-key`). A light device (role `leaf`) holds no admin key.
+it offered an admin key with its proof and its store is in hardware: attested when the group's
+`key_level` is `proven` (attestation required), else attested or its word for hardware; a key
+in a file never (D-151). A light device (role `leaf`) holds no admin key.
 
 No admin takes the group over: the root changes only by the recovery key ("A change of root").
 
@@ -1472,6 +1516,11 @@ watch, and no copy is sealed to it. The member key may be neither the watch's ad
 another key of the group. The key the watch made in its Secure Enclave is its offer, which the root's phone keeps
 like a pairing's (`cbb_member::offered`); the root makes the watch an admin with it, with the
 one set of every admin (D-140, D-148). It is never a hub (section 11).
+
+A watch has no window to dial: in no group it shows the code `cbb://watch?n=<name>&c=<nonce>`
+(the nonce 16 random bytes, hex), and the iPhone it is paired with scans it and writes the record
+as above, over WatchConnectivity, after the watch made its key for that nonce (D-155). To admit, a
+watch asks its iPhone to open a window (section 6) and shows the window's code.
 
 A watch's key signs the whole message of a record or a command (section 3, `label ‖ 0x00 ‖
 body`), never a digest: the core signs through `ExternalKey::sign_data` and checks the
@@ -1510,6 +1559,24 @@ revoked), leaves the group by itself: it deletes the group's keys and files, mak
 is ready to join again, as after `cbb leave` (D-141). A phone's app leaves once two reads in a
 row show it removed and says so on its start screen; a hub that was removed joins again as a
 member like any other device.
+
+#### A device that leaves
+
+A device other than the root's that leaves by itself (`cbb leave`, Leave in an app) first says so
+(D-153): it signs a word with its member key (format.md, section 9.7) and sends it in message
+`left` (t 32) to every peer connected then, and waits until each has sent the word back or hung
+up, for at most 10 seconds (`Mesh::say_left`); only then does it delete its keys and files. The
+word is the one thing a member key signs about the group, and only of its own device: it is no
+record, so it takes no room and enters no evaluation. A member takes a word that checks against its
+records (`RecordSet::take_left`), keeps it with the set (set file, field 13), sends it back to the
+peer it came from, passes it on to its other peers and to each peer that connects later, and leaves
+the device out of the group's state after the evaluation: the device goes from the list, its member
+and admin keys count as revoked (so nothing is sealed to it, no peer takes its connection, and its
+admin key commands no more), and it is no hub. A word stays while the records list its device, and
+goes with it once a removal does. The person sees once that the device left (docs/apps.md,
+"Notices", `device_left`). A device that leaves while no peer is connected tells nobody: the group
+lists it until an admin removes it, as before. A member of a version before the word ignores the
+message.
 
 #### Rooms and units
 
@@ -1918,15 +1985,23 @@ tunnel" below). `cbb` runs GotaTun's WireGuard and smoltcp's TCP in its process
 (`member/src/tunnel.rs`), with AmneziaWG (`member/src/awg.rs`) and VLESS over XHTTP
 (`member/src/vless.rs`).
 
-- Sync over the internet is off by default; nothing in this section happens on a device until
-  the user turns it on there (`cbb global on`, the control operation `away`). A device whose
-  tunnel secret sits in a file (every one but a Linux computer with a TPM, which seals it,
-  section 17) MUST ask for the user's consent first (`consent` in the request). The device
+- Sync over the internet is on from the start on a device that joins (D-152): the join leaves
+  the mark `away-on-start` beside the records, and the first start makes the tunnel keys with
+  sync over the internet on and removes the mark. Anywhere else it is off until the user turns it
+  on there (`cbb global on`, the control operation `away`): the device goes through no hub, but
+  it makes its tunnel keys as it starts (`paused` in `tunnel.json`) and asks the hubs it meets
+  for their offers (D-150). A device whose tunnel secret sits in a file (every one but a Linux
+  computer with a TPM, which seals it, section 17) MUST ask for the user's consent before it
+  turns it on later (`consent` in the request). The device
   keeps this section's state in `tunnel.json` next to the group's records (mode 0600); a
-  device that moves to another group turns sync over the internet off and deletes it.
+  device that moves to another group turns sync over the internet off and deletes it. Off, from
+  the start or turned off again, sync over the internet keeps the keys and the hubs' offers
+  (`paused` in `tunnel.json`): the device sends `tunnel` and keeps offers, so that it knows its
+  hubs and reaches them as soon as its user turns it on, but goes through no hub and reports
+  sync over the internet as off.
 - A device sends no key in its hello. On each member connection with a device that may be its
-  hub (the records give it an admin key or the root's hubs record names it), while sync over
-  the internet is on, it sends `tunnel` (t 15): field 2 its WireGuard key toward that hub,
+  hub (the records give it an admin key or the root's hubs record names it), with sync over the
+  internet on or off, it sends `tunnel` (t 15): field 2 its WireGuard key toward that hub,
   derived from its tunnel secret and the hub's ID, field 3 the confirmation tag of the
   pre-shared key both ends export from that connection's TLS (`hubkey`). It keeps, per hub,
   the last 8 keys it sent, the one the hub confirmed and the one of its last handshake
@@ -2042,7 +2117,12 @@ names it after the devices of its hubs record (`writers::name_hub`), then sends 
 - A hub that serves sends `hubs` (t 16) with field 3 (serving, 1) to each connected device
   that may be a hub, after the hello and when it starts serving, and field 2 (stopped, 1)
   when it stops being a hub; exactly one of the two, else the message is refused
-  (`hubkey::read_hubs`, `hubs/shape`). Fields 4 and 5 are not used: hubs pass neither offers
+  (`hubkey::read_hubs`, `hubs/shape`). It sends the devices that may not be hubs the same,
+  serving after the hello while it is a hub, serving or standing by, and when it starts
+  serving, and stopped when it stops being a hub, but not when it moves: their device lists
+  show a device as a hub as it last said so, else as they hold its offer or the root's hubs
+  record names it (`control::Device::hub`), and one that hears `stopped` forgets that hub's
+  offer. Fields 4 and 5 are not used: hubs pass neither offers
   nor clients.
 - A hub stands by, with no tunnel, while a hub above it in the order is connected and said
   it serves, and serves again a minute after it lost the last such hub
@@ -2061,15 +2141,15 @@ Copies are sealed end to end (section 4), so a hub needs no more trust than the 
 passes them between. A group has two kinds of hub, chosen when a device is made one (D-84):
 
 - A **trusted hub** is the root or an admin, as in the rest of this section. It reads the
-  copies as every reader does, and as an admin it admits devices; the group's key level
-  (section 17) applies to it as to every admin.
+  copies as every reader does, and as an admin it admits devices; its keys are in hardware
+  (section 17) as every admin's.
 - A hub that **only passes copies on** is a computer whose device record has `forward_only`
   (section 10), which the group's root alone signs, naming it in the hubs record too; an
   admin's order for one is refused (D-122). No copy is sealed to it, so it
   reads none; it makes no copies (every member refuses one whose origin has `forward_only`,
   [format](format.md), section 10.4), writes none to a clipboard and takes no `paste` or `action` command.
   It holds no admin key, so it makes no remote invitation (section 12): a device far away
-  joins through a trusted hub, or at home. No key level applies to it, since whoever takes
+  joins through a trusted hub, or at home. Its keys may be in a file, since whoever takes
   its keys can hold copies back and learn what any member in between learns (section 4,
   "What the members in between see"), and nothing more: an always-on board whose keys sit in
   files serves as well as any.
@@ -2092,8 +2172,8 @@ hub" on another device's page).
 2. The hub sends each client connected to it an offer that says it `moved`, so that the
    client takes the next hub in the order whose offer it holds, and drops its hub settings;
    its tunnel stops.
-3. It sends `hubs` with `stopped` to its connected peers that may be hubs, so that a hub
-   below it that stood by serves.
+3. It sends `hubs` with `stopped` to its connected peers, so that a hub below it that stood
+   by serves, and the others forget its offer.
 
 The receiver of the command answers `done` first and then stops. A device that was away and
 not connected keeps the stopped hub's offer until it meets a hub again; it tries the hubs in
@@ -2112,8 +2192,8 @@ in `member/src/away/serve.rs`, called from `serve_hub` in `member/src/live/away.
 - A hub that sees a period always holds the next key, made at random, and with it new
   AmneziaWG settings when it hides its tunnel and a new VLESS user ID when it has VLESS, which
   its offers give as `next-key`, `next-obfuscation` and `next-vless` from then on, to every
-  connected client at once (they connect again and take the offer with their next `tunnel`)
-  and to the others when they meet it.
+  connected client at once (a `result` with the offer on its connection, confirming the tag
+  of that connection's `tunnel`) and to the others when they meet it.
 - When a period comes that it serves with no key for, and at least three days after it made
   the next key, it serves with the next key in place of the old one, with the settings and
   the VLESS user ID that go with it: it starts its tunnel again, registers again with its
@@ -2129,8 +2209,9 @@ in `member/src/away/serve.rs`, called from `serve_hub` in `member/src/live/away.
 
 ### Obfuscation
 
-A hub speaks AmneziaWG instead of plain WireGuard unless the user turned it off (`cbb global
-hub -no-obfuscate -no-vless`). Its offer carries the settings in field 3 (table
+A hub speaks plain WireGuard unless the user turned AmneziaWG on (`cbb global hub -obfuscate`,
+or `-vless`, which brings it); a hub set again with neither on nor off, also by another
+device's `hub` command (section 15), keeps what it had. Its offer carries the settings in field 3 (table
 `obfuscation`); every client sets them on its end before the hub as its peer:
 
 | Field | Name | Meaning |
@@ -2169,13 +2250,13 @@ and keeps it with its key; it learns the rest from the forwarder's answer when i
 | 3 | `host` | the site whose name the TLS handshake carries and its certificate must carry; required in 0.6 |
 | 4 | `path` | the path the web server passes, a slash and 8 to 64 of `A-Z a-z 0-9 - _`, then the group's own part, made from the user ID (section 13, "VLESS"); required in 0.6 |
 
-- A hub at a forwarder asks for VLESS unless the user turned it off (`cbb global hub
-  -no-vless`). A hub that sets VLESS speaks AmneziaWG as well ("Obfuscation" above): its offer
+- A hub at a forwarder asks for VLESS when the user turned it on (`cbb global hub -vless`),
+  and keeps it, set again, until the user turns it off (`-no-vless`, or `-no-obfuscate`). A hub that sets VLESS speaks AmneziaWG as well ("Obfuscation" above): its offer
   carries `obfuscation` beside `vless`. Inside VLESS it hides WireGuard's fixed sizes from
   what the TLS records show, and over UDP it lets a client try the faster way first.
 - Until the hub has the forwarder's answer it MUST NOT send an offer with `vless`. When the
-  answer comes, or changes, the clients connected connect again and take the new offer with
-  their next `tunnel`.
+  answer comes, or changes, each client connected gets the new offer on its connection, which
+  stays up.
 - The client runs VLESS without encryption (Xray-core) from a local UDP port to that
   endpoint, and points its WireGuard at the local port. It is XHTTP's `packet-up` mode (plain
   HTTP requests, which any web server and proxy passes) on `path`, with `host` as the host,
@@ -3300,19 +3381,16 @@ device.
   with a value the reader does not know, counts as `hardware` for a `phone` and as `file`
   for every other role. `cbb status` and the
   apps' device pages show it.
-- **Admins.** By default a device whose keys sit in a file does not become an admin: the
-  root asks the user first, who allows it after a warning that whoever copies the file acts
-  as an admin until another admin removes it (`cbb admin -allow-file-key`, and the warning
-  in the phones' "Make it an admin" dialog). The root then signs the device record with
-  `store` `file`. Moving the hub to such a computer makes it an admin only through that
-  dialog; a hub that only passes copies on is no admin, and no key store keeps a computer from
+- **Admins.** A device whose keys sit in a file never becomes an admin (D-151): the root
+  refuses it, and no app offers "Make it an admin" for it. Records an older root signed with
+  such an admin stay valid until the root takes its rights back. A hub that only passes copies
+  on is no admin, and no key store keeps a computer from
   being one.
 - **The root.** `cbb new` on a computer warns that its root key is a file: the group's CA
   keys are not in the TPM or the Secure Enclave yet (roadmap, D-44). A computer that holds
   the current root's CA key in a file therefore says `file` for its keys, in its hello and
-  `cbb status`, whatever its member key, and `cbb new` signs the level `files` for its
-  group; `key_level` refuses `hardware` and `proven` there. Making a group or an admin with
-  keys in a file asks first too.
+  `cbb status`, whatever its member key, and `key_level` refuses `proven` there. The level
+  `files` that 0.6 signed counts as `hardware` (D-151).
 - **The attestation challenge.** An Android key is made with the attestation challenge
   `SHA-256("cbb attest v1" || field(group tag) || field(member key) || salt)`, where
   `field` is a two-byte big-endian length followed by the bytes, the group tag is its
@@ -3780,6 +3858,8 @@ table, against the registry (`CBB_WRITE_BOUNDS=1` writes the table again).
 | `join::invitation::HOME_DIGITS` | 6 | frozen | the digits of a home window's code, CPace's password |  |
 | `join::invitation::MAX_WINDOW_ADDRS` | 4 | reader | addresses in a home window's QR code |  |
 | `join::invitation::MAX_WINDOW_TEXT` | 512 | reader | the text of a home window's QR code |  |
+| `join::invitation::MAX_JOINER_TEXT` | 512 | reader | the text of a joining device's own code |  |
+| `join::invitation::MAX_JOINER_NAME` | 128 | reader | the name in a joining device's own code |  |
 | `join::invitation::ATTEMPT_MS` | 30000 | reader | the machine's steps of one attempt |  |
 | `join::waiting::MAX_WAIT_MS` | 86400000 | frozen | a request held a day | `waiting/requests` |
 | `join::waiting::MAX_REQUESTS` | 16 | frozen | requests by guest paths | `waiting/requests` |
@@ -3888,5 +3968,5 @@ section lists what an implementation must not get wrong, by section.
 - **Updates** (section 16) are taken only under the pinned root keys and never to an older
   version than the device has seen, so neither a server nor the network can hold a device
   back or give it another build.
-- **Keys in files** (section 17) can be copied by whoever reads the disk; such a device
-  becomes an admin or turns sync over the internet on only after the user's consent.
+- **Keys in files** (section 17) can be copied by whoever reads the disk; such a device is
+  never an admin (D-151) and turns sync over the internet on only after the user's consent.

@@ -27,6 +27,8 @@ final class WatchLink: NSObject {
     /// The background tasks of the actions the watch asked with the phone's
     /// key (D-145).
     private var nearTasks: Set<UIBackgroundTaskIdentifier> = []
+    /// The window the watch asked for, while it is open (D-155).
+    private var windowTask: Task<Void, Never>?
     /// The paired watch's device ID in the group, as its own context says.
     private var watchDevice: String?
 
@@ -59,6 +61,9 @@ final class WatchLink: NSObject {
         /// The watch has no passcode, or its wrist detection is off.
         case notProtected
         case noSecureEnclave
+        /// The watch shows no code with the nonce the person scanned: it
+        /// is another watch than this iPhone's own (D-155).
+        case notThisWatch
         case refused(String)
     }
 
@@ -71,31 +76,70 @@ final class WatchLink: NSObject {
     /// Asks the watch, whose app must be open, to make a new key: for the
     /// group, or with renew, its device ID, in place of the admin key the
     /// root took back (D-144).
-    func keyRequest(renew: String? = nil) async throws -> WatchState.KeyRequest {
-        let reply = try await send(renew.map { [WatchState.renewKey: $0] } ?? [WatchState.certifyKey: true])
+    /// With code, the nonce of the code the person scanned on the watch:
+    /// the watch refuses it unless it shows that code (D-155).
+    func keyRequest(renew: String? = nil, code: String? = nil) async throws -> WatchState.KeyRequest {
+        var ask: [String: Any] = renew.map { [WatchState.renewKey: $0] } ?? [WatchState.certifyKey: true]
+        if let code { ask[WatchState.codeKey] = code }
+        // Adding the watch: it is looked for over WatchConnectivity for a
+        // while, so that a moment when it is out of reach fails nothing.
+        let reply = try await send(ask, lookingFor: Self.looking)
         if let d = reply[WatchState.requestKey] as? Data { return try JSONDecoder().decode(WatchState.KeyRequest.self, from: d) }
         switch reply[WatchState.refusedKey] as? String {
         case WatchState.notProtected: throw Failure.notProtected
         case WatchState.noSecureEnclave: throw Failure.noSecureEnclave
+        case WatchState.notThisWatch: throw Failure.notThisWatch
         case let why: throw Failure.refused(why ?? "")
         }
     }
 
     /// Tells the watch its place in the group once the root added it.
     func admit(_ a: WatchState.Admission) async throws {
-        let reply = try await send([WatchState.admittedKey: try JSONEncoder().encode(a)])
+        let reply = try await send([WatchState.admittedKey: try JSONEncoder().encode(a)], lookingFor: Self.looking)
         guard reply[WatchState.admittedKey] as? Bool == true else { throw Failure.refused(reply[WatchState.refusedKey] as? String ?? "") }
     }
 
-    private func send(_ message: [String: Any]) async throws -> [String: Any] {
+    /// How long adding the watch looks for it.
+    static let looking: Duration = .seconds(30)
+
+    /// Sends message to the watch's app and returns its answer. With
+    /// lookingFor, a watch out of reach is looked for that long: tried
+    /// again every half second while WatchConnectivity says it is not
+    /// reachable; the watch's app, while it shows its code, says hello
+    /// every two seconds, which wakes this app's side of the link.
+    private func send(_ message: [String: Any], lookingFor: Duration = .seconds(2)) async throws -> [String: Any] {
         start()
-        guard let session, session.isReachable else { throw Failure.notReachable }
+        guard let session else { throw Failure.notReachable }
         nonisolated(unsafe) let m = message
-        return try await withCheckedThrowingContinuation { (c: CheckedContinuation<[String: Any], Error>) in
-            session.sendMessage(m, replyHandler: { reply in
-                nonisolated(unsafe) let r = reply
-                c.resume(returning: r)
-            }, errorHandler: { c.resume(throwing: $0) })
+        let clock = ContinuousClock()
+        let end = clock.now.advanced(by: lookingFor)
+        var said = false
+        while true {
+            if session.activationState == .activated, session.isReachable {
+                do {
+                    return try await withCheckedThrowingContinuation { (c: CheckedContinuation<[String: Any], Error>) in
+                        session.sendMessage(m, replyHandler: { reply in
+                            nonisolated(unsafe) let r = reply
+                            c.resume(returning: r)
+                        }, errorHandler: { c.resume(throwing: $0) })
+                    }
+                } catch let e as WCError where e.code == .notReachable && clock.now < end {
+                    log.notice("the watch went out of reach while it was asked; looking for it again")
+                }
+            } else if clock.now >= end {
+                log.error("""
+                    the watch is not reachable: session \(session.activationState.rawValue, privacy: .public), \
+                    paired \(session.isPaired, privacy: .public), app installed \(session.isWatchAppInstalled, privacy: .public)
+                    """)
+                throw Failure.notReachable
+            } else if !said {
+                said = true
+                log.info("""
+                    looking for the watch: session \(session.activationState.rawValue, privacy: .public), \
+                    paired \(session.isPaired, privacy: .public), app installed \(session.isWatchAppInstalled, privacy: .public)
+                    """)
+            }
+            try await Task.sleep(for: .milliseconds(500))
         }
     }
 
@@ -104,10 +148,6 @@ final class WatchLink: NSObject {
     func reportNear(_ model: AppModel) {
         let reachable = session.map { $0.activationState == .activated && $0.isReachable } ?? false
         model.group.near(reachable ? watchDevice.map { [$0] } ?? [] : [])
-    }
-
-    func eventsChanged() {
-        update(AppModel.shared)
     }
 
     static func state(_ model: AppModel) -> WatchState {
@@ -145,7 +185,6 @@ final class WatchLink: NSObject {
             }
         }
         s.sync = s.hasGroup ? model.syncOff == nil : nil
-        s.events = Notifier.shared.recent
         s.theme = UserDefaults.standard.string(forKey: ThemeChoice.key) ?? Tokens.themes[0].name
         return s
     }
@@ -224,11 +263,111 @@ extension WatchLink {
         }
     }
 
+    /// Opens a window for the watch with the phone's own key (D-155), as
+    /// near opens the key for an action: the person confirmed it on the
+    /// wrist and the password the watch sent opens the key in place of Face
+    /// ID. The answer is the window's code once it is open; the window stays
+    /// open until a device joins, the watch closes it or its time is up, and
+    /// the end goes to the watch with windowEndKey.
+    func openWindow(_ data: Data) async -> [String: Any] {
+        do {
+            let ask = try JSONDecoder().decode(WatchState.Near.self, from: data)
+            let model = AppModel.shared
+            let seen = UInt64(UserDefaults.standard.string(forKey: Self.counterKey) ?? "") ?? 0
+            guard ask.counter > seen, ask.action == WatchState.addDevice, model.group.watchActsNear, model.isAdmin else {
+                return [WatchState.refusedKey: String(localized: "The iPhone cannot do that now.", bundle: .app)]
+            }
+            UserDefaults.standard.set(String(ask.counter), forKey: Self.counterKey)
+            windowTask?.cancel()
+            let once = Once()
+            let shown: WatchState.Window = try await withCheckedThrowingContinuation { c in
+                windowTask = Task { @MainActor in
+                    let task = UIApplication.shared.beginBackgroundTask(withName: "watch window") {
+                        Task { @MainActor in WatchLink.shared.windowTask?.cancel() }
+                    }
+                    defer { UIApplication.shared.endBackgroundTask(task) }
+                    do {
+                        let name = try await LiveGroup.$watchPassword.withValue(ask.password) {
+                            try await model.group.openWindow(joiner: "") { qr, digits in
+                                if once.take() { c.resume(returning: WatchState.Window(qr: qr, digits: digits)) }
+                            }
+                        }
+                        log.info("\(name, privacy: .public) joined through the window the watch asked for")
+                        await model.refresh()
+                        self.update(model)
+                        self.tell([WatchState.windowEndKey: name])
+                    } catch {
+                        if once.take() {
+                            c.resume(throwing: error)
+                        } else if !(error is CancellationError) {
+                            log.error("watch's window ended: \(String(reflecting: error), privacy: .public)")
+                            self.tell([WatchState.windowEndKey: "", WatchState.refusedKey: AppModel.describe(error)])
+                        }
+                    }
+                }
+            }
+            return [WatchState.windowKey: try JSONEncoder().encode(shown)]
+        } catch {
+            log.error("watch's window not opened: \(String(reflecting: error), privacy: .public)")
+            return [WatchState.refusedKey: AppModel.describe(error)]
+        }
+    }
+
+    /// Removes the paired watch from the group as it asked (Leave the
+    /// group on the watch): with the phone's key, opened by the password
+    /// the watch sent where it keeps one (D-145), else after Face ID. Only
+    /// the watch's own device, and only by an admin phone.
+    func leave(_ data: Data) async -> [String: Any] {
+        do {
+            let ask = try JSONDecoder().decode(WatchState.Leave.self, from: data)
+            let model = AppModel.shared
+            let seen = UInt64(UserDefaults.standard.string(forKey: Self.counterKey) ?? "") ?? 0
+            guard ask.counter > seen, ask.device == watchDevice,
+                  model.devices.contains(where: { $0.id == ask.device && $0.role == "watch" }) else {
+                return [WatchState.refusedKey: String(localized: "The iPhone cannot do that now.", bundle: .app)]
+            }
+            guard model.isAdmin else {
+                return [WatchState.refusedKey: String(localized: "Only an admin removes the watch. Remove it on an admin's device.", bundle: .app)]
+            }
+            UserDefaults.standard.set(String(ask.counter), forKey: Self.counterKey)
+            if let p = ask.password, model.group.watchActsNear {
+                try await LiveGroup.$watchPassword.withValue(p) { try await model.group.remove(ask.device) }
+            } else {
+                try await model.group.remove(ask.device)
+            }
+            await model.refresh()
+            update(model)
+            return [WatchState.doneKey: true]
+        } catch {
+            log.error("watch not removed: \(String(reflecting: error), privacy: .public)")
+            return [WatchState.refusedKey: AppModel.describe(error)]
+        }
+    }
+
+    /// Resumes a continuation once, from whichever comes first.
+    @MainActor private final class Once {
+        private var taken = false
+        func take() -> Bool {
+            defer { taken = true }
+            return !taken
+        }
+    }
+
+    /// Tells the watch something it does not answer, when it is reachable.
+    private func tell(_ message: [String: Any]) {
+        guard let session, session.isReachable else { return }
+        session.sendMessage(message, replyHandler: nil) { log.error("watch not told: \(String(reflecting: $0), privacy: .public)") }
+    }
+
     /// Hands the watch, whose app must be open, the password of the phone's
     /// root or admin key after Face ID, or asks it to forget it (D-145).
     func handPassword(_ on: Bool, _ model: AppModel) async throws {
         if on {
             guard let group = model.group.groupID else { throw Failure.refused("") }
+            // The watch must answer before Face ID opens the key: a watch
+            // out of reach would leave a password asked for nothing.
+            start()
+            guard session?.isReachable == true else { throw Failure.notReachable }
             let p = WatchState.Password(group: group, password: try await model.group.passwordForWatch())
             let reply = try await send([WatchState.passwordKey: try JSONEncoder().encode(p)])
             guard reply[WatchState.passwordKey] as? Bool == true else { throw Failure.refused(reply[WatchState.refusedKey] as? String ?? "") }
@@ -354,6 +493,25 @@ extension WatchLink: WCSessionDelegate {
         }
     }
 
+    /// The watch's hello while it shows its code: nothing to answer; it
+    /// keeps this side of the link awake while the person scans.
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if message[WatchState.helloKey] != nil {
+            log.debug("the watch says it shows its code")
+        }
+    }
+
+    /// Something broke on the watch: the iPhone files the report and asks
+    /// the person, as for its own breaks.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        guard let b = userInfo[WatchState.bugKey] as? [String: String] else { return }
+        log.error("the watch broke: \(b["name"] ?? "", privacy: .public): \(b["details"] ?? "", privacy: .public)")
+        Task { @MainActor in
+            AppModel.shared.broke(kind: b["kind"] ?? "error", name: b["name"] ?? "watch", details: b["details"] ?? "",
+                                  model: b["model"], build: b["build"])
+        }
+    }
+
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
 
     /// After the user switches to another watch.
@@ -371,6 +529,22 @@ extension WatchLink: WCSessionDelegate {
         }
         if let d = message[WatchState.nearKey] as? Data {
             Task { @MainActor in reply(await self.near(d)) }
+            return
+        }
+        if let d = message[WatchState.windowKey] as? Data {
+            Task { @MainActor in reply(await self.openWindow(d)) }
+            return
+        }
+        if let d = message[WatchState.leaveKey] as? Data {
+            Task { @MainActor in reply(await self.leave(d)) }
+            return
+        }
+        if message[WatchState.closeWindowKey] != nil {
+            Task { @MainActor in
+                self.windowTask?.cancel()
+                self.windowTask = nil
+                reply([:])
+            }
             return
         }
         if let d = message[WatchState.signatureKey] as? Data {

@@ -15,6 +15,9 @@ PB_BIND(cbb_api_v1_ProcessOpen_AddDevice, cbb_api_v1_ProcessOpen_AddDevice, AUTO
 PB_BIND(cbb_api_v1_ProcessOpen_Join, cbb_api_v1_ProcessOpen_Join, AUTO)
 
 
+PB_BIND(cbb_api_v1_ProcessOpen_Join_OwnCode, cbb_api_v1_ProcessOpen_Join_OwnCode, AUTO)
+
+
 PB_BIND(cbb_api_v1_ProcessOpen_Invite, cbb_api_v1_ProcessOpen_Invite, AUTO)
 
 
@@ -43,6 +46,9 @@ PB_BIND(cbb_api_v1_ProcessAnswer, cbb_api_v1_ProcessAnswer, AUTO)
 
 
 PB_BIND(cbb_api_v1_ProcessAnswer_Sheet, cbb_api_v1_ProcessAnswer_Sheet, AUTO)
+
+
+PB_BIND(cbb_api_v1_ProcessAnswer_Found, cbb_api_v1_ProcessAnswer_Found, AUTO)
 
 
 PB_BIND(cbb_api_v1_ProcessAnswer_Card, cbb_api_v1_ProcessAnswer_Card, AUTO)

@@ -6,8 +6,8 @@ a desktop's clipboard, keys in a TPM, the Bluetooth keyboard and the TVs' remote
 commands, paths and service are the same ([commands](../docs/reference/cli.md#without-cbb-helper)).
 It speaks the member protocol of [docs/protocol.md](../docs/protocol.md) like any member and
 
-- keeps its keys in files, so it is the root or an admin only where the group's level allows
-  keys in files ([keys](../docs/guide/keys.md#the-three-levels));
+- keeps its keys in files, so it is never an admin, though it can be a hub
+  ([keys](../docs/guide/keys.md#admins-and-attestation));
 - dials the computers on the home network (found by mDNS, or named with `-peer`), and
   publishes itself in mDNS and listens on the member port, TCP 8764, so that phones and
   other devices dial it: a phone syncs with it directly, with no computer on;

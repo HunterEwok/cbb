@@ -204,8 +204,8 @@ Pass: the certificate is renewed by an admin, `cbb status` shows the new expiry,
 Fail: it expires or sync stops.
 
 **L5. Admin computer (layout A).** Runs: auto (`fleet`: `G20-roles`); manual on real devices.
-1. On the hub (root) `cbb admin WIN` is refused, since its keys sit in a file; `cbb admin
-   -allow-file-key WIN` makes it one, and `cbb status` marks the Windows member as admin.
+1. On the hub (root) `cbb admin WIN` makes the Windows member an admin (its keys are in its TPM;
+   a computer whose keys sit in a file is refused, D-151), and `cbb status` marks it as admin.
 2. On the Windows admin `cbb pair` and admit a new device; then remove it there.
 3. Turn the hub off; the Windows admin still admits a device.
 4. Turn the hub on; on it `cbb remove WIN`.
@@ -215,8 +215,8 @@ Pass: each step works; after step 4 nothing re-pairs. Fail: an admin cannot admi
 1. Turn the hub (main device) off.
 2. On the replacement computer run `cbb recovery -leave HUB` and provide the recovery key printed
    by `cbb new` (D-117; `cbb takeover` returns an error pointing to `cbb recovery`).
-3. Copy on each remaining device; it arrives everywhere. On the new main device run `cbb admin
-   -allow-file-key` for another computer.
+3. Copy on each remaining device; it arrives everywhere. On the new main device run `cbb admin`
+   for another computer whose keys are in hardware.
 4. Turn the old main device on.
 Pass: the replacement computer is the main device, no device re-pairs, and the old main device is
 refused by every member. Fail: any member follows the old main device.
@@ -509,12 +509,13 @@ group's CA keys, and they stay off a container.
 4. `docker restart`; then a new container from the same volume (`docker compose up -d
    --force-recreate`, as after `docker compose pull`). After each, `cbb status` shows the same
    group, `cbb sync` says sync is on, and a copy on another member arrives on `nas` and on the rest.
-5. Only as an explicit choice for the run, since it puts an admin key in a file
-   ([Keys and attestation](../guide/keys.md#the-three-levels), level 3): first `cbb admin nas` on `desktop`, which must
-   be refused ("offers no admin key"); then `CBB_KEYS_IN_FILE: "yes"` in the compose file
-   and `docker compose up -d`; on `desktop` `cbb admin -allow-file-key nas`; on `nas` `cbb
-   global on` (it asks about the keys in files), `cbb global hub HOST_ADDRESS:8764 -firewall
-   no`, and on the host the rule it prints for the UDP port. `remote` joins sync over the internet
+5. First `cbb admin nas` on `desktop`, which must be refused ("offers no admin key"); then
+   `CBB_KEYS_IN_FILE: "yes"` in the compose file and `docker compose up -d`; `cbb admin nas` on
+   `desktop` is refused again, since its keys are in a file
+   ([Keys and attestation](../guide/keys.md#admins-and-attestation)); on `desktop` make `nas` a
+   hub that only passes copies on (`cbb global hub -on nas -forward-only HOST_ADDRESS:8764`), on
+   `nas` `cbb global on` (it asks about the keys in files), and on the host the rule it prints
+   for the UDP port. `remote` joins sync over the internet
    (P11) and syncs with `desktop` through the container's tunnel. At the end `desktop` revokes
    `nas` (R3), which takes its admin key with it.
 Pass: steps 1 to 4 as written, with no step needing more than the compose file gives (no

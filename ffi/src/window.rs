@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 use cbb_core::error::{Error, Result};
 use cbb_core::identity::ExternalKey;
 use cbb_core::join::PairError;
-use cbb_core::join::invitation::{MAX_FAILURES, Network, Open, WindowLink};
+use cbb_core::join::invitation::{JoinerLink, MAX_FAILURES, Network, Open, WindowLink};
 use cbb_core::join::session::{Adb, MemberSession, error_frame};
 use cbb_core::records::Key;
 use cbb_core::tls::bykey;
@@ -61,6 +61,12 @@ struct NewArgs {
     /// Android announce it with the system's DNS-SD from the answer.
     #[serde(default)]
     mdns: bool,
+    /// The code a joining device shows, which the app scanned
+    /// (`cbb://joiner?…`, D-154): the window then takes that device's key
+    /// alone, by the ID and secret its code gives, and shows no code of its
+    /// own.
+    #[serde(default)]
+    joiner: String,
 }
 
 #[derive(Serialize)]
@@ -81,6 +87,10 @@ struct NewAnswer {
     port: u16,
     /// The QR code's modules, a row of '1' and '0' each.
     modules: Vec<String>,
+    /// For a window opened by a joining device's code: the name its code
+    /// gives, for "Waiting for …"; qr, digits and modules are then empty.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    joiner: String,
 }
 
 #[derive(Clone, Serialize)]
@@ -183,10 +193,19 @@ impl Window {
             n => n.min(MAX_SECS),
         };
         let now = cbb_member::uptime::wall_ms().max(0).unsigned_abs();
-        let (open, digits) = cbb_member::admitting::home_window(now, Duration::from_secs(secs));
+        let joiner = a.joiner.trim();
+        let (open, digits, qr, joiner_name) = if joiner.is_empty() {
+            let (open, digits) = cbb_member::admitting::home_window(now, Duration::from_secs(secs));
+            let link =
+                WindowLink { addrs: addresses(&a.addrs, port), fp, id: open.invitation.id, digits: digits.clone() };
+            (open, digits, link.text(), String::new())
+        } else {
+            let code =
+                JoinerLink::parse(joiner).ok_or_else(|| Error::msg("this is not the code of a joining device"))?;
+            let open = code.open(now, now.saturating_add(secs.saturating_mul(1000)));
+            (open, String::new(), String::new(), code.name.clone())
+        };
         let id = open.invitation.id;
-        let link = WindowLink { addrs: addresses(&a.addrs, port), fp, id, digits: digits.clone() };
-        let qr = link.text();
         let shared = Arc::new(Shared {
             st: Mutex::new(StateAnswer {
                 version: 1,
@@ -283,10 +302,19 @@ impl Window {
                 });
             }
         });
-        let modules = crate::join::modules(&qr)?;
+        let modules = if qr.is_empty() { Vec::new() } else { crate::join::modules(&qr)? };
         Ok((
             Window { live, shared },
-            NewAnswer { qr, digits, id: cbb_core::bytes::hex(&id), fingerprint, expires: secs, port, modules },
+            NewAnswer {
+                qr,
+                digits,
+                id: cbb_core::bytes::hex(&id),
+                fingerprint,
+                expires: secs,
+                port,
+                modules,
+                joiner: joiner_name,
+            },
         ))
     }
 

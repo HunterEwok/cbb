@@ -188,6 +188,8 @@ pub fn actions(list: &mut [Device]) {
     for d in list.iter_mut() {
         let member = d.role == "member";
         let rootless = d.store == "rootless";
+        // A key in a file is never an admin's (D-151).
+        let in_file = rootless || d.store == "file";
         let mut out: Vec<&str> = Vec::new();
         if admin {
             out.push("rename");
@@ -214,7 +216,7 @@ pub fn actions(list: &mut [Device]) {
         if root && !d.this && !d.root {
             if d.admin {
                 out.push("take_admin");
-            } else if (d.offers_admin || d.role == "watch") && !d.frozen && !rootless {
+            } else if (d.offers_admin || d.role == "watch") && !d.frozen && !in_file {
                 // A watch with no offer makes a new key when the root's
                 // phone asks it, as the root makes it an admin (D-144).
                 out.push("make_admin");
@@ -361,6 +363,15 @@ mod tests {
         assert_eq!(acts(&list[1]), ["rename", "remove", "mute", "make_hub", "make_admin"]);
         assert_eq!(acts(&list[2]), ["rename", "remove", "mute", "stop_hub", "take_admin", "freeze"]);
         assert_eq!(acts(&list[3]), ["rename", "remove", "mute"], "a phone is never a hub");
+        list[1].store = "file".into();
+        actions(&mut list);
+        assert_eq!(
+            acts(&list[1]),
+            ["rename", "remove", "mute", "make_hub"],
+            "a key in a file is a hub's, never an admin's"
+        );
+        list[1].store = "hardware".into();
+        actions(&mut list);
 
         // On an admin: no rights of admins to give or take, but another
         // admin is removed, frozen and unfrozen like any admin does.

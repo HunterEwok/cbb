@@ -18,12 +18,33 @@ update_method() {
 	esac
 }
 
+# other_cbb CBB warns of each other cbb on PATH, or where Homebrew puts
+# one, that the cbb command may run instead of the installed CBB: an old
+# Homebrew copy before /usr/local/bin is one (cbb update -installed-by
+# keeps only one way of updating).
+other_cbb() {
+	oc_seen=
+	oc_ifs=$IFS
+	IFS=:
+	for oc_dir in $PATH /opt/homebrew/bin /usr/local/bin /home/linuxbrew/.linuxbrew/bin; do
+		oc_other=$oc_dir/cbb
+		if [ -z "$oc_dir" ] || [ -d "$oc_other" ] || [ ! -x "$oc_other" ] || [ "$oc_other" -ef "$1" ]; then
+			continue
+		fi
+		case " $oc_seen " in *" $oc_other "*) continue ;; esac
+		oc_seen="$oc_seen $oc_other"
+		say "Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb)." "$oc_other" "$1"
+	done
+	IFS=$oc_ifs
+}
+
 # update_setup CBB BIN [on|off] records with the installed CBB how BIN
 # came and, for a copy that updates itself, sets automatic updates: as
 # given, else as answered before, else it asks. An update (CBB_UPDATING,
 # set by cbb update) asks nothing and writes the kept timer again.
 update_setup() {
 	upd_cbb=$1
+	other_cbb "$upd_cbb"
 	upd_method=$(update_method "$2")
 	upd_auto=${3:-${CBB_AUTO_UPDATE:-}}
 	# A rootless install (install-rootless.sh) changes its timer itself.

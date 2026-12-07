@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 20a2e8abed24 -->
+<!-- source: eb0459b2ae48 -->
 # Bila programu
 
 Kwa yeyote anayetaka kuunda na kusimamia kikundi cha Connect Beyond Borders kwa kutumia kompyuta pekee, bila programu ya simu. Kwenye ukurasa huu, unaunda kikundi kwenye kompyuta moja, unaongeza kompyuta zaidi kwenye mtandao wako wa nyumbani, unaweka msimamizi wa pili, na unaongeza kompyuta kutoka mtandao mwingine kupitia SSH au VPN.
@@ -20,7 +20,7 @@ Chagua kompyuta inayowashwa mara kwa mara (Linux, macOS, Windows, au FreeBSD) na
 
 2. Hifadhi **karatasi ya urejeshaji** inayoonyeshwa kwenye skrini—mistari minne ya herufi na tarakimu pamoja na msimbo wa QR. Ichapishe au uiandike na uihifadhi mahali tofauti na vifaa vyako.
 
-**Matokeo:** Kompyuta hii inakuwa kifaa kikuu cha kikundi. Kwenye Mac yenye Apple silicon au chipu ya T2, au kompyuta ya Linux au Windows yenye TPM 2.0, funguo zake hukaa kwenye maunzi ya usalama; vinginevyo hukaa kwenye faili zilizolindwa (`cbb keys` huanza kwenye `files`; tazama [Funguo na uthibitisho](keys.md)). Hakuna kinachohifadhi nakala ya karatasi ya urejeshaji—ndiyo njia pekee ya kuhamisha kikundi ikiwa kompyuta hii itapotea.
+**Matokeo:** Kompyuta hii inakuwa kifaa kikuu cha kikundi. Kwenye Mac yenye Apple silicon au chipu ya T2, au kompyuta ya Linux au Windows yenye TPM 2.0, funguo zake hukaa kwenye maunzi ya usalama; vinginevyo hukaa kwenye faili zilizolindwa ambazo `cbb new` huonya kuzihusu (tazama [Funguo na uthibitisho](keys.md)). Hakuna kinachohifadhi nakala ya karatasi ya urejeshaji—ndiyo njia pekee ya kuhamisha kikundi ikiwa kompyuta hii itapotea.
 
 ## 2. Ongeza kompyuta kwenye mtandao wako wa nyumbani
 
@@ -48,19 +48,12 @@ Pandisha cheo kompyuta ya pili kuwa **msimamizi** ili bado uweze kuongeza na kuo
 
 1. Tafuta jina la kompyuta au kitambulisho cha kifaa kwa `cbb status`.
 2. Kwenye kifaa kikuu, pandisha cheo kompyuta hiyo:
-   - **Kompyuta yenye TPM 2.0 au Secure Enclave:**
 
-     ```sh
-     sudo cbb admin NAME
-     ```
+   ```sh
+   sudo cbb admin NAME
+   ```
 
-   - **Kompyuta ambayo funguo zake hukaa kwenye faili** (inahitaji kiwango cha funguo `files`, kinachowekwa kwa `sudo cbb keys files`):
-
-     ```sh
-     sudo cbb admin -allow-file-key NAME
-     ```
-
-     Yeyote anayenakili faili za funguo za msimamizi mwenye funguo za faili anaweza kutenda kama msimamizi hadi msimamizi mwingine aiondoe kompyuta hiyo, kwa hiyo pandisha cheo kompyuta unazozilinda kimwili na zenye diski iliyosimbwa pekee.
+   Ni kompyuta tu ambayo funguo zake ziko kwenye TPM 2.0 au Secure Enclave inayoweza kuwa msimamizi; ile ambayo funguo zake ziko kwenye faili bado inaweza kuwa kitovu ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
 
 **Matokeo:** `cbb status` inaorodhesha kompyuta ya pili kama msimamizi, nayo inaweza kuendesha `sudo cbb pair` na `sudo cbb remove NAME` kwa wanachama wa kawaida.
 

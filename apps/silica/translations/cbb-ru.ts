@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>Снять заглушение</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>Ждём, пока %1 подтвердит…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>
@@ -577,6 +581,10 @@
         <translation>На %1 открыта только текстовая консоль, а вставка в консоли там выключена.</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>Это может сделать только администратор.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>Приглашение делает только администратор: телефон-администратор здесь или cbb invite на компьютере-администраторе.</translation>
     </message>
@@ -609,6 +617,10 @@
         <translation>Что-то в CBB сломалось. Запускаем заново.</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>Что-то пошло не так. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>YubiKey ответил не так, как ожидалось. Подключите его заново и попробуйте снова.</translation>
     </message>
@@ -635,6 +647,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>Устройство не приняло команду.</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>Устройство не подключено. Попробуйте ещё раз, когда оно будет на связи.</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>Группа сейчас этого не разрешает.</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -737,6 +757,10 @@
         <translation>Эта сборка CBB повреждена.</translation>
     </message>
     <message>
+        <source>This device cannot do this yet.</source>
+        <translation>Это устройство пока не умеет это делать.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Это не приглашение CBB.</translation>
     </message>
@@ -805,6 +829,10 @@
     <message>
         <source>%1 is now the group's main device, in place of %2.</source>
         <translation>%1 теперь главное устройство группы вместо %2.</translation>
+    </message>
+    <message>
+        <source>%1 left the group.</source>
+        <translation>%1 вышел из группы.</translation>
     </message>
     <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
@@ -963,6 +991,25 @@
     <message>
         <source>Try again</source>
         <translation>Попробовать снова</translation>
+    </message>
+</context>
+<context>
+    <name>JoinNoticeDialog</name>
+    <message>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
+        <translation>Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: синхронизация через интернет включена, а администраторы могут им управлять. Любое из этого можно выключить в настройках.</translation>
+    </message>
+    <message>
+        <source>Before you join</source>
+        <translation>Перед вступлением</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Продолжить</translation>
+    </message>
+    <message>
+        <source>Don't show again</source>
+        <translation>Больше не показывать</translation>
     </message>
 </context>
 <context>
@@ -1631,24 +1678,28 @@
         <translation>Подключение к ретранслятору…</translation>
     </message>
     <message>
-        <source>For a group without a hub of its own: the devices meet at a relay, such as one set up with cbb relay, while the app syncs. The clipboard stays encrypted between the devices, but the relay learns which of them are online and their addresses, and which talk to each other, when and how much. Leave both fields empty to stop.</source>
-        <translation>Для группы без собственного хаба: устройства встречаются на ретрансляторе, например запущенном командой cbb relay, пока идёт синхронизация. Буфер обмена остаётся зашифрованным между устройствами, но ретранслятор узнаёт, какие из них в сети, их адреса, и какие из них общаются друг с другом, когда и сколько. Чтобы перестать, оставьте оба поля пустыми.</translation>
+        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
+        <translation>Для группы без хаба: устройства встречаются на ретрансляторе через интернет. По умолчанию выключен.</translation>
     </message>
     <message>
         <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
         <translation>Укажите адрес ретранслятора с портом и его ключ, как их выводит cbb relay, или оставьте оба поля пустыми.</translation>
     </message>
     <message>
-        <source>Leave the relay</source>
-        <translation>Покинуть ретранслятор</translation>
-    </message>
-    <message>
         <source>Meet at this relay</source>
         <translation>Встречаться на этом ретрансляторе</translation>
     </message>
     <message>
+        <source>Off</source>
+        <translation>Выключено</translation>
+    </message>
+    <message>
         <source>Off: this phone meets nobody at a relay.</source>
         <translation>Выключено: этот телефон ни с кем не встречается на ретрансляторе.</translation>
+    </message>
+    <message>
+        <source>Project server</source>
+        <translation>Сервер проекта</translation>
     </message>
     <message>
         <source>Relay address, such as 198.51.100.9:8764</source>
@@ -1673,6 +1724,10 @@
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
         <translation>Ожидание: ретранслятор работает, пока идёт синхронизация.</translation>
+    </message>
+    <message>
+        <source>Your own server</source>
+        <translation>Свой сервер</translation>
     </message>
 </context>
 <context>
@@ -1719,10 +1774,6 @@
     <message>
         <source>Act as a Bluetooth keyboard</source>
         <translation>Работать как Bluetooth-клавиатура</translation>
-    </message>
-    <message>
-        <source>Admin keys</source>
-        <translation>Ключи администраторов</translation>
     </message>
     <message>
         <source>Advanced settings</source>
@@ -1775,14 +1826,6 @@
     <message>
         <source>Group</source>
         <translation>Группа</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>Аппаратные</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>Аппаратные или в файле</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1892,8 @@
         <translation>Вкл.</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>Только проверенные аппаратные ключи</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>Главным устройством или администратором может быть только устройство, производитель которого подтверждает, что его ключ аппаратный. Администраторы, которые уже есть в группе, остаются.</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1902,10 @@
     <message>
         <source>Recovery key</source>
         <translation>Ключ восстановления</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>Требовать аттестацию</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1922,6 @@
     <message>
         <source>Show error details</source>
         <translation>Показывать подробности ошибок</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>У некоторых администраторов ключи слабее; они остаются, пока их не удалят</translation>
     </message>
     <message>
         <source>System</source>
@@ -2292,6 +2335,13 @@
     <message>
         <source>this phone</source>
         <translation>этот телефон</translation>
+    </message>
+</context>
+<context>
+    <name>tools.cbb.aurora</name>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>Выходим из группы…</translation>
     </message>
 </context>
 </TS>
