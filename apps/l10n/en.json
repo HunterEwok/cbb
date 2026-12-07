@@ -600,7 +600,7 @@
   "Made": {"in": ["aurora:SettingsPage", "harmony:recovery_made"]},
   "Made on %1$s.": {"in": ["android:recovery_made"]},
   "Made on %@.": {"in": ["ios"]},
-  "Made with the group, and its sheet was shown once. Without the sheet the group's main device cannot change: if the sheet is lost, make a new group.": {"in": ["android:recovery_06", "harmony:recovery_06", "aurora:RecoveryPage", "ios"]},
+  "Made with the group, and its sheet was shown once. Without the sheet the group's main device cannot change: if the sheet is lost, make a new group.": {"in": ["android:recovery_06", "harmony:recovery_06", "aurora:RecoveryPage"]},
   "Main device": {"in": ["aurora:devices", "harmony:device_role_root", "ios", "ios-watch", "mac"]},
   "Main device and admin": {"in": ["aurora:devices", "harmony:device_role_root_admin"]},
   "Make": {"in": ["aurora:CollectionNameDialog", "aurora:NewGroupPage"]},

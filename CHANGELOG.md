@@ -166,6 +166,8 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The iPhone's Settings no longer show a **Recovery key** section on the main device: the key is
+  shown once, when the group is made, and nothing in Settings acts on it.
 - The Mac app's Settings name each color theme under its swatch, as the iPhone app does.
 - The Mac app's device details always stand beside the devices: this Mac's when the window
   opens, then the device chosen last; the pane has no close button.

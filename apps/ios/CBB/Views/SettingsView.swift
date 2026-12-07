@@ -6,8 +6,8 @@ import TipKit
 import UIKit
 
 /// The basic settings first: the look (theme, colour, language) as icons
-/// without a heading, notifications, the watch, the recovery key on the
-/// root, the switch for the advanced ones, leaving the group, about. The
+/// without a heading, notifications, the watch, moving the group here on
+/// a phone that is not the main device, the switch for the advanced ones, leaving the group, about. The
 /// advanced ones: away from home (the hub, the relay) and, for admins, the group (copy lifetime, security level). No
 /// long texts under the items: a hard one has a tip, shown until closed.
 struct SettingsView: View {
@@ -68,9 +68,6 @@ struct SettingsView: View {
                 if model.phase == .home, WatchLink.shared.watchApp {
                     watchSection
                 }
-            }
-            if shows(.recovery), model.isRoot {
-                RecoverySection()
             }
             if shows(.recovery), !model.isRoot, model.phase == .home {
                 Section {
@@ -561,7 +558,7 @@ extension SettingsView {
 }
 
 /// A part of the settings, as a big screen's sidebar lists them: the look,
-/// notifications (and the watch), the recovery key on the root, away from
+/// notifications (and the watch), moving the group here, away from
 /// home (the hub's forwarder and the relay), the group's rules for
 /// admins, and about (leaving the group too). Why it does not sync is no
 /// setting: Home shows it when something is wrong.
@@ -593,8 +590,9 @@ enum SettingsPart: String, CaseIterable, Hashable {
     /// Whether the part has anything on this device.
     @MainActor func shown(_ model: AppModel) -> Bool {
         switch self {
-        // The root's recovery key, or moving the group to this phone.
-        case .recovery: model.isRoot || model.phase == .home
+        // Moving the group to this phone; the root's recovery key is
+        // shown once, when the group is made, and Settings has nothing of it.
+        case .recovery: !model.isRoot && model.phase == .home
         case .away: model.away != nil || model.blindRelay != nil
         case .group: (model.isAdmin && model.phase == .home) || model.keyLevel != nil
         default: true

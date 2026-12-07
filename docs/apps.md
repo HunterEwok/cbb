@@ -229,8 +229,8 @@ In the user interface, the device that holds the group's root key is called the 
    - **Basic settings:** Appearance (**System**, **Dark**, **Light**) icons, language selector, and
      the **11 themes** (iOS and Android; Aurora OS follows system ambience and omits the theme
      selector), **Notifications**, **Apple Watch** / **Wear OS watch** (on main device when
-     applicable), **Recovery key** (main device) or **Move the group to this phone** (other
-     devices), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
+     applicable), **Recovery key** (main device, Android and HarmonyOS; the iPhone shows the key
+     only once, when the group is made) or **Move the group to this phone** (other devices), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
      [The admin PIN on Aurora](#the-admin-pin-on-aurora)), **Leave the group**, and **About**.
      Tapping the version row 7 times reveals **Show error details**, which prints the underlying
      error under each user-facing message (enabled by default in debug builds; overridden by launch
