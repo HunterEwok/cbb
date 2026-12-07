@@ -377,6 +377,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- On the Apple Watch an action through the iPhone (such as **Remove admin rights** or **Stop being
+  a hub**) no longer fails when the link to the iPhone drops for a moment: the watch looks for the
+  iPhone for ten seconds instead of trying its own key, which cannot do it. After the iPhone took an
+  action the card's buttons wait until it shows, as on the iPhone.
 - The Mac app opened by the user shows its window instead of going straight to the menu bar;
   started at sign-in it still stays in the menu bar.
 - Adding the Apple Watch no longer fails at once when WatchConnectivity says it is out of reach:

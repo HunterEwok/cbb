@@ -705,13 +705,16 @@ lists for each device what its card offers, of `WatchState.nearActions` (**Make 
 **Remove admin rights**, **Make it a hub**, **Stop being a hub**, **Mute**, **Unmute**,
 **Unfreeze**, **Freeze**, **Remove**), as `WatchState.Device.near`, never for itself or for a watch,
 and never **Make it an admin** for a computer whose keys sit in a file or a rootless one, which the
-phone's card warns of first. When the phone answers, the watch's card offers these too: after a tap
+phone's card warns of first. While the watch keeps the password, its card offers these too, whether
+the phone answers that moment or not (the watch looks for it for ten seconds): after a tap
 that confirms it and the watch's passcode (`deviceOwnerAuthentication`), the watch sends
 `WatchState.Near` with the action, the device, a counter higher than any before and the password;
 the phone refuses a counter it saw or an older one, runs the action as its own card does with the
 key opened by the password (`LiveGroup.watchPassword`), asking no one, also while it is locked, in a
 background task when the watch woke the app. An action the phone does not offer goes the watch's own
-way above. A key made before has no password and cannot get one: Settings says so, and the watch can
+way above, and one neither way takes is refused on the watch. Once the phone took an action, the
+card's buttons wait with "Waiting for … to confirm…" until the phone's state shows it, or for a
+minute, as on the iPhone. A key made before has no password and cannot get one: Settings says so, and the watch can
 approve once the key is made again. The iPad makes its keys the same way, but no watch pairs with
 it.
 
