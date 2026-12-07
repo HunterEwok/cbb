@@ -31,6 +31,9 @@ final class WatchLink: NSObject {
     private var windowTask: Task<Void, Never>?
     /// The paired watch's device ID in the group, as its own context says.
     private var watchDevice: String?
+    /// The code the paired watch shows now, as its hello said: its six
+    /// digits typed on Add a device stand for scanning it.
+    private(set) var shownCode: WatchState.JoinCode?
 
     /// Starts the session once; a phone without a paired watch has nothing
     /// to send to.
@@ -503,10 +506,6 @@ extension WatchLink: WCSessionDelegate {
             Task { @MainActor in self.shownCode = code }
         }
     }
-
-    /// The code the paired watch shows now, as its hello said: its six
-    /// digits typed on Add a device stand for scanning it.
-    @MainActor private(set) var shownCode: WatchState.JoinCode?
 
     /// The watch's code whose six digits are typed; nil when the watch
     /// shows none with those digits.
