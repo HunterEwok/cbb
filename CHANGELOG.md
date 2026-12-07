@@ -9,6 +9,13 @@ All notable changes to cbb are documented in this file. The format follows
 ### Added
 - The app scenario ([docs/scenario.md](docs/scenario.md)): every screen of every app and the
   console as numbered rows, which the app API and the scenario tests follow.
+- The app's state in the app API (`state.watch`, `state.get`, the event `state_changed`,
+  [docs/api.md](docs/api.md#the-apps-state)): one snapshot of the group, its devices, sync over
+  the internet, notices, pending actions, what may be pressed and why not, that every client
+  draws. It changes only when something does, a device shows offline after 5 seconds without a
+  way to it, and an action that waits for another device shows as pending until its outcome
+  shows; `intent.cancel` sends its reverse once the device did it. The service keeps one for all
+  its clients, and the scenario's rows have tests on the fake engine.
 - The Apple Watch's breaks reach the bug reports: the watch hands them to its iPhone, which offers
   the report as for its own.
 - The Apple Watch has **Leave the group**: after its passcode, its iPhone removes it from the

@@ -285,6 +285,44 @@ fn cases() -> Vec<(&'static str, Case)> {
         ("host.pause", req(21, request::Op::HostPause(api::HostPause {}))),
         ("host.near", req(23, request::Op::HostNear(api::HostNear { devices: vec![vec![0x0a; 32]] }))),
         ("host.listen answer", resp(22, response::Result::HostListen(api::HostListenResult { port: 7400 }))),
+        ("state.watch", req(24, request::Op::StateWatch(api::StateWatch { have_epoch: 7, have_revision: 3 }))),
+        ("intent.cancel", req(25, request::Op::IntentCancel(api::IntentCancel { id: "i1".into() }))),
+        (
+            "state changed",
+            ev(event::Event::StateChanged(api::AppState {
+                revision: 4,
+                epoch: 7,
+                devices: vec![api::Device {
+                    id: vec![2; 16],
+                    name: "Mac".into(),
+                    online: true,
+                    actions: vec!["stop_hub".into()],
+                    ..Default::default()
+                }],
+                pending: vec![api::Pending {
+                    id: "i1".into(),
+                    action: "make_hub".into(),
+                    device: vec![2; 16],
+                    since_ms: 1_700_000_000_000,
+                    until_ms: 1_700_000_030_000,
+                    stage: api::pending::Stage::Cancelling as i32,
+                    can_cancel: true,
+                }],
+                can: Some(api::Can {
+                    devices: vec![api::DeviceCan {
+                        device: vec![2; 16],
+                        actions: vec![api::Allowed {
+                            action: "stop_hub".into(),
+                            allowed: false,
+                            why: "waiting".into(),
+                        }],
+                    }],
+                    group: vec![api::Allowed { action: "add_device".into(), allowed: true, why: String::new() }],
+                }),
+                duties: vec!["renew_server_keys".into()],
+                ..Default::default()
+            })),
+        ),
     ]
 }
 

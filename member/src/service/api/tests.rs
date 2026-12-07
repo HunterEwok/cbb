@@ -1730,3 +1730,47 @@ fn the_main_device_with_others_is_refused_its_leave() {
     let _ = std::fs::remove_dir_all(&da);
     let _ = std::fs::remove_dir_all(&db);
 }
+
+#[test]
+fn every_client_of_the_service_sees_the_same_revisions_of_the_state() {
+    let (da, db) = two_dirs("svc-state");
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&da, Vec::new()), log.clone(), false);
+    let la = a.start_live(&config(&da, Vec::new())).unwrap();
+    let port = a.port.lock().unwrap().unwrap();
+    let b = Service::new(&config(&db, Vec::new()), log.clone(), false);
+    let lb = b.start_live(&config(&db, vec![SocketAddr::from((Ipv4Addr::LOCALHOST, port))])).unwrap();
+    let end = Instant::now() + Duration::from_secs(10);
+    while !la.mesh.connected().contains(&lb.mesh.device()) {
+        assert!(Instant::now() < end, "no connection");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let next_state = |app: &mut App, want: &dyn Fn(&api::AppState) -> bool| loop {
+        if let Some(E::StateChanged(s)) = app.event().event
+            && want(&s)
+        {
+            return s;
+        }
+    };
+    let (mut one, mut two) = (App::new(&a, false), App::new(&a, false));
+    for app in [&mut one, &mut two] {
+        assert!(matches!(app.ok(Op::EventsSubscribe(Default::default())), R::Done(_)));
+    }
+    let mut app = App::new(&a, true);
+    let R::State(s) = app.ok(Op::StateWatch(Default::default())) else { panic!("no state") };
+    assert!(s.epoch != 0 && s.revision >= 1);
+    let b_id = lb.mesh.device().0.to_vec();
+    assert!(s.devices.iter().any(|d| d.id == b_id && d.online), "{:?}", s.devices);
+    assert!(s.pending.is_empty());
+
+    // This device's sync goes off: both clients get it in the same
+    // revision.
+    app.ok(Op::ClipSync(api::ClipSync { on: false, for_ms: 0 }));
+    let named = |s: &api::AppState| s.standing.as_ref().is_some_and(|s| s.sync_off);
+    let s1 = next_state(&mut one, &named);
+    let s2 = next_state(&mut two, &named);
+    assert_eq!((s1.epoch, s1.revision), (s2.epoch, s2.revision));
+    let R::State(now) = app.ok(Op::StateGet(Default::default())) else { panic!("no state") };
+    assert_eq!(now.revision, s1.revision, "nothing more changed");
+    assert_eq!(app.error(Op::IntentCancel(api::IntentCancel { id: "i9".into() })).code, "intent/unknown");
+}

@@ -108,6 +108,9 @@ pub type OnOther = Box<dyn Fn(&DeviceId, u64, &[u8]) + Send + Sync>;
 /// What runs when a member connection with a device is up, after the
 /// hello went: the service sends `tunnel` to a hub then.
 pub type OnConnected = Box<dyn Fn(&DeviceId) + Send + Sync>;
+/// What runs when something an app's state shows may have changed: a
+/// connection began or ended, a hello or a reach came, a hub spoke.
+pub type OnChange = Box<dyn Fn() + Send + Sync>;
 /// A pairing a device opened on the member port (ALPN `cbb-pair/3`), or
 /// through a guest tunnel, once its first frame came: its socket, the TLS
 /// session, the session's pairing exporter and message 64, for the pairing
@@ -197,6 +200,7 @@ pub struct Mesh {
     on_connected: RwLock<Vec<OnConnected>>,
     on_evidence: RwLock<Option<OnOther>>,
     on_peer_hello: RwLock<Option<OnConnected>>,
+    on_change: RwLock<Vec<OnChange>>,
     on_pair: RwLock<Option<OnPair>>,
     /// By command ID: the device it went to and who waits for its result.
     waiting: Mutex<HashMap<[u8; 16], Awaited>>,
@@ -497,6 +501,7 @@ impl Mesh {
                 on_connected: RwLock::new(Vec::new()),
                 on_evidence: RwLock::new(None),
                 on_peer_hello: RwLock::new(None),
+                on_change: RwLock::new(Vec::new()),
                 on_pair: RwLock::new(None),
                 waiting: Mutex::new(HashMap::new()),
                 releases: RwLock::new(None),
@@ -595,6 +600,19 @@ impl Mesh {
     /// `hellos` holds it.
     pub fn on_peer_hello(&self, f: OnConnected) {
         *self.on_peer_hello.write().unwrap() = Some(f);
+    }
+
+    /// Adds what runs when something an app's state shows may have
+    /// changed (docs/api.md, "The app's state").
+    pub fn on_change(&self, f: OnChange) {
+        self.on_change.write().unwrap().push(f);
+    }
+
+    /// Tells the hooks of [`Mesh::on_change`].
+    pub fn tell_change(&self) {
+        for f in self.on_change.read().unwrap().iter() {
+            f();
+        }
     }
 
     /// Where a pairing on the member port goes while a window is open;
@@ -1168,6 +1186,7 @@ impl Mesh {
         if let Some(f) = &*self.on_peer_hello.read().unwrap() {
             f(&conn.peer);
         }
+        self.tell_change();
         self.offer_newer(conn, h);
     }
 
@@ -1769,6 +1788,7 @@ impl Mesh {
         };
         if gone {
             self.reach_gone(&peer);
+            self.tell_change();
         }
         conn.close();
         self.farewell_note(|fw| {

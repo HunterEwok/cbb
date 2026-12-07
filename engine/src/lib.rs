@@ -20,6 +20,7 @@ use error::Details;
 
 pub mod error;
 pub mod fake;
+pub mod state;
 #[cfg(feature = "v06")]
 pub mod v06;
 
@@ -62,6 +63,12 @@ pub trait Engine: Send + Sync {
 
     /// Answers one operation other than `engine.hello`.
     fn call(&self, op: request::Op) -> Answer;
+
+    /// Gives the engine what it calls whenever something the app's state
+    /// shows may have changed (a device came or went, a hub spoke, a
+    /// command was answered), so that the state follows without asking
+    /// (docs/api.md, "The app's state").
+    fn watch(&self, _poke: state::Poke) {}
 
     /// Stops the engine: its threads end and it sends no more events.
     fn close(&self) {}

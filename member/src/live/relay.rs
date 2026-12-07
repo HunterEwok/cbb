@@ -128,7 +128,12 @@ impl relay::Events for Events {
             }
             _ => {}
         }
+        let new = *cur != *r;
         *cur = r.clone();
+        drop(cur);
+        if new {
+            l.mesh.tell_change();
+        }
     }
 
     fn log(&self, line: &str) {

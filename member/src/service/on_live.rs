@@ -111,6 +111,16 @@ impl Service {
             }));
         }
         {
+            // What the app's state shows may have changed (docs/api.md,
+            // "The app's state").
+            let svc = Arc::downgrade(self);
+            live.mesh.on_change(Box::new(move || {
+                if let Some(svc) = svc.upgrade() {
+                    svc.api.poke();
+                }
+            }));
+        }
+        {
             let (svc, w) = (self.clone(), Arc::downgrade(&live));
             live.mesh.on_command(Box::new(move |t| match w.upgrade() {
                 Some(l) => svc.live_command(&l, t),

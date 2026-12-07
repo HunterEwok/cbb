@@ -92,6 +92,13 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Self-update | yes (`cbb update`, Linux and OpenWrt) | not yet | yes (`.cbb update` through Pi) | |
 | Error details switch | yes (`-debug`, `CBB_DEBUG=1`) | not yet | yes (`.cbb -d`) | |
 
+## The app's state
+
+Every app draws the same [app state](api.md#the-apps-state), which follows the
+[app scenario](scenario.md); the Apple apps are its first implementation. A platform that cannot
+follow a row, or whose system rules require otherwise, asks for an extension that names the row and
+the reason, and the difference is written here. None is written yet.
+
 ## On real devices
 
 This table records what each component implements, how CI verifies it, and what has run on

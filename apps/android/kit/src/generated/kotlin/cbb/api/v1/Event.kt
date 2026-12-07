@@ -124,6 +124,17 @@ public class Event(
   )
   public val process: ProcessState? = null,
   /**
+   * The state's next revision, after state.watch.
+   */
+  @field:WireField(
+    tag = 130,
+    adapter = "cbb.api.v1.AppState#ADAPTER",
+    jsonName = "stateChanged",
+    oneofName = "event",
+    schemaIndex = 9,
+  )
+  public val state_changed: AppState? = null,
+  /**
    * Debug mode only.
    */
   @field:WireField(
@@ -131,7 +142,7 @@ public class Event(
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     jsonName = "engineLog",
     oneofName = "event",
-    schemaIndex = 9,
+    schemaIndex = 10,
   )
   public val engine_log: String? = null,
   /**
@@ -142,14 +153,14 @@ public class Event(
     adapter = "cbb.api.v1.Error#ADAPTER",
     jsonName = "engineBug",
     oneofName = "event",
-    schemaIndex = 10,
+    schemaIndex = 11,
   )
   public val engine_bug: Error? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Event, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(clip_arrived, clip_standing, clip_secret_undelivered, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, engine_log, engine_bug) <= 1) {
-      "At most one of clip_arrived, clip_standing, clip_secret_undelivered, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, engine_log, engine_bug may be non-null"
+    require(countNonNull(clip_arrived, clip_standing, clip_secret_undelivered, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug) <= 1) {
+      "At most one of clip_arrived, clip_standing, clip_secret_undelivered, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug may be non-null"
     }
   }
 
@@ -172,6 +183,7 @@ public class Event(
     if (group_halted != other.group_halted) return false
     if (group_join_request != other.group_join_request) return false
     if (process != other.process) return false
+    if (state_changed != other.state_changed) return false
     if (engine_log != other.engine_log) return false
     if (engine_bug != other.engine_bug) return false
     return true
@@ -190,6 +202,7 @@ public class Event(
       result = result * 37 + (group_halted?.hashCode() ?: 0)
       result = result * 37 + (group_join_request?.hashCode() ?: 0)
       result = result * 37 + (process?.hashCode() ?: 0)
+      result = result * 37 + (state_changed?.hashCode() ?: 0)
       result = result * 37 + (engine_log?.hashCode() ?: 0)
       result = result * 37 + (engine_bug?.hashCode() ?: 0)
       super.hashCode = result
@@ -208,6 +221,7 @@ public class Event(
     if (group_halted != null) result += """group_halted=$group_halted"""
     if (group_join_request != null) result += """group_join_request=$group_join_request"""
     if (process != null) result += """process=$process"""
+    if (state_changed != null) result += """state_changed=$state_changed"""
     if (engine_log != null) result += """engine_log=${sanitize(engine_log)}"""
     if (engine_bug != null) result += """engine_bug=$engine_bug"""
     return result.joinToString(prefix = "Event{", separator = ", ", postfix = "}")
@@ -223,10 +237,11 @@ public class Event(
     group_halted: Halted? = this.group_halted,
     group_join_request: JoinRequest? = this.group_join_request,
     process: ProcessState? = this.process,
+    state_changed: AppState? = this.state_changed,
     engine_log: String? = this.engine_log,
     engine_bug: Error? = this.engine_bug,
     unknownFields: ByteString = this.unknownFields,
-  ): Event = Event(clip_arrived, clip_standing, clip_secret_undelivered, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, engine_log, engine_bug, unknownFields)
+  ): Event = Event(clip_arrived, clip_standing, clip_secret_undelivered, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug, unknownFields)
 
   public companion object {
     @JvmField
@@ -249,6 +264,7 @@ public class Event(
         size += Halted.ADAPTER.encodedSizeWithTag(63, value.group_halted)
         size += JoinRequest.ADAPTER.encodedSizeWithTag(64, value.group_join_request)
         size += ProcessState.ADAPTER.encodedSizeWithTag(110, value.process)
+        size += AppState.ADAPTER.encodedSizeWithTag(130, value.state_changed)
         size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.engine_log)
         size += Error.ADAPTER.encodedSizeWithTag(2, value.engine_bug)
         return size
@@ -264,6 +280,7 @@ public class Event(
         Halted.ADAPTER.encodeWithTag(writer, 63, value.group_halted)
         JoinRequest.ADAPTER.encodeWithTag(writer, 64, value.group_join_request)
         ProcessState.ADAPTER.encodeWithTag(writer, 110, value.process)
+        AppState.ADAPTER.encodeWithTag(writer, 130, value.state_changed)
         ProtoAdapter.STRING.encodeWithTag(writer, 1, value.engine_log)
         Error.ADAPTER.encodeWithTag(writer, 2, value.engine_bug)
         writer.writeBytes(value.unknownFields)
@@ -273,6 +290,7 @@ public class Event(
         writer.writeBytes(value.unknownFields)
         Error.ADAPTER.encodeWithTag(writer, 2, value.engine_bug)
         ProtoAdapter.STRING.encodeWithTag(writer, 1, value.engine_log)
+        AppState.ADAPTER.encodeWithTag(writer, 130, value.state_changed)
         ProcessState.ADAPTER.encodeWithTag(writer, 110, value.process)
         JoinRequest.ADAPTER.encodeWithTag(writer, 64, value.group_join_request)
         Halted.ADAPTER.encodeWithTag(writer, 63, value.group_halted)
@@ -294,6 +312,7 @@ public class Event(
         var group_halted: Halted? = null
         var group_join_request: JoinRequest? = null
         var process: ProcessState? = null
+        var state_changed: AppState? = null
         var engine_log: String? = null
         var engine_bug: Error? = null
         var event_tag: Int = 0
@@ -371,6 +390,14 @@ public class Event(
               event_tag = 110
             }
 
+            130 -> run {
+              if (event_tag != 130) {
+                state_changed = null
+              }
+              state_changed = decodeMessageOrMerge(AppState.ADAPTER, reader, state_changed)
+              event_tag = 130
+            }
+
             1 -> run {
               engine_log = ProtoAdapter.STRING.decode(reader)
               event_tag = 1
@@ -397,6 +424,7 @@ public class Event(
           group_halted = if (event_tag == 63) group_halted else null,
           group_join_request = if (event_tag == 64) group_join_request else null,
           process = if (event_tag == 110) process else null,
+          state_changed = if (event_tag == 130) state_changed else null,
           engine_log = if (event_tag == 1) engine_log else null,
           engine_bug = if (event_tag == 2) engine_bug else null,
           unknownFields = unknownFields
@@ -413,6 +441,7 @@ public class Event(
         group_halted = value.group_halted?.let(Halted.ADAPTER::redact),
         group_join_request = value.group_join_request?.let(JoinRequest.ADAPTER::redact),
         process = value.process?.let(ProcessState.ADAPTER::redact),
+        state_changed = value.state_changed?.let(AppState.ADAPTER::redact),
         engine_bug = value.engine_bug?.let(Error.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )

@@ -137,6 +137,7 @@ The member delivers JSON events from its background threads to `cbb_event_fn(ctx
 | `state` | `state`: same object as the `group` operation | Emitted whenever the group's records change. |
 | `notice` | `notice`: same object as an item of `notices` | A group notice appeared that was not present before. |
 | `root_changed` | `from` (device ID), `to` (device ID), `seq` (total root count) | The group's root changed via the recovery key. Re-emitted on every start until the app calls `root_change_seen` (tracked in `root_seen.json`). A newly joined phone receives no `root_changed` event for existing roots. |
+| `live` | none | Something the app's state shows may have changed: a connection began or ended, a hello, a reach or a hub's word came, the relay's link changed. The engine inside the app reads its state again. |
 | `log` | `line` | A log line from the member. |
 | `panic` | `details` | A member background thread panicked (see [Panics](#panics)). The app reports the error and restarts the member. |
 

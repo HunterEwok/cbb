@@ -382,6 +382,7 @@ impl Phone {
                 None => Err(Error::msg("the member stopped")),
             }));
         }
+        live.mesh.on_change(Box::new(move || ev.send(&Event::Live)));
         let up = Arc::new((Mutex::new(()), Condvar::new()));
         {
             let up = up.clone();

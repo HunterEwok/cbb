@@ -130,7 +130,14 @@ impl Engine {
     }
 }
 
+/// The engine `cfg` asks for, behind the keeper of the app's state
+/// (docs/api.md, "The app's state").
 fn start(cfg: &api::EngineConfig, host: Host) -> Result<Arc<dyn cbb_engine::Engine>, api::Error> {
+    let engine = engine(cfg, host)?;
+    Ok(Arc::new(cbb_engine::state::Stateful::new(engine, host.events(), cbb_engine::state::Timing::default())))
+}
+
+fn engine(cfg: &api::EngineConfig, host: Host) -> Result<Arc<dyn cbb_engine::Engine>, api::Error> {
     if let Some(fake) = &cfg.fake {
         let f = cbb_engine::fake::Fake::new(fake, &cfg.name, &cfg.os, host.events())?;
         return Ok(Arc::new(f));

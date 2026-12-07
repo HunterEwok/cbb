@@ -53,6 +53,9 @@ type Owner = Option<crate::peer::Who>;
 pub(super) struct Api {
     subscribers: Mutex<Vec<(Owner, mpsc::SyncSender<api::Event>)>>,
     procs: Mutex<BTreeMap<String, Arc<Proc>>>,
+    /// The app's state (docs/api.md, "The app's state"), one for every
+    /// client, from the first that asks for it.
+    keeper: std::sync::OnceLock<Arc<cbb_engine::state::Keeper>>,
 }
 
 impl Api {
@@ -78,9 +81,19 @@ impl Api {
         self.emit_to(None, e);
     }
 
+    /// Tells the app's state to look again.
+    pub(super) fn poke(&self) {
+        if let Some(k) = self.keeper.get() {
+            k.poke();
+        }
+    }
+
     /// Sends e to the subscribers of `only`'s user, or to every subscriber
     /// for none; a subscriber that left is dropped.
     fn emit_to(&self, only: Option<Owner>, e: E) {
+        if !matches!(e, E::StateChanged(_) | E::ClipArrived(_) | E::EngineLog(_) | E::Process(_)) {
+            self.poke();
+        }
         let ev = api::Event { event: Some(e) };
         self.subscribers.lock().unwrap().retain(|(owner, tx)| {
             if only.is_some_and(|o| o != *owner) {
@@ -134,6 +147,20 @@ struct Caller {
     auth: String,
     /// The user who asks, who owns the processes it opens.
     owner: Owner,
+}
+
+impl Caller {
+    /// The same caller for the reverse of an action it cancels, which may
+    /// go after its request was answered.
+    fn clone_for_reverse(&self) -> Caller {
+        Caller {
+            out: self.out.as_ref().and_then(|o| o.try_clone().ok()),
+            admin: self.admin,
+            accepted: self.accepted,
+            auth: self.auth.clone(),
+            owner: self.owner,
+        }
+    }
 }
 
 /// Serves the API on a connection whose first byte, FRAME_MARK, was read.
@@ -528,6 +555,22 @@ impl cbb_engine::Engine for Conn {
     }
 
     fn call(&self, op: Op) -> Answer {
+        let keeper = self.svc.keeper();
+        if let Op::IntentCancel(c) = &op {
+            // The reverse goes as this caller, through the gate.
+            let me = Arc::new(Conn { svc: self.svc.clone(), caller: self.caller.clone_for_reverse() });
+            return keeper.cancel(&c.id, Arc::new(move |op| me.answer_op(op)));
+        }
+        if let Some(answer) = keeper.answer(&op) {
+            return answer;
+        }
+        keeper.run(op, |op| self.answer_op(op))
+    }
+}
+
+impl Conn {
+    /// Answers an operation other than those of the app's state.
+    fn answer_op(&self, op: Op) -> Answer {
         match op {
             Op::EventsSubscribe(_) => done(),
             Op::EngineStatus(_) => self.status(),
@@ -1495,9 +1538,35 @@ impl Service {
         }));
     }
 
+    /// The keeper of the app's state: it reads as the service itself and
+    /// sends its revisions to every subscriber.
+    pub(super) fn keeper(self: &Arc<Self>) -> Arc<cbb_engine::state::Keeper> {
+        self.api
+            .keeper
+            .get_or_init(|| {
+                let (reader, sender) = (Arc::downgrade(self), Arc::downgrade(self));
+                let read: cbb_engine::state::Read = Arc::new(move |op| {
+                    let svc = reader.upgrade().ok_or_else(|| error::unavailable("a service that stopped"))?;
+                    let c = Conn {
+                        svc,
+                        caller: Caller { out: None, admin: true, accepted: 0, auth: String::new(), owner: None },
+                    };
+                    c.answer_op(op)
+                });
+                let publish: cbb_engine::Events = Arc::new(move |e: api::Event| {
+                    if let (Some(svc), Some(e)) = (sender.upgrade(), e.event) {
+                        svc.api.emit(e);
+                    }
+                });
+                cbb_engine::state::Keeper::new(read, publish, cbb_engine::state::Timing::default())
+            })
+            .clone()
+    }
+
     /// The group's records changed: the new snapshot for the subscribers,
     /// made off the records' lock.
     pub(super) fn api_records_changed(self: &Arc<Self>) {
+        self.api.poke();
         if !self.api.listened() {
             return;
         }

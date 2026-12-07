@@ -92,6 +92,9 @@ pub(super) struct Inner {
     closed: AtomicBool,
     /// The devices the app reaches now over a link of its own (host.near).
     near: Mutex<Vec<Vec<u8>>>,
+    /// What tells the app's state to look again (docs/api.md, "The app's
+    /// state").
+    poke: Mutex<Option<cbb_engine::state::Poke>>,
 }
 
 /// The engine on the core 0.6.
@@ -168,6 +171,7 @@ impl V06 {
             halted: AtomicBool::new(false),
             closed: AtomicBool::new(false),
             near: Mutex::new(Vec::new()),
+            poke: Mutex::new(None),
         });
         if has_group {
             inner.start_member()?;
@@ -370,10 +374,21 @@ impl Inner {
         }
     }
 
+    fn poke(&self) {
+        let poke = lock(&self.poke).clone();
+        if let Some(p) = poke {
+            p();
+        }
+    }
+
     fn on_member_event(self: &Arc<Self>, bytes: &[u8]) {
         use api::event::Event as E;
         let Ok(v) = serde_json::from_slice::<Value>(bytes) else { return };
-        match v.at("type").as_str().unwrap_or_default() {
+        let kind = v.at("type").as_str().unwrap_or_default();
+        if !matches!(kind, "log" | "copy" | "write") {
+            self.poke();
+        }
+        match kind {
             "log" => (self.log)(v.at("line").as_str().unwrap_or_default()),
             "copy" => self.emit(E::ClipArrived(convert::copy(v.at("copy")))),
             "mute" | "sync" => {
@@ -517,6 +532,10 @@ impl cbb_engine::Engine for V06 {
             Op::ProcessReadInvite(r) => Ok(R::ProcessReadInvite(cbb_engine::v06::read_invite(&r)?)),
             op => self.host(op),
         }
+    }
+
+    fn watch(&self, poke: cbb_engine::state::Poke) {
+        *lock(&self.inner.poke) = Some(poke);
     }
 
     fn close(&self) {

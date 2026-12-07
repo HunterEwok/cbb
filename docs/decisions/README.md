@@ -175,6 +175,7 @@ among the replaced decisions and names a decision that exists.
 | [D-154](0154-whoever-has-the-camera-scans.md) | Whoever has the camera scans | accepted |
 | [D-155](0155-watch-joins-as-a-device-without-a-camera.md) | Watch joins as a device without a camera | accepted |
 | [D-156](0156-watch-passcode-for-each-action.md) | Watch passcode for each action | accepted |
+| [D-157](0157-one-app-state-from-the-scenario.md) | One app state from the scenario | accepted |
 
 ## Replaced decisions
 

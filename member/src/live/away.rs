@@ -43,8 +43,11 @@ impl Live {
                 cbb_core::msg::tables::T_TUNNEL => l.tunnel_from(peer, msg),
                 cbb_core::msg::tables::T_HUBS => l.hubs_from(peer, msg),
                 cbb_core::msg::tables::T_GUEST => l.guest_from(peer, msg),
-                _ => {}
+                _ => return,
             }
+            // A hub's word or offer, or a command's result: what an app's
+            // state shows may have changed.
+            l.mesh.tell_change();
         }));
         let w: Weak<Live> = Arc::downgrade(self);
         std::thread::spawn(move || reach_hubs(&w));
