@@ -81,18 +81,9 @@ struct WatchHome: View {
                 }
             }
         }
-        if model.admission != nil {
-            Section {
-                Toggle(isOn: Binding(get: { model.ownNetwork }, set: { model.setOwnNetwork($0) })) {
-                    Text("Sync without iPhone")
-                }
-                // The watch syncs on its own now: how it reaches the group.
-                if model.onOwn, let away = model.ownAway {
-                    awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)
-                }
-            } footer: {
-                Text("Over the watch's own Wi-Fi or cellular network, only while the iPhone is out of reach.")
-            }
+        // The watch syncs on its own now: how it reaches the group.
+        if model.onOwn, let away = model.ownAway {
+            awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)
         }
         if model.isAdmin {
             Text("This watch is an admin of the group.").font(.caption2).foregroundStyle(palette.textDim)
@@ -117,6 +108,12 @@ struct WatchHome: View {
         }
         if !model.reachable, !model.onOwn {
             Text("As the iPhone last said.").font(.caption2).foregroundStyle(palette.textDim)
+        }
+        // At the very bottom: the watch's own settings.
+        Section {
+            NavigationLink { WatchSettingsView() } label: {
+                Label { Text("Settings") } icon: { Image(systemName: "gearshape") }
+            }
         }
     }
 
@@ -152,6 +149,26 @@ struct WatchHome: View {
         case .connected: Text("Through your hub.")
         case .waiting: Text("Waiting for the hub.")
         }
+    }
+}
+
+/// The watch's own settings: the switch for its own network, on by
+/// default and used only while the iPhone is out of reach, and later what
+/// else concerns the watch alone.
+struct WatchSettingsView: View {
+    @EnvironmentObject private var model: WatchModel
+
+    var body: some View {
+        List {
+            Section {
+                Toggle(isOn: Binding(get: { model.ownNetwork }, set: { model.setOwnNetwork($0) })) {
+                    Text("Sync without iPhone")
+                }
+            } footer: {
+                Text("Over the watch's own Wi-Fi or cellular network, only while the iPhone is out of reach.")
+            }
+        }
+        .navigationTitle(Text("Settings"))
     }
 }
 

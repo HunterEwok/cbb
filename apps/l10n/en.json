@@ -993,7 +993,7 @@
   "Set": {"in": ["aurora:PinDialog"]},
   "Set a screen lock on this phone first: the group's keys need it.": {"in": ["android:error_no_screen_lock"]},
   "Set the group's relay": {"in": ["android:reason_relay", "ios"]},
-  "Settings": {"in": ["android:settings", "aurora:MainPage", "aurora:SettingsPage", "harmony:settings_title", "ios", "mac", "tray"]},
+  "Settings": {"in": ["android:settings", "aurora:MainPage", "aurora:SettingsPage", "harmony:settings_title", "ios", "ios-watch", "mac", "tray"]},
   "Settings…": {"in": ["mac"]},
   "Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.": {"in": ["aurora:SettingsPage"]},
   "Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.": {"in": ["aurora:Errors"]},

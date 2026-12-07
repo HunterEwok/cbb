@@ -705,7 +705,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
 
 The Apple Watch app (`apps/ios/Watch`, watchOS 10) talks to its paired iPhone over WatchConnectivity
 (`WatchLink` on iPhone, `WatchModel` on watch). watchOS gives it no sockets to the internet, only
-URLSession (TN3135). With **Sync without iPhone** on (off by default), and only while the iPhone is
+URLSession (TN3135). With **Sync without iPhone** on (on by default, in the watch's **Settings** at the bottom of its
+page), and only while the iPhone is
 out of reach, the watch runs the kit's engine itself (`WatchEngine`, CBBKit on watchOS) with the
 member key it made in its Secure Enclave when its iPhone added it, reaching its hub through the
 forwarder the group's records name: the member's XHTTP goes through URLSession (`WatchWeb`,
@@ -714,8 +715,8 @@ Once the iPhone is in reach again the engine stops and the watch shows what the 
 watch added before it made such a key goes only through its iPhone. While the engine runs, the
 watch draws the engine's own app state (`state.watch`, `WatchModel.own`): the devices, what each
 card may press as the state's `can` says, what waits, and the outcomes of actions that did not go
-through, each closable (`group.dismiss`); under **Sync without iPhone** it says whether it goes
-through the hub. Its actions go to its engine, not to the iPhone: after the watch's passcode
+through, each closable (`group.dismiss`); a line on its page says whether it goes through the
+hub. Its actions go to its engine, not to the iPhone: after the watch's passcode
 (D-156) the engine signs them with the watch's admin key (`host.group_key`), which signs for 30
 seconds after the passcode and refuses otherwise; a wait shows **Cancel**, which the engine turns
 into the reverse action (`intent.cancel`). **Leave the group** then leaves on the watch's own: the
@@ -801,7 +802,9 @@ A watch in no group shows **Join a group** (D-155): a QR code, `cbb://watch?n=<n
 it on **Add a device**, asks **Add <name>?** and adds it as **Add Apple Watch** does, with the
 nonce in its ask (`WatchState.codeKey`); the watch makes its key only while it shows that code and
 otherwise answers `notThisWatch`, and the iPhone then says that only the watch's own iPhone can add
-it.
+it. Under the QR code the watch shows six digits from the nonce (`JoinCode.digits`); its hello
+while the code shows carries the code (`WatchState.shownKey`), so the digits typed into the iPhone's
+**Add a device** ask as the scanned code would.
 
 A watch that approves its iPhone's actions shows **Add a device** (D-155): after its passcode it
 sends `WatchState.Near` with action `add_device` as `WatchState.windowKey`; the iPhone opens a

@@ -19,11 +19,12 @@ private let log = Logger(subsystem: "tools.cbb.watch", category: "engine")
 final class WatchEngine {
     static let shared = WatchEngine()
 
-    /// The person's switch, off by default.
+    /// The person's switch in the watch's Settings, on by default: the
+    /// watch's own network is used only while the iPhone is out of reach.
     static let ownNetworkKey = "watchOwnNetwork"
 
     static var ownNetwork: Bool {
-        get { UserDefaults.standard.bool(forKey: ownNetworkKey) }
+        get { UserDefaults.standard.object(forKey: ownNetworkKey) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: ownNetworkKey) }
     }
 
