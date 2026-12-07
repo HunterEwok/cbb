@@ -146,8 +146,16 @@ struct MainView: View {
         .toolbar {
             if model.inGroup {
                 ToolbarItem {
-                    Button { model.addingShown = true } label: { Label("Add a device", systemImage: "plus") }
-                        .help(Text("Add a device (Command-N)"))
+                    Button {
+                        model.highlightAdd = false
+                        model.addingShown = true
+                    } label: {
+                        Label { Text("Add a device") } icon: {
+                            // Once, right after the group was made (CR6).
+                            Image(systemName: "plus").symbolEffect(.pulse, options: .repeating, isActive: model.highlightAdd)
+                        }
+                    }
+                    .help(Text("Add a device (Command-N)"))
                 }
             }
             ToolbarItem {

@@ -874,6 +874,9 @@ final class AppModel: ObservableObject {
     /// The recovery sheet of the group of 0.6 this phone just made, shown
     /// once until the person says it is kept.
     @Published var newSheet: RecoverySheet?
+    /// The group was just made here: "+" is highlighted until its first
+    /// press or until the app closes, and never again (CR6).
+    @Published var highlightAdd = false
     /// The open window's QR code and its six digits, while "Add a device"
     /// shows them.
     @Published private(set) var windowQr: String?
@@ -1931,7 +1934,10 @@ final class AppModel: ObservableObject {
     func sheetKept() {
         newSheet = nil
         group.sheetKept()
-        if madeOnStart && phase == .start && group.hasGroup { phase = .home }
+        if madeOnStart && phase == .start && group.hasGroup {
+            phase = .home
+            highlightAdd = true
+        }
         madeOnStart = false
     }
 

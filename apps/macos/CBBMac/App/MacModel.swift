@@ -55,6 +55,9 @@ final class MacModel: ObservableObject {
     @AppStorage("InternetConsented") var internetConsented = false
     /// Settings, a sheet on the window, which the menu bar item opens too.
     @Published var settingsShown = false
+    /// The group was just made here: "+" is highlighted until its first
+    /// press or until the app closes, and never again (CR6).
+    @Published var highlightAdd = false
     /// A click on a refusal's notification asks for the window, which the
     /// menu bar item opens.
     @Published var windowAsked = false
@@ -62,7 +65,9 @@ final class MacModel: ObservableObject {
     nonisolated static let log = Logger(subsystem: "tools.cbb.mac", category: "app")
     /// The Add a device sheet, which File, Add a Device (Command-N) opens
     /// too.
-    @Published var addingShown = false
+    @Published var addingShown = false {
+        didSet { if addingShown { highlightAdd = false } }
+    }
     /// Edit, Find (Command-F) asks the window to put the cursor in its
     /// search; the window sets it back.
     @Published var findAsked = false
@@ -369,6 +374,7 @@ final class MacModel: ObservableObject {
         await act { [self] in
             try await answer(p, .saved(true))
             _ = try await follow(p) { _ in }
+            highlightAdd = true
             return String(localized: "The group is made: this Mac is its main device. Add a device with the + button.")
         }
     }

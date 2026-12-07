@@ -158,9 +158,12 @@ struct AddMenu: View {
                 }
             } label: {
                 Image(systemName: "plus").fontWeight(.semibold).accessibilityLabel(Text("Add a device"))
+                    // Once, right after the group was made (CR6).
+                    .symbolEffect(.pulse, options: .repeating, isActive: model.highlightAdd)
             } primaryAction: {
                 adding = true
             }
+            .onChange(of: adding || inviting) { _, pressed in if pressed { model.highlightAdd = false } }
             // In the accent colour, the screen's main action.
             .menuStyle(.button)
             .buttonStyle(.borderedProminent)
