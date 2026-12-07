@@ -542,6 +542,9 @@ extension SettingsView {
                     .accessibilityElement(children: .combine)
                 }
             }
+            if let note = model.watchNote, !model.watchWaiting {
+                Text(verbatim: note).font(.footnote).foregroundStyle(palette.textDim).textSelection(.enabled)
+            }
         } header: {
             Text("Apple Watch")
         } footer: {

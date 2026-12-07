@@ -93,7 +93,6 @@ struct MainView: View {
                 } else {
                     header
                     WhyButton()
-                    ServersLine()
                     UpdateCard()
                     GroupAlerts()
                     GroupNotices()
@@ -104,6 +103,13 @@ struct MainView: View {
                     if let message = model.message {
                         Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    // Small at the bottom: what the tiles' symbols mean,
+                    // and the servers the group uses outside home.
+                    HStack(alignment: .firstTextBaseline, spacing: Tokens.spacingMedium) {
+                        DeviceLegend(devices: model.devices)
+                        Spacer(minLength: Tokens.spacingSmall)
+                        ServersLine()
                     }
                 }
             }
@@ -263,9 +269,9 @@ struct MainView: View {
 }
 
 /// A tile: the icon and whether it is online, the name, the system or the
-/// mute, and the device's marks (This device, its role, a hub). Every tile
-/// is as high as the others, its content at the top (docs/apps.md, "The
-/// reference apps").
+/// mute, and the device's marks as symbols (This device, its role, a hub),
+/// which the legend under the tiles names. Every tile is as high as the
+/// others, its content at the top (docs/apps.md, "The reference apps").
 struct DeviceTile: View {
     let device: Device
     let selected: Bool
@@ -296,12 +302,11 @@ struct DeviceTile: View {
             .font(metrics.detail)
             .lineLimit(1)
             Spacer(minLength: 0)
-            DeviceChips(device: device, large: metrics.large)
+            DeviceChips(device: device, large: metrics.large, words: false)
         }
         .padding(Tokens.spacingMedium)
-        // At least the tiles' height, and more when its marks wrap.
-        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: .infinity, alignment: .topLeading)
-        .fixedSize(horizontal: false, vertical: true)
+        // Every tile as high as the others: its marks are symbols in one row.
+        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: metrics.height, alignment: .topLeading)
         .glassTile()
         // Muted, the tile's line turns dashed in the warning colour.
         .overlay {

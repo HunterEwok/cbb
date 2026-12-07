@@ -159,9 +159,12 @@ struct ServersSection: View {
     }
 }
 
-/// The group's servers outside home on the main screen, since they concern
-/// the whole group: this hub's forwarder and the blind relay, each with
-/// where it stands. Nothing while there is neither.
+/// The group's servers outside home, small at the bottom of the main
+/// screen, since they concern the whole group: this hub's forwarder and the
+/// blind relay. The project's own (cbb.tools) carries its seal, another
+/// shows its address and port; the symbol is in colour once it works, and
+/// the pointer's help says where each stands. Nothing while there is
+/// neither.
 struct ServersLine: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
@@ -170,31 +173,30 @@ struct ServersLine: View {
         let away = model.status?.away
         let forwarder = away?.hub == true ? away?.forwarder : nil
         if forwarder != nil || away?.relay != nil {
-            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+            HStack(spacing: Tokens.spacingMedium) {
                 if let f = forwarder {
-                    line("arrow.triangle.branch", Text("Forwarder"), name: f.project ? "cbb.tools" : f.endpoint,
+                    item("arrow.triangle.branch", Text("Forwarder"), project: f.project, endpoint: f.endpoint,
                          state: f.registered ? Text("This hub is registered there") : Text("Registering…"), ok: f.registered)
                 }
                 if let r = away?.relay {
-                    line("point.3.connected.trianglepath.dotted", Text("Blind relay"), name: r.project ? "cbb.tools" : r.endpoint,
+                    item("point.3.connected.trianglepath.dotted", Text("Blind relay"), project: r.project, endpoint: r.endpoint,
                          state: r.connected ? Text("Connected, \(r.online) devices there") : Text("Connecting to the relay…"), ok: r.connected)
                 }
             }
-            .padding(Tokens.spacingMedium)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glassCard()
-            .accessibilityElement(children: .combine)
+            .font(.caption)
             .accessibilityIdentifier("servers")
         }
     }
 
-    private func line(_ symbol: String, _ title: Text, name: String, state: Text, ok: Bool) -> some View {
-        HStack(spacing: Tokens.spacingSmall) {
-            Image(systemName: symbol).foregroundStyle(ok ? palette.accent : palette.textDim).accessibilityHidden(true)
-            title.font(.callout).foregroundStyle(palette.text)
-            Text(verbatim: name).font(.callout.monospaced()).foregroundStyle(palette.textDim).lineLimit(1).truncationMode(.middle)
-            Spacer(minLength: Tokens.spacingSmall)
-            state.font(.callout).foregroundStyle(ok ? palette.text : palette.textDim).lineLimit(1)
+    private func item(_ symbol: String, _ title: Text, project: Bool, endpoint: String, state: Text, ok: Bool) -> some View {
+        let name = project ? "cbb.tools" : endpoint
+        return HStack(spacing: 4) {
+            Image(systemName: symbol).foregroundStyle(ok ? palette.accent : palette.textDim)
+            if project { Image(systemName: "checkmark.seal.fill").foregroundStyle(palette.accent) }
+            Text(verbatim: name).font(.caption.monospaced()).foregroundStyle(palette.textDim).lineLimit(1).truncationMode(.middle)
         }
+        .help(title + Text(verbatim: " \(name): ") + state)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title + Text(verbatim: " \(name): ") + state)
     }
 }

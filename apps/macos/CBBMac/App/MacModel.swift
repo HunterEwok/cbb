@@ -16,7 +16,32 @@ private let log = MacModel.log
 @MainActor
 final class MacModel: ObservableObject {
     @Published private(set) var status: Status?
-    @Published private(set) var devices: [Device] = []
+    @Published private(set) var devices: [Device] = [] {
+        didSet {
+            // A change the card shows now waits no more.
+            let shown = expecting.filter { e in devices.first { $0.id == e.key }?.may(e.value) == true }
+            if shown != expecting { expecting = shown }
+        }
+    }
+    /// A change the service took and the device has not shown yet, by the
+    /// action taken: until its card offers the opposite, or 30 seconds
+    /// pass, the card still waits, so that the same action cannot be sent
+    /// twice.
+    @Published private(set) var expecting: [String: String] = [:]
+
+    /// Whether a device's card waits: asked and not answered, or answered
+    /// and not yet shown.
+    func isWaiting(_ d: Device) -> Bool {
+        waiting.contains(d.id) || expecting[d.id].map { d.may($0) } == true
+    }
+
+    private func expect(_ id: String, _ action: String) {
+        expecting[id] = action
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(30))
+            if self?.expecting[id] == action { self?.expecting[id] = nil }
+        }
+    }
     /// The devices and collections, this Mac among them, in the user's
     /// order as the service keeps it (docs/apps.md, "What the member
     /// shows"), and whether the user changed it.
@@ -429,7 +454,7 @@ final class MacModel: ObservableObject {
         guard let device = Data(hex: id) else { return }
         var a = Cbb_Api_V1_AdminsMake()
         a.device = device
-        await change(.adminsMake(a), done: String(localized: "It is an admin now."))
+        if await change(.adminsMake(a), done: String(localized: "It is an admin now.")) { expect(id, "make_admin") }
     }
 
     /// On the main device: takes an admin's rights back; the device stays
@@ -441,7 +466,7 @@ final class MacModel: ObservableObject {
         guard let device = Data(hex: id) else { return }
         var a = Cbb_Api_V1_AdminsTake()
         a.device = device
-        await change(.adminsTake(a), done: String(localized: "It is no admin any more: it stays in the group."))
+        if await change(.adminsTake(a), done: String(localized: "It is no admin any more: it stays in the group.")) { expect(id, "take_admin") }
     }
 
     /// The other devices that this Mac's leave removes first, as the
@@ -465,7 +490,10 @@ final class MacModel: ObservableObject {
         defer { covering = nil }
         var l = Cbb_Api_V1_GroupLeave()
         l.removeAll = removingAll
-        await act { [self] in
+        var left = false
+        // Out of the group, Settings close and the window shows Start.
+        defer { if left { settingsShown = false } }
+        left = await act { [self] in
             do {
                 let r = try await engine.call(.groupLeave(l))
                 guard removingAll, case let .groupLeave(left)? = r else {
@@ -477,7 +505,7 @@ final class MacModel: ObservableObject {
                 return String(localized: "Left the group. These devices were not connected and keep the group until each one leaves it: \(names).")
             } catch let f as ApiFailure where f.code == "group/root_leaves" && !removingAll {
                 leaveRemoves = f.error.details.split(separator: "\n").map(String.init)
-                return ""
+                throw ServiceEngine.Cancelled()
             }
         }
     }
@@ -489,7 +517,7 @@ final class MacModel: ObservableObject {
         guard let device = Data(hex: id) else { return }
         var f = Cbb_Api_V1_AdminsFreeze()
         f.device = device
-        await change(.adminsFreeze(f), done: String(localized: "Frozen."))
+        if await change(.adminsFreeze(f), done: String(localized: "Frozen.")) { expect(id, "freeze") }
     }
 
     func unfreeze(_ id: String) async {
@@ -499,7 +527,7 @@ final class MacModel: ObservableObject {
         guard let device = Data(hex: id) else { return }
         var t = Cbb_Api_V1_AdminsThaw()
         t.device = device
-        await change(.adminsThaw(t), done: String(localized: "Unfrozen."))
+        if await change(.adminsThaw(t), done: String(localized: "Unfrozen.")) { expect(id, "thaw") }
     }
 
     /// Makes a device a hub of the group for sync away from home, reached
@@ -513,7 +541,7 @@ final class MacModel: ObservableObject {
         guard !waiting.contains(d.id) else { return }
         waiting.insert(d.id)
         defer { waiting.remove(d.id) }
-        await act { [self] in
+        let made = await act { [self] in
             if d.isSelf, !awayOn {
                 var on = Cbb_Api_V1_AwaySet()
                 (on.on, on.consent) = (true, true)
@@ -530,6 +558,7 @@ final class MacModel: ObservableObject {
                 ? String(localized: "It is a hub now that only passes the copies on, and reads none of them.")
                 : String(localized: "It is a hub now.")
         }
+        if made { expect(d.id, "make_hub") }
     }
 
     /// Makes a hub stop being one: this Mac, or another device, to which
@@ -542,10 +571,10 @@ final class MacModel: ObservableObject {
         var s = Cbb_Api_V1_AwayServe()
         (s.on, s.force) = (false, true)
         if !d.isSelf { s.device = Data(hex: d.id) ?? Data() }
-        await act { [self] in
+        if await act({ [self] in
             try await refusing(d.name) { try await engine.call(.awayServe(s)) }
             return String(localized: "It is no hub any more.")
-        }
+        }) { expect(d.id, "stop_hub") }
     }
 
     /// Takes the networks this Mac is on now as ones where the group is.
@@ -1106,20 +1135,26 @@ final class MacModel: ObservableObject {
         }
     }
 
-    private func change(_ op: ApiRequest.OneOf_Op, done: String) async {
+    /// True once the service took the change.
+    @discardableResult
+    private func change(_ op: ApiRequest.OneOf_Op, done: String) async -> Bool {
         await act { [self] in
             try await engine.call(op)
             return done
         }
     }
 
-    private func act(_ work: @escaping () async throws -> String) async {
+    /// True once the work is done.
+    @discardableResult
+    private func act(_ work: @escaping () async throws -> String) async -> Bool {
         busy = true
         defer { busy = false }
         failedIn = nil
+        var ok = false
         do {
             let done = try await work()
             message = done.isEmpty ? nil : done
+            ok = true
         } catch is ServiceEngine.Cancelled {
             message = nil
         } catch Admin.Failure.cancelled {
@@ -1129,6 +1164,7 @@ final class MacModel: ObservableObject {
             failedIn = situation
         }
         await refresh()
+        return ok
     }
 
     /// Whether a message names the error underneath, to find out what

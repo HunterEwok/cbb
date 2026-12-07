@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit
 
 /// No group yet: settings and the language at the top, the name, and the
-/// ways in: Create a group (this phone becomes its root and adds a device
-/// at once), Join a group (this phone shows its QR code and six digits),
+/// ways in: Create a group (this phone becomes its root and shows the
+/// recovery sheet; Home then offers Add a device), Join a group (this phone shows its QR code and six digits),
 /// Join with an invitation (from afar: its QR code, file or text, accepted
 /// or declined first), and the recovery key, small (docs/apps.md, Start).
 struct StartView: View {
@@ -46,6 +46,10 @@ struct StartView: View {
         .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
         .onChange(of: model.linkedWindow, initial: true) { _, w in if w != nil { join(.code) } }
         .sheet(isPresented: $invited) { InvitationView() }
+        // The group just made: its recovery sheet, once; Home comes after.
+        .fullScreenCover(item: Binding(get: { adding ? nil : model.newSheet.map(NewSheet.init) }, set: { if $0 == nil { model.sheetKept() } })) { s in
+            RecoverySheetView(sheet: s.sheet, group: model.group.groupTag, made: Date()) { model.sheetKept() }
+        }
         .sheet(item: $notice) { way in
             JoinNotice(go: { notice = nil; enter(way) }, cancel: { notice = nil })
         }
@@ -55,6 +59,11 @@ struct StartView: View {
         // last row at its lower edge, in view.
         .sheet(isPresented: Binding(get: { settings && sizeClass != .regular }, set: { settings = $0 })) { settingsPage }
         .fullScreenCover(isPresented: Binding(get: { settings && sizeClass == .regular }, set: { settings = $0 })) { settingsPage }
+    }
+
+    private struct NewSheet: Identifiable {
+        let sheet: RecoverySheet
+        var id: String { sheet.qr }
     }
 
     /// Joins the way chosen, after the notice unless it was hidden.
@@ -119,8 +128,11 @@ struct StartView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.textDim)
             Spacer()
-            Button { adding = true } label: { Text("Create a group") }
-                .buttonStyle(AccentButtonStyle())
+            Button { Task { await model.createGroup() } } label: {
+                if model.busy { ProgressView() } else { Text("Create a group") }
+            }
+            .buttonStyle(AccentButtonStyle())
+            .disabled(model.busy)
             // An iPad may make the group as a phone does; the group's key is
             // best on the device that is always at hand.
             if UIDevice.current.userInterfaceIdiom == .pad {

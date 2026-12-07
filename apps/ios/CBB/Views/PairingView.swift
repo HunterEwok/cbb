@@ -168,7 +168,7 @@ struct JoinByWindowView: View {
                 } else {
                     ownCode
                     if QRScanner.available {
-                        Button(String(localized: "Is a computer accepting? Scan its code", bundle: .app)) { scanning = true }
+                        Button(String(localized: "Scan QR Code", bundle: .app)) { scanning = true }
                             .buttonStyle(GlassButtonStyle())
                     }
                 }

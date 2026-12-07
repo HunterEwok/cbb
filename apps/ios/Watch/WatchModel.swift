@@ -236,6 +236,43 @@ final class WatchModel: NSObject, ObservableObject {
         }
     }
 
+    @Published private(set) var leaving = false
+    @Published private(set) var leaveNote: String?
+
+    /// Leaves the group (Leave the group on the watch): the phone removes
+    /// the watch with its key, after the watch's passcode where the watch
+    /// approves its actions, then the watch deletes its keys and can join
+    /// again.
+    func leave() async {
+        guard let a = admission, !leaving else { return }
+        leaving = true
+        leaveNote = nil
+        defer { leaving = false }
+        do {
+            var password: Data?
+            if let p = WatchKey.password {
+                let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthentication,
+                                                              localizedReason: String(localized: "Approve the action with this watch"))
+                guard ok else { throw WatchKey.Failure.notProtected }
+                password = p.password
+            }
+            let ask = WatchState.Leave(device: a.device, counter: Self.nextCounter(), password: password)
+            let reply = try await send([WatchState.leaveKey: try JSONEncoder().encode(ask)])
+            guard reply[WatchState.doneKey] as? Bool == true else {
+                throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
+            }
+            WatchKey.forget()
+            WatchKey.forgetPassword()
+            admission = nil
+            log.notice("the watch left the group: its keys are deleted")
+        } catch ActionFailure.refused(let why) {
+            leaveNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
+        } catch {
+            log.error("leaving failed: \(String(reflecting: error), privacy: .public)")
+            leaveNote = detailed(String(localized: "The iPhone did not answer. Try again."), error)
+        }
+    }
+
     /// What the phone tells without asking: the end of the window.
     fileprivate func told(_ message: [String: Any]) {
         guard let name = message[WatchState.windowEndKey] as? String else { return }
@@ -314,20 +351,23 @@ final class WatchModel: NSObject, ObservableObject {
         })
     }
 
-    /// The code the Join a group screen shows while it is open (D-155): a
-    /// new nonce each time it opens.
+    /// The code the Join a group screen shows (D-155): one nonce until the
+    /// watch is in a group or 10 minutes pass, so that the screen drawn
+    /// again as the phone's state comes shows the same code the phone may
+    /// have scanned a moment before.
     @Published private(set) var joinCode: WatchState.JoinCode?
+    private var joinCodeMade = Date.distantPast
 
-    /// Opens the Join a group screen's code.
+    /// Shows the Join a group screen's code, a new one only when there is
+    /// none or it is older than 10 minutes.
     func showJoinCode() {
+        if joinCode != nil, Date().timeIntervalSince(joinCodeMade) < 600 { return }
+        joinCodeMade = Date()
         var nonce = [UInt8](repeating: 0, count: 16)
         guard SecRandomCopyBytes(kSecRandomDefault, nonce.count, &nonce) == errSecSuccess else { return }
         joinCode = WatchState.JoinCode(name: WKInterfaceDevice.current().name,
                                        nonce: nonce.map { String(format: "%02x", $0) }.joined())
     }
-
-    /// Closes it: a scan of the old code no longer adds the watch.
-    func hideJoinCode() { joinCode = nil }
 
     /// Answers the root phone: a new key for the group, or the watch's
     /// place in the group once it is in. An ask with the nonce of a scanned
@@ -335,6 +375,7 @@ final class WatchModel: NSObject, ObservableObject {
     fileprivate func answer(_ message: [String: Any]) -> [String: Any] {
         let renew = message[WatchState.renewKey] as? String
         if let code = message[WatchState.codeKey] as? String, code != joinCode?.nonce {
+            log.error("asked with a code this watch does not show (shows one: \(self.joinCode != nil, privacy: .public))")
             return [WatchState.refusedKey: WatchState.notThisWatch]
         }
         if message[WatchState.certifyKey] != nil || renew != nil {
