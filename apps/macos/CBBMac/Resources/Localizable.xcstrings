@@ -22771,52 +22771,6 @@
         }
       }
     },
-    "Your devices outside the home network then go through the group's next hub.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عندها تمر أجهزتك الموجودة خارج الشبكة المنزلية عبر المحور التالي في المجموعة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entonces tus dispositivos fuera de la red de casa pasan por el siguiente hub del grupo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אז המכשירים שלכם מחוץ לרשת הביתית עוברים דרך הרכזת הבאה של הקבוצה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "तब घर के नेटवर्क से बाहर आपके डिवाइस समूह के अगले हब से होकर जाते हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вне домашней сети ваши устройства пойдут через следующий хаб группы."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kisha vifaa vyako vilivyo nje ya mtandao wa nyumbani hupitia kitovu kinachofuata cha kikundi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "之后你不在家庭网络中的设备会通过群组的下一个中心节点。"
-          }
-        }
-      }
-    },
     "Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools.": {
       "localizations": {
         "ar": {

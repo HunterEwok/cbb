@@ -143,12 +143,8 @@ struct DeviceDetailView: View {
             } label: { Text("Stop being a hub") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            // The last hub: said plainly, as the Mac app says it.
-            if model.devices.contains(where: { $0.id != id && $0.hub }) {
-                Text("Your devices outside the home network then go through the group's next hub, if it has one.")
-            } else {
-                Text("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
-            }
+            // Asked only of the last hub: said plainly, as the Mac app says it.
+            Text("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
         }
         .alert(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing) {
             Button {
@@ -314,7 +310,11 @@ struct DeviceDetailView: View {
             rows.append(AnyView(action("star.slash", "Remove admin rights", danger: true) { demoting = true }))
         }
         if d.may.contains("stop_hub") {
-            rows.append(AnyView(action("antenna.radiowaves.left.and.right.slash", "Stop being a hub", danger: true) { unhubbing = true }))
+            // A question only when it is the last hub (DC9).
+            let other = model.devices.contains { $0.id != d.id && $0.hub }
+            rows.append(AnyView(action("antenna.radiowaves.left.and.right.slash", "Stop being a hub", danger: true) {
+                if other { Task { await model.stopHub(d.id) } } else { unhubbing = true }
+            }))
         } else if d.may.contains("make_hub") {
             rows.append(AnyView(action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }))
         }

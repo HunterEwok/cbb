@@ -93,11 +93,8 @@ struct DeviceDetail: View {
         .confirmationDialog(Text("Stop \(device?.name ?? "") being a hub?"), isPresented: $unhubbing) {
             Button(role: .destructive) { if let d = device { Task { await model.stopHub(d) } } } label: { Text("Stop being a hub") }
         } message: {
-            if let d = device, model.otherHub(than: d) {
-                Text("Your devices outside the home network then go through the group's next hub.")
-            } else {
-                Text("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
-            }
+            // Asked only of the last hub.
+            Text("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
         }
         .confirmationDialog(Text("Freeze \(device?.name ?? "")?"), isPresented: $freezing) {
             Button(role: .destructive) { Task { await model.freeze(id) } } label: { Text("Freeze") }
@@ -347,7 +344,11 @@ struct DeviceDetail: View {
             rows.append(AnyView(action("star.slash", "Remove admin rights", danger: true) { demoting = true }))
         }
         if d.may("stop_hub") {
-            rows.append(AnyView(action("antenna.radiowaves.left.and.right.slash", "Stop being a hub", danger: true) { unhubbing = true }))
+            // A question only when it is the last hub (DC9).
+            let other = model.otherHub(than: d)
+            rows.append(AnyView(action("antenna.radiowaves.left.and.right.slash", "Stop being a hub", danger: true) {
+                if other { Task { await model.stopHub(d) } } else { unhubbing = true }
+            }))
         } else if d.may("make_hub") {
             rows.append(AnyView(action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }))
         } else if d.isMember, d.frozen, model.isAdmin, d.can("hub") {

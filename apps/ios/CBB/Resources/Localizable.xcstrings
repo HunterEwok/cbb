@@ -31744,52 +31744,6 @@
         }
       }
     },
-    "Your devices outside the home network then go through the group's next hub, if it has one.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عندها تمر أجهزتك الموجودة خارج الشبكة المنزلية عبر المحور التالي في المجموعة، إن وُجد."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entonces tus dispositivos fuera de la red de casa pasan por el siguiente hub del grupo, si lo hay."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אז המכשירים שלכם מחוץ לרשת הביתית עוברים דרך הרכזת הבאה של הקבוצה, אם יש כזו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "तब घर के नेटवर्क से बाहर आपके डिवाइस समूह के अगले हब से होकर जाते हैं, अगर कोई हो।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вне домашней сети ваши устройства пойдут через следующий хаб группы, если он есть."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kisha vifaa vyako vilivyo nje ya mtandao wa nyumbani hupitia kitovu kinachofuata cha kikundi, kama kipo."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "之后你不在家庭网络中的设备会通过群组的下一个中心节点（如果有）。"
-          }
-        }
-      }
-    },
     "Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.": {
       "localizations": {
         "ar": {
