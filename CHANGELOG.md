@@ -296,6 +296,20 @@ All notable changes to cbb are documented in this file. The format follows
   its removal, or ask for a notice on a checkpoint of a root the device does not know yet; and the
   stated limits of a root that writes wrong checkpoints are expected
   ([threat model](docs/threat-model.md), "A faulty root").
+- A device that restarted after a new root had compacted its first records could come back with
+  an empty group: the set file did not keep which checkpoints the set had compacted by, and the
+  change of root then waited for records nobody had. The set file keeps them now (field 12),
+  for `cbb` and the phone apps alike.
+- A root that pruned its own record of a fork of its key now halts when a peer hands it the
+  pair: with its room of the root full, that record was turned away and the root went on while
+  every other device had stopped.
+- A device the root removes gets the root's counting checkpoints with its removal, so that a
+  full room of the root no longer turns the removal away.
+- Group simulator: a device out of the group, removed or not, need not learn it (counted, the
+  last copy still goes to the group's readers alone); the person writes a change over one whose
+  new root was lost for good; a change that ends a halt in small rooms leaves devices out until
+  it fits; an empty group is a legal end; a restart under a root that wrote wrong checkpoints
+  may differ in records that count for nothing; and a checkpoint is handed on only once stored.
 - Windows: a read on the control socket could miss the close of the other end and wait for
   ever, so the clipboard helper stayed on a service that had restarted, a `cbb` command could
   hang on a service that stopped, and the service kept a session of a client that was gone.

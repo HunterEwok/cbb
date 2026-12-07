@@ -765,6 +765,7 @@ A set file (`core/src/setfile.rs`) is a single canonical CBOR map:
 | `9` | Dismissed notice record IDs. |
 | `10` | Devices admitted via each root change: `[change_id, seq, [key_hash...]]`. |
 | `11` | Newest applied root change and prior devices: `[change_id, seq, [device_id...]]`. |
+| `12` | The checkpoints the set had compacted by (record IDs). Loading takes them back before it walks the chain of changes of root, so that a new root's first records a later checkpoint settled do not leave the change waiting. |
 
 ### Signing in rounds
 

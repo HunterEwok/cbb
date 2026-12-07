@@ -380,6 +380,9 @@ struct Saved {
     mem: Mem,
     records: Vec<Vec<u8>>,
     lists: Vec<Vec<u8>>,
+    /// The checkpoints the set had compacted by, as the set file keeps
+    /// them beside the records (`RecordSet::compacted`).
+    compacted: Vec<RecordId>,
 }
 
 struct Member {
@@ -494,6 +497,9 @@ struct World {
     /// that left without the record it names, and the changes of root
     /// written by then.
     gone: Option<(usize, RecordId, usize)>,
+    /// The members the next change of root is written on, when set
+    /// (`change_root`): those that hold the change it goes over.
+    writers: Option<Vec<usize>>,
     /// The root wrote a checkpoint with a free keep (SIM_ROOT_DEVIATES).
     deviated: bool,
     /// The records that counted where a deviating checkpoint was written
@@ -542,9 +548,10 @@ fn rebuild(
     recovery: &crate::records::Recovery,
     records: &[Vec<u8>],
     lists: &[Vec<u8>],
+    compacted: &[RecordId],
 ) -> RecordSet {
     let records: Vec<Record> = records.iter().filter_map(|e| Record::decode(e).ok()).collect();
-    RecordSet::restore(root.clone(), recovery.clone(), &records, lists)
+    RecordSet::restore_compacted(root.clone(), recovery.clone(), &records, lists, compacted)
 }
 
 /// SIM_TRACE_RESTART=1: what a member saved, what its live set held and
@@ -679,7 +686,7 @@ impl World {
                 kept: BTreeMap::new(),
                 last: Timestamp::default(),
             };
-            let saved = Saved { mem: mem.clone(), records: Vec::new(), lists: Vec::new() };
+            let saved = Saved { mem: mem.clone(), records: Vec::new(), lists: Vec::new(), compacted: Vec::new() };
             members.push(Member { key, id, store, on: true, back_at: None, offset: 0, live: mem, saved, dying: false });
         }
         let mut w = World {
@@ -719,6 +726,7 @@ impl World {
             came_back: 0,
             aside_seen: false,
             gone: None,
+            writers: None,
             deviated: false,
             deviant_dropped: BTreeSet::new(),
             flood: None,
@@ -885,8 +893,9 @@ impl World {
         let m = &mut self.members[i];
         let records: Vec<Vec<u8>> = m.live.set.in_dependency_order().into_iter().map(Record::envelope).collect();
         let lists: Vec<Vec<u8>> = m.live.set.lists().map(<[u8]>::to_vec).collect();
+        let compacted = m.live.set.compacted();
         if !cut {
-            m.saved = Saved { mem: m.live.clone(), records, lists };
+            m.saved = Saved { mem: m.live.clone(), records, lists, compacted };
             return;
         }
         let (live, old) = (&m.live, &m.saved.mem);
@@ -920,9 +929,12 @@ impl World {
                 .copied()
                 .collect()
         };
-        let (records, lists) =
-            if records_first { (records, lists) } else { (m.saved.records.clone(), m.saved.lists.clone()) };
-        m.saved = Saved { mem, records, lists };
+        let (records, lists, compacted) = if records_first {
+            (records, lists, compacted)
+        } else {
+            (m.saved.records.clone(), m.saved.lists.clone(), m.saved.compacted.clone())
+        };
+        m.saved = Saved { mem, records, lists, compacted };
         m.dying = true;
         TORN.fetch_add(1, Ordering::Relaxed);
         self.lost.extend(lost);
@@ -1531,9 +1543,19 @@ impl World {
             return Ok(());
         }
         let (root, recovery) = (k(&self.root_name).key, recovery_pair(&self.recovery_name));
+        let deviated = self.deviated;
         let m = &mut self.members[i];
-        let set = rebuild(&root, &recovery, &m.saved.records, &m.saved.lists);
-        if set.digest() != m.saved.mem.set.digest() {
+        let set = rebuild(&root, &recovery, &m.saved.records, &m.saved.lists, &m.saved.compacted);
+        // A deviating root's checkpoint the live set did not apply in the
+        // order its records came (one that leaves the root's own device
+        // out, say), applied by the rebuilt set: the same state, only
+        // records that count for nothing differ. The device goes on with
+        // the rebuilt set.
+        let same_state = deviated && set.digest() != m.saved.mem.set.digest() && set.state() == m.saved.mem.state;
+        if same_state {
+            RESTART_DEVIATES.fetch_add(1, Ordering::Relaxed);
+        }
+        if set.digest() != m.saved.mem.set.digest() && !same_state {
             if env("SIM_TRACE_RESTART") == Some(1) {
                 trace_restart(i, &m.saved.records, &m.saved.lists, &m.saved.mem.set, &set);
             }
@@ -1830,6 +1852,11 @@ impl World {
             .find_map(|j| self.root_key(j).map(|n| (j, n)));
         let Some((j, name)) = root else { return };
         let Some(c) = self.write_checkpoint(j, &name) else { return };
+        // A record leaves only once stored: a checkpoint whose save the
+        // power cut never leaves the root.
+        if !self.members[j].saved.mem.set.contains(&c.id()) {
+            return;
+        }
         let _ = self.members[i].live.set.insert(c);
         self.refresh(i);
     }
@@ -1924,6 +1951,21 @@ impl World {
         self.gone.is_some_and(|(g, _, _)| g == i)
     }
 
+    /// Whether member w holds a change of root it does not apply whose
+    /// new root is the root lost for good: that change waits for records
+    /// nobody will give.
+    fn waits_on_gone(&self, w: usize) -> bool {
+        let Some((g, _, _)) = self.gone else { return false };
+        let lost: BTreeSet<KeyHash> = self.members[g].live.keys.iter().map(|n| k(n).hash).collect();
+        let m = &self.members[w].live;
+        let chain = m.state.chain();
+        m.set
+            .ids()
+            .filter(|id| !chain.contains(id))
+            .filter_map(|id| m.set.get(id))
+            .any(|r| matches!(&r.body().kind, Kind::Recovery { root, .. } if lost.contains(&root.hash())))
+    }
+
     /// SIM_ROOT_LOST=1: the root signs a record and a checkpoint that
     /// names it, the checkpoint alone reaches one member, and the root is
     /// lost for good before the record leaves.
@@ -1983,8 +2025,10 @@ impl World {
                 continue;
             }
             // A checkpoint of a root the member does not know yet (the
-            // change of root went down with the root) waits for nothing.
-            if m.set.get(&c).map(|r| r.body().signer) != m.state.roots.last().copied() {
+            // change of root went down with the root) waits for nothing;
+            // nor one of a root with two histories, whose checkpoints count
+            // for nothing until a change of root.
+            if m.set.get(&c).map(|r| r.body().signer) != m.state.roots.last().copied() || stopped(&m.state) {
                 continue;
             }
             let state = m.state.clone();
@@ -2186,13 +2230,17 @@ impl World {
     /// root; with fork, on two members from the same seq; with halted, on
     /// a halted member, which ends the halt.
     fn change_root(&mut self, fork: bool, halted: bool) -> Check {
-        let g: Vec<usize> = if halted {
+        let g: Vec<usize> = if let Some(w) = self.writers.take() {
+            w
+        } else if halted {
             self.on_members()
                 .into_iter()
                 .filter(|i| {
-                    self.admitted[*i]
-                        && !self.removed.contains(&self.members[*i].key.hash)
-                        && stopped(&self.members[*i].live.state)
+                    // Not one its own view has removed: the core's writer
+                    // refuses that device (in a root fork one history may
+                    // remove it and the other not).
+                    let m = &self.members[*i];
+                    self.admitted[*i] && !m.live.state.revoked.contains(&m.key.hash) && stopped(&m.live.state)
                 })
                 .collect()
         } else {
@@ -2246,17 +2294,34 @@ impl World {
                 .map(|r| (r.body().seq, r.id()))
                 .collect();
             let unapplied = held.iter().any(|(_, id)| !chain.contains(id));
+            // Its new root lost for good, a waiting change never applies:
+            // the person makes another new root over it
+            // (`write_change_over_waiting`). Otherwise waiting is the
+            // writer's answer.
+            let over = unapplied && !halted && self.waits_on_gone(w);
             let set = &mut self.members[w].live.set;
-            let written = match set.write_change(
-                &st,
-                &recovery,
-                crate::testkit::rk2(),
-                &new_root,
-                device,
-                &remove,
-                false,
-                now,
-            ) {
+            let write = if over { RecordSet::write_change_over_waiting } else { RecordSet::write_change };
+            let own_key = device.key.hash();
+            let mut out = remove.clone();
+            let mut tried =
+                write(set, &st, &recovery, crate::testkit::rk2(), &new_root, device.clone(), &out, false, now);
+            // Ending a halt in small rooms, the person leaves devices out
+            // until the change fits, as the app asks ("leave out some
+            // devices"): the newest first.
+            while halted
+                && tried.as_ref().err().is_some_and(|e| format!("{e:?}").contains(crate::records::set::CHANGE_TOO_BIG))
+            {
+                let Some(d) = st.devices.iter().rev().map(|d| d.key.hash()).find(|h| *h != own_key && !out.contains(h))
+                else {
+                    break;
+                };
+                out.push(d);
+                tried = write(set, &st, &recovery, crate::testkit::rk2(), &new_root, device.clone(), &out, false, now);
+            }
+            if out.len() > remove.len() {
+                LEFT_TO_FIT.fetch_add(1, Ordering::Relaxed);
+            }
+            let written = match tried {
                 Ok(x) => x,
                 Err(e) if halted => return Err(format!("the recovery key could not end the halt on m{w}: {e:?}")),
                 Err(_) if unapplied => {
@@ -2293,7 +2358,7 @@ impl World {
             if let Some((s, _)) = held.iter().find(|(s, _)| *s == written.record.body().seq) {
                 return Err(format!("m{w} wrote a second change at seq {s}, where it holds one"));
             }
-            if unapplied && !halted {
+            if unapplied && !halted && !over {
                 return Err(format!("m{w} wrote a change over a change it does not apply"));
             }
             // Any two changes at one seq are a fork, whether written at
@@ -2543,7 +2608,15 @@ impl World {
                 let ended =
                     self.twin_pairs.iter().any(|(x, y, h)| (x, y) == (a, b) && m.live.state.roots.last() != Some(h));
                 let (ha, hb) = (m.live.set.contains(a), m.live.set.contains(b));
-                if ha != hb && !ended && !self.is_gone(i) && m.live.state.device_by_key(&m.key.hash).is_some() {
+                // A removed device need not get the other head: nobody
+                // answers it (docs/design.md).
+                let removed = self.removed.contains(&m.key.hash);
+                if ha != hb
+                    && !ended
+                    && !removed
+                    && !self.is_gone(i)
+                    && m.live.state.device_by_key(&m.key.hash).is_some()
+                {
                     // A head that only devices out of m's view hold makes no
                     // split: a removed device, or one whose removal a
                     // checkpoint pruned with its admission, is never handed
@@ -2645,7 +2718,16 @@ impl World {
                 ROOT_POWER.fetch_add(1, Ordering::Relaxed);
                 return Ok((Vec::new(), State::default()));
             }
-            return Err(String::from("no member is in the group"));
+            // Nobody counts itself in: every member was removed and took
+            // its removal, or is out, with the root lost for good. A legal
+            // end: what is required is that nobody acts as a member.
+            let held: Vec<usize> = (0..self.members.len()).filter(|i| self.admitted[*i]).collect();
+            for i in held {
+                if self.copy(i, None).is_some() {
+                    return Err(format!("m{i} sealed a copy with nobody in the group"));
+                }
+            }
+            return Ok((Vec::new(), State::default()));
         };
         let at = self.members.iter().position(|m| m.live.set.digest() == digest).unwrap();
         let state = self.members[at].live.state.clone();
@@ -2713,8 +2795,19 @@ impl World {
             if self.is_gone(i) {
                 continue;
             }
+            // A removed device need not learn it (docs/design.md): what
+            // is required is that nobody answers it, and the last copy is
+            // sealed to the group's readers alone (`last_copy`). Counted.
             if !state.halted() && state.revoked.contains(&m.key.hash) && !m.live.state.revoked.contains(&m.key.hash) {
-                return Err(format!("removed m{i} never learned its removal"));
+                NOT_LEARNED.fetch_add(1, Ordering::Relaxed);
+            }
+            // A removed device that holds the root's counting checkpoint:
+            // given with the root's removal (`RecordSet::for_peer`).
+            if !state.halted()
+                && state.revoked.contains(&m.key.hash)
+                && state.checkpoints.iter().any(|c| m.live.set.contains(c))
+            {
+                REMOVED_GOT_CHECKPOINT.fetch_add(1, Ordering::Relaxed);
             }
         }
         // An admin's removal keeps barring after a twin of that admin key,
@@ -2759,12 +2852,9 @@ impl World {
                 // deviating root's checkpoint, the stated limit: a device
                 // dropped without a removal is a stranger to the others,
                 // who give it nothing (docs/threat-model.md).
-                if self.admission.get(&i).is_some_and(|r| self.deviant_dropped.contains(r)) {
-                    return Err(format!(
-                        "{LIMIT}m{i}, whose admission a deviating root's checkpoint dropped, never learned it is out"
-                    ));
-                }
-                return Err(format!("m{i}, whose admission the rooms later dropped, never learned it is out"));
+                // A device out of the group need not learn it, as a
+                // removed one: counted.
+                NOT_LEARNED.fetch_add(1, Ordering::Relaxed);
             } else if unknown && !self.heads.is_empty() {
                 // Kept by its writer, never removed, and a change of root
                 // by the recovery key came after. Its list either left the
@@ -2788,7 +2878,8 @@ impl World {
                     .map(|r| r.body().signer)
                     .is_some_and(|signer| state.devices.iter().any(|d| d.frozen && d.admin.as_ref() == Some(&signer)));
                 if by_frozen {
-                    return Err(format!("m{i}, admitted by an admin the group froze, never learned it is out"));
+                    NOT_LEARNED.fetch_add(1, Ordering::Relaxed);
+                    continue;
                 }
                 // Admitted by an admin whose phone the group removed.
                 let signer =
@@ -2799,7 +2890,8 @@ impl World {
                         .any(|x| state.revoked.contains(&x.key.hash) && x.live.keys.iter().any(|n| k(n).hash == signer))
                 });
                 if by_removed {
-                    return Err(format!("m{i}, admitted by an admin the group removed, never learned it is out"));
+                    NOT_LEARNED.fetch_add(1, Ordering::Relaxed);
+                    continue;
                 }
                 // Held by the reference but not counting: say why.
                 let why = self
@@ -2868,6 +2960,17 @@ impl World {
     fn finish(&mut self) -> Check {
         self.quiet()?;
         self.no_twins()?;
+        // A new root lost for good before its change spread: the person
+        // makes another new root over the waiting change, on a device that
+        // holds it (docs/protocol.md, a change over a waiting one).
+        let waiting: Vec<usize> = self.in_group().into_iter().filter(|w| self.waits_on_gone(*w)).collect();
+        if !waiting.is_empty() {
+            self.writers = Some(waiting);
+            self.change_root(false, false)?;
+            self.writers = None;
+            self.quiet()?;
+            self.no_twins()?;
+        }
         let (mut group, mut state) = self.settled()?;
         if group.is_empty() {
             return Ok(());
@@ -3161,6 +3264,17 @@ static UNKNOWN_PRUNED: AtomicUsize = AtomicUsize::new(0);
 static REFUSED: AtomicUsize = AtomicUsize::new(0);
 /// Members a change of root's list left out that still count themselves in.
 static LEFT_OUT: AtomicUsize = AtomicUsize::new(0);
+/// Removed devices and devices out of the group that still count
+/// themselves in: allowed, as nobody answers them.
+static NOT_LEARNED: AtomicUsize = AtomicUsize::new(0);
+/// Changes of root that end a halt and leave devices out to fit the new
+/// root's room.
+static LEFT_TO_FIT: AtomicUsize = AtomicUsize::new(0);
+/// Restarts under a deviating root whose rebuilt set holds other records
+/// than the live one, in the same state.
+static RESTART_DEVIATES: AtomicUsize = AtomicUsize::new(0);
+/// Removed devices that hold the root's counting checkpoint.
+static REMOVED_GOT_CHECKPOINT: AtomicUsize = AtomicUsize::new(0);
 /// The core writer's refusals by reason.
 static REFUSED_CEILING: AtomicUsize = AtomicUsize::new(0);
 static REFUSED_NO_ROOM: AtomicUsize = AtomicUsize::new(0);
@@ -3201,7 +3315,7 @@ fn refused_why(e: &str) -> &'static AtomicUsize {
     }
 }
 
-const COUNTERS: [&AtomicUsize; 29] = [
+const COUNTERS: [&AtomicUsize; 33] = [
     &REAL_UNITS,
     &CHANGE_TOO_BIG_REMOVALS,
     &CHANGE_TOO_BIG,
@@ -3231,10 +3345,14 @@ const COUNTERS: [&AtomicUsize; 29] = [
     &CUT_SHAPE,
     &TORN,
     &EDGE_SKEWS,
+    &NOT_LEARNED,
+    &LEFT_TO_FIT,
+    &RESTART_DEVIATES,
+    &REMOVED_GOT_CHECKPOINT,
 ];
 
 /// The names of `COUNTERS`, in their order, for the coverage table.
-pub const COUNTER_NAMES: [&str; 29] = [
+pub const COUNTER_NAMES: [&str; 33] = [
     "real_units",
     "change_too_big_removals",
     "change_too_big",
@@ -3264,6 +3382,10 @@ pub const COUNTER_NAMES: [&str; 29] = [
     "cut_shape",
     "torn_saves",
     "edge_skews",
+    "not_learned",
+    "left_to_fit",
+    "restart_deviates",
+    "removed_got_checkpoint",
 ];
 
 /// Root twins (two writers with one key) are made unless SIM_TWINS=0.
@@ -3505,7 +3627,7 @@ fn groups_under_faults_agree() {
 #[cfg(test)]
 fn print_counters(n: usize) {
     std::eprintln!(
-        "sim: {n} seeds; recovery forks: {} by the key used twice, {} by a split network; {} settled with records aside; {} with small rooms, {} members back after the checkpoints they were away for, {} runs kept a record aside on the way; {} runs where a root's twin lived only on removed devices; {} runs where a deviating root's checkpoint left nobody in; {} runs where an admin signed past its own room and later again beside a fresh member; {} records their writer's own set did not keep; {} checkpoints the core's writer refused; {} settled checks without a root's view; {} removed members a checkpoint made unknown that still count themselves in; {} ordinary records the core's writer refused; {} members a change of root's list left out that still count themselves in",
+        "sim: {n} seeds; recovery forks: {} by the key used twice, {} by a split network; {} settled with records aside; {} with small rooms, {} members back after the checkpoints they were away for, {} runs kept a record aside on the way; {} runs where a root's twin lived only on removed devices; {} runs where a deviating root's checkpoint left nobody in; {} runs where an admin signed past its own room and later again beside a fresh member; {} records their writer's own set did not keep; {} checkpoints the core's writer refused; {} settled checks without a root's view; {} removed members a checkpoint made unknown that still count themselves in; {} ordinary records the core's writer refused; {} members a change of root's list left out that still count themselves in; {} members out of the group that never learned it",
         FORKS_TWICE.load(Ordering::Relaxed),
         FORKS_SPLIT.load(Ordering::Relaxed),
         ASIDE_RUNS.load(Ordering::Relaxed),
@@ -3520,7 +3642,8 @@ fn print_counters(n: usize) {
         RANKED.load(Ordering::Relaxed),
         UNKNOWN_PRUNED.load(Ordering::Relaxed),
         REFUSED.load(Ordering::Relaxed),
-        LEFT_OUT.load(Ordering::Relaxed)
+        LEFT_OUT.load(Ordering::Relaxed),
+        NOT_LEARNED.load(Ordering::Relaxed)
     );
     std::eprintln!(
         "sim refusals: {} first tries past the key's ceiling (then checkpoint and retry); standing: {} past the key's ceiling, {} a key without a room, {} the group's records full, {} a stopped group, {} a key with two histories, {} other; {} runs with an admin key's twin after its removal; {} changes of root refused because the live devices pass the reserve, {} because the roots' removals with them do; real-size groups started at up to {} units",

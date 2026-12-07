@@ -1631,7 +1631,9 @@ Two records of a root at one seq halt the group, whether or not their chains are
 every member that holds both. A member whose counting checkpoint names the root's head at or
 above that seq and does not keep the record has settled the seq: it refuses one record of the
 pair alone, as settled, and stays as it is. When a peer hands it both, it holds the pair and
-halts too. A member that holds the pair keeps it outside the rooms, never prunes it, and hands
+halts too, in whichever order they come, also when one of them is its own record that its
+checkpoint's chain still names: that one makes the pair with the settled one, outside the
+rooms. A member that holds the pair keeps it outside the rooms, never prunes it, and hands
 it to every device of the group in sync, and to any other peer that is not a removed key (one
 admitted on the other history, one the records do not name): the pair proves itself, and such a
 peer gets it and the recovery records, and nothing else. A member takes from a peer it does not know only a valid pair of
@@ -1641,8 +1643,12 @@ root. A removed peer is handed only the removals that name it, and of a pair of 
 the one with the smaller ID, with what proves each to a device that missed records while away:
 for an admin's removal its chain, the root's record that names the key, the changes of root,
 and the root's line the admin's records saw in their `seen`, from that entry down to seq 1 (or
-to the counting checkpoints where the line was pruned). It was a member when those were signed;
-it gets no copies and no other member's records. A member hangs up on a peer once its set removes that peer's key,
+to the counting checkpoints where the line was pruned); for a removal by the current root, that
+root's counting checkpoints, so that a device whose room of the root is full can take the removal
+(a checkpoint names records, not what is in them). It was a member when those were signed;
+it gets no copies and no other member's records. A device a change of root left out gets only
+the recovery records, like any key the set does not know: it is out of the group, and need not
+learn more. A member hangs up on a peer once its set removes that peer's key,
 so a removed device usually learns of its removal from a device that still talks to it, or not
 at all. The root that leaves its group with every other device removed (D-138) holds its own
 connections open instead (`Mesh::farewell`): it writes the removals, says hello, and waits until
