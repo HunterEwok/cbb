@@ -139,6 +139,9 @@ struct WatchState: Codable, Equatable {
     /// wakes the iPhone's app and keeps the link awake while the iPhone
     /// scans the code and asks for the key.
     static let helloKey = "hello"
+    /// Beside the hello: the code the watch shows, so that its six digits
+    /// typed on the iPhone find it.
+    static let shownKey = "shown"
 
     /// Something broke on the watch (`transferUserInfo`, queued until the
     /// iPhone is in reach): `kind` panic or error, `name`, `details`,
@@ -167,6 +170,14 @@ struct WatchState: Codable, Equatable {
                   let c = items.first(where: { $0.name == "c" })?.value,
                   c.count == 32, c.allSatisfy(\.isHexDigit) else { return nil }
             self.init(name: items.first(where: { $0.name == "n" })?.value ?? "", nonce: c.lowercased())
+        }
+
+        /// Six digits from the nonce, which the watch shows under its QR
+        /// code: typed into the paired iPhone's Add a device, they name the
+        /// code the watch's hello carries (JN).
+        var digits: String {
+            let n = nonce.prefix(8).reduce(UInt64(0)) { $0 << 4 | UInt64($1.hexDigitValue ?? 0) }
+            return String(format: "%06llu", n % 1_000_000)
         }
 
         /// The code's text, for the QR code.

@@ -171,8 +171,13 @@ struct WatchJoinView: View {
                         .frame(maxWidth: .infinity)
                         .aspectRatio(1, contentMode: .fit)
                         .accessibilityLabel(Text("QR code to join the group"))
+                    // Or typed on the iPhone (JN): the watch has no camera.
+                    let digits = code.digits
+                    Text(verbatim: "\(digits.prefix(3)) \(digits.suffix(3))")
+                        .font(.system(.title3, design: .monospaced).weight(.bold))
+                        .accessibilityLabel(Text(verbatim: digits.map(String.init).joined(separator: " ")))
                 }
-                Text("On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code.")
+                Text("On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code or type the six digits.")
                     .font(.caption2)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(palette.textDim)

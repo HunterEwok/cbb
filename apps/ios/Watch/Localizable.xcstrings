@@ -1565,48 +1565,48 @@
         }
       }
     },
-    "On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code.": {
+    "On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code or type the six digits.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "على الـ iPhone المقترن بهذه الساعة، افتح CBB واضغط على «إضافة جهاز» وامسح هذا الرمز."
+            "value": "على iPhone المقترن بهذه الساعة، افتح CBB واضغط «إضافة جهاز» وامسح هذا الرمز أو اكتب الأرقام الستة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el iPhone enlazado con este reloj, abre CBB, toca Añadir un dispositivo y escanea este código."
+            "value": "En el iPhone con el que está enlazado este reloj, abre CBB, toca Añadir un dispositivo y escanea este código o escribe los seis dígitos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ב-iPhone שהשעון הזה מותאם אליו, פתחו את CBB, הקישו על ״הוספת מכשיר״ וסרקו את הקוד הזה."
+            "value": "ב-iPhone שהשעון הזה מצומד אליו, פתחו את CBB, הקישו ״הוספת מכשיר״ וסרקו את הקוד הזה או הקלידו את שש הספרות."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "जिस iPhone से यह घड़ी जुड़ी है, उस पर CBB खोलें, “डिवाइस जोड़ें” पर टैप करें और यह कोड स्कैन करें।"
+            "value": "जिस iPhone से यह घड़ी जुड़ी है, उस पर CBB खोलें, डिवाइस जोड़ें पर टैप करें और यह कोड स्कैन करें या छह अंक टाइप करें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На iPhone, с которым связаны эти часы, откройте CBB, нажмите «Добавить устройство» и отсканируйте этот код."
+            "value": "На iPhone, с которым связаны эти часы, откройте CBB, нажмите «Добавить устройство» и отсканируйте этот код или введите шесть цифр."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kwenye iPhone ambayo saa hii imeoanishwa nayo, fungua CBB, gusa Ongeza kifaa na uchanganue msimbo huu."
+            "value": "Kwenye iPhone ambayo saa hii imeoanishwa nayo, fungua CBB, gusa Ongeza kifaa kisha changanua msimbo huu au andika tarakimu sita."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在与此手表配对的 iPhone 上打开 CBB，轻点“添加设备”并扫描此代码。"
+            "value": "在与这只手表配对的 iPhone 上打开 CBB，轻点“添加设备”，然后扫描此代码或输入这六位数字。"
           }
         }
       }

@@ -25948,6 +25948,52 @@
         }
       }
     },
+    "The watch does not show these digits. On the watch, open CBB and tap Join a group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الساعة لا تعرض هذه الأرقام. على الساعة، افتح CBB واضغط «الانضمام إلى مجموعة»."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El reloj no muestra estos dígitos. En el reloj, abre CBB y toca Unirse a un grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השעון לא מציג את הספרות האלה. בשעון, פתחו את CBB והקישו ״הצטרפות לקבוצה״."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी ये अंक नहीं दिखा रही। घड़ी पर CBB खोलें और समूह से जुड़ें पर टैप करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы не показывают эти цифры. На часах откройте CBB и нажмите «Вступить в группу»."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saa haionyeshi tarakimu hizi. Kwenye saa, fungua CBB kisha gusa Jiunge na kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手表没有显示这些数字。请在手表上打开 CBB，然后轻点“加入群组”。"
+          }
+        }
+      }
+    },
     "The watch is in your group and approves this iPhone's actions.": {
       "localizations": {
         "ar": {
@@ -26128,6 +26174,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "手表需要密码和手腕检测，并且必须戴在手腕上。请在这部 iPhone 的 Watch 应用中开启它们。"
+          }
+        }
+      }
+    },
+    "The watch's six digits": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأرقام الستة للساعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los seis dígitos del reloj"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שש הספרות של השעון"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी के छह अंक"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шесть цифр часов"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarakimu sita za saa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手表上的六位数字"
           }
         }
       }

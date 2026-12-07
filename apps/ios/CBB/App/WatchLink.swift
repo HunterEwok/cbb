@@ -499,7 +499,20 @@ extension WatchLink: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         if message[WatchState.helloKey] != nil {
             log.debug("the watch says it shows its code")
+            let code = (message[WatchState.shownKey] as? String).flatMap(WatchState.JoinCode.init)
+            Task { @MainActor in self.shownCode = code }
         }
+    }
+
+    /// The code the paired watch shows now, as its hello said: its six
+    /// digits typed on Add a device stand for scanning it.
+    @MainActor private(set) var shownCode: WatchState.JoinCode?
+
+    /// The watch's code whose six digits are typed; nil when the watch
+    /// shows none with those digits.
+    @MainActor func watchCode(digits: String) -> WatchState.JoinCode? {
+        guard let c = shownCode, c.digits == digits else { return nil }
+        return c
     }
 
     /// Something broke on the watch: the iPhone files the report and asks

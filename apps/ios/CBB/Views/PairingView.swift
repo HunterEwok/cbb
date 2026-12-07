@@ -29,6 +29,8 @@ struct WindowView: View {
     @State private var ended = false
     /// The last code scanned that is no joining device's (AD11), said once.
     @State private var foreign: String?
+    /// The six digits a watch shows, which stand for scanning its code.
+    @State private var watchDigits = ""
 
     private struct Scanned: Identifiable, Equatable {
         let code: String
@@ -64,6 +66,16 @@ struct WindowView: View {
                             .foregroundStyle(palette.textDim)
                         Button(String(localized: "Show QR Code", bundle: .app)) { digits = true }
                             .buttonStyle(GlassButtonStyle())
+                        // A watch has no camera: its six digits typed here
+                        // stand for its code (JN).
+                        if WatchLink.shared.watchApp {
+                            TextField(text: $watchDigits, prompt: Text(verbatim: "123 456")) { Text("The watch's six digits") }
+                                .keyboardType(.numberPad)
+                                .font(.system(.title3, design: .monospaced))
+                                .multilineTextAlignment(.center)
+                                .accessibilityLabel(Text("The watch's six digits"))
+                                .onChange(of: watchDigits) { _, typed in typedWatch(typed) }
+                        }
                     }
                     if let message = model.message {
                         Text(message).foregroundStyle(palette.danger).multilineTextAlignment(.center)
@@ -125,6 +137,20 @@ struct WindowView: View {
             // Not a device that joins (AD11): said once, the camera stays.
             foreign = code
             model.message = String(localized: "This is not the code of a device that joins. On the new device, choose Join a group.", bundle: .app)
+        }
+    }
+
+    /// Six digits typed for the paired watch: they ask as its scanned code
+    /// would, or say that no watch shows them.
+    private func typedWatch(_ typed: String) {
+        let d = typed.filter(\.isNumber)
+        guard d.count == 6, asked == nil, adding == nil else { return }
+        if let c = WatchLink.shared.watchCode(digits: d) {
+            watchDigits = ""
+            model.message = nil
+            asked = Scanned(code: c.text, name: c.name.isEmpty ? String(localized: "the watch", bundle: .app) : c.name, watch: c.nonce)
+        } else {
+            model.message = String(localized: "The watch does not show these digits. On the watch, open CBB and tap Join a group.", bundle: .app)
         }
     }
 

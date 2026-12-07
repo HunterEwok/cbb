@@ -617,7 +617,9 @@ final class WatchModel: NSObject, ObservableObject {
         while !Task.isCancelled, joinCode != nil {
             let session = WCSession.default
             if session.activationState == .activated, session.isReachable {
-                session.sendMessage([WatchState.helloKey: true], replyHandler: nil) { e in
+                var hello: [String: Any] = [WatchState.helloKey: true]
+                if let code = joinCode { hello[WatchState.shownKey] = code.text }
+                session.sendMessage(hello, replyHandler: nil) { e in
                     log.debug("hello to the iPhone: \(String(reflecting: e), privacy: .public)")
                 }
             } else {
