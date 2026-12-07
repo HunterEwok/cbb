@@ -166,6 +166,8 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The Mac app's device details always stand beside the devices: this Mac's when the window
+  opens, then the device chosen last; the pane has no close button.
 - On the iPhone, iPad and Mac every device tile is as high as the others: its marks are symbols
   in one row, and a legend under the tiles names them; the servers the group uses outside home
   stand small at the bottom of Home, the project's as `cbb.tools` with a seal, another by its

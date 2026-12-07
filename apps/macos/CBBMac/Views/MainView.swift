@@ -55,7 +55,15 @@ struct MainView: View {
     @State private var windowHeight: CGFloat = 0
     @FocusState private var findFocused: Bool
     @State private var removingSelected = false
-    @State private var selected: String?
+    /// The device the person chose last; its details stand beside the
+    /// devices for as long as it is in the group.
+    @State private var chosen: String?
+    /// The device whose details show: the one chosen, else this Mac, so
+    /// one is always chosen (docs/apps.md, "The reference apps").
+    private var selected: String? {
+        if let id = chosen, model.devices.contains(where: { $0.id == id }) { return id }
+        return model.this?.id
+    }
     @State private var leaving = false
     @State private var recovering = false
     @State private var joining = false
@@ -115,10 +123,9 @@ struct MainView: View {
             }
             .padding(Tokens.spacingLarge)
             .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-            if let id = selected {
-                DeviceDetail(id: id) { selected = nil }
+            if model.inGroup, model.status?.removed != true, let id = selected {
+                DeviceDetail(id: id)
                     .frame(width: 360)
-                    .transition(.move(edge: .trailing))
             }
         }
         .background(AppBackground())
@@ -136,7 +143,6 @@ struct MainView: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { windowHeight = $0 }
-        .animation(.snappy, value: selected)
         .toolbar {
             if model.inGroup {
                 ToolbarItem {
@@ -212,10 +218,10 @@ struct MainView: View {
         if others.isEmpty {
             Notice(symbol: "plus.circle", title: "No other devices yet", text: Text("Add one with the + button."))
         } else if let id = arrange.opened {
-            CollectionPage(id: id, layout: shown == .list ? .list : .tiles, selected: selected) { selected = $0 }
+            CollectionPage(id: id, layout: shown == .list ? .list : .tiles, selected: selected) { chosen = $0 }
         } else if !searching && (shown != .orbit || arrange.on) {
             if many { DeviceSearchBar(query: $query, filter: $filter, focused: $findFocused) }
-            ArrangedDevices(layout: shown == .list ? .list : .tiles, selected: selected) { selected = $0 }
+            ArrangedDevices(layout: shown == .list ? .list : .tiles, selected: selected) { chosen = $0 }
         } else if searching && found.isEmpty {
             DeviceSearchBar(query: $query, filter: $filter, focused: $findFocused)
             Text("No devices match.").foregroundStyle(palette.textDim).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -229,7 +235,7 @@ struct MainView: View {
                 ScrollView {
                     LazyVGrid(columns: metrics.columns, spacing: Tokens.spacingMedium) {
                         ForEach(list) { d in
-                            Button { selected = d.id } label: { DeviceTile(device: d, selected: d.id == selected) }
+                            Button { chosen = d.id } label: { DeviceTile(device: d, selected: d.id == selected) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -241,14 +247,14 @@ struct MainView: View {
                     VStack(spacing: 0) {
                         ForEach(Array(list.enumerated()), id: \.element.id) { i, d in
                             if i > 0 { Divider().overlay(palette.line) }
-                            Button { selected = d.id } label: { DeviceRow(device: d, selected: d.id == selected) }
+                            Button { chosen = d.id } label: { DeviceRow(device: d, selected: d.id == selected) }
                                 .buttonStyle(.plain)
                         }
                     }
                     .glassTile(.card)
                 }
             case .orbit:
-                OrbitView(devices: list, me: model.this, selected: selected) { selected = $0 }
+                OrbitView(devices: list, me: model.this, selected: selected) { chosen = $0 }
             }
         }
     }

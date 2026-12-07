@@ -4,14 +4,15 @@ import CBBAPI
 import CBBModel
 import SwiftUI
 
-/// One device beside the devices: a summary of what it is and where it
+/// One device beside the devices, always there: this Mac's at first, then
+/// the one chosen last, and this Mac's again once that one leaves the
+/// group. A summary of what it is and where it
 /// stands, then the actions this Mac may take on it now, as the service
 /// lists them (Device.actions), each confirmed with macOS's prompt; a
 /// paired action turns into its opposite once taken, and an action that
 /// can never be taken is not shown (docs/apps.md, "The reference apps").
 struct DeviceDetail: View {
     let id: String
-    let close: () -> Void
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
     @State private var removing = false
@@ -41,10 +42,6 @@ struct DeviceDetail: View {
             }
         }
         .background(palette.glass.opacity(0.6))
-        .onChange(of: device == nil) { _, gone in
-            // Removed here or by another admin.
-            if gone { close() }
-        }
         .confirmationDialog(Text("Remove \(device?.name ?? "")?"), isPresented: $removing) {
             Button(role: .destructive) { Task { await model.remove(id) } } label: { Text("Remove") }
         } message: {
@@ -133,10 +130,6 @@ struct DeviceDetail: View {
             }
             .accessibilityElement(children: .combine)
             Spacer()
-            Button(action: close) { Image(systemName: "xmark").font(.body.weight(.semibold)) }
-                .buttonStyle(.borderless)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel(Text("Close"))
         }
     }
 
