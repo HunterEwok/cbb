@@ -777,8 +777,9 @@ final class MacModel: ObservableObject {
     /// (D-119). The device that joins is a plain member; the root makes it
     /// an admin later (D-148). Returns when the window closes: a device
     /// joined, it ran out, or the sheet closed it (closeWindow).
-    func openWindow() async {
-        guard !pairing else { return }
+    @discardableResult func openWindow() async -> Bool {
+        guard !pairing else { return false }
+        var joined = false
         pairing = true
         defer {
             processes[.window] = nil
@@ -802,8 +803,10 @@ final class MacModel: ObservableObject {
                 }
             }
             if case .closed = end { return "" }
+            joined = true
             return String(localized: "It joined the group.")
         }
+        return joined
     }
 
     /// Closes the pairing window.

@@ -15322,6 +15322,52 @@
         }
       }
     },
+    "Open again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح مجددًا"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir de nuevo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לפתוח שוב"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर से खोलें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть снова"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fungua tena"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次打开"
+          }
+        }
+      }
+    },
     "Open the CBB app on %@. On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.": {
       "localizations": {
         "ar": {
@@ -27416,6 +27462,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "这不是 YubiKey。请将 YubiKey 贴近手机。"
+          }
+        }
+      }
+    },
+    "This is not the code of a device that joins. On the new device, choose Join a group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا ليس رمز جهاز ينضم. على الجهاز الجديد، اختر «الانضمام إلى مجموعة»."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este no es el código de un dispositivo que se une. En el dispositivo nuevo, elige Unirse a un grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זה לא קוד של מכשיר שמצטרף. במכשיר החדש, בחרו ״הצטרפות לקבוצה״."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह जुड़ने वाले डिवाइस का कोड नहीं है। नए डिवाइस पर, समूह से जुड़ें चुनें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не код вступающего устройства. На новом устройстве выберите «Вступить в группу»."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huu si msimbo wa kifaa kinachojiunga. Kwenye kifaa kipya, chagua Jiunge na kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这不是要加入的设备的代码。请在新设备上选择“加入群组”。"
           }
         }
       }

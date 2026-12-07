@@ -22,6 +22,13 @@ struct WindowView: View {
     @State private var asked: Scanned?
     /// The device whose window is open, while it dials.
     @State private var adding: Scanned?
+    /// Each "Open again" opens the window anew (AD7, AD8).
+    @State private var opened = 0
+    /// The window ended without a device: three wrong codes, or its time
+    /// ran out.
+    @State private var ended = false
+    /// The last code scanned that is no joining device's (AD11), said once.
+    @State private var foreign: String?
 
     private struct Scanned: Identifiable, Equatable {
         let code: String
@@ -81,8 +88,10 @@ struct WindowView: View {
             .shielded()
             // The window opens from the screen itself, so that nothing on it,
             // such as an earlier message, keeps it from opening.
-            .task(id: digits) {
-                if digits, adding == nil, await model.addByWindow() { dismiss() }
+            .task(id: [digits ? 1 : 0, opened]) {
+                guard digits, adding == nil else { return }
+                ended = false
+                if await model.addByWindow() { dismiss() } else if !Task.isCancelled { ended = true }
             }
             // A joining device's code a link opened asks as a scanned one;
             // a message from before the screen opened is not about it.
@@ -100,14 +109,22 @@ struct WindowView: View {
     }
 
     /// A scanned code: a joining device's or a watch's asks first; any
-    /// other is passed over.
+    /// other says once why it does not fit.
     private func scanned(_ text: String) {
         guard asked == nil, adding == nil else { return }
         let code = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if foreign != nil, AppModel.joinerName(text) != nil || WatchState.JoinCode(code) != nil {
+            foreign = nil
+            model.message = nil
+        }
         if let name = AppModel.joinerName(text) {
             asked = Scanned(code: code, name: name.isEmpty ? String(localized: "the device", bundle: .app) : name)
         } else if let w = WatchState.JoinCode(code) {
             asked = Scanned(code: code, name: w.name.isEmpty ? String(localized: "the watch", bundle: .app) : w.name, watch: w.nonce)
+        } else if foreign != code {
+            // Not a device that joins (AD11): said once, the camera stays.
+            foreign = code
+            model.message = String(localized: "This is not the code of a device that joins. On the new device, choose Join a group.", bundle: .app)
         }
     }
 
@@ -131,6 +148,10 @@ struct WindowView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.textDim)
             ProgressView { Text("Waiting for the new device…") }
+        } else if ended {
+            Button { opened += 1 } label: { Text("Open again") }
+                .buttonStyle(AccentButtonStyle())
+                .accessibilityIdentifier("window-open-again")
         } else if model.message == nil {
             ProgressView { Text("Connecting to the device…") }
         }

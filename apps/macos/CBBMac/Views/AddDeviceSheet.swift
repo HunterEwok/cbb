@@ -16,6 +16,11 @@ struct AddDeviceSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @EnvironmentObject private var model: MacModel
+    /// Each "Open again" opens the window anew (AD7, AD8).
+    @State private var opened = 0
+    /// The window ended without a device: three wrong codes, or its time
+    /// ran out.
+    @State private var ended = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
@@ -41,17 +46,17 @@ struct AddDeviceSheet: View {
         .padding(Tokens.spacingLarge)
         .frame(width: 460)
         .background(AppBackground())
-        // The window that ends by itself (a device joined, or it ran out)
-        // closes the sheet.
-        .task {
+        // A device that joined closes the sheet; a window that ended
+        // without one offers to open again (AD7, AD8).
+        .task(id: opened) {
             guard model.isAdmin else { return }
+            ended = false
             if model.pairing {
                 model.closeWindow()
                 while model.pairing, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
             }
             if Task.isCancelled { return }
-            await model.openWindow()
-            if !Task.isCancelled { dismiss() }
+            if await model.openWindow() { dismiss() } else if !Task.isCancelled { ended = true }
         }
         .onDisappear { model.closeWindow() }
     }
@@ -83,6 +88,16 @@ struct AddDeviceSheet: View {
                     Text("A device did not pair: \(refused)").font(.caption).foregroundStyle(palette.textDim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+            .frame(maxWidth: .infinity)
+        } else if ended {
+            VStack(spacing: Tokens.spacingMedium) {
+                Text(verbatim: model.message ?? String(localized: "The pairing window closed."))
+                    .foregroundStyle(palette.textDim)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button { opened += 1 } label: { Text("Open again") }
+                    .buttonStyle(AccentButtonStyle())
             }
             .frame(maxWidth: .infinity)
         } else {
