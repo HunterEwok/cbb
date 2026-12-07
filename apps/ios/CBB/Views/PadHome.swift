@@ -70,7 +70,7 @@ struct PadHome: View {
                     Task { @MainActor in selected = id }
                 }
         case let devices:
-            PadDevices(section: devices, selected: $selected, adding: $adding)
+            PadDevices(section: devices, selected: $selected)
                 .toolbar {
                     // In the detail's toolbar, which stays in portrait while
                     // the sidebar folds away.
@@ -200,8 +200,6 @@ struct PadSidebar: View {
 struct PadDevices: View {
     let section: PadSection
     @Binding var selected: AppModel.Computer.ID?
-    /// Add a device's sheet, which a group of this device alone offers.
-    @Binding var adding: Bool
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var arrange: ArrangeState
     @Environment(\.themeStyle) private var style
@@ -317,7 +315,6 @@ struct PadDevices: View {
         VStack(alignment: .leading, spacing: Tokens.spacingMedium) {
             WhyButton()
             AlertsCard()
-            FirstDeviceCard(adding: $adding)
             FallbackPaste()
             LastReceived()
             if let message = model.message {

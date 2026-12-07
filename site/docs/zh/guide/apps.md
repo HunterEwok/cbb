@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d2b1f953378f -->
+<!-- source: 632ebc9cf735 -->
 # 应用
 
 写给在手机、平板电脑、手表、电视或电脑上使用 Connect Beyond Borders 应用的人。在电脑、路由器和服务器上安装后台服务见[安装](install.md)。工程细节见[应用规格说明](../apps.md)。
@@ -29,7 +29,7 @@ Connect Beyond Borders 为手机、平板电脑、手表、Android TV 和桌面�
 
 在未配置群组时打开应用，你有三个选择：
 
-- **创建群组**：应用会在手机的安全硬件中（iPhone 上的 Secure Enclave、Android 上的 Keystore、Aurora OS 5 上的 OP-TEE，或 HarmonyOS 上的 HUKS）创建群组的主密钥，并要求你通过面容、指纹、密码或（在 Aurora OS 上）应用自己的 PIN 确认。随后它会显示一次群组的**恢复密钥**，并提供**写在纸上**、**写入 YubiKey**（在支持 NFC 或 USB-C 的设备上），或两者都选。保存后，应用会打开**添加设备**配对窗口；iPhone 则打开**主页**，其中的**添加设备**按钮会打开相机。
+- **创建群组**：应用会在手机的安全硬件中（iPhone 上的 Secure Enclave、Android 上的 Keystore、Aurora OS 5 上的 OP-TEE，或 HarmonyOS 上的 HUKS）创建群组的主密钥，并要求你通过面容、指纹、密码或（在 Aurora OS 上）应用自己的 PIN 确认。随后它会显示一次群组的**恢复密钥**，并提供**写在纸上**、**写入 YubiKey**（在支持 NFC 或 USB-C 的设备上），或两者都选。保存后，应用会打开**添加设备**配对窗口；iPhone 则打开**主页**，其中的 **+** 会打开相机。
 - **加入群组**：在 iPhone 上，显示此手机的二维码，供群组中的手机用**添加设备**扫描；**扫描二维码**可扫描管理员电脑显示的二维码，你也可以输入其六位数字。在 Android、HarmonyOS 和 Aurora OS 上，扫描家庭网络中现有手机或管理员电脑的**添加设备**界面显示的二维码，或手动输入其六位数字。手机始终以成员身份加入；主设备之后可以将其设为管理员。
 - **通过邀请加入**：扫描邀请的二维码、粘贴其文本或打开邀请文件，即可在离家时通过群组的中心节点加入群组。
 

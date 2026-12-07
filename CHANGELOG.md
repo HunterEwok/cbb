@@ -170,8 +170,8 @@ All notable changes to cbb are documented in this file. The format follows
   in one row, and a legend under the tiles names them; the servers the group uses outside home
   stand small at the bottom of Home, the project's as `cbb.tools` with a seal, another by its
   address and port.
-- On the iPhone **Create a group** makes the group and shows its recovery sheet first; Home then
-  offers **Add a device**, which opens the camera. **Join a group** offers **Scan QR Code** for a
+- On the iPhone **Create a group** makes the group and shows its recovery sheet first; Home's **+**,
+  in the accent color, opens the camera. **Join a group** offers **Scan QR Code** for a
   computer's window, and the device card's confirmations are alerts of one size.
 - Everything is on when a device joins a group: remote paste with Enter and the text consoles,
   every quick action, being made a hub, and sync over the internet on every device that joins,

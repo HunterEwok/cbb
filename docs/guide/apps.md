@@ -38,8 +38,8 @@ When you open the app with no group configured, you have three choices:
   and asks you to confirm with your face, fingerprint, passcode, or (on Aurora OS) the app's own
   PIN. It then shows the group's **recovery key** once and offers **Write on a sheet**, **Write
   to YubiKey** (over NFC or USB-C where supported), or both. After you save it, the app opens
-  the **Add a device** pairing window; an iPhone opens **Home**, where an **Add a device** button
-  opens the camera.
+  the **Add a device** pairing window; an iPhone opens **Home**, where **+** opens the
+  camera.
 - **Join a group:** On an iPhone, shows this phone's code for a phone of the group to scan with
   **Add a device**; **Scan QR Code** scans the QR code an admin
   computer shows, and you can type its six digits. On Android, HarmonyOS and Aurora OS, scans the

@@ -87,7 +87,6 @@ struct PhoneHome: View {
                     GroupHeader()
                     WhyButton()
                     AlertsCard()
-                    FirstDeviceCard(adding: $adding)
                     FallbackPaste()
                     if let message = model.message {
                         Text(message).foregroundStyle(palette.textDim)
@@ -146,37 +145,12 @@ struct PhoneHome: View {
     }
 }
 
-/// A group with this device alone, on an admin: Add a device as a button,
-/// which opens the camera (docs/apps.md, Home).
-struct FirstDeviceCard: View {
-    @Binding var adding: Bool
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        if model.isAdmin, model.group.hasGroup, !model.devices.contains(where: { !$0.isSelf }) {
-            VStack(spacing: Tokens.spacingMedium) {
-                Button { adding = true } label: {
-                    Label { Text("Add a device") } icon: { Image(systemName: "qrcode.viewfinder") }
-                }
-                .buttonStyle(AccentButtonStyle())
-                Text("Scan the code the new device shows: on it, choose Join a group.")
-                    .font(.footnote)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(palette.textDim)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(Tokens.spacingMedium)
-            .glassCard()
-        }
-    }
-}
-
 /// "+" for an admin: scan a device's code, or send an invitation.
 struct AddMenu: View {
     @Binding var adding: Bool
     @Binding var inviting: Bool
     @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
 
     var body: some View {
         if model.isAdmin {
@@ -188,10 +162,15 @@ struct AddMenu: View {
                     Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
                 }
             } label: {
-                Image(systemName: "plus").accessibilityLabel(Text("Add a device"))
+                Image(systemName: "plus").fontWeight(.semibold).accessibilityLabel(Text("Add a device"))
             } primaryAction: {
                 adding = true
             }
+            // In the accent colour, the screen's main action.
+            .menuStyle(.button)
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.circle)
+            .tint(palette.accent)
             .keyboardShortcut("n")
         }
     }

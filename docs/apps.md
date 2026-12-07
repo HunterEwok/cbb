@@ -42,8 +42,8 @@ In the user interface, the device that holds the group's root key is called the 
      StrongBox or TEE on Android, OP-TEE behind an app PIN on Aurora OS 5, HUKS on HarmonyOS; file
      keys on Aurora OS 4 and Sailfish OS). It displays the recovery
      key screen once (**Write on a sheet** and **Write to YubiKey**). On iOS the phone goes
-     **Home** once the sheet is kept, where a group of this device alone shows an **Add a device**
-     button that opens the camera; on Android it opens the home pairing window behind the
+     **Home** once the sheet is kept, where **+** (**Add a device**, in the accent color) opens
+     the camera; on Android it opens the home pairing window behind the
      recovery sheet; on Aurora OS and HarmonyOS the user opens the pairing window from **Add a
      device**. Because the recovery key is part of the group ID,
      nothing replaces or removes it afterward; losing it prevents changing the main device, so
