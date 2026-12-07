@@ -193,7 +193,7 @@ struct SettingsView: View {
                     if model.inGroup, model.status?.paste != nil {
                         Toggle(isOn: Binding(get: { model.status?.hubAllow ?? false }, set: { on in Task { await model.setHubAllow(on) } })) {
                             Text("Can be made a hub")
-                            Text("The group's admins may make this computer a hub even while Away from home is off here; that turns it on.")
+                            Text("The group's admins may make this computer a hub even while Everywhere is off here; that turns it on.")
                         }
                         .disabled(model.busy)
                     }
@@ -333,7 +333,7 @@ struct MenuContent: View {
                 } else {
                     Task { await model.setAway(false) }
                 }
-            })) { Text("Away from home") }
+            })) { Text("Everywhere") }
                 .disabled(model.busy || (model.syncOff && !model.awayOn))
         }
         Divider()

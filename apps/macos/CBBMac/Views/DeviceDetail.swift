@@ -85,11 +85,11 @@ struct DeviceDetail: View {
             }
         } message: {
             if device?.isSelf == true, !model.awayOn {
-                Text("A hub needs sync away from home, which is off on this Mac, so this turns it on first. Your devices then reach the group through this Mac when they are away from home, through the project's forwarder at cbb.tools.")
+                Text("A hub needs sync over the internet, which is off on this Mac, so this turns it on first. Your devices outside the home network then reach the group through this Mac, through the project's forwarder at cbb.tools.")
             } else if device?.isSelf == true {
-                Text("Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools.")
+                Text("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools.")
             } else {
-                Text("Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools. Sync away from home must be on there already; only its own user turns it on.")
+                Text("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
                     + Text(verbatim: " ")
                     + Text("A hub that reads the copies is an admin. A hub that only passes them on cannot read them: they are sealed to your other devices only, so its keys need no hardware.")
             }
@@ -98,9 +98,9 @@ struct DeviceDetail: View {
             Button(role: .destructive) { if let d = device { Task { await model.stopHub(d) } } } label: { Text("Stop being a hub") }
         } message: {
             if let d = device, model.otherHub(than: d) {
-                Text("Your devices away from home then go through the group's next hub.")
+                Text("Your devices outside the home network then go through the group's next hub.")
             } else {
-                Text("The group has no other hub: your devices away from home stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
+                Text("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
             }
         }
         .confirmationDialog(Text("Freeze \(device?.name ?? "")?"), isPresented: $freezing) {
@@ -231,7 +231,7 @@ struct DeviceDetail: View {
             }
             if d.hub {
                 line
-                row(Text("Away from home"), model.status?.away?.hubDevice == d.id ? Text("The group's hub, in use now") : Text("The group's hub"))
+                row(Text("Everywhere"), model.status?.away?.hubDevice == d.id ? Text("The group's hub, in use now") : Text("The group's hub"))
             }
             if !d.online, !d.isSelf, d.lastSeenMS > 0 {
                 line
@@ -325,9 +325,9 @@ struct DeviceDetail: View {
                 } label: { Text("Change") }
             } message: {
                 if tunnelTo == .vless {
-                    Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings the next time they meet this hub at home; until then they do not reach it away from home.")
+                    Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings the next time they meet this hub at home; until then they do not reach it from outside the home network.")
                 } else {
-                    Text("Your devices get the new settings the next time they meet this hub at home; until then they do not reach it away from home.")
+                    Text("Your devices get the new settings the next time they meet this hub at home; until then they do not reach it from outside the home network.")
                 }
             }
             .alert(Text("Change the forwarder"), isPresented: $changingForwarder) {

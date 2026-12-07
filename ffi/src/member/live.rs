@@ -365,7 +365,7 @@ impl Phone {
         // The Android evidence the peers send, which the phone checks while
         // it is the group's root, when its app hands it the root key.
         live.with_phone_attestations();
-        // Sync away from home, with its state in the app's folder: on at
+        // Sync over the internet, with its state in the app's folder: on at
         // once for a phone that joined by an invitation, which reaches the
         // hub through the invitation's guest tunnel until it holds the
         // hub's offer.
@@ -612,7 +612,7 @@ impl Phone {
                 Ok(json!({ "peers": ps }))
             }
             "devices" => Ok(json!({ "devices": self.devices() })),
-            // Sync away from home: on with new tunnel keys, or off; and its
+            // Sync over the internet: on with new tunnel keys, or off; and its
             // state, null while it is off.
             "away" => {
                 if arg("on").as_bool().unwrap_or(false) {
@@ -766,7 +766,7 @@ impl Phone {
             ..Default::default()
         };
         let mut devices = roster::devices(&lock(&l.mesh.set()), &me, &l.mesh.hellos(), cbb_member::uptime::wall_ms());
-        // Phones never connect to each other, and away from home a phone
+        // Phones never connect to each other, and over the internet a phone
         // connects only to its hub: a device a connected computer says it
         // reaches is online through it (docs/protocol.md, section 4,
         // "Reach"), on every phone alike; and the devices that offered an
@@ -825,7 +825,7 @@ impl Phone {
         cbb_member::notices::of(&set, &self.live.mesh.device(), wall_ms_u64())
     }
 
-    /// Sync away from home as the away ops answer it: its state, null
+    /// Sync over the internet as the away ops answer it: its state, null
     /// while it is off; and on the root phone whether
     /// the group's server credentials need its root key (`period_due`,
     /// which the manage action `period` renews) and whether they expired
@@ -959,7 +959,7 @@ impl Phone {
                 // makes a computer a hub of the group as well with the hub
                 // command, through the forwarder given or the project's, as
                 // cbb global hub -on NAME does on an admin computer; the
-                // computer refuses while its sync away from home is off.
+                // computer refuses while its sync over the internet is off.
                 "hub" => {
                     let r = self.hub_command(&a, key, false)?;
                     self.renew_by(key);
@@ -1503,7 +1503,7 @@ fn carry_out(live: &Live, me: &Me, dir: &Path, ev: &Events, t: &cbb_member::comm
             Ok(())
         }
         // A phone of 0.6 takes no remote paste, has no quick actions and
-        // does not sync away from home: each of them is off already.
+        // does not sync over the internet: each of them is off already.
         Order::PasteOff | Order::ActionsOff | Order::AwayOff => Ok(()),
         Order::Action(_) => Err(refuse("a phone has no quick actions")),
         Order::Hub(_) => Err(refuse("a phone is no hub: a hub is a computer, a router or a board")),

@@ -34,7 +34,7 @@ interface boundary regardless of network addressing.
 
 Supported on OpenWrt 25.12 or later (using `apk`). An OpenWrt router runs `cbb` without
 `cbb-helper`. MIPS (`mips` and `mipsle`) builds sync on the home network only and do not include
-syncing away from home ([Devices, ports and files](../reference/devices.md)).
+syncing over the internet ([Devices, ports and files](../reference/devices.md)).
 
 ### What the installer sets up
 
@@ -78,7 +78,7 @@ uci commit cbb
 On non-MIPS routers, run `cbb global on` and `cbb global hub` as `root` (without `sudo`). When you
 give a public address, `cbb global hub` prompts before adding the hub's UDP rule from `wan` to the
 service's `procd` rules (`/etc/cbb/firewall.hub`). No port forwarding is needed unless another
-router sits in front ([Away from home: turn it on, on the hub](../guide/away-from-home.md#2-turn-it-on-on-the-hub)).
+router sits in front ([Over the internet: turn it on, on the hub](../guide/over-the-internet.md#2-turn-it-on-on-the-hub)).
 
 ### Update and remove on OpenWrt
 

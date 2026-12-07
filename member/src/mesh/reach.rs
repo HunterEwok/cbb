@@ -3,7 +3,7 @@
 
 //! Reach (docs/protocol.md, section 4, "Reach"): a computer tells each
 //! phone connected to it which other members it is connected to now, so
-//! that a phone away from home, connected only to a hub, shows the members
+//! that a phone over the internet, connected only to a hub, shows the members
 //! behind it as online; and a phone keeps what each connection told it
 //! until that connection ends.
 

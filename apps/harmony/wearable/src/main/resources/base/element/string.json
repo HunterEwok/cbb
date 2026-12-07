@@ -1,13 +1,13 @@
 {
   "string": [
     {"name": "act_actions_off", "value": "Turn quick actions off"},
-    {"name": "act_away_off", "value": "Turn sync away from home off"},
+    {"name": "act_away_off", "value": "Turn sync over the internet off"},
     {"name": "act_freeze", "value": "Freeze this admin"},
     {"name": "act_paste_off", "value": "Turn remote paste off"},
     {"name": "act_remove", "value": "Remove from the group"},
     {"name": "app_name", "value": "CBB"},
     {"name": "ask_actions_off", "value": "Turn every quick action off on %1$s?"},
-    {"name": "ask_away_off", "value": "Turn sync away from home off on %1$s?"},
+    {"name": "ask_away_off", "value": "Turn sync over the internet off on %1$s?"},
     {"name": "ask_freeze", "value": "Freeze %1$s? It stays an admin in name, but nothing it signs counts until an admin unfreezes it."},
     {"name": "ask_paste_off", "value": "Turn remote paste off on %1$s?"},
     {"name": "ask_remove", "value": "Remove %1$s from the group?"},

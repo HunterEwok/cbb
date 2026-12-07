@@ -513,8 +513,8 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>Aún no se puede convertir %1 en hub. Activa en él Fuera de casa, o permítelo: Ajustes, Avanzado, Puede ser un hub.</translation>
+        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>Aún no se puede convertir %1 en hub. Activa en él En todas partes, o permítelo: Ajustes, Avanzado, Puede ser un hub.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -1659,16 +1659,16 @@
         <translation>Clave del relé, 44 caracteres</translation>
     </message>
     <message>
-        <source>Renew the group's keys for sync away from home</source>
-        <translation>Renovar las claves del grupo para sincronizar fuera de casa</translation>
+        <source>Renew the group's keys for sync over the internet</source>
+        <translation>Renovar las claves del grupo para sincronizar por internet</translation>
     </message>
     <message>
-        <source>The group's keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>Las claves del grupo para sincronizar fuera de casa han caducado: su relé y sus hubs no aceptan ningún dispositivo hasta que este teléfono las renueve con la clave del dispositivo principal.</translation>
+        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
+        <translation>Las claves del grupo para sincronizar por internet han caducado: su relé y sus hubs no aceptan ningún dispositivo hasta que este teléfono las renueve con la clave del dispositivo principal.</translation>
     </message>
     <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on.</source>
-        <translation>El dispositivo principal del grupo configura el relé para todos los dispositivos; este teléfono se encuentra allí con los demás mientras la sincronización fuera de casa está activada.</translation>
+        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
+        <translation>El dispositivo principal del grupo configura el relé para todos los dispositivos; este teléfono se encuentra allí con los demás mientras la sincronización por internet está activada.</translation>
     </message>
     <message>
         <source>Waiting: the relay works while the app syncs.</source>
@@ -1960,12 +1960,12 @@
         <translation>Los dispositivos de casa no pueden conectarse a este: %1.</translation>
     </message>
     <message>
-        <source>Devices away from home may not reach it; CBB tries again by itself.</source>
-        <translation>Los dispositivos fuera de casa podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo.</translation>
+        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
+        <translation>Los dispositivos fuera de la red de casa podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo.</translation>
     </message>
     <message>
-        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
-        <translation>Los dispositivos llegan a él fuera de casa después de encontrarse con él en casa con En todas partes activado.</translation>
+        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
+        <translation>Los dispositivos fuera de la red de casa llegan a él después de encontrarse con él en casa con En todas partes activado.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2140,8 +2140,8 @@
         <translation>Esta red puede bloquear túneles: activa Redes estrictas en el hub.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync away from home.</source>
-        <translation>Activa En todas partes para sincronizar fuera de casa.</translation>
+        <source>Turn on Everywhere to sync over the internet.</source>
+        <translation>Activa En todas partes para sincronizar por internet.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

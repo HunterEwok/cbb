@@ -298,7 +298,7 @@ catalogue.
 | O.22 | Texts before media | O8 |
 | O.23 | The media cache and its cleaning | O9 |
 | O.24 | The agent's received folder | O9 |
-| O.25 | Media away through the hub | O10 |
+| O.25 | Media over the internet through the hub | O10 |
 | O.26 | `missing` and retry | O10 |
 | O.27 | The phones' share sheets | O11, A13 |
 | O.28 | The phones save received files | O11 |
@@ -367,7 +367,7 @@ catalogue.
 | Q.14 | `cbb action off -on`, `-all` | Q7 |
 | Q.15 | The apps' buttons | Q8 |
 
-## W. Away from home
+## W. Over the internet
 
 | ID | Function | Cases |
 |---|---|---|
@@ -398,7 +398,7 @@ catalogue.
 | W.26 | Client isolation | W19, S3 |
 | W.27 | One port on the hub | W19, S4 |
 | W.28 | Unknown WireGuard keys get nothing | W20, S5 |
-| W.29 | A removed away device dropped | W21, S6 |
+| W.29 | A removed device outside the home network dropped | W21, S6 |
 | W.30 | `cbb forward` and its registration | W30 |
 | W.31 | `-records` and what the forwarder keeps | W30, W40 |
 | W.32 | `-show-key`, `-key` | W31 |
@@ -414,8 +414,8 @@ catalogue.
 | W.42 | Padded lists | W39 |
 | W.43 | The servers keep nothing | W40, S18 |
 | W.44 | The push sender | W41 |
-| W.45 | Phones away: the Rust tunnel and the loopback port | W42 |
-| W.46 | Away on Android in the background | W42 |
+| W.45 | Phones over the internet: the Rust tunnel and the loopback port | W42 |
+| W.46 | Over the internet on Android in the background | W42 |
 | W.47 | A hub that only passes the copies on (`-forward-only`), and `cbb global hub off` | W43 |
 | W.48 | The ways out carry only cbb | W44 |
 | W.49 | A hub registers inside VLESS | W45, W46 |
@@ -505,7 +505,7 @@ catalogue.
 | A.23 | Plain-language paths | A16 |
 | A.24 | Add a device: camera and six digits | A1, G3 |
 | A.25 | The Aurora OS app: join by QR, sync in front, leave | A17 |
-| A.26 | Two buttons: sync and away from home on every app | A18 |
+| A.26 | Two buttons: sync and over the internet on every app | A18 |
 | A.27 | The Aurora OS app's move-group flow, collections, Bluetooth keyboard, remote paste, and gallery | A19 |
 
 ## S. Security

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Sync away from home on the records of 0.6 in a build without the tunnel,
+//! Sync over the internet on the records of 0.6 in a build without the tunnel,
 //! as for MIPS, where GotaTun lacks the 64-bit atomics it needs: never on.
 //! The device meets no hub and no relay, serves no invitation and syncs at
 //! home only; cbb global says why.
@@ -16,8 +16,8 @@ use super::invite::Opened;
 use crate::away::Away;
 use crate::error::{Error, Result};
 
-/// Why sync away from home and the invitations from afar are off.
-pub(super) const NO_TUNNEL: &str = "this build of cbb has no tunnel for sync away from home (MIPS); it syncs at home only, and joins at home with cbb pair";
+/// Why sync over the internet and the invitations from afar are off.
+pub(super) const NO_TUNNEL: &str = "this build of cbb has no tunnel for sync over the internet (MIPS); it syncs at home only, and joins at home with cbb pair";
 
 impl Live {
     pub fn with_away(self: &Arc<Self>, _away: Arc<Away>) {}

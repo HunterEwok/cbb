@@ -12,7 +12,7 @@ import (
 
 // TestJoinInvite: Join with an invitation runs cbb pair -invite - -app FILE
 // as the administrator (docs/apps.md, "The tray app"), with the invitation
-// and then the yes to sync away from home on standard input
+// and then the yes to sync over the internet on standard input
 // (docs/reference/cli.md); the window shows this computer's fingerprint
 // while cbb waits for the admin, one join runs at a time, and giving it up
 // says nothing.

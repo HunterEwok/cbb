@@ -3,7 +3,7 @@
 
 // The watch's page (docs/apps.md, "HarmonyOS watches"), as the Wear OS
 // app's: how many devices are online, the house (the phone's sync) and the
-// globe (sync away from home) with where it stands, each device with its
+// globe (sync over the internet) with where it stands, each device with its
 // glyph and live dot, the latest events; the last state when the phone is
 // out of reach. As an admin, each device's emergency actions, each asked
 // once before the watch signs it, and the root's ask for the admin key.

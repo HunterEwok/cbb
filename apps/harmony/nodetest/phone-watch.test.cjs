@@ -5,7 +5,7 @@
 // with shim.cjs (run.sh): the app's one model on a scripted engine, and a
 // stand-in link to the watch. What each test expects comes from the
 // model's comments and docs/apps.md, "HarmonyOS watches": the phone tells
-// the watch the group when it changes, turns sync and sync away from home
+// the watch the group when it changes, turns sync and sync over the internet
 // on or off when the watch asks, and the root makes the watch an admin
 // with the key the watch makes.
 'use strict';

@@ -352,7 +352,7 @@ func awayLimit(ctx context.Context, r *Report, a *awayGroup, c *Device, timeout 
 			return err
 		}
 		if err := eventually(ctx, timeout, func() error {
-			return succeeds(ctx, c, "cbb status", "", "is over this device's limit of 2 MiB away from home")
+			return succeeds(ctx, c, "cbb status", "", "is over this device's limit of 2 MiB over the internet")
 		}); err != nil {
 			return err
 		}

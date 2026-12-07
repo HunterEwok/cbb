@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f59470cc5a63 -->
+<!-- source: 20a2e8abed24 -->
 # 不用应用
 
 写给只想用电脑、不使用手机应用来创建和管理 Connect Beyond Borders 群组的人。在本页中，你会在一台电脑上创建群组、添加家庭网络中的更多电脑、设置第二台管理员，并通过 SSH 或 VPN 从其他网络添加电脑。
@@ -74,7 +74,7 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## 从其他网络加入
 
-要添加不在家庭网络中的电脑，可以通过中心节点发送[邀请](away-from-home.md#a-computer-that-is-not-at-home-an-invitation)，或者通过 SSH 隧道或你自己的 VPN 进行配对。
+要添加不在家庭网络中的电脑，可以通过中心节点发送[邀请](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation)，或者通过 SSH 隧道或你自己的 VPN 进行配对。
 
 ### 通过 SSH
 
@@ -112,4 +112,4 @@ sudo cbb recovery -leave LOST-DEVICE
 
 **结果：**新电脑会在 TLS 1.3 内通过 VPN 加入你的群组。
 
-配对秘密绝不会以明文传输：两台电脑会在 TLS 1.3 内各自派生会话证明。新电脑会继续通过临时配对路径同步，直到其服务重启；若希望在关闭 SSH 或 VPN 后长期保持同步，请先在两台设备上按[离家可用](away-from-home.md)完成设置。
+配对秘密绝不会以明文传输：两台电脑会在 TLS 1.3 内各自派生会话证明。新电脑会继续通过临时配对路径同步，直到其服务重启；若希望在关闭 SSH 或 VPN 后长期保持同步，请先在两台设备上按[通过互联网](over-the-internet.md)完成设置。

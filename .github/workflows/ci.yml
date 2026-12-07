@@ -2659,7 +2659,7 @@ jobs:
           rustup toolchain install
           cargo build --locked --release -p cbb-member --features testhooks
           go build -tags testhooks -o target/release/cbb-helper ./cmd/cbb-helper
-      - name: the MIPS builds under qemu with computers, all but sync away from home
+      - name: the MIPS builds under qemu with computers, all but sync over the internet
         # The hubs' and the invitations' tests need the tunnel, which the
         # MIPS build leaves out.
         env:

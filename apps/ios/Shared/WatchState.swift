@@ -67,7 +67,7 @@ struct WatchState: Codable, Equatable {
         return out
     }
 
-    /// Where sync away from home stands, as the phone's Settings say it.
+    /// Where sync over the internet stands, as the phone's Settings say it.
     enum Away: String, Codable {
         case off, atHome, connecting, connected, waiting
     }
@@ -93,7 +93,7 @@ struct WatchState: Codable, Equatable {
     /// The watch's own context for its phone: its device ID in the group,
     /// none before the root added it.
     static let deviceKey = "device"
-    /// The message that turns the phone's sync away from home on or off.
+    /// The message that turns the phone's sync over the internet on or off.
     static let awayKey = "away"
     /// The message that turns the phone's sync on or off.
     static let syncKey = "sync"

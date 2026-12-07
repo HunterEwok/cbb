@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-# Away from home
+# Over the internet
 
 For anyone who wants their devices to keep syncing outside their home network. On this page, you
-set up a computer at home as a **hub**, turn on syncing away from home on your other devices,
+set up a computer at home as a **hub**, turn on syncing over the internet on your other devices,
 optionally configure a **forwarder** or **blind relay**, and invite devices that are not at home.
 
-At home, your devices connect directly on your local network. Away from home, they reach a hub at
+At home, your devices connect directly on your local network. Over the internet, they reach a hub at
 home through your group's own encrypted WireGuard tunnel. For how hubs, forwarders, and blind
-relays work, see [How it works](how-it-works.md#away-from-home-the-hub). For what each server can
+relays work, see [How it works](how-it-works.md#over-the-internet-the-hub). For what each server can
 see, see [Privacy: who sees what](privacy.md).
 
-Syncing away from home stays off until you turn it on at the hub and on each device that needs it.
+Syncing over the internet stays off until you turn it on at the hub and on each device that needs it.
 Set it up **while all devices are on your home network**, because devices exchange tunnel keys
 locally with the hub.
 
@@ -19,7 +19,7 @@ locally with the hub.
 A **hub** is a computer, router, or small board at home (Linux, macOS, Windows, FreeBSD, OpenWrt,
 or OPNsense). A phone, watch, or [rootless Linux install](install.md#without-sudo-rootless) is
 never a hub. Pick a device that stays on most of the time, such as a home server, NAS, router, or
-Raspberry Pi. While the hub is off, syncing away from home pauses, while devices at home continue
+Raspberry Pi. While the hub is off, syncing over the internet pauses, while devices at home continue
 syncing directly.
 
 Choose which kind of hub you want:
@@ -45,14 +45,14 @@ You can set up the hub from a desktop app, from an admin phone, or from a termin
 1. Open **CBB** on the computer you want to use as the hub.
 2. Open that computer's own device page and click **Make it a hub**.
 3. If prompted, choose **A hub that reads the copies** or **A hub that only passes them on**, and
-   confirm turning syncing away from home on.
+   confirm turning syncing over the internet on.
 
-**Result:** The app turns syncing away from home on for this computer and configures it as a hub
+**Result:** The app turns syncing over the internet on for this computer and configures it as a hub
 using the project's forwarder at `cbb.tools`, so you do not need to open a port on your router.
 
 ### Using an admin phone
 
-1. On the computer you want to make a hub, turn syncing away from home on first (`sudo cbb global
+1. On the computer you want to make a hub, turn syncing over the internet on first (`sudo cbb global
    on`, or turn **Everywhere** on in the desktop app).
 2. On your phone, open **CBB** and tap the computer on **Home**.
 3. If the computer is not an admin yet (and you want a hub that reads copies), tap **Make it an
@@ -67,7 +67,7 @@ using the project's forwarder at `cbb.tools`, so you do not need to open a port 
 On Linux, macOS, or FreeBSD, run these commands on the hub computer (on Windows, omit `sudo` and
 use an administrator terminal):
 
-1. Turn syncing away from home on:
+1. Turn syncing over the internet on:
 
    ```sh
    sudo cbb global on
@@ -107,7 +107,7 @@ use an administrator terminal):
    own firewall rules without editing `/etc/config/firewall`.
 
 To make another computer a hub that only passes copies on from the main device (called *root* in
-command-line tools), turn syncing away from home on at that computer first, then run on the main
+command-line tools), turn syncing over the internet on at that computer first, then run on the main
 device:
 
 ```sh
@@ -123,7 +123,7 @@ While all devices are on your home network and the hub is running:
   builds sync on the home network only; see [Devices, ports and files](../reference/devices.md).
 - **Phones:** Open **CBB** and turn **Everywhere** (the globe switch) on from **Home**, then keep
   the app open briefly at home so it exchanges tunnel keys with the hub. Android phones keep
-  syncing away from home in the background; iPhone, Aurora OS, and HarmonyOS phones sync while the
+  syncing over the internet in the background; iPhone, Aurora OS, and HarmonyOS phones sync while the
   app is open.
 
 **Result:** Each device receives the hub's tunnel offer and exchanges tunnel keys with it.
@@ -136,7 +136,7 @@ While all devices are on your home network and the hub is running:
    cbb global
    ```
 
-   **Result:** The output shows whether syncing away from home is on, which device is the hub,
+   **Result:** The output shows whether syncing over the internet is on, which device is the hub,
    whether the tunnel is connected, and any error.
 
 2. Move a phone or laptop off your home Wi-Fi (for example, switch a phone to mobile data) and
@@ -145,7 +145,7 @@ While all devices are on your home network and the hub is running:
    **Result:** The copied text arrives on your devices at home.
 
 If the tunnel does not connect, check your router's UDP port forward and public address, or see
-[Troubleshooting: sync away from home](troubleshooting.md#sync-away-from-home).
+[Troubleshooting: sync over the internet](troubleshooting.md#sync-over-the-internet).
 
 If your home's public address changes later, the hub shares the new address the next time your
 devices meet. When `cbb global` or `cbb status` reports that the system's outbound network rule
@@ -155,7 +155,7 @@ lags behind, run `sudo cbb global allow` on that computer to update the rule.
 
 Many internet providers place homes behind carrier-grade NAT (a shared public IP address), which
 blocks incoming connections even with port forwarding. A **forwarder** solves this: your hub opens
-an outgoing connection to the forwarder, and away devices send encrypted tunnel packets to the hub
+an outgoing connection to the forwarder, and devices outside the home network send encrypted tunnel packets to the hub
 through it. No router ports need to be opened, and the forwarder holds no group keys.
 
 Choose one of two options on your hub:
@@ -175,7 +175,7 @@ Choose one of two options on your hub:
   sudo cbb global hub -forwarder 198.51.100.9:8764 -forwarder-key KEY
   ```
 
-**Result:** When a hub has both direct addresses and a forwarder, away devices try the direct
+**Result:** When a hub has both direct addresses and a forwarder, devices outside the home network try the direct
 addresses first and fall back to the forwarder if direct connections fail.
 
 ## 6. Networks that block VPNs
@@ -186,7 +186,7 @@ To configure or adjust tunnel disguising, see [Networks that block VPNs](blocked
 
 ## A computer that is not at home: an invitation
 
-Once syncing away from home works through a hub, you can invite a computer or a phone that is not
+Once syncing over the internet works through a hub, you can invite a computer or a phone that is not
 on your home network. An invitation works once and lasts 1 hour by default (up to 24 hours with
 `-for`).
 
@@ -259,23 +259,23 @@ To stop using a blind relay, run `sudo cbb global relay off` on the main compute
 
 ### Stop a computer from being a hub
 
-To stop a computer from acting as a hub while keeping syncing away from home enabled on it:
+To stop a computer from acting as a hub while keeping syncing over the internet enabled on it:
 
 - **In the Mac app or tray app:** Open the hub's device page and click **Stop being the hub**.
 - **In a terminal:** Run `sudo cbb global hub off` on the hub, or `sudo cbb global hub off -on
   NAME` from an admin computer.
 
-**Result:** Connected away devices switch to the group's next hub automatically. If the group has
+**Result:** Connected devices outside the home network switch to the group's next hub automatically. If the group has
 no other hub, Connect Beyond Borders asks for confirmation before stopping (pass `-yes` in scripts
-to confirm), because away devices stop syncing until another hub is configured.
+to confirm), because devices outside the home network stop syncing until another hub is configured.
 
-### Turn syncing away from home off on a device
+### Turn syncing over the internet off on a device
 
 - **On a computer:** Run `sudo cbb global off` (on Windows, `cbb global off` in an administrator
   terminal), or turn **Everywhere** off in the desktop app.
 - **On a phone:** Turn **Everywhere** off on **Home**.
 
-**Result:** The device forgets its tunnel keys and stops syncing away from home. On Linux and
+**Result:** The device forgets its tunnel keys and stops syncing over the internet. On Linux and
 Windows, `cbb global off` also removes the group's servers from the system outbound network rule.
 Because new tunnel keys are exchanged with the hub on your home network, a device that turns
-syncing away from home off while away resumes away syncing only after it reconnects at home.
+syncing over the internet off while outside the home network resumes syncing over the internet only after it reconnects at home.

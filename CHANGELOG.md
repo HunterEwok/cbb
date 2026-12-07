@@ -150,7 +150,11 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
-
+- The project no longer says "away from home": the apps, cbb, the website, the store texts and the
+  guides say the home network and the internet in every language, and the switch is
+  **Everywhere** on every platform. The guide's page is now
+  [Over the internet](docs/guide/over-the-internet.md). `tools/repocheck` fails on the old words
+  in any of the eight languages outside the history, and Vale's rule for them is an error.
 - The decisions are one page each in `docs/decisions/`, with the register in its README: a new
   decision says why and links to the text it shaped, and `repocheck` checks each page against
   its row. The maintainer's guide is one page per procedure in `docs/maintainers/`, from its

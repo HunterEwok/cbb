@@ -8,7 +8,7 @@ import UIKit
 /// The basic settings first: the look (theme, colour, language) as icons
 /// without a heading, notifications, the watch, the recovery key on the
 /// root, the switch for the advanced ones, leaving the group, about. The
-/// advanced ones: away from home (the hub, the relay) and, for admins, the group (copy lifetime, security level). No
+/// advanced ones: over the internet (the hub, the relay) and, for admins, the group (copy lifetime, security level). No
 /// long texts under the items: a hard one has a tip, shown until closed.
 struct SettingsView: View {
     /// One part, as a big screen's sidebar opens it; nil for them all, as
@@ -83,7 +83,7 @@ struct SettingsView: View {
                         }
                         .accessibilityIdentifier("relay-settings")
                     } footer: {
-                        Text("Where this device stands with the hub's forwarder and the blind relay away from home, and the relay's address.")
+                        Text("How this device connects over the internet: the hub's forwarder, the blind relay and the relay's address.")
                     }
                     .listRowBackground(palette.surface)
                 }
@@ -111,7 +111,7 @@ struct SettingsView: View {
         .navigationTitle(part?.title ?? Text("Settings"))
         .sheet(isPresented: $changeRoot) { ChangeRootView() }
         .task {
-            // Where sync away from home stands, as it changes.
+            // Where sync over the internet stands, as it changes.
             while !Task.isCancelled {
                 await model.refresh()
                 try? await Task.sleep(for: .seconds(2))
@@ -261,7 +261,7 @@ struct SettingsView: View {
         Duration.milliseconds(ms).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
     }
 
-    /// Sync away from home: the switch, where it stands, and what it does.
+    /// Sync over the internet: the switch, where it stands, and what it does.
     private func awaySection(_ away: AppModel.Away) -> some View {
         Section {
             awayStatus(away)
@@ -273,7 +273,7 @@ struct SettingsView: View {
                 Text(verbatim: note).font(.caption).foregroundStyle(palette.danger)
             }
         } header: {
-            Text("Away from home")
+            Text("Everywhere")
         }
         .listRowBackground(palette.surface)
     }
@@ -308,7 +308,7 @@ extension SettingsView {
             }
             // The root key renews the group's server credentials when the app opens.
             if relay.periodOverdue {
-                Text("The group's keys for sync away from home have expired: its relay and hubs take no device until this phone renews them with the main device's key.")
+                Text("The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.")
                     .font(.caption)
                     .foregroundStyle(palette.textDim)
             }
@@ -334,7 +334,7 @@ extension SettingsView {
                 }
                 .disabled(switching || (relayAddress == (relay.relay?.endpoint ?? "") && relayKey == (relay.relay?.pin ?? "")))
             } else {
-                Text("The group's main device sets the relay for every device; this phone meets the others there while sync away from home is on.")
+                Text("The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.")
                     .font(.caption).foregroundStyle(palette.textDim)
             }
             if let note = model.relayNote {
@@ -517,7 +517,7 @@ enum SettingsPart: String, CaseIterable, Hashable {
         case .look: Text("Appearance")
         case .notifications: Text("Notifications")
         case .recovery: Text("Recovery key")
-        case .away: Text("Away from home")
+        case .away: Text("Everywhere")
         case .group: Text("Group")
         case .about: Text("About")
         }
@@ -630,7 +630,7 @@ private struct NotifyToggle: View {
         case .admins: Text("A device became an admin")
         case .frozen: Text("A device was frozen or unfrozen")
         case .takeover: Text("The group moved to another device")
-        case .hub: Text("The hub does not answer away from home")
+        case .hub: Text("The hub does not answer over the internet")
         }
     }
 }

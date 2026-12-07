@@ -277,52 +277,6 @@
         }
       }
     },
-    "Away from home": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خارج المنزل"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fuera de casa"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מחוץ לבית"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घर से बाहर"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вне дома"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mbali na nyumbani"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "离家"
-          }
-        }
-      }
-    },
     "Connecting to the hub…": {
       "localizations": {
         "ar": {
@@ -457,6 +411,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "完成。"
+          }
+        }
+      }
+    },
+    "Everywhere": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في كل مكان"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En todas partes"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בכל מקום"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर जगह"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Везде"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kila mahali"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随处"
           }
         }
       }
@@ -2347,94 +2347,94 @@
         }
       }
     },
-    "Turn sync away from home off": {
+    "Turn sync over the internet off": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إيقاف المزامنة خارج المنزل"
+            "value": "إيقاف المزامنة عبر الإنترنت"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivar la sincronización fuera de casa"
+            "value": "Desactivar la sincronización por internet"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כיבוי הסנכרון מחוץ לבית"
+            "value": "כיבוי הסנכרון דרך האינטרנט"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर से बाहर सिंक बंद करें"
+            "value": "इंटरनेट से सिंक बंद करें"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выключить синхронизацию вне дома"
+            "value": "Выключить синхронизацию через интернет"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zima kusawazisha ukiwa mbali na nyumbani"
+            "value": "Zima kusawazisha kupitia intaneti"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关闭离家同步"
+            "value": "关闭通过互联网同步"
           }
         }
       }
     },
-    "Turn sync away from home off on %@?": {
+    "Turn sync over the internet off on %@?": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إيقاف المزامنة خارج المنزل على %@؟"
+            "value": "إيقاف المزامنة عبر الإنترنت على %@؟"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Desactivar la sincronización fuera de casa en %@?"
+            "value": "¿Desactivar la sincronización por internet en %@?"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לכבות את הסנכרון מחוץ לבית ב-%@?"
+            "value": "לכבות את הסנכרון דרך האינטרנט ב-%@?"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ पर घर से बाहर सिंक बंद करें?"
+            "value": "%@ पर इंटरनेट से सिंक बंद करें?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выключить синхронизацию вне дома на %@?"
+            "value": "Выключить синхронизацию через интернет на %@?"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uzime kusawazisha ukiwa mbali na nyumbani kwenye %@?"
+            "value": "Uzime kusawazisha kupitia intaneti kwenye %@?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关闭 %@ 上的离家同步？"
+            "value": "关闭 %@ 上的通过互联网同步？"
           }
         }
       }

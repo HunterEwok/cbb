@@ -10,7 +10,7 @@ import androidx.lifecycle.lifecycleScope
 
 /**
  * The Wear OS app: the group's devices as the phone sees them, the latest
- * events and the switch for sync away from home (docs/apps.md, Wear OS),
+ * events and the switch for sync over the internet (docs/apps.md, Wear OS),
  * the twin of the Apple Watch app. It works only through the paired phone.
  */
 class MainActivity : ComponentActivity() {

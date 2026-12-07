@@ -37,7 +37,7 @@ type appJoin struct {
 
 // JoinInvite joins a group far away by an invitation (cbb pair -invite -
 // -app as the administrator): its text and the user's consent to sync
-// away from home, which the window asked for, go on standard input, and
+// over the internet, which the window asked for, go on standard input, and
 // cbb writes the fingerprint into a file the window reads while it waits
 // (JoinState). Removing the file gives up (CancelJoin).
 func (d *Desk) JoinInvite(text string) {
@@ -64,7 +64,7 @@ func (d *Desk) JoinInvite(text string) {
 		d.joinPath = ""
 		d.mu.Unlock()
 	}()
-	// One line each: the invitation, then yes to sync away from home.
+	// One line each: the invitation, then yes to sync over the internet.
 	input := strings.Join(strings.Fields(text), "") + "\nyes\n"
 	details := d.showDetails()
 	d.act(func() (string, error) {

@@ -475,7 +475,7 @@ public nonisolated struct Cbb_Api_V1_Settings: Sendable {
   /// Largest copy, in bytes, this device sends or fetches at home.
   public var maxCopy: UInt64 = 0
 
-  /// The same away from home.
+  /// The same over the internet.
   public var maxCopyAway: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()

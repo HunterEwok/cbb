@@ -427,7 +427,7 @@ describe('what the app shows outside its window', () => {
     app.window.error = '';
   });
 
-  it('the widget\'s state, a device being added and sync away from home', async () => {
+  it('the widget\'s state, a device being added and sync over the internet', async () => {
     W.addWidget({}, '5');
     app.membership = Membership.of06(ME, 'g', true);
     app.member.devices = [{ id: ME, name: 'Phone', self: true }, { id: 'b', name: 'Mac', online: true }, { id: 'c', name: 'PC' }];
@@ -449,7 +449,7 @@ describe('what the app shows outside its window', () => {
     await until(() => lives.calls.some((c) => c[0] === 'stop' && c[1].id === 1));
     assert.strictEqual(lives.calls.find((c) => c[0] === 'stop')[1].liveViewData.primary.content[0].text, 'The code did not match.',
       'the error\'s first line');
-    // Away from home through the hub's tunnel, then not.
+    // Over the internet through the hub's tunnel, then not.
     app.member.awayOn = true;
     app.member.awayStatus = 'connected';
     app.member.awayHub = 'Mac';

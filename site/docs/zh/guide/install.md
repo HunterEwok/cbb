@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9b43aa9d8fe -->
+<!-- source: 57b6e4e56079 -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -156,7 +156,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
    apk update && apk add cbb
    ```
 
-`apk del cbb` 会移除软件包，同时保留 `/etc/cbb` 中的密钥。请注意，`mips` 和 `mipsle` 路由器版本仅在家庭网络内同步（不支持离家同步）。
+`apk del cbb` 会移除软件包，同时保留 `/etc/cbb` 中的密钥。请注意，`mips` 和 `mipsle` 路由器版本仅在家庭网络内同步（不支持通过互联网同步）。
 
 ## FreeBSD
 

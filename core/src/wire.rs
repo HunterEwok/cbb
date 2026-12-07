@@ -86,7 +86,7 @@ pub mod why {
     /// The device runs the action only for admins whose keys are in
     /// hardware.
     pub const ACTION_KEY_IN_FILE: &str = "action_key_in_file";
-    /// Sync away from home is off on the device, and its user has not let
+    /// Sync over the internet is off on the device, and its user has not let
     /// admins make it a hub.
     pub const HUB_OFF: &str = "hub_off";
     /// The group's records do not make the device a hub yet.
@@ -148,7 +148,7 @@ pub mod why {
             ACTION_NOT_FOR_YOU => "That device runs this quick action only for other devices.",
             ACTION_KEY_IN_FILE => "That device runs this quick action only for devices whose keys are in hardware.",
             HUB_OFF => {
-                "That computer cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub."
+                "That computer cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub."
             }
             NOT_A_HUB => "The main device must make that computer a hub first.",
             NO_COMMAND => "That device does not have this command.",

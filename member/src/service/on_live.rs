@@ -663,15 +663,16 @@ impl Service {
     }
 
     /// cbb global, cbb global on and cbb global off on this device, on the
-    /// records of 0.6: sync away from home turned on sends `tunnel` to the
+    /// records of 0.6: sync over the internet turned on sends `tunnel` to the
     /// hubs connected (`live::away`); the reply shows where it stands.
     fn live_away(&self, live: &Live, h: &Header) -> Result<Message> {
-        let away =
-            live.away().ok_or_else(|| Error::msg(cbb_core::en!("sync away from home did not start on this device")))?;
+        let away = live
+            .away()
+            .ok_or_else(|| Error::msg(cbb_core::en!("sync over the internet did not start on this device")))?;
         match h.name.as_str() {
             "on" if !h.consent => {
                 return Err(Error::msg(cbb_core::en!(
-                    "sync away from home needs your consent; run cbb global on and read what it says"
+                    "sync over the internet needs your consent; run cbb global on and read what it says"
                 )));
             }
             "on" => {
@@ -1366,11 +1367,11 @@ impl Service {
             caps: roster::caps_number(&caps),
         };
         // A remote invitation: through its guest tunnel to the hub, with
-        // sync away from home on, which the user agreed to.
+        // sync over the internet on, which the user agreed to.
         if !h.invite.is_empty() {
             if !h.consent {
                 return Err(Error::msg(cbb_core::en!(
-                    "a device that joins with an invitation syncs away from home, so it needs your consent; run cbb pair -invite and read what it says"
+                    "a device that joins with an invitation syncs over the internet, so it needs your consent; run cbb pair -invite and read what it says"
                 )));
             }
             std::fs::create_dir_all(&self.state_dir)
@@ -1418,7 +1419,7 @@ fn relay_group(set: &cbb_core::records::RecordSet) -> String {
     format!("{}:{}:{}", hex(set.root().public()), hex(r.k1.public()), hex(r.k2.public()))
 }
 
-/// Sync away from home on a group of 0.6 for status.
+/// Sync over the internet on a group of 0.6 for status.
 fn away_status(live: &Live) -> Option<control::Away> {
     live.away_status()
 }
@@ -1519,7 +1520,7 @@ fn refusal(live: &Live, h: &Header) -> Option<&'static str> {
             "only an admin turns another device's sync on or off: the group's root, an admin it made (cbb admin), or an admin phone"
         }
         "away" if !admin && other => {
-            "only an admin turns sync away from home off on another device: the group's root, an admin it made (cbb admin), or an admin phone"
+            "only an admin turns sync over the internet off on another device: the group's root, an admin it made (cbb admin), or an admin phone"
         }
         "action_on" | "actions_off" | "paste_receive" | "paste_on" if !admin && other => NOT_COMMANDER,
         _ => return None,

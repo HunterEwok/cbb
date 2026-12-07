@@ -8,7 +8,7 @@ import Sailfish.Silica 1.0
 // notifications, the root's settings, leaving the group, and about the app;
 // seven taps on the version show the switch for the error details; the
 // advanced settings switch shows why the phone does not sync. Everywhere,
-// sync away from home, is the globe on Home.
+// sync over the internet, is the globe on Home.
 // The colours follow the phone's ambience, as every Silica app's do.
 Page {
     id: page
@@ -111,7 +111,7 @@ Page {
                 visible: app.group !== ""
                 text: qsTr("Group")
             }
-            // Where the devices meet away from home when the group has no
+            // Where the devices meet over the internet when the group has no
             // hub: the root sets it, the others see where it stands.
             ValueButton {
                 visible: app.member.running

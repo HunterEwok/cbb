@@ -263,7 +263,7 @@ key is a Key of the Conventions.
 | Seal keys | X-Wing | every device that reads copies | one an epoch, named in the device's keys statement ([format](format.md), section 5); a copy's key and a sealed command are sealed to it |
 | Admin key | ES256 | the root and the admins, on a device with the capability `admin` | signs records and commands as far as the records let that key (section 10) |
 | Recovery key | ES256 and SLH-DSA-SHA2-128s | the person, on paper or a YubiKey | takes the group back (section 9); with the first root key it gives the Group ID |
-| Tunnel key | X25519 | a device away from home, and a hub | WireGuard (section 11) |
+| Tunnel key | X25519 | a device outside the home network, and a hub | WireGuard (section 11) |
 
 TLS needs a certificate, so each side presents the key container of its member key
 ([format](format.md), section 12): a fixed template that holds the key alone, which a reader
@@ -428,10 +428,10 @@ version number.
   never connect to each other; so a phone syncs with any one member with no other on. No
   phone is a hub (D-134).
 - Members on another network than the home one (another subnet, where mDNS does not reach)
-  reach the hub through the group's WireGuard tunnel (section 11; design.md, "Sync away from
-  home"); so do the phone apps, as clients. A member can be given a member's address with
+  reach the hub through the group's WireGuard tunnel (section 11; design.md, "Sync over the
+  internet"); so do the phone apps, as clients. A member can be given a member's address with
   `-peer`; it MUST NOT dial an address outside the home network (private IPv4, unique-local
-  and link-local IPv6, loopback), so away from home it reaches the group only through the
+  and link-local IPv6, loopback), so over the internet it reaches the group only through the
   tunnel.
 - A computer that joined at an address the user gave (`cbb pair -code ADDRESS`, as through
   an SSH forward or a VPN) also dials the member that admitted it at that address, whatever
@@ -675,7 +675,7 @@ with their total size rounded up to 64 KiB. They do not see what the copy is (a 
 an image or files), its text, its file names or their number, or its exact size. The first two
 cannot be hidden: the connection a copy comes on names its sender, and every member, one that
 only passes copies on too, orders the copies by `time` to give the newest to a peer that
-connects. The network outside the group sees less still: TLS, and away from home the group's
+connects. The network outside the group sees less still: TLS, and over the internet the group's
 WireGuard tunnel around it, hide even this.
 
 #### Content
@@ -691,7 +691,7 @@ member holds (section 16, "In the group"), by their SHA-256, from a member whose
 
 - `get` (`t` 13) asks for `length` bytes of the blob from `offset`; a server sends at most 1 MiB
   for one get. A member serves only blobs it holds whole and has checked against their SHA-256,
-  and through the group's tunnel only those within its limit away from home. `length` 0 cancels.
+  and through the group's tunnel only those within its limit over the internet. `length` 0 cancels.
 - `missing` (`t` 14) answers a get for a blob the member does not hold whole, or could not read,
   and ends that fetch.
 - A `chunk` frame ([format](format.md), section 9.1) carries at most 256 KiB of the blob at an
@@ -706,7 +706,7 @@ member holds (section 16, "In the group"), by their SHA-256, from a member whose
   25 MiB from a member reached through the group's tunnel (`cbb config max-copy` and
   `max-copy-away`, 1 MiB to 1 GiB). A copy over it is not fetched, and `cbb status` says so. A
   hub, and a device that only passes copies on, fetches the blob of each new copy it does not
-  write itself within its limit away from home, so that its clients away from home can get it;
+  write itself within its limit over the internet, so that its clients outside the home network can get it;
   since it serves through its tunnel only blobs within that limit, its limit caps its whole star.
 - A member that does not take images or files takes the copy like any other, so the group
   converges, passes it on, and writes only its text, as a text, to its clipboard; with no text
@@ -717,7 +717,7 @@ member holds (section 16, "In the group"), by their SHA-256, from a member whose
 A computer tells each phone connected to it which other members it is connected to now, their
 hellos received: message `reach` (`t` 18) holds their device IDs, sorted, at most 256, without
 the phone's own, and is absent when there are none. It sends one after the phone's hello and
-another whenever that set changes. Away from home a phone connects only to a hub, which passes
+another whenever that set changes. Over the internet a phone connects only to a hub, which passes
 the phone's commands on to the members behind it (section 15), so the phone shows a member that
 a connected member reaches as online through it. Each message replaces the last from that
 connection, and the connection's end drops it. The list is shown, never trusted: a member may
@@ -1080,7 +1080,7 @@ connect. `CBB_ADMIN_SOCKET` overrides its path for clients. The control socket t
 the watcher's `copied`, `clipboard`, `answer`, `reply`, `write`, `inject`, `injected`, `act` and `acted`), and every other operation only once the user at the screen
 confirmed it with the system's prompt, which the service checks itself (below); the admin socket takes them
 all without one, and MUST be the only other way to them. So a program of a user in the group can use the clipboard but cannot admit, remove,
-rename, freeze or make admin a device, take over, or change sync away from home. `cbb` dials the socket each operation needs.
+rename, freeze or make admin a device, take over, or change sync over the internet. `cbb` dials the socket each operation needs.
 
 An admin operation on the control socket carries `auth` in its `args` where the system needs
 it, and the service takes it only when the confirmation holds (docs/design.md, "Confirming admin
@@ -1906,8 +1906,8 @@ Being settled.
 
 ## 11. Tunnel keys
 
-The keys of the group's WireGuard tunnel for sync away from home ([design.md](design.md),
-"Sync away from home"), on the records of 0.6. Implemented in the Rust `cbb`: the device's
+The keys of the group's WireGuard tunnel for sync over the internet ([design.md](design.md),
+"Sync over the internet"), on the records of 0.6. Implemented in the Rust `cbb`: the device's
 side in `member/src/live/away.rs` and `member/src/away/toward.rs`, the offer in
 `member/src/away/offer.rs`, the hub's side in `member/src/away/held.rs`,
 `member/src/away/serve.rs` and the tunnel's hub in `member/src/hub.rs`, the keys and tags in
@@ -1916,15 +1916,15 @@ tunnel" below). `cbb` runs GotaTun's WireGuard and smoltcp's TCP in its process
 (`member/src/tunnel.rs`), with AmneziaWG (`member/src/awg.rs`) and VLESS over XHTTP
 (`member/src/vless.rs`).
 
-- Sync away from home is off by default; nothing in this section happens on a device until
+- Sync over the internet is off by default; nothing in this section happens on a device until
   the user turns it on there (`cbb global on`, the control operation `away`). A device whose
   tunnel secret sits in a file (every one but a Linux computer with a TPM, which seals it,
   section 17) MUST ask for the user's consent first (`consent` in the request). The device
   keeps this section's state in `tunnel.json` next to the group's records (mode 0600); a
-  device that moves to another group turns sync away from home off and deletes it.
+  device that moves to another group turns sync over the internet off and deletes it.
 - A device sends no key in its hello. On each member connection with a device that may be its
-  hub (the records give it an admin key or the root's hubs record names it), while sync away
-  from home is on, it sends `tunnel` (t 15): field 2 its WireGuard key toward that hub,
+  hub (the records give it an admin key or the root's hubs record names it), while sync over
+  the internet is on, it sends `tunnel` (t 15): field 2 its WireGuard key toward that hub,
   derived from its tunnel secret and the hub's ID, field 3 the confirmation tag of the
   pre-shared key both ends export from that connection's TLS (`hubkey`). It keeps, per hub,
   the last 8 keys it sent, the one the hub confirmed and the one of its last handshake
@@ -1935,8 +1935,8 @@ tunnel" below). `cbb` runs GotaTun's WireGuard and smoltcp's TCP in its process
   `result` (t 10) whose field 2 is the first 16 bytes of SHA-256(`cbb offer id v1` ‖ 0x00 ‖
   the tag) (`hubkey::offer_id`), field 3 the hub, and field 6 its offer (table `offer`, below),
   which the device keeps as that hub's, the tag in the offer's field 8 confirming the key.
-  A device the records name a hub that does not serve yet (it is starting, or sync away from
-  home makes it no hub yet) keeps the last `tunnel` of each device connected and answers it
+  A device the records name a hub that does not serve yet (it is starting, or sync over the
+  internet makes it no hub yet) keeps the last `tunnel` of each device connected and answers it
   once it serves; a device whose `tunnel` got no offer sends it again 15 s later.
   An offer comes only from the hub itself: no hub passes on another's offer or clients (A-22).
 - All of this happens inside member TLS, so a device gets into the tunnel only after it met
@@ -1950,7 +1950,7 @@ The offer (table `offer`, `core/src/msg/tables.rs`):
 | Field | Name | Meaning |
 |-------|------|---------|
 | 1 | `hub-key` | the key the hub serves WireGuard under, 32 bytes, not all zeros |
-| 2 | `endpoints` | the hub's addresses away from home, at most 8, each once; its forwarder's last (section 13) |
+| 2 | `endpoints` | the hub's addresses over the internet, at most 8, each once; its forwarder's last (section 13) |
 | 3 | `obfuscation` | the group's AmneziaWG settings ("Obfuscation" below); absent for plain WireGuard |
 | 4 | `vless` | the way to the hub's forwarder over VLESS ("VLESS" below) |
 | 6 | `moved` | the hub is no hub any more: the device forgets its offer and takes the next hub in the order ("Moving the hub", "Stopping a hub") |
@@ -1973,7 +1973,7 @@ Field 5 is not used. The device reads it so:
 - `obfuscation` without `obfuscation/key` protects no headers (plain AmneziaWG junk and
   headers).
 
-Away from home, when no hub is connected at home, the device dials a hub it holds an offer of
+Over the internet, when no hub is connected at home, the device dials a hub it holds an offer of
 through the tunnel (`member/src/live/away.rs`): under its key toward that hub, with one
 pre-shared key at a time in the order above, over every way of the hub at once (one per key
 the hub serves under: its own on the endpoints no face names, each face's on its endpoint, the
@@ -1998,7 +1998,7 @@ carries what goes to the client from then on. The key a handshake took is kept a
 The hub, a computer, a router or a board, hands its role to another of the group's hubs: `cbb global move DEVICE [-forwarder ADDR -forwarder-key KEY]
 [address:port...]` on a computer, "Move the hub to a computer" in the apps. On the records
 of 0.6 no hub passes on another's offer or clients, and no wire is added for a move (D-122);
-`TestMoveHub` moves a hub with a client away from home that has the group's relay.
+`TestMoveHub` moves a hub with a client outside the home network that has the group's relay.
 
 1. The old hub sends the new one a `hub` command (section 15) with the new hub's forwarder
    and addresses, by default its own forwarder. The new hub must be one the records make a
@@ -2010,7 +2010,7 @@ of 0.6 no hub passes on another's offer or clients, and no wire is added for a m
    hub that went without saying so), and keeps serving the clients that came through its
    tunnel; while it hands over it does not stand by for a hub above it, and a tunnel it
    starts meanwhile (moved before it served) sends no `serving`.
-3. A client away meets the new hub at home or at the group's relay, sends it `tunnel` there
+3. A client outside the home network meets the new hub at home or at the group's relay, sends it `tunnel` there
    (t 15) as on any connection (the start of this section) and takes its offer from the
    answer.
 4. Once the new hub said it serves (`hubs` with `serving`), the old hub sends each client
@@ -2019,7 +2019,7 @@ of 0.6 no hub passes on another's offer or clients, and no wire is added for a m
    minutes too when the new hub never says it serves. A client that gets `moved` ends the
    connection through the old hub and takes the next hub in the order whose offer it holds.
 
-A client away with neither home nor a relay holds no offer of the new hub at the move: it
+A client outside the home network with neither home nor a relay holds no offer of the new hub at the move: it
 loses the hub until it meets the new hub, at home or at a relay, and takes its offer there.
 
 ### Several hubs
@@ -2047,10 +2047,10 @@ names it after the devices of its hubs record (`writers::name_hub`), then sends 
   (`member/src/live/away.rs`), or at once when that hub said `stopped`; a hub that moves
   does not stand by ("Moving the hub" above).
 - An admin, or the root, makes a device the records allow a hub with a `hub` command (section
-  15): field 10 names the hub by its address away from home and the hash of its member key,
+  15): field 10 names the hub by its address over the internet and the hash of its member key,
   and a receiver whose key it does not name refuses; field 11 lists the forwarders with the
   pin the root signs for each (D-121). `cbb global hub -on DEVICE`, "Make it a hub" in the
-  apps. The receiver refuses while sync away from home is off there, which only its own user
+  apps. The receiver refuses while sync over the internet is off there, which only its own user
   turns on (D-45).
 
 ### Two kinds of hub
@@ -2084,7 +2084,7 @@ order is `stop` and nothing else (section 15; `cbb global hub off -on DEVICE`, "
 hub" on another device's page).
 
 1. Without another hub in the group's order the sender refuses, unless the user agreed that
-   the devices away from home stop syncing until a device is a hub again (`-yes`; the apps
+   the devices outside the home network stop syncing until a device is a hub again (`-yes`; the apps
    ask first); a receiver of the command never refuses for that reason, since its sender
    asked.
 2. The hub sends each client connected to it an offer that says it `moved`, so that the
@@ -2215,7 +2215,7 @@ and keeps it with its key; it learns the rest from the forwarder's answer when i
 - A member MUST fail closed: when the hub or the link cannot start, or the hub does not answer, the
   member syncs at home only, and `status` says why (`error`, with `detail` for debugging).
 - `cbb` starts its end only while it dials the hub through it, so at home it sends
-  nothing to the hub's addresses away from home. It accepts an offer only from a
+  nothing to the hub's addresses over the internet. It accepts an offer only from a
   member that may be a hub, starts the handshake at once over every way of the hub,
   and runs TCP inside the tunnel with an MTU of 1280, so no packet is fragmented on the way.
 
@@ -2235,8 +2235,8 @@ invitation ([design.md](design.md), "Joining from another network"). Implemented
 
 It is the invitation of the [format](format.md), section 11.3, `cbb://join#` and its
 encoding, made on a hub that serves or through a hub ("Through the hub"). It carries no group,
-no hub and no expiry, only one-time values and one guest path: the hub's addresses away from
-home (its forwarder's after its own, at most eight), the key it serves under, the guest's
+no hub and no expiry, only one-time values and one guest path: the hub's addresses on the
+internet (its forwarder's after its own, at most eight), the key it serves under, the guest's
 one-time WireGuard key and pre-shared key, and the group's obfuscation settings.
 
 An invitation carries one more path once the hub's forwarder gave the group its way over VLESS
@@ -2296,7 +2296,7 @@ secret until it is used.
   attempt at once; three failed attempts close it. A yes writes the device's record and
   sends the Welcome. The device waits for each answer that long.
 - The device that joined keeps the invitation in `invite-guest` (mode 0600; the phones in
-  their key store) and turns sync away from home on (its user consented before the join)
+  their key store) and turns sync over the internet on (its user consented before the join)
   before it keeps the set. Until it holds a hub's offer, its member dials the hub through the
   guest tunnel; its `tunnel` (t 15) there gets the hub's offer. The device then forgets the
   invitation and reaches the hub with its own key, as any member.
@@ -2624,7 +2624,7 @@ runs end to end between the two devices.
   within the limits below.
 - A device's service takes a relay only with the user's consent (`consent` on the control
   socket's `away` request, section 8), after `cbb global relay` showed what the relay learns;
-  where sync away from home is off, the same request turns it on with new keys.
+  where sync over the internet is off, the same request turns it on with new keys.
 - A device keeps `relay: {endpoint, key, project}` in its `tunnel.json` (section 11), and
   then is neither a hub nor a hub's client: it ignores a hub's offer.
 
@@ -2660,7 +2660,7 @@ with `relay_key` and then each of `relays` (`address pin`, as `cbb global relay`
 so that the root's consent is in the group's settings. With `relay` `off` (`cbb global relay
 off`, no consent asked) it removes every relay. Its answer names their addresses in `relays`.
 A group meets at a relay only when its settings name one: no relay entries mean no relay,
-never the project's by default. A member with sync away from home on meets the group at
+never the project's by default. A member with sync over the internet on meets the group at
 the first relay the settings name (`member/src/live/relay.rs`), and at the next when one keeps
 failing for a minute: it registers under the period's server credentials of that relay's face
 (`faces::Faces::for_relay`), waiting until they list its server key, and the relay joins it to
@@ -2796,7 +2796,7 @@ the receiver a hub of the group, or with its stop order makes the receiver stop 
 (section 11, "Moving the hub", "Several hubs", "Stopping a hub"); `paste` puts a text where the
 receiver's focus is, and `paste-off` turns remote paste off on the receiver (design.md, "Remote
 paste"); `action` runs one of the receiver's quick actions, and `actions-off` turns them all off
-there (design.md, "Quick actions"); `away-off` turns sync away from home off on the receiver
+there (design.md, "Quick actions"); `away-off` turns sync over the internet off on the receiver
 (section 11), which only its own user turns on again (D-45); `mute` keeps the receiver's copies
 from the group for a while or until `unmute` ends it (design.md, "Muting a device"); `device`
 is a small device's own command, a name and its arguments that its firmware declares.
@@ -2842,7 +2842,7 @@ connection to the device it sent the command to, as that device's whatever its f
 the new hub's offer. The sender gives up after 30 s; a sender that has no connection to the
 receiver says that the device is not connected.
 
-A `hub` command orders field 10 (the hub: its address away from home and the hash of its
+A `hub` command orders field 10 (the hub: its address over the internet and the hash of its
 member key, the format's 32-byte reference to a signer, so that every reader knows which device
 the hub is), 11 (the forwarders, 1 to 8, each `[address, pin]`, an address once: the pin of the
 forwarder's key, 32 bytes, comes signed by the root with its address, so the hub takes no
@@ -2850,7 +2850,7 @@ forwarder's key on first use) or 13 (stop being a hub, alone). Field 12 is retir
 (`orders/hub`), and its number is not used again: a client gives each hub its key in message
 `tunnel` (t 15), and the pre-shared key is never sent, since both ends export it from their own
 connection (`core/src/hubkey.rs`). The receiver, a computer the records make a hub with sync
-away from home on, refuses a command whose field 10 names another device's key, and otherwise
+over the internet on, refuses a command whose field 10 names another device's key, and otherwise
 becomes a hub at that address with the first forwarder of field 11, as `cbb global hub` makes it
 one (`cbb global hub -on DEVICE` sends it, with one address); with field 13 it stops
 being a hub (`cbb global hub off -on DEVICE`). `cbb global move DEVICE` sends the new hub its
@@ -2916,9 +2916,9 @@ it) or `failed`, and keeps the last 100 actions in a log (sender, time, action, 
 `actions-off` command turns every action off on the receiver, keeping who may run each; only
 the device's own user turns them on again.
 
-An `away-off` command turns sync away from home off on the receiver as its user's own `off`
+An `away-off` command turns sync over the internet off on the receiver as its user's own `off`
 does (section 11, the control operation `away`): its tunnel keys go, and it tells the members
-connected in a new hello (section 4, "Hello"). It answers `done` also when sync away from home
+connected in a new hello (section 4, "Hello"). It answers `done` also when sync over the internet
 was off already.
 
 A `mute` command mutes the receiver until `for_ms` from when it takes the command, or until an
@@ -3109,7 +3109,7 @@ that to the Pi's `cbb` (`cbb next check-list`), which checks both as in steps 1 
 version not below the Pi's own) and writes the four files' names, sizes, CRC-32s and
 SHA-256s; the Next takes a newer `CBB` and its files only from those lines.
 
-`cbb update` tries GitHub, then the mirror. When this device syncs away from home through a
+`cbb update` tries GitHub, then the mirror. When this device syncs over the internet through a
 hub that uses VLESS (section 11), it reaches the default mirror only inside VLESS, through
 the hub's forwarder (section 13), since a network that blocks WireGuard blocks the mirror
 as well; a mirror set by hand (`cbb update -mirror`) is reached directly. When neither
@@ -3875,7 +3875,7 @@ section lists what an implementation must not get wrong, by section.
   a replay cache and the records, and are limited per signer; control characters are
   removed; nothing is typed on a lock or login screen; an action's program runs without a
   shell and takes no argument from the network.
-- **Away from home** (sections 11 to 14) data exists only inside the group's WireGuard
+- **Everywhere** (sections 11 to 14) data exists only inside the group's WireGuard
   tunnel, with member TLS inside it. A member fails closed; a hub forwards no packets
   between peers; a client never sends plain WireGuard where VLESS is set. A forwarder or
   relay holds no key that decrypts anything, and a relay sees which devices talk and when
@@ -3887,4 +3887,4 @@ section lists what an implementation must not get wrong, by section.
   version than the device has seen, so neither a server nor the network can hold a device
   back or give it another build.
 - **Keys in files** (section 17) can be copied by whoever reads the disk; such a device
-  becomes an admin or turns sync away from home on only after the user's consent.
+  becomes an admin or turns sync over the internet on only after the user's consent.

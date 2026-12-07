@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ee7b34adad9e -->
+<!-- source: 1911fa3e8dd0 -->
 # Imágenes, archivos y texto con formato
 
 Para cualquiera que copie algo más que texto sin formato. En esta página aprendes qué tipos de contenido se sincronizan entre ordenadores y teléfonos, cómo enviar y guardar imágenes y archivos desde la línea de comandos o un teléfono, y cómo cambiar los límites de tamaño por dispositivo.
@@ -59,7 +59,7 @@ Ejecuta estos comandos en cualquier ordenador o dispositivo pequeño sin `sudo`:
 
 ## Cambiar los límites de tamaño
 
-Cada dispositivo aplica sus propios límites de tamaño para imágenes y archivos. Fuera de casa, el límite `max-copy-away` del hub limita a todos los dispositivos que se conectan a través de ese hub.
+Cada dispositivo aplica sus propios límites de tamaño para imágenes y archivos. Por internet, el límite `max-copy-away` del hub limita a todos los dispositivos que se conectan a través de ese hub.
 
 | Ámbito | Por defecto | Rango permitido | Cómo cambiarlo |
 |---|---|---|---|
@@ -75,7 +75,7 @@ Para ver o cambiar los límites en un ordenador:
    cbb config
    ```
 
-2. Sube o baja un límite (por ejemplo, a 250 MiB en casa o a 50 MiB fuera de casa):
+2. Sube o baja un límite (por ejemplo, a 250 MiB en casa o a 50 MiB por internet):
 
    ```sh
    cbb config max-copy 250MiB

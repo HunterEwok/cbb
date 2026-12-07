@@ -5,7 +5,7 @@
 //! (docs/protocol.md, section 8): copy-media and copied-media bring a copy's
 //! parts in part and data messages after the request, paste-media gives
 //! them back the same way, and config sets this device's largest copy at
-//! home and away from home (max-copy, max-copy-away).
+//! home and over the internet (max-copy, max-copy-away).
 
 use std::fs::File;
 use std::io::{Read, Write};

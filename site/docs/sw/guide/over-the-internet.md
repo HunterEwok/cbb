@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 13adde42744e -->
-# Mbali na nyumbani
+<!-- source: f552f4c3314a -->
+# Kupitia intaneti
 
-Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa nyumbani. Kwenye ukurasa huu, unaweka kompyuta nyumbani kama **kitovu**, unawasha usawazishaji ukiwa mbali na nyumbani kwenye vifaa vyako vingine, kwa hiari unasanidi **kisambazaji** au **relei pofu**, na unaalika vifaa ambavyo haviko nyumbani.
+Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa nyumbani. Kwenye ukurasa huu, unaweka kompyuta nyumbani kama **kitovu**, unawasha usawazishaji kupitia intaneti kwenye vifaa vyako vingine, kwa hiari unasanidi **kisambazaji** au **relei pofu**, na unaalika vifaa ambavyo haviko nyumbani.
 
-Nyumbani, vifaa vyako huunganishwa moja kwa moja kwenye mtandao wako wa ndani. Ukiwa mbali na nyumbani, vinafikia kitovu nyumbani kupitia handaki la WireGuard lililosimbwa la kikundi chako chenyewe. Kwa jinsi vitovu, visambazaji, na relei pofu vinavyofanya kazi, tazama [Jinsi inavyofanya kazi](how-it-works.md#away-from-home-the-hub). Kwa kile ambacho kila seva inaweza kuona, tazama [Faragha: nani anaona nini](privacy.md).
+Nyumbani, vifaa vyako huunganishwa moja kwa moja kwenye mtandao wako wa ndani. Kupitia intaneti, vinafikia kitovu nyumbani kupitia handaki la WireGuard lililosimbwa la kikundi chako chenyewe. Kwa jinsi vitovu, visambazaji, na relei pofu vinavyofanya kazi, tazama [Jinsi inavyofanya kazi](how-it-works.md#over-the-internet-the-hub). Kwa kile ambacho kila seva inaweza kuona, tazama [Faragha: nani anaona nini](privacy.md).
 
-Usawazishaji ukiwa mbali na nyumbani hubaki umezimwa hadi uuwashe kwenye kitovu na kwenye kila kifaa kinachouhitaji. Uusanidi **wakati vifaa vyote viko kwenye mtandao wako wa nyumbani**, kwa sababu vifaa hubadilishana funguo za handaki ndani ya mtandao wa nyumbani na kitovu.
+Usawazishaji kupitia intaneti hubaki umezimwa hadi uuwashe kwenye kitovu na kwenye kila kifaa kinachouhitaji. Uusanidi **wakati vifaa vyote viko kwenye mtandao wako wa nyumbani**, kwa sababu vifaa hubadilishana funguo za handaki ndani ya mtandao wa nyumbani na kitovu.
 
 ## 1. Chagua kitovu
 
-**Kitovu** ni kompyuta, kipanga njia, au bodi ndogo nyumbani (Linux, macOS, Windows, FreeBSD, OpenWrt, au OPNsense). Simu, saa, au [usakinishaji wa Linux bila root](install.md#without-sudo-rootless) kamwe si kitovu. Chagua kifaa kinachobaki kimewashwa muda mwingi, kama seva ya nyumbani, NAS, kipanga njia, au Raspberry Pi. Wakati kitovu kimezimwa, usawazishaji ukiwa mbali na nyumbani husitishwa, huku vifaa vilivyo nyumbani vikiendelea kusawazisha moja kwa moja.
+**Kitovu** ni kompyuta, kipanga njia, au bodi ndogo nyumbani (Linux, macOS, Windows, FreeBSD, OpenWrt, au OPNsense). Simu, saa, au [usakinishaji wa Linux bila root](install.md#without-sudo-rootless) kamwe si kitovu. Chagua kifaa kinachobaki kimewashwa muda mwingi, kama seva ya nyumbani, NAS, kipanga njia, au Raspberry Pi. Wakati kitovu kimezimwa, usawazishaji kupitia intaneti husitishwa, huku vifaa vilivyo nyumbani vikiendelea kusawazisha moja kwa moja.
 
 Chagua aina ya kitovu unayotaka:
 
@@ -27,13 +27,13 @@ Unaweza kusanidi kitovu kutoka programu ya kompyuta, kutoka simu ya msimamizi, a
 
 1. Fungua **CBB** kwenye kompyuta unayotaka kutumia kama kitovu.
 2. Fungua ukurasa wa kifaa cha kompyuta hiyo yenyewe na ubofye **Kifanye kitovu**.
-3. Ukiulizwa, chagua **Kitovu kinachosoma nakala** au **Kitovu kinachozipitisha tu**, na uthibitishe kuwasha usawazishaji ukiwa mbali na nyumbani.
+3. Ukiulizwa, chagua **Kitovu kinachosoma nakala** au **Kitovu kinachozipitisha tu**, na uthibitishe kuwasha usawazishaji kupitia intaneti.
 
-**Matokeo:** Programu inawasha usawazishaji ukiwa mbali na nyumbani kwa kompyuta hii na inaisanidi kama kitovu kwa kutumia kisambazaji cha mradi kwenye `cbb.tools`, kwa hiyo huhitaji kufungua mlango wowote kwenye kipanga njia chako.
+**Matokeo:** Programu inawasha usawazishaji kupitia intaneti kwa kompyuta hii na inaisanidi kama kitovu kwa kutumia kisambazaji cha mradi kwenye `cbb.tools`, kwa hiyo huhitaji kufungua mlango wowote kwenye kipanga njia chako.
 
 ### Kwa kutumia simu ya msimamizi
 
-1. Kwenye kompyuta unayotaka kuifanya kitovu, washa usawazishaji ukiwa mbali na nyumbani kwanza (`sudo cbb global on`, au washa **Kila mahali** katika programu ya kompyuta).
+1. Kwenye kompyuta unayotaka kuifanya kitovu, washa usawazishaji kupitia intaneti kwanza (`sudo cbb global on`, au washa **Kila mahali** katika programu ya kompyuta).
 2. Kwenye simu yako, fungua **CBB** na uguse kompyuta kwenye **Mwanzo**.
 3. Ikiwa kompyuta bado si msimamizi (na unataka kitovu kinachosoma nakala), gusa **Kifanye msimamizi** na uthibitishe.
 4. Gusa **Kifanye kitovu** na uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi.
@@ -44,7 +44,7 @@ Unaweza kusanidi kitovu kutoka programu ya kompyuta, kutoka simu ya msimamizi, a
 
 Kwenye Linux, macOS, au FreeBSD, endesha amri hizi kwenye kompyuta ya kitovu (kwenye Windows, acha `sudo` na utumie terminal ya msimamizi wa mfumo):
 
-1. Washa usawazishaji ukiwa mbali na nyumbani:
+1. Washa usawazishaji kupitia intaneti:
 
    ```sh
    sudo cbb global on
@@ -73,7 +73,7 @@ Kwenye Linux, macOS, au FreeBSD, endesha amri hizi kwenye kompyuta ya kitovu (kw
 
    Kwenye **kipanga njia cha OpenWrt** kinachofanya kazi kama kitovu, endesha amri zilizo hapo juu kama `root` bila `sudo`. Hakuna uelekezaji wa milango unaohitajika isipokuwa kipanga njia kiko nyuma ya kipanga njia kingine (double NAT): unapothibitisha swali la ngome, Connect Beyond Borders huongeza kanuni ya UDP ya WAN kwenye kanuni za ngome za huduma yenyewe bila kuhariri `/etc/config/firewall`.
 
-Ili kuifanya kompyuta nyingine kuwa kitovu kinachopitisha nakala tu kutoka kwenye kifaa kikuu (kinachoitwa *root* katika zana za mstari wa amri), washa usawazishaji ukiwa mbali na nyumbani kwenye kompyuta hiyo kwanza, kisha uendeshe kwenye kifaa kikuu:
+Ili kuifanya kompyuta nyingine kuwa kitovu kinachopitisha nakala tu kutoka kwenye kifaa kikuu (kinachoitwa *root* katika zana za mstari wa amri), washa usawazishaji kupitia intaneti kwenye kompyuta hiyo kwanza, kisha uendeshe kwenye kifaa kikuu:
 
 ```sh
 sudo cbb global hub -on DEVICE -forward-only
@@ -84,7 +84,7 @@ sudo cbb global hub -on DEVICE -forward-only
 Wakati vifaa vyote viko kwenye mtandao wako wa nyumbani na kitovu kinafanya kazi:
 
 - **Kompyuta na vifaa vidogo:** Endesha `sudo cbb global on` (kwenye terminal ya msimamizi wa mfumo bila `sudo` kwenye Windows), au washa **Kila mahali** katika programu ya Mac au programu ya trei. Kumbuka kwamba matoleo ya vipanga njia vya MIPS husawazisha kwenye mtandao wa nyumbani pekee; tazama [Vifaa, milango na faili](../reference/devices.md).
-- **Simu:** Fungua **CBB** na uwashe **Kila mahali** (swichi ya dunia) kutoka **Mwanzo**, kisha uache programu wazi kwa muda mfupi nyumbani ili ibadilishane funguo za handaki na kitovu. Simu za Android huendelea kusawazisha zikiwa mbali na nyumbani chinichini; iPhone, Aurora OS, na HarmonyOS husawazisha programu ikiwa wazi.
+- **Simu:** Fungua **CBB** na uwashe **Kila mahali** (swichi ya dunia) kutoka **Mwanzo**, kisha uache programu wazi kwa muda mfupi nyumbani ili ibadilishane funguo za handaki na kitovu. Simu za Android huendelea kusawazisha kupitia intaneti chinichini; iPhone, Aurora OS, na HarmonyOS husawazisha programu ikiwa wazi.
 
 **Matokeo:** Kila kifaa hupokea ofa ya handaki ya kitovu na hubadilishana nacho funguo za handaki.
 
@@ -96,19 +96,19 @@ Wakati vifaa vyote viko kwenye mtandao wako wa nyumbani na kitovu kinafanya kazi
    cbb global
    ```
 
-   **Matokeo:** Matokeo yanaonyesha kama usawazishaji ukiwa mbali na nyumbani umewashwa, ni kifaa kipi ni kitovu, kama handaki limeunganishwa, na hitilafu yoyote iliyopo.
+   **Matokeo:** Matokeo yanaonyesha kama usawazishaji kupitia intaneti umewashwa, ni kifaa kipi ni kitovu, kama handaki limeunganishwa, na hitilafu yoyote iliyopo.
 
 2. Ondoa simu au kompyuta mpakato kutoka kwenye Wi-Fi yako ya nyumbani (kwa mfano, badilisha simu kwenda data ya simu) na unakili mstari wa maandishi.
 
    **Matokeo:** Maandishi uliyonakili yanafika kwenye vifaa vyako nyumbani.
 
-Ikiwa handaki haliunganishwi, kagua uelekezaji wa mlango wa UDP wa kipanga njia chako na anwani ya umma, au tazama [Utatuzi wa matatizo: kusawazisha ukiwa mbali na nyumbani](troubleshooting.md#sync-away-from-home).
+Ikiwa handaki haliunganishwi, kagua uelekezaji wa mlango wa UDP wa kipanga njia chako na anwani ya umma, au tazama [Utatuzi wa matatizo: kusawazisha kupitia intaneti](troubleshooting.md#sync-over-the-internet).
 
 Ikiwa anwani ya umma ya nyumbani kwako itabadilika baadaye, kitovu hushiriki anwani mpya wakati ujao vifaa vyako vitakapokutana. Wakati `cbb global` au `cbb status` inaripoti kuwa kanuni ya mfumo ya mtandao unaotoka nje iko nyuma, endesha `sudo cbb global allow` kwenye kompyuta hiyo ili kusasisha kanuni.
 
 ## 5. Intaneti isipoweza kufikia nyumbani kwako: kisambazaji
 
-Watoa huduma wengi wa intaneti huweka nyumba nyuma ya carrier-grade NAT (anwani ya IP ya umma inayoshirikiwa), jambo linalozuia miunganisho inayoingia hata kwa uelekezaji wa milango. **Kisambazaji** hutatua hili: kitovu chako hufungua muunganisho unaotoka nje kwenda kwenye kisambazaji, na vifaa vilivyo mbali hutuma pakiti zilizosimbwa za handaki kwenda kwenye kitovu kupitia kwacho. Hakuna milango ya kipanga njia inayohitaji kufunguliwa, na kisambazaji hakishikilii funguo zozote za kikundi.
+Watoa huduma wengi wa intaneti huweka nyumba nyuma ya carrier-grade NAT (anwani ya IP ya umma inayoshirikiwa), jambo linalozuia miunganisho inayoingia hata kwa uelekezaji wa milango. **Kisambazaji** hutatua hili: kitovu chako hufungua muunganisho unaotoka nje kwenda kwenye kisambazaji, na vifaa vilivyo nje ya mtandao wa nyumbani hutuma pakiti zilizosimbwa za handaki kwenda kwenye kitovu kupitia kwacho. Hakuna milango ya kipanga njia inayohitaji kufunguliwa, na kisambazaji hakishikilii funguo zozote za kikundi.
 
 Chagua mojawapo ya chaguo mbili kwenye kitovu chako:
 
@@ -124,7 +124,7 @@ Chagua mojawapo ya chaguo mbili kwenye kitovu chako:
   sudo cbb global hub -forwarder 198.51.100.9:8764 -forwarder-key KEY
   ```
 
-**Matokeo:** Wakati kitovu kina anwani za moja kwa moja na kisambazaji vyote viwili, vifaa vilivyo mbali hujaribu anwani za moja kwa moja kwanza na hurejea kwenye kisambazaji ikiwa miunganisho ya moja kwa moja itashindwa.
+**Matokeo:** Wakati kitovu kina anwani za moja kwa moja na kisambazaji vyote viwili, vifaa vilivyo nje ya mtandao wa nyumbani hujaribu anwani za moja kwa moja kwanza na hurejea kwenye kisambazaji ikiwa miunganisho ya moja kwa moja itashindwa.
 
 ## 6. Mitandao inayozuia VPN
 
@@ -132,7 +132,7 @@ Hoteli, ofisi, watoa huduma wa simu, na baadhi ya nchi huzuia WireGuard. Kwa cha
 
 ## Kompyuta isiyo nyumbani: mwaliko
 
-Mara usawazishaji ukiwa mbali na nyumbani unapofanya kazi kupitia kitovu, unaweza kualika kompyuta au simu ambayo haiko kwenye mtandao wako wa nyumbani. Mwaliko hufanya kazi mara moja na hudumu saa 1 kwa chaguo-msingi (hadi saa 24 kwa `-for`).
+Mara usawazishaji kupitia intaneti unapofanya kazi kupitia kitovu, unaweza kualika kompyuta au simu ambayo haiko kwenye mtandao wako wa nyumbani. Mwaliko hufanya kazi mara moja na hudumu saa 1 kwa chaguo-msingi (hadi saa 24 kwa `-for`).
 
 ### Alika na ukubali kifaa
 
@@ -185,16 +185,16 @@ Ili kuacha kutumia relei pofu, endesha `sudo cbb global relay off` kwenye kompyu
 
 ### Simamisha kompyuta isiwe kitovu
 
-Ili kusimamisha kompyuta isifanye kazi kama kitovu huku usawazishaji ukiwa mbali na nyumbani ukibaki umewashwa juu yake:
+Ili kusimamisha kompyuta isifanye kazi kama kitovu huku usawazishaji kupitia intaneti ukibaki umewashwa juu yake:
 
 - **Kwenye programu ya Mac au programu ya trei:** Fungua ukurasa wa kifaa cha kitovu na ubofye **Acha kuwa kitovu**.
 - **Kwenye terminal:** Endesha `sudo cbb global hub off` kwenye kitovu, au `sudo cbb global hub off -on NAME` kutoka kompyuta ya msimamizi.
 
-**Matokeo:** Vifaa vilivyo mbali vilivyounganishwa huhamia kiotomatiki kwenye kitovu kinachofuata cha kikundi. Ikiwa kikundi hakina kitovu kingine, Connect Beyond Borders huomba uthibitisho kabla ya kusimamisha (pitisha `-yes` katika hati ili kuthibitisha), kwa sababu vifaa vilivyo mbali huacha kusawazisha hadi kitovu kingine kisanidiwe.
+**Matokeo:** Vifaa vilivyo nje ya mtandao wa nyumbani vilivyounganishwa huhamia kiotomatiki kwenye kitovu kinachofuata cha kikundi. Ikiwa kikundi hakina kitovu kingine, Connect Beyond Borders huomba uthibitisho kabla ya kusimamisha (pitisha `-yes` katika hati ili kuthibitisha), kwa sababu vifaa vilivyo nje ya mtandao wa nyumbani huacha kusawazisha hadi kitovu kingine kisanidiwe.
 
-### Zima usawazishaji ukiwa mbali na nyumbani kwenye kifaa
+### Zima usawazishaji kupitia intaneti kwenye kifaa
 
 - **Kwenye kompyuta:** Endesha `sudo cbb global off` (kwenye Windows, `cbb global off` kwenye terminal ya msimamizi wa mfumo), au zima **Kila mahali** katika programu ya kompyuta.
 - **Kwenye simu:** Zima **Kila mahali** kwenye **Mwanzo**.
 
-**Matokeo:** Kifaa husahau funguo zake za handaki na kuacha kusawazisha kikiwa mbali na nyumbani. Kwenye Linux na Windows, `cbb global off` pia huondoa seva za kikundi kutoka kwenye kanuni ya mfumo ya mtandao unaotoka nje. Kwa sababu funguo mpya za handaki hubadilishanwa na kitovu kwenye mtandao wako wa nyumbani, kifaa kinachozima usawazishaji ukiwa mbali na nyumbani kikiwa mbali huendelea na usawazishaji wa mbali baada tu ya kuunganishwa tena nyumbani.
+**Matokeo:** Kifaa husahau funguo zake za handaki na kuacha kusawazisha kupitia intaneti. Kwenye Linux na Windows, `cbb global off` pia huondoa seva za kikundi kutoka kwenye kanuni ya mfumo ya mtandao unaotoka nje. Kwa sababu funguo mpya za handaki hubadilishanwa na kitovu kwenye mtandao wako wa nyumbani, kifaa kinachozima usawazishaji kupitia intaneti kikiwa nje ya mtandao wa nyumbani huendelea na usawazishaji kupitia intaneti baada tu ya kuunganishwa tena nyumbani.

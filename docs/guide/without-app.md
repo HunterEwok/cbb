@@ -97,7 +97,7 @@ YubiKey). See [If a device is lost or stolen](lost-device.md) for the complete p
 ## Joining from another network
 
 To add a computer that is not on your home network, you can send an
-[invitation through a hub](away-from-home.md#a-computer-that-is-not-at-home-an-invitation), or pair
+[invitation through a hub](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation), or pair
 through an SSH tunnel or your own VPN.
 
 ### Over SSH
@@ -146,4 +146,4 @@ through an SSH tunnel or your own VPN.
 The pairing secret never travels in the clear: both computers derive session proof inside TLS 1.3.
 The new computer continues syncing over the temporary pairing path until its service restarts; to
 keep syncing permanently after closing SSH or your VPN, set up
-[sync away from home](away-from-home.md) on both devices first.
+[sync over the internet](over-the-internet.md) on both devices first.

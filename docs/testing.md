@@ -100,13 +100,13 @@ permanent vector.
 - **Standalone `cbb` interoperability**: `TestAloneMember`, `TestAloneRemotePaste`,
   `TestAloneQuickActions`, and `TestAloneMemberAwayXHTTP` in `internal/service/alone_test.go` run
   the built `cbb` binary without `cbb-helper` (`CBB_TEST_ALONE`) alongside full-computer members.
-- **Away-from-home live tests**: `member/tests/away_live.rs` and `member/tests/away_hubs.rs` (with
+- **Internet-sync live tests**: `member/tests/away_live.rs` and `member/tests/away_hubs.rs` (with
   `--features testhooks`) run real Rust members syncing through hub tunnels.
 
 ## Service and system tests
 
 - **Go multi-member service tests (`internal/service`)**: Start real `cbb` and `cbb-helper`
-  processes to test syncing, pairing, remote paste, quick actions, recovery, and away-from-home sync
+  processes to test syncing, pairing, remote paste, quick actions, recovery, and sync over the internet
   through a hub, a forwarder (`TestAwayThroughForwarder`), a blind relay (`TestAwayThroughRelay`),
   and obfuscated tunnels (`TestAwayObfuscated`).
 - **Rust service integration tests (`member/tests`)**: Run `cbb service` on loopback without mDNS

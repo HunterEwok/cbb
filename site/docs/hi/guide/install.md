@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9b43aa9d8fe -->
+<!-- source: 57b6e4e56079 -->
 # इंस्टॉल करना
 
 उन लोगों के लिए जो किसी कंप्यूटर, राउटर या होम सर्वर पर Connect Beyond Borders इंस्टॉल, अपडेट, सत्यापित या हटा रहे हैं। फ़ोन, टैबलेट, घड़ी और टीवी ऐप्स के लिए [ऐप](apps.md) देखें।
@@ -156,7 +156,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
    apk update && apk add cbb
    ```
 
-`apk del cbb` पैकेज को हटा देता है और कुंजियों को `/etc/cbb` में सुरक्षित रखता है। ध्यान दें कि `mips` और `mipsle` राउटर बिल्ड केवल घर के नेटवर्क पर सिंक करते हैं (घर से बाहर सिंक नहीं होता)।
+`apk del cbb` पैकेज को हटा देता है और कुंजियों को `/etc/cbb` में सुरक्षित रखता है। ध्यान दें कि `mips` और `mipsle` राउटर बिल्ड केवल घर के नेटवर्क पर सिंक करते हैं (इंटरनेट से सिंक नहीं होता)।
 
 ## FreeBSD
 

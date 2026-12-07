@@ -44,7 +44,7 @@ and storage location. The wire format is normative in [Protocol](protocol.md) an
 | Content addresses, key hashes, group tags, fingerprints | SHA-256 (SHA-512 for SLH-DSA recovery seed derivation) | FIPS 180-4 | 1, 4, 10 |
 | Forwarder hellos and state | HMAC-SHA-256 | RFC 2104 | 13 |
 | Forwarder hello masking | ChaCha20 keystream (unauthenticated; inner HMAC authenticates) | RFC 8439 | 13 |
-| Sync away from home (tunnel) | WireGuard (Noise IK, Curve25519, ChaCha20-Poly1305, BLAKE2s) plus a per-client 32-byte preshared key derived via HKDF-SHA256 (`cbb tunnel psk v1`) from an `X25519MLKEM768` TLS exporter | WireGuard, Noise, RFC 5869 | 11 |
+| Sync over the internet (tunnel) | WireGuard (Noise IK, Curve25519, ChaCha20-Poly1305, BLAKE2s) plus a per-client 32-byte preshared key derived via HKDF-SHA256 (`cbb tunnel psk v1`) from an `X25519MLKEM768` TLS exporter | WireGuard, Noise, RFC 5869 | 11 |
 | AmneziaWG header obfuscation | ChaCha20 over message headers with padding bytes as nonce | AmneziaWG | 11 |
 | VLESS over XHTTP | TLS 1.3 to the front-end web server (public CA certificate; RSA, P-256, and P-384 verification in Rust core's `web` feature) | Xray-core, rustls | 11, 13 |
 | Hardware key attestation | Android Key Attestation, TPM 2.0 quotes and credential activation, YubiKey PIV attestation | Android, TCG, Yubico | 17 |

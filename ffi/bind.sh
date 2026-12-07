@@ -31,7 +31,7 @@
 # tests build the host's shared library themselves (apps/android/kit). Every
 # library carries the member (the feature member, docs/core-api.md, "The
 # member"), which the phones' apps sync through, and the tunnel (the feature
-# tunnel), which takes them to the hub away from home; the watch's too, whose
+# tunnel), which takes them to the hub over the internet; the watch's too, whose
 # member goes through the app's URLSession (cbb_member_set_web) on the watch's
 # own network and otherwise syncs through its iPhone.
 set -eu
@@ -127,7 +127,7 @@ aurora)
 	# The Aurora and Sailfish apps' static libraries, by qmake's QT_ARCH. Only
 	# the static library: building the shared one needs the SDK's linker.
 	# With member (and join): the app joins by its QR code and syncs as a
-	# member, with its key in OP-TEE; with tunnel, it syncs away from home
+	# member, with its key in OP-TEE; with tunnel, it syncs over the internet
 	# through the group's hub as the other phones do.
 	# GotaTun, which the tunnel takes, is also a shared library, which needs
 	# the target's linker even here: the GNU cross compilers, or LINKER_ARM and

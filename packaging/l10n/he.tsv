@@ -224,7 +224,7 @@ removing cbb from PATH	מסיר את cbb מ-PATH
 removing %s	מסיר את %s
 removing %s and the %s group	מסיר את %s ואת הקבוצה %s
 CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB הוסר. המפתחות שלו נשארים ב-%s להתקנה מחדש; -Purge מסיר אותם.
-cbb for MIPS has no sync away from home yet (roadmap item 37).	ל־cbb עבור MIPS עדיין אין סנכרון מחוץ לבית (סעיף 37 במפת הדרכים).
+cbb for MIPS has no sync over the internet yet (roadmap item 37).	ל־cbb עבור MIPS עדיין אין סנכרון דרך האינטרנט (סעיף 37 במפת הדרכים).
 --no-helper is for Linux	‏--no-helper מיועד ל־Linux בלבד
 cbb runs here with its helper, which may hold its keys; without it cbb cannot use them. Remove it first: %s	כאן cbb פועל עם העוזר שלו, שעשוי להחזיק את המפתחות שלו; בלעדיו cbb לא יכול להשתמש בהם. הסירו אותו קודם: %s
 --uinput needs cbb's helper, which runs the desktop connector	‏--uinput דורש את העוזר של cbb, שמריץ את המחבר של שולחן העבודה
