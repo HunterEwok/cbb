@@ -137,11 +137,20 @@ struct DeviceChips: View {
 
     var body: some View {
         let marks = Self.marks(device, hub: hub)
-        if !marks.isEmpty {
+        if !words {
+            // A tile keeps the row even without marks, so that every tile
+            // is as high as the others.
+            HStack(spacing: 4) {
+                if marks.isEmpty {
+                    chip(Self.all[0], words: false).hidden().accessibilityHidden(true)
+                } else {
+                    ForEach(marks) { chip($0, words: false) }
+                }
+            }
+            .accessibilityElement(children: .combine)
+        } else if !marks.isEmpty {
             Group {
-                if !words {
-                    HStack(spacing: 4) { ForEach(marks) { chip($0, words: false) } }
-                } else if textSize.isAccessibilitySize {
+                if textSize.isAccessibilitySize {
                     // At the accessibility sizes the words stand one under
                     // the other, free to wrap, as DeviceSubtitle's parts do.
                     VStack(alignment: .leading, spacing: 2) { ForEach(marks) { chip($0, words: true) } }

@@ -571,11 +571,11 @@ struct DeviceTile: View {
             DeviceChips(device: device, hub: model.hubMark(device) != nil, large: metrics.large, words: false)
         }
         .padding(Tokens.spacingMedium)
-        // Every tile as high as the others, its marks symbols in one row;
-        // at the accessibility sizes it grows with its text instead.
-        .frame(maxWidth: .infinity, minHeight: metrics.height,
-               maxHeight: textSize.isAccessibilitySize ? .infinity : metrics.height, alignment: .topLeading)
-        .fixedSize(horizontal: false, vertical: textSize.isAccessibilitySize)
+        // Every tile as high as the others: each has the same rows, its
+        // marks symbols in one row kept even when it has none; at the
+        // accessibility sizes it grows with its text.
+        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: .infinity, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
         .glassTile()
         // Muted, the tile's line turns dashed in the warning colour.
         .overlay {

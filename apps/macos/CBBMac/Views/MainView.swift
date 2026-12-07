@@ -305,8 +305,10 @@ struct DeviceTile: View {
             DeviceChips(device: device, large: metrics.large, words: false)
         }
         .padding(Tokens.spacingMedium)
-        // Every tile as high as the others: its marks are symbols in one row.
-        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: metrics.height, alignment: .topLeading)
+        // Every tile as high as the others: each has the same rows, its
+        // marks symbols in one row kept even when it has none.
+        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: .infinity, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
         .glassTile()
         // Muted, the tile's line turns dashed in the warning colour.
         .overlay {

@@ -137,16 +137,17 @@ struct DeviceChips: View {
 
     var body: some View {
         let marks = Self.marks(device)
-        if !marks.isEmpty {
-            Group {
-                if words {
-                    // They wrap to the next line when the card is narrow.
-                    ChipFlow { chips(marks) }
-                } else {
-                    HStack(spacing: 4) { chips(marks) }
-                }
+        if !words {
+            // A tile keeps the row even without marks, so that every tile
+            // is as high as the others.
+            HStack(spacing: 4) {
+                if marks.isEmpty { chips([Self.all[0]]).hidden().accessibilityHidden(true) } else { chips(marks) }
             }
             .accessibilityElement(children: .combine)
+        } else if !marks.isEmpty {
+            // They wrap to the next line when the card is narrow.
+            ChipFlow { chips(marks) }
+                .accessibilityElement(children: .combine)
         }
     }
 
