@@ -1806,6 +1806,7 @@ export namespace cbb {
                 hostWait?: (cbb.api.v1.IHostWait|null);
                 hostNear?: (cbb.api.v1.IHostNear|null);
                 hostAbilities?: (cbb.api.v1.IHostAbilities|null);
+                hostEntered?: (cbb.api.v1.IHostEntered|null);
                 hostNewDeviceKey?: (cbb.api.v1.IHostNewDeviceKey|null);
                 hostSignDigest?: (cbb.api.v1.IHostSignDigest|null);
                 hostQrRead?: (cbb.api.v1.IHostQrRead|null);
@@ -1912,6 +1913,7 @@ export namespace cbb {
                 public hostWait?: (cbb.api.v1.IHostWait|null);
                 public hostNear?: (cbb.api.v1.IHostNear|null);
                 public hostAbilities?: (cbb.api.v1.IHostAbilities|null);
+                public hostEntered?: (cbb.api.v1.IHostEntered|null);
                 public hostNewDeviceKey?: (cbb.api.v1.IHostNewDeviceKey|null);
                 public hostSignDigest?: (cbb.api.v1.IHostSignDigest|null);
                 public hostQrRead?: (cbb.api.v1.IHostQrRead|null);
@@ -1941,7 +1943,7 @@ export namespace cbb {
                 public hostReleaseUpdateWay?: (cbb.api.v1.IHostReleaseUpdateWay|null);
                 public hostAdminConfirm?: (cbb.api.v1.IHostAdminConfirm|null);
                 public hostAdminRegisterKey?: (cbb.api.v1.IHostAdminRegisterKey|null);
-                public op?: ("engineHello"|"engineStatus"|"eventsSubscribe"|"settingsGet"|"settingsSet"|"engineBug"|"engineBugAnswer"|"engineBugReport"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"clipOpened"|"clipTook"|"clipSync"|"clipStanding"|"devicesList"|"devicesView"|"devicesArrange"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupDismiss"|"groupRootChangeSeen"|"groupLeave"|"groupLifetimes"|"groupKeyLevel"|"groupHardwareForHelpers"|"membersRemove"|"membersRights"|"membersSecrets"|"membersCommands"|"adminsMake"|"adminsFreeze"|"adminsThaw"|"adminsResolve"|"adminsTake"|"commandSend"|"actionsList"|"actionsSet"|"actionsRemove"|"awayStatus"|"awaySet"|"awayRelays"|"awayHubs"|"awayServe"|"networkHome"|"processOpen"|"processAnswer"|"processNext"|"processClose"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"computerHubAllow"|"stateWatch"|"stateGet"|"intentCancel"|"hostFound"|"hostLost"|"hostListen"|"hostPause"|"hostResume"|"hostWait"|"hostNear"|"hostAbilities"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostGroupKey"|"hostAttestEvidence"|"hostAttestStatus"|"hostAttestVerify"|"hostPeriod"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushSend"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostBugSent"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseOffer"|"hostReleaseHeld"|"hostReleaseStore"|"hostReleaseGet"|"hostReleaseWanted"|"hostReleaseUpdateWay"|"hostAdminConfirm"|"hostAdminRegisterKey");
+                public op?: ("engineHello"|"engineStatus"|"eventsSubscribe"|"settingsGet"|"settingsSet"|"engineBug"|"engineBugAnswer"|"engineBugReport"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"clipOpened"|"clipTook"|"clipSync"|"clipStanding"|"devicesList"|"devicesView"|"devicesArrange"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupDismiss"|"groupRootChangeSeen"|"groupLeave"|"groupLifetimes"|"groupKeyLevel"|"groupHardwareForHelpers"|"membersRemove"|"membersRights"|"membersSecrets"|"membersCommands"|"adminsMake"|"adminsFreeze"|"adminsThaw"|"adminsResolve"|"adminsTake"|"commandSend"|"actionsList"|"actionsSet"|"actionsRemove"|"awayStatus"|"awaySet"|"awayRelays"|"awayHubs"|"awayServe"|"networkHome"|"processOpen"|"processAnswer"|"processNext"|"processClose"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"computerHubAllow"|"stateWatch"|"stateGet"|"intentCancel"|"hostFound"|"hostLost"|"hostListen"|"hostPause"|"hostResume"|"hostWait"|"hostNear"|"hostAbilities"|"hostEntered"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostGroupKey"|"hostAttestEvidence"|"hostAttestStatus"|"hostAttestVerify"|"hostPeriod"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushSend"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostBugSent"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseOffer"|"hostReleaseHeld"|"hostReleaseStore"|"hostReleaseGet"|"hostReleaseWanted"|"hostReleaseUpdateWay"|"hostAdminConfirm"|"hostAdminRegisterKey");
                 public static create(properties?: cbb.api.v1.IRequest): cbb.api.v1.Request;
                 public static encode(message: cbb.api.v1.IRequest, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Request;
@@ -4494,6 +4496,7 @@ export namespace cbb {
                 capabilities?: (cbb.api.v1.ICapabilities|null);
                 why?: (cbb.api.v1.IWhy[]|null);
                 duties?: (string[]|null);
+                enteredUntilMs?: (number|null);
             }
 
             class AppState implements IAppState {
@@ -4512,6 +4515,7 @@ export namespace cbb {
                 public capabilities?: (cbb.api.v1.ICapabilities|null);
                 public why: cbb.api.v1.IWhy[];
                 public duties: string[];
+                public enteredUntilMs: number;
                 public static create(properties?: cbb.api.v1.IAppState): cbb.api.v1.AppState;
                 public static encode(message: cbb.api.v1.IAppState, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.AppState;
@@ -4682,6 +4686,19 @@ export namespace cbb {
                 public static create(properties?: cbb.api.v1.IHostAbilities): cbb.api.v1.HostAbilities;
                 public static encode(message: cbb.api.v1.IHostAbilities, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostAbilities;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IHostEntered {
+                untilMs?: (number|null);
+            }
+
+            class HostEntered implements IHostEntered {
+                constructor(properties?: cbb.api.v1.IHostEntered);
+                public untilMs: number;
+                public static create(properties?: cbb.api.v1.IHostEntered): cbb.api.v1.HostEntered;
+                public static encode(message: cbb.api.v1.IHostEntered, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostEntered;
                 public static getTypeUrl(typeUrlPrefix?: string): string;
             }
         }

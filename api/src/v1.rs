@@ -3053,6 +3053,10 @@ pub struct AppState {
     /// ends within 14 days (HM21), done with the check at the app's entry.
     #[prost(string, repeated, tag = "14")]
     pub duties: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Until when the person's entry into the app counts as human
+    /// confirmation, as the host said (host.entered); 0 for none.
+    #[prost(uint64, tag = "15")]
+    pub entered_until_ms: u64,
 }
 /// An action that waits for another device to answer, or for its outcome to
 /// show in the state.
@@ -3216,6 +3220,14 @@ pub struct HostAbilities {
     #[prost(bool, tag = "4")]
     pub paired_watch: bool,
 }
+/// host.entered: the person entered the app by face, finger or passcode
+/// on a phone; the check counts as human confirmation until until_ms (Unix
+/// milliseconds), and the host does the state's duties with it.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostEntered {
+    #[prost(uint64, tag = "1")]
+    pub until_ms: u64,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Request {
     /// API version of the client.
@@ -3231,7 +3243,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3379,6 +3391,8 @@ pub mod request {
         HostNear(super::HostNear),
         #[prost(message, tag = "208")]
         HostAbilities(super::HostAbilities),
+        #[prost(message, tag = "209")]
+        HostEntered(super::HostEntered),
         #[prost(message, tag = "210")]
         HostNewDeviceKey(super::HostNewDeviceKey),
         #[prost(message, tag = "211")]

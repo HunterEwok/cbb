@@ -32,6 +32,19 @@ struct RootView: View {
                 }
                 .transition(.opacity)
             }
+            // No screen shows before the entry (docs/scenario.md,
+            // "Entering the app"); Unlock asks again after a cancel.
+            if !model.entered {
+                ZStack {
+                    AppBackground()
+                    VStack(spacing: Tokens.spacingLarge) {
+                        Image(systemName: "lock.fill").font(.largeTitle).accessibilityHidden(true)
+                        Button { Task { await model.enter() } } label: { Text("Unlock") }
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
+                .ignoresSafeArea()
+            }
         }
         .environment(\.palette, palette)
         .environment(\.themeStyle, ThemeChoice.theme(theme).style)

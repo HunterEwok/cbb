@@ -113,6 +113,7 @@ message Request {
     HostWait host_wait = 206;
     HostNear host_near = 207;
     HostAbilities host_abilities = 208;
+    HostEntered host_entered = 209;
     HostNewDeviceKey host_new_device_key = 210;
     HostSignDigest host_sign_digest = 211;
     HostQrRead host_qr_read = 212;

@@ -136,6 +136,9 @@ typedef struct _cbb_api_v1_AppState {
  ends within 14 days (HM21), done with the check at the app's entry. */
     pb_size_t duties_count;
     char **duties;
+    /* Until when the person's entry into the app counts as human
+ confirmation, as the host said (host.entered); 0 for none. */
+    uint64_t entered_until_ms;
 } cbb_api_v1_AppState;
 
 /* state.watch: the state now, and from then on the event state_changed
@@ -168,6 +171,13 @@ typedef struct _cbb_api_v1_HostAbilities {
     bool paired_watch;
 } cbb_api_v1_HostAbilities;
 
+/* host.entered: the person entered the app by face, finger or passcode
+ on a phone; the check counts as human confirmation until until_ms (Unix
+ milliseconds), and the host does the state's duties with it. */
+typedef struct _cbb_api_v1_HostEntered {
+    uint64_t until_ms;
+} cbb_api_v1_HostEntered;
+
 
 #ifdef __cplusplus
 extern "C" {
@@ -191,8 +201,9 @@ extern "C" {
 
 
 
+
 /* Initializer values for message structs */
-#define cbb_api_v1_AppState_init_default         {0, 0, false, cbb_api_v1_GroupSnapshotResult_init_default, 0, NULL, false, cbb_api_v1_DevicesViewResult_init_default, false, cbb_api_v1_Standing_init_default, false, cbb_api_v1_Away_init_default, false, cbb_api_v1_EngineStatusResult_init_default, 0, NULL, 0, NULL, false, cbb_api_v1_Can_init_default, false, cbb_api_v1_Capabilities_init_default, 0, NULL, 0, NULL}
+#define cbb_api_v1_AppState_init_default         {0, 0, false, cbb_api_v1_GroupSnapshotResult_init_default, 0, NULL, false, cbb_api_v1_DevicesViewResult_init_default, false, cbb_api_v1_Standing_init_default, false, cbb_api_v1_Away_init_default, false, cbb_api_v1_EngineStatusResult_init_default, 0, NULL, 0, NULL, false, cbb_api_v1_Can_init_default, false, cbb_api_v1_Capabilities_init_default, 0, NULL, 0, NULL, 0}
 #define cbb_api_v1_Pending_init_default          {NULL, NULL, NULL, 0, 0, _cbb_api_v1_Pending_Stage_MIN, 0}
 #define cbb_api_v1_Can_init_default              {0, NULL, 0, NULL}
 #define cbb_api_v1_DeviceCan_init_default        {NULL, 0, NULL}
@@ -202,7 +213,8 @@ extern "C" {
 #define cbb_api_v1_StateGet_init_default         {0}
 #define cbb_api_v1_IntentCancel_init_default     {NULL}
 #define cbb_api_v1_HostAbilities_init_default    {0, 0, 0, 0}
-#define cbb_api_v1_AppState_init_zero            {0, 0, false, cbb_api_v1_GroupSnapshotResult_init_zero, 0, NULL, false, cbb_api_v1_DevicesViewResult_init_zero, false, cbb_api_v1_Standing_init_zero, false, cbb_api_v1_Away_init_zero, false, cbb_api_v1_EngineStatusResult_init_zero, 0, NULL, 0, NULL, false, cbb_api_v1_Can_init_zero, false, cbb_api_v1_Capabilities_init_zero, 0, NULL, 0, NULL}
+#define cbb_api_v1_HostEntered_init_default      {0}
+#define cbb_api_v1_AppState_init_zero            {0, 0, false, cbb_api_v1_GroupSnapshotResult_init_zero, 0, NULL, false, cbb_api_v1_DevicesViewResult_init_zero, false, cbb_api_v1_Standing_init_zero, false, cbb_api_v1_Away_init_zero, false, cbb_api_v1_EngineStatusResult_init_zero, 0, NULL, 0, NULL, false, cbb_api_v1_Can_init_zero, false, cbb_api_v1_Capabilities_init_zero, 0, NULL, 0, NULL, 0}
 #define cbb_api_v1_Pending_init_zero             {NULL, NULL, NULL, 0, 0, _cbb_api_v1_Pending_Stage_MIN, 0}
 #define cbb_api_v1_Can_init_zero                 {0, NULL, 0, NULL}
 #define cbb_api_v1_DeviceCan_init_zero           {NULL, 0, NULL}
@@ -212,6 +224,7 @@ extern "C" {
 #define cbb_api_v1_StateGet_init_zero            {0}
 #define cbb_api_v1_IntentCancel_init_zero        {NULL}
 #define cbb_api_v1_HostAbilities_init_zero       {0, 0, 0, 0}
+#define cbb_api_v1_HostEntered_init_zero         {0}
 
 /* Field tags (for use in manual encoding/decoding) */
 #define cbb_api_v1_Pending_id_tag                1
@@ -250,6 +263,7 @@ extern "C" {
 #define cbb_api_v1_AppState_capabilities_tag     12
 #define cbb_api_v1_AppState_why_tag              13
 #define cbb_api_v1_AppState_duties_tag           14
+#define cbb_api_v1_AppState_entered_until_ms_tag 15
 #define cbb_api_v1_StateWatch_have_epoch_tag     1
 #define cbb_api_v1_StateWatch_have_revision_tag  2
 #define cbb_api_v1_IntentCancel_id_tag           1
@@ -257,6 +271,7 @@ extern "C" {
 #define cbb_api_v1_HostAbilities_push_tag        2
 #define cbb_api_v1_HostAbilities_push_allowed_tag 3
 #define cbb_api_v1_HostAbilities_paired_watch_tag 4
+#define cbb_api_v1_HostEntered_until_ms_tag      1
 
 /* Struct field encoding specification for nanopb */
 #define cbb_api_v1_AppState_FIELDLIST(X, a) \
@@ -273,7 +288,8 @@ X(a, POINTER,  REPEATED, MESSAGE,  pending,          10) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  can,              11) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  capabilities,     12) \
 X(a, POINTER,  REPEATED, MESSAGE,  why,              13) \
-X(a, POINTER,  REPEATED, STRING,   duties,           14)
+X(a, POINTER,  REPEATED, STRING,   duties,           14) \
+X(a, STATIC,   SINGULAR, UINT64,   entered_until_ms,  15)
 #define cbb_api_v1_AppState_CALLBACK NULL
 #define cbb_api_v1_AppState_DEFAULT NULL
 #define cbb_api_v1_AppState_group_MSGTYPE cbb_api_v1_GroupSnapshotResult
@@ -357,6 +373,11 @@ X(a, STATIC,   SINGULAR, BOOL,     paired_watch,      4)
 #define cbb_api_v1_HostAbilities_CALLBACK NULL
 #define cbb_api_v1_HostAbilities_DEFAULT NULL
 
+#define cbb_api_v1_HostEntered_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT64,   until_ms,          1)
+#define cbb_api_v1_HostEntered_CALLBACK NULL
+#define cbb_api_v1_HostEntered_DEFAULT NULL
+
 extern const pb_msgdesc_t cbb_api_v1_AppState_msg;
 extern const pb_msgdesc_t cbb_api_v1_Pending_msg;
 extern const pb_msgdesc_t cbb_api_v1_Can_msg;
@@ -367,6 +388,7 @@ extern const pb_msgdesc_t cbb_api_v1_StateWatch_msg;
 extern const pb_msgdesc_t cbb_api_v1_StateGet_msg;
 extern const pb_msgdesc_t cbb_api_v1_IntentCancel_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostAbilities_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostEntered_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
 #define cbb_api_v1_AppState_fields &cbb_api_v1_AppState_msg
@@ -379,6 +401,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostAbilities_msg;
 #define cbb_api_v1_StateGet_fields &cbb_api_v1_StateGet_msg
 #define cbb_api_v1_IntentCancel_fields &cbb_api_v1_IntentCancel_msg
 #define cbb_api_v1_HostAbilities_fields &cbb_api_v1_HostAbilities_msg
+#define cbb_api_v1_HostEntered_fields &cbb_api_v1_HostEntered_msg
 
 /* Maximum encoded size of messages (where known) */
 /* cbb_api_v1_AppState_size depends on runtime parameters */
@@ -390,6 +413,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostAbilities_msg;
 /* cbb_api_v1_IntentCancel_size depends on runtime parameters */
 #define CBB_API_V1_CBB_API_V1_STATE_PB_H_MAX_SIZE cbb_api_v1_StateWatch_size
 #define cbb_api_v1_HostAbilities_size            8
+#define cbb_api_v1_HostEntered_size              11
 #define cbb_api_v1_StateGet_size                 0
 #define cbb_api_v1_StateWatch_size               22
 

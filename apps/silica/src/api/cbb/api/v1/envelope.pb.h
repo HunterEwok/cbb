@@ -98,6 +98,7 @@ typedef struct _cbb_api_v1_Request {
         cbb_api_v1_HostWait host_wait;
         cbb_api_v1_HostNear host_near;
         cbb_api_v1_HostAbilities host_abilities;
+        cbb_api_v1_HostEntered host_entered;
         cbb_api_v1_HostNewDeviceKey host_new_device_key;
         cbb_api_v1_HostSignDigest host_sign_digest;
         cbb_api_v1_HostQrRead host_qr_read;
@@ -359,6 +360,7 @@ extern "C" {
 #define cbb_api_v1_Request_host_wait_tag         206
 #define cbb_api_v1_Request_host_near_tag         207
 #define cbb_api_v1_Request_host_abilities_tag    208
+#define cbb_api_v1_Request_host_entered_tag      209
 #define cbb_api_v1_Request_host_new_device_key_tag 210
 #define cbb_api_v1_Request_host_sign_digest_tag  211
 #define cbb_api_v1_Request_host_qr_read_tag      212
@@ -550,6 +552,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_resume,op.host_resume), 205) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_wait,op.host_wait), 206) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_near,op.host_near), 207) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_abilities,op.host_abilities), 208) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_entered,op.host_entered), 209) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_new_device_key,op.host_new_device_key), 210) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_sign_digest,op.host_sign_digest), 211) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_qr_read,op.host_qr_read), 212) \
@@ -652,6 +655,7 @@ X(a, POINTER,  SINGULAR, STRING,   auth,            300)
 #define cbb_api_v1_Request_op_host_wait_MSGTYPE cbb_api_v1_HostWait
 #define cbb_api_v1_Request_op_host_near_MSGTYPE cbb_api_v1_HostNear
 #define cbb_api_v1_Request_op_host_abilities_MSGTYPE cbb_api_v1_HostAbilities
+#define cbb_api_v1_Request_op_host_entered_MSGTYPE cbb_api_v1_HostEntered
 #define cbb_api_v1_Request_op_host_new_device_key_MSGTYPE cbb_api_v1_HostNewDeviceKey
 #define cbb_api_v1_Request_op_host_sign_digest_MSGTYPE cbb_api_v1_HostSignDigest
 #define cbb_api_v1_Request_op_host_qr_read_MSGTYPE cbb_api_v1_HostQrRead

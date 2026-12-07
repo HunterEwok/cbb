@@ -36,6 +36,9 @@ PB_BIND(cbb_api_v1_IntentCancel, cbb_api_v1_IntentCancel, AUTO)
 PB_BIND(cbb_api_v1_HostAbilities, cbb_api_v1_HostAbilities, AUTO)
 
 
+PB_BIND(cbb_api_v1_HostEntered, cbb_api_v1_HostEntered, AUTO)
+
+
 
 
 

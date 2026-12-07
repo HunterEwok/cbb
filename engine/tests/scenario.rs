@@ -410,6 +410,17 @@ fn capabilities_come_from_the_device_and_the_host() {
 }
 
 #[test]
+fn hm21_the_entry_into_the_app_shows_in_the_state_with_the_duty() {
+    // A root phone whose keys are due enters the app: the host does the
+    // duty with the same check, and every client sees until when it holds.
+    let app = App::new("root", "ios");
+    app.fake.set_period_due(true);
+    app.until(|s| s.duties.iter().any(|d| d == "renew_server_keys"));
+    app.call(Op::HostEntered(api::HostEntered { until_ms: 1_000_000 })).unwrap();
+    app.until(|s| s.entered_until_ms == 1_000_000);
+}
+
+#[test]
 fn can_names_why_not() {
     let app = App::new("member", "ios");
     let s = app.last();

@@ -263,6 +263,8 @@ struct St {
     sent_at: Option<Instant>,
     closed: bool,
     abilities: api::HostAbilities,
+    /// Until when the person's entry counts (host.entered).
+    entered_until_ms: u64,
     intents: Vec<Intent>,
     next_intent: u64,
     /// The keeper's own notices: the outcomes of actions and the root's
@@ -364,6 +366,11 @@ impl Keeper {
             Op::IntentCancel(c) => self.cancel(&c.id, self.read.clone()),
             Op::HostAbilities(a) => {
                 self.lock().abilities = *a;
+                self.poke();
+                Ok(R::Done(api::Done {}))
+            }
+            Op::HostEntered(e) => {
+                self.lock().entered_until_ms = e.until_ms;
                 self.poke();
                 Ok(R::Done(api::Done {}))
             }
@@ -713,6 +720,7 @@ impl Keeper {
             pending: st.intents.iter().map(Intent::pending).collect(),
             capabilities: Some(capabilities(me.as_ref(), &st.abilities)),
             duties: duties(me.as_ref(), st.internet.as_ref()),
+            entered_until_ms: st.entered_until_ms,
             engine: Some(status),
             can: None,
             devices,

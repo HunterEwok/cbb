@@ -1948,18 +1948,39 @@ final class LiveGroup: GroupController {
         try await call(.awaySet(s))
     }
 
+    /// The app's entry: one Face ID, Touch ID or passcode check, which the
+    /// keys then sign with for authorizedFor seconds (the engine hears it by
+    /// host.entered), and with which the root phone renews the group's
+    /// server credentials when the state names that duty (HM21), without
+    /// asking again.
+    func enter() async -> Bool {
+        do {
+            _ = try await authorized(reason: String(localized: "Unlock CBB", bundle: .app))
+        } catch {
+            return false
+        }
+        guard inGroup else { return true }
+        var e = Cbb_Api_V1_HostEntered()
+        e.untilMs = UInt64((Date().timeIntervalSince1970 + Self.authorizedFor) * 1000)
+        do { try await call(.hostEntered(e)) } catch {
+            keysLog.error("telling the engine of the entry: \(String(reflecting: error), privacy: .public)")
+        }
+        await renewPeriod()
+        return true
+    }
+
     /// On the root phone, renews the group's server credentials with the
-    /// root key when they are due, asking with Face ID first: only when the
-    /// app comes to the front, never at another moment.
+    /// root key when the state names that duty, with the entry's check:
+    /// only at the entry, never at another moment. A failure tries again at
+    /// the next entry.
     private func renewPeriod() async {
-        // The engine asks for it as a duty of the app's state (HM21).
         guard isRoot, state?.duties.contains("renew_server_keys") == true else { return }
         do {
-            try await asking(String(localized: "Renew the group's keys for sync over the internet", bundle: .app)) {
+            try await asking(String(localized: "Unlock CBB", bundle: .app)) {
                 try await call(.hostPeriod(.init()))
             }
         } catch {
-            relayLog.warning("renewing the group's server credentials; the next time the app opens asks again: \(String(describing: error), privacy: .public)")
+            relayLog.warning("renewing the group's server credentials; the next entry tries again: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -2018,7 +2039,6 @@ final class LiveGroup: GroupController {
             await tellAbilities()
             await refresh()
             if connectedIDs.isEmpty { browser?.restart() }
-            await renewPeriod()
             await sendShared()
             await offerAdminKey()
         }

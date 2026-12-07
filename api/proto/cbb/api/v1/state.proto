@@ -53,6 +53,9 @@ message AppState {
   // "renew_server_keys" on a main phone whose server credentials period
   // ends within 14 days (HM21), done with the check at the app's entry.
   repeated string duties = 14;
+  // Until when the person's entry into the app counts as human
+  // confirmation, as the host said (host.entered); 0 for none.
+  uint64 entered_until_ms = 15;
 }
 
 // An action that waits for another device to answer, or for its outcome to
@@ -148,4 +151,11 @@ message HostAbilities {
   // The system lets the app notify (SE3).
   bool push_allowed = 3;
   bool paired_watch = 4;
+}
+
+// host.entered: the person entered the app by face, finger or passcode
+// on a phone; the check counts as human confirmation until until_ms (Unix
+// milliseconds), and the host does the state's duties with it.
+message HostEntered {
+  uint64 until_ms = 1;
 }

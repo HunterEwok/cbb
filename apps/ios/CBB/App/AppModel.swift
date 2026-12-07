@@ -2,6 +2,7 @@
 
 import CBBKit
 import Foundation
+import LocalAuthentication
 import os
 import SwiftUI
 import UIKit
@@ -137,6 +138,11 @@ protocol GroupController: AnyObject {
     var pendingIDs: Set<String> { get }
     /// What runs after each new revision of the app's state.
     func observe(_ changed: @escaping @MainActor () -> Void)
+    /// The app's entry (docs/scenario.md, "Entering the app"): asks for a
+    /// face, a finger or the passcode; the check then counts as human
+    /// confirmation for 30 seconds and does the state's duties. True once
+    /// the person passed.
+    func enter() async -> Bool
     /// Waits until a computer connects, up to timeoutMS milliseconds, as the
     /// engine tells (host.wait); true when one is connected.
     func waitConnected(timeoutMS: UInt32) async -> Bool
@@ -210,6 +216,7 @@ protocol GroupController: AnyObject {
 extension GroupController {
     var pendingIDs: Set<String> { [] }
     func observe(_ changed: @escaping @MainActor () -> Void) {}
+    func enter() async -> Bool { true }
     var watchActsNear: Bool { false }
     var keyHasPassword: Bool { false }
     func passwordForWatch() async throws -> Data { throw PendingGroup.Failure.notReady }
@@ -1420,6 +1427,34 @@ final class AppModel: ObservableObject {
     /// group…": RootView shows it over everything instead of the old
     /// screen; nil otherwise.
     @Published private(set) var covering: String?
+
+    /// Whether the person entered the app since it last came to the front;
+    /// until then no screen shows (docs/scenario.md, "Entering the app").
+    /// A phone with no passcode set has nothing to ask with, and enters
+    /// at once.
+    @Published private(set) var entered = false
+    private var entering = false
+
+    /// Asks for the entry; once passed, the opening's sync runs.
+    func enter() async {
+        guard !entered, !entering else { return }
+        entering = true
+        defer { entering = false }
+        guard LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else {
+            entered = true
+            await opened()
+            return
+        }
+        if await group.enter() {
+            entered = true
+            await opened()
+        }
+    }
+
+    /// The app went to the background: the next opening asks again.
+    func leftForBackground() {
+        entered = false
+    }
 
     /// Takes this phone out of its group (D-83) and goes back to the Start
     /// screen, with a new key of its own for the next group. True when it

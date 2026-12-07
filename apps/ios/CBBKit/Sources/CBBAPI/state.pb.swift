@@ -159,6 +159,13 @@ public nonisolated struct Cbb_Api_V1_AppState: @unchecked Sendable {
     set {_uniqueStorage()._duties = newValue}
   }
 
+  /// Until when the person's entry into the app counts as human
+  /// confirmation, as the host said (host.entered); 0 for none.
+  public var enteredUntilMs: UInt64 {
+    get {_storage._enteredUntilMs}
+    set {_uniqueStorage()._enteredUntilMs = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -392,13 +399,28 @@ public nonisolated struct Cbb_Api_V1_HostAbilities: Sendable {
   public init() {}
 }
 
+/// host.entered: the person entered the app by face, finger or passcode
+/// on a phone; the check counts as human confirmation until until_ms (Unix
+/// milliseconds), and the host does the state's duties with it.
+public nonisolated struct Cbb_Api_V1_HostEntered: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var untilMs: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
 
 nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AppState"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}revision\0\u{1}epoch\0\u{1}group\0\u{1}devices\0\u{1}view\0\u{1}standing\0\u{1}internet\0\u{1}engine\0\u{1}notices\0\u{1}pending\0\u{1}can\0\u{1}capabilities\0\u{1}why\0\u{1}duties\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}revision\0\u{1}epoch\0\u{1}group\0\u{1}devices\0\u{1}view\0\u{1}standing\0\u{1}internet\0\u{1}engine\0\u{1}notices\0\u{1}pending\0\u{1}can\0\u{1}capabilities\0\u{1}why\0\u{1}duties\0\u{3}entered_until_ms\0")
 
   fileprivate class _StorageClass {
     var _revision: UInt64 = 0
@@ -415,6 +437,7 @@ nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf.
     var _capabilities: Cbb_Api_V1_Capabilities? = nil
     var _why: [Cbb_Api_V1_Why] = []
     var _duties: [String] = []
+    var _enteredUntilMs: UInt64 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -439,6 +462,7 @@ nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf.
       _capabilities = source._capabilities
       _why = source._why
       _duties = source._duties
+      _enteredUntilMs = source._enteredUntilMs
     }
   }
 
@@ -471,6 +495,7 @@ nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf.
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._capabilities) }()
         case 13: try { try decoder.decodeRepeatedMessageField(value: &_storage._why) }()
         case 14: try { try decoder.decodeRepeatedStringField(value: &_storage._duties) }()
+        case 15: try { try decoder.decodeSingularUInt64Field(value: &_storage._enteredUntilMs) }()
         default: break
         }
       }
@@ -525,6 +550,9 @@ nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._duties.isEmpty {
         try visitor.visitRepeatedStringField(value: _storage._duties, fieldNumber: 14)
       }
+      if _storage._enteredUntilMs != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._enteredUntilMs, fieldNumber: 15)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -548,6 +576,7 @@ nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._capabilities != rhs_storage._capabilities {return false}
         if _storage._why != rhs_storage._why {return false}
         if _storage._duties != rhs_storage._duties {return false}
+        if _storage._enteredUntilMs != rhs_storage._enteredUntilMs {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -920,6 +949,36 @@ nonisolated extension Cbb_Api_V1_HostAbilities: SwiftProtobuf.Message, SwiftProt
     if lhs.push != rhs.push {return false}
     if lhs.pushAllowed != rhs.pushAllowed {return false}
     if lhs.pairedWatch != rhs.pairedWatch {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostEntered: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HostEntered"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}until_ms\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.untilMs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.untilMs != 0 {
+      try visitor.visitSingularUInt64Field(value: self.untilMs, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostEntered, rhs: Cbb_Api_V1_HostEntered) -> Bool {
+    if lhs.untilMs != rhs.untilMs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

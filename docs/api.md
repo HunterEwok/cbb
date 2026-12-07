@@ -310,6 +310,9 @@ one without a reverse with `intent/no_cancel`.
 app notify, a paired watch), which `capabilities` adds to what the device's own record says. The
 duty `renew_server_keys` stands on a main phone whose server credentials period ends within 14 days
 (HM21): the host renews it with the check it makes at the app's entry, without asking.
+`host.entered {until_ms}` tells the engine that the person entered the app on a phone by face,
+finger or passcode; until then the same check counts as human confirmation, and the state shows it
+as `entered_until_ms` to every client.
 
 ## Errors and logs
 

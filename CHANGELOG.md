@@ -177,6 +177,9 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The iPhone and iPad app asks for Face ID, Touch ID or the passcode at each opening and shows
+  nothing before; the check confirms the next 30 seconds of actions (`host.entered`), and the main
+  phone renews the group's keys for sync over the internet with it when they are due.
 - The iPhone, iPad, Apple Watch and Mac apps draw the app's state: each revision comes as an
   event, nothing reads the status on a timer, and a device's card waits while the state lists an
   action for it, also in an app opened later. A closed card's action ends in a notice only when
