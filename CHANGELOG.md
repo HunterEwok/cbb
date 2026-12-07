@@ -166,6 +166,7 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The iPhone's Settings stop offering the Back Tap shortcut once **Sync clipboard** has run.
 - On the iPhone, **Add a device**'s **Show digits** is called **Show QR Code**: it shows both.
 - The iPhone's Settings no longer show a **Recovery key** section on the main device: the key is
   shown once, when the group is made, and nothing in Settings acts on it.
