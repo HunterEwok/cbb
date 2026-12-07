@@ -8,7 +8,8 @@ All notable changes to cbb are documented in this file. The format follows
 
 ### Added
 - The app scenario ([docs/scenario.md](docs/scenario.md)): every screen of every app and the
-  console as numbered rows, which the app API and the scenario tests follow.
+  console as numbered rows, which the app API and the scenario tests follow. The console `cbb` has a
+  command for each row, and tests named by their rows run them against a real group.
 - The app's state in the app API (`state.watch`, `state.get`, the event `state_changed`,
   [docs/api.md](docs/api.md#the-apps-state)): one snapshot of the group, its devices, sync over
   the internet, notices, pending actions, what may be pressed and why not, that every client

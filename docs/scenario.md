@@ -446,3 +446,27 @@ One scenario; the kind of device changes only the layout and which branches exis
 | Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; may be a hub; AV has paste, quick actions, "Can be made a hub"; the system confirms, not the app's biometrics |
 | Watch | The device list, the card, two switches | No CR, IN, MV, PS, AV; JN shows its own code, which the paired phone scans; admin actions are confirmed with the watch's passcode; without its own network everything goes through the paired phone |
 | Small device and server | No screen, the console `cbb` | The same steps as commands: JN by code or digits, LV, the state of HM and WH as text; no actions on others with a key in a file |
+
+## The console
+
+The console `cbb` runs the rows with commands ([cli](reference/cli.md)); the tests in
+`member/tests/console_scenario.rs` carry the row in their names.
+
+| Rows | Command |
+|---|---|
+| CR | `cbb new` (the recovery key as the grid, CR3) |
+| JN, AD | `cbb pair` on the joining device and on an admin, `cbb pair -code` |
+| IN | `cbb invite`, `cbb pair -invite` |
+| HM, WH | `cbb status` (devices, online, why it does not sync) |
+| HM switches | `cbb sync on` / `off`, `cbb global on` / `off` |
+| DC1 | `cbb rename NAME NEW-NAME` |
+| DC2, DC3 | `cbb mute -on NAME`, `cbb unmute -on NAME` |
+| DC4, PS | `cbb paste -on NAME` |
+| DC5 | `cbb action -on NAME ACTION` |
+| DC6, DC7 | `cbb admin NAME`, `cbb admin -revoke NAME` |
+| DC8, DC9 | `cbb global hub -on NAME`, `cbb global hub off -on NAME` |
+| DC10, DC11 | `cbb freeze NAME`, `cbb unfreeze NAME` |
+| DC12 | `cbb remove NAME` |
+| SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action`, `cbb global relay` |
+| MV | `cbb recovery` |
+| LV | `cbb leave`, `cbb leave -force` |
