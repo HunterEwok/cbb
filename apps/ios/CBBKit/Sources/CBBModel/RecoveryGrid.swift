@@ -100,7 +100,9 @@ public struct RecoveryKeyField: View {
             .textInputAutocapitalization(.characters)
             .keyboardType(.asciiCapable)
             #endif
+            #if !os(watchOS)
             .textFieldStyle(.roundedBorder)
+            #endif
             .focused($focus, equals: i)
     }
 }
