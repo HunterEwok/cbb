@@ -760,16 +760,52 @@ struct WhyScreen: View {
     @Environment(\.palette) private var palette
     @AppStorage("ShowErrorDetails") private var errorDetails = AppModel.showsErrorDetails
     @State private var reasons: [WhyReason]?
+    @State private var askingAway = false
+    @AppStorage("InternetConsented") private var consented = false
 
     var body: some View {
         Form {
-            WhyList(reasons: reasons, details: errorDetails)
+            WhyList(reasons: reasons, details: errorDetails, button: button)
                 .listRowBackground(palette.surface)
         }
         .scrollContentBackground(.hidden)
         .background(AppBackground())
         .navigationTitle(Text("Why it does not sync"))
         .task(id: model.warnings) { reasons = await model.why() }
+        .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
+            Button {
+                consented = true
+                Task { await internetOn() }
+            } label: { Text("Turn on") }
+            Button(role: .cancel) {} label: { Text("Cancel") }
+        } message: {
+            Text("When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
+        }
+    }
+
+    /// What a reason's button does: sync on (WH1), Internet on, asked the
+    /// first time (WH2, HM8), leave the group (WH5).
+    private func button(_ r: WhyReason) -> AnyView? {
+        switch r.code {
+        case "sync_off":
+            AnyView(Button {
+                model.turnSync(true)
+                Task { reasons = await model.why() }
+            } label: { Text("Turn on") })
+        case "away_off":
+            AnyView(Button {
+                if consented { Task { await internetOn() } } else { askingAway = true }
+            } label: { Text("Turn on Internet") })
+        case "removed":
+            AnyView(LeaveButton())
+        default:
+            nil
+        }
+    }
+
+    private func internetOn() async {
+        await model.setAway(true)
+        reasons = await model.why()
     }
 }
 

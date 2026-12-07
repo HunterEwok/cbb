@@ -419,13 +419,14 @@ struct WhySheet: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
     @AppStorage("ShowErrorDetails") private var errorDetails = MacModel.showsErrorDetails
+    @State private var leaving = false
 
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                WhyList(reasons: model.status.map(\.why), details: errorDetails) {
+                WhyList(reasons: model.status.map(\.why), details: errorDetails, homeNetwork: {
                     Task { await model.homeNetwork() }
-                }
+                }, button: button)
             }
             .formStyle(.grouped)
             HStack {
@@ -436,5 +437,28 @@ struct WhySheet: View {
         }
         .frame(width: 460, height: 420)
         .navigationTitle(Text("Why it does not sync"))
+        .leaveDialog(isPresented: $leaving)
+    }
+
+    /// What a reason's button does: sync on (WH1), Internet on, asked the
+    /// first time in the window (WH2, HM8), leave the group (WH5).
+    private func button(_ r: WhyReason) -> AnyView? {
+        switch r.code {
+        case "sync_off":
+            AnyView(Button { Task { await model.turnSync(true) } } label: { Text("Turn on") })
+        case "away_off":
+            AnyView(Button {
+                if model.internetConsented {
+                    Task { await model.setAway(true) }
+                } else {
+                    dismiss()
+                    model.askingAway = true
+                }
+            } label: { Text("Turn on Internet") })
+        case "removed":
+            AnyView(Button(role: .destructive) { leaving = true } label: { Text("Leave the group") })
+        default:
+            nil
+        }
     }
 }

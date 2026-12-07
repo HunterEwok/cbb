@@ -500,7 +500,10 @@ other apps still open it under **Advanced settings** until they follow them. The
 list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. Desktop apps read
 `why` from `cbb status`, phone apps call `why` (or `view.warnings`) on the member
 ([core-api.md](core-api.md)), and `cbb status` prints the first blocking reason. When **Show error
-details** is on, each row also shows its code and `detail` text.
+details** is on, each row also shows its code and `detail` text. In the reference apps a reason
+that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet** for `away_off`
+(the consent question the first time), **Leave the group** for `removed`, and on the Mac **This is
+my home network** for `new_network`.
 
 | Code | Level | Parameters | Meaning |
 |---|---|---|---|

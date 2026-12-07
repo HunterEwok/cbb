@@ -1468,6 +1468,7 @@
   "Turn on": {"in": ["android:turn_on", "aurora:AwayDialog", "harmony:away_turn_on", "ios", "mac", "tray"]},
   "Turn on Bluetooth": {"in": ["android:keyboard_turn_on_bluetooth"]},
   "Turn on Clipboard sync?": {"in": ["android:auto_send_consent_title"]},
+  "Turn on Internet": {"in": ["ios", "mac"]},
   "Turn on Internet.": {"in": ["android:why_away_off_d", "aurora:WhySection", "harmony:why_away_off_d", "tray"]},
   "Turn on another device of the group.": {"in": ["android:why_alone_d", "aurora:WhySection", "harmony:why_alone_d", "ios", "mac", "tray"]},
   "Turn on notifications": {"in": ["ios"]},

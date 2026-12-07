@@ -21,6 +21,9 @@ struct WhyList: View {
     /// Names the networks this computer is on now as home, as cbb network
     /// does (the Mac); nil where no reason asks for it (the phone).
     var homeNetwork: (() -> Void)? = nil
+    /// The button that does what a reason asks (WH1, WH2, WH5), as the
+    /// app does it; nil for a reason with none.
+    var button: (WhyReason) -> AnyView? = { _ in nil }
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -50,6 +53,9 @@ struct WhyList: View {
             if r.code == "new_network", let homeNetwork {
                 Button(action: homeNetwork) { Text("This is my home network") }
                     .accessibilityIdentifier("why-home-network")
+            }
+            if let b = button(r) {
+                b.accessibilityIdentifier("why-act-" + r.code)
             }
         }
     }
