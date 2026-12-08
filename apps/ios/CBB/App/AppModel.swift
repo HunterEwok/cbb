@@ -1527,7 +1527,11 @@ final class AppModel: ObservableObject {
     /// and with it a face or a finger): without, it enters at once and no
     /// cover shows meanwhile.
     var asksAtEntry: Bool {
-        LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+        #if DEBUG
+        // The UI tests have no one to pass the entry (docs/testing.md).
+        if ProcessInfo.processInfo.arguments.contains("-noEntry") { return false }
+        #endif
+        return LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
     }
 
     /// Asks for the entry; once passed, the opening's sync runs.

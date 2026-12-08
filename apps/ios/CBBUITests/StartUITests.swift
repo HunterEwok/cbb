@@ -24,7 +24,7 @@ final class StartUITests: XCTestCase {
     /// through the arguments domain, in English unless asked.
     private func launch(_ extra: [String] = [], language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ru" ? "ru_RU" : "en_GB"] + extra
+        app.launchArguments = ["-noEntry", "-AppleLanguages", "(\(language))", "-AppleLocale", language == "ru" ? "ru_RU" : "en_GB"] + extra
         app.launch()
         return app
     }
