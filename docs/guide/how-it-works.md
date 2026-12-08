@@ -11,8 +11,8 @@ see [Design](../design.md) and [Protocol](../protocol.md).
 ## What happens when you copy
 
 When you copy text, an image, or files on one device, Connect Beyond Borders encrypts the copy
-for your other devices and sends it across your home network—or through your group's encrypted
-tunnel when you are outside the home network.
+for your other devices and sends it across the local network—or through your group's encrypted
+tunnel when you are not on the local network.
 
 How each device sends and receives copies depends on what its operating system allows:
 
@@ -71,7 +71,7 @@ Each device has a role in the group:
 | **Admin** | Another phone or a computer chosen by the main device | Adds and removes ordinary devices, freezes a stolen admin computer, and sends admin actions such as [remote paste](remote-paste.md); an admin phone can also remove another admin |
 | **Member** | Every computer, phone, and small device (such as a router or Raspberry Pi; see [small devices](../../member/README.md)) | Syncs the clipboard |
 | **Rootless member** | A Linux computer installed without administrator rights (`sudo`) | Syncs like any member, but cannot be the main device, an admin, or a hub ([rootless members](#rootless-members)) |
-| **Hub** | A computer, router, or small board at home | Connects your devices when they outside the home network; a hub that only passes copies on reads none |
+| **Hub** | A computer, router, or small board on the local network | Connects your devices when they are not on the local network; a hub that only passes copies on reads none |
 
 A paired Apple Watch, Wear OS watch, or HarmonyOS watch works through its phone to show the
 group's devices and toggle syncing over the internet; see [The apps](apps.md).
@@ -112,7 +112,7 @@ Both setups work, and you can add a computer to a phones-only group at any time.
 | | With a computer or small device | Phones only |
 |---|---|---|
 | Main device | A phone (in its security hardware), or a computer [without the app](without-app.md) | A phone (in its security hardware) |
-| Sync at home | Direct encrypted connections on your home network | Through a blind relay while the apps run |
+| Sync on the local network | Direct encrypted connections on the local network | Through a blind relay while the apps run |
 | Sync over the internet | Through a computer or small device acting as a hub | Through a blind relay while the apps run |
 | Extra device needed | A computer, router, or small board | None |
 
@@ -124,26 +124,25 @@ Adding a computer that stays on—such as a desktop, home server, router, or Ras
 you direct local syncing with no server at all. You can also make that computer a hub from its
 device page in the app so syncing over the internet works even when phone apps are closed.
 
-## At home
+## On the local network
 
-On one home network, your devices find each other automatically through local network discovery
+On the local network, your devices find each other automatically through local network discovery
 (mDNS) and connect directly over encrypted TLS 1.3 connections. Nothing leaves your network, and
 no server sits between your devices. You can turn off any device while the remaining devices
 keep syncing.
 
-![At home, a phone, laptop, desktop, and Raspberry Pi connect directly to each other with encrypted connections found by mDNS, with no server between them](../images/at-home.svg)
+![On the local network, a phone, laptop, desktop, and Raspberry Pi connect directly to each other with encrypted connections found by mDNS, with no server between them](../images/at-home.svg)
 
-Direct home syncing requires at least one computer or small device on the network, because
+Direct syncing on the local network requires at least one computer or small device on the network, because
 phones only start outgoing connections.
 
-**Known home networks**: Computers remember the home networks where they meet your group
+**Known local networks**: Computers remember the local networks where they meet your group
 (identified by the network and its router). On an unfamiliar network, such as café or hotel
 Wi-Fi, a computer stays quiet: it does not announce itself on the local network or accept
 incoming connections.
 
-**Separate networks at home**: Local network discovery (mDNS) does not cross routers between
-separate local networks, such as a dedicated network for smart devices. You can join two home
-networks in three ways:
+**Separate networks on the local network**: Local network discovery (mDNS) does not cross routers between
+separate local networks, such as a dedicated network for smart devices. You can join two local networks in three ways:
 
 - Run Connect Beyond Borders on a router connected to both networks.
 - Give a computer or small device the address of a computer on the other network
@@ -152,15 +151,15 @@ networks in three ways:
 
 ## Over the internet: the hub
 
-When a laptop or phone leaves your home network, it cannot find your home devices through local
-discovery. To keep syncing, one of your computers, routers, or small boards at home acts as a
-**hub**: your devices outside the home network connect back to it through your group's own encrypted tunnel
-(WireGuard), and the hub passes copies between them and the devices at home.
+When a laptop or phone leaves your local network, it cannot find your other devices through local
+discovery. To keep syncing, one of your computers, routers, or small boards on the local network acts as a
+**hub**: your devices that connect over the internet connect back to it through your group's own encrypted tunnel
+(WireGuard), and the hub passes copies between them and the devices on the local network.
 
-![Over the internet, a laptop and a phone connect through the group's WireGuard tunnel to a hub at home, which syncs with a desktop and a Raspberry Pi on the home network](../images/hub.svg)
+![Over the internet, a laptop and a phone connect through the group's WireGuard tunnel to a hub on the local network, which syncs with a desktop and a Raspberry Pi on the local network](../images/hub.svg)
 
 Inside the WireGuard tunnel, devices run the same mutual TLS connections and end-to-end sealed
-copies they use at home. The tunnel runs inside Connect Beyond Borders itself: it carries only
+copies they use on the local network. The tunnel runs inside Connect Beyond Borders itself: it carries only
 Connect Beyond Borders traffic and does not take your phone's VPN slot, so your own VPN
 continues working.
 
@@ -176,11 +175,11 @@ You can choose between two kinds of hub:
 Key properties of a hub:
 
 - **Reaching the hub directly**: Your router forwards one UDP port (8764 by default) to the hub,
-  or your home provides direct IPv6 access.
-- **When the hub is off**: Syncing over the internet pauses while the hub is off, and devices at home keep
+  or your network has direct IPv6 access.
+- **When the hub is off**: Syncing over the internet pauses while the hub is off, and devices on the local network keep
   syncing directly without it.
-- **Setup at home**: Devices exchange tunnel keys with the hub while on your home network, so
-  turn **Everywhere** (sync over the internet) on before you leave.
+- **Setup on the local network**: Devices exchange tunnel keys with the hub while on the local network, so
+  turn **Internet** (sync over the internet) on before you leave.
 - **Multiple hubs**: A group can have several hubs in a fixed priority order. Only the
   highest-priority online hub serves at a time; standby hubs wait with no tunnel and take over
   automatically if the active hub stops or goes offline for more than a minute.
@@ -190,15 +189,15 @@ For setup steps, see [Over the internet](over-the-internet.md).
 ## Behind provider NAT: a forwarder
 
 Many internet providers place homes behind a shared public address (carrier-grade NAT), which
-prevents incoming connections from reaching your home even with port forwarding. In that case,
+prevents incoming connections from reaching your network even with port forwarding. In that case,
 your hub registers with a **forwarder**—a server on the internet that relays encrypted tunnel
-packets between your devices outside the home network and your hub. Because your hub opens an outgoing connection to
+packets between your devices that connect over the internet and your hub. Because your hub opens an outgoing connection to
 the forwarder, you do not open any port on your router.
 
-![A hub behind an internet provider's NAT opens an outgoing connection to a forwarder, which passes encrypted tunnel packets between the laptop and phone outside the home network and the hub at home](../images/forwarder.svg)
+![A hub behind an internet provider's NAT opens an outgoing connection to a forwarder, which passes encrypted tunnel packets between the laptop and phone over the internet and the hub on the local network](../images/forwarder.svg)
 
 A forwarder holds no group keys and cannot read your clipboard. It forwards encrypted WireGuard
-packets between your devices outside the home network and your hub.
+packets between your devices that connect over the internet and your hub.
 
 You can use either of two forwarders:
 
@@ -225,7 +224,7 @@ Devices try AmneziaWG over UDP first because it is faster, and switch to VLESS o
 UDP is blocked. When VLESS is enabled, devices never fall back to plain WireGuard, so filtering
 networks do not see unmasked VPN traffic.
 
-Computers, small devices (except MIPS routers, which sync at home only; see
+Computers, small devices (except MIPS routers, which sync on the local network only; see
 [Devices, ports and files](../reference/devices.md)), and every phone app support both AmneziaWG
 and VLESS. Regardless of how the tunnel is disguised, copies stay inside WireGuard, mutual TLS,
 and end-to-end encryption. To change these settings, see
@@ -237,7 +236,7 @@ A phone is never a hub: phones sleep, switch networks, and cannot accept backgro
 reliably. When a group has no computer, router, or small board acting as a hub—such as a group
 of phones alone—its devices meet at a **blind relay**.
 
-![A laptop outside the home network and a Mac at home connect through tunnels to a blind relay, with end-to-end encryption running directly between the two devices](../images/relay.svg)
+![A laptop over the internet and a Mac on the local network connect through tunnels to a blind relay, with end-to-end encryption running directly between the two devices](../images/relay.svg)
 
 A blind relay is a meeting point, not a group member. Each device opens an encrypted tunnel to
 the relay, and the relay joins two devices from the same group so their mutual TLS and
@@ -254,7 +253,7 @@ with your consent. See [Over the internet](over-the-internet.md#no-computer-for-
 
 Neither a forwarder nor a blind relay ever receives your group's device list, device names, or
 permanent device IDs. Instead, your group generates temporary **server credentials**—a separate
-set for each server—and replaces them about once a month (and immediately when you remove a
+set for each server—and replaces them about every three weeks (and immediately when you remove a
 device). Each server sees only temporary random identifiers (pseudonyms) for that period, and
 two servers cannot link your group's traffic together.
 
@@ -266,8 +265,8 @@ two servers cannot link your group's traffic together.
 | Blind relay | No | Yes (sees temporary device pseudonyms online together, their network addresses, timing, and volume) | You, or the project at `cbb.tools` |
 
 Connect Beyond Borders uses no accounts, no cloud storage, and no telemetry. When syncing over
-the internet is off, the service on a computer communicates only on your home network. When syncing
-over the internet is on, the service communicates only with your home network and your group's own
+the internet is off, the service on a computer communicates only on the local network. When syncing
+over the internet is on, the service communicates only with your local network and your group's own
 hub, forwarder, and relay. The program enforces this boundary on every system, and Linux and
 Windows also enforce it with system network rules.
 

@@ -46,7 +46,7 @@ func newApp(desk *Desk, single *application.SingleInstanceOptions) *application.
 	notes := notifications.New()
 	app := application.New(application.Options{
 		Name:           "CBB",
-		Description:    "One clipboard for the devices of your home",
+		Description:    "One clipboard for all your devices",
 		Icon:           icon,
 		Services:       []application.Service{application.NewService(desk), application.NewService(notes)},
 		Assets:         application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},

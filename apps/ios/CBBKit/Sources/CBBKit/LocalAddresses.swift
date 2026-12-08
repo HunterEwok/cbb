@@ -2,7 +2,7 @@
 
 import Foundation
 
-/// This device's addresses on the home network, for the pairing window a
+/// This device's addresses on the local network, for the pairing window a
 /// phone opens (docs/protocol.md, "Pairing in 0.6"): private IPv4 addresses
 /// first, then unique local IPv6 ones, never loopback, link-local or a
 /// cellular carrier's address, at most four.
@@ -26,13 +26,13 @@ public enum LocalAddresses {
         return host.isEmpty ? nil : (host, port)
     }
 
-    /// The addresses to try, IPv4 first: a home network reaches those most
+    /// The addresses to try, IPv4 first: a local network reaches those most
     /// surely, and each that fails costs its timeout.
     public static func ordered(_ addrs: [String]) -> [String] {
         addrs.filter { !$0.hasPrefix("[") } + addrs.filter { $0.hasPrefix("[") }
     }
 
-    /// Whether a host:port, or [IPv6]:port, is on a home network: a private
+    /// Whether a host:port, or [IPv6]:port, is on the local network: a private
     /// IPv4 or unique local IPv6 address.
     public static func isHome(_ a: String) -> Bool {
         guard hasPort(a), let (host, _) = split(a) else { return false }

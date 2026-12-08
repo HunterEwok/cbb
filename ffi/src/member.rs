@@ -125,6 +125,10 @@ enum Event<'a> {
         to: &'a str,
         seq: u64,
     },
+    /// Something the app's state shows may have changed: a connection
+    /// began or ended, a hello, a reach or a hub's word came, the relay's
+    /// link changed (docs/api.md, "The app's state").
+    Live,
 }
 
 #[derive(Deserialize)]

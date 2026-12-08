@@ -41,7 +41,7 @@ final class ServiceEngine: @unchecked Sendable {
         switch op {
         case .engineHello, .engineStatus, .engineBug, .devicesList, .devicesView, .devicesWhy, .groupSnapshot,
              .groupNotices, .awayStatus, .clipCurrent, .actionsList, .processNext, .processReadInvite, .processClose,
-             .hostAdminConfirm:
+             .hostAdminConfirm, .stateWatch, .stateGet:
             true
         default:
             false
@@ -105,6 +105,56 @@ final class ServiceEngine: @unchecked Sendable {
                 let answer = try ApiResponse(serializedBytes: body)
                 if case let .error(e)? = answer.result { throw ApiFailure(e) }
                 return answer.result
+            }
+            let n = read(fd, &chunk, chunk.count)
+            if n == 0 { throw Control.Failure.broken("the service closed the connection") }
+            if n < 0 { throw Control.Failure.broken("read: \(String(cString: strerror(errno)))") }
+            buffer.append(contentsOf: chunk[0..<n])
+        }
+    }
+
+    /// The service's events on a connection of their own (events.subscribe),
+    /// each handed to `take` off the main thread; `connected` runs each time
+    /// the stream begins, and the stream begins again a moment after the
+    /// service went. Runs until the app quits.
+    func events(connected: @escaping @Sendable () -> Void, take: @escaping @Sendable (ApiEvent) -> Void) {
+        Thread.detachNewThread { [self] in
+            var pause: UInt32 = 1
+            while true {
+                do {
+                    try stream(connected: connected, take: take)
+                    pause = 1
+                } catch {
+                    // The service restarts or is not installed yet: the
+                    // stream begins again, less often while it stays away.
+                }
+                sleep(pause)
+                pause = min(pause * 2, 30)
+            }
+        }
+    }
+
+    private func stream(connected: @Sendable () -> Void, take: @Sendable (ApiEvent) -> Void) throws {
+        var r = ApiRequest()
+        r.api = 1
+        r.id = nextID()
+        r.op = .eventsSubscribe(.init())
+        let fd = try socket.connect(timeout: 0)
+        defer { close(fd) }
+        try ControlClient.send(fd, ApiFrames.frame(r.serializedData()))
+        var buffer = Data()
+        var chunk = [UInt8](repeating: 0, count: 64 << 10)
+        var answered = false
+        while true {
+            while let body = try ApiFrames.take(&buffer) {
+                if !answered {
+                    let answer = try ApiResponse(serializedBytes: body)
+                    if case let .error(e)? = answer.result { throw ApiFailure(e) }
+                    answered = true
+                    connected()
+                } else {
+                    take(try ApiEvent(serializedBytes: body))
+                }
             }
             let n = read(fd, &chunk, chunk.count)
             if n == 0 { throw Control.Failure.broken("the service closed the connection") }

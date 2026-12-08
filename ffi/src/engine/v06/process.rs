@@ -2,11 +2,11 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The processes on the core 0.6 (docs/api.md, "Messages"): adding a device
-//! at home (the pairing window), joining (the joiner), inviting from afar
+//! on the local network (the pairing window), joining (the joiner), inviting from afar
 //! (the invitation), creating a group, and changing the main device with
 //! the recovery key. Each runs the code the apps run today; a thread
 //! follows its states and sends each as the event `process`. A state of
-//! the core 0.6 that the API has no step for is left out: pairing at home
+//! the core 0.6 that the API has no step for is left out: pairing on the local network
 //! has no confirmation of 0.6's own.
 
 use std::collections::BTreeMap;
@@ -57,6 +57,9 @@ enum Work {
     ChangeRoot { recovery: Option<Kept>, over_waiting: bool, leave_out: Vec<String> },
     /// A watch's operation: its thread waits for the watch's signature.
     WatchSign(Arc<Signature>),
+    /// A restore of the group with its recovery key on a device in no
+    /// group: its thread takes the members the host found.
+    Restore(Arc<Members>),
     /// A process whose work is over: once it ends it keeps nothing, the
     /// recovery key least of all.
     Finished,
@@ -112,6 +115,7 @@ impl Slot {
                 j.cancel();
             }
             Work::WatchSign(sig) => sig.end(),
+            Work::Restore(m) => m.end(),
             _ => {}
         }
     }
@@ -238,6 +242,9 @@ pub(super) fn open(inner: &Arc<Inner>, o: api::ProcessOpen) -> Answer {
         K::Join(j) => join(inner, j)?,
         K::Invite(i) => invite(inner, i)?,
         K::CreateGroup(c) => create_group(inner, c)?,
+        K::ChangeRoot(_) if !inner.in_group() => {
+            add(inner, Ps::NeedKey(s::NeedKey {}), Waits::Key, Work::Restore(Arc::new(Members::default())))
+        }
         K::ChangeRoot(_) => {
             inner.member()?;
             add(
@@ -290,7 +297,7 @@ fn add_device(inner: &Arc<Inner>, a: api::process_open::AddDevice) -> Result<(St
         move |_, v| {
             Some(match v.at("state").as_str()? {
                 "open" => (code.clone(), Waits::Nothing),
-                "joining" => (Ps::Connecting(s::Connecting { name: text(v.at("name")) }), Waits::Nothing),
+                "joining" => (Ps::Connecting(s::Connecting { name: text(v.at("name")), browse: None }), Waits::Nothing),
                 "done" => (
                     Ps::Done(s::Done {
                         device: Some(device_ref(&text(v.at("device")), &text(v.at("name")))),
@@ -328,7 +335,7 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
         Code::OwnCode(_) => put(&mut req, "show", json!(true)),
         Code::Invite(i) => {
             if !j.consent {
-                return Err(refused("join/consent", "Agree to reach a server outside home first."));
+                return Err(refused("join/consent", "Agree to reach a server on the internet first."));
             }
             put(&mut req, "invite", json!(i));
         }
@@ -408,7 +415,7 @@ fn joining_state(v: &Value) -> Option<Ps> {
         }),
         "dialing" => match v.at("fingerprint").as_str().filter(|f| !f.is_empty()) {
             Some(f) => Ps::ShowFingerprint(s::ShowFingerprint { fingerprint: f.into() }),
-            None => Ps::Connecting(s::Connecting { name: String::new() }),
+            None => Ps::Connecting(s::Connecting { name: String::new(), browse: None }),
         },
         "done" => Ps::Done(s::Done {
             device: Some(device_ref(&text(v.at("device")), "")),
@@ -532,6 +539,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
             }
             Work::WatchSign(sig) => Some(Answering::WatchSign(sig.clone())),
             Work::Join(_, j) => Some(Answering::Join(j.clone())),
+            Work::Restore(m) => Some(Answering::Restore(m.clone())),
             Work::Window(..) | Work::Finished => None,
         };
         (slot.waits, work, slot.version, asked)
@@ -560,6 +568,16 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
             };
             preview(inner, &a.process, recovery)?;
         }
+        (Waits::Key, A::Sheet(sh), Some(Answering::Restore(m))) => {
+            use api::process_answer::sheet::Sheet as S;
+            let text = match sh.sheet {
+                Some(S::Text(t)) => Zeroizing::new(t),
+                Some(S::Qr(q)) => Zeroizing::new(q),
+                None => return wrong(),
+            };
+            restore(inner, &a.process, &text, m)?;
+        }
+        (Waits::Found, A::Found(f), Some(Answering::Restore(m))) => m.give(&f.addrs),
         (Waits::Key, A::Card(c), Some(Answering::ChangeRoot(..))) => {
             let group = text(inner.group_view()?.at("group"));
             let req = json!({ "op": "open", "group": group_hex(&group), "pin": c.pin });
@@ -599,6 +617,136 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
         _ => return wrong(),
     }
     Ok(R::Done(api::Done {}))
+}
+
+/// How long a restore looks for a device of the group on the local network.
+const RESTORE_LOOK: Duration = Duration::from_secs(30);
+
+/// The members a host that browses itself found for a restore, until the
+/// restore ends.
+#[derive(Default)]
+pub(super) struct Members {
+    found: Mutex<(Vec<Vec<std::net::SocketAddr>>, bool)>,
+    rung: Condvar,
+}
+
+impl Members {
+    fn give(&self, addrs: &[String]) {
+        use std::net::ToSocketAddrs as _;
+        let a: Vec<std::net::SocketAddr> =
+            addrs.iter().filter_map(|a| a.to_socket_addrs().ok().and_then(|mut i| i.next())).take(4).collect();
+        if !a.is_empty() {
+            lock(&self.found).0.push(a);
+            self.rung.notify_all();
+        }
+    }
+
+    fn end(&self) {
+        lock(&self.found).1 = true;
+        self.rung.notify_all();
+    }
+
+    /// The members found since `from`, waiting for one up to `until`.
+    fn next(&self, from: usize, until: Instant) -> Option<Vec<Vec<std::net::SocketAddr>>> {
+        let mut g = lock(&self.found);
+        loop {
+            if g.1 {
+                return None;
+            }
+            if let Some(new) = g.0.get(from..).filter(|new| !new.is_empty()) {
+                return Some(new.to_vec());
+            }
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return None;
+            }
+            g = self.rung.wait_timeout(g, left).unwrap_or_else(|e| e.into_inner()).0;
+        }
+    }
+}
+
+/// Restores the group with the sheet's recovery key on this device, in no
+/// group (`cbb_member::restoring`): its thread finds a device of the group
+/// on the local network (by mDNS, or the members the host hands it), takes the group
+/// from it and makes this device its main device with the key the app
+/// gave (host.group_key); the member then starts on the group.
+fn restore(inner: &Arc<Inner>, name: &str, text: &str, members: Arc<Members>) -> Result<(), api::Error> {
+    use cbb_member::restoring::{self, Keys, Me, Sheet};
+    let root = inner
+        .group_key()
+        .ok_or_else(|| refused("process/no_key", "This device has no key to be the main device with."))?;
+    let sheet = Sheet::read(text).map_err(|e| refused("restore/sheet", &e.to_string()))?;
+    let tag = sheet.group.as_ref().map(|g| hex(&g.0[..8])).unwrap_or_default();
+    let browse = (!inner.cfg.mdns).then_some(s::connecting::Browse { group: tag });
+    let waits = if browse.is_some() { Waits::Found } else { Waits::Nothing };
+    set(inner, name, Ps::Connecting(s::Connecting { name: String::new(), browse }), waits);
+    let (inner, name) = (inner.clone(), name.to_string());
+    std::thread::spawn(move || {
+        let key = |k: &'static KeyCtx| -> Arc<dyn cbb_core::identity::ExternalKey> {
+            Arc::new(crate::join::AppKey { public: k.key.clone(), sign: sign_with, ctx: k as *const KeyCtx as usize })
+        };
+        let device = key(inner.device);
+        let root = key(root);
+        let make = move || Ok(root.clone());
+        let me = Me {
+            name: &inner.cfg.name,
+            os: cbb_core::format::print::os_number(&inner.cfg.os),
+            caps: 0,
+            role: cbb_core::records::body::ROLE_PHONE,
+        };
+        let store = if inner.cfg.keys_in_file {
+            cbb_core::records::body::STORE_FILE
+        } else {
+            cbb_core::records::body::STORE_HARDWARE
+        };
+        let dir = std::path::PathBuf::from(&inner.cfg.dir);
+        let run = || -> cbb_core::error::Result<restoring::Restored> {
+            let keys = Keys {
+                tls: cbb_core::tls::bykey::OwnKey::external(device.clone())?,
+                member: cbb_core::records::Key::es256(inner.device.key.clone()),
+                store,
+                root: &make,
+            };
+            if inner.cfg.mdns {
+                return restoring::restore_from(&dir, &sheet, &me, &restoring::members_of(&sheet)?, &keys);
+            }
+            let until = Instant::now().checked_add(RESTORE_LOOK).unwrap_or_else(Instant::now);
+            let (mut tried, mut last) = (0, None);
+            while let Some(found) = members.next(tried, until) {
+                tried = tried.saturating_add(found.len());
+                match restoring::restore_from(&dir, &sheet, &me, &found, &keys) {
+                    Ok(r) => return Ok(r),
+                    Err(e) => last = Some(e),
+                }
+            }
+            Err(last.unwrap_or_else(|| {
+                cbb_core::error::Error::msg(cbb_core::en!(
+                    "no device of the group found on this network: turn one on on the local network, on the same network as this device"
+                ))
+            }))
+        };
+        match run() {
+            Ok(r) => {
+                if let Err(e) = inner.start_member() {
+                    set(&inner, &name, failed(e, false), Waits::Nothing);
+                    return;
+                }
+                let me = cbb_core::records::Key::es256(inner.device.key.clone()).device_id();
+                let done = s::Done {
+                    device: Some(device_ref(&cbb_member::roster::id_text(&me), &inner.cfg.name)),
+                    group: cbb_member::roster::id_text(&r.group),
+                    admitted_by: None,
+                    root_generation: 0,
+                };
+                set(&inner, &name, Ps::Done(done), Waits::Nothing);
+            }
+            Err(e) => {
+                let err = core_error(&json!({ "message": e.to_string() }), Kind::Failed);
+                set(&inner, &name, failed(err, true), Waits::Key);
+            }
+        }
+    });
+    Ok(())
 }
 
 /// How long a watch's operation waits for the wrist: long enough to raise
@@ -744,6 +892,7 @@ enum Answering {
     ChangeRoot(Option<Kept>, bool, Vec<String>),
     WatchSign(Arc<Signature>),
     Join(Arc<crate::joiner::Joiner>),
+    Restore(Arc<Members>),
 }
 
 /// The group's ID in hex, as cbb_piv takes it, from the base64 or hex the

@@ -49,6 +49,7 @@ struct Dev {
     admin: bool,
     frozen: bool,
     rights: api::Rights,
+    display_name: String,
 }
 
 impl Dev {
@@ -63,6 +64,7 @@ impl Dev {
             admin: false,
             frozen: false,
             rights: api::Rights { read: true, publish: true, relay: false, secrets: true },
+            display_name: String::new(),
         }
     }
 
@@ -107,6 +109,8 @@ struct State {
     secret_ttl_ms: u64,
     root_generation: u64,
     away: bool,
+    /// How the group's hub hides its tunnel: AmneziaWG, VLESS.
+    tunnel: (bool, bool),
     settings: api::Settings,
     processes: BTreeMap<String, Process>,
     next_process: u64,
@@ -116,6 +120,10 @@ struct State {
     bug: Option<api::EngineBugResult>,
     /// The devices the app's own link reaches now (host.near).
     near: Vec<Vec<u8>>,
+    /// The group's server credentials period ends within 14 days.
+    period_due: bool,
+    /// A rename changes the device's own name, as on the core 0.6.
+    renames_name: bool,
 }
 
 impl State {
@@ -170,8 +178,11 @@ impl State {
         api::Device {
             id: d.id.clone(),
             name: d.name.clone(),
+            display_name: d.display_name.clone(),
             kind: d.kind as i32,
             os: d.os.clone(),
+            form: if d.kind == api::DeviceKind::Computer { "laptop" } else { "phone" }.into(),
+            may_hub: d.kind == api::DeviceKind::Computer && (d.root || d.admin),
             online: d.online || near,
             near,
             last_seen_ms: if d.online { NOW_MS } else { NOW_MS - 3_600_000 },
@@ -179,6 +190,7 @@ impl State {
             admin: d.admin,
             frozen: d.frozen,
             relay: d.rights.relay,
+            hub_rank: u32::from(d.rights.relay),
             rights: Some(d.rights),
             key: api::KeyLevel::KeyHardware as i32,
             self_: d.id == self.me().id,
@@ -305,6 +317,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         secret_ttl_ms: SECRET_TTL_MS,
         root_generation: u64::from(in_group),
         away: false,
+        tunnel: (false, false),
         settings: api::Settings { max_copy: 200 << 20, max_copy_away: 20 << 20 },
         processes: BTreeMap::new(),
         next_process: 0,
@@ -312,6 +325,8 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         next_device: 10,
         bug: None,
         near: Vec::new(),
+        period_due: false,
+        renames_name: false,
     })
 }
 
@@ -319,6 +334,21 @@ struct Inner {
     st: Mutex<State>,
     events: Events,
     closed: AtomicBool,
+    /// What the fake calls when the app's state may have changed.
+    poke: Mutex<Option<crate::state::Poke>>,
+    /// Holds the other devices' answers, for the tests.
+    gate: Mutex<Gate>,
+    opened: std::sync::Condvar,
+}
+
+/// The other devices' answers to a hub order or a command: at once, or
+/// held until the test lets them go with a yes or a no.
+#[derive(Default)]
+struct Gate {
+    held: bool,
+    /// Bumped by each letting go.
+    round: u64,
+    yes: bool,
 }
 
 /// The fake engine.
@@ -330,7 +360,14 @@ impl Fake {
     /// A fake engine on a scenario; `name` and `os` are this device's.
     pub fn new(cfg: &api::engine_config::Fake, name: &str, os: &str, events: Events) -> Result<Fake, api::Error> {
         let st = scenario(&cfg.scenario, name, os)?;
-        let inner = Arc::new(Inner { st: Mutex::new(st), events, closed: AtomicBool::new(false) });
+        let inner = Arc::new(Inner {
+            st: Mutex::new(st),
+            events,
+            closed: AtomicBool::new(false),
+            poke: Mutex::new(None),
+            gate: Mutex::new(Gate::default()),
+            opened: std::sync::Condvar::new(),
+        });
         if cfg.step_ms > 0 {
             let weak = Arc::downgrade(&inner);
             let every = Duration::from_millis(cfg.step_ms.into());
@@ -350,6 +387,127 @@ impl Fake {
         for e in events {
             (self.inner.events)(e);
         }
+        self.poke();
+    }
+
+    fn poke(&self) {
+        let poke = self.inner.poke.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+        if let Some(p) = poke {
+            p();
+        }
+    }
+
+    /// For the tests: a rename changes the device's own name and leaves
+    /// its display name empty, as an engine on the core 0.6 shows it.
+    pub fn rename_as_core_06(&self) {
+        self.lock().renames_name = true;
+    }
+
+    /// For the tests: another device comes online or goes.
+    pub fn set_online(&self, device: &[u8], online: bool) {
+        if let Some(d) = self.lock().devices.iter_mut().find(|d| d.id == device) {
+            d.online = online;
+        }
+        self.poke();
+    }
+
+    /// For the tests: another device stops being a hub, or becomes one, by
+    /// itself.
+    pub fn set_hub(&self, device: &[u8], on: bool) {
+        if let Some(d) = self.lock().devices.iter_mut().find(|d| d.id == device) {
+            d.rights.relay = on;
+        }
+        self.poke();
+    }
+
+    /// For the tests: the group's server credentials period ends within 14
+    /// days, or not.
+    pub fn set_period_due(&self, due: bool) {
+        self.lock().period_due = due;
+        self.poke();
+    }
+
+    /// For the tests: the main device of the group becomes `device`.
+    pub fn move_root(&self, device: &[u8]) {
+        let mut st = self.lock();
+        for d in &mut st.devices {
+            d.root = d.id == device;
+        }
+        st.root_generation += 1;
+        drop(st);
+        self.poke();
+    }
+
+    /// For the tests: the other devices' answers wait until
+    /// [`Fake::answer_now`].
+    pub fn hold_answers(&self) {
+        self.inner.gate.lock().unwrap_or_else(std::sync::PoisonError::into_inner).held = true;
+    }
+
+    /// For the tests: the answers held go, done with yes, refused without;
+    /// the next ones come at once.
+    pub fn answer_now(&self, yes: bool) {
+        let mut g = self.inner.gate.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        g.held = false;
+        g.yes = yes;
+        g.round += 1;
+        self.inner.opened.notify_all();
+    }
+
+    /// Waits while the answers are held; true when the device does it.
+    fn device_answers(&self) -> bool {
+        let mut g = self.inner.gate.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !g.held {
+            return true;
+        }
+        let round = g.round;
+        while g.round == round {
+            g = self.inner.opened.wait(g).unwrap_or_else(std::sync::PoisonError::into_inner);
+        }
+        g.yes
+    }
+
+    /// A hub order to another computer (away.serve), which it answers.
+    fn serve(&self, a: &api::AwayServe) -> Answer {
+        {
+            let st = self.lock();
+            st.admin()?;
+            let i = st.other(&a.device)?;
+            if st.devices[i].kind != api::DeviceKind::Computer {
+                return Err(error::refused("hub/not_computer", "A hub is a computer."));
+            }
+            if !st.devices[i].online {
+                return Err(error::failed("commands/not_done", "The device is not connected."));
+            }
+        }
+        if !self.device_answers() {
+            return Err(error::refused("command/refused", "The device refused it.")
+                .details("the device's person turned hubs off".to_string()));
+        }
+        let mut st = self.lock();
+        let i = st.other(&a.device)?;
+        st.devices[i].rights.relay = a.on;
+        // What the request turns on or off; the rest stays.
+        let (o, v) = st.tunnel;
+        st.tunnel = (
+            if a.obfuscate_on {
+                true
+            } else if a.obfuscate_off {
+                false
+            } else {
+                o
+            },
+            if a.vless_on {
+                true
+            } else if a.vless_off {
+                false
+            } else {
+                v
+            },
+        );
+        drop(st);
+        self.poke();
+        Ok(R::Done(api::Done {}))
     }
 }
 
@@ -507,7 +665,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
             } else {
                 return Err(error::refused("api/args", "This is not the code of a joining device."));
             };
-            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), browse: None });
             let added = done(pixel, Some(me), st.root_generation);
             (Kind::AddDevice, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
         }
@@ -518,7 +676,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 expires_ms: NOW_MS + 3_600_000,
                 ..Default::default()
             });
-            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), browse: None });
             let added = done(pixel, Some(me), st.root_generation);
             (Kind::Invite, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
         }
@@ -543,7 +701,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 Kind::Join,
                 vec![
                     step(first),
-                    step(Ps::Connecting(s::Connecting { name: "Mac".into() })),
+                    step(Ps::Connecting(s::Connecting { name: "Mac".into(), browse: None })),
                     step(Ps::ShowFingerprint(s::ShowFingerprint { fingerprint: FINGERPRINT.into() })),
                     step(done(me, Some(mac), 1)),
                 ],
@@ -715,6 +873,15 @@ impl Fake {
 
     fn command(&self, c: api::CommandSend) -> Answer {
         use api::command_send::Command as C;
+        if !self.device_answers() {
+            let d = self.lock().devices.iter().find(|d| d.id == c.device).map(Dev::r);
+            return Ok(R::CommandSend(api::CommandSendResult {
+                device: d,
+                status: api::CommandStatus::RefusedByTarget as i32,
+                reason: "the device's person turned this off".into(),
+                why: String::new(),
+            }));
+        }
         let st = self.lock();
         let command = c.command.ok_or_else(|| error::refused("api/args", "Say which command to send."))?;
         match command {
@@ -942,7 +1109,10 @@ impl Fake {
                     .iter()
                     .position(|d| d.id == r.device)
                     .ok_or_else(|| error::refused("devices/unknown", "There is no such device in the group."))?;
-                let previous = std::mem::replace(&mut st.devices[i].name, name.into());
+                let renames_name = st.renames_name;
+                let d = &mut st.devices[i];
+                let previous =
+                    std::mem::replace(if renames_name { &mut d.name } else { &mut d.display_name }, name.into());
                 R::DevicesDisplayName(api::DevicesDisplayNameResult { previous })
             }
             Op::DevicesWhy(_) => R::DevicesWhy(api::DevicesWhyResult::default()),
@@ -955,11 +1125,19 @@ impl Fake {
         st.in_group()?;
         if let Op::AwaySet(s) = op {
             if s.on && !s.consent {
-                return Err(error::refused("away/consent", "Agree to reach a server outside home first."));
+                return Err(error::refused("away/consent", "Agree to reach a server on the internet first."));
             }
             st.away = s.on;
         }
-        Ok(R::Away(api::Away { on: st.away, ..Default::default() }))
+        // The hub this device goes through: the first device that is one.
+        let hub = st
+            .away
+            .then(|| st.devices.iter().enumerate().find(|(i, d)| d.rights.relay && *i != st.me))
+            .flatten()
+            .map(|(_, d)| d);
+        let hub = hub.map(|d| api::DeviceRef { id: d.id.clone(), name: d.name.clone() });
+        let (obfuscated, vless) = st.tunnel;
+        Ok(R::Away(api::Away { on: st.away, period_due: st.period_due, hub, obfuscated, vless, ..Default::default() }))
     }
 }
 
@@ -1057,6 +1235,7 @@ impl Engine for Fake {
             | Op::AdminsResolve(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::ActionsList(_) => Ok(R::ActionsList(api::ActionsListResult::default())),
+            Op::AwayServe(a) if !a.device.is_empty() => self.serve(&a),
             op @ (Op::AwayStatus(_) | Op::AwaySet(_)) => self.away(op),
             Op::ProcessOpen(o) => self.open(o),
             Op::ProcessAnswer(a) => self.answer(a),
@@ -1086,5 +1265,9 @@ impl Engine for Fake {
             Op::HostWait(_) => Ok(R::HostWait(api::HostWaitResult { connected: true })),
             _ => Err(error::unavailable("this operation in the fake engine")),
         }
+    }
+
+    fn watch(&self, poke: crate::state::Poke) {
+        *self.inner.poke.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(poke);
     }
 }

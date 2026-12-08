@@ -2,7 +2,7 @@
   2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  2. आने वाले UDP 5353 की अनुमति दें, %s से। उद्देश्य: समूह के डिवाइस ढूँढना (mDNS)।
 %s: removed the CBB rules.	%s: CBB के नियम हटा दिए गए।
 Firewall: closed the hub's UDP port %s.	फ़ायरवॉल: हब का UDP पोर्ट %s बंद कर दिया गया।
-  In Firewall > Rules, on each interface of the home network (LAN and the others):	  Firewall > Rules में, होम नेटवर्क के हर इंटरफ़ेस पर (LAN और बाकी):
+  In Firewall > Rules, on each interface of the local network (LAN and the others):	  Firewall > Rules में, लोकल नेटवर्क के हर इंटरफ़ेस पर (LAN और बाकी):
     Pass, protocol TCP, source %s, destination This Firewall, port %s	    Pass, प्रोटोकॉल TCP, स्रोत %s, गंतव्य This Firewall, पोर्ट %s
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, प्रोटोकॉल UDP, वही स्रोत, गंतव्य This Firewall, पोर्ट 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  /etc/pf.conf में, रोकने वाले नियमों से पहले, जोड़ें और pfctl -f /etc/pf.conf चलाएँ:
@@ -98,7 +98,7 @@ a rootless install runs as a systemd user unit, and this session has no systemd 
 CBB is installed for the whole system here (%s), and one device runs one service; remove it first or keep it	CBB यहाँ पूरे सिस्टम के लिए इंस्टॉल है (%s), और एक डिवाइस एक सेवा चलाता है; पहले उसे हटाएँ या उसे रहने दें
 the desktop agent did not start; it starts at your next login	डेस्कटॉप एजेंट शुरू नहीं हुआ; यह आपके अगले लॉग इन पर शुरू होगा
 CBB runs while you are logged in. To keep it running after you log out, an administrator runs: sudo loginctl enable-linger %s	CBB तब तक चलता है जब तक आप लॉग इन हैं। लॉग आउट के बाद भी इसे चलाए रखने के लिए, एक व्यवस्थापक चलाता है: sudo loginctl enable-linger %s
-CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the home network. To remove it: %s	CBB %s के लिए TCP पोर्ट %s पर चल रहा है, root के बिना इंस्टॉल किया हुआ: यह कभी समूह का रूट, व्यवस्थापक या हब नहीं बन सकता। अगर यहाँ कोई फ़ायरवॉल आने वाले कनेक्शन सीमित करता है, तो एक व्यवस्थापक होम नेटवर्क से TCP %s और UDP 5353 की अनुमति देता है। इसे हटाने के लिए: %s
+CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB %s के लिए TCP पोर्ट %s पर चल रहा है, root के बिना इंस्टॉल किया हुआ: यह कभी समूह का रूट, व्यवस्थापक या हब नहीं बन सकता। अगर यहाँ कोई फ़ायरवॉल आने वाले कनेक्शन सीमित करता है, तो एक व्यवस्थापक लोकल नेटवर्क से TCP %s और UDP 5353 की अनुमति देता है। इसे हटाने के लिए: %s
 For copy and paste in tmux, add this line to ~/.tmux.conf: source-file -q %s/tmux.conf	tmux में कॉपी और पेस्ट के लिए, यह पंक्ति ~/.tmux.conf में जोड़ें: source-file -q %s/tmux.conf
 Next: open a pairing window on a device of the group, then run %s pair -code here and type the six digits it shows.	आगे: समूह के किसी डिवाइस पर पेयरिंग विंडो खोलें, फिर यहाँ %s pair -code चलाएँ और वह जो छह अंक दिखाती है उन्हें टाइप करें।
 this archive has no install-rootless.sh, so it cannot install without root	इस आर्काइव में install-rootless.sh नहीं है, इसलिए यह root के बिना इंस्टॉल नहीं कर सकता
@@ -107,9 +107,9 @@ an account named cbb exists here and is not this service's (its comment is not "
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	यहाँ cbb नाम का एक समूह है जिसमें सदस्य हैं (%s), और कोई सेवा खाता नहीं; वे सेवा तक पहुँच जाते। समूह का नाम बदलें या उसे हटाएँ, फिर install.sh फिर से चलाएँ।
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	इंस्टॉल नहीं हुआ: ट्रे ऐप, जिसे GTK 4 और WebKitGTK 6.0 चाहिए (Debian और Ubuntu: %s; Fedora: %s)। उन्हें इंस्टॉल करें और इसे जोड़ने के लिए यह फिर से चलाएँ।
 could not load the uinput module now; it loads at the next boot	uinput मॉड्यूल अभी लोड नहीं हो सका; यह अगले बूट पर लोड होगा
-100.64.0.0/10 counts as the home network on this device (--home-cgnat on).	इस डिवाइस पर 100.64.0.0/10 होम नेटवर्क माना जाता है (--home-cgnat on)।
+100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	इस डिवाइस पर 100.64.0.0/10 लोकल नेटवर्क माना जाता है (--home-cgnat on)।
 New member and admin keys of this device go into its TPM.	इस डिवाइस की नई सदस्य और व्यवस्थापक कुंजियाँ इसके TPM में जाती हैं।
-CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the home network.	CBB 8764 की जगह TCP पोर्ट %s इस्तेमाल करता है। अगर नेटवर्क पर कोई फ़ायरवॉल आने वाले कनेक्शन सीमित करता है, तो होम नेटवर्क से TCP %s की अनुमति दें।
+CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB 8764 की जगह TCP पोर्ट %s इस्तेमाल करता है। अगर नेटवर्क पर कोई फ़ायरवॉल आने वाले कनेक्शन सीमित करता है, तो लोकल नेटवर्क से TCP %s की अनुमति दें।
 the uinput helper did not start; see journalctl -u cbb-uinput	uinput सहायक शुरू नहीं हुआ; journalctl -u cbb-uinput देखें
 the desktop agent of %s did not start again; it starts at their next login	%s का डेस्कटॉप एजेंट फिर से शुरू नहीं हुआ; यह उनके अगले लॉग इन पर शुरू होगा
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow विफल रहा; सेवा चलने पर sudo cbb global allow चलाएँ।
@@ -121,7 +121,7 @@ CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes t
 %s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1	%s cgo के बिना बना है, इसलिए यह इस Mac के क्लिपबोर्ड से नहीं जुड़ सकता; रिलीज़ बिल्ड इस्तेमाल करें, या इसे CGO_ENABLED=1 के साथ बनाएँ
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place को अक्षरों, अंकों और / . _ + - का पथ चाहिए, %s नहीं
 %s is a link, likely Homebrew's; run this with --in-place %s	%s एक लिंक है, शायद Homebrew का; इसे --in-place %s के साथ चलाएँ
-100.64.0.0/10 counts as the home network on this Mac (--home-cgnat on).	इस Mac पर 100.64.0.0/10 होम नेटवर्क माना जाता है (--home-cgnat on)।
+100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on).	इस Mac पर 100.64.0.0/10 लोकल नेटवर्क माना जाता है (--home-cgnat on)।
 CBB is running on TCP port %s, in its group.	CBB TCP पोर्ट %s पर चल रहा है, अपने समूह में।
 CBB is removed, with this Mac's keys; it left its group.	CBB हटा दिया गया, इस Mac की कुंजियों के साथ; इसने अपना समूह छोड़ दिया।
 CBB is removed. Its keys stay in %s/state for a reinstall; --purge removes them.	CBB हटा दिया गया। इसकी कुंजियाँ दोबारा इंस्टॉल के लिए %s/state में रहती हैं; --purge उन्हें हटाता है।
@@ -181,14 +181,14 @@ net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add %s के
 creating the service	सेवा बनाई जा रही है
 setting the service's path failed with %s	सेवा का पथ सेट करना %s के साथ विफल रहा
 setting the port	पोर्ट सेट किया जा रहा है
-100.64.0.0/10 counts as the home network on this PC (-HomeCgnat on).	इस PC पर 100.64.0.0/10 होम नेटवर्क माना जाता है (-HomeCgnat on)।
+100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	इस PC पर 100.64.0.0/10 लोकल नेटवर्क माना जाता है (-HomeCgnat on)।
 narrowing %s	%s सीमित किया जा रहा है
 %s was not the administrators' own; it is now %s	%s व्यवस्थापकों का अपना नहीं था; अब यह %s है
 allowing cbb in Windows Firewall	Windows Firewall में cbb की अनुमति दी जा रही है
 the local subnet	स्थानीय सबनेट
 the local subnet and 100.64.0.0/10	स्थानीय सबनेट और 100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group's servers.	CBB एक बाहर जाने वाला नियम भी जोड़ता है जो इसकी सेवा को होम नेटवर्क पर रखता है और, cbb global चालू होने पर, इसके समूह के सर्वरों पर।
-keeping the service on the home network	सेवा को होम नेटवर्क पर रखा जा रहा है
+CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB एक बाहर जाने वाला नियम भी जोड़ता है जो इसकी सेवा को लोकल नेटवर्क पर रखता है और, cbb global चालू होने पर, इसके समूह के सर्वरों पर।
+keeping the service on the local network	सेवा को लोकल नेटवर्क पर रखा जा रहा है
 starting the service	सेवा शुरू की जा रही है
 starting the agent with every sign-in	हर साइन-इन पर एजेंट शुरू करने की व्यवस्था की जा रही है
 starting the agent for %s	%s के लिए एजेंट शुरू किया जा रहा है
@@ -233,14 +233,14 @@ the rights that confirm admin actions were not written; the Mac app asks for the
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s में SLH-DSA-SHA2-128s है, पर यह उसे उस तरह नहीं जाँचता जैसे cbb हस्ताक्षर करता है; openssl अपडेट करें (या बिना जाँच इंस्टॉल करने के लिए CBB_VERIFY=skip)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	%s में रिलीज़ की जाँच के लिए कोई रूट कुंजी नहीं; इसे इंस्टॉल नहीं किया जा रहा (CBB_VERIFY=skip इसे बिना जाँच इंस्टॉल करता है)
 Checked against the roots in %s, not the built-in ones.	%s की रूट कुंजियों से जाँचा गया, अंतर्निहित कुंजियों से नहीं।
-The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	macOS फ़ायरवॉल चालू है। समूह के डिवाइस CBB तक TCP %s पर पहुँचते हैं और उसे mDNS (UDP 5353) से ढूँढते हैं; CBB उन्हें केवल घर के नेटवर्क से स्वीकार करता है।
+The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the local network.	macOS फ़ायरवॉल चालू है। समूह के डिवाइस CBB तक TCP %s पर पहुँचते हैं और उसे mDNS (UDP 5353) से ढूँढते हैं; CBB उन्हें केवल लोकल नेटवर्क से स्वीकार करता है।
 Let CBB allow itself through the firewall and keep that rule current? [y/N]	CBB को फ़ायरवॉल में खुद को अनुमति देने और यह नियम अपडेट रखने दें? [y/N]
 The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	macOS फ़ायरवॉल चालू है: CBB ने उसमें खुद को अनुमति दी%s और यह नियम अपडेट रखता है।
 The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	macOS फ़ायरवॉल चालू है और CBB को रोकता है, इसलिए समूह के डिवाइस इस Mac तक नहीं पहुँच सकते। अनुमति देने के लिए चलाएँ:
 Or run the installer again with --express, and CBB does it for you.	या इंस्टॉलर --express के साथ फिर से चलाएँ, और CBB यह आपके लिए कर देगा।
 CBB is running on TCP port %s.	CBB TCP पोर्ट %s पर चल रहा है।
 The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	फ़ायरवॉल (%s) चालू है और CBB को रोकता है, इसलिए समूह के डिवाइस इस कंप्यूटर तक नहीं पहुँच सकते। उन्हें अनुमति देने के लिए:
-The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	फ़ायरवॉल (%s) चालू है। समूह के डिवाइस यहाँ CBB तक केवल घर के नेटवर्क से पहुँचते हैं:
+The firewall (%s) is on. The group's devices reach CBB here, from the local network only:	फ़ायरवॉल (%s) चालू है। समूह के डिवाइस यहाँ CBB तक केवल लोकल नेटवर्क से पहुँचते हैं:
 Let CBB allow them and keep these rules current?	CBB को उन्हें अनुमति देने और ये नियम अपडेट रखने दें?
 The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	फ़ायरवॉल (%s) चालू है: CBB ने उसमें समूह के डिवाइसों को अनुमति दी%s और ये नियम अपडेट रखता है।
 CBB does not change pfSense's rules, and runs there unsupported.	CBB pfSense के नियम नहीं बदलता, और वहाँ असमर्थित रूप से चलता है।

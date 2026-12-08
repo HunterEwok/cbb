@@ -39,7 +39,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `media.send`, `media.receive` | Images and files. |
 | `paste.receive` | This device takes remote paste. |
 | `keyboard.bluetooth` | The Linux Bluetooth keyboard. |
-| `tv.remote` | TV remotes on the home network. |
+| `tv.remote` | TV remotes on the local network. |
 | `actions.run` | This device runs quick actions. |
 | `relay.serve` | This device can carry the group's traffic over the internet (never a phone). |
 | `push` | Push notifications. |
@@ -198,9 +198,10 @@ The same messages go over the service socket and through ffi. Each operation is 
   `id` comes back in the response; `op` is one operation.
 - **`Response`** `{id, result}`: the operation's result, `Done` for an operation that returns
   nothing but success, or `Error`.
-- **`Event`**: a copy arrived (`clip_arrived`), this device's standing changed, the group
-  changed, a notice, the main device changed, the group halted, a join request, a process
-  state, and in debug mode the engine's log and its bugs.
+- **`Event`**: a copy arrived (`clip_arrived`), the app's state changed (`state_changed`),
+  this device's standing changed, the group changed, a notice, the main device changed, the
+  group halted, a join request, a process state, and in debug mode the engine's log and its
+  bugs.
 
 Field numbers of `Request.op` and `Response.result` are grouped by section:
 
@@ -214,6 +215,7 @@ Field numbers of `Request.op` and `Response.result` are grouped by section:
 | 100–109 | over the internet | `away.proto` |
 | 110–119 | processes: pairing, joining, invitations, a new group, a new main device | `process.proto` |
 | 120–129 | the computer's own functions: remote paste, keyboard, TV remotes | `computer.proto` |
+| 130–139 | the app's state: `state.watch`, `state.get`, `intent.cancel` | `state.proto` |
 | 200–299 | host: what the app's platform code does for the engine; screens never call it | `host.proto` |
 
 ### Processes
@@ -248,6 +250,69 @@ the phone hands the watch, and the watch reads it through the core (`describe_si
 signs. The answer `signature` carries the watch's DER signature, which the core checks; the
 process ends `done` with the operation, `failed` with its error, or `failed` after two minutes
 without a signature. A computer's service opens no such process.
+
+## The app's state
+
+A screen draws one snapshot, `AppState` (`state.proto`), and computes nothing of its own. Each
+field serves rows of the [app scenario](scenario.md): the group, every device, the arranged
+tiles, this device's own sync, sync over the internet, what the screens need of
+`engine.status`, the notices, the pending actions (`pending`), what may be pressed and why not
+(`can`), this device's abilities (`capabilities`), why copies do not flow (`why`), and what the
+engine asks the host to do without asking the person (`duties`). It holds codes and data, never
+text for the person: the apps take their words from the message catalogue by code.
+
+`state.watch` answers the state now, and from then on every new revision comes as the event
+`state_changed` with the whole state. `state.get` answers the same state for a host without the
+events (a widget, the Share sheet). The clipboard's copies and the processes stay as their own
+events.
+
+One keeper (`engine/src/state.rs`) makes the state for every engine: in the app it stands in
+front of the engine (`Stateful`), and the service keeps one for all its clients, so every client
+sees the same revisions. It reads the engine's own answers whenever the engine says something
+changed (a connection began or ended, a hello, a reach or a hub's word came, the relay's link
+changed, the records changed, an operation ran), never on a timer, and sends a revision only when
+the state differs from the last one sent:
+
+| Rule | |
+|---|---|
+| Revisions | `revision` grows by one with each change; changes closer than 100 ms make one revision. With nothing changing, no revision comes. |
+| Epoch | `epoch` is a new random number when the engine starts and when the main device changes (MV6, MV8): pending actions end, one notice `root_changed` names the new main device and the old one (NT1), and a client draws the whole state anew. |
+| Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online. |
+| Hubs | A device that stops being a hub by itself shows so after 2 seconds, so that a hub moving or starting again does not blink; one an action stopped shows so at once. Each device's `hub_stage` is `starting` while it is asked to be a hub, `moving` while it is asked to stop and its clients go on, else `serving` or `no_hub`: the steps between show as one, without "no hub" between. |
+| Internet | A change of the connection shows once it lasts a second; turning it on or off and the server credentials show at once. |
+
+### Actions that wait
+
+An action that needs another device's answer is an intent (the scenario's "Actions that wait"):
+`rename` (another device), `make_admin`, `take_admin`, `make_hub`, `stop_hub` (`away.serve` with
+a device), `strict_networks` (`away.serve` with `keep`), `freeze`, `thaw`, `remove`, and the
+commands `paste`, `action`, `mute` and `unmute`. The app calls its operation as before; while it
+runs, `pending` holds it with its `stage`, `can` refuses every other action on the device with
+`waiting`, and the engine refuses one with `intent/waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
+Refused, it ends with the notice `action_refused` (`device`, `action`, `code`); without an answer
+for 30 seconds, with `action_no_answer` (DC14). These notices close with `group.dismiss`; an app
+that showed the refusal on the open card closes the notice itself (NT8). Mute and unmute show at
+once and go back when refused.
+
+`intent.cancel` cancels a pending action whose `can_cancel` is true (DC20): its stage becomes
+`cancelling`, the device shows as it was, and the keeper sends the reverse (the opposite action,
+the name before) once the device answered and did it; when the device does not do it, nothing is
+sent. The service sends the reverse as the client that cancelled, through the same gate as
+any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no reverse; a freeze has one only on
+the main device; `strict_networks` has one for the hub this device goes through, whose tunnel's
+disguise the state holds (`internet`), and none for another hub. A reverse that is refused ends with the notice `cancel_refused`, and the state
+shows what is true (DC21). A cancel of an action that no longer waits is refused with `intent/unknown`, and
+one without a reverse with `intent/no_cancel`.
+
+### What the host tells
+
+`host.abilities` tells the engine what the host can do (a camera, push, whether the system lets the
+app notify, a paired watch), which `capabilities` adds to what the device's own record says. The
+duty `renew_server_keys` stands on a main phone whose server credentials period ends within 14 days
+(HM21): the host renews it with the check it makes at the app's entry, without asking.
+`host.entered {until_ms}` tells the engine that the person entered the app on a phone by face,
+finger or passcode; until then the same check counts as human confirmation, and the state shows it
+as `entered_until_ms` to every client.
 
 ## Errors and logs
 

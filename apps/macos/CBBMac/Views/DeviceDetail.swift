@@ -15,6 +15,7 @@ struct DeviceDetail: View {
     let id: String
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
+    @Environment(\.themeStyle) private var style
     @State private var removing = false
     @State private var promoting = false
     @State private var demoting = false
@@ -42,7 +43,13 @@ struct DeviceDetail: View {
                 .padding(Tokens.spacingLarge)
             }
         }
-        .background(palette.glass.opacity(0.6))
+        // A panel beside the tiles: the window's own color, without its
+        // grid, framed as a tile is, inset from the window's edges.
+        .background(palette.background, in: RoundedRectangle(cornerRadius: style.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: style.radiusCard, style: .continuous).strokeBorder(palette.line, lineWidth: max(style.stroke, 1)))
+        .clipShape(RoundedRectangle(cornerRadius: style.radiusCard, style: .continuous))
+        .shadow(color: .black.opacity(palette.dark ? 0.3 : 0.12), radius: 10, y: 4)
+        .padding([.top, .bottom, .trailing], Tokens.spacingMedium)
         .confirmationDialog(Text("Remove \(device?.name ?? "")?"), isPresented: $removing) {
             Button(role: .destructive) { Task { await model.remove(id) } } label: { Text("Remove") }
         } message: {
@@ -74,11 +81,11 @@ struct DeviceDetail: View {
             }
         } message: {
             if device?.isSelf == true, !model.awayOn {
-                Text("A hub needs sync over the internet, which is off on this Mac, so this turns it on first. Your devices outside the home network then reach the group through this Mac, through the project's forwarder at cbb.tools.")
+                Text("A hub needs sync over the internet, which is off on this Mac, so this turns it on first. Your devices that connect over the internet then reach the group through this Mac, through the project's forwarder at cbb.tools.")
             } else if device?.isSelf == true {
-                Text("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools.")
+                Text("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools.")
             } else {
-                Text("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
+                Text("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
                     + Text(verbatim: " ")
                     + Text("A hub that reads the copies is an admin. A hub that only passes them on cannot read them: they are sealed to your other devices only, so its keys need no hardware.")
             }
@@ -86,11 +93,8 @@ struct DeviceDetail: View {
         .confirmationDialog(Text("Stop \(device?.name ?? "") being a hub?"), isPresented: $unhubbing) {
             Button(role: .destructive) { if let d = device { Task { await model.stopHub(d) } } } label: { Text("Stop being a hub") }
         } message: {
-            if let d = device, model.otherHub(than: d) {
-                Text("Your devices outside the home network then go through the group's next hub.")
-            } else {
-                Text("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
-            }
+            // Asked only of the last hub.
+            Text("The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
         }
         .confirmationDialog(Text("Freeze \(device?.name ?? "")?"), isPresented: $freezing) {
             Button(role: .destructive) { Task { await model.freeze(id) } } label: { Text("Freeze") }
@@ -146,7 +150,7 @@ struct DeviceDetail: View {
 
     /// The mute, on an admin, for another device: muted, until when and
     /// the way back; otherwise how long to mute it for, as Slack pauses
-    /// its notifications. This Mac's own sync is the window's At home
+    /// its notifications. This Mac's own sync is the window's On the local network
     /// switch, not a mute.
     @ViewBuilder private func muteCard(_ d: Device) -> some View {
         if !d.isSelf, d.may("mute") || d.may("unmute") {
@@ -216,7 +220,7 @@ struct DeviceDetail: View {
             }
             if d.hub {
                 line
-                row(Text("Everywhere"), model.status?.away?.hubDevice == d.id ? Text("The group's hub, in use now") : Text("The group's hub"))
+                row(Text("Internet"), model.status?.away?.hubDevice == d.id ? Text("The group's hub, in use now") : Text("The group's hub"))
             }
             if !d.online, !d.isSelf, d.lastSeenMS > 0 {
                 line
@@ -295,9 +299,20 @@ struct DeviceDetail: View {
         if model.isWaiting(d) {
             // Asked and not yet answered: whom it waits for, and nothing to
             // send again until the answer.
+            // Cancel, where the action has a reverse (DC15, DC20).
+            let w = model.waitingFor[d.id]
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Waiting for \(d.name) to confirm…").font(.footnote).foregroundStyle(palette.textDim)
+                if w?.cancelling == true {
+                    Text("Cancelling…").font(.footnote).foregroundStyle(palette.textDim)
+                } else {
+                    Text("Waiting for \(d.name) to confirm…").font(.footnote).foregroundStyle(palette.textDim)
+                    if w?.canCancel == true {
+                        Spacer()
+                        Button { Task { await model.cancelWaiting(d) } } label: { Text("Cancel") }
+                            .controlSize(.small)
+                    }
+                }
             }
         }
         if !rows.isEmpty {
@@ -329,7 +344,11 @@ struct DeviceDetail: View {
             rows.append(AnyView(action("star.slash", "Remove admin rights", danger: true) { demoting = true }))
         }
         if d.may("stop_hub") {
-            rows.append(AnyView(action("antenna.radiowaves.left.and.right.slash", "Stop being a hub", danger: true) { unhubbing = true }))
+            // A question only when it is the last hub (DC9).
+            let other = model.otherHub(than: d)
+            rows.append(AnyView(action("antenna.radiowaves.left.and.right.slash", "Stop being a hub", danger: true) {
+                if other { Task { await model.stopHub(d) } } else { unhubbing = true }
+            }))
         } else if d.may("make_hub") {
             rows.append(AnyView(action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }))
         } else if d.isMember, d.frozen, model.isAdmin, d.can("hub") {

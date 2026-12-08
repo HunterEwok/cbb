@@ -91,7 +91,7 @@ enum GroupEvent: Equatable {
 }
 
 /// Notifies of the group's events: compares the devices with what it saw
-/// last time, and watches the tunnel while over the internet. It learns of
+/// last time, and watches the tunnel while it syncs over the internet. It learns of
 /// events only while the app runs, at each refresh.
 @MainActor
 final class Notifier {
@@ -101,7 +101,6 @@ final class Notifier {
     static let hubGrace: Duration = .seconds(120)
 
     private let defaults: UserDefaults
-    private var asked = false
     private var failingSince: ContinuousClock.Instant?
     private var hubNotified = false
 
@@ -113,7 +112,6 @@ final class Notifier {
     /// remembers.
     func observe(_ devices: [AppModel.Computer]) {
         guard !devices.isEmpty else { return }
-        askOnce()
         let now = GroupEvent.seen(devices)
         let old = defaults.data(forKey: Self.seenKey).flatMap { try? JSONDecoder().decode([String: GroupEvent.Seen].self, from: $0) }
         guard old != now else { return }
@@ -175,16 +173,6 @@ final class Notifier {
         content.threadIdentifier = event.kind.rawValue
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)) { error in
             if let error { log.error("notification not posted: \(String(reflecting: error), privacy: .public)") }
-        }
-    }
-
-    /// Asks for notifications once the phone is in a group; iOS asks the
-    /// user only the first time.
-    private func askOnce() {
-        guard !asked else { return }
-        asked = true
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, error in
-            if let error { log.error("notifications not allowed: \(String(reflecting: error), privacy: .public)") }
         }
     }
 }

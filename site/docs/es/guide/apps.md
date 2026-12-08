@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 1e256139092b -->
+<!-- source: b1d1ea63b542 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -30,19 +30,19 @@ Para ver qué apps se han probado en hardware real frente a emuladores y CI, con
 Cuando abres la app sin ningún grupo configurado, tienes tres opciones:
 
 - **Crear un grupo:** La app crea la clave principal del grupo dentro del hardware de seguridad de tu teléfono (Secure Enclave en iPhone, Keystore en Android, OP-TEE en Aurora OS 5 o HUKS en HarmonyOS) y te pide confirmar con tu cara, huella, código o (en Aurora OS) el PIN propio de la app. Después muestra una sola vez la **clave de recuperación** del grupo y ofrece **Escribir en una hoja**, **Escribir en la YubiKey** (por NFC o USB-C donde sea compatible), o ambas. Cuando la guardes, la app abre la ventana de emparejamiento **Añadir un dispositivo**; un iPhone abre **Inicio**, donde **+** abre la cámara.
-- **Unirse a un grupo:** En un iPhone, muestra el código de este teléfono para que un teléfono del grupo lo escanee con **Añadir un dispositivo**; **Escanear código QR** escanea el código QR que muestra un ordenador administrador, y puedes escribir sus seis dígitos. En Android, HarmonyOS y Aurora OS, escanea el código QR que muestra **Añadir un dispositivo** en un teléfono o un ordenador administrador de tu red doméstica, o te deja escribir sus seis dígitos. Un teléfono siempre se une como miembro; el dispositivo principal puede hacerlo administrador después.
-- **Unirse con una invitación:** Escanea el código QR de una invitación, pega su texto o abre un archivo de invitación para unirte a un grupo desde fuera de la red de casa a través del hub del grupo.
+- **Unirse a un grupo:** En un iPhone, muestra el código de este teléfono para que un teléfono del grupo lo escanee con **Añadir un dispositivo**; **Escanear código QR** escanea el código QR que muestra un ordenador administrador, y puedes escribir sus seis dígitos. En Android, HarmonyOS y Aurora OS, escanea el código QR que muestra **Añadir un dispositivo** en un teléfono o un ordenador administrador de la red local, o te deja escribir sus seis dígitos. Un teléfono siempre se une como miembro; el dispositivo principal puede hacerlo administrador después.
+- **Unirse con una invitación:** Escanea el código QR de una invitación, pega su texto o abre un archivo de invitación para unirte a un grupo por internet a través del hub del grupo.
 
-Para añadir un dispositivo desde **Inicio** en el dispositivo principal o en un teléfono administrador, toca **+** y elige **Añadir un dispositivo** (en un iPhone abre la cámara para escanear el código del dispositivo nuevo, y **Mostrar código QR** muestra en cambio un código QR y seis dígitos; en otros teléfonos los muestra durante cinco minutos) o **Enviar una invitación** (para un dispositivo que está fuera de la red de casa).
+Para añadir un dispositivo desde **Inicio** en el dispositivo principal o en un teléfono administrador, toca **+** y elige **Añadir un dispositivo** (en un iPhone abre la cámara para escanear el código del dispositivo nuevo, y **Mostrar código QR** muestra en cambio un código QR y seis dígitos; en otros teléfonos los muestra durante cinco minutos) o **Enviar una invitación** (para un dispositivo por internet).
 
 ### Sincronización diaria
 
 La pantalla **Inicio** muestra cuántos dispositivos están en línea junto con dos interruptores:
 
-- **Sincronizar** (icono de casa): Toca para desactivar o activar la sincronización en este teléfono. Mantén pulsado para pausar la sincronización durante 15 minutos, 1 hora, 8 horas o hasta que vuelvas a activarla. Mientras la sincronización está desactivada, tu portapapeles es privado de este teléfono.
-- **En todas partes** (icono de globo): Activa o desactiva la sincronización por internet. Mientras **Sincronizar** está desactivado, **En todas partes** espera hasta que vuelvas a activar **Sincronizar**.
+- **Sincronizar** (icono de la casa): Toca para desactivar o activar la sincronización en este teléfono. Mantén pulsado para pausar la sincronización durante 15 minutos, 1 hora, 8 horas o hasta que vuelvas a activarla. Mientras la sincronización está desactivada, tu portapapeles es privado de este teléfono.
+- **Internet** (icono de globo): Activa o desactiva la sincronización por internet. Mientras **Sincronizar** está desactivado, **Internet** espera hasta que vuelvas a activar **Sincronizar**.
 
-En iPhone y iPad los dos interruptores se llaman **En casa** (icono de Wi-Fi) y **En todas partes** (globo); al desactivar **En casa** también se desactiva **En todas partes**, que solo se activa mientras **En casa** está activado. Cuando algo deja de sincronizarse, aparece un pequeño símbolo de conexión en la parte inferior de Inicio: tócalo para ver por qué y qué hacer. Los avisos del grupo se muestran de uno en uno; uno que cierres no vuelve a aparecer.
+En iPhone y iPad los dos interruptores se llaman **Red local** (icono de Wi-Fi) y **Internet** (globo); al desactivar **Red local** también se desactiva **Internet**, que solo se activa mientras **Red local** está activada. Cuando algo deja de sincronizarse, aparece un pequeño símbolo de conexión en la parte inferior de Inicio: tócalo para ver por qué y qué hacer. Los avisos del grupo se muestran de uno en uno; uno que cierres no vuelve a aparecer.
 
 Debajo de la cabecera, **Inicio** muestra los avisos del grupo, la última copia recibida (con un botón **Copiar** para devolverla a tu portapapeles) y los dispositivos de tu grupo en mosaicos o en lista. Cada mosaico de dispositivo muestra su estado de conexión tanto con un punto como con texto en su página de detalles.
 
@@ -101,15 +101,15 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 
 - **Apariencia y tema:** Elige apariencia **Sistema**, **Oscuro** o **Claro** y uno de **once temas** (Pizarra, Plano, Preciso, Cristal, Suave, Suizo, Hardware, Art déco, Cristal líquido, Terminal y Retro). Android 12 y posteriores también ofrecen **Material You** (colores del fondo de pantalla); Aurora OS sigue el ambiente del sistema.
 - **Idioma:** Seguir el idioma del sistema o elegir entre ocho idiomas: inglés, chino (simplificado), español, ruso, árabe, suajili, hebreo e hindi. El árabe y el hebreo muestran la interfaz de derecha a izquierda.
-- **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, congelaciones, cambios del dispositivo principal y problemas de conexión del hub (en iPhone, en **Ajustes avanzados**, **Avisarme cuando**). En Android, **Avisarme cuando la app esté cerrada**, y en iPhone **Notificaciones push**, desactivado hasta que lo actives, activa avisos push sellados que despiertan el teléfono sin revelar tus copias; el interruptor indica qué llegan a saber Apple o Google y el servicio push del proyecto. En iPhone, **Ajustes de notificaciones en iOS** abre los ajustes del sistema para los sonidos y los banners de la app.
-- **Clave de recuperación** (en el dispositivo principal) o **Mover el grupo a este teléfono** (en otros teléfonos).
+- **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, congelaciones, cambios del dispositivo principal y problemas de conexión del hub (en iPhone, en **Ajustes avanzados**, **Avisarme cuando**). En Android, **Avisarme cuando la app esté cerrada** activa avisos push sellados que despiertan el teléfono sin revelar tus copias; el interruptor indica qué llegan a saber Google y el servicio push del proyecto. En iPhone, **Activar notificaciones** aparece mientras las notificaciones están desactivadas e indica qué llegan a saber Apple y el servicio push del proyecto; cuando las permites, los avisos push sellados llegan solos, y se desactivan en los ajustes de iOS.
+- **Clave de recuperación** (en el dispositivo principal), o en otros teléfonos **Mover el grupo a este teléfono** en **Ajustes avanzados**.
 - **Abandonar el grupo:** Borra las claves de este teléfono y los datos del grupo manteniendo tus preferencias. Los dispositivos del grupo que están encendidos quitan este teléfono de sus listas al instante. Si este teléfono es el dispositivo principal y quedan otros dispositivos, vuelve a preguntar y los nombra, luego los quita a todos y abandona el grupo. Los dispositivos encendidos se enteran al momento; los apagados conservan el grupo hasta que lo abandones en cada uno.
 - **Acerca de y detalles de errores:** Toca la fila **Versión** siete veces para mostrar **Mostrar detalles de los errores**, que muestra la causa subyacente debajo de los mensajes de error cortos cuando informas de un problema. En Android (APK completo de la versión), **Acerca de** también incluye comprobación de actualizaciones y ajustes de actualización automática.
 
 Activa **Ajustes avanzados** para acceder a:
 
 - **Por qué no se sincroniza:** Explica en palabras sencillas por qué este dispositivo no se sincroniza y qué hacer a continuación (en iPhone y iPad está en **Inicio**, mientras algo va mal).
-- **En todas partes** y **Relé ciego:** Muestra el estado del túnel y permite al dispositivo principal configurar un relé ciego para grupos sin hub ([Por internet](over-the-internet.md)). En iPhone y Mac van al final, para el dispositivo principal y los administradores, detrás de su propio interruptor, **Servidores y redes**, con las **Redes estrictas** del hub.
+- **Internet** y **Relé ciego:** Muestra el estado del túnel y permite al dispositivo principal configurar un relé ciego para grupos sin hub ([Por internet](over-the-internet.md)). En iPhone y Mac van al final, para el dispositivo principal y los administradores, detrás de su propio interruptor, **Servidores y redes**, con las **Redes estrictas** del hub.
 - **Grupo** (solo administradores): Configura **Duración de una copia** (de 1 minuto a 1 hora; 5 minutos por defecto), **Duración de un secreto** (de 5 segundos a 1 minuto; 60 segundos por defecto) y **Exigir atestación** (en el dispositivo principal; [Claves y atestación](keys.md#require-attestation)).
 - **Laboratorio** (Android, Aurora OS y HarmonyOS): Funciones experimentales como el teclado Bluetooth ([El laboratorio](lab.md)).
 
@@ -127,7 +127,7 @@ Las apps para **Apple Watch**, **Wear OS** y **reloj HarmonyOS** funcionan a tra
 
 - Cuántos dispositivos están en línea y la lista de dispositivos (organizada según las colecciones de tu teléfono)
 - Los eventos recientes del grupo
-- Los interruptores **Sincronizar** (casa) y **En todas partes** (globo) de tu teléfono, llamados **En casa** y **En todas partes** en Apple Watch
+- Los interruptores **Sincronizar** (casa) y **Internet** (globo) de tu teléfono, llamados **Red local** y **Internet** en Apple Watch
 
 En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador y de hub del iPhone (convertirlo en administrador o en hub, o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
 
@@ -139,11 +139,11 @@ La **app para Mac** (barra de menús) y la **app de bandeja para Linux y Windows
 
 Ambas apps de escritorio ofrecen:
 
-- **Icono en la bandeja del sistema o en la barra de menús:** Muestra el número de dispositivos en línea, **Sincronizar** (con duraciones de pausa), **En todas partes**, **Abrir CBB**, **Ajustes**, avisos de actualización y **Salir**.
+- **Icono en la bandeja del sistema o en la barra de menús:** Muestra el número de dispositivos en línea, **Sincronizar** (con duraciones de pausa), **Internet**, **Abrir CBB**, **Ajustes**, avisos de actualización y **Salir**.
 - **Ventana principal:** Muestra los dispositivos como **Mosaicos**, **Lista** u **Órbita**, admite orden personalizado y **colecciones**, muestra avisos y alertas del grupo y abre el panel de detalles de un dispositivo junto a la lista.
 - **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). Cuando estás en un grupo como administrador, **+** abre una ventana de emparejamiento (código QR y seis dígitos) o envía una invitación.
 - **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub (incluidos los ajustes de AmneziaWG, VLESS y reenviador) y ajustar las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
 - **Pegado remoto en macOS:** La app para Mac actúa como receptor de pegado remoto mientras está abierta, una vez que le concedes permiso de Accesibilidad en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
-- **Ajustes:** Apariencia, los once temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app de Mac muestra un pequeño símbolo de conexión en la parte inferior de su ventana mientras algo va mal (apunta a él para leer por qué y haz clic para ver más), y su barra de menús y su ventana usan los interruptores **En casa** y **En todas partes**.
+- **Ajustes:** Apariencia, los once temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app de Mac muestra un pequeño símbolo de conexión en la parte inferior de su ventana mientras algo va mal (apunta a él para leer por qué y haz clic para ver más), y su barra de menús y su ventana usan los interruptores **Red local** y **Internet**.
 
 Cuando algo no funciona como se esperaba, consulta [Solución de problemas](troubleshooting.md).

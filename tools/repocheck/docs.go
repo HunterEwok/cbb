@@ -20,9 +20,10 @@ import (
 //   - the project's old names do not come back, in any file (oldName);
 //   - no page or text of the website outside the history calls a device a
 //     lite or full member (goneWord);
-//   - no file outside the history uses the retired words for a device
-//     outside the home network, in any of the project's languages: the
-//     project says the home network and the internet (awayWord);
+//   - no file outside the history uses the retired words for a device that
+//     syncs over the internet or for the local network, in any of the
+//     project's languages: the project says the local network and the
+//     internet (awayWord, homeWord);
 //   - every command of cbb is in docs/reference/cli.md;
 //   - every subcommand of the full member that has flags of its own, and each
 //     of those flags, is in docs/reference/cli.md, the flags in a line that
@@ -62,6 +63,11 @@ var (
 	// network in the eight languages, across a line break too, written in
 	// pieces and escapes so that this file does not hold them.
 	awayWord = regexp.MustCompile("(?i)\\baway[\\s-]+" + "from[\\s-]+home\\b|\u0432\u043d\u0435\\s+" + "\u0434\u043e\u043c\u0430(?:[^\\p{L}]|$)|fuera\\s+de\\s+" + "casa|\u79bb" + "\u5bb6|\u062e\u0627\u0631\u062c\\s+" + "\u0627\u0644\u0645\u0646\u0632\u0644|mbali\\s+na\\s+" + "nyumbani|\u05de\u05d7\u05d5\u05e5\\s+" + "\u05dc\u05d1\u05d9\u05ea|\u0918\u0930\\s+\u0938\u0947\\s+" + "\u092c\u093e\u0939\u0930")
+	// homeWord matches the retired words for the local network in the
+	// eight languages: the apps and the pages say local network and
+	// internet, never home. It is written in pieces and escapes so that this
+	// file does not hold them.
+	homeWord = regexp.MustCompile("(?i)\\bhome[\\s-]+" + "networks?\\b|\u0434\u043e\u043c\u0430\u0448\u043d\\p{L}*\\s+" + "\u0441\u0435\u0442\\p{L}*|\\bred(?:es)?\\s+de\\s+" + "casa\\b|\\bred(?:es)?\\s+" + "dom[e\u00e9]stica|\u5bb6\u5ead" + "\u7f51\u7edc|\u0627\u0644\u0634\u0628\u0643\u0629\\s+" + "\u0627\u0644\u0645\u0646\u0632\u0644\u064a\u0629|\\bmtandao\\s+wa\\s+" + "nyumbani\\b|\u05e8\u05e9\u05ea\\s+" + "\u05d4?\u05d1\u05d9\u05ea\u05d9\u05ea|\u0918\u0930\\s+\u0915\u0947\\s+" + "\u0928\u0947\u091f\u0935\u0930\u094d\u0915|\u0918\u0930\u0947\u0932\u0942\\s+" + "\u0928\u0947\u091f\u0935\u0930\u094d\u0915")
 	// rsArm is an arm of cbb's commands in member/src/lib.rs: the names it
 	// takes and, when it calls one, the function that runs the command.
 	rsArm  = regexp.MustCompile(`(?m)^\s*((?:"[a-z][a-z-]*"(?: \| )?)+)(?: if [^=]+)? => (?:std::process::exit\()?([\w:]+\()?`)
@@ -147,8 +153,9 @@ func checkGoneWord(name string, data []byte) []string {
 
 // checkAwayWord reports each place in a file outside the history that uses
 // the retired words (awayWord), in English or in a translation: a device
-// syncs on the home network or over the internet, and the switch that
-// allows the second is Everywhere.
+// syncs on the local network or over the internet, and the switch that
+// allows the second is Internet; nor does it call the local network home
+// (homeWord).
 func checkAwayWord(name string, data []byte) []string {
 	if isHistory(name) {
 		return nil
@@ -157,7 +164,11 @@ func checkAwayWord(name string, data []byte) []string {
 	text := string(data)
 	for _, m := range awayWord.FindAllStringIndex(text, -1) {
 		line := strings.Count(text[:m[0]], "\n") + 1
-		problems = append(problems, fmt.Sprintf("%s:%d: %q: say the home network or the internet (over the internet, outside the home network, Everywhere)", name, line, strings.Join(strings.Fields(text[m[0]:m[1]]), " ")))
+		problems = append(problems, fmt.Sprintf("%s:%d: %q: say the local network or the internet (over the internet, Internet)", name, line, strings.Join(strings.Fields(text[m[0]:m[1]]), " ")))
+	}
+	for _, m := range homeWord.FindAllStringIndex(text, -1) {
+		line := strings.Count(text[:m[0]], "\n") + 1
+		problems = append(problems, fmt.Sprintf("%s:%d: %q: say the local network, not home", name, line, strings.Join(strings.Fields(text[m[0]:m[1]]), " ")))
 	}
 	return problems
 }

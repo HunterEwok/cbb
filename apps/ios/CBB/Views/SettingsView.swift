@@ -3,6 +3,7 @@
 import CBBKit
 import SwiftUI
 import TipKit
+import UserNotifications
 import UIKit
 
 /// The basic settings first: the look (theme, colour, language) as icons
@@ -64,77 +65,81 @@ struct SettingsView: View {
                 .listRowBackground(palette.surface)
             }
             if shows(.look) { lookSection }
-            if shows(.notifications) {
-                NotificationSettings()
-                if part == .notifications { NotificationKinds() }
-                if model.phase == .home, WatchLink.shared.watchApp {
-                    watchSection
-                }
-            }
-            if shows(.recovery), !model.isRoot, model.phase == .home {
-                Section {
-                    Button { changeRoot = true } label: { Text("Move the group to this phone") }
-                        .accessibilityIdentifier("change-root")
-                } footer: {
-                    Text("With the group's recovery key, this phone becomes the main device, for example when the old one is lost.")
-                }
-                .listRowBackground(palette.surface)
-            }
-            if part == nil { BackTapSection() }
-            if part == nil {
-                Section {
-                    Toggle(isOn: $advanced) {
-                        // Its own height, so that a script with tall marks
-                        // (Devanagari) is not cut at the line's edge.
-                        Text("Advanced settings").fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .listRowBackground(palette.surface)
-            }
-            if part == nil, advanced {
-                NotificationKinds()
-            }
-            if part == nil ? advanced : part == .group {
-                if model.isAdmin, model.phase == .home {
-                    lifetimeSection
-                }
-                if let level = model.keyLevel {
-                    keyLevelSection(level)
-                }
-            }
-            // Last of the advanced ones, behind a switch of their own: the
-            // servers outside home and the hub's strict networks, which the
-            // root and the admins set.
-            if part == nil, advanced, model.isAdmin, model.phase == .home {
-                Section {
-                    Toggle(isOn: $relaySettings) {
-                        Text("Servers and networks").fixedSize(horizontal: false, vertical: true)
-                    }
-                    .accessibilityIdentifier("relay-settings")
-                }
-                .listRowBackground(palette.surface)
-            }
-            if part == nil ? advanced && relaySettings && model.isAdmin && model.phase == .home : part == .away {
-                if let away = model.away {
-                    awaySection(away)
-                    if model.isAdmin { strictSection }
-                }
-                if let relay = model.blindRelay {
-                    relaySection(relay)
-                }
-            }
+            // Out of a group only the look, the language and About (ST6).
+            if model.phase == .home { groupSettings }
             if shows(.about) { aboutSections }
         }
         .scrollContentBackground(.hidden)
         .background(AppBackground())
         .navigationTitle(part?.title ?? Text("Settings"))
         .sheet(isPresented: $changeRoot) { ChangeRootView() }
-        .task {
-            // Where sync over the internet stands, as it changes.
-            while !Task.isCancelled {
-                await model.refresh()
-                await model.refreshHubTunnel()
-                try? await Task.sleep(for: .seconds(2))
+        // Where sync over the internet stands comes with each revision of
+        // the app's state; the hub's strict networks are read again with
+        // each change of the devices.
+        .task(id: model.devices) { await model.refreshHubTunnel() }
+    }
+
+    /// The settings that concern this phone in its group.
+    @ViewBuilder private var groupSettings: some View {
+        if shows(.notifications) {
+            NotificationSettings()
+            if part == .notifications { NotificationKinds() }
+            if model.phase == .home, WatchLink.shared.watchApp {
+                watchSection
+            }
+        }
+        if part == nil { BackTapSection() }
+        if part == nil {
+            Section {
+                Toggle(isOn: $advanced) {
+                    // Its own height, so that a script with tall marks
+                    // (Devanagari) is not cut at the line's edge.
+                    Text("Advanced settings").fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .listRowBackground(palette.surface)
+        }
+        if part == nil, advanced {
+            NotificationKinds()
+        }
+        if part == nil ? advanced : part == .group {
+            if model.isAdmin, model.phase == .home {
+                lifetimeSection
+            }
+            if let level = model.keyLevel {
+                keyLevelSection(level)
+            }
+        }
+        // Among the advanced ones (AV12): a rare step, for a lost main
+        // device.
+        if part == nil ? advanced : part == .recovery, !model.isRoot, model.phase == .home {
+            Section {
+                Button { changeRoot = true } label: { Text("Move the group to this phone") }
+                    .accessibilityIdentifier("change-root")
+            } footer: {
+                Text("With the group's recovery key, this phone becomes the main device, for example when the old one is lost.")
+            }
+            .listRowBackground(palette.surface)
+        }
+        // Last of the advanced ones, behind a switch of their own: the
+        // servers on the internet and the hub's strict networks, which the
+        // root and the admins set.
+        if part == nil, advanced, model.isAdmin, model.phase == .home {
+            Section {
+                Toggle(isOn: $relaySettings) {
+                    Text("Servers and networks").fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityIdentifier("relay-settings")
+            }
+            .listRowBackground(palette.surface)
+        }
+        if part == nil ? advanced && relaySettings && model.isAdmin && model.phase == .home : part == .away {
+            if let away = model.away {
+                awaySection(away)
+                if model.isAdmin { strictSection }
+            }
+            if let relay = model.blindRelay {
+                relaySection(relay)
             }
         }
     }
@@ -289,7 +294,7 @@ struct SettingsView: View {
                 Text(verbatim: note).font(.caption).foregroundStyle(palette.danger)
             }
         } header: {
-            Text("Everywhere")
+            Text("Internet")
         }
         .listRowBackground(palette.surface)
     }
@@ -325,9 +330,9 @@ struct SettingsView: View {
             }
         } message: {
             if tunnelTo?.vless == true {
-                Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings on the home network.")
+                Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings on the local network.")
             } else {
-                Text("Your devices get the new settings on the home network.")
+                Text("Your devices get the new settings on the local network.")
             }
         }
     }
@@ -335,14 +340,14 @@ struct SettingsView: View {
     private func awayStatus(_ away: AppModel.Away) -> Text {
         guard away.on else { return Text("Off: the globe on Home turns it on.") }
         switch away.status {
-        case .atHome: return Text("At home: syncing directly.")
+        case .atHome: return Text("Local network: syncing directly.")
         case .connecting: return Text("Connecting to the hub through the tunnel…")
         case .connected:
             if let name = away.hub.flatMap({ id in model.devices.first { $0.id == id }?.name }) {
                 return Text("Connected to the hub \(name) through the tunnel.")
             }
             return Text("Connected to the hub through the tunnel.")
-        case .off, .waitingForHub: return Text("Waiting for the hub: open the app at home once, near a computer of the group.")
+        case .off, .waitingForHub: return Text("Waiting for the hub: open the app once on the hub's local network.")
         }
     }
 }
@@ -550,13 +555,12 @@ struct SwatchGrid: Layout {
 }
 
 extension SettingsView {
-    /// The root phone adds its paired watch to the group, with a key in the
+    /// The root or an admin phone adds its paired watch to the group, with a key in the
     /// watch's Secure Enclave (docs/protocol.md, section 10, "Watches";
     /// D-140), and the watch approves this iPhone's actions from then on;
     /// the watch's card makes it an admin, as any device's.
     @ViewBuilder var watchSection: some View {
         let watches = model.devices.filter { $0.role == "watch" }
-        let root = model.devices.contains { $0.isSelf && $0.isRoot }
         Section {
             // The watch's row opens its card, as its tile does.
             ForEach(watches) { w in
@@ -566,7 +570,7 @@ extension SettingsView {
                     NavigationLink(value: w.id) { Text(verbatim: w.name) }
                 }
             }
-            if root, watches.isEmpty {
+            if model.isAdmin, watches.isEmpty {
                 Button { Task { await model.addWatch() } } label: { Text("Add Apple Watch") }
             }
             if model.isAdmin, model.group.keyHasPassword {
@@ -613,7 +617,7 @@ enum SettingsPart: String, CaseIterable, Hashable {
         case .look: Text("Appearance")
         case .notifications: Text("Notifications")
         case .recovery: Text("Recovery key")
-        case .away: Text("Everywhere")
+        case .away: Text("Internet")
         case .group: Text("Group")
         case .about: Text("About")
         }
@@ -643,26 +647,51 @@ enum SettingsPart: String, CaseIterable, Hashable {
     }
 }
 
-/// Notifications on the main page: push while the app is closed, and the
-/// way to the system's own notification settings for this app (sounds,
-/// banners, the lock screen), as Apple's apps have it.
+/// Notifications on the main page (SE3): "Turn on notifications" only
+/// while iOS does not let the app notify. The first press asks iOS; after
+/// a refusal it opens the app's page in iOS's settings, where they also
+/// turn off. Push follows that permission by itself (LiveGroup.tellAbilities).
 struct NotificationSettings: View {
     @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var phase
+    @State private var status: UNAuthorizationStatus?
 
     var body: some View {
-        Section {
-            if PushSetup.accessGroup != nil { PushToggle() }
-            Button {
-                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-            } label: {
-                Text("Notification settings in iOS")
+        Group {
+            if let status, !Self.allows(status) {
+                Section {
+                    Button { Task { await turnOn(status) } } label: { Text("Turn on notifications") }
+                        .accessibilityIdentifier("turn-on-notifications")
+                } header: {
+                    Text("Notifications")
+                } footer: {
+                    // What turning them on tells, before it is on (D-63).
+                    if PushSetup.accessGroup != nil {
+                        Text("A sealed notice goes through Apple's push service; only this phone opens it, and neither Apple nor CBB's service sees your copies. They learn this phone's push token, the address of the device that sends it and when.")
+                    }
+                }
+                .listRowBackground(palette.surface)
             }
-            .accessibilityIdentifier("ios-notifications")
-        } header: {
-            Text("Notifications")
         }
-        .listRowBackground(palette.surface)
+        // Back from iOS's settings, the item shows or goes at once.
+        .task(id: phase) { status = await Self.current() }
+    }
+
+    static func allows(_ s: UNAuthorizationStatus) -> Bool { s == .authorized || s == .provisional || s == .ephemeral }
+
+    private static func current() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    private func turnOn(_ s: UNAuthorizationStatus) async {
+        if s == .notDetermined {
+            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+            if granted, PushSetup.accessGroup != nil { PushSetup.shared.set(on: true) }
+        } else if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+            openURL(url)
+        }
+        status = await Self.current()
     }
 }
 
@@ -678,33 +707,6 @@ struct NotificationKinds: View {
             Text("Notify me when")
         }
         .listRowBackground(palette.surface)
-    }
-}
-
-/// Push while the app is closed (App/PushSetup.swift).
-private struct PushToggle: View {
-    @AppStorage(PushSetup.onKey) private var on = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Toggle(isOn: Binding(get: { on }, set: { PushSetup.shared.set(on: $0); on = $0 })) {
-                Text("Push notifications")
-            }
-            Text("A sealed notice goes through Apple's push service; only this phone opens it, and neither Apple nor CBB's service sees your copies. They learn this phone's push token, the address of the device that sends it and when.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            if let problem = PushSetup.shared.problem {
-                Text(problem).font(.footnote).foregroundStyle(.red)
-            }
-            #if DEBUG
-            // The test tool's input (member/src/pushd/tests.rs,
-            // live_push_to_a_phone), only in a debug build with
-            // -PushTestTools YES; never in a release build.
-            if UserDefaults.standard.bool(forKey: "PushTestTools"), let frame = PushSetup.shared.testFrame() {
-                Button { UIPasteboard.general.string = frame } label: { Text(verbatim: "Copy the push registration (test)") }
-            }
-            #endif
-        }
     }
 }
 
@@ -763,21 +765,52 @@ struct WhyScreen: View {
     @Environment(\.palette) private var palette
     @AppStorage("ShowErrorDetails") private var errorDetails = AppModel.showsErrorDetails
     @State private var reasons: [WhyReason]?
+    @State private var askingAway = false
+    @AppStorage("InternetConsented") private var consented = false
 
     var body: some View {
         Form {
-            WhyList(reasons: reasons, details: errorDetails)
+            WhyList(reasons: reasons, details: errorDetails, button: button)
                 .listRowBackground(palette.surface)
         }
         .scrollContentBackground(.hidden)
         .background(AppBackground())
         .navigationTitle(Text("Why it does not sync"))
-        .task {
-            while !Task.isCancelled {
-                reasons = await model.why()
-                try? await Task.sleep(for: .seconds(2))
-            }
+        .task(id: model.warnings) { reasons = await model.why() }
+        .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
+            Button {
+                consented = true
+                Task { await internetOn() }
+            } label: { Text("Turn on") }
+            Button(role: .cancel) {} label: { Text("Cancel") }
+        } message: {
+            Text("When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
         }
+    }
+
+    /// What a reason's button does: sync on (WH1), Internet on, asked the
+    /// first time (WH2, HM8), leave the group (WH5).
+    private func button(_ r: WhyReason) -> AnyView? {
+        switch r.code {
+        case "sync_off":
+            AnyView(Button {
+                model.turnSync(true)
+                Task { reasons = await model.why() }
+            } label: { Text("Turn on") })
+        case "away_off":
+            AnyView(Button {
+                if consented { Task { await internetOn() } } else { askingAway = true }
+            } label: { Text("Turn on Internet") })
+        case "removed":
+            AnyView(LeaveButton())
+        default:
+            nil
+        }
+    }
+
+    private func internetOn() async {
+        await model.setAway(true)
+        reasons = await model.why()
     }
 }
 

@@ -10,9 +10,10 @@
 //! localization key of the text shown when the extension cannot run.
 //! No `apns-collapse-id`, which would let Apple join two notifications.
 //! A challenge of the service (24 bytes: the value and the hint of the
-//! send key it is for) rides in base64 under `k`; with no body it goes
-//! alone as a background push (`content-available`, priority 5), which
-//! wakes the app without showing anything.
+//! send key it is for) rides in base64 under `k`. A challenge alone, or a
+//! body the member marked silent, goes as a background push
+//! (`content-available`, priority 5), which wakes the app without showing
+//! anything.
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -76,9 +77,12 @@ pub fn payload(body: &[u8], challenge: Option<&Challenge>) -> String {
     format!(r#"{{"aps":{{"alert":{{"loc-key":"{LOC_KEY}"}},"mutable-content":1}},"c":"{}"{k}}}"#, STANDARD.encode(body))
 }
 
-/// The payload of a challenge alone: a background push.
-pub fn background(c: &Challenge) -> String {
-    format!(r#"{{"aps":{{"content-available":1}},"k":"{}"}}"#, STANDARD.encode(c.bytes()))
+/// The payload of a background push: the body when there is one, and
+/// the challenge when there is one, with nothing shown.
+pub fn background(body: Option<&[u8]>, challenge: Option<&Challenge>) -> String {
+    let c = body.map(|b| format!(r#","c":"{}""#, STANDARD.encode(b))).unwrap_or_default();
+    let k = challenge.map(|c| format!(r#","k":"{}""#, STANDARD.encode(c.bytes()))).unwrap_or_default();
+    format!(r#"{{"aps":{{"content-available":1}}{c}{k}}}"#)
 }
 
 /// What an answer from Apple means.
@@ -143,9 +147,9 @@ impl Platform for Apns {
         let auth = format!("bearer {}", self.provider_token());
         let exp = d.expires_s.to_string();
         let (kind, priority, body) = match (d.body, d.challenge.as_ref()) {
-            (Some(b), c) => ("alert", "10", payload(b, c)),
-            (None, Some(c)) => ("background", "5", background(c)),
+            (Some(b), c) if !d.silent => ("alert", "10", payload(b, c)),
             (None, None) => return Outcome::NoPath,
+            (b, c) => ("background", "5", background(b, c)),
         };
         let headers = [
             ("authorization", auth.as_str()),
@@ -195,9 +199,16 @@ mod tests {
         assert_eq!(STANDARD.decode(v["k"].as_str().unwrap()).unwrap(), c.bytes());
         assert!(serde_json::from_str::<serde_json::Value>(&payload(&[0; 4], None)).unwrap().get("k").is_none());
         // A challenge alone wakes the app and shows nothing.
-        let v: serde_json::Value = serde_json::from_str(&background(&c)).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&background(None, Some(&c))).unwrap();
         assert_eq!(v["aps"]["content-available"], 1);
         assert!(v["aps"].get("alert").is_none());
+        assert!(v.get("c").is_none());
+        // A silent body too, within the same limit.
+        let p = background(Some(&[0u8; cbb_core::push::MAX_BODY]), Some(&c));
+        assert!(p.len() <= 4096, "{}", p.len());
+        let v: serde_json::Value = serde_json::from_str(&p).unwrap();
+        assert!(v["aps"].get("alert").is_none() && v["aps"].get("mutable-content").is_none());
+        assert_eq!(STANDARD.decode(v["c"].as_str().unwrap()).unwrap().len(), cbb_core::push::MAX_BODY);
     }
 
     #[test]
@@ -216,7 +227,15 @@ mod tests {
     }
 
     fn delivery<'a>(token: &'a [u8], body: Option<&'a [u8]>, challenge: Option<Challenge>) -> Delivery<'a> {
-        Delivery { env: cbb_core::push::ENV_APNS, token, body, challenge, expires_s: 1_790_000_000, tag: [0; 32] }
+        Delivery {
+            env: cbb_core::push::ENV_APNS,
+            token,
+            body,
+            challenge,
+            silent: false,
+            expires_s: 1_790_000_000,
+            tag: [0; 32],
+        }
     }
 
     fn has(block: &[u8], s: &str) -> bool {
@@ -240,8 +259,9 @@ mod tests {
         assert_eq!(a.send(&delivery(&[1, 2], Some(b"body"), None)), Outcome::Sent);
         assert_eq!(a.send(&delivery(&[1, 2], None, Some(c))), Outcome::Sent);
         assert_eq!(a.send(&delivery(&[0xde, 0xad], Some(b"body"), None)), Outcome::Gone);
+        assert_eq!(a.send(&Delivery { silent: true, ..delivery(&[1, 2], Some(b"body"), None) }), Outcome::Sent);
         let t = taken.lock().unwrap();
-        assert_eq!(t.len(), 3, "each request was posted once");
+        assert_eq!(t.len(), 4, "each request was posted once");
         let (block, body) = &t[0];
         for h in ["/3/device/0102", "alert", "tools.cbb", "1790000000", "apns-priority"] {
             assert!(has(block, h), "{h}");
@@ -250,6 +270,11 @@ mod tests {
         assert_eq!(STANDARD.decode(v["c"].as_str().unwrap()).unwrap(), b"body");
         assert!(has(&t[1].0, "background"));
         assert!(serde_json::from_slice::<serde_json::Value>(&t[1].1).unwrap()["aps"]["content-available"] == 1);
+        // A silent body goes as a background push, at priority 5, with its body.
+        assert!(has(&t[3].0, "background") && !has(&t[3].0, "alert"));
+        let v: serde_json::Value = serde_json::from_slice(&t[3].1).unwrap();
+        assert_eq!(v["aps"]["content-available"], 1);
+        assert_eq!(STANDARD.decode(v["c"].as_str().unwrap()).unwrap(), b"body");
         let tok = a.provider_token();
         assert!(t.iter().all(|(b, _)| has(b, &format!("bearer {tok}"))));
     }

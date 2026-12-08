@@ -6,7 +6,7 @@
 // phone dials the hub through the invitation's guest tunnel and shows its
 // fingerprint, which the inviting admin compares; once admitted, the group
 // runs in the engine, which reaches the hub through that tunnel until the
-// hub's offer comes. A phone joins at home by a pairing window's QR code
+// hub's offer comes. A phone joins on the local network by a pairing window's QR code
 // (pairing06.h).
 #pragma once
 

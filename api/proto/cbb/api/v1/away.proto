@@ -54,7 +54,7 @@ message AwayStatus {}
 // away.set: this device's sync over the internet on or off.
 message AwaySet {
   bool on = 1;
-  // The person agreed to reach a server outside home.
+  // The person agreed to reach a server on the internet.
   bool consent = 2;
 }
 

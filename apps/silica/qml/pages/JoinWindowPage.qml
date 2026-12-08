@@ -6,7 +6,7 @@ import Sailfish.Silica 1.0
 
 // Joining a group of 0.6 (docs/apps.md, "Screens"): the person types the six
 // digits a phone of the group shows in its Add a device, and the phone finds
-// that window at home and proves them; or the person pastes the window's QR
+// that window on the local network and proves them; or the person pastes the window's QR
 // code text. The phone has no camera, so it scans nothing.
 Page {
     id: page

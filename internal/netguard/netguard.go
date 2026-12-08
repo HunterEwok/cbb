@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Package netguard keeps the service's own connections on the home network,
-// and with sync over the internet on, on the home network and the group's own
+// Package netguard keeps the service's own connections on the local network,
+// and with sync over the internet on, on the local network and the group's own
 // servers: its hub, forwarder and relay, and nothing else on the internet.
 // It is the program's own limit, in every system; the installers and cbb
 // global add one outside the program where the system has a way to (the
@@ -19,7 +19,7 @@ import (
 	"syscall"
 )
 
-// limit is what the service may reach beyond the home network.
+// limit is what the service may reach beyond the local network.
 type limit struct {
 	away  bool         // sync over the internet is on
 	dests []netip.Addr // the group's servers, while it is on
@@ -34,15 +34,15 @@ var (
 // Tailscale and similar networks use too.
 var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
 
-// SetCGNAT counts 100.64.0.0/10 as the home network too (on), as the
+// SetCGNAT counts 100.64.0.0/10 as the local network too (on), as the
 // setting CBB_HOME_CGNAT=1 asks; it is outside by default.
 func SetCGNAT(on bool) { cgnat.Store(on) }
 
 // InCGNAT reports whether a is in 100.64.0.0/10 and the setting counts it
-// as the home network.
+// as the local network.
 func InCGNAT(a netip.Addr) bool { return cgnat.Load() && cgnatPrefix.Contains(a.Unmap()) }
 
-// Set gives the addresses beyond the home network that the service may
+// Set gives the addresses beyond the local network that the service may
 // reach: none while sync over the internet is off (away false), the group's
 // hub, forwarder and relay while it is on.
 func Set(away bool, dests []netip.Addr) {
@@ -57,11 +57,11 @@ func Set(away bool, dests []netip.Addr) {
 	current.Store(l)
 }
 
-// ErrOutside is a connection to an address outside the home network that
+// ErrOutside is a connection to an address over the internet that
 // is none of the group's servers.
-var ErrOutside = errors.New("the address is outside the home network and is none of the group's hub, forwarder and relay")
+var ErrOutside = errors.New("the address is not on the local network and is none of the group's hub, forwarder and relay")
 
-// Home reports whether a belongs to the home network: loopback, private
+// Home reports whether a belongs to the local network: loopback, private
 // IPv4, link-local, multicast and broadcast, unique-local IPv6, and with
 // SetCGNAT 100.64.0.0/10.
 func Home(a netip.Addr) bool {
@@ -70,7 +70,7 @@ func Home(a netip.Addr) bool {
 		a.IsMulticast() || a == netip.AddrFrom4([4]byte{255, 255, 255, 255}) || InCGNAT(a)
 }
 
-// Allowed reports whether the service may reach a: the home network, or
+// Allowed reports whether the service may reach a: the local network, or
 // one of the group's servers while sync over the internet is on.
 func Allowed(a netip.Addr) bool {
 	if Home(a) {
@@ -90,12 +90,12 @@ func Control(network, address string, _ syscall.RawConn) error {
 	return nil
 }
 
-// ErrNotHome is a connection to an address outside the home network for a
-// device that is reached only at home, as a TV.
-var ErrNotHome = errors.New("the address is not on the home network, where the device is reached only")
+// ErrNotHome is a connection to an address over the internet for a
+// device that is reached only on the local network, as a TV.
+var ErrNotHome = errors.New("the address is not on the local network, where the device is reached only")
 
 // ControlHome is a net.Dialer's Control that refuses any address outside
-// the home network, whatever a name resolved to.
+// the local network, whatever a name resolved to.
 func ControlHome(network, address string, _ syscall.RawConn) error {
 	ap, err := netip.ParseAddrPort(address)
 	if err != nil || !Home(ap.Addr()) {

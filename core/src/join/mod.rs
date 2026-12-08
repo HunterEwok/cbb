@@ -21,6 +21,7 @@ pub mod guest;
 pub mod info;
 pub mod intro;
 pub mod invitation;
+pub mod restore;
 pub mod session;
 pub mod waiting;
 pub mod welcome;

@@ -43,11 +43,11 @@ When you open the app with no group configured, you have three choices:
 - **Join a group:** On an iPhone, shows this phone's code for a phone of the group to scan with
   **Add a device**; **Scan QR Code** scans the QR code an admin
   computer shows, and you can type its six digits. On Android, HarmonyOS and Aurora OS, scans the
-  QR code shown by **Add a device** on an existing phone or admin computer on your home network,
+  QR code shown by **Add a device** on an existing phone or admin computer on the local network,
   or lets you type its six digits. A phone always joins as a
   member; the main device can promote it to an admin afterward.
 - **Join with an invitation:** Scans an invitation QR code, pastes its text, or opens an
-  invitation file to join a group from outside the home network through the group's hub.
+  invitation file to join a group over the internet through the group's hub.
 
 To add a device from **Home** on the main device or an admin phone, tap **+** and choose
 **Add a device** (on an iPhone it opens the camera to scan the new device's code, and **Show QR
@@ -61,12 +61,12 @@ The **Home** screen shows how many devices are online alongside two switches:
 - **Sync** (house icon): Tap to turn syncing off or on for this phone. Touch and hold to pause
   syncing for 15 minutes, 1 hour, 8 hours, or until you turn it back on. While sync is off, your
   clipboard stays private to this phone.
-- **Everywhere** (globe icon): Turns syncing over the internet on or off. While **Sync** is off,
-  **Everywhere** waits until you turn **Sync** back on.
+- **Internet** (globe icon): Turns syncing over the internet on or off. While **Sync** is off,
+  **Internet** waits until you turn **Sync** back on.
 
-On iPhone and iPad the two switches are called **At home** (Wi-Fi icon) and **Everywhere**
-(globe); turning **At home** off turns **Everywhere** off too, and **Everywhere** turns on only
-while **At home** is on. When something stops syncing, a small connection symbol appears at the bottom of Home:
+On iPhone and iPad the two switches are called **Local network** (Wi-Fi icon) and **Internet**
+(globe); turning **Local network** off turns **Internet** off too, and **Internet** turns on only
+while **Local network** is on. When something stops syncing, a small connection symbol appears at the bottom of Home:
 tap it to see why and what to do. Group notices show one at a time; close one and it does not
 come back.
 
@@ -184,12 +184,13 @@ Basic settings appear first on the **Settings** screen:
   the interface right to left.
 - **Notifications:** Turn individual switches on or off for devices joining or leaving, admin
   changes, freezes, main-device changes, and hub connection problems (on iPhone, under
-  **Advanced settings**, **Notify me when**). On Android, **Notify me when the app is closed**,
-  and on iPhone **Push notifications**, off until you turn it on, enables sealed push notices
-  that wake the phone without revealing your copies; the switch says what Apple or Google and
-  the project's push service learn. On iPhone, **Notification settings in iOS** opens the
-  system's settings for the app's sounds and banners.
-- **Recovery key** (on the main device) or **Move the group to this phone** (on other phones).
+  **Advanced settings**, **Notify me when**). On Android, **Notify me when the app is closed**
+  enables sealed push notices that wake the phone without revealing your copies; the switch says
+  what Google and the project's push service learn. On iPhone, **Turn on notifications** shows
+  while notifications are off and says what Apple and the project's push service learn; once you
+  allow them, sealed push notices come by themselves, and they turn off in iOS's settings.
+- **Recovery key** (on the main device), or on other phones **Move the group to this phone**
+  under **Advanced settings**.
 - **Leave the group:** Deletes this phone's keys and group data while keeping your preferences. Devices of the group that are on drop this phone from their lists at once.
   If this phone is the main device and other devices remain, it asks again and names them, then
   removes them all and leaves. Devices that are on learn it at once; devices that are off keep
@@ -203,7 +204,7 @@ Turn on **Advanced settings** to access:
 
 - **Why it does not sync:** Explains in plain words why this device is not syncing and what to do
   next (on iPhone and iPad it is on **Home** instead, while something is wrong).
-- **Everywhere** and **Blind relay:** Shows tunnel status and lets the main device configure
+- **Internet** and **Blind relay:** Shows tunnel status and lets the main device configure
   a blind relay for groups without a hub ([Over the internet](over-the-internet.md)). On the iPhone and
   the Mac they come last, for the main device and admins, behind their own switch, **Servers and
   networks**, with the hub's **Strict networks**.
@@ -235,8 +236,8 @@ and never hold your clipboard. Each watch app displays:
 
 - How many devices are online and the device list (organized by your phone's collections)
 - Recent group events
-- Your phone's **Sync** (house) and **Everywhere** (globe) switches, called **At home** and
-  **Everywhere** on Apple Watch
+- Your phone's **Sync** (house) and **Internet** (globe) switches, called **Local network** and
+  **Internet** on Apple Watch
 
 On Apple Watch every device opens its card, where the iPhone's admin and hub actions (make it an
 admin or a hub, or take that back) ask your iPhone to do them; open CBB on the iPhone if it says
@@ -255,7 +256,7 @@ whether the app window is open or closed, so there are no manual Send or Fetch b
 Both desktop apps provide:
 
 - **System tray or menu bar icon:** Shows online device count, **Sync** (with pause durations),
-  **Everywhere**, **Open CBB**, **Settings**, update notifications, and **Quit**.
+  **Internet**, **Open CBB**, **Settings**, update notifications, and **Quit**.
 - **Main window:** Displays devices as **Tiles**, a **List**, or **Orbit**, supports custom order
   and **collections**, shows group notices and alerts, and opens a device's details pane beside
   the list.
@@ -272,7 +273,7 @@ Both desktop apps provide:
 - **Settings:** Appearance, all eleven themes, eight languages, **Open at sign-in**, **Advanced
   settings** (on the tray app including **Why it does not sync**), and **Show error details**
   (seven clicks on the version). The Mac app shows a small connection symbol at the bottom of its
-  window while something is wrong (point at it to read why, click it for more), and its menu bar and window use the **At home** and **Everywhere**
+  window while something is wrong (point at it to read why, click it for more), and its menu bar and window use the **Local network** and **Internet**
   switches.
 
 When something does not work as expected, see [Troubleshooting](troubleshooting.md).

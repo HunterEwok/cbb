@@ -3,7 +3,7 @@
 
 // Joining a group of 0.6 (docs/apps.md, "Screens"): Scan Kit reads the QR
 // code a phone of the group shows in its Add a device, or the person types
-// the six digits shown under it and the phone finds that window at home;
+// the six digits shown under it and the phone finds that window on the local network;
 // the phone then proves the digits, and nobody is asked.
 
 import { common } from '@kit.AbilityKit';

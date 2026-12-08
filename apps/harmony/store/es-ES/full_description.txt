@@ -5,7 +5,7 @@ Cómo funciona
 • Un ordenador se une escaneando un código QR o escribiendo seis dígitos; otro teléfono se une desde la pantalla de inicio de la app.
 • Lo que copias en un ordenador llega al teléfono. Para enviar desde el teléfono, toca el botón de pegar de la app, usa el widget Sincronizar portapapeles, el acceso directo de la app o Compartir > CBB.
 • Textos, enlaces, imágenes y archivos de hasta 50 MB.
-• Tu reloj muestra tus dispositivos y activa o desactiva la sincronización y la opción En todas partes.
+• Tu reloj muestra tus dispositivos y activa o desactiva la sincronización y la opción Internet.
 
 Solo tu red
 • En casa, los dispositivos hablan entre sí directamente. Por internet llegan a un ordenador tuyo en casa, y nada en medio puede leer lo copiado.

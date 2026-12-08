@@ -41,7 +41,7 @@ public class AwaySet(
   )
   public val on: Boolean = false,
   /**
-   * The person agreed to reach a server outside home.
+   * The person agreed to reach a server on the internet.
    */
   @field:WireField(
     tag = 2,

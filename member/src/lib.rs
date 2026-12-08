@@ -111,7 +111,7 @@ mod relay;
 pub mod relayd;
 mod releases;
 mod remotepaste;
-mod restore;
+pub mod restoring;
 mod rootless;
 pub mod roster;
 mod sealed;
@@ -240,7 +240,7 @@ Remote control
                           minutes, type types TEXT or standard input there.
   remote [add [-appletv | -roku -consent] [-name NAME] ADDRESS | code | cancel
          | remove TV | pastes TV on|off | type [-tv TV] [TEXT]]
-                          Be the remote of a TV on the home network: an Android TV, a
+                          Be the remote of a TV on the local network: an Android TV, a
                           Google TV or an Apple TV pairs with the code it shows, which code
                           reads from standard input, a Roku over plain HTTP; type types TEXT
                           or standard input in its text field.
@@ -322,7 +322,7 @@ Rarely needed
                           is: it publishes itself and takes connections only on those.
   config [max-copy|max-copy-away SIZE]
                           Show or set the largest copy of images and files this device
-                          sends or fetches, at home and over the internet.
+                          sends or fetches, on the local network and over the internet.
   update -auto [on|off]   Show, or turn on or off, daily automatic updates.
   update -mirror [URL|default]
                           Show or set where updates come from: GitHub, then dl.cbb.tools,
@@ -588,7 +588,7 @@ fn member_port() -> u16 {
 
 /// Why the only hub of a group does not stop without the user's word.
 pub(crate) const NO_OTHER_HUB: &str = cbb_core::en!(
-    "the group has no other hub, so its devices outside the home network stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes"
+    "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes"
 );
 
 /// How a device in no group joins on 0.6: it dials a pairing window.
@@ -600,7 +600,7 @@ fn join_by_window() -> &'static str {
 
 /// Why an invitation of a group made before 0.6 joins nothing.
 pub(crate) const OLD_INVITATION: &str = cbb_core::en!(
-    "this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6"
+    "this invitation comes from a group made before 0.6, which a device joins only on the local network with cbb pair; ask for an invitation of a group of 0.6"
 );
 
 /// cbb pair's usage in no group.
@@ -723,7 +723,7 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
         return Ok(());
     }
     if invite.is_some() {
-        // An invitation of a group made before 0.6, which joins only at home.
+        // An invitation of a group made before 0.6, which joins only on the local network.
         return Err(Error::msg(OLD_INVITATION));
     }
     // cbb pair alone (D-154): this computer shows its own code for a

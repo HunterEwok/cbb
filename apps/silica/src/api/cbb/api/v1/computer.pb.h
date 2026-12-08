@@ -83,7 +83,7 @@ typedef struct _cbb_api_v1_ComputerTv_Add {
     /* "android" or "roku". */
     char *kind;
     char *name;
-    /* Roku: the person agreed to unencrypted control on the home network. */
+    /* Roku: the person agreed to unencrypted control on the local network. */
     bool consent;
 } cbb_api_v1_ComputerTv_Add;
 
@@ -97,7 +97,7 @@ typedef struct _cbb_api_v1_ComputerTv_Type {
     char *text;
 } cbb_api_v1_ComputerTv_Type;
 
-/* computer.tv: Android TV, Google TV and Roku on the home network
+/* computer.tv: Android TV, Google TV and Roku on the local network
  (capability tv.remote). */
 typedef struct _cbb_api_v1_ComputerTv {
     pb_size_t which_op;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Home (docs/apps.md, "Screens"): sync on and off, Everywhere (sync away
+// Home (docs/apps.md, "Screens"): sync on and off, Internet (sync away
 // from home), the paste button that sends what the user copied, what came
 // last and the group's devices as tiles or a list, in the
 // user's order and collections. A tap opens a device, a long press arranges
@@ -611,7 +611,7 @@ struct Main {
   // Where sync stands, the paste button, what came last and the tip.
   @Builder
   top() {
-    // Where sync stands, its switch and Everywhere's.
+    // Where sync stands, its switch and Internet's.
     Row({ space: 12 }) {
       Column({ space: 2 }) {
         Text(this.onlineLine()).fontSize(17).fontColor($r('app.color.text'))

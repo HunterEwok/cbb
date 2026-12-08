@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The home network as the other phones' apps see it: which addresses are
+// The local network as the other phones' apps see it: which addresses are
 // on it, and this phone's own for the QR code.
 
 import { connection } from '@kit.NetworkKit';
@@ -11,7 +11,7 @@ import { Errors } from '../core/Errors';
 // The member port, which the QR code names.
 export const MEMBER_PORT: number = 8764;
 
-// Whether an address is on the home network, as mDNS would publish it:
+// Whether an address is on the local network, as mDNS would publish it:
 // private IPv4, unique-local IPv6, or link-local.
 export function isHome(address: string): boolean {
   const a = address.toLowerCase();

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import AVFoundation
 import CBBKit
 import CryptoKit
 import Foundation
@@ -9,6 +10,7 @@ import os
 import Security
 import UIKit
 import UniformTypeIdentifiers
+import UserNotifications
 
 private let relayLog = Logger(subsystem: "tools.cbb", category: "relay")
 private let browseLog = Logger(subsystem: "tools.cbb", category: "browse")
@@ -194,7 +196,7 @@ final class LiveGroup: GroupController {
     /// How often the phone reads the push face and renewals the member
     /// keeps, which come without an event.
     static let pushPoll: Duration = .seconds(15)
-    /// The member port the phone takes members on at home, as the
+    /// The member port the phone takes members on on the local network, as the
     /// computers'; another when it is taken.
     static let memberPort: UInt32 = 8764
 
@@ -217,6 +219,13 @@ final class LiveGroup: GroupController {
     /// This phone's standing (its sync and its mute) as the engine said it
     /// last.
     private var standing: Cbb_Api_V1_Standing?
+    /// The app's state as the engine sent it last (docs/api.md, "The app's
+    /// state"): everything the screens show comes from it.
+    private var state: Cbb_Api_V1_AppState?
+    /// What runs on the main actor after each new revision of the state.
+    private var onChange: (@MainActor () -> Void)?
+
+    func observe(_ changed: @escaping @MainActor () -> Void) { onChange = changed }
     private var events: Task<Void, Never>?
     private var poll: Task<Void, Never>?
     private var browser: BonjourBrowser?
@@ -427,6 +436,7 @@ final class LiveGroup: GroupController {
         before06 = false
         PushSetup.shared.sink = { [weak self] frame in self?.sendPush(frame) }
         Task {
+            await tellAbilities()
             await refresh()
             await handGroupKey()
             sendPush(PushSetup.shared.frame())
@@ -434,6 +444,27 @@ final class LiveGroup: GroupController {
             startPoll()
             if background { _ = try? await call(.hostPause(.init())) }
             await sendShared()
+        }
+    }
+
+    /// Tells the engine what this iPhone can do, for the app's state's
+    /// capabilities: a camera, push and whether the system lets the app
+    /// notify, a paired watch with the app. Again when the app comes back,
+    /// since the person may have changed them in Settings.
+    func tellAbilities() async {
+        guard inGroup else { return }
+        let notify = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        var a = Cbb_Api_V1_HostAbilities()
+        a.camera = AVCaptureDevice.default(for: .video) != nil
+        a.push = true
+        a.pushAllowed = notify == .authorized || notify == .provisional || notify == .ephemeral
+        a.pairedWatch = WatchLink.shared.watchApp
+        _ = try? await call(.hostAbilities(a))
+        // Push follows iOS's permission (SE3): on once notifications are
+        // allowed, and off, which takes this phone off the push list, once
+        // they are turned off in iOS's settings.
+        if PushSetup.accessGroup != nil, UserDefaults.standard.bool(forKey: PushSetup.onKey) != a.pushAllowed {
+            PushSetup.shared.set(on: a.pushAllowed)
         }
     }
 
@@ -540,23 +571,16 @@ final class LiveGroup: GroupController {
             copyArrived(c)
         case let .clipStanding(s)?:
             standingChanged(s)
-        case let .groupChanged(g)?:
-            let before = snapshot?.role
-            snapshot = g
-            if g.role != before { Task { await handGroupKey() } }
-            Task { await refresh() }
+        case let .stateChanged(s)?:
+            if apply(s) { onChange?() }
         case let .groupNotice(n)?:
             syncLog.notice("a notice about the group: \(n.kind, privacy: .public)")
-            Task { await refresh() }
         case let .groupRootChanged(r)?:
             // Every device shows it until the person saw it, and nobody
             // turns it off.
             syncLog.notice("the group's root changed (step \(r.rootGeneration, privacy: .public))")
             rootChanged = AppModel.RootChange(from: name(of: r.from), to: name(of: r.to), seq: r.rootGeneration)
-            Task {
-                await refresh()
-                await handGroupKey()
-            }
+            Task { await handGroupKey() }
         case let .engineBug(b)?:
             // The member broke; the engine starts it again by itself.
             syncLog.error("the engine broke: \(b.code, privacy: .public): \(b.details, privacy: .public)")
@@ -644,29 +668,50 @@ final class LiveGroup: GroupController {
         Set(list.filter { !$0.self_p && $0.online && !$0.throughHub }.map(\.id.hex))
     }
 
-    /// Reads the group, its devices, this phone's ID and standing and the
-    /// notices from the engine again.
+    /// Reads the app's state from the engine now (state.get), for a moment
+    /// that cannot wait for the next revision: the app's start, the end
+    /// of an action. The revisions themselves come as events.
     func refresh() async {
         guard inGroup, let e = engine else { return }
-        let before = connectedIDs
-        let (snap, devs, status, st, ns) = await Task.detached(priority: .userInitiated) {
-            var all = Cbb_Api_V1_DevicesList()
-            all.offline = true
-            return (try? e.ask(.groupSnapshot(.init()), "group.snapshot") { if case let .groupSnapshot(g) = $0 { g } else { nil } },
-                    try? e.ask(.devicesList(all), "devices.list") { if case let .devicesList(l) = $0 { l.devices } else { nil } },
-                    try? e.ask(.engineStatus(.init()), "engine.status") { if case let .engineStatus(s) = $0 { s } else { nil } },
-                    try? e.ask(.clipStanding(.init()), "clip.standing") { if case let .standing(s) = $0 { s } else { nil } },
-                    try? e.ask(.groupNotices(.init()), "group.notices") { if case let .groupNotices(n) = $0 { n.notices } else { nil } })
+        let s = await Task.detached(priority: .userInitiated) {
+            try? e.ask(.stateGet(.init()), "state.get") { if case let .state(s) = $0 { s } else { nil } }
         }.value
-        if let snap { snapshot = snap }
-        if let devs {
-            list = devs
-            relay?.computers(Set(devs.filter { !$0.self_p && $0.kind != .phone && $0.kind != .watch }.map(\.id.hex)))
-        }
-        if let id = status?.device.id, !id.isEmpty { me = id.hex }
-        if let st { standing = st }
-        if let ns { notices = ns }
+        if let s { _ = apply(s) }
+    }
+
+    /// Takes a revision of the app's state: the group, its devices, this
+    /// phone's ID and standing, the notices, what waits. False for one
+    /// older than the state held.
+    private func apply(_ s: Cbb_Api_V1_AppState) -> Bool {
+        if let old = state, old.epoch == s.epoch, old.revision >= s.revision { return false }
+        let before = connectedIDs
+        let role = snapshot?.role
+        state = s
+        snapshot = s.hasGroup ? s.group : nil
+        list = s.devices
+        if let id = s.devices.first(where: \.self_p)?.id, !id.isEmpty { me = id.hex }
+        if s.hasStanding { standingChanged(s.standing) }
+        notices = s.notices
+        relay?.computers(Set(s.devices.filter { !$0.self_p && $0.kind != .phone && $0.kind != .watch }.map(\.id.hex)))
+        if snapshot?.role != role { Task { await handGroupKey() } }
         if !connectedIDs.subtracting(before).isEmpty { syncedSoon() }
+        return true
+    }
+
+    /// The devices with an action that waits for them (docs/api.md,
+    /// "Actions that wait"), by hex ID.
+    var pendingIDs: Set<String> { Set(state?.pending.map(\.device.hex) ?? []) }
+
+    var pendingActions: [String: AppModel.Waiting] {
+        Dictionary((state?.pending ?? []).map {
+            ($0.device.hex, AppModel.Waiting(id: $0.id, canCancel: $0.canCancel, cancelling: $0.stage == .cancelling))
+        }, uniquingKeysWith: { a, _ in a })
+    }
+
+    func cancelIntent(_ id: String) async throws {
+        var c = Cbb_Api_V1_IntentCancel()
+        c.id = id
+        try await call(.intentCancel(c))
     }
 
     /// The group's records count as synced with a member once one has
@@ -755,8 +800,7 @@ final class LiveGroup: GroupController {
         var d = Cbb_Api_V1_GroupDismiss()
         d.id = id
         try await call(.groupDismiss(d))
-        let fresh: [Notice]? = try? await ask(.groupNotices(.init()), "group.notices") { if case let .groupNotices(n) = $0 { n.notices } else { nil } }
-        notices = fresh ?? notices.filter { $0.id != id }
+        notices = notices.filter { $0.id != id }
     }
 
     func rootChangeSeen() {
@@ -1644,11 +1688,11 @@ final class LiveGroup: GroupController {
     }
 
     /// Adds the group's watch with its key (docs/protocol.md, section 10,
-    /// "Watches"; D-140): the root key, after Face ID, signs its device
-    /// record with the role watch, a member until the root makes it an
-    /// admin as any device.
+    /// "Watches"; D-140, D-148): the root's or an admin's key, after Face
+    /// ID, signs its device record with the role watch, a member until the
+    /// root makes it an admin as any device.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission {
-        guard isRoot else { throw Failure.notRoot }
+        guard inGroup, isAdmin else { throw Failure.notAdmin }
         var w = Cbb_Api_V1_DevicesAddWatch()
         (w.key, w.name, w.os) = (request.key, request.name, "watchos")
         // The watch's own member key, for its own network (D-146): the
@@ -1848,12 +1892,104 @@ final class LiveGroup: GroupController {
         closeProcess(c.process)
     }
 
-    // MARK: Everywhere and the relay
+    // MARK: Restoring the group
+
+    /// Restores the group with its recovery key on this phone in no group
+    /// (docs/protocol.md, "Restoring with the recovery key"): a new root key
+    /// in the Secure Enclave behind Face ID, then the engine reads the key,
+    /// and the app browses the local network by Bonjour for the devices of
+    /// the group the sheet names and hands them over; the engine takes the
+    /// group from the first that answers and makes this phone its main
+    /// device. Every device stays; the group runs at once.
+    func restoreGroup(_ recovery: RecoveryInput) async throws {
+        guard !inGroup, engine != nil else { return }
+        let root = try await newRootKey(reason: String(localized: "Make this phone the group's main device", bundle: .app))
+        let token = host.unlock(root)
+        defer { host.lock(token) }
+        var k = Cbb_Api_V1_HostGroupKey()
+        k.key = Self.point(root.publicKeyDER)
+        try await call(.hostGroupKey(k))
+        do {
+            var open = Cbb_Api_V1_ProcessOpen()
+            open.changeRoot = .init()
+            let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+            let p = opened.process
+            defer { closeProcess(p) }
+            var a = Cbb_Api_V1_ProcessAnswer()
+            a.process = p
+            switch recovery {
+            case let .qr(t): a.sheet.qr = t
+            case let .text(t): a.sheet.text = t
+            case .card: throw Failure.unreachable
+            }
+            try await call(.processAnswer(a))
+            var st = try await next(p, 0, timeoutMS: 0)
+            var browsing: Task<Void, Never>?
+            defer { browsing?.cancel() }
+            while true {
+                try Task.checkCancellation()
+                switch st.state {
+                case let .connecting(c)?:
+                    if browsing == nil, c.hasBrowse {
+                        let group = c.browse.group.lowercased()
+                        browsing = Task { [weak self] in await self?.handMembers(of: group, to: p) }
+                    }
+                case .done?:
+                    try modeBox.newDevice()
+                    joined()
+                    return
+                case let .failed(f)?:
+                    throw Engine.Failure(f.error)
+                case .closed?:
+                    throw Failure.timedOut
+                default:
+                    break
+                }
+                st = try await next(p, st.version)
+            }
+        } catch {
+            KeychainIdentity.removeKey(label: Self.caLabel)
+            _ = try? await call(.hostGroupKey(.init()))
+            throw error
+        }
+    }
+
+    /// Browses for the devices of the group whose tag is group (TXT g; any
+    /// group's when empty), without an open pairing window, and hands each
+    /// new one's addresses to the restoring process p until cancelled.
+    private func handMembers(of group: String, to p: String) async {
+        let found = OSAllocatedUnfairLock<Set<FoundMember>>(initialState: [])
+        let b = BonjourBrowser { all in
+            found.withLock { $0 = all.filter { !$0.pairing && $0.group != nil && (group.isEmpty || $0.group?.lowercased() == group) } }
+        }
+        b.start()
+        defer { b.stop() }
+        var handed = Set<String>()
+        while !Task.isCancelled {
+            for m in found.withLock({ $0 }) where !handed.contains(m.device) {
+                let addrs = await b.addresses(of: m.device)
+                guard !addrs.isEmpty else { continue }
+                var a = Cbb_Api_V1_ProcessAnswer()
+                a.process = p
+                a.found.addrs = addrs
+                do {
+                    try await call(.processAnswer(a))
+                    handed.insert(m.device)
+                    pairLog.notice("handed over a device of the group to restore from")
+                } catch {
+                    pairLog.error("the device found was not taken: \(String(reflecting: error), privacy: .public)")
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+    }
+
+    // MARK: Internet and the relay
 
     /// Sync over the internet as the member runs it; nil outside a group.
     private func awayState() async -> Cbb_Api_V1_Away? {
-        guard inGroup else { return nil }
-        return try? await ask(.awayStatus(.init()), "away.status") { if case let .away(a) = $0 { a } else { nil } }
+        guard inGroup, let s = state, s.hasInternet else { return nil }
+        return s.internet
     }
 
     /// Why sync over the internet of 0.6 does not get through, as the member says.
@@ -1866,8 +2002,7 @@ final class LiveGroup: GroupController {
     /// as the member says.
     func why() async -> [WhyReason] {
         guard inGroup else { return [WhyReason(code: "not_in_group", level: "stop")] }
-        let why: [Cbb_Api_V1_Why] = (try? await ask(.devicesWhy(.init()), "devices.why") { if case let .devicesWhy(w) = $0 { w.why } else { nil } }) ?? []
-        return why.map(WhyReason.init)
+        return (state?.why ?? []).map(WhyReason.init)
     }
 
     /// The blind relay as Settings shows it; nil without a group.
@@ -1915,7 +2050,7 @@ final class LiveGroup: GroupController {
     }
 
     /// Turns sync over the internet on or off; on means the person agreed to
-    /// reach a server outside home.
+    /// reach a server on the internet.
     func setAwayFromHome(_ on: Bool) async throws {
         guard inGroup else { throw Failure.noGroup }
         var s = Cbb_Api_V1_AwaySet()
@@ -1923,17 +2058,39 @@ final class LiveGroup: GroupController {
         try await call(.awaySet(s))
     }
 
-    /// On the root phone, renews the group's server credentials with the
-    /// root key when they are due, asking with Face ID first: only when the
-    /// app comes to the front, never at another moment.
-    private func renewPeriod() async {
-        guard isRoot, await awayState()?.periodDue == true else { return }
+    /// The app's entry: one Face ID, Touch ID or passcode check, which the
+    /// keys then sign with for authorizedFor seconds (the engine hears it by
+    /// host.entered), and with which the root phone renews the group's
+    /// server credentials when the state names that duty (HM21), without
+    /// asking again.
+    func enter() async -> Bool {
         do {
-            try await asking(String(localized: "Renew the group's keys for sync over the internet", bundle: .app)) {
+            _ = try await authorized(reason: String(localized: "Unlock CBB", bundle: .app))
+        } catch {
+            return false
+        }
+        guard inGroup else { return true }
+        var e = Cbb_Api_V1_HostEntered()
+        e.untilMs = UInt64((Date().timeIntervalSince1970 + Self.authorizedFor) * 1000)
+        do { try await call(.hostEntered(e)) } catch {
+            keysLog.error("telling the engine of the entry: \(String(reflecting: error), privacy: .public)")
+        }
+        await renewPeriod()
+        return true
+    }
+
+    /// On the root phone, renews the group's server credentials with the
+    /// root key when the state names that duty, with the entry's check:
+    /// only at the entry, never at another moment. A failure tries again at
+    /// the next entry.
+    private func renewPeriod() async {
+        guard isRoot, state?.duties.contains("renew_server_keys") == true else { return }
+        do {
+            try await asking(String(localized: "Unlock CBB", bundle: .app)) {
                 try await call(.hostPeriod(.init()))
             }
         } catch {
-            relayLog.warning("renewing the group's server credentials; the next time the app opens asks again: \(String(describing: error), privacy: .public)")
+            relayLog.warning("renewing the group's server credentials; the next entry tries again: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -1989,9 +2146,9 @@ final class LiveGroup: GroupController {
         background = false
         Task {
             _ = try? await call(.hostResume(.init()))
+            await tellAbilities()
             await refresh()
             if connectedIDs.isEmpty { browser?.restart() }
-            await renewPeriod()
             await sendShared()
             await offerAdminKey()
         }
@@ -2391,10 +2548,13 @@ final class LiveGroup: GroupController {
     }
 
     /// Sends what the clipboard held to the group.
+    /// Text goes without a connection: the member keeps it as the group's
+    /// copy and hands it to each peer as its connection opens. An image
+    /// waits for a computer, which fetches it from the phone.
     private func send(_ board: AppModel.Board) async throws -> AppModel.SyncResult {
-        guard await connected() else { throw PendingGroup.Failure.noComputers }
         try notMuted()
         if let image = board.image {
+            guard await connected() else { throw PendingGroup.Failure.noComputers }
             var p = Cbb_Api_V1_MediaPart()
             (p.type, p.data) = (image.type, image.data)
             _ = try await sendMedia([p])

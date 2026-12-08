@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# cbb as an always-on member at home, on a NAS or a home server:
+# cbb as an always-on member on the local network, on a NAS or a home server:
 #
 #   docker compose -f compose.home.yaml up -d
 #   docker exec -it cbb cbb pair
 #
 # It needs the host's network: mDNS and the member port must be on the home
 # network, where Docker's bridge would hide them. The host's firewall stays
-# the host's: let the home network reach TCP 8764 (CBB_PORT) and UDP 5353.
+# the host's: let the local network reach TCP 8764 (CBB_PORT) and UDP 5353.
 services:
   cbb:
     # latest is only ever a signed release; pin one by its digest (README.md).

@@ -111,6 +111,16 @@ impl Service {
             }));
         }
         {
+            // What the app's state shows may have changed (docs/api.md,
+            // "The app's state").
+            let svc = Arc::downgrade(self);
+            live.mesh.on_change(Box::new(move || {
+                if let Some(svc) = svc.upgrade() {
+                    svc.api.poke();
+                }
+            }));
+        }
+        {
             let (svc, w) = (self.clone(), Arc::downgrade(&live));
             live.mesh.on_command(Box::new(move |t| match w.upgrade() {
                 Some(l) => svc.live_command(&l, t),
@@ -675,14 +685,13 @@ impl Service {
                 live.tunnel_to_hubs();
             }
             "off" => live.away_off(Duration::ZERO)?,
-            // The records must make this device a hub: an admin key, or the
-            // root's hubs record (cbb global hubs).
+            // A computer, a router or a board that is not frozen; making it
+            // a hub turns its Hub setting on.
             "hub" if !live.mesh.may_be_hub(&live.mesh.device()) => {
-                return Err(Error::msg(cbb_core::en!(
-                    "the group's records do not make this device a hub; the root names its hubs with cbb global hubs"
-                )));
+                return Err(Error::msg(cbb_core::en!("this device cannot be a hub of the group")));
             }
             "hub" => {
+                self.save_hub_setting(true)?;
                 away.make_hub(h)?;
             }
             _ => {}
@@ -813,7 +822,12 @@ impl Service {
                 "a relay learns which devices of the group talk, when and how much, and their addresses; run cbb global relay and read what it says"
             )));
         }
-        let given: Vec<(String, String)> = std::iter::once((h.relay.clone(), h.relay_key.clone()))
+        // The app names its relays in `relays` alone and leaves `relay`
+        // and its key empty: an empty pair is no relay. `default` comes as
+        // a key with no address.
+        let given: Vec<(String, String)> = (!h.relay.is_empty() || !h.relay_key.is_empty())
+            .then(|| (h.relay.clone(), h.relay_key.clone()))
+            .into_iter()
             .chain(h.relays.iter().map(|r| {
                 let (a, k) = r.split_once(' ').unwrap_or((r, ""));
                 (a.to_string(), k.to_string())
@@ -1088,7 +1102,7 @@ impl Service {
             }
             *slot = Some(Pairing::Live);
         }
-        let _open = LiveWindow { svc: self, live: live.clone() };
+        let window = LiveWindow { svc: self, live: live.clone() };
         // The user opens a window where the group is.
         if let Some(n) = live.networks() {
             n.learn_all();
@@ -1165,6 +1179,10 @@ impl Service {
                     }
                     Ok(info) => {
                         (self.log)(&cbb_core::said!("cbb: {} joined the group", info.name));
+                        // Closed before the client hears it is done, so
+                        // that "done" finds no window open and a second may
+                        // open at once.
+                        drop(window);
                         let done = Header { name: info.name, done: true, ..Default::default() };
                         return control::write(out, &control::reply(done, Vec::new()));
                     }
@@ -1403,6 +1421,41 @@ impl Service {
             });
         }
         self.live_join_until(m, Some(hung), out)
+    }
+
+    /// cbb recovery in no group: restores the group of the recovery key
+    /// typed from the sheet (or opened on a YubiKey) from a device of it
+    /// on the local network, and makes this device its root (`crate::restoring`); the
+    /// service then starts in the group. The recovery key is not kept.
+    pub(super) fn restore_group(&self, m: &Message) -> Result<Message> {
+        let h = &m.header;
+        if in_group(&self.state_dir) {
+            return Err(Error::msg(cbb_core::en!("this device is already in a group")));
+        }
+        let Ok(_one) = self.creating.try_lock() else {
+            return Err(Error::msg(cbb_core::en!("a join or a pairing is already running here")));
+        };
+        crate::admin::keys_allowed()?;
+        let text = Zeroizing::new(String::from_utf8_lossy(&m.payload).into_owned());
+        let sheet = if h.name == "yubikey" {
+            crate::restoring::Sheet { secret: crate::piv::recovery::open_one(text.trim())?, group: None }
+        } else {
+            crate::restoring::Sheet::read(&text)?
+        };
+        let me = crate::restoring::Me {
+            name: &self.name,
+            os: cbb_core::format::print::os_number(crate::admin::os_name()),
+            caps: roster::caps_number(&self.caps),
+            role: cbb_core::records::body::ROLE_MEMBER,
+        };
+        let at = if h.address.is_empty() { None } else { Some(crate::resolve(&h.address)?) };
+        let r = crate::restoring::restore(&self.state_dir, &sheet, &me, at)?;
+        (self.log)(&cbb_core::said!(
+            "cbb: restored the group {} with its recovery key: this device is its root, with {} devices",
+            cbb_core::bytes::hex(&r.group.0[..8]),
+            r.devices
+        ));
+        Ok(control::reply(Header { done: true, ..Default::default() }, Vec::new()))
     }
 
     fn live_join_until(&self, m: &Message, hung: Option<Arc<AtomicBool>>, out: &mut impl std::io::Write) -> Result<()> {

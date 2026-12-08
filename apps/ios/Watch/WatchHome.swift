@@ -3,7 +3,7 @@
 import SwiftUI
 
 /// The one page: how many devices are online, the two switches of the
-/// phone (at home, sync; the globe, over the internet), the devices, each
+/// phone (on the local network, sync; the globe, over the internet), the devices, each
 /// opening its card.
 struct WatchHome: View {
     @EnvironmentObject private var model: WatchModel
@@ -37,20 +37,30 @@ struct WatchHome: View {
                 .font(.headline)
             if let sync = model.state.sync {
                 Toggle(isOn: Binding(get: { sync }, set: { model.setSync($0) })) {
-                    Label { Text("At home") } icon: { Image(systemName: "wifi") }
+                    Label { Text("Local network") } icon: { Image(systemName: "wifi") }
                 }
                 .disabled(model.switching)
             }
             if let away = model.state.away {
-                // Off and greyed while At home is off, as on the iPhone.
+                // Off and greyed while On the local network is off, as on the iPhone.
                 Toggle(isOn: Binding(get: { away != .off && model.state.sync != false }, set: { model.setAway($0) })) {
-                    Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
+                    Label { Text("Internet") } icon: { Image(systemName: "globe") }
                 }
                 .disabled(model.switching || model.state.sync == false)
                 awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)
             }
             if let note = model.note {
                 Text(verbatim: note).font(.caption2).foregroundStyle(palette.danger)
+            }
+            // What the watch's own engine could not do (U8), until closed.
+            ForEach(model.state.outcomes ?? []) { o in
+                HStack(alignment: .top) {
+                    outcomeLine(o).font(.caption2).foregroundStyle(palette.danger)
+                    Spacer()
+                    Button { model.dismiss(o) } label: { Image(systemName: "xmark") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Close"))
+                }
             }
             // The phone near opens the window with its own key (D-155).
             if model.approves {
@@ -71,14 +81,9 @@ struct WatchHome: View {
                 }
             }
         }
-        if model.admission != nil {
-            Section {
-                Toggle(isOn: Binding(get: { model.ownNetwork }, set: { model.setOwnNetwork($0) })) {
-                    Text("Sync without iPhone")
-                }
-            } footer: {
-                Text("Over the watch's own Wi-Fi or cellular network, only while the iPhone is out of reach.")
-            }
+        // The watch syncs on its own now: how it reaches the group.
+        if model.onOwn, let away = model.ownAway {
+            awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)
         }
         if model.isAdmin {
             Text("This watch is an admin of the group.").font(.caption2).foregroundStyle(palette.textDim)
@@ -95,10 +100,20 @@ struct WatchHome: View {
         .confirmationDialog(Text("Leave the group?"), isPresented: $confirmLeave) {
             Button(String(localized: "Leave the group"), role: .destructive) { Task { await model.leave() } }
         } message: {
-            Text("The iPhone removes this watch from the group, and the watch deletes its keys.")
+            if model.onOwn {
+                Text("This watch leaves the group and deletes its keys.")
+            } else {
+                Text("The iPhone removes this watch from the group, and the watch deletes its keys.")
+            }
         }
-        if !model.reachable {
+        if !model.reachable, !model.onOwn {
             Text("As the iPhone last said.").font(.caption2).foregroundStyle(palette.textDim)
+        }
+        // At the very bottom: the watch's own settings.
+        Section {
+            NavigationLink { WatchSettingsView() } label: {
+                Label { Text("Settings") } icon: { Image(systemName: "gearshape") }
+            }
         }
     }
 
@@ -118,14 +133,42 @@ struct WatchHome: View {
         .accessibilityValue(d.online ? Text("online") : Text("offline"))
     }
 
+    private func outcomeLine(_ o: WatchState.Outcome) -> Text {
+        switch o.kind {
+        case "no_answer": Text("\(o.device) did not answer in time. Try again.")
+        case "cancel_refused": Text("\(o.device) refused the cancel: the change stays.")
+        default: Text("\(o.device) refused it.")
+        }
+    }
+
     private func awayLine(_ away: WatchState.Away) -> Text {
         switch away {
         case .off: Text("Off")
-        case .atHome: Text("At home: syncing directly.")
+        case .atHome: Text("Local network: syncing directly.")
         case .connecting: Text("Connecting to the hub…")
         case .connected: Text("Through your hub.")
         case .waiting: Text("Waiting for the hub.")
         }
+    }
+}
+
+/// The watch's own settings: the switch for its own network, on by
+/// default and used only while the iPhone is out of reach, and later what
+/// else concerns the watch alone.
+struct WatchSettingsView: View {
+    @EnvironmentObject private var model: WatchModel
+
+    var body: some View {
+        List {
+            Section {
+                Toggle(isOn: Binding(get: { model.ownNetwork }, set: { model.setOwnNetwork($0) })) {
+                    Text("Sync without iPhone")
+                }
+            } footer: {
+                Text("Over the watch's own Wi-Fi or cellular network, only while the iPhone is out of reach.")
+            }
+        }
+        .navigationTitle(Text("Settings"))
     }
 }
 
@@ -145,8 +188,13 @@ struct WatchJoinView: View {
                         .frame(maxWidth: .infinity)
                         .aspectRatio(1, contentMode: .fit)
                         .accessibilityLabel(Text("QR code to join the group"))
+                    // Or typed on the iPhone (JN): the watch has no camera.
+                    let digits = code.digits
+                    Text(verbatim: "\(digits.prefix(3)) \(digits.suffix(3))")
+                        .font(.system(.title3, design: .monospaced).weight(.bold))
+                        .accessibilityLabel(Text(verbatim: digits.map(String.init).joined(separator: " ")))
                 }
-                Text("On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code.")
+                Text("On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code or type the six digits.")
                     .font(.caption2)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(palette.textDim)

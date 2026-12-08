@@ -65,6 +65,6 @@ func TestUnescape(t *testing.T) {
 
 func TestNameOutsideHome(t *testing.T) {
 	if got := Name(t.Context(), "8.8.8.8"); got != "" {
-		t.Errorf("Name asked outside the home network: %q", got)
+		t.Errorf("Name asked over the internet: %q", got)
 	}
 }

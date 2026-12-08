@@ -8,14 +8,14 @@ It speaks the member protocol of [docs/protocol.md](../docs/protocol.md) like an
 
 - keeps its keys in files, so it is never an admin, though it can be a hub
   ([keys](../docs/guide/keys.md#admins-and-attestation));
-- dials the computers on the home network (found by mDNS, or named with `-peer`), and
+- dials the computers on the local network (found by mDNS, or named with `-peer`), and
   publishes itself in mDNS and listens on the member port, TCP 8764, so that phones and
   other devices dial it: a phone syncs with it directly, with no computer on;
 - has no desktop clipboard of its own: other programs use `copy`, `paste` and `watch`.
 
 Over the internet, or on another subnet where mDNS does not reach, it syncs through the group's
 WireGuard tunnel to the hub once `cbb global on` is run on it ("Sync over the internet" below);
-it dials no address outside the home network itself.
+it dials no address over the internet itself.
 
 The protocol core is its own crate, [`core`](../core) (`cbb_core`): certificates, records,
 the hybrid clock, the copies sealed end to end and the rule of incoming copies, the frames
@@ -110,7 +110,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 without a desktop, a TPM or Bluetooth needs none of. It installs
 the program as `/usr/local/bin/cbb`, the `cbb` user and group, the
 service `cbb.service`, the tmux configuration, and, with your consent, mDNS and
-the member port from the home network in the firewall. `--port N`, `--console`, `--express`
+the member port from the local network in the firewall. `--port N`, `--console`, `--express`
 and `--no-firewall` work as on any computer ([the command reference](../docs/reference/cli.md#installers)).
 Running it again updates, and a device installed without the helper stays so. It refuses to
 leave out the helper of a device installed with it, since the helper may hold its keys.
@@ -186,7 +186,7 @@ OpenWrt has no user services, so a router takes the normal install.
 ### OpenWrt
 
 On a router with OpenWrt 25.12 or later (ARM64, ARMv7, x86-64, MIPS or MIPSel; on MIPS cbb
-syncs only at home for now, without sync over the internet), as root:
+syncs only on the local network for now, without sync over the internet), as root:
 
 ```sh
 apk update && apk add curl                    # OpenWrt's uclient-fetch cannot read GitHub's downloads
@@ -209,11 +209,11 @@ cbb global                     # the hub, and whether it is reached through the 
 sudo cbb global off            # forget the tunnel's keys
 ```
 
-Turn it on at home: the device then meets the group's hub (a computer made the hub with
+Turn it on on the local network: the device then meets the group's hub (a computer made the hub with
 `cbb global hub` there) and keeps the hub's offer, its keys and addresses. Whenever the hub is
-neither found on the home network nor connected, it dials the hub through the tunnel: plain
+neither found on the local network nor connected, it dials the hub through the tunnel: plain
 WireGuard to the hub's UDP port, with the member TLS inside, so the clipboard stays encrypted
-end to end. At home it sends nothing to the hub's outside addresses. A hub that hides its
+end to end. On the local network it sends nothing to the hub's outside addresses. A hub that hides its
 tunnel (AmneziaWG and VLESS, as a hub does unless `-no-obfuscate -no-vless`) is reached too: `cbb`
 speaks AmneziaWG, and VLESS over XHTTP through the forwarder's web site, whose
 certificate it checks against the system's CA certificates (`ca-certificates`, or the file
@@ -302,7 +302,7 @@ cbb next link -to 192.168.0.10:8764 -serve 8764:8764 -zone +01:00 -log /ram/link
 cbb service -peer 127.0.0.1:8769
 ```
 
-- `-to host:port`: the member to dial, a computer at home; each connection `cbb`
+- `-to host:port`: the member to dial, a computer on the local network; each connection `cbb`
   makes to the link's local port (`-port`, 8769 by default) becomes a connection of
   the ESP to it. The member protocol and its TLS run on the Pi, so the ESP and the Z80
   see only ciphertext.

@@ -81,7 +81,7 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
             w,
             "{}",
             tr!(
-                "Quiet on {}: a network where this computer has not met its group, so it does not publish itself or take connections there, and only looks for the members. It does once it connects to a member there; at home after a new router, run sudo cbb network.",
+                "Quiet on {}: a network where this computer has not met its group, so it does not publish itself or take connections there, and only looks for the members. It does once it connects to a member there; on the local network after a new router, run sudo cbb network.",
                 st.quiet.join(", ")
             )
         );
@@ -168,25 +168,23 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         ),
         "sync_off" => format!("{} {}", tr!("Sync is off on this device."), tr!("Turn sync on.")),
         "only_device" => format!("{} {}", tr!("This is the group's only device."), tr!("Add a phone or a computer.")),
-        "away_off" => format!(
-            "{} {}",
-            tr!("No device of the group is on this network."),
-            tr!("Turn on Everywhere to sync over the internet.")
-        ),
+        "away_off" => format!("{} {}", tr!("No device of the group is on this network."), tr!("Turn on Internet.")),
         "new_network" => format!(
             "{} {}",
             tr!("This computer has not met its group on this network."),
-            tr!("If this is your home network, run sudo cbb network.")
+            tr!("If you trust this network, run sudo cbb network.")
         ),
         "no_hub" => format!(
             "{} {}",
-            tr!("Everywhere is on, but the group has no hub."),
-            tr!("Make a computer at home the hub, in its advanced settings.")
+            tr!("Internet is on, but the group has no hub."),
+            tr!("Make a computer on the local network the hub, in its advanced settings.")
         ),
         "hub_not_met" => format!(
             "{} {}",
-            tr!("Everywhere is on, but this device has not met the hub at home yet."),
-            tr!("Bring it home once while the hub is on: then it reaches the hub from anywhere.")
+            tr!("Internet is on, but this device has not been on the hub's local network yet."),
+            tr!(
+                "Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere."
+            )
         ),
         "tunnel_blocked" => format!(
             "{} {}",
@@ -209,7 +207,9 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "hub_waiting" => format!(
             "{} {}",
             tr!("This device is the hub, and no device has connected yet."),
-            tr!("Devices outside the home network reach it after they meet it at home with Everywhere on.")
+            tr!(
+                "Devices that connect over the internet reach it after they connect once to its local network with Internet on."
+            )
         ),
         "muted" if r.until_ms > 0 => format!(
             "{} {}",
@@ -227,7 +227,7 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "forwarder_down" => format!(
             "{} {}",
             tr!("The forwarder does not take this hub."),
-            tr!("Devices outside the home network may not reach it; CBB tries again by itself.")
+            tr!("Devices that connect over the internet may not reach it; CBB tries again by itself.")
         ),
         "entries_stale" => format!(
             "{} {}",
@@ -239,7 +239,7 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         }
         "unreached" => format!(
             "{} {}",
-            tr!("Devices at home cannot connect to this one: {}.", r.devices.join(", ")),
+            tr!("Devices on the local network cannot connect to this one: {}.", r.devices.join(", ")),
             tr!("Let CBB through this computer's firewall.")
         ),
         "devices_offline" => tr!("Offline: {}.", r.devices.join(", ")).to_string(),
@@ -250,7 +250,7 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
     }
 }
 
-/// Says when members at home could not connect to this device and sync
+/// Says when members on the local network could not connect to this device and sync
 /// with it only because it dials them back, as Go's writeUnreached: a
 /// firewall here drops the member port, and a phone would not sync.
 fn write_unreached(w: &mut String, st: &Status, devs: &[Device]) {
@@ -275,12 +275,12 @@ fn write_unreached(w: &mut String, st: &Status, devs: &[Device]) {
     let _ = writeln!(
         w,
         "{}",
-        tr!("A firewall here likely drops TCP {} from the home network, and phones cannot reach this device.", port)
+        tr!("A firewall here likely drops TCP {} from the local network, and phones cannot reach this device.", port)
     );
     let _ = writeln!(
         w,
         "{}",
-        tr!("Allow TCP {} and UDP 5353 from the home network, or run the installer again with {}.", port, express)
+        tr!("Allow TCP {} and UDP 5353 from the local network, or run the installer again with {}.", port, express)
     );
 }
 
@@ -498,7 +498,7 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
             detail(w, &r.detail);
         }
     } else if a.hub_device.is_empty() {
-        w.push_str(tr!("Sync over the internet: on; waiting to meet the group's hub on the home network. The hub\n"));
+        w.push_str(tr!("Sync over the internet: on; waiting to meet the group's hub on the local network. The hub\n"));
         w.push_str(tr!("learns this device's keys there, so over the internet it syncs only after that.\n"));
     } else if a.through {
         let _ = writeln!(

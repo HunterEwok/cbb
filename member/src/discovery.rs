@@ -90,7 +90,7 @@ pub trait Peers: Send + Sync + 'static {
     fn window_id(&self) -> String {
         String::new()
     }
-    /// Discovery found the device on the home network, or lost it.
+    /// Discovery found the device on the local network, or lost it.
     fn found(&self, id: &DeviceId, here: bool);
     /// The devices of the group as their IDs show, sorted.
     fn known(&self) -> Vec<String>;
@@ -280,6 +280,19 @@ pub fn window_by_id(id: [u8; 16]) -> crate::error::Result<Option<Window>> {
         (i == id && info.get_property_val_str("p") == Some("1")).then_some(fp)
     })?;
     Ok(open.into_iter().next().map(|(_, (addrs, fp))| Window { addrs, id, fp }))
+}
+
+/// The members of a group announced on the local network, for a device that restores
+/// the group with its recovery key: each one's addresses, browsed for up
+/// to wait. `tag`, when the sheet named the group, is the group's tag
+/// (`g`); without it every member found is given, and the dial tells the
+/// group by its answer.
+pub fn find_members(wait: Duration, tag: Option<&str>) -> crate::error::Result<Vec<Vec<SocketAddr>>> {
+    let found = browse_txt(wait, |info| {
+        let g = info.get_property_val_str("g")?;
+        (info.get_property_val_str("p") != Some("1") && tag.is_none_or(|t| t == g)).then_some(())
+    })?;
+    Ok(found.into_values().map(|(addrs, ())| addrs).collect())
 }
 
 /// Browses for up to wait for the members whose TXT pick takes, then a
@@ -597,7 +610,7 @@ fn dial_loop_as<P: Peers>(node: Arc<P>, addrs: Addrs, peer: Option<DeviceId>, la
             redials = r;
         }
         // A connection up to the peer is left alone; a loopback address
-        // (the tunnel's, a relay's) replaces one at home (`Peers::connected_for`).
+        // (the tunnel's, a relay's) replaces one on the local network (`Peers::connected_for`).
         // Dialed again, the lower device ID's new connection would replace
         // it every time.
         let known = peer.as_ref().or(found.as_ref());
@@ -678,7 +691,7 @@ fn next_wait(last: Duration, up: bool, again: bool) -> Duration {
 }
 
 /// Listens on the member port, on all addresses, for the members that dial
-/// this one; only home network addresses may connect. It returns the port,
+/// this one; only local network addresses may connect. It returns the port,
 /// or None when it cannot listen: the member then only dials.
 pub fn listen<P: Peers>(node: Arc<P>, port: u16, log: Arc<dyn Fn(&str) + Send + Sync>) -> Option<u16> {
     listen_until(node, port, false, None, Arc::new(AtomicBool::new(false)), log)
@@ -808,7 +821,7 @@ impl Repeats {
 }
 
 /// A member port a phone's app opened while it is in the front, so that
-/// members reach it as the group's hub at home or through its tunnel; it
+/// members reach it as the group's hub on the local network or through its tunnel; it
 /// closes on stop or drop.
 pub struct Listener {
     pub port: u16,
@@ -1431,7 +1444,7 @@ fn browse_with<P: Peers>(
                 let addrs = order(dial_addrs(&info).into_iter());
                 if addrs.is_empty() {
                     log(&cbb_core::said!(
-                        "cbb: found {id} by mDNS with no address of a home network ({}); not dialed",
+                        "cbb: found {id} by mDNS with no address of the local network ({}); not dialed",
                         info.get_addresses().iter().map(|a| a.to_ip_addr().to_string()).collect::<Vec<_>>().join(", ")
                     ));
                     continue;
@@ -1490,7 +1503,7 @@ fn browse_with<P: Peers>(
                 untold.remove(&fullname);
                 // Anyone may say goodbye for a member: a device the records
                 // name keeps its dial loop, which its own connection and
-                // the loop's back-off pace. It no longer counts as at home,
+                // the loop's back-off pace. It no longer counts as on the local network,
                 // though, so that sync over the internet may reach it through
                 // the relay meanwhile (a false goodbye costs a call there).
                 let Some(id) = instance_id(&fullname) else { continue };
@@ -1685,7 +1698,7 @@ mod tests {
         }
         assert!(!h.take(a));
         // Another address of the same global IPv6 /64 is the same source;
-        // the devices of the home network's unique-local /64 are not.
+        // the devices of the local network's unique-local /64 are not.
         assert!(!h.take("2001:db8:2:3::99".parse().unwrap()));
         assert!(h.take("fd00:1:2:3::1".parse().unwrap()));
         assert!(h.take("fd00:1:2:3::2".parse().unwrap()));
@@ -2235,7 +2248,7 @@ mod tests {
     /// does not dial with r=listen, and a pairing window with p=1; the
     /// member that dials dials the one that waits, at its port, and a phone
     /// dials both; a device of another group's tag is not dialed. One that
-    /// stops says goodbye, and the others no longer count it at home.
+    /// stops says goodbye, and the others no longer count it on the local network.
     #[cfg(target_os = "linux")]
     #[test]
     fn members_find_each_other_by_mdns() {
@@ -2260,7 +2273,7 @@ mod tests {
         let (wid, fp) = ([0x5au8; 16], [0xa5u8; 32]);
         let (wid_hex, fp_hex) = (cbb_core::bytes::hex(&wid), cbb_core::bytes::hex(&fp));
         let first = announce_window(&format!("w1{nanos:x}"), 40011, &tag, &fp_hex, &wid_hex).expect("announced");
-        // A window seen only at addresses of no home network (a test
+        // A window seen only at addresses of no local network (a test
         // network's) is not one to join.
         let at_home = if_addrs::get_if_addrs()
             .unwrap_or_default()
@@ -2301,10 +2314,10 @@ mod tests {
             }
         };
         wait(&waiter, "published", &|n| n.logged("cbb: publishing this device by mDNS at "));
-        // On a network whose addresses are no home network's (a test
+        // On a network whose addresses are no local network's (a test
         // network's, say), a member is found and not dialed, and says so.
         let away = |n: &FakePeers, who: u8| {
-            n.logged(&format!("cbb: found {} by mDNS with no address of a home network", id(who)))
+            n.logged(&format!("cbb: found {} by mDNS with no address of the local network", id(who)))
         };
         wait(&dialer, "the waiting member dialed", &|n| dialed(n, ports[1]) || away(n, 2));
         if dialed(&dialer, ports[1]) {
@@ -2323,7 +2336,7 @@ mod tests {
         waiter.window.store(true, Ordering::SeqCst);
         wait(&waiter, "published with the window", &|n| n.logged("with the pairing window open"));
         // The member that waits stops: its goodbye tells the others it is
-        // no longer at home.
+        // no longer on the local network.
         waiter.closed.store(true, Ordering::SeqCst);
         wait(&dialer, "the goodbye", &|n| n.seen.lock().unwrap().contains(&(id(2), false)));
         for n in [&dialer, &waiter, &phone, &stranger] {

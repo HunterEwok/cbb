@@ -6,7 +6,7 @@
 // phone dials the hub through the invitation's guest tunnel and shows its
 // fingerprint, which the inviting admin compares; once admitted, the engine
 // runs the group and reaches the hub through that tunnel until the hub's
-// offer comes. A phone joins at home through the pairing window
+// offer comes. A phone joins on the local network through the pairing window
 // (Pairing06.ets).
 
 import { cbb } from '../api/cbb';
@@ -33,7 +33,7 @@ export class Join {
   private answered: boolean = false;
 
   // Joins on member's engine by a remote invitation's text, which the user
-  // accepted (the consent to reach a server outside home), as the phone
+  // accepted (the consent to reach a server on the internet), as the phone
   // named name.
   async startInvite(member: Member, invite: string, name: string): Promise<void> {
     await this.free();

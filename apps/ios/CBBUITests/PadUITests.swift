@@ -23,7 +23,7 @@ final class PadUITests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Home's big screen is an iPad's")
         let app = XCUIApplication()
         let locale = language == "en" ? "en_GB" : language
-        app.launchArguments = ["-showcase", "-PasteChoice", "button", "-deviceLayoutWide", "tiles",
+        app.launchArguments = ["-noEntry", "-showcase", "-PasteChoice", "button", "-deviceLayoutWide", "tiles",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + extra
         app.launch()
         XCUIDevice.shared.orientation = .landscapeLeft

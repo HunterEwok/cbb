@@ -10,7 +10,7 @@ User guides in plain language for anyone sharing a clipboard across phones and c
 | Document | Contents |
 |---|---|
 | [Quick start](guide/quickstart.md) | Set up the phone app, install on your first computer, and share your clipboard. |
-| [How it works](guide/how-it-works.md) | Group roles, end-to-end encryption, and diagrams of how devices connect at home and over the internet. |
+| [How it works](guide/how-it-works.md) | Group roles, end-to-end encryption, and diagrams of how devices connect on the local network and over the internet. |
 | [Installing](guide/install.md) | Install, update, verify checksums, configure firewalls, and uninstall on Linux, macOS, Windows, FreeBSD, OpenWrt, and Docker. |
 | [The apps](guide/apps.md) | Phone, tablet, watch, Android TV, and desktop apps across all platforms. |
 | [Over the internet](guide/over-the-internet.md) | Set up a hub, configure a forwarder or blind relay, and invite remote devices. |
@@ -75,6 +75,7 @@ implementers, and security reviewers.
 | [The record rules against the simulation](simulation-rules.md) | Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first. |
 | [Differential fuzzing](differential.md) | How CI compares the three parser implementations (Go, Rust core, Kotlin kit), runs native fuzzers, and promotes failures to test vectors. |
 | [Platform parity](parity.md) | Capability matrix by device class (computers, phones, small devices) and real-hardware testing status. |
+| [The app scenario](scenario.md) | What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow. |
 | [App specification](apps.md) | Behavior and user interface specification for the phone and desktop apps. |
 | [Roadmap](roadmap.md) | Planned features, agreed designs not yet built, and open research topics. |
 | [Contributing](../CONTRIBUTING.md) | Repository conventions, build commands, and test suites for every component. |

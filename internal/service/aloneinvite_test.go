@@ -58,13 +58,15 @@ func TestAloneInvite(t *testing.T) {
 	hubAt := []string{fmt.Sprintf("127.0.0.1:%d", port)}
 	waitFor(t, "the Rust member a hub", func() bool {
 		_, err := rust.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: port, Addrs: hubAt, Consent: true}, "")
-		// Until the records reach it, it is no admin, nor a hub.
-		if err != nil && !strings.Contains(err.Error(), "admin") && !strings.Contains(err.Error(), "do not make this device a hub") {
+		if err != nil && !strings.Contains(err.Error(), "admin") && !strings.Contains(err.Error(), "cannot be a hub") {
 			t.Fatalf("cbb global hub on the Rust member: %v", err)
 		}
 		return err == nil
 	})
 	rustID := rust.status(t).Device
+	// Any computer may be a hub; inviting takes the admin key, whose
+	// records reach the Rust member on their own time.
+	waitFor(t, "the Rust member an admin", func() bool { return rust.isAdmin(t) })
 	if _, err := rust.do(t, control.Header{Op: control.OpInvite, Expires: 2 * 86400}, ""); err == nil || !strings.Contains(err.Error(), "at most") {
 		t.Errorf("an invitation for two days: %v", err)
 	}

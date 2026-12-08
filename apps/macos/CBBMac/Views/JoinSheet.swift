@@ -17,11 +17,30 @@ struct JoinSheet: View {
     /// The own code ended without a join: out of time, or the system's
     /// prompt closed; the digits are left.
     @State private var ownGone = false
+    /// The camera reads a pairing window's code, on a Mac with one (JN).
+    @State private var scanning = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
             Text("Join a group").font(.title2.weight(.semibold))
-            ownCode
+            if scanning {
+                QRScanner { text in
+                    let link = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard link.lowercased().hasPrefix("cbb://pair?") else { return }
+                    scanning = false
+                    dismiss()
+                    Task { await model.joinGroup(link) }
+                }
+                .frame(height: 220)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            } else {
+                ownCode
+            }
+            // Only on a Mac with a camera: computers show their own code by
+            // default (Capabilities).
+            if QRScanner.available {
+                Button { scanning.toggle() } label: { Text(scanning ? "Show QR Code" : "Scan QR Code") }
+            }
             Text("Joining through a computer? Open a pairing window there and type its six digits or paste its link here.")
                 .foregroundStyle(palette.textDim)
                 .fixedSize(horizontal: false, vertical: true)

@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// The app's state: one snapshot the engine keeps and every screen draws,
+// with a revision that grows only when the snapshot changes
+// (docs/api.md, "The app's state"). Each field serves rows of the app
+// scenario (docs/scenario.md), named beside it.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/away.proto";
+import "cbb/api/v1/common.proto";
+import "cbb/api/v1/devices.proto";
+import "cbb/api/v1/engine.proto";
+import "cbb/api/v1/group.proto";
+
+message AppState {
+  // Grows by one with every change while the epoch stays.
+  uint64 revision = 1;
+  // A new random number when the engine starts and when the group's main
+  // device changes (MV6, MV8): a client that sees a new epoch draws the
+  // whole state anew.
+  uint64 epoch = 2;
+  // The group as group.snapshot says; absent in no group (ST, CR, JN).
+  GroupSnapshotResult group = 3;
+  // Every device of the group, this one too (HM, DC). A device shows
+  // offline only once every way to it has been gone for five seconds;
+  // last_seen_ms is 0 while it is online.
+  repeated Device devices = 4;
+  // The tiles of Home as the person arranged them (HM16 to HM18).
+  DevicesViewResult view = 5;
+  // This device's own sync: on, off, muted (HM5, HM11).
+  Standing standing = 6;
+  // Sync over the internet (HM7 to HM10, AV): a change of its connection
+  // shows only when it lasts a second; seen_ms is 0.
+  Away internet = 7;
+  // What the screens need of engine.status: an update, a bug report that
+  // waits, a computer's remote paste and hub permission.
+  EngineStatusResult engine = 8;
+  // The open notices of the group (NT), the outcomes of actions too.
+  repeated Notice notices = 9;
+  // The actions that wait for another device (DC14, DC15, DC20, DC21).
+  repeated Pending pending = 10;
+  // What may be pressed now, and why not.
+  Can can = 11;
+  // What this device can do, on which the scenario's branches depend.
+  Capabilities capabilities = 12;
+  // Why copies do not flow, most severe first (WH); the Home icon shows
+  // while it is not empty.
+  repeated Why why = 13;
+  // What the engine asks the host to do without asking the person: today
+  // "renew_server_keys" on a main phone whose server credentials period
+  // ends within 14 days (HM21), done with the check at the app's entry.
+  repeated string duties = 14;
+  // Until when the person's entry into the app counts as human
+  // confirmation, as the host said (host.entered); 0 for none.
+  uint64 entered_until_ms = 15;
+}
+
+// An action that waits for another device to answer, or for its outcome to
+// show in the state.
+message Pending {
+  string id = 1;
+  // "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
+  // "freeze", "thaw", "strict_networks", "remove", "paste", "action",
+  // "mute" or "unmute".
+  string action = 2;
+  bytes device = 3;
+  // Unix milliseconds.
+  uint64 since_ms = 4;
+  // The action ends with a notice by then, if no outcome came.
+  uint64 until_ms = 5;
+  Stage stage = 6;
+  // The action has a reverse this device may send (DC20).
+  bool can_cancel = 7;
+
+  enum Stage {
+    STAGE_UNSPECIFIED = 0;
+    // Sent; the device has not answered.
+    SENT = 1;
+    // The device answered; its outcome has not reached the state yet.
+    WAITING_DEVICE = 2;
+    // The person cancelled: the engine sends the reverse once the outcome
+    // is known (DC21).
+    CANCELLING = 3;
+  }
+}
+
+// What may be pressed now: on every other device, and on the group.
+message Can {
+  repeated DeviceCan devices = 1;
+  repeated Allowed group = 2;
+}
+
+message DeviceCan {
+  bytes device = 1;
+  repeated Allowed actions = 2;
+}
+
+message Allowed {
+  // An action as Device.actions names it, or for the group "add_device"
+  // and "move_group".
+  string action = 1;
+  bool allowed = 2;
+  // Why not, as a code of the app's message catalogue: "waiting" (another
+  // action on the device waits), "offline", "rights" (the records do not
+  // let this device), "file_key" (its key is in a file).
+  string why = 3;
+}
+
+// What this device can do (the scenario's "Device abilities").
+message Capabilities {
+  DeviceKind kind = 1;
+  // As the device's hello says: "laptop", "phone", "watch" and so on.
+  string form = 2;
+  // Its key is in hardware.
+  bool hardware_key = 3;
+  // It may serve as a hub: a computer the records let be one.
+  bool may_hub = 4;
+  // What the host said with host.abilities.
+  bool camera = 5;
+  bool push = 6;
+  bool push_allowed = 7;
+  bool paired_watch = 8;
+}
+
+// state.watch: the state now, and from then on the event state_changed
+// with each new revision on the events of the engine. A client that
+// already has a state names it; the answer is the state now all the same.
+message StateWatch {
+  uint64 have_epoch = 1;
+  uint64 have_revision = 2;
+}
+
+// state.get: the state now, for a host without the events (a widget, the
+// Share sheet, a notification).
+message StateGet {}
+
+// intent.cancel: cancel a pending action (DC20). The engine sends the
+// reverse once the action's outcome is known, and nothing when the device
+// did not do it.
+message IntentCancel {
+  string id = 1;
+}
+
+// host.abilities: what the host can do, for capabilities.
+message HostAbilities {
+  bool camera = 1;
+  bool push = 2;
+  // The system lets the app notify (SE3).
+  bool push_allowed = 3;
+  bool paired_watch = 4;
+}
+
+// host.entered: the person entered the app by face, finger or passcode
+// on a phone; the check counts as human confirmation until until_ms (Unix
+// milliseconds), and the host does the state's duties with it.
+message HostEntered {
+  uint64 until_ms = 1;
+}

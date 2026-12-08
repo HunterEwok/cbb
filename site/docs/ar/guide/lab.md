@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6f215e8c49c0 -->
+<!-- source: 87896ed4bc82 -->
 # المختبر
 
 لمن لديه فضول بشأن ميزات Connect Beyond Borders التجريبية التي تتجاوز مزامنة الحافظة اليومية.
@@ -11,7 +11,7 @@
 | التجربة | ماذا تفعل | الدليل |
 |---|---|---|
 | **لوحات مفاتيح بلوتوث وUSB** | هاتف Android أو Aurora OS أو HarmonyOS، أو حاسوب Linux، أو لوحة Arduino Nano ESP32 تكتب نصًا في تلفاز أو جهاز لوحي أو جهاز ألعاب أو حاسوب لا يشغّل Connect Beyond Borders | [لوحات المفاتيح وأجهزة التلفاز](keyboards-and-tvs.md) |
-| **أجهزة التحكم بالتلفاز** | حاسوب على شبكتك المنزلية يكتب مباشرةً في Android TV أو Google TV أو Apple TV أو Roku عبر الشبكة المحلية بوصفه جهاز التحكم الخاص به | [لوحات المفاتيح وأجهزة التلفاز](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
+| **أجهزة التحكم بالتلفاز** | حاسوب على الشبكة المحلية يكتب مباشرةً في Android TV أو Google TV أو Apple TV أو Roku عبر الشبكة المحلية بوصفه جهاز التحكم الخاص به | [لوحات المفاتيح وأجهزة التلفاز](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
 | **Arduino Nano ESP32** | برنامج ثابت لمتحكم دقيق منخفض التكلفة يشغّل Wi-Fi واختبارًا ذاتيًا لبروتوكول TLS 1.3 ولوحة مفاتيح USB وBluetooth LE (الانضمام إلى مجموعة ومزامنة الحافظة مدرجان في [خارطة الطريق](../roadmap.md)) | [البرنامج الثابت لـ ESP32](../../esp32/README.md) |
 | **ZX Spectrum Next** | ينسخ النصوص والأسرار، ويلصق النصوص، ويعرض صور المجموعة على Layer 2، ويستقبل اللصق عن بُعد عبر Raspberry Pi داخل Accelerated Next | [`.cbb` لـ Next](../../apps/zxnext/README.md) |
 

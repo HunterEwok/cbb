@@ -143,12 +143,8 @@ struct DeviceDetailView: View {
             } label: { Text("Stop being a hub") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            // The last hub: said plainly, as the Mac app says it.
-            if model.devices.contains(where: { $0.id != id && $0.hub }) {
-                Text("Your devices outside the home network then go through the group's next hub, if it has one.")
-            } else {
-                Text("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
-            }
+            // Asked only of the last hub: said plainly, as the Mac app says it.
+            Text("The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
         }
         .alert(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing) {
             Button {
@@ -156,7 +152,7 @@ struct DeviceDetailView: View {
             } label: { Text("Make it a hub") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
+            Text("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
         }
     }
 
@@ -216,7 +212,7 @@ struct DeviceDetailView: View {
     }
 
     /// Another device an admin muted: until when, and the way back, as
-    /// Slack shows a pause. This phone's own sync is Home's At home
+    /// Slack shows a pause. This phone's own sync is Home's On the local network
     /// switch.
     @ViewBuilder private func mutedLine(_ d: AppModel.Computer) -> some View {
         if !d.isSelf, model.shownMuted(d) {
@@ -267,12 +263,27 @@ struct DeviceDetailView: View {
         let rows = actionRows(d)
         if model.isWaiting(d) {
             // Asked and not yet answered: whom it waits for, and nothing to
-            // send again until the answer.
+            // send again until the answer but Cancel, where the action has
+            // a reverse (DC15, DC20).
+            let w = model.waitingFor[d.id]
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Waiting for \(d.name) to confirm…")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textDim)
+                if w?.cancelling == true {
+                    Text("Cancelling…")
+                        .font(.footnote)
+                        .foregroundStyle(palette.textDim)
+                } else {
+                    Text("Waiting for \(d.name) to confirm…")
+                        .font(.footnote)
+                        .foregroundStyle(palette.textDim)
+                    if w?.canCancel == true {
+                        Spacer()
+                        Button { Task { await model.cancelWaiting(d) } } label: { Text("Cancel") }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(palette.accent)
+                            .accessibilityIdentifier("cancel-waiting")
+                    }
+                }
             }
             .padding(.vertical, 4)
         }
@@ -299,7 +310,11 @@ struct DeviceDetailView: View {
             rows.append(AnyView(action("star.slash", "Remove admin rights", danger: true) { demoting = true }))
         }
         if d.may.contains("stop_hub") {
-            rows.append(AnyView(action("antenna.radiowaves.left.and.right.slash", "Stop being a hub", danger: true) { unhubbing = true }))
+            // A question only when it is the last hub (DC9).
+            let other = model.devices.contains { $0.id != d.id && $0.hub }
+            rows.append(AnyView(action("antenna.radiowaves.left.and.right.slash", "Stop being a hub", danger: true) {
+                if other { Task { await model.stopHub(d.id) } } else { unhubbing = true }
+            }))
         } else if d.may.contains("make_hub") {
             rows.append(AnyView(action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }))
         }
@@ -345,7 +360,7 @@ struct DeviceDetailView: View {
             }
             if let mark = model.hubMark(d) {
                 Divider().overlay(palette.line)
-                row(Text("Everywhere"), mark == .inUse ? Text("The group's hub, in use now") : Text("The group's hub"))
+                row(Text("Internet"), mark == .inUse ? Text("The group's hub, in use now") : Text("The group's hub"))
             }
             Divider().overlay(palette.line)
             deviceID(d)

@@ -31,11 +31,11 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | One-line installer with checksum and signature verification | yes (`get.sh`) | yes (`get.sh`) | yes (`get.ps1`) | |
 | Package manager | Homebrew | Homebrew | winget (`cbb install` afterward) | Releases generate the winget manifest ([Maintaining](maintainers/README.md)) |
 | Custom member port (default `8764`) | yes (`--port`) | yes (`--port`) | yes (`-Port`) | |
-| Inbound restricted to home network (in `cbb`) | yes | yes | yes | Member port drops non-home source addresses |
-| Inbound restricted to home network (by OS) | yes (ufw, firewalld) | **OS** | yes (Windows Firewall) | macOS application firewall filters per binary, not per IP range |
-| Outbound restricted to home network and group servers (in `cbb`) | yes | yes | yes | `internal/netguard` |
-| Outbound restricted to home network and group servers (by OS) | yes (systemd unit; direct-address hub: **OS**) | **OS** | yes (Windows Firewall rule) | systemd cannot restrict a single UDP port; macOS lacks per-address app firewall rules |
-| Optional `100.64.0.0/10` home network | yes (`--home-cgnat on`) | yes (`--home-cgnat on`) | yes (`-HomeCgnat on`) | Applied consistently to `cbb`, inbound firewall rules, and outbound limits |
+| Inbound restricted to local network (in `cbb`) | yes | yes | yes | Member port drops non-local source addresses |
+| Inbound restricted to local network (by OS) | yes (ufw, firewalld) | **OS** | yes (Windows Firewall) | macOS application firewall filters per binary, not per IP range |
+| Outbound restricted to local network and group servers (in `cbb`) | yes | yes | yes | `internal/netguard` |
+| Outbound restricted to local network and group servers (by OS) | yes (systemd unit; direct-address hub: **OS**) | **OS** | yes (Windows Firewall rule) | systemd cannot restrict a single UDP port; macOS lacks per-address app firewall rules |
+| Optional `100.64.0.0/10` local network | yes (`--home-cgnat on`) | yes (`--home-cgnat on`) | yes (`-HomeCgnat on`) | Applied consistently to `cbb`, inbound firewall rules, and outbound limits |
 | Skip firewall changes on request | `--no-firewall`, `CBB_FIREWALL=no` | `--no-firewall`, `CBB_FIREWALL=no` | `-NoFirewall`, `CBB_FIREWALL=no` | |
 | Error details switch in `cbb` | `-debug`, `CBB_DEBUG=1` | same | same | |
 | Error details switch in installers | yes (`CBB_ERROR_DETAILS=1`) | yes (`CBB_ERROR_DETAILS=1`) | yes (`-Details`, `CBB_ERROR_DETAILS=1`) | |
@@ -64,7 +64,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Manage devices (make admin, remove, freeze/unfreeze, make hub) | yes | yes | yes | yes | Signed via the Rust core (`cbb_member_manage`) |
 | Main-device settings (key level, copy lifetimes, recovery key) | yes | yes | yes | yes | Built and signed in the Rust core (`cbb_member_manage`) |
 | Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | Core implements PIV (`cbb_piv`); moving a group runs on a device already in the group (D-125); USB-C card paths not yet tested on physical cards |
-| Sync over the internet (**Everywhere**) | yes (background and foreground) | While app is open (**OS**) | While app runs (tunnel and blind relay) | While app runs or continuous task (tunnel and blind relay) | iOS suspends background network connections |
+| Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs (tunnel and blind relay) | While app runs or continuous task (tunnel and blind relay) | iOS suspends background network connections |
 | Receive copies automatically | yes (foreground service) | **OS** (while app is open) | yes | While app is in foreground | iOS restricts clipboard reads and writes to the foreground |
 | Send copies without a tap | yes (accessibility service) | **OS** | **OS** | **OS** | iOS uses Back Tap / Action button shortcut; Aurora OS and HarmonyOS send when brought to the foreground |
 | Share sheet / share menu | yes (text, images, files up to 100 MiB) | yes (text, links, images, files up to 50 MiB) | yes (text, images, files up to 50 MiB) | yes (text, links, images, files up to 50 MiB) | |
@@ -92,6 +92,13 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Self-update | yes (`cbb update`, Linux and OpenWrt) | not yet | yes (`.cbb update` through Pi) | |
 | Error details switch | yes (`-debug`, `CBB_DEBUG=1`) | not yet | yes (`.cbb -d`) | |
 
+## The app's state
+
+Every app draws the same [app state](api.md#the-apps-state), which follows the
+[app scenario](scenario.md); the Apple apps are its first implementation. A platform that cannot
+follow a row, or whose system rules require otherwise, asks for an extension that names the row and
+the reason, and the difference is written here. None is written yet.
+
 ## On real devices
 
 This table records what each component implements, how CI verifies it, and what has run on
@@ -116,7 +123,7 @@ physical hardware.
 | Sync over the internet for phones and small devices | Built and tested in CI | Yes: iPhone on mobile data through a Mac hub and the `cbb.tools` forwarder |
 | Multiple hubs and self-hosted blind relay (D-134) | Built and tested in CI | Not yet |
 | Images, files, and formatted text | Built and tested in CI | Not yet |
-| Remote paste and quick actions | Built and tested in CI | Remote paste from iPhone to Mac (at home and over the internet); Windows, Linux, and quick actions not yet |
+| Remote paste and quick actions | Built and tested in CI | Remote paste from iPhone to Mac (on the local network and over the internet); Windows, Linux, and quick actions not yet |
 | TPM 2.0 keys (Linux/Windows), Android Key Attestation, key levels (`cbb keys`) | Built and tested in CI against `swtpm` | Windows VM only; physical TPM PCs and Android hardware not yet |
 | Hybrid signed releases, `cbb update`, Android self-update | Built and tested in CI with pinned YubiKey roots (`internal/release/roots/roots.pem`) | Not yet exercised on a published user upgrade |
 | Project forwarder and open blind relay (`cbb.tools`) | Deployed and tested | Forwarder carried phone sync to a Mac hub |

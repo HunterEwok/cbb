@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! Sync over the internet on real services of a group of 0.6 (docs/protocol.md,
-//! section 11): a member keeps its hub's offer at home, then reaches the hub
+//! section 11): a member keeps its hub's offer on the local network, then reaches the hub
 //! only through the tunnel and syncs there, also through a local UDP port
 //! that leads to the hub; an admin turns it off there; the only hub stops
 //! only with the user's word.
@@ -72,7 +72,7 @@ fn away(st: &Value) -> &Value {
 }
 
 /// The root is the group's hub: the member turns sync over the internet on and
-/// keeps the hub's offer at home, with the group's AmneziaWG settings;
+/// keeps the hub's offer on the local network, with the group's AmneziaWG settings;
 /// started again with no address of the hub, it reaches the hub through the
 /// tunnel, and copies go both ways there; through a local UDP port that
 /// leads to the hub (-tunnel-via) too. The root turns sync over the internet
@@ -134,7 +134,7 @@ fn a_member_syncs_through_its_hub_away_from_home() {
     // tunnel is gone; the keys and the hub's offer stay, so that it knows
     // its hub when it is turned on again.
     g[0].ok(true, json!({"op": "away", "name": "off", "device": "small"}));
-    g[1].wait("the member syncs at home only", |st| {
+    g[1].wait("the member syncs on the local network only", |st| {
         away(st).is_null() && st["peers"].as_array().is_none_or(Vec::is_empty)
     });
     let tunnel: Value = serde_json::from_slice(&std::fs::read(g[1].state().join("tunnel.json")).unwrap()).unwrap();
@@ -144,12 +144,12 @@ fn a_member_syncs_through_its_hub_away_from_home() {
     );
     g[1].ok(true, json!({"op": "away", "name": "off"}));
 
-    // The only hub stops only with the user's word. The member, at home
+    // The only hub stops only with the user's word. The member, on the local network
     // with it, hears that it stopped: it forgets its offer, and its cards
     // show it as no hub, though the root's hubs record still names it.
     let root_addr = g[0].addr();
     g[1].restart(&["-peer", &root_addr], &[]);
-    g[1].wait("the member meets the hub at home", |st| st["peers"].as_array().is_some_and(|p| p.len() == 1));
+    g[1].wait("the member is on the hub's local network", |st| st["peers"].as_array().is_some_and(|p| p.len() == 1));
     assert!(away(&g[1].status()).is_null(), "off shows as off");
     assert_eq!(g[1].find("root").unwrap()["hub"], true);
     has(&g[0].err(true, json!({"op": "away", "name": "hub-off"})), "no other hub");
@@ -175,7 +175,7 @@ fn kept(st: &std::path::Path) -> Vec<String> {
 }
 
 /// The root, the hub, moves the hub to desk and becomes its client, and
-/// lap, which meets both at home, forgets the root's offer, which said it
+/// lap, which meets both on the local network, forgets the root's offer, which said it
 /// moved, and keeps desk's (on the records of 0.6 a hub's offer comes only
 /// from that hub); the root stops desk being a hub, makes it one again,
 /// and keeps its offer.

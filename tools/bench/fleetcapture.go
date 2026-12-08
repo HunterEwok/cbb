@@ -74,7 +74,7 @@ const canary = "cbb-bench-canary"
 // internet's router between an away client and the group's servers, no
 // packet carries the copied text, the run's marker, the group's tag or a
 // device ID in the clear, and the client sends nothing to anyone but the
-// hub and the forwarder. At home, member connections speak only TLS 1.3
+// hub and the forwarder. On the local network, member connections speak only TLS 1.3
 // and carry no copied text in the clear; the device IDs and the group's
 // tag are public there by design (mDNS names them, and the TLS server
 // name is cb-<ID>.local), so only the run's marker is looked for.
@@ -177,10 +177,10 @@ func captures(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		addr := ip + ":8764 -servername cb-" + id + ".local -alpn cbb/4"
 		if out, _ := runOut(ctx, hub, "openssl s_client -tls1_2 -connect "+addr+" </dev/null 2>&1", time.Minute); !strings.Contains(out, "alert protocol version") {
-			return fmt.Errorf("the member port at home did not refuse TLS 1.2 by its version: %q", out)
+			return fmt.Errorf("the member port on the local network did not refuse TLS 1.2 by its version: %q", out)
 		}
 		if out, _ := runOut(ctx, hub, "openssl s_client -tls1_3 -connect "+addr+" </dev/null 2>&1", time.Minute); !strings.Contains(out, "New, TLSv1.3,") {
-			return fmt.Errorf("the member port at home does not speak TLS 1.3: %q", out)
+			return fmt.Errorf("the member port on the local network does not speak TLS 1.3: %q", out)
 		}
 		// The canary in the clear to the member port, which drops it.
 		if _, err := Run(ctx, hub, "bash -c 'exec 3<>/dev/tcp/"+ip+"/8764; echo "+canary+" >&3; sleep 1'", ""); err != nil {
@@ -191,10 +191,10 @@ func captures(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		}
 		if seen[canary] == 0 {
-			return fmt.Errorf("the member at home did not count the canary sent in the clear; the counters see nothing")
+			return fmt.Errorf("the member on the local network did not count the canary sent in the clear; the counters see nothing")
 		}
 		delete(seen, canary)
-		return leaks("member connections at home", seen)
+		return leaks("member connections on the local network", seen)
 	})
 	failClosed(ctx, r, a, c, words)
 	awayLimit(ctx, r, a, c, timeout)
@@ -310,8 +310,8 @@ func failClosed(ctx context.Context, r *Report, a *awayGroup, c *Device, words [
 }
 
 // awayLimit (O10, the fleet's part): the away client takes a file copied
-// at home through the hub while it is within its max-copy-away, and one
-// over it stays at home, where the hub has it, while the client's status
+// on the local network through the hub while it is within its max-copy-away, and one
+// over it stays on the local network, where the hub has it, while the client's status
 // says so and it saves nothing.
 func awayLimit(ctx context.Context, r *Report, a *awayGroup, c *Device, timeout time.Duration) {
 	hub, home := a.hub, a.members[1]
@@ -345,7 +345,7 @@ func awayLimit(ctx context.Context, r *Report, a *awayGroup, c *Device, timeout 
 		if err := eventually(ctx, 2*timeout, func() error {
 			got, err := pastedFile(ctx, hub, time.Minute)
 			if err == nil && got != sum {
-				err = fmt.Errorf("%s at home has another file than the 3 MiB one", hub.Name)
+				err = fmt.Errorf("%s on the local network has another file than the 3 MiB one", hub.Name)
 			}
 			return err
 		}); err != nil {

@@ -85,8 +85,8 @@ whose operator you trust with this; the project's relay keeps none of it in logs
 fn hub_note() -> &'static str {
     tr!("
 The hub does not have to stay on. While it is off, nothing syncs over the internet;
-at home the devices sync with each other without it. Keep it on all the time, turn
-it on when you need it, or sync only at home.
+on the local network the devices sync with each other without it. Keep it on all the time, turn
+it on when you need it, or sync only on the local network.
 ")
 }
 
@@ -106,20 +106,19 @@ fn usage_text() -> String {
                                       -no-vless turn them off; 
                                       -away-on turns sync over the internet on here first
        cbb global hub -on DEVICE [-forward-only] [-forwarder default|address:port -forwarder-key KEY] [address:port...]
-                                      on an admin: make DEVICE, an admin computer with sync over the
+                                      on an admin: make DEVICE, a computer with sync over the
                                       internet on, a hub of the group as well, reached through the forwarder
                                       (without addresses, the project's) or at these addresses;
                                       -forward-only (on the root) makes any computer that is no admin a
                                       hub that only passes the copies on, sealed, and reads none
-       cbb global hub allow [on|off]  whether the group's admins may make this computer a hub while sync
-                                      over the internet is off here, which turns it on for that; only this
-                                      computer's own user sets it
+       cbb global hub allow [on|off]  the Hub setting: on, this computer is one of the group's hubs while
+                                      sync over the internet is on here; stopping the hub turns it off
        cbb global hub off [-on DEVICE] [-yes]
                                       stop being one of the group's hubs, or on an admin make DEVICE
                                       stop; its clients go to the next hub, and without one -yes
                                       agrees that they stop syncing over the internet
        cbb global move DEVICE [-forwarder default|address:port -forwarder-key KEY] [address:port...]
-                                      on the hub: make DEVICE, an admin computer with sync over the
+                                      on the hub: make DEVICE, a computer with sync over the
                                       internet on, the hub in its place, reached through this hub's
                                       forwarder unless others are given; its clients move with it
        cbb global relay default|address:port -key KEY [address:port -key KEY...] [-yes]
@@ -325,7 +324,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                     net.check()?;
                 }
                 // The keys go with it, and new ones reach the hub only on
-                // the home network: a device that meets the hub only through
+                // the local network: a device that meets the hub only through
                 // the tunnel would be cut off from its group until it is at
                 // home again.
                 if let Ok(Some(a)) = status_now(g).map(|s| s.away)
@@ -337,7 +336,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                     println!(
                         "{}",
                         tr!(
-                            "Turning Everywhere off forgets its keys; new ones reach the hub only on the home network,\nso it syncs with its group again only once it is at home, even after cbb global on."
+                            "Turning Internet off forgets its keys; new ones reach the hub only on the local network,\nso it syncs with its group again only once it is on the local network, even after cbb global on."
                         )
                     );
                     confirm(tr!("Type yes to turn it off anyway: "))?;
@@ -364,9 +363,11 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
             println!(
                 "{}",
                 if on {
-                    tr!("The group's admins may make this computer a hub; it turns sync over the internet on for that.")
+                    tr!(
+                        "The Hub setting is on: this computer is one of the group's hubs while sync over the internet is on here."
+                    )
                 } else {
-                    tr!("The group's admins may make this computer a hub only while sync over the internet is on here.")
+                    tr!("The Hub setting is off: this computer is no hub of the group.")
                 }
             );
             return Ok(());
@@ -529,7 +530,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
             println!(
                 "{}",
                 tr!(
-                    "The group's servers are not known yet, so this computer's service still reaches the home network only. Once cbb status shows the hub, {}.",
+                    "The group's servers are not known yet, so this computer's service still reaches the local network only. Once cbb status shows the hub, {}.",
                     ALLOW_HINT
                 )
             );
@@ -680,7 +681,7 @@ fn resolve_addr_port(s: &str) -> Result<String> {
         .map_err(|e| Error::msg(tr!("could not find the address of {}: {}", host, e)))?
         .map(|a| SocketAddr::new(a.ip().to_canonical(), port))
         .collect();
-    // IPv4 first: a home network without IPv6 is the more common case.
+    // IPv4 first: a local network without IPv6 is the more common case.
     ips.sort_by_key(|a| !a.is_ipv4());
     let ep = ips.first().ok_or_else(|| Error::msg(tr!("could not find the address of {}", host)))?;
     println!("{}", tr!("{} is at {}.", host, ep));

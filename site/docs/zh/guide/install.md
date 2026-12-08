@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6d4d050b456e -->
+<!-- source: 108f0b6776c3 -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -156,7 +156,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
    apk update && apk add cbb
    ```
 
-`apk del cbb` 会移除软件包，同时保留 `/etc/cbb` 中的密钥。请注意，`mips` 和 `mipsle` 路由器版本仅在家庭网络内同步（不支持通过互联网同步）。
+`apk del cbb` 会移除软件包，同时保留 `/etc/cbb` 中的密钥。请注意，`mips` 和 `mipsle` 路由器版本仅在本地网络内同步（不支持通过互联网同步）。
 
 ## FreeBSD
 
@@ -168,7 +168,7 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 
 安装程序会安装 `cbb`，添加一个通过 `daemon(8)` 运行服务的 `rc.d` 脚本，并在 `rc.conf` 中添加 `cbb_enable="YES"`。密钥保存在 `/var/db/cbb`，设置保存在 `/usr/local/etc/cbb`。
 
-- **OPNsense**：同一个安装程序还会添加一个插件钩子，使服务显示在 **System > Diagnostics > Services** 中，并让其防火墙规则（位于 `pf` 锚点 `cbb` 中）在过滤器重载后仍然保留。Connect Beyond Borders 运行期间，请关闭 **Services > mDNS Repeater**，因为两者都需要 UDP 端口 5353，而服务会在每个家庭网络接口上自行响应 mDNS。
+- **OPNsense**：同一个安装程序还会添加一个插件钩子，使服务显示在 **System > Diagnostics > Services** 中，并让其防火墙规则（位于 `pf` 锚点 `cbb` 中）在过滤器重载后仍然保留。Connect Beyond Borders 运行期间，请关闭 **Services > mDNS Repeater**，因为两者都需要 UDP 端口 5353，而服务会在每个 LAN 接口上自行响应 mDNS。
 - **pfSense（不受支持）**：安装程序可以在 pfSense 上运行，会打印需在 **Firewall > Rules** 中手动添加的规则，但 pfSense 系统更新可能会将其移除。
 - **FreeBSD 桌面**：在 X11 上，或在支持 data-control 协议的 Wayland 合成器（如 KDE、sway 和 Hyprland）上，重新登录后 XDG 自动启动会运行 `cbb agent`。远程粘贴在 X11 上使用 XTEST，在 wlroots 桌面上使用虚拟键盘；FreeBSD 上的 GNOME 不接受远程粘贴，因为在没有 `logind` 的情况下无法获知锁屏状态。
 
@@ -186,7 +186,7 @@ docker compose -f compose.home.yaml exec cbb cbb pair
 
 ## 防火墙
 
-Connect Beyond Borders 需要传入的 **TCP 端口 8764**（或你自定义的成员端口）和 **UDP 端口 5353**（mDNS），仅限来自家庭网络。
+Connect Beyond Borders 需要传入的 **TCP 端口 8764**（或你自定义的成员端口）和 **UDP 端口 5353**（mDNS），仅限来自本地网络。
 
 安装程序会检测你的防火墙（Linux 上的 `ufw`、`firewalld`、`nftables` 或 `iptables`；FreeBSD 上的 `pf`、`ipfw` 或 OPNsense；macOS 应用程序防火墙；Windows 防火墙）。防火墙关闭时，它不会提及防火墙。防火墙开启时，它会列出所需的端口，并询问是否允许 Connect Beyond Borders 放行这些端口并保持规则为最新：
 

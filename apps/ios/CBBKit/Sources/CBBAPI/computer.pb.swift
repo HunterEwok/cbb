@@ -226,7 +226,7 @@ public nonisolated struct Cbb_Api_V1_ComputerKeyboardResult: Sendable {
   fileprivate var _settings: Cbb_Api_V1_ComputerKeyboard.Settings? = nil
 }
 
-/// computer.tv: Android TV, Google TV and Roku on the home network
+/// computer.tv: Android TV, Google TV and Roku on the local network
 /// (capability tv.remote).
 public nonisolated struct Cbb_Api_V1_ComputerTv: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -328,7 +328,7 @@ public nonisolated struct Cbb_Api_V1_ComputerTv: Sendable {
 
     public var name: String = String()
 
-    /// Roku: the person agreed to unencrypted control on the home network.
+    /// Roku: the person agreed to unencrypted control on the local network.
     public var consent: Bool = false
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()

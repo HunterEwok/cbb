@@ -57,7 +57,7 @@ func TestCall(t *testing.T) {
 }
 
 // TestDialRefuses: credentials of the wrong size are no pairing, and a
-// TV that is not there or outside the home network is not dialed.
+// TV that is not there or over the internet is not dialed.
 func TestDialRefuses(t *testing.T) {
 	ctx := context.Background()
 	if _, err := Dial(ctx, "127.0.0.1:1", Credentials{}, "deck"); !errors.Is(err, ErrNotPaired) {
@@ -74,6 +74,6 @@ func TestDialRefuses(t *testing.T) {
 		t.Error("a TV that is not there was dialed")
 	}
 	if _, err := Dial(ctx, "8.8.8.8:49153", cr, "deck"); err == nil {
-		t.Error("a TV outside the home network was dialed")
+		t.Error("a TV over the internet was dialed")
 	}
 }

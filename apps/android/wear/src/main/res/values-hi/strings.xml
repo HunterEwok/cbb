@@ -13,8 +13,8 @@
     <string name="ask_freeze">%1$s को फ़्रीज़ करें? वह नाम के लिए एडमिन रहता है, पर किसी एडमिन के अनफ़्रीज़ करने तक उसके किसी हस्ताक्षर की गिनती नहीं होती।</string>
     <string name="ask_paste_off">%1$s पर रिमोट पेस्ट बंद करें?</string>
     <string name="ask_remove">%1$s को समूह से हटाएँ?</string>
-    <string name="away">हर जगह</string>
-    <string name="away_at_home">घर पर: सीधे सिंक हो रहा है।</string>
+    <string name="away">इंटरनेट</string>
+    <string name="away_at_home">लोकल नेटवर्क: सीधे सिंक हो रहा है।</string>
     <string name="away_connected">आपके हब के ज़रिए।</string>
     <string name="away_connecting">हब से जुड़ रहा है…</string>
     <string name="away_off">बंद</string>

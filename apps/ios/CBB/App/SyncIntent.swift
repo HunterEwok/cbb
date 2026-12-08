@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import AppIntents
+import UIKit
 
 /// The Home button as an action of the Shortcuts app: it fetches a copy
 /// from another device that waits, or sends Text, by the same rule, and
@@ -28,6 +29,10 @@ struct SyncClipboardIntent: AppIntent, ProgressReportingIntent {
         // The shortcut is set up: Settings stop offering it (BackTapSection).
         UserDefaults.standard.set(true, forKey: BackTapSection.ranKey)
         let said = await AppModel.shared.syncFromShortcut(text: text, progress: progress)
-        return .result(dialog: "\(said)")
+        // With the app in front the gesture runs silently: Home shows the
+        // copy already. The banner says what happened only when the app is
+        // not on screen.
+        let silent = UIApplication.shared.applicationState == .active
+        return .result(dialog: IntentDialog(stringLiteral: silent ? "" : said))
     }
 }

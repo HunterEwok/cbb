@@ -10,10 +10,10 @@ import (
 	"time"
 )
 
-// wanSide (D10, the fleet's part): a member limited to its home interface
+// wanSide (D10, the fleet's part): a member limited to its LAN interface
 // (CBB_INTERFACES, as the OpenWrt package sets it to the router's LAN
 // zones) with a second, internet-side network and no firewall at all
-// takes member TLS from its home network only: a device on the other
+// takes member TLS from the local network only: a device on the other
 // network that reaches the member port gets no handshake, even once the
 // member takes that network as one where it met its group (cbb network),
 // so that the interface limit alone keeps it out.
@@ -35,7 +35,7 @@ func wanSide(ctx context.Context, r *Report, f *Fleet) {
 			return err
 		}
 		// The group counts the other network as one it met on, as when a
-		// router's WAN is another home network, so that only the interface
+		// router's WAN is another local network, so that only the interface
 		// limit stands between it and the member port.
 		if _, err := Run(ctx, rt, "cbb network", ""); err != nil {
 			return err
@@ -62,7 +62,7 @@ func wanSide(ctx context.Context, r *Report, f *Fleet) {
 		}
 		return eventually(ctx, 30*time.Second, func() error {
 			if ok, out := handshake(inside, ip); !ok {
-				return fmt.Errorf("the member does not answer member TLS from its home network: %q", lastLines(out, 4))
+				return fmt.Errorf("the member does not answer member TLS from the local network: %q", lastLines(out, 4))
 			}
 			return nil
 		})

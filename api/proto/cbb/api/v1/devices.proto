@@ -80,6 +80,21 @@ message Device {
   // watch's own iPhone; online is set with it. A device found only by a
   // push is not online.
   bool near = 31;
+  // Where the device stands as a hub, as the app's state shows it
+  // (docs/api.md, "The app's state"); the engine's own lists leave it
+  // unspecified.
+  HubStage hub_stage = 32;
+}
+
+// A hub's steps shown as one each, without a return to "no hub" between.
+enum HubStage {
+  HUB_STAGE_UNSPECIFIED = 0;
+  NO_HUB = 1;
+  // Asked to be a hub; it has not answered yet.
+  STARTING = 2;
+  SERVING = 3;
+  // Asked to stop; its clients go to the next hub.
+  MOVING = 4;
 }
 
 enum DeviceKind {

@@ -4,7 +4,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
-// The consent before Everywhere, sync over the internet, turns on (D-82): what
+// The consent before Internet, sync over the internet, turns on (D-82): what
 // goes where, as on the other phones; accepting turns it on.
 Dialog {
     SilicaFlickable {
@@ -17,7 +17,7 @@ Dialog {
             spacing: Theme.paddingLarge
 
             DialogHeader {
-                title: qsTr("Turn Everywhere on?")
+                title: qsTr("Turn Internet on?")
                 acceptText: qsTr("Turn on")
             }
             Label {
@@ -26,7 +26,7 @@ Dialog {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 color: Theme.highlightColor
-                text: qsTr("When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects at home. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.")
+                text: qsTr("When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone after it next connects to the hub's local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.")
             }
         }
         VerticalScrollDecorator {}

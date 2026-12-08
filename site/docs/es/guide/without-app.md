@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: eb0459b2ae48 -->
+<!-- source: 9959c6c3cd8a -->
 # Sin la app
 
-Para cualquiera que quiera crear y gestionar un grupo de Connect Beyond Borders usando solo ordenadores, sin una app de teléfono. En esta página creas un grupo en un ordenador, añades más ordenadores en tu red doméstica, configuras un segundo administrador y añades ordenadores desde otra red por SSH o por una VPN.
+Para cualquiera que quiera crear y gestionar un grupo de Connect Beyond Borders usando solo ordenadores, sin una app de teléfono. En esta página creas un grupo en un ordenador, añades más ordenadores en tu red local, configuras un segundo administrador y añades ordenadores desde otra red por SSH o por una VPN.
 
 ![Un ordenador Linux sostiene el grupo y añade el Mac y Windows con un código de seis dígitos](../images/without-app.svg)
 
@@ -22,9 +22,9 @@ Elige un ordenador que esté encendido con regularidad (Linux, macOS, Windows o 
 
 **Resultado:** Este ordenador pasa a ser el dispositivo principal del grupo. En un Mac con chip de Apple o chip T2, o en un PC con Linux o Windows con TPM 2.0, sus claves viven en hardware de seguridad; si no, viven en archivos protegidos de los que avisa `cbb new` (consulta [Claves y atestación](keys.md)). Nada guarda una copia de la hoja de recuperación: es la única forma de mover el grupo si se pierde este ordenador.
 
-## 2. Añade ordenadores en tu red doméstica
+## 2. Añade ordenadores en la red local
 
-Instala Connect Beyond Borders en cada ordenador adicional de la misma red doméstica y emparéjalo:
+Instala Connect Beyond Borders en cada ordenador adicional de la misma red local y emparéjalo:
 
 1. En el dispositivo principal (o en cualquier ordenador administrador), abre una ventana de emparejamiento:
 
@@ -67,7 +67,7 @@ Luego escribe la clave de recuperación de la hoja cuando te la pida (o pasa `-y
 
 ## Unirse desde otra red
 
-Para añadir un ordenador que no está en tu red doméstica, puedes enviar una [invitación a través de un hub](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation), o emparejar a través de un túnel SSH o de tu propia VPN.
+Para añadir un ordenador que no está en la red local, puedes enviar una [invitación a través de un hub](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation), o emparejar a través de un túnel SSH o de tu propia VPN.
 
 ### Por SSH
 

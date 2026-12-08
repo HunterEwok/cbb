@@ -61,7 +61,7 @@
 <path class="e-home" d="M635.0,50 L680,50 L680,230 L635.0,230"/>
 <path class="a-home" d="M635.0,230 L643.0,234.4 L643.0,225.6z"/>
 <path class="a-home" d="M635.0,50 L643.0,54.4 L643.0,45.6z"/>
-<text class="note" x="360" y="288" text-anchor="middle">每台设备都通过家庭网络与其他每台设备直接同步。</text>
+<text class="note" x="360" y="288" text-anchor="middle">每台设备都在本地网络中与其他每台设备直接同步。</text>
 <rect class="lbl-bg" x="333.2" y="39.0" width="78.5" height="22" rx="11.0"/>
 <text class="lbl pair" x="372.5" y="54.0" text-anchor="middle">六位数代码</text>
 <rect class="lbl-bg" x="333.2" y="129.0" width="78.5" height="22" rx="11.0"/>

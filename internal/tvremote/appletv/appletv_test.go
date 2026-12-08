@@ -92,7 +92,7 @@ func TestPairCode(t *testing.T) {
 		t.Errorf("a wrong PIN: %v", err)
 	}
 	if _, err := appletv.Pair(ctx, "8.8.8.8:49153", "x"); err == nil {
-		t.Error("a TV outside the home network was dialed")
+		t.Error("a TV over the internet was dialed")
 	}
 }
 

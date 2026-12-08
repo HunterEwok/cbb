@@ -441,7 +441,7 @@ class AppModel(private val app: Context) {
     /**
      * Joins a group of 0.6 by a window's scanned or pasted QR code, or by
      * the six digits the person typed from the window's screen (the window
-     * is then found on the home network), then goes Home. The join screen
+     * is then found on the local network), then goes Home. The join screen
      * runs it, so leaving the screen cancels it.
      */
     suspend fun joinByWindow(text: String): Boolean {
@@ -673,7 +673,7 @@ class AppModel(private val app: Context) {
         notifier.observe(d)
         // Push learns the devices as applied: a device gone or a new root draws a new push key.
         val tag = withContext(Dispatchers.IO) { group.groupTag }
-        withContext(Dispatchers.IO) { PushSetup.group(app, tag, d, group.pushFace, copyTtlMS = group.ttlMS.first) }
+        withContext(Dispatchers.IO) { PushSetup.group(app, tag, d, group.pushFace) }
         update06(root)
         if (shownMessage != null) {
             val now = situation()
@@ -683,7 +683,7 @@ class AppModel(private val app: Context) {
     }
 
     /**
-     * Everywhere and the relay on a group of 0.6, as the Live
+     * Internet and the relay on a group of 0.6, as the Live
      * member runs them (AwayOn06), from where the member says they stand.
      * The relay is the group's, which the root sets.
      */
@@ -782,7 +782,7 @@ class AppModel(private val app: Context) {
         inviteNote = r.fold({ Note(R.string.invite_admitted) }, { e -> describe(e as? Exception ?: Exception(e)) })
     }
 
-    /** Turns sync over the internet on or off; the hub's answer comes on the next connection at home. */
+    /** Turns sync over the internet on or off; the hub's answer comes on the next connection on the local network. */
     suspend fun setAway(on: Boolean) {
         awayNote = try {
             withContext(Dispatchers.IO) { group.setAwayFromHome(on) }

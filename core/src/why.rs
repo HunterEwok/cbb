@@ -81,13 +81,13 @@ pub struct Facts {
     /// The interfaces on networks where this computer has not met its
     /// group, where it does not publish itself.
     pub quiet: Vec<String>,
-    /// Members at home that could not connect to this device.
+    /// Members on the local network that could not connect to this device.
     pub unreached: Vec<String>,
     /// Sync over the internet; None while it is off.
     pub away: Option<AwayFacts>,
     /// The group's records let another device than this one be a hub
     /// (`State::hub_order`): with sync over the internet on and no hub's offer
-    /// kept, this device has not met that hub at home yet.
+    /// kept, this device has not met that hub on the local network yet.
     pub hub_named: bool,
 }
 
@@ -347,7 +347,7 @@ fn not_connected(f: &Facts) -> Reason {
         // A serving hub waits for the others to come.
         Reason::new("hub_waiting", Level::Stop)
     } else if a.hub_device.is_empty() && f.hub_named {
-        // A hub gives its offer only on a member connection at home, or
+        // A hub gives its offer only on a member connection on the local network, or
         // through the group's relay or an invitation's guest tunnel
         // (docs/protocol.md, section 11).
         Reason::new("hub_not_met", Level::Stop)

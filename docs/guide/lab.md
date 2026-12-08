@@ -15,7 +15,7 @@ they may change or be removed, and most have limited testing on physical hardwar
 | Experiment | What it does | Guide |
 |---|---|---|
 | **Bluetooth and USB keyboards** | An Android, Aurora OS, or HarmonyOS phone, a Linux computer, or an Arduino Nano ESP32 types text into a TV, tablet, game console, or computer that does not run Connect Beyond Borders | [Keyboards and TVs](keyboards-and-tvs.md) |
-| **TV remotes** | A computer on your home network types directly into an Android TV, Google TV, Apple TV, or Roku over the local network as its remote | [Keyboards and TVs](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
+| **TV remotes** | A computer on the local network types directly into an Android TV, Google TV, Apple TV, or Roku over the local network as its remote | [Keyboards and TVs](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
 | **Arduino Nano ESP32** | Low-cost microcontroller firmware running Wi-Fi, a TLS 1.3 protocol self-test, and a USB and Bluetooth LE keyboard (joining a group and clipboard syncing are on the [roadmap](../roadmap.md)) | [ESP32 firmware](../../esp32/README.md) |
 | **ZX Spectrum Next** | Copies text and secrets, pastes text, displays group images on Layer 2, and receives remote paste through the Raspberry Pi inside an Accelerated Next | [`.cbb` for the Next](../../apps/zxnext/README.md) |
 

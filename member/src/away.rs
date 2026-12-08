@@ -4,9 +4,9 @@
 //! Sync over the internet on cbb (docs/protocol.md, section 11):
 //! off until the user turns it on (cbb global on), then the hellos offer the
 //! device's tunnel key and its own preshared key, it keeps the offers of the
-//! group's hubs, and whenever no hub is found at home or connected it dials,
+//! group's hubs, and whenever no hub is found on the local network or connected it dials,
 //! through the tunnel, the first hub in the group's order that answers
-//! ("Several hubs"). It fails closed: without the tunnel, it syncs at home
+//! ("Several hubs"). It fails closed: without the tunnel, it syncs on the local network
 //! only, and cbb global says why.
 //!
 //! The state of sync over the internet that the member of 0.6 drives
@@ -62,6 +62,11 @@ pub struct Away {
 impl Away {
     /// Reads the tunnel state; a state of another group is dropped, so the
     /// user turns sync over the internet on again for this one.
+    /// The state directory, which holds the Hub setting too (huballow.rs).
+    pub fn dir(&self) -> &std::path::Path {
+        &self.dir
+    }
+
     pub fn new(dir: PathBuf, group: String, me: DeviceId, log: Arc<dyn Fn(&str) + Send + Sync>) -> Away {
         let mut error = None;
         let st = match State::load(&dir) {

@@ -152,8 +152,9 @@ func (d *Desk) SetPaste(on, enter, console bool) {
 	d.admin(args, false, "")
 }
 
-// SetHubAllow lets the group's admins make this computer a hub while sync
-// over the internet is off here, or not, as cbb global hub allow does.
+// SetHubAllow turns the Hub setting on or off, as cbb global hub allow
+// does: on, this computer is one of the group's hubs while sync over the
+// internet is on here.
 func (d *Desk) SetHubAllow(on bool) {
 	d.admin([]string{"global", "hub", "allow", map[bool]string{true: "on", false: "off"}[on]}, false, "")
 }

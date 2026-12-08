@@ -52,6 +52,6 @@ let package = Package(
             .linkedLibrary("util", .when(platforms: [.linux])),
             .linkedLibrary("gcc_s", .when(platforms: [.linux])),
         ]),
-        .testTarget(name: "CBBKitTests", dependencies: ["CBBKit"]),
+        .testTarget(name: "CBBKitTests", dependencies: ["CBBKit", "CBBModel"]),
     ]
 )

@@ -69,16 +69,16 @@
 <context>
     <name>AwayDialog</name>
     <message>
-        <source>Turn Everywhere on?</source>
-        <translation>تشغيل «في كل مكان»؟</translation>
+        <source>Turn Internet on?</source>
+        <translation>تشغيل «الإنترنت»؟</translation>
     </message>
     <message>
         <source>Turn on</source>
         <translation>تشغيل</translation>
     </message>
     <message>
-        <source>When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects at home. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>عندما لا يكون الهاتف على الشبكة المنزلية، يُزامن عبر نفق WireGuard الخاص بالمحور الخاص بك، وهو حاسوب من المجموعة مُعدّ باستخدام cbb global hub؛ منفذه متاح من الإنترنت، ولكن فقط عبر WireGuard بمفاتيح المجموعة. يردّ المحور على هذا الهاتف في المرة التالية التي يتصل فيها في المنزل. لا يذهب شيء إلى أي مكان آخر، ومن دون النفق لا يوجد اتصال. إيقافه يجعل هذا الهاتف ينسى مفتاح النفق الخاص به.</translation>
+        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
+        <translation>عندما لا يكون الهاتف على الشبكة المحلية، يُزامن عبر نفق WireGuard الخاص بالمحور الخاص بك، وهو حاسوب من المجموعة مُعدّ باستخدام cbb global hub؛ منفذه متاح من الإنترنت، ولكن فقط عبر WireGuard بمفاتيح المجموعة. يردّ المحور على هذا الهاتف بعد المرة التالية التي يتصل فيها بالشبكة المحلية للمحور. لا يذهب شيء إلى أي مكان آخر، ومن دون النفق لا يوجد اتصال. إيقافه يجعل هذا الهاتف ينسى مفتاح النفق الخاص به.</translation>
     </message>
 </context>
 <context>
@@ -517,8 +517,12 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>لا يمكن جعل %1 محورًا بعد. شغّل عليه «في كل مكان»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا.</translation>
+        <source>%1 becomes a hub once Internet is turned on there.</source>
+        <translation>سيصبح %1 محورًا عند تشغيل «الإنترنت» عليه.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be a hub.</source>
+        <translation>لا يمكن أن يكون %1 محورًا.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -561,8 +565,8 @@
         <translation>اختر رمز PIN من ستة أرقام على الأقل يصعب تخمينه.</translation>
     </message>
     <message>
-        <source>Connect the phone to your home Wi-Fi to add a device.</source>
-        <translation>صِل الهاتف بشبكة Wi-Fi المنزلية لإضافة جهاز.</translation>
+        <source>Connect the phone to the same local network as your computers to add a device.</source>
+        <translation>صِل الهاتف بالشبكة المحلية نفسها التي عليها حواسيبك لإضافة جهاز.</translation>
     </message>
     <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
@@ -663,10 +667,6 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>لم تصل الصور أو الملفات إلى %1. حاول مرة أخرى.</translation>
-    </message>
-    <message>
-        <source>The main device must make %1 a hub first.</source>
-        <translation>يجب أن يجعل الجهاز الرئيسي %1 محورًا أولًا.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -1179,10 +1179,6 @@
         <translation>كتم مشرف هذا الهاتف: لا تصل نسخه إلى المجموعة حتى يلغي مشرف الكتم.</translation>
     </message>
     <message>
-        <source>At home: syncing directly.</source>
-        <translation>في المنزل: تتم المزامنة مباشرة.</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>العودة إلى ترتيب المجموعة</translation>
     </message>
@@ -1215,12 +1211,12 @@
         <translation>الأجهزة</translation>
     </message>
     <message>
-        <source>Everywhere is off</source>
-        <translation>«في كل مكان» متوقف</translation>
+        <source>Internet is off</source>
+        <translation>«الإنترنت» متوقف</translation>
     </message>
     <message>
-        <source>Everywhere waits while sync is off</source>
-        <translation>«في كل مكان» ينتظر ما دامت المزامنة متوقفة</translation>
+        <source>Internet waits while sync is off</source>
+        <translation>«الإنترنت» ينتظر ما دامت المزامنة متوقفة</translation>
     </message>
     <message>
         <source>Join a group</source>
@@ -1275,6 +1271,10 @@
         <translation>إيقاف حتى أشغّلها</translation>
     </message>
     <message>
+        <source>On the local network: syncing directly.</source>
+        <translation>الشبكة المحلية: تتم المزامنة مباشرة.</translation>
+    </message>
+    <message>
         <source>Send an invitation</source>
         <translation>إرسال دعوة</translation>
     </message>
@@ -1311,12 +1311,12 @@
         <translation>هذا الهاتف في مجموعة أُنشئت قبل الإصدار 0.6، وهذا الإصدار لم يعد يشغّلها. غادرها على هذا الهاتف، ثم أنشئ مجموعة جديدة أو انضم إلى واحدة. لا يُحذف شيء حتى تغادر.</translation>
     </message>
     <message>
-        <source>Turn Everywhere off</source>
-        <translation>إيقاف «في كل مكان»</translation>
+        <source>Turn Internet off</source>
+        <translation>إيقاف «الإنترنت»</translation>
     </message>
     <message>
-        <source>Turn Everywhere on</source>
-        <translation>تشغيل «في كل مكان»</translation>
+        <source>Turn Internet on</source>
+        <translation>تشغيل «الإنترنت»</translation>
     </message>
     <message>
         <source>Turn sync off</source>
@@ -1331,8 +1331,8 @@
         <translation>اكتب محتوى الحافظة على %1</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app at home once, near a computer of the group.</source>
-        <translation>بانتظار المحور: افتح التطبيق مرة واحدة في المنزل، بالقرب من حاسوب من المجموعة.</translation>
+        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
+        <translation>بانتظار المحور: افتح التطبيق مرة واحدة على الشبكة المحلية للمحور.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1979,10 +1979,6 @@
         <translation>محظورة حتى يقرر الجهاز الرئيسي: %1. قبلها مشرفان بشكل مختلف.</translation>
     </message>
     <message>
-        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>أحضره إلى المنزل مرة واحدة والمحور يعمل: بعدها يصل إلى المحور من أي مكان.</translation>
-    </message>
-    <message>
         <source>CBB %1 is available.</source>
         <translation>يتوفر CBB %1.</translation>
     </message>
@@ -1995,36 +1991,40 @@
         <translation>تحقق من الاتصال بالإنترنت؛ يعيد CBB المحاولة تلقائيًا.</translation>
     </message>
     <message>
+        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>وصّله مرة واحدة بالشبكة المحلية للمحور والمحور يعمل: بعدها يصل إلى المحور من أي مكان.</translation>
+    </message>
+    <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>متصل، لكن لا يوجد جهاز آخر من المجموعة متصل.</translation>
     </message>
     <message>
-        <source>Devices at home cannot connect to this one: %1.</source>
-        <translation>لا تستطيع الأجهزة في المنزل الاتصال بهذا الجهاز: %1.</translation>
+        <source>Devices on the local network cannot connect to this one: %1.</source>
+        <translation>لا تستطيع الأجهزة في الشبكة المحلية الاتصال بهذا الجهاز: %1.</translation>
     </message>
     <message>
-        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
-        <translation>قد لا تصل إليه الأجهزة خارج الشبكة المنزلية؛ يعيد CBB المحاولة تلقائيًا.</translation>
+        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
+        <translation>تصل إليه الأجهزة عبر الإنترنت بعد أن تتصل مرة واحدة بشبكته المحلية و«الإنترنت» مفعّل.</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
-        <translation>تصل إليه الأجهزة خارج الشبكة المنزلية بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل.</translation>
+        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
+        <translation>قد لا تصل إليه الأجهزة التي تتصل عبر الإنترنت؛ يعيد CBB المحاولة تلقائيًا.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>كل شيء تتم مزامنته.</translation>
     </message>
     <message>
-        <source>Everywhere is on, but the group has no hub.</source>
-        <translation>«في كل مكان» مفعّل، لكن ليس للمجموعة محور.</translation>
+        <source>If you trust this network, mark it as trusted.</source>
+        <translation>إن كنت تثق بهذه الشبكة، فحدّدها كشبكة موثوقة.</translation>
     </message>
     <message>
-        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
-        <translation>«في كل مكان» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد.</translation>
+        <source>Internet is on, but the group has no hub.</source>
+        <translation>«الإنترنت» مفعّل، لكن ليس للمجموعة محور.</translation>
     </message>
     <message>
-        <source>If this is your home network, mark it as home.</source>
-        <translation>إن كانت هذه شبكة منزلك، فاجعلها شبكة المنزل.</translation>
+        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
+        <translation>«الإنترنت» مفعّل، لكن هذا الجهاز لم يتصل بالشبكة المحلية للمحور بعد.</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2039,12 +2039,12 @@
         <translation>اسمح لـ CBB في جدار حماية هذا الحاسوب.</translation>
     </message>
     <message>
-        <source>Make a computer at home the hub, on its page in the app.</source>
-        <translation>اجعل حاسوبًا في المنزل محورًا من صفحته في التطبيق.</translation>
-    </message>
-    <message>
         <source>Make a new group and join your devices to it.</source>
         <translation>أنشئ مجموعة جديدة وضمّ أجهزتك إليها.</translation>
+    </message>
+    <message>
+        <source>Make one of your computers the hub, on its page in the app.</source>
+        <translation>اجعل أحد حواسيبك محورًا من صفحته في التطبيق.</translation>
     </message>
     <message>
         <source>Move the group to a new main device with the group's recovery key.</source>
@@ -2183,8 +2183,8 @@
         <translation>قد تحجب هذه الشبكة الأنفاق: فعّل «الشبكات الصارمة» على المحور.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync over the internet.</source>
-        <translation>شغّل «في كل مكان» للمزامنة عبر الإنترنت.</translation>
+        <source>Turn on Internet.</source>
+        <translation>شغّل «الإنترنت».</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

@@ -79,7 +79,7 @@ fn copy() {
     black_box(cbb_core::copies::blob::open_segment(&[7; 32], 0, true, input()).is_ok());
 }
 
-/// Joining a group at home: the invitation from the typed digits and the
+/// Joining a group on the local network: the invitation from the typed digits and the
 /// joiner's start of the CPace exchange.
 #[cfg(feature = "pair")]
 fn pair() {

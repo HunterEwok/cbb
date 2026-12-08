@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9c424bd98bf1 -->
+<!-- source: 5cfbf1946359 -->
 # Claves y atestación
 
 Para cualquiera que quiera entender dónde guarda cada dispositivo sus claves criptográficas, cómo demuestran los dispositivos que sus claves viven en hardware de seguridad y cuándo **exigir atestación** en su grupo. Para la especificación completa del protocolo, consulta [Protocolo](../protocol.md), sección 17, y [Criptografía](../cryptography.md).
@@ -51,7 +51,7 @@ Un grupo creado en un ordenador sin TPM ni Secure Enclave guarda la clave de su 
 
 ### Exigir atestación
 
-Un ajuste del grupo va más allá: **Exigir atestación** (`proven`). Con él activado, solo los dispositivos cuyas claves están demostradas mediante atestación de hardware (`proven`) pueden ser el dispositivo principal o un administrador. En Android, la verificación estricta exige cadenas emitidas a través de Google Remote Key Provisioning (RKP). Un dispositivo principal cuya propia clave no sea `proven` no puede activarlo. Con él desactivado (lo predeterminado), las pruebas sin conexión (Android Key Attestation y los TPM con certificado EK en el chip) se siguen verificando y mostrando, y ninguna información del dispositivo sale de tu red doméstica más allá de descargar la lista compartida de revocaciones de `cbb.tools`.
+Un ajuste del grupo va más allá: **Exigir atestación** (`proven`). Con él activado, solo los dispositivos cuyas claves están demostradas mediante atestación de hardware (`proven`) pueden ser el dispositivo principal o un administrador. En Android, la verificación estricta exige cadenas emitidas a través de Google Remote Key Provisioning (RKP). Un dispositivo principal cuya propia clave no sea `proven` no puede activarlo. Con él desactivado (lo predeterminado), las pruebas sin conexión (Android Key Attestation y los TPM con certificado EK en el chip) se siguen verificando y mostrando, y ninguna información del dispositivo sale de tu red local más allá de descargar la lista compartida de revocaciones de `cbb.tools`.
 
 Solo el **dispositivo principal** del grupo lo cambia:
 

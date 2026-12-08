@@ -7,7 +7,7 @@ import Sailfish.Silica 1.0
 // Settings (docs/apps.md, "Screens", Settings): the language, the
 // notifications, the root's settings, leaving the group, and about the app;
 // seven taps on the version show the switch for the error details; the
-// advanced settings switch shows why the phone does not sync. Everywhere,
+// advanced settings switch shows why the phone does not sync. Internet,
 // sync over the internet, is the globe on Home.
 // The colours follow the phone's ambience, as every Silica app's do.
 Page {

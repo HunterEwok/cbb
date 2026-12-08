@@ -52,6 +52,10 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 /// The most connections of keys this device does not know that wait for
 /// their intro at once.
 const MAX_INTROS_WAITING: usize = 8;
+/// How long a member waits for a restoring device's change of root after
+/// it sent the set: the device writes it with its new root key, which may
+/// ask for a face or a finger.
+const RESTORE_WAIT: Duration = Duration::from_secs(120);
 
 /// One place among those counted by a counter, given back when dropped.
 struct Waiting<'a>(&'a AtomicUsize);
@@ -79,6 +83,10 @@ const SEEN_COPIES: usize = 4096;
 pub const MARKS_FILE: &str = "marks.cbor";
 /// How long a command's sender waits for its result.
 pub const RESULT_WAIT: Duration = Duration::from_secs(30);
+
+/// How long a command waits for the keys statement of a device connected
+/// but just joined.
+const STATEMENT_WAIT: Duration = Duration::from_secs(10);
 
 /// New content a peer's copy brought.
 #[derive(Clone, Debug)]
@@ -108,6 +116,9 @@ pub type OnOther = Box<dyn Fn(&DeviceId, u64, &[u8]) + Send + Sync>;
 /// What runs when a member connection with a device is up, after the
 /// hello went: the service sends `tunnel` to a hub then.
 pub type OnConnected = Box<dyn Fn(&DeviceId) + Send + Sync>;
+/// What runs when something an app's state shows may have changed: a
+/// connection began or ended, a hello or a reach came, a hub spoke.
+pub type OnChange = Box<dyn Fn() + Send + Sync>;
 /// A pairing a device opened on the member port (ALPN `cbb-pair/3`), or
 /// through a guest tunnel, once its first frame came: its socket, the TLS
 /// session, the session's pairing exporter and message 64, for the pairing
@@ -148,6 +159,9 @@ pub struct Mesh {
     /// Lock order: statements after set, never set while statements is
     /// held (state() takes set).
     statements: Mutex<Statements>,
+    /// Told each time a keys statement comes, for a command that waits
+    /// for its receiver's (`Mesh::command`).
+    statement_came: std::sync::Condvar,
     store: Mutex<FileStore>,
     book: Mutex<Book>,
     marks: Mutex<Marks>,
@@ -197,6 +211,7 @@ pub struct Mesh {
     on_connected: RwLock<Vec<OnConnected>>,
     on_evidence: RwLock<Option<OnOther>>,
     on_peer_hello: RwLock<Option<OnConnected>>,
+    on_change: RwLock<Vec<OnChange>>,
     on_pair: RwLock<Option<OnPair>>,
     /// By command ID: the device it went to and who waits for its result.
     waiting: Mutex<HashMap<[u8; 16], Awaited>>,
@@ -206,6 +221,9 @@ pub struct Mesh {
     /// The group's server credentials, which this member keeps, brings up
     /// to date and passes on (`crate::faces`).
     faces: Faces,
+    /// Held from a refresh of the faces until what it signed is sent, so
+    /// that the peers take a period before what a later refresh signs in it.
+    faces_sending: Mutex<()>,
     /// The forwarders of the group's hubs, as this device knows them as
     /// the root (`faces::HubForwarders`).
     hub_forwarders: crate::faces::HubForwarders,
@@ -376,7 +394,7 @@ impl Read for Reader<'_> {
 }
 
 /// A pairing's first frame (`join::first_frame`) on sock: within
-/// `discovery::HELLO_TIMEOUT` from another device of the home network, as
+/// `discovery::HELLO_TIMEOUT` from another device of the local network, as
 /// its handshake had to start; within the handshake's time from the
 /// loopback address, where a joiner comes from far through a tunnel or a
 /// relay.
@@ -457,6 +475,7 @@ impl Mesh {
                 push_saved,
                 applied: Mutex::new(push::Applied::of(&set.state())),
                 statements: Mutex::new(statements),
+                statement_came: std::sync::Condvar::new(),
                 book: Mutex::new(book),
                 store: Mutex::new(store),
                 marks: Mutex::new(marks),
@@ -497,11 +516,13 @@ impl Mesh {
                 on_connected: RwLock::new(Vec::new()),
                 on_evidence: RwLock::new(None),
                 on_peer_hello: RwLock::new(None),
+                on_change: RwLock::new(Vec::new()),
                 on_pair: RwLock::new(None),
                 waiting: Mutex::new(HashMap::new()),
                 releases: RwLock::new(None),
                 entries: RwLock::new(None),
                 faces,
+                faces_sending: Mutex::new(()),
                 hub_forwarders: crate::faces::HubForwarders::open(dir),
                 log,
                 closed: AtomicBool::new(false),
@@ -540,6 +561,7 @@ impl Mesh {
             st.save()?;
             st.messages()
         };
+        self.statement_came.notify_all();
         for f in msgs {
             self.broadcast(&f, None);
         }
@@ -595,6 +617,19 @@ impl Mesh {
     /// `hellos` holds it.
     pub fn on_peer_hello(&self, f: OnConnected) {
         *self.on_peer_hello.write().unwrap() = Some(f);
+    }
+
+    /// Adds what runs when something an app's state shows may have
+    /// changed (docs/api.md, "The app's state").
+    pub fn on_change(&self, f: OnChange) {
+        self.on_change.write().unwrap().push(f);
+    }
+
+    /// Tells the hooks of [`Mesh::on_change`].
+    pub fn tell_change(&self) {
+        for f in self.on_change.read().unwrap().iter() {
+            f();
+        }
     }
 
     /// Where a pairing on the member port goes while a window is open;
@@ -844,6 +879,7 @@ impl Mesh {
         let own = self.own();
         let s = Signers { member: &*own.member, root, root_here, secret: self.faces.secret() };
         let servers = self.group_servers(state, root_here);
+        let sending = self.faces_sending.lock().unwrap();
         match self.faces.refresh(state, &s, &servers) {
             Ok(signed) => {
                 for (server, envs) in signed {
@@ -854,6 +890,7 @@ impl Mesh {
             }
             Err(e) => self.logf(&cbb_core::said!("cbb: the server credentials: {}", e.for_log())),
         }
+        drop(sending);
         self.push_faces.look(self, state);
     }
 
@@ -1168,6 +1205,7 @@ impl Mesh {
         if let Some(f) = &*self.on_peer_hello.read().unwrap() {
             f(&conn.peer);
         }
+        self.tell_change();
         self.offer_newer(conn, h);
     }
 
@@ -1418,6 +1456,9 @@ impl Mesh {
         orders: Option<&[u8]>,
     ) -> Result<CommandResult> {
         let state = self.state();
+        if orders.is_some() {
+            self.wait_statement(&state, &to);
+        }
         let now = crate::uptime::wall_ms().max(0) as u64;
         let f =
             self.book.lock().unwrap().send(signer, &state, &self.statements.lock().unwrap(), to, kind, orders, now)?;
@@ -1431,6 +1472,25 @@ impl Mesh {
         let r = rx.recv_timeout(RESULT_WAIT);
         self.waiting.lock().unwrap().remove(&id);
         r.map_err(|_| Error::msg(cbb_core::en!("the device did not answer the command")))
+    }
+
+    /// Waits up to STATEMENT_WAIT for the keys statement of `to`, a
+    /// device of the group that just joined: its statement comes soon
+    /// after, over its connection once it is made or from a peer, and a
+    /// command's orders are sealed to it.
+    fn wait_statement(&self, state: &State, to: &DeviceId) {
+        if state.device(to).is_none_or(|d| d.frozen) {
+            return;
+        }
+        let until = Instant::now().checked_add(STATEMENT_WAIT);
+        let mut st = self.statements.lock().unwrap();
+        while !st.sealing(state).contains_key(to) {
+            let left = until.map_or(Duration::ZERO, |u| u.saturating_duration_since(Instant::now()));
+            if left.is_zero() {
+                return;
+            }
+            st = self.statement_came.wait_timeout(st, left).unwrap().0;
+        }
     }
 
     /// The TLS configuration this member's server side takes members with.
@@ -1769,6 +1829,7 @@ impl Mesh {
         };
         if gone {
             self.reach_gone(&peer);
+            self.tell_change();
         }
         conn.close();
         self.farewell_note(|fw| {
@@ -1890,6 +1951,11 @@ impl Mesh {
             media::In::Msg(m) => m,
             media::In::Chunk(_) => return Err(Error::msg(cbb_core::en!("it sent no intro first"))),
         };
+        // A device in no group that restores it with the recovery key asks
+        // for the set in place of an intro (docs/protocol.md, section 6).
+        if cbb_core::join::restore::type_of(&msg) == Some(cbb_core::join::restore::T_ASK) {
+            return self.serve_restore(conn, &msg, &mut reader);
+        }
         let intro = Intro::read(&msg)
             .map_err(|r| Error::msg(cbb_core::en!("it sent no intro first, or one that breaks {}", r)))?;
         let hello = {
@@ -1922,6 +1988,67 @@ impl Mesh {
         self.broadcast(&hello, None);
         self.take_held_hubs();
         self.reseal_for_new_readers();
+        Ok(())
+    }
+
+    /// Serves a device that restores the group with its recovery key
+    /// (`cbb_core::join::restore`): its ask must prove the group's K1 over
+    /// both TLS keys; it gets the whole set in a Welcome, as a device of the
+    /// group would, and sends back a change of root that makes it the root,
+    /// which is kept as any change of root and answered with `done`. The
+    /// connection then ends: the device dials again as the root.
+    fn serve_restore(&self, conn: &Conn, ask: &[u8], reader: &mut Reader<'_>) -> Result<()> {
+        use cbb_core::join::{restore, welcome};
+        let asker = Key::es256(conn.point.to_vec()).hash();
+        let me = self.own().hash();
+        let now = crate::uptime::wall_ms().max(0) as u64;
+        let frames = {
+            let set = self.set.lock().unwrap();
+            restore::check_ask(ask, set.recovery(), &asker, &me)
+                .map_err(|r| Error::msg(cbb_core::en!("its proof of the group's recovery key breaks {}", r)))?;
+            let st = set.state();
+            if st.stopped() {
+                return Err(Error::msg(cbb_core::en!("the group is stopped: it cannot be restored from here")));
+            }
+            let (w, parts) = welcome::Welcome::build(&set, &st, &me, &me, now)
+                .map_err(|_| Error::msg(cbb_core::en!("the group's records are too large to send")))?;
+            let mut frames = vec![restore::set_message(&w)];
+            frames.extend(parts.iter().map(welcome::part_message));
+            frames
+        };
+        self.logf(&cbb_core::said!(
+            "{} holds the group's recovery key and restores the group from here",
+            hex(&conn.peer.0[..4])
+        ));
+        for f in &frames {
+            conn.write(f).map_err(|e| Error::with(cbb_core::en!("cannot send the group's records"), e))?;
+        }
+        reader.until = Some(Instant::now() + RESTORE_WAIT);
+        let msg = match media::read_limited(reader, frame::LIMIT_MEMBER)? {
+            media::In::Msg(m) => m,
+            media::In::Chunk(_) => return Err(Error::msg(cbb_core::en!("it sent no change of root"))),
+        };
+        let v = cbb_core::format::cbor::decode(&msg).map_err(|r| Error::msg(r.to_string()))?;
+        if v.get(frame::FIELD_T).and_then(Value::as_uint) != Some(welcome::T_RECORDS) {
+            return Err(Error::msg(cbb_core::en!("it sent no change of root")));
+        }
+        let v = cbb_core::msg::read_map(&cbb_core::msg::tables::RECORDS, &v).map_err(|r| Error::msg(r.to_string()))?;
+        let (records, lists) = welcome::read_part(&v).map_err(|r| Error::msg(r.to_string()))?;
+        {
+            let mut set = self.set.lock().unwrap();
+            let lists: Vec<&[u8]> = lists.iter().map(Vec::as_slice).collect();
+            set.take_part(&records, &lists);
+            let st = set.state();
+            let root = st.root_device.and_then(|d| st.device(&d));
+            if root.map(|d| d.key.hash()) != Some(asker) {
+                return Err(Error::msg(cbb_core::en!("its change does not make it the group's root")));
+            }
+        }
+        self.changed()?;
+        conn.write(&restore::done_message())
+            .map_err(|e| Error::with(cbb_core::en!("cannot say the change was kept"), e))?;
+        self.logf(&cbb_core::said!("{} is the group's root now, by the group's recovery key", hex(&conn.peer.0[..4])));
+        conn.close();
         Ok(())
     }
 

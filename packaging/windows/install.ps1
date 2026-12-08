@@ -16,7 +16,7 @@
 # and registers the uninstaller under Settings, Apps. -Port moves the member
 # port from 8764 to N, kept until the next -Port; -Port 8764 goes back.
 # -HomeCgnat on (or CBB_HOME_CGNAT=1) counts 100.64.0.0/10, the carrier-grade
-# NAT range, as the home network too, for a home network that uses it: the
+# NAT range, as the local network too, for a local network that uses it: the
 # service, its firewall rules and its outbound limit; -HomeCgnat off goes
 # back, and either is kept until the next one. It
 # lists the rules of Windows Firewall that cbb needs (mDNS and
@@ -25,7 +25,7 @@
 # without asking and says what it added, -NoFirewall (CBB_FIREWALL=no) adds
 # none and prints the commands that would. While it manages them, every run
 # removes the rules it added before and adds them again, so an old port
-# stays closed. An outbound rule keeps the service on the home network
+# stays closed. An outbound rule keeps the service on the local network
 # until cbb global on lifts it, as the unit does on Linux; it is a limit,
 # not an opening, so it is there whatever the answer. -AutoUpdate on|off (or
 # CBB_AUTO_UPDATE) answers whether it updates itself once a day to a signed
@@ -256,7 +256,7 @@ $step = T 'creating the service'
 $binPath = "`"$cbb`" service"
 if (-not $service) {
 	New-Service -Name $name -BinaryPathName $binPath -DisplayName 'CBB' -StartupType Automatic `
-		-Description 'Shares the clipboard with the other devices at home.' | Out-Null
+		-Description 'Shares the clipboard with the other devices on the local network.' | Out-Null
 }
 # The path and the display name through CIM, as Windows PowerShell 5.1 drops the quotes inside
 # an argument that it passes to sc.exe.
@@ -274,7 +274,7 @@ exe sc.exe @('failure', $name, 'reset=', '86400', 'actions=', 'restart/5000/rest
 exe sc.exe @('failureflag', $name, '1') | Out-Null
 
 # The settings: the ones given, else the ones kept from before, else the
-# defaults (port 8764, 100.64.0.0/10 outside the home network). The service
+# defaults (port 8764, 100.64.0.0/10 over the internet). The service
 # reads CBB_PORT, CBB_HOME_CGNAT and CBB_INTERFACES from its environment,
 # kept in its registry key.
 $step = T 'setting the port'
@@ -309,7 +309,7 @@ if ($Port -ne 8764) {
 }
 if ($cgnat) {
 	$environment += 'CBB_HOME_CGNAT=1'
-	Write-Host (T '100.64.0.0/10 counts as the home network on this PC (-HomeCgnat on).')
+	Write-Host (T '100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).')
 }
 if ($keptInterfaces) {
 	$environment += $keptInterfaces
@@ -385,7 +385,7 @@ $step = T 'allowing cbb in Windows Firewall'
 $ours = @(Get-NetFirewallRule -Group $name -ErrorAction SilentlyContinue | Where-Object { [string]$_.Direction -eq 'Inbound' -and $_.Name -ne "$name-hub" })
 $ours | Remove-NetFirewallRule
 $on = @(Get-NetFirewallProfile | Where-Object { [string]$_.Enabled -eq 'True' } | ForEach-Object { $_.Name })
-# With -HomeCgnat on, 100.64.0.0/10 is the home network too.
+# With -HomeCgnat on, 100.64.0.0/10 is the local network too.
 $from = @('LocalSubnet')
 $fromText = T 'the local subnet'
 $fromArg = 'LocalSubnet'
@@ -430,10 +430,10 @@ $managed = $answer -in @('yes', 'express')
 if ($managed) {
 	New-NetFirewallRule -Group $name -DisplayName "CBB (TCP $Port)" -Direction Inbound -Action Allow `
 		-Protocol TCP -LocalPort $Port -Program $cbb -RemoteAddress $from -Profile Any `
-		-Description 'cbb members and phones at home connect here.' | Out-Null
+		-Description 'cbb members and phones on the local network connect here.' | Out-Null
 	New-NetFirewallRule -Group $name -DisplayName 'CBB mDNS (UDP 5353)' -Direction Inbound -Action Allow `
 		-Protocol UDP -LocalPort 5353 -Program $cbb -RemoteAddress $from -Profile Any `
-		-Description 'cbb finds the other devices at home with mDNS.' | Out-Null
+		-Description 'cbb finds the other devices on the local network with mDNS.' | Out-Null
 	if ($fwOn) {
 		Write-Host (T 'Windows Firewall is on: CBB allowed the group''s devices through it%s and keeps these rules current.' $how)
 	}
@@ -444,11 +444,11 @@ if ($managed) {
 	Write-Host (T 'Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.')
 }
 if ($fwOn) {
-	Write-Host (T 'CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group''s servers.')
+	Write-Host (T 'CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group''s servers.')
 }
 
-$step = T 'keeping the service on the home network'
-# The service may reach only the home network, as its systemd unit allows
+$step = T 'keeping the service on the local network'
+# The service may reach only the local network, as its systemd unit allows
 # on Linux: a block rule beats every allow rule, so it holds whatever else
 # the firewall allows. It is a limit, not an opening, so it is there
 # whatever the answer above. Allowed are loopback, private IPv4,
@@ -469,9 +469,9 @@ if (-not $rule -or -not $granted) {
 		'fec0::-feff:ffff:ffff:ffff:ffff:ffff:ffff:ffff')
 	Get-NetFirewallRule -Group $name -ErrorAction SilentlyContinue | Where-Object { [string]$_.Direction -eq 'Outbound' } | Remove-NetFirewallRule
 	Remove-ItemProperty -Path $serviceKey -Name AwayAllow -ErrorAction SilentlyContinue
-	New-NetFirewallRule -Name "$name-home-only" -Group $name -DisplayName 'CBB: only the home network' `
+	New-NetFirewallRule -Name "$name-home-only" -Group $name -DisplayName 'CBB: only the local network' `
 		-Direction Outbound -Action Block -Program $cbb -Service $name -RemoteAddress $outside -Profile Any `
-		-Description 'The CBB service reaches only the home network and its group''s servers; cbb global changes this rule.' | Out-Null
+		-Description 'The CBB service reaches only the local network and its group''s servers; cbb global changes this rule.' | Out-Null
 }
 # Whatever the rule allowed before (another -HomeCgnat), cbb global allow
 # writes it for what the service asks for now, once the service answers.

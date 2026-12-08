@@ -317,6 +317,19 @@ public class Device(
     schemaIndex = 30,
   )
   public val near: Boolean = false,
+  /**
+   * Where the device stands as a hub, as the app's state shows it
+   * (docs/api.md, "The app's state"); the engine's own lists leave it
+   * unspecified.
+   */
+  @field:WireField(
+    tag = 32,
+    adapter = "cbb.api.v1.HubStage#ADAPTER",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "hubStage",
+    schemaIndex = 31,
+  )
+  public val hub_stage: HubStage = HubStage.HUB_STAGE_UNSPECIFIED,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Device, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -387,6 +400,7 @@ public class Device(
     if (form != other.form) return false
     if (actions != other.actions) return false
     if (near != other.near) return false
+    if (hub_stage != other.hub_stage) return false
     return true
   }
 
@@ -425,6 +439,7 @@ public class Device(
       result = result * 37 + form.hashCode()
       result = result * 37 + actions.hashCode()
       result = result * 37 + near.hashCode()
+      result = result * 37 + hub_stage.hashCode()
       super.hashCode = result
     }
     return result
@@ -463,6 +478,7 @@ public class Device(
     result += """form=${sanitize(form)}"""
     if (actions.isNotEmpty()) result += """actions=${sanitize(actions)}"""
     result += """near=$near"""
+    result += """hub_stage=$hub_stage"""
     return result.joinToString(prefix = "Device{", separator = ", ", postfix = "}")
   }
 
@@ -498,8 +514,9 @@ public class Device(
     form: String = this.form,
     actions: List<String> = this.actions,
     near: Boolean = this.near,
+    hub_stage: HubStage = this.hub_stage,
     unknownFields: ByteString = this.unknownFields,
-  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, frozen, relay, hub_rank, rights, standing, key, self, unlisted, leaving, offers_admin, through_hub, rootless, may_hub, forward_only, mode, mac, caps, form, actions, near, unknownFields)
+  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, frozen, relay, hub_rank, rights, standing, key, self, unlisted, leaving, offers_admin, through_hub, rootless, may_hub, forward_only, mode, mac, caps, form, actions, near, hub_stage, unknownFields)
 
   public companion object {
     @JvmField
@@ -602,6 +619,9 @@ public class Device(
         if (value.near != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(31, value.near)
         }
+        if (value.hub_stage != cbb.api.v1.HubStage.HUB_STAGE_UNSPECIFIED) {
+          size += HubStage.ADAPTER.encodedSizeWithTag(32, value.hub_stage)
+        }
         return size
       }
 
@@ -695,11 +715,17 @@ public class Device(
         if (value.near != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 31, value.near)
         }
+        if (value.hub_stage != cbb.api.v1.HubStage.HUB_STAGE_UNSPECIFIED) {
+          HubStage.ADAPTER.encodeWithTag(writer, 32, value.hub_stage)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Device) {
         writer.writeBytes(value.unknownFields)
+        if (value.hub_stage != cbb.api.v1.HubStage.HUB_STAGE_UNSPECIFIED) {
+          HubStage.ADAPTER.encodeWithTag(writer, 32, value.hub_stage)
+        }
         if (value.near != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 31, value.near)
         }
@@ -823,10 +849,11 @@ public class Device(
         var form: String = ""
         val actions = mutableListOf<String>()
         var near: Boolean = false
+        var hub_stage: HubStage = HubStage.HUB_STAGE_UNSPECIFIED
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              4, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23, 24, 25, 31 -> {
+              4, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23, 24, 25, 31, 32 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -872,6 +899,11 @@ public class Device(
             29 -> form = ProtoAdapter.STRING.decode(reader)
             30 -> actions.add(ProtoAdapter.STRING.decode(reader))
             31 -> near = ProtoAdapter.BOOL.decode(reader)
+            32 -> try {
+              hub_stage = HubStage.ADAPTER.decode(reader)
+            } catch (e: ProtoAdapter.EnumConstantNotFoundException) {
+              reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
+            }
             else -> reader.readUnknownField(tag)
           }
         }
@@ -907,6 +939,7 @@ public class Device(
           form = form,
           actions = actions,
           near = near,
+          hub_stage = hub_stage,
           unknownFields = unknownFields
         )
       }

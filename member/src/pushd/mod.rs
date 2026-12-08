@@ -132,6 +132,10 @@ pub struct Delivery<'a> {
     pub token: &'a [u8],
     pub body: Option<&'a [u8]>,
     pub challenge: Option<Challenge>,
+    /// The body wakes the app and shows nothing (`push/send` field 13):
+    /// a platform that shows a notification for a body sends a background
+    /// push instead.
+    pub silent: bool,
     /// When the platform drops it if the phone is not reached (Unix
     /// seconds).
     pub expires_s: u64,
@@ -820,6 +824,7 @@ impl Inner {
                     token: s.token,
                     body: None,
                     challenge: Some(hint(value)),
+                    silent: true,
                     expires_s: now / 1000 + 86_400,
                     tag: *tag,
                 };
@@ -846,6 +851,7 @@ impl Inner {
                     token: s.token,
                     body: Some(s.body),
                     challenge: challenge.map(hint),
+                    silent: s.silent,
                     expires_s,
                     tag: *tag,
                 };

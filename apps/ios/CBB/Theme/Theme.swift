@@ -261,6 +261,26 @@ struct GlassButtonStyle: ButtonStyle {
     }
 }
 
+/// A small way in with no background, such as Restore a group on Start:
+/// the accent colour, and the whole row the tap target, at least 44 points
+/// high. The row's frame is the style's, around the label, as in the
+/// other button styles: the text keeps its own height, so tall scripts and
+/// larger text sizes grow the row instead of being clipped in it.
+struct QuietButtonStyle: ButtonStyle {
+    @Environment(\.palette) private var palette
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(palette.accent)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.5)
+    }
+}
+
 /// A tile, a row or a card of the device pages: in the glass themes Liquid
 /// Glass from iOS 26, the palette's glass with a hairline before; in the
 /// others the theme's surface with its line.

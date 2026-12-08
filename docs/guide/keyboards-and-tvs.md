@@ -15,7 +15,7 @@ status on physical hardware, see [Platform parity](../parity.md#on-real-devices)
 | [Phone as a Bluetooth keyboard](#a-phone-as-a-bluetooth-keyboard) | Anything that accepts a Bluetooth keyboard: TVs, tablets, phones, computers, Steam Deck, PlayStation 5 | Android 10 or later (with Bluetooth HID profile), Aurora OS, or HarmonyOS phone |
 | [Linux computer as a Bluetooth keyboard](#a-linux-computer-as-a-bluetooth-keyboard) | Anything that accepts a Bluetooth LE keyboard | Linux with BlueZ 5.50 or later, Bluetooth 4.0+ adapter, and `cbb-helper` |
 | [Arduino Nano ESP32 as a USB or Bluetooth keyboard](#the-nano-esp32-as-a-usb-or-bluetooth-keyboard) | Anything with USB or BLE keyboard input—including BIOS/UEFI, disk-encryption prompts, Xbox, and Nintendo Switch over USB | An Arduino Nano ESP32 flashed with `esp32/` firmware |
-| [Computer as a TV remote](#a-computer-as-the-tvs-remote) | Android TV, Google TV, Apple TV, or Roku on your home network | Linux, macOS, Windows, or FreeBSD computer at home with `cbb-helper` |
+| [Computer as a TV remote](#a-computer-as-the-tvs-remote) | Android TV, Google TV, Apple TV, or Roku on the local network | Linux, macOS, Windows, or FreeBSD computer on the local network with `cbb-helper` |
 
 Xbox and Nintendo Switch accept USB keyboards only, so use the Arduino Nano ESP32 for those
 consoles. iPhone, macOS, and Windows do not allow apps to act as a Bluetooth keyboard.
@@ -131,7 +131,7 @@ keyboard otherwise.
 
 ## A computer as the TV's remote
 
-Any Linux, macOS, Windows, or FreeBSD computer with `cbb-helper` on your home network can type
+Any Linux, macOS, Windows, or FreeBSD computer with `cbb-helper` on the local network can type
 into an Android TV, Google TV, Apple TV, or Roku over the local network. Nothing is installed on
 the TV, and the TV never joins your group. Use `sudo` on Unix systems (omit `sudo` in an
 administrator terminal on Windows).
@@ -202,9 +202,9 @@ forgets your computer, pair it again.
 - **Remote pastes to keyboards and TVs:** While remote paste forwarding is on (`-pastes` or
   `cbb remote pastes TV on`), any admin in your group can type into that device. Turning remote
   paste off stops forwarding as well.
-- **Home network only for TVs:** `cbb remote` connects only to addresses on your home network and
+- **Local network only for TVs:** `cbb remote` connects only to addresses on the local network and
   refuses any address outside it.
-- **No passwords to a Roku:** Text sent to a Roku crosses your home network as plain HTTP. Never
+- **No passwords to a Roku:** Text sent to a Roku crosses your local network as plain HTTP. Never
   send passwords or other secrets to a Roku.
 
 For all CLI flags, see [Commands](../reference/cli.md). For TV network ports, see

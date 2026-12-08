@@ -40,11 +40,17 @@ struct CBBApp: App {
             // start: Control Center, a notification or a system prompt over
             // the app makes it inactive, and coming back from that is no
             // opening.
+            // and only after the entry by face, finger or passcode, which
+            // the app asks at each opening (docs/scenario.md, "Entering
+            // the app").
             if phase == .active, wasAway {
-                Task { await model.opened() }
+                Task { await model.enter() }
             }
             if phase == .active { wasAway = false }
-            if phase == .background { wasAway = true }
+            if phase == .background {
+                wasAway = true
+                model.leftForBackground()
+            }
             if phase == .background { BackgroundRefresh.schedule() }
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.id)) {

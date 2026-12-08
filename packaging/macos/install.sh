@@ -20,7 +20,7 @@
 # Homebrew prefix belongs to the user. --port moves the member port from 8764
 # to N, kept in /etc/cbb/cbb.env as on Linux until the
 # next --port; --port 8764 goes back. --home-cgnat on (or CBB_HOME_CGNAT=1)
-# counts 100.64.0.0/10, the carrier-grade NAT range, as the home network
+# counts 100.64.0.0/10, the carrier-grade NAT range, as the local network
 # too, kept in the same file; --home-cgnat off goes back. --auto-update
 # on|off (or CBB_AUTO_UPDATE) answers whether it updates itself once a day to
 # a signed release, which it asks otherwise and keeps (packaging/update.sh);
@@ -220,7 +220,7 @@ fi
 
 # The settings, in the file the service and cbb read as on Linux: the ones
 # given, else the ones kept from before, else the defaults (port 8764,
-# 100.64.0.0/10 outside the home network).
+# 100.64.0.0/10 over the internet).
 env=/etc/cbb/cbb.env
 install -d -m 0755 /etc/cbb
 if [ -z "$port" ]; then
@@ -251,7 +251,7 @@ else
 	chmod 0644 "$env"
 fi
 if [ "$cgnat" = 1 ]; then
-	say "100.64.0.0/10 counts as the home network on this Mac (--home-cgnat on)."
+	say "100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on)."
 fi
 
 # The service takes connections from phones, other Macs and small devices at
@@ -305,7 +305,7 @@ if [ -x "$fw" ]; then
 	# before is kept current for the day it is turned on, and nothing is
 	# asked.
 	if [ -n "$on" ] && [ "$yes" != yes ] && [ "$yes" != no ] && [ "$yes" != express ]; then
-		say "The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network." "$port"
+		say "The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the local network." "$port"
 		t "Let CBB allow itself through the firewall and keep that rule current? [y/N]"
 		printf ' '
 		yes=
@@ -383,7 +383,7 @@ if [ -n "$user" ] && [ "$user" != root ]; then
 	restart "gui/$(id -u "$user")" "$agent" "/Library/LaunchAgents/$agent.plist"
 fi
 if [ "$port" != 8764 ]; then
-	say "CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the home network." "$port" "$port"
+	say "CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network." "$port" "$port"
 fi
 # An update of a device in a group keeps its group: no need to join.
 if [ -f "/Library/Application Support/cbb/state/identity.json" ]; then

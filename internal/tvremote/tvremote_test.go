@@ -94,7 +94,7 @@ func TestCleanName(t *testing.T) {
 }
 
 // TestCheckHostByName: a TV named by a host name is taken when the name
-// resolves to the home network, as localhost does; a name that does not
+// resolves to the local network, as localhost does; a name that does not
 // resolve is no TV.
 func TestCheckHostByName(t *testing.T) {
 	if h, err := CheckHost(context.Background(), " localhost:6467 "); err != nil || h != "localhost:6467" {

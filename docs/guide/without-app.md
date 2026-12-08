@@ -3,7 +3,7 @@
 
 For anyone who wants to create and manage a Connect Beyond Borders group using computers only,
 without a phone app. On this page, you create a group on one computer, add more computers on your
-home network, set up a second admin, and add computers from another network over SSH or a VPN.
+local network, set up a second admin, and add computers from another network over SSH or a VPN.
 
 ![A Linux computer holds the group and adds the Mac and Windows by a six-digit code](../images/without-app.svg)
 
@@ -32,9 +32,9 @@ live in protected files, which `cbb new` warns about (see [Keys and attestation]
 Nothing keeps a copy of the recovery sheet—it is the only way to move the group if this computer
 is lost.
 
-## 2. Add computers on your home network
+## 2. Add computers on the local network
 
-Install Connect Beyond Borders on each additional computer on the same home network, then pair it:
+Install Connect Beyond Borders on each additional computer on the same local network, then pair it:
 
 1. On the main device (or any admin computer), open a pairing window:
 
@@ -87,8 +87,8 @@ YubiKey). See [If a device is lost or stolen](lost-device.md) for the complete p
 
 ## Joining from another network
 
-To add a computer that is not on your home network, you can send an
-[invitation through a hub](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation), or pair
+To add a computer that is not on the local network, you can send an
+[invitation through a hub](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation), or pair
 through an SSH tunnel or your own VPN.
 
 ### Over SSH

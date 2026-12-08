@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6f215e8c49c0 -->
+<!-- source: 87896ed4bc82 -->
 # 实验室
 
 写给对日常剪贴板同步之外的 Connect Beyond Borders 实验性功能感兴趣的人。
@@ -11,7 +11,7 @@ Connect Beyond Borders 专注于一项核心承诺：让你的手机和电脑共
 | 实验项目 | 作用 | 指南 |
 |---|---|---|
 | **蓝牙和 USB 键盘** | Android、Aurora OS 或 HarmonyOS 手机、Linux 电脑或 Arduino Nano ESP32 向没有运行 Connect Beyond Borders 的电视、平板电脑、游戏机或电脑输入文字 | [键盘和电视](keyboards-and-tvs.md) |
-| **电视遥控器** | 家庭网络中的一台电脑通过本地网络充当遥控器，直接向 Android TV、Google TV、Apple TV 或 Roku 输入文字 | [键盘和电视](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
+| **电视遥控器** | 本地网络中的一台电脑通过本地网络充当遥控器，直接向 Android TV、Google TV、Apple TV 或 Roku 输入文字 | [键盘和电视](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
 | **Arduino Nano ESP32** | 运行 Wi-Fi、TLS 1.3 协议自检以及 USB 和低功耗蓝牙键盘的低成本微控制器固件（加入群组和剪贴板同步已列入[路线图](../roadmap.md)） | [ESP32 固件](../../esp32/README.md) |
 | **ZX Spectrum Next** | 通过 Accelerated Next 内部的树莓派复制文本和机密、粘贴文本、在 Layer 2 显示群组图片以及接收远程粘贴 | [Next 的 `.cbb`](../../apps/zxnext/README.md) |
 

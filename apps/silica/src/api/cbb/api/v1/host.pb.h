@@ -26,7 +26,7 @@ typedef struct _cbb_api_v1_HostLost {
     char *key;
 } cbb_api_v1_HostLost;
 
-/* host.listen: open the port for pairing at home. */
+/* host.listen: open the port for pairing on the local network. */
 typedef struct _cbb_api_v1_HostListen {
     /* 0 for any free port. */
     uint32_t port;

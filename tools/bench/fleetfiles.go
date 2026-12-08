@@ -471,7 +471,7 @@ func removedAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		return nil
 	})
 	// S6: the removed client reaches no one: what it copies arrives
-	// nowhere, at home or away.
+	// nowhere, on the local network or away.
 	r.Case("fleet/S6-removed-reaches-no-one", func() error {
 		text := "cbb-bench " + a.run + " from the removed client"
 		if err := Copy(ctx, c2, text); err != nil {

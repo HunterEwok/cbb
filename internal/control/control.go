@@ -359,7 +359,7 @@ type Status struct {
 	Muted        bool     `json:"muted,omitempty"`
 	MutedUntilMS int64    `json:"muted_until_ms,omitempty"`
 	Peers        []Device `json:"peers,omitempty"`
-	// Unreached lists the members at home that could not connect to this
+	// Unreached lists the members on the local network that could not connect to this
 	// device's member port and sync with it only because it dials them:
 	// a firewall here likely drops the port.
 	Unreached []string `json:"unreached,omitempty"`
@@ -374,8 +374,8 @@ type Status struct {
 	Away *Away       `json:"away,omitempty"` // sync over the internet; nil while it is off
 	// Paste is remote paste on this device; nil when in no group.
 	Paste *Paste `json:"paste,omitempty"`
-	// HubAllow lets the group's admins make this computer a hub while sync
-	// over the internet is off here (cbb global hub allow).
+	// HubAllow is the Hub setting: on, this computer is one of the group's
+	// hubs while sync over the internet is on here (cbb global hub allow).
 	HubAllow bool `json:"hub_allow,omitempty"`
 	// Keyboard is this computer as a Bluetooth keyboard; nil where there
 	// is none (not Linux) and it was never turned on.
@@ -401,7 +401,7 @@ type Status struct {
 }
 
 // Media describes images and files on this device: the largest copy it
-// sends or fetches at home and over the internet, in bytes, and the copy it is
+// sends or fetches on the local network and over the internet, in bytes, and the copy it is
 // fetching, if any.
 type Media struct {
 	MaxCopy     int64 `json:"max_copy"`
@@ -491,7 +491,7 @@ type Away struct {
 	Relay      *Relay     `json:"relay,omitempty"`      // on a device that meets the others at a relay; nil without one
 	Detail     string     `json:"detail,omitempty"`     // the underlying error, for debugging
 	// Allow is the group's servers that the service may reach beyond the
-	// home network: its hub, forwarder and relay (internal/netguard).
+	// local network: its hub, forwarder and relay (internal/netguard).
 	Allow []string `json:"allow,omitempty"`
 }
 
@@ -565,7 +565,7 @@ type Device struct {
 	LastSeenMS int64 `json:"last_seen_ms,omitempty"` // when this member last saw it connected, Unix milliseconds; 0 if never
 	Self       bool  `json:"self,omitempty"`         // this device
 	Listed     bool  `json:"listed,omitempty"`       // it has a device record; a member that joined before the list existed may have none yet
-	MayHub     bool  `json:"may_hub,omitempty"`      // the records let it be a hub: the root's own device, an admin with the hub power, or a hub that only passes copies on
+	MayHub     bool  `json:"may_hub,omitempty"`      // the records let it be a hub: a computer, router or board that is not frozen
 	// ForwardOnly says that its record makes it a hub that only passes
 	// the copies on: none is sealed to it (docs/protocol.md, section 11).
 	ForwardOnly bool `json:"forward_only,omitempty"`

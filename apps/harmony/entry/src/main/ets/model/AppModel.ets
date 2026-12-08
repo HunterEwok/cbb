@@ -211,7 +211,7 @@ export class AppModel {
   }
 
   // Without a group: joins a group of 0.6 by text, the six digits a window
-  // of the group shows (the window announced at home), or a window's QR code
+  // of the group shows (the window announced on the local network), or a window's QR code
   // text, scanned or pasted.
   joinByWindow(text: string): void {
     if (this.membership !== undefined) {
@@ -757,6 +757,12 @@ export class AppModel {
       } else {
         failure = new Failure(t('error_command_refused'), `${what}: ${status}: ${sent.reason ?? ''}`);
       }
+    }
+    // A command the device did not do: the engine's code commands/not_done,
+    // with the reason, such as an offline device.
+    if (failure !== undefined && failure.code === 'commands/not_done') {
+      failure = new Failure(t('error_command_refused'), `${what}: ${failure.code}: ${failure.engineDetails}`,
+        failure.code, failure.engineDetails);
     }
     // A hub command the computer refused: the engine's code command/<word>.
     if (failure !== undefined && failure.code.startsWith('command/')) {

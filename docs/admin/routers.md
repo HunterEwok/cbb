@@ -4,7 +4,7 @@
 For administrators running Connect Beyond Borders on an OpenWrt router, an OPNsense firewall, a
 FreeBSD server, or any computer connected to multiple networks.
 
-Because a router stays on and connects to every home network, it works well as an always-on member
+Because a router stays on and connects to every local network, it works well as an always-on member
 or hub. This page covers restricting the service to the right interfaces, what each installer sets
 up, how firewall rules work, and how to check the service. For installation commands, see
 [Installing: OpenWrt](../guide/install.md#openwrt) and
@@ -33,7 +33,7 @@ interface boundary regardless of network addressing.
 ## OpenWrt
 
 Supported on OpenWrt 25.12 or later (using `apk`). An OpenWrt router runs `cbb` without
-`cbb-helper`. MIPS (`mips` and `mipsle`) builds sync on the home network only and do not include
+`cbb-helper`. MIPS (`mips` and `mipsle`) builds sync on the local network only and do not include
 syncing over the internet ([Devices, ports and files](../reference/devices.md)).
 
 ### What the installer sets up
@@ -122,7 +122,7 @@ prompting or `--no-firewall` to print manual commands only.
   adds the plugin hook `/usr/local/etc/inc/plugins.inc.d/cbb.inc` instead of editing `pf.conf`. The
   anchor persists across filter reloads, and the service appears under **System > Diagnostics >
   Services**. Turn off **Services > mDNS Repeater**, because both use UDP port 5353 and `cbb`
-  answers mDNS directly on each home interface.
+  answers mDNS directly on each LAN interface.
 
 When `cbb global hub` opens the hub's UDP port, it adds the rule to the same `pf` anchor or `ipfw`
 set 17.

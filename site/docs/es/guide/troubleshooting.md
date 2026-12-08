@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2a010dd754df -->
+<!-- source: 0902652cef1f -->
 # Solución de problemas
 
 Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o devuelvan errores. Cada entrada siguiente indica el **síntoma**, la **causa** y la **solución**.
@@ -34,17 +34,17 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 - **Causa:** El instalador añadió tu cuenta de usuario al grupo `cbb` (`_cbb` en macOS), y las nuevas pertenencias a grupos solo surten efecto tras tu siguiente inicio de sesión.
 - **Solución:** Cierra sesión y vuelve a iniciarla (en Windows, abre una ventana de terminal nueva). Hasta que vuelvas a iniciar sesión, ejecuta los comandos con `sudo cbb ...`.
 
-## Los dispositivos no se ven entre sí en casa
+## Los dispositivos no se ven entre sí en la red local
 
-### `cbb status` avisa de que los dispositivos de casa no pueden conectarse a este ordenador
+### `cbb status` avisa de que los dispositivos de la red local no pueden conectarse a este ordenador
 
 - **Causa:** El cortafuegos del ordenador bloquea el tráfico entrante en el **puerto TCP 8764** (o tu puerto de miembro personalizado) o en el **puerto UDP 5353** (mDNS).
 - **Solución:** Vuelve a ejecutar el instalador y responde `y` a la pregunta del cortafuegos, o añade las reglas manualmente con los comandos de [Instalación: el cortafuegos](install.md#the-firewall).
 
-### `cbb status` dice "Quiet on" para tu red doméstica
+### `cbb status` dice "Quiet on" para tu red local
 
-- **Causa:** Los ordenadores solo se anuncian y aceptan conexiones locales en redes domésticas conocidas. Si cambiaste de router o de subred, el ordenador trata la red como desconocida.
-- **Solución:** Marca la red actual como red doméstica: ejecuta `sudo cbb network` en el ordenador, o haz clic en **Esta es mi red de casa** en la app para Mac o en la app de la bandeja.
+- **Causa:** Los ordenadores solo se anuncian y aceptan conexiones locales en redes de confianza. Si cambiaste de router o de subred, el ordenador trata la red como desconocida.
+- **Solución:** Marca la red actual como red local: ejecuta `sudo cbb network` en el ordenador, o haz clic en **Confiar en esta red** en la app para Mac o en la app de la bandeja.
 
 ### Los dispositivos están en distintas subredes o VLAN
 
@@ -54,7 +54,7 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 ### Los dispositivos en Wi-Fi no pueden conectarse entre sí en absoluto
 
 - **Causa:** El router tiene activado el **Wi-Fi de invitados** o el **aislamiento de clientes / AP**, lo que impide que los dispositivos inalámbricos se comuniquen directamente.
-- **Solución:** Pasa tus dispositivos a tu red Wi-Fi doméstica principal o desactiva el aislamiento de clientes en el router.
+- **Solución:** Pasa tus dispositivos a tu red Wi-Fi local principal o desactiva el aislamiento de clientes en el router.
 
 ### Dos dispositivos están en línea pero nunca intercambian copias
 
@@ -79,24 +79,24 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 
 - **Causa:** El teléfono y el ordenador están en redes distintas, el cortafuegos del ordenador bloquea el puerto TCP 8764 o el acceso a la red local de iOS está denegado.
 - **Solución:**
-  1. Confirma que ambos dispositivos están en la misma Wi-Fi doméstica o LAN.
+  1. Confirma que ambos dispositivos están en la misma Wi-Fi local o LAN.
   2. Comprueba que el cortafuegos del ordenador permite el puerto TCP 8764 ([el cortafuegos](install.md#the-firewall)).
   3. En iPhone, activa **Ajustes > Privacidad y seguridad > Red local > CBB**.
 
 ## Sincronización por internet
 
-### Un dispositivo fuera de la red de casa no puede conectarse al hub
+### Un dispositivo que se conecta por internet no puede conectarse al hub
 
 - **Causa:** Uno de cuatro problemas habituales:
   - Tu router no redirige el puerto UDP 8764 al hub, el cortafuegos del hub lo descarta o la dirección pública dada a `cbb global hub` está detrás de un NAT de operador.
-  - El dispositivo fuera de la red de casa no se ha encontrado con el hub en tu red doméstica desde que se activó la sincronización por internet o desde que el hub cambió sus ajustes del túnel (`-obfuscate`, `-vless` y sus formas `-no-`).
-  - La dirección IP de tu casa cambió y la regla saliente del sistema en el ordenador solo permite todavía la dirección antigua.
+  - El dispositivo que se conecta por internet no se ha encontrado con el hub en la red local desde que se activó la sincronización por internet o desde que el hub cambió sus ajustes del túnel (`-obfuscate`, `-vless` y sus formas `-no-`).
+  - Tu dirección IP pública cambió y la regla saliente del sistema en el ordenador solo permite todavía la dirección antigua.
   - La red que estás visitando bloquea el tráfico WireGuard o UDP.
 - **Solución:**
-  1. Ejecuta `cbb global` tanto en el dispositivo fuera de la red de casa como en el hub para leer el fallo exacto.
-  2. Si tu casa está tras un NAT de operador o la redirección de puertos falla, cambia el hub a un reenviador (`sudo cbb global hub` para el reenviador del proyecto; consulta [Por internet](over-the-internet.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)).
+  1. Ejecuta `cbb global` tanto en el dispositivo que se conecta por internet como en el hub para leer el fallo exacto.
+  2. Si tu red está tras un NAT de operador o la redirección de puertos falla, cambia el hub a un reenviador (`sudo cbb global hub` para el reenviador del proyecto; consulta [Por internet](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)).
   3. Si `cbb global` indica que la regla saliente de red del sistema va retrasada, ejecuta `sudo cbb global allow` en ese ordenador.
-  4. Si el dispositivo nunca se encontró con el hub en casa tras un cambio de ajustes, conéctalo una vez a tu red doméstica (y abre brevemente la app del teléfono).
+  4. Si el dispositivo no ha estado en la red local del hub tras un cambio de ajustes, conéctalo una vez a la red local (y abre brevemente la app del teléfono).
   5. Si la red que visitas filtra las VPN, verifica que AmneziaWG y VLESS estén activados en el hub ([Redes que bloquean las VPN](blocked-networks.md)). Si los puntos de entrada del reenviador del proyecto están desactualizados, importa puntos de entrada firmados nuevos con `sudo cbb global entries import STRING`.
   6. Para registrar los saludos de WireGuard en Linux, establece `CBB_DEBUG=1` en el servicio y reinícialo:
 

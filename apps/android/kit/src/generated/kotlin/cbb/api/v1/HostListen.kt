@@ -30,7 +30,7 @@ import kotlin.Unit
 import okio.ByteString
 
 /**
- * host.listen: open the port for pairing at home.
+ * host.listen: open the port for pairing on the local network.
  */
 public class HostListen(
   /**

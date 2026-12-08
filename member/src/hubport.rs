@@ -3,8 +3,8 @@
 
 //! The hub's UDP port in the firewall, as the Go cbb's hubport.go. A hub
 //! reached at its own address takes its clients on a UDP port from the
-//! internet, which a firewall at home drops. The installers open only the
-//! ports the home network needs, so cbb global hub lists that one rule and
+//! internet, which a firewall on the local network drops. The installers open only the
+//! ports the local network needs, so cbb global hub lists that one rule and
 //! asks before it opens it, as the installers ask for theirs: it faces the
 //! internet, so it is asked for on its own. The port stays open while this
 //! device is a hub reached at its own address, and cbb closes it when that
@@ -138,7 +138,7 @@ impl Firewall for WindowsFirewall {
 
     fn open(&self, port: i64) -> Result<()> {
         let script = format!(
-            "$ErrorActionPreference = 'Stop'\nRemove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue\n{} -Description 'The group''s devices outside the home network reach the CBB hub here, through its WireGuard tunnel.' | Out-Null\n",
+            "$ErrorActionPreference = 'Stop'\nRemove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue\n{} -Description 'The group''s devices that connect over the internet reach the CBB hub here, through its WireGuard tunnel.' | Out-Null\n",
             HUB_RULE,
             windows_rule(port)
         );

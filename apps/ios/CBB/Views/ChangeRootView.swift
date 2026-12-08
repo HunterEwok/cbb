@@ -2,6 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 import CBBKit
+import CBBModel
 import SwiftUI
 
 /// Moving the group's main device to this phone with the recovery key
@@ -15,7 +16,7 @@ struct ChangeRootView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @State private var recovery: RecoveryInput?
-    @State private var typed = ""
+    @State private var typed = RecoveryGrid()
     @State private var preview: ChangePreview?
     @State private var leaveOut: Set<String> = []
     @State private var overWaiting = false
@@ -69,13 +70,10 @@ struct ChangeRootView: View {
                     .frame(height: 260)
                     .listRowInsets(EdgeInsets())
             }
-            TextField(text: $typed, axis: .vertical) { Text("The recovery key's text, as on the sheet") }
-                .lineLimit(4...6)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .font(.body.monospaced())
-            Button { start(.text(typed)) } label: { Text("Next") }
-                .disabled(typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            // The same grid as on the sheet (MV1).
+            RecoveryKeyField($typed)
+            Button { start(.text(typed.text)) } label: { Text("Next") }
+                .disabled(typed.isEmpty)
             if YubiKeyNfc.available {
                 Button { askingCard = true } label: { Text("Use a YubiKey instead") }
             }
@@ -102,7 +100,7 @@ struct ChangeRootView: View {
         }
         if p.waiting {
             Section {
-                Toggle(isOn: $overWaiting) { Text("Write a new change over it") }
+                Toggle(isOn: $overWaiting) { Text("Replace it") }
             } footer: {
                 Text("A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.")
             }
@@ -166,6 +164,87 @@ struct ChangeRootView: View {
         let out = Array(leaveOut)
         Task {
             if await model.changeRoot(recovery, leaveOut: out, overWaiting: overWaiting) { dismiss() } else { failure = model.message }
+        }
+    }
+}
+
+/// Restores the group with its recovery key on this phone in no group
+/// (docs/scenario.md, ST9 and MV9): the sheet's QR code or its typed text,
+/// then the engine finds a device of the group on the local network and
+/// takes the group from it. This phone becomes its main device behind
+/// Face ID, and every device stays; a lost one is removed from Home after.
+struct RestoreGroupView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
+    @State private var typed = RecoveryGrid()
+    @State private var failure: String?
+    @State private var running: Task<Void, Never>?
+    /// The QR code that failed last, so that the camera, which still sees
+    /// it, does not try it again and again.
+    @State private var failedQR: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let failure {
+                    Section {
+                        Text(failure)
+                            .foregroundStyle(palette.danger)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("restore-failure")
+                    }
+                }
+                if running != nil {
+                    Section {
+                        HStack(spacing: Tokens.spacingMedium) {
+                            ProgressView()
+                            Text("Looking for a device of the group on this network…")
+                        }
+                    }
+                } else {
+                    Section {
+                        if QRScanner.available {
+                            QRScanner { text in
+                                if text != failedQR { start(.qr(text)) }
+                            }
+                            .frame(height: 260)
+                            .listRowInsets(EdgeInsets())
+                        }
+                        // The same grid as on the sheet (MV1).
+                        RecoveryKeyField($typed)
+                        Button { start(.text(typed.text)) } label: { Text("Restore the group") }
+                            .disabled(typed.isEmpty)
+                    } footer: {
+                        Text("Scan the code on the group's recovery sheet, or type its text. This phone becomes the group's main device, and every device stays. A device of the group must be on, on the same network as this phone.")
+                    }
+                }
+            }
+            .navigationTitle(Text("Restore a group"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        running?.cancel()
+                        dismiss()
+                    } label: { Text("Cancel") }
+                }
+            }
+        }
+        .onDisappear { running?.cancel() }
+    }
+
+    private func start(_ r: RecoveryInput) {
+        guard running == nil else { return }
+        failure = nil
+        running = Task {
+            let done = await model.restoreGroup(r)
+            running = nil
+            if done {
+                dismiss()
+            } else if !Task.isCancelled {
+                failure = model.message
+                if case let .qr(t) = r { failedQR = t }
+            }
         }
     }
 }

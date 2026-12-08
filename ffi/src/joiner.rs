@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! A new phone joins a group of 0.6 at home (docs/protocol.md, "Pairing in
+//! A new phone joins a group of 0.6 on the local network (docs/protocol.md, "Pairing in
 //! 0.6"): it scans the QR code of a member's home window
 //! (`cbb://pair?addr=…&fp=…&i=…&c=…`, a phone's `cbb_window_new` or a
 //! computer's `cbb pair`), or its person types the six digits the window
@@ -507,7 +507,7 @@ fn by_invite(
     }
 }
 
-/// A build without the tunnel joins at home only.
+/// A build without the tunnel joins on the local network only.
 #[cfg(not(feature = "tunnel"))]
 fn by_invite(
     _text: &str,
@@ -518,7 +518,7 @@ fn by_invite(
     _sh: &Arc<Shared>,
     _store: &dyn Fn(&cbb_core::join::session::Admitted) -> Result<()>,
 ) -> Result<(String, String, String)> {
-    Err(Error::msg("this build joins at home only, by a pairing window"))
+    Err(Error::msg("this build joins on the local network only, by a pairing window"))
 }
 
 /// Dials the window's addresses in turn and runs the session with the

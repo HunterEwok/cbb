@@ -10,7 +10,7 @@ import tools.cbb.kit.Discovery
 
 /**
  * Publishes the service <device ID>._cbb._tcp with port and the TXT record
- * txt on the home network (docs/protocol.md, section 3): an admin phone
+ * txt on the local network (docs/protocol.md, section 3): an admin phone
  * that opens a home window publishes Discovery.windowTXT while it is open,
  * so that a device without a camera finds it by the six digits.
  */

@@ -165,6 +165,9 @@ impl Svc {
             // The tests' computers keep their keys in files, which a root
             // never makes admins (D-151); a test build's root does here.
             .env("CBB_TEST_ADMIN_IN_FILE", "yes")
+            // A test makes its hubs itself: no computer of a test build makes
+            // itself one at the project's forwarder (D-159).
+            .env("CBB_TEST_AUTO_HUB", "off")
             .env_remove("CBB_CONTAINER")
             .env_remove("CBB_ROOTLESS")
             .env_remove("CBB_STATE")
@@ -466,6 +469,12 @@ pub fn group_with(names: &[&str], env: &[(&str, &str)]) -> Vec<Svc> {
     for m in &all[1..] {
         all[0].wait_peer(&m.name);
         m.wait_peer(&all[0].name);
+    }
+    // A build without the tests' hooks reads no CBB_TEST_AUTO_HUB: every
+    // member turns its Hub setting off, so that only the hubs a test makes
+    // serve (D-159).
+    for m in &all {
+        m.ok(true, json!({"op": "hub_allow", "name": "off"}));
     }
     settle(&all);
     all

@@ -74,7 +74,7 @@
       { "name": "wearEngineRemoteAppNameList", "value": "tools.cbb.ark" }
     ],
     "requestPermissions": [
-      // The member's connections on the home network and to the hub.
+      // The member's connections on the local network and to the hub.
       { "name": "ohos.permission.INTERNET" },
       { "name": "ohos.permission.GET_NETWORK_INFO" },
       { "name": "ohos.permission.GET_WIFI_INFO" },

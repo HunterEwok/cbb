@@ -1918,10 +1918,20 @@ TABLES = {
         (4, "member-credentials/server", "bytes 32", True),
         (5, "member-credentials/address", "text 1..261", False),
     ],
+    "restore/ask": [
+        (2, "restore/ask/k1", "key 1", True),
+        (3, "restore/ask/sig", "bytes 64", True),
+    ],
+    "restore/set": [
+        (2, "restore/set/welcome", "map welcome", True),
+    ],
+    "restore/done": [
+    ],
 }
 
 MESSAGE_TYPES = {
     5: "records", 10: "result", 11: "member-credentials", 15: "tunnel", 16: "hubs", 17: "guest", 26: "waiting", 27: "dismiss",
+    33: "restore/ask", 34: "restore/set", 35: "restore/done",
     64: "pair/start", 65: "pair/reply", 66: "pair/confirm", 67: "pair/welcome", 68: "pair/done",
     69: "pair/error", 80: "forward/challenge", 81: "forward/register", 82: "forward/registered",
     83: "server/error", 84: "forward/seen", 90: "relay/challenge", 91: "relay/register",

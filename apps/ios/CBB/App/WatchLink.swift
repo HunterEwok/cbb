@@ -31,6 +31,9 @@ final class WatchLink: NSObject {
     private var windowTask: Task<Void, Never>?
     /// The paired watch's device ID in the group, as its own context says.
     private var watchDevice: String?
+    /// The code the paired watch shows now, as its hello said: its six
+    /// digits typed on Add a device stand for scanning it.
+    private(set) var shownCode: WatchState.JoinCode?
 
     /// Starts the session once; a phone without a paired watch has nothing
     /// to send to.
@@ -143,6 +146,21 @@ final class WatchLink: NSObject {
         }
     }
 
+    /// Waits until the watch's app is in reach, at most lookingFor.
+    private func reach(lookingFor: Duration) async throws {
+        start()
+        guard let session else { throw Failure.notReachable }
+        let clock = ContinuousClock()
+        let end = clock.now.advanced(by: lookingFor)
+        while !(session.activationState == .activated && session.isReachable) {
+            guard clock.now < end else {
+                log.error("the watch is not reachable for its password")
+                throw Failure.notReachable
+            }
+            try await Task.sleep(for: .milliseconds(500))
+        }
+    }
+
     /// Tells the engine whether the paired watch is near: it is online
     /// while this phone reaches its app now ("Online" in docs/api.md).
     func reportNear(_ model: AppModel) {
@@ -171,6 +189,7 @@ final class WatchLink: NSObject {
             w.role = d.isRoot ? "root" : d.admin ? "admin" : nil
             w.hub = d.hub ? true : nil
             w.frozen = d.frozen ? true : nil
+            w.waits = model.isWaiting(d) ? true : nil
             w.can = watchCan(d)
             w.near = nearCan(d, model)
             return w
@@ -364,12 +383,15 @@ extension WatchLink {
     func handPassword(_ on: Bool, _ model: AppModel) async throws {
         if on {
             guard let group = model.group.groupID else { throw Failure.refused("") }
-            // The watch must answer before Face ID opens the key: a watch
-            // out of reach would leave a password asked for nothing.
-            start()
-            guard session?.isReachable == true else { throw Failure.notReachable }
+            // The watch must be in reach before Face ID opens the key: a
+            // watch out of reach would leave a password asked for nothing.
+            // It is looked for as long as adding it looks, since its link
+            // comes and goes for seconds right after it was added; the
+            // password goes again when the link dropped the watch's answer,
+            // and the watch keeps the same one once.
+            try await reach(lookingFor: Self.looking)
             let p = WatchState.Password(group: group, password: try await model.group.passwordForWatch())
-            let reply = try await send([WatchState.passwordKey: try JSONEncoder().encode(p)])
+            let reply = try await send([WatchState.passwordKey: try JSONEncoder().encode(p)], lookingFor: Self.looking)
             guard reply[WatchState.passwordKey] as? Bool == true else { throw Failure.refused(reply[WatchState.refusedKey] as? String ?? "") }
         } else {
             // The phone stops taking the watch's asks even when the watch
@@ -498,12 +520,33 @@ extension WatchLink: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         if message[WatchState.helloKey] != nil {
             log.debug("the watch says it shows its code")
+            let code = (message[WatchState.shownKey] as? String).flatMap(WatchState.JoinCode.init)
+            Task { @MainActor in self.shownCode = code }
         }
+    }
+
+    /// The watch's code whose six digits are typed; nil when the watch
+    /// shows none with those digits.
+    @MainActor func watchCode(digits: String) -> WatchState.JoinCode? {
+        guard let c = shownCode, c.digits == digits else { return nil }
+        return c
     }
 
     /// Something broke on the watch: the iPhone files the report and asks
     /// the person, as for its own breaks.
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        // A switch the watch turned while the iPhone was out of reach: the
+        // system kept it and hands it over now, in the order turned.
+        if let on = userInfo[WatchState.syncKey] as? Bool {
+            log.notice("a switch the watch turned while out of reach: sync \(on, privacy: .public)")
+            Task { @MainActor in AppModel.shared.turnSync(on) }
+            return
+        }
+        if let on = userInfo[WatchState.awayKey] as? Bool {
+            log.notice("a switch the watch turned while out of reach: internet \(on, privacy: .public)")
+            Task { @MainActor in await AppModel.shared.setAway(on) }
+            return
+        }
         guard let b = userInfo[WatchState.bugKey] as? [String: String] else { return }
         log.error("the watch broke: \(b["name"] ?? "", privacy: .public): \(b["details"] ?? "", privacy: .public)")
         Task { @MainActor in

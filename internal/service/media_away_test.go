@@ -119,7 +119,7 @@ func TestMediaAway(t *testing.T) {
 	}
 	arrives(mac, fromDeck)
 
-	// Over the hub's limit over the internet: the Mac's copy stays at home.
+	// Over the hub's limit over the internet: the Mac's copy stays on the local network.
 	if _, err := pi.do(t, control.Header{Op: control.OpConfig, Name: "max-copy-away", Value: "1MiB"}, ""); err != nil {
 		t.Fatal(err)
 	}

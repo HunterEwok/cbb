@@ -161,7 +161,7 @@ const step3 = {
   ],
 };
 seed = 38;
-// With a computer: the computer at home is the hub, and a phone, a laptop,
+// With a computer: the computer on the local network is the hub, and a phone, a laptop,
 // a tablet and a Mac sync through it. Phones only: the phones and a tablet
 // meet at a blind relay, which reads nothing; no phone is a hub.
 const computer = group("desktop", 1.15, ["phone", "laptop", "tablet", "mac"]);

@@ -99,7 +99,7 @@ the run ID, the group tag, device names and the hub's tunnel addresses) finds no
 of protocols and ports in the capture (`tshark -r FILE -q -z conv,udp -z conv,tcp`) matches the
 case's rule.
 
-## 1. Sync on the home network (section 6)
+## 1. Sync on the local network (section 6)
 
 All on N1 (one LAN), the group of R2 with the hub, the Windows VM, `small` and, when a
 test needs it, the Mac. Each class runs from every member to every other one.
@@ -321,16 +321,14 @@ fails for a reason a real phone would share.
 2. On the hub `cbb invite -o FILE`; copy the file to the remote computer over SSH.
 3. On the remote computer `sudo cbb pair -invite FILE`; compare the fingerprints on both sides;
    type `yes` on the hub.
-4. Copy each way between the remote computer and the home members.
+4. Copy each way between the remote computer and the members on the local network.
 5. Last, since it cuts the remote computer off: `cbb global off` there asks first, since it
-   meets the hub only through the tunnel and its new keys would reach the hub only on the home
-   network; answer `no` (nothing changes), then `yes`; `cbb global on`.
+   meets the hub only through the tunnel and its new keys would reach the hub only on the local network; answer `no` (nothing changes), then `yes`; `cbb global on`.
 6. A hub with only an IPv6 address; a hub behind CGNAT (only the forwarder).
 Pass: it joins, syncs both ways (seconds), and `cbb global` explains anything missing; in step
-5 `no` keeps it connected, and after `on` `cbb global` says it waits to meet the hub on the home
-network.
+5 `no` keeps it connected, and after `on` `cbb global` says it waits to meet the hub on the local network.
 
-**P12. Blind relay.** Runs: auto (`relay`: steps 2, 3 and 5 among the home members); steps 1 and 4 and the capture manual.
+**P12. Blind relay.** Runs: auto (`relay`: steps 2, 3 and 5 among the members on the local network); steps 1 and 4 and the capture manual.
 Devices: `relay`, `desktop`, `remote`; the group of R2 without a hub (no `cbb global hub` on any
 device). The relay runs `cbb relay -open -listen :PORT` as its own service, on a port of its
 own (the forwarder keeps 8764), opened in the server's firewall for UDP and TCP.
@@ -381,11 +379,11 @@ Pass: reconnects within 30 s; Game Mode and the lock screen are recorded as they
 3. Put the router back as it was.
 Pass: both ways sync in both settings.
 
-**P19. IPv6 at home.** Runs: auto (`fleet`: `G4-paths`); manual on the home LAN.
+**P19. IPv6 on the local network.** Runs: auto (`fleet`: `G4-paths`); manual on the LAN.
 1. Check `avahi-resolve` gives AAAA records; block IPv4 between two members (ip6-only rule).
 Pass: members find and reach each other over IPv6.
 
-**P20. UDP blocked.** Runs: auto (`fleet`: `W34-vless`, `W45-hub-vless`; `time`: `W46-xhttp`); manual on an device outside the home network.
+**P20. UDP blocked.** Runs: auto (`fleet`: `W34-vless`, `W45-hub-vless`; `time`: `W46-xhttp`); manual on an device over the internet.
 1. On the remote computer drop outgoing UDP to the hub and forwarder (`iptables -I OUTPUT -p udp
    -d ADDR -j DROP`, with a revert timer).
 Pass: with VLESS (the default with a forwarder), the TCP/HTTPS transport continues working; with
@@ -428,7 +426,7 @@ role match; a phone's MAC address reads "hidden by the system".
 
 **P28. The group's events.** Runs: manual (both phones).
 1. Add a device, remove it, make a computer an admin, freeze and unfreeze it, take the group
-   over, and stop the hub while a phone outside the home network.
+   over, and stop the hub while a phone that connects over the internet.
 2. Turn each switch in Settings off in turn and repeat its event.
 Pass: one notification per event, in its words; none for a switch that is off; none shows
 the clipboard.
@@ -437,12 +435,12 @@ the clipboard.
 1. Look at the devices and the latest events on the watch; turn sync over the internet on and
    off there.
 2. Put the iPhone out of reach and look again.
-Pass: the watch follows the phone; the switch turns the phone's Everywhere switch; out of reach it
+Pass: the watch follows the phone; the switch turns the phone's Internet switch; out of reach it
 says the phone does not answer.
 
 **P30. The Dynamic Island.** Runs: manual (an iPhone with the Dynamic Island).
 1. Add a device; sync over the internet; send and fetch.
-Pass: the timer while adding, the shield while outside the home network, the result for a moment; never the copied
+Pass: the timer while adding, the shield while syncing over the internet, the result for a moment; never the copied
 text.
 
 **P31. The Mac app.** Runs: partly auto (`ci`: `CBBMacUITests`); full admin actions manual.
@@ -523,7 +521,7 @@ Pass: steps 1 to 4 as written, with no step needing more than the compose file g
 `desktop` and back (R5), and `cbb status` on `remote` names `nas` as its hub.
 
 **P36. Several hubs.** Runs: auto (`away`, after P37, without the capture and with one copy each way instead of 20 minutes of copies).
-Devices: `desktop` (the root), `mac` (an admin), `remote` (outside the home network), `relay` (the forwarder). The order
+Devices: `desktop` (the root), `mac` (an admin), `remote` (over the internet), `relay` (the forwarder). The order
 of the hubs is the root first, then the others by device ID (docs/protocol.md, section 11,
 "Several hubs"); phones are out of this run.
 1. The group of R2. On `desktop` `sudo cbb global on` and `cbb global hub -forwarder ...` (as in
@@ -539,9 +537,9 @@ copies resume on `mac`; in step 4 `mac` stops serving once `desktop` says it ser
 back on `desktop` within 5 minutes; no copy is lost (the last one wins everywhere); the capture
 shows only WireGuard to the forwarder or the hubs. The switch times go into the report.
 
-**P37. Moving the hub.** Runs: auto (`away`, steps 1 to 4; the admin is the Mac, or another Linux member at home).
+**P37. Moving the hub.** Runs: auto (`away`, steps 1 to 4; the admin is the Mac, or another Linux member on the local network).
 Devices: `desktop` (the root and the hub), `mac` (an admin with sync over the internet on and no hub
-set up), `nas`, `remote` (outside the home network, connected through `desktop`).
+set up), `nas`, `remote` (over the internet, connected through `desktop`).
 1. The setup of P36 step 1 without the hub on `mac`.
 2. On `desktop` `cbb global move nas`, and on a MIPS build without the tunnel, if the bench has
    one, `cbb global move` to it.
@@ -550,7 +548,7 @@ set up), `nas`, `remote` (outside the home network, connected through `desktop`)
 5. Turn `remote`'s sync over the internet off and on, and copy again.
 Pass: step 2 is refused with a clear message (a container and a build without the tunnel
 cannot be the hub); after step 3 `mac` serves with `desktop`'s forwarder, `desktop` is its client, and `remote`
-follows without coming home or a new invitation; copies arrive both ways (R5).
+follows without returning to the local network or a new invitation; copies arrive both ways (R5).
 
 **P38. The open relay's limits.** Runs: auto (`fleet`: `W38-relay-limits`); manual on `relay`.
 Devices: `relay`, the controller.
@@ -563,14 +561,14 @@ others work; the busy group is slowed and no other group is; the counts drop to 
 once their last devices leave; the relay writes nothing to disk (as S8).
 
 **P39. Images and files over the internet.** Runs: auto (`fleet`: `S1-captures` / `O10`); manual on real devices.
-Devices: `desktop` (the hub, with sync off via `cbb sync off`), `mac` (at home), `remote` (outside the home network, connected through
+Devices: `desktop` (the hub, with sync off via `cbb sync off`), `mac` (on the local network), `remote` (over the internet, connected through
 `desktop`).
 1. Copy a 5 MB photo and a folder of a few files on `mac`; paste them on `remote`.
 2. Copy a 2 MB file on `remote`; paste it on `mac`.
 3. On `desktop` `cbb config max-copy-away 1MiB`; copy a 3 MB file on `mac`, then a 500 KB one.
 4. Capture `remote`'s uplink during steps 1 and 2 (R7).
 Pass: steps 1 and 2 arrive whole through the hub while its own clipboard stays untouched;
-in step 3 the hub's log says the 3 MB copy stays at home, `remote` gets only its text and
+in step 3 the hub's log says the 3 MB copy stays on the local network, `remote` gets only its text and
 then the 500 KB copy; the capture shows only WireGuard. Fail: a copy lost or changed, the hub's clipboard
 written while sync is off, or a copy over the hub's limit through its tunnel.
 
@@ -637,7 +635,7 @@ device is still in the group.
 
 **F11. Address change.** Runs: auto (`fleet`: `Y20-fresh` / `D16`); manual on real devices.
 1. Renew a member's DHCP lease to a new address; move the remote computer between networks.
-Pass: the member is found again; the device outside the home network roams without a new invitation.
+Pass: the member is found again; the device that connects over the internet roams without a new invitation.
 
 **F12. Error messages.** Runs: part of every F case.
 For each failure above, R6 holds in both modes.
@@ -652,19 +650,19 @@ A failure here blocks the release; there are no exceptions.
    tunnel addresses, and for TLS ClientHello and DNS names of the group.
 Pass: only WireGuard/AmneziaWG UDP (or VLESS over XHTTP) to the hub or forwarder; no hit. Fail: any hit.
 
-**S2. The LAN shows nothing.** Runs: auto (`fleet`: `S1-captures`); manual capture on the home LAN.
+**S2. The LAN shows nothing.** Runs: auto (`fleet`: `S1-captures`); manual capture on the LAN.
 1. Capture on a Linux member during `full`.
 2. Check member traffic (port 8764) is TLS 1.3 (`tshark -Y tls.handshake -T fields -e
    tls.handshake.version`) and search for markers.
 Pass: TLS 1.3 only, no marker in clear.
 
 **S3. Clients are isolated.** Runs: auto (`fleet`: `W4-away`, `W44-only-cbb`); manual on real devices.
-1. With two clients outside the home network, from inside one's tunnel scan the other client's tunnel address and
+1. With two clients over the internet, from inside one's tunnel scan the other client's tunnel address and
    every address of the tunnel subnet (`nmap -sT -p- ADDR`, through the tunnel).
 Pass: nothing answers but the hub's member port.
 
 **S4. The hub exposes one port.** Runs: auto (`fleet`: `W4-away`); manual on real devices.
-1. From an client outside the home network scan the hub's tunnel address, TCP and UDP.
+1. From an client over the internet scan the hub's tunnel address, TCP and UDP.
 Pass: one open port, the member port.
 
 **S5. A key outside the group.** Runs: auto (`fleet`: `W4-away`); manual on real devices.
@@ -672,7 +670,7 @@ Pass: one open port, the member port.
    forwarder).
 Pass: no answer of any kind; the hub's log has at most a debug line.
 
-**S6. Revoked device outside the home network.** Runs: auto (`fleet`: `W21-removed`); manual on real devices.
+**S6. Revoked device over the internet.** Runs: auto (`fleet`: `W21-removed`); manual on real devices.
 1. Remove the remote computer on the hub (`cbb remove`).
 2. Within one record round try to sync and to join again with its old invitation.
 Pass: the hub dropped its tunnel key; no sync; rejoin refused.
@@ -692,7 +690,7 @@ Pass: second use, expired and `no` are refused; the fingerprints match.
 Pass: groups cannot reach each other; no file and no log line about them (besides the server key
 files and the forwarder's hashed credential-version state); each invalid registration is refused.
 
-**S9. Fail closed.** Runs: auto (`fleet`: `S1-captures`); manual on an device outside the home network.
+**S9. Fail closed.** Runs: auto (`fleet`: `S1-captures`); manual on an device over the internet.
 1. Break the tunnel (block the hub's UDP port on the remote computer).
 2. Copy on the remote computer; capture its uplink for 2 minutes.
 Pass: no packet to any address but the hub and forwarder; nothing in clear.
@@ -714,12 +712,12 @@ Pass: refused with a message that names the group; the admin socket refuses non-
    the macOS application firewall.
 Pass: only the member port and mDNS from the local subnet; the tunnel port only on the hub.
 
-**S13. Two groups on one network.** Runs: auto (`fleet`: `G43-two-groups`); manual on the home LAN.
+**S13. Two groups on one network.** Runs: auto (`fleet`: `G43-two-groups`); manual on the LAN.
 1. Make a second group of other devices with its own hub on the same LAN.
 2. Copy markers in each.
 Pass: no text, record or device list crosses; neither pairs into the other without a code.
 
-**S14. A stranger at home.** Runs: auto (`fleet`: `D15-junk`, `S21-stranger`); manual on the home LAN.
+**S14. A stranger on the local network.** Runs: auto (`fleet`: `D15-junk`, `S21-stranger`); manual on the LAN.
 1. From a device in no group dial the member port (`openssl s_client -connect MEMBER:8764`).
 2. Replay a captured member connection.
 3. Try pairing codes against an open window.

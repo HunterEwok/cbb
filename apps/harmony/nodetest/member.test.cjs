@@ -99,7 +99,8 @@ describe('the phone in the fake group', () => {
     assert.deepStrictEqual(m.devices.map((d) => d.name), ['Phone', 'Mac', 'Office PC']);
     const mac = m.devices.find((d) => d.id === MAC);
     assert.strictEqual(mac.root, true);
-    assert.strictEqual(mac.hub, false);
+    // The fake's Mac is the group's hub.
+    assert.strictEqual(mac.hub, true);
     assert.strictEqual(mac.keys, 'hardware');
     assert.strictEqual(m.devices.find((d) => d.self).role, 'phone');
     assert.strictEqual(m.nameOf(MAC), 'Mac');
@@ -243,8 +244,8 @@ describe('the phone in the fake group', () => {
     assert.strictEqual(m.pausedUntil, 0);
     await m.setAway(true);
     assert.strictEqual(m.awayOn, true);
-    // On, with no hub yet: waiting.
-    assert.strictEqual(m.awayStatus, 'waiting');
+    // On, with the Mac, the group's hub, at home.
+    assert.strictEqual(m.awayStatus, 'home');
     await m.setAway(false);
     assert.strictEqual(m.awayOn, false);
     assert.strictEqual(m.awayStatus, 'off');
@@ -810,7 +811,7 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(await no.m.attestPending(), 0);
   });
 
-  it('over the internet: waiting, at home, connecting, connected, relay and errors', () => {
+  it('over the internet: waiting, on the local network, connecting, connected, relay and errors', () => {
     const m = new Member();
     m.devices = [{ id: MAC, name: 'Mac', online: true }, { id: OFFICE, name: 'Office', online: true, through: true }];
     m.readAway({ on: true });

@@ -40,7 +40,7 @@ enum DeviceLayout: String, CaseIterable, Identifiable {
 
 /// The one window: the group's devices as tiles, a list or orbits around
 /// this Mac, a device's card beside them, and over them where the group
-/// stands with the two switches, At home and Everywhere (docs/apps.md,
+/// stands with the two switches, Local network and Internet (docs/apps.md,
 /// "The reference apps"). While it is open the app is an ordinary one, in
 /// the Dock, Command-Tab and Stage Manager; closed, it is the menu bar's
 /// only.
@@ -103,6 +103,7 @@ struct MainView: View {
                     UpdateCard()
                     GroupAlerts()
                     GroupNotices()
+                    LostPhoneCard()
                     VStack(spacing: Tokens.spacingMedium) { devices }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
@@ -112,7 +113,7 @@ struct MainView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     // Small at the bottom: what the tiles' symbols mean,
-                    // and the servers the group uses outside home.
+                    // and the servers the group uses on the internet.
                     HStack(alignment: .firstTextBaseline, spacing: Tokens.spacingMedium) {
                         WhyButton()
                         DeviceLegend(devices: model.devices)
@@ -146,8 +147,16 @@ struct MainView: View {
         .toolbar {
             if model.inGroup {
                 ToolbarItem {
-                    Button { model.addingShown = true } label: { Label("Add a device", systemImage: "plus") }
-                        .help(Text("Add a device (Command-N)"))
+                    Button {
+                        model.highlightAdd = false
+                        model.addingShown = true
+                    } label: {
+                        Label { Text("Add a device") } icon: {
+                            // Once, right after the group was made (CR6).
+                            Image(systemName: "plus").symbolEffect(.pulse, options: .repeating, isActive: model.highlightAdd)
+                        }
+                    }
+                    .help(Text("Add a device (Command-N)"))
                 }
             }
             ToolbarItem {
@@ -333,8 +342,8 @@ struct DeviceTile: View {
 }
 
 /// The small button in a tile's corner (docs/apps.md, "Muting from the
-/// tile"): on this Mac's own tile it turns sync off or on, on another
-/// device's an admin mutes it for the group or unmutes it. A click holds
+/// tile"): on another device's tile an admin mutes it for the group or
+/// unmutes it; this Mac's own tile has none (HM12 is gone). A click holds
 /// until undone; a right click or a hold picks a time. The tile shows the
 /// new state at once.
 struct MuteCorner: View {
@@ -382,17 +391,12 @@ struct MuteCorner: View {
     }
 
     private func label(_ muted: Bool) -> Text {
-        if device.isSelf {
-            return muted ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("Sync is on")
-        }
-        return muted ? Text("Unmute") : Text("Mute")
+        muted ? Text("Unmute") : Text("Mute")
     }
 
     private func set(_ on: Bool, forMS: Int64) {
         Task {
-            if device.isSelf {
-                await model.turnSyncFromTile(device.id, on: !on, forMS: forMS)
-            } else if on {
+            if on {
                 await model.mute(device.id, forMS: forMS)
             } else {
                 await model.unmute(device.id)
@@ -519,5 +523,41 @@ struct WhyButton: View {
             .accessibilityIdentifier("why")
             .sheet(isPresented: $shown) { WhySheet().environmentObject(model).modifier(Themed()) }
         }
+    }
+}
+
+/// The one admin of the group is told, once, how not to lose the group
+/// with one device, with the guide (NT7): a card it closes for good.
+struct LostPhoneCard: View {
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.palette) private var palette
+    @AppStorage("LostPhoneCardClosed") private var closed = false
+
+    var body: some View {
+        if model.isAdmin, !closed, model.devices.filter({ $0.admin || $0.root }).count == 1 {
+            HStack(alignment: .top, spacing: Tokens.spacingSmall) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Lost a phone?").font(.headline)
+                    Link(destination: Self.guide) { Text("If a device is lost or stolen") }
+                }
+                Spacer()
+                Button { closed = true } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(palette.textDim)
+                    .help(Text("Close"))
+                    .accessibilityLabel(Text("Close"))
+            }
+            .padding(Tokens.spacingMedium)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard()
+        }
+    }
+
+    /// The guide on cbb.tools, in the app's language, or in English where
+    /// the site has none.
+    static var guide: URL {
+        let site = ["en", "ar", "es", "he", "hi", "ru", "sw", "zh"]
+        let app = String((Bundle.main.preferredLocalizations.first ?? "en").prefix(2))
+        return URL(string: "https://cbb.tools/\(site.contains(app) ? app : "en")/docs/guide/lost-device.html")!
     }
 }

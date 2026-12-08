@@ -18,7 +18,7 @@ import (
 // way when it is back (P36).
 func hubCases(ctx context.Context, r *Report, g *benchGroup, fwd *Host, joined []*Device, timeout time.Duration) {
 	// The admin computer: the Mac, as in docs/maintainers/testbench-cases.md, or else
-	// a Linux member at home.
+	// a Linux member on the local network.
 	var admin *Device
 	for _, d := range g.members[1:] {
 		if slices.Contains(joined, d) {
@@ -33,8 +33,8 @@ func hubCases(ctx context.Context, r *Report, g *benchGroup, fwd *Host, joined [
 		}
 	}
 	if admin == nil {
-		r.Skip("away/P37", "needs a Linux or Mac member at home besides the hub")
-		r.Skip("away/P36", "needs a Linux or Mac member at home besides the hub")
+		r.Skip("away/P37", "needs a Linux or Mac member on the local network besides the hub")
+		r.Skip("away/P36", "needs a Linux or Mac member on the local network besides the hub")
 		return
 	}
 	hub := g.hub

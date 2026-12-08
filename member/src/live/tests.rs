@@ -94,8 +94,8 @@ fn a_paused_member_neither_dials_nor_takes() {
     a.resume();
     assert!(!Peers::is_paused(&*a));
     let far = a.dial_ended(SocketAddr::from(([8, 8, 8, 8], 9)), None).unwrap_err();
-    assert!(far.message().contains("home network"));
-    // Found at home, and lost.
+    assert!(far.message().contains("local network"));
+    // Found on the local network, and lost.
     let id = shown(&DeviceId([5; 16]));
     a.found(&id, true);
     assert!(a.at_home(&DeviceId([5; 16])));
@@ -162,11 +162,11 @@ fn a_device_sends_its_hub_the_tunnels_key_and_keeps_its_offer() {
     b.close();
 }
 
-/// Sync over the internet on the records of 0.6 end to end: at home the hub
+/// Sync over the internet on the records of 0.6 end to end: on the local network the hub
 /// takes the device's key and answers with its offer; over the internet (the
 /// device started again with no way to the hub but the tunnel) the device
 /// reaches the hub through its tunnel, AmneziaWG on, under a pre-shared key
-/// of their connection at home, and the member connection runs through it.
+/// of their connection on the local network, and the member connection runs through it.
 #[test]
 #[cfg(feature = "tunnel")]
 fn a_device_reaches_its_hub_of_0_6_through_the_tunnel() {
@@ -202,7 +202,7 @@ fn a_device_reaches_its_hub_of_0_6_through_the_tunnel() {
         None,
         log,
     );
-    until("the hub's offer at home", || {
+    until("the hub's offer on the local network", || {
         dev_away.live_status().is_some_and(|s| s.hub_device == id_text(&b.mesh.device()))
     });
     let kept = crate::tunnel::State::load(&da).unwrap().unwrap().hubs;
@@ -386,7 +386,7 @@ fn members_of_0_6_meet_at_the_groups_relay() {
             )
         })
         .unwrap();
-    // At home first: b takes the settings and the period, and the root
+    // On the local network first: b takes the settings and the period, and the root
     // lists b's server key on the relay's face.
     let member_port = crate::discovery::listen(b.clone(), 0, log.clone()).unwrap();
     let dialer = a.clone();
@@ -458,6 +458,36 @@ fn a_hub_of_0_6_shows_its_forwarder() {
     b.close();
 }
 
+/// The Hub setting at work: a computer with it on and sync over the
+/// internet on becomes a hub by itself, at its forwarder; with it off it
+/// stops being one, and stays none.
+#[test]
+#[cfg(feature = "tunnel")]
+fn the_hub_setting_makes_a_computer_a_hub_by_itself() {
+    use base64::Engine;
+    use std::sync::atomic::Ordering;
+    let (_, db) = two_dirs("auto-hub");
+    let b = open(&db);
+    let me = crate::certs::DeviceId::parse(&id_text(&b.mesh.device())).unwrap();
+    let away = Arc::new(crate::away::Away::new(db.clone(), b.tag(), me, Arc::new(|_| {})));
+    *b.auto_hub.forwarder.lock().unwrap() =
+        ("127.0.0.1:9".into(), base64::engine::general_purpose::STANDARD.encode([7u8; 32]));
+    b.auto_hub.on.store(true, Ordering::SeqCst);
+    crate::huballow::save(&db, crate::huballow::Settings { on: true }).unwrap();
+    b.with_away(away.clone());
+    // Sync over the internet off: no hub.
+    std::thread::sleep(std::time::Duration::from_millis(1200));
+    assert!(!away.is_hub_now(), "sync over the internet is off");
+    away.turn_on().unwrap();
+    until("it makes itself a hub", || away.is_hub_now());
+    assert!(away.live_forwarder(false).is_some_and(|f| f.endpoint == "127.0.0.1:9"));
+    crate::huballow::save(&db, crate::huballow::Settings { on: false }).unwrap();
+    until("it stops being a hub", || !away.is_hub_now());
+    std::thread::sleep(std::time::Duration::from_millis(1200));
+    assert!(!away.is_hub_now(), "the setting is off: it stays none");
+    b.close();
+}
+
 /// A hub of 0.6 with a forwarder registers there under the hubs'
 /// credential of the forwarder's face, which the root lists it on: its
 /// status shows it registered and where the forwarder saw it, it keeps the
@@ -481,7 +511,7 @@ fn a_hub_of_0_6_registers_with_its_forwarder() {
     // each a face, which b takes from it.
     let servers = [&f, &no].map(|fw| crate::faces::Server { pin: fw.pin, address: fw.addr.to_string() });
     a.mesh.set_hub_forwarders(b.mesh.device(), servers.to_vec()).unwrap();
-    // At home: the root lists b's server key on the forwarder's face.
+    // On the local network: the root lists b's server key on the forwarder's face.
     let member_port = crate::discovery::listen(b.clone(), 0, log.clone()).unwrap();
     let dialer = a.clone();
     std::thread::spawn(move || dialer.mesh.dial(SocketAddr::from(([127, 0, 0, 1], member_port)), None));

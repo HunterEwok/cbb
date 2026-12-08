@@ -163,7 +163,7 @@ public final class BonjourBrowser: @unchecked Sendable {
         return (v4 + v6).filter { seen.insert($0).inserted }
     }
 }
-/// Publishes this phone on the home network while its home window is open
+/// Publishes this phone on the local network while its home window is open
 /// (docs/apps.md, "Screens"): the service of type _cbb._tcp named by
 /// its device ID, at the port where the core's member listens, with the
 /// window's TXT record. The app's Info.plist lists the type, as for

@@ -78,7 +78,7 @@ kind() {
 	fi
 }
 
-# nets prints the home networks: the private IPv4 ranges, 100.64.0.0/10 when
+# nets prints the local networks: the private IPv4 ranges, 100.64.0.0/10 when
 # install.sh --home-cgnat on counts it as home, then link-local and
 # unique-local IPv6.
 nets() {
@@ -263,7 +263,7 @@ hub_close() {
 commands() {
 	case $(kind) in
 	opnsense | pfsense)
-		say "  In Firewall > Rules, on each interface of the home network (LAN and the others):"
+		say "  In Firewall > Rules, on each interface of the local network (LAN and the others):"
 		say "    Pass, protocol TCP, source %s, destination This Firewall, port %s" "$(nets | paste -sd, - | sed 's/,/, /g')" "$1"
 		say "    Pass, protocol UDP, the same sources, destination This Firewall, port 5353"
 		;;
@@ -340,7 +340,7 @@ setup() {
 		case $kept in
 		yes | no) yes=$kept how=$(t " (as answered before)") ;;
 		*)
-			say "The firewall (%s) is on. The group's devices reach CBB here, from the home network only:" "$k"
+			say "The firewall (%s) is on. The group's devices reach CBB here, from the local network only:" "$k"
 			rules "$port"
 			if [ "$k" = opnsense ]; then
 				say "With Yes, CBB keeps these rules in its own pf anchor, which its plugin hook adds to OPNsense's ruleset; uninstalling removes both."

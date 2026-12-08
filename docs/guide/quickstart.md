@@ -2,7 +2,7 @@
 # Quick start
 
 For anyone setting up Connect Beyond Borders for the first time with a phone and a computer on a
-home network. In four steps, you install the phone app, create a group, add your first computer,
+local network. In four steps, you install the phone app, create a group, add your first computer,
 and share your clipboard between them.
 
 Connect Beyond Borders shares one encrypted clipboard across your own devices with no cloud or
@@ -11,7 +11,7 @@ records instead of a central server. The phone that creates the group is its **m
 (called *root* in command-line tools): it holds the group's main key and admits new
 devices.
 
-![A phone holding the group's key connects with Linux, Mac, and Windows computers so every device shares one clipboard directly on your home network](../images/group.svg)
+![A phone holding the group's key connects with Linux, Mac, and Windows computers so every device shares one clipboard directly on the local network](../images/group.svg)
 
 If you want to start a group without a phone app (using computers only), follow
 [Without the app](without-app.md). If you have phones only, skip steps 2 and 3, tap **Join a group** on
@@ -41,7 +41,7 @@ phone listed as online.
 
 ## 2. Install Connect Beyond Borders on a computer
 
-Choose a computer on the same home network as your phone, such as a laptop, a desktop, or a
+Choose a computer on the same local network as your phone, such as a laptop, a desktop, or a
 Raspberry Pi.
 
 - On **Linux** or **macOS**, open a terminal and run:
@@ -64,7 +64,7 @@ During setup, the installer checks the download's signature, installs the backgr
 (`cbb`), and asks up to two questions:
 
 1. **Firewall rules** (shown when a firewall is active): answer `y` to let Connect Beyond Borders
-   communicate on your home network.
+   communicate on the local network.
 2. **Automatic updates**: answer `y` to let Connect Beyond Borders check daily for signed updates
    and install them automatically.
 
@@ -143,9 +143,8 @@ Once your first phone and computer are syncing, consider these two additions:
 
 ## What next
 
-- [How it works](how-it-works.md): Understand group roles, encryption, and how devices connect at
-  home and over the internet.
+- [How it works](how-it-works.md): Understand group roles, encryption, and how devices connect on the local network and over the internet.
 - [The apps](apps.md): Explore what the phone, watch, TV, and desktop apps show and do.
-- [Over the internet](over-the-internet.md): Sync your clipboard outside your home network through a
+- [Over the internet](over-the-internet.md): Sync your clipboard outside your local network through a
   hub or blind relay.
 - [Troubleshooting](troubleshooting.md): Diagnose connection, firewall, and pairing issues.

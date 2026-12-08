@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: eb0459b2ae48 -->
+<!-- source: 9959c6c3cd8a -->
 # 不用应用
 
-写给只想用电脑、不使用手机应用来创建和管理 Connect Beyond Borders 群组的人。在本页中，你会在一台电脑上创建群组、添加家庭网络中的更多电脑、设置第二台管理员，并通过 SSH 或 VPN 从其他网络添加电脑。
+写给只想用电脑、不使用手机应用来创建和管理 Connect Beyond Borders 群组的人。在本页中，你会在一台电脑上创建群组、添加本地网络中的更多电脑、设置第二台管理员，并通过 SSH 或 VPN 从其他网络添加电脑。
 
 ![一台 Linux 电脑持有群组，用六位数字码添加 Mac 和 Windows](../images/without-app.svg)
 
@@ -22,9 +22,9 @@
 
 **结果：**这台电脑成为群组的主设备。在配备 Apple 芯片或 T2 芯片的 Mac，或带有 TPM 2.0 的 Linux 或 Windows 电脑上，其密钥存放在安全硬件中；否则存放在受保护的文件中，`cbb new` 会对此发出警告（见[密钥与认证](keys.md)）。没有任何地方会保留恢复单的副本——如果这台电脑丢失，它是迁移群组的唯一方式。
 
-## 2. 添加家庭网络中的电脑
+## 2. 添加本地网络中的电脑
 
-在同一家庭网络中的每台其他电脑上安装 Connect Beyond Borders，然后进行配对：
+在同一本地网络中的每台其他电脑上安装 Connect Beyond Borders，然后进行配对：
 
 1. 在主设备（或任意管理员电脑）上打开配对窗口：
 
@@ -67,7 +67,7 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## 从其他网络加入
 
-要添加不在家庭网络中的电脑，可以通过中心节点发送[邀请](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation)，或者通过 SSH 隧道或你自己的 VPN 进行配对。
+要添加不在本地网络中的电脑，可以通过中心节点发送[邀请](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)，或者通过 SSH 隧道或你自己的 VPN 进行配对。
 
 ### 通过 SSH
 

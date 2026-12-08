@@ -7,7 +7,7 @@
 // shows its QR code and six digits, and the engine announces it by mDNS; a
 // dialing device proves the digits, and nobody is asked. Joiner: a phone
 // without a group dials the window whose QR code it scanned, or finds the
-// window announced at home and proves the six digits the person typed
+// window announced on the local network and proves the six digits the person typed
 // (process join), and the engine runs the group once it is in.
 
 import { cbb } from '../api/cbb';
@@ -181,7 +181,7 @@ export class Joiner {
   private process: string = '';
 
   // Joins on member's engine as the phone named name; qr is a window's QR
-  // code text, or empty to find the one window announced at home and prove
+  // code text, or empty to find the one window announced on the local network and prove
   // digits, the six the person typed.
   async start(member: Member, qr: string, digits: string, name: string): Promise<void> {
     await this.free();
@@ -201,7 +201,7 @@ export class Joiner {
       return;
     }
     this.process = opened.ok;
-    Errors.log(qr.length === 0 ? 'joiner: looking for a window at home' : 'joiner: dialing the window of the code');
+    Errors.log(qr.length === 0 ? 'joiner: looking for a window on the local network' : 'joiner: dialing the window of the code');
   }
 
   async stop(): Promise<void> {

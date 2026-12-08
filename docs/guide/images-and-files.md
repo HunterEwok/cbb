@@ -80,7 +80,7 @@ Each device enforces its own size limits for images and files. Over the internet
 
 | Scope | Default | Allowed range | How to change |
 |---|---|---|---|
-| **At home** (computers and small devices) | 100 MiB per copy | 1 MiB to 1 GiB | `cbb config max-copy SIZE` |
+| **On the local network** (computers and small devices) | 100 MiB per copy | 1 MiB to 1 GiB | `cbb config max-copy SIZE` |
 | **Through the group's tunnel** (computers, small devices, and hubs) | 25 MiB per copy | 1 MiB to `max-copy` | `cbb config max-copy-away SIZE` |
 | **Phone share sheet** | 100 MiB on Android; 50 MB on iPhone, Aurora OS, and HarmonyOS | Fixed | Cannot be changed |
 
@@ -92,7 +92,7 @@ To view or change limits on a computer:
    cbb config
    ```
 
-2. Raise or lower a limit (for example, to 250 MiB at home or 50 MiB over the internet):
+2. Raise or lower a limit (for example, to 250 MiB on the local network or 50 MiB over the internet):
 
    ```sh
    cbb config max-copy 250MiB

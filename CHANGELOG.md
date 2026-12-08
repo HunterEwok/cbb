@@ -7,6 +7,27 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
+  still show their own code or the window first. The app asks for the camera only then.
+- The group's recovery key restores the group on a device in no group, without joining first:
+  `cbb recovery` on a computer in no group, and the change of the main device in the app engine,
+  take the group from a device of it on the home network and make this device the main device.
+  The iPhone, iPad and Mac offer it on Start as **Restore a group**.
+- Apple Watch without its iPhone: with **Sync without iPhone** on and the iPhone out of reach, the
+  watch shows the state of its own engine and runs an admin watch's actions, their cancel and
+  **Leave the group** on it, signed with the watch's own keys after its passcode.
+- The app scenario ([docs/scenario.md](docs/scenario.md)): every screen of every app and the
+  console as numbered rows, which the app API and the scenario tests follow. The console `cbb` has a
+  command for each row, and tests named by their rows run them against a real group.
+- The app's state in the app API (`state.watch`, `state.get`, the event `state_changed`,
+  [docs/api.md](docs/api.md#the-apps-state)): one snapshot of the group, its devices, sync over
+  the internet, notices, pending actions, what may be pressed and why not, that every client
+  draws. It changes only when something does, a device shows offline after 5 seconds without a
+  way to it, and an action that waits for another device shows as pending until its outcome
+  shows; `intent.cancel` sends its reverse once the device did it. The service keeps one for all
+  its clients, and the scenario's rows have tests on the fake engine. Each device's `hub_stage`
+  shows a hub starting, serving or moving, and a change of strict networks on this device's hub
+  can be cancelled.
 - The Apple Watch's breaks reach the bug reports: the watch hands them to its iPhone, which offers
   the report as for its own.
 - The Apple Watch has **Leave the group**: after its passcode, its iPhone removes it from the
@@ -168,6 +189,46 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The apps, `cbb`, the installers, the website and the docs no longer call the network where the
+  devices meet "home": they say the local network and the internet. **This is my home network**
+  is **Trust this network**, and a device that has not yet met the hub is asked to connect once to
+  the hub's local network. `tools/repocheck` refuses the old words in every language.
+- Every computer, router or board of a group is a hub while its **Hub** setting (on from the
+  join; it replaces **Can be made a hub**) and **Internet** are on, with no command and no naming
+  by the main device: it serves at the project's forwarder. **Stop being a hub** turns the
+  setting off, so nobody goes through the device, and **Make it a hub** turns it on. The main
+  device's hubs list only orders the hubs, and a group takes up to 256 of them, not 16; the
+  forwarder and the relay take the longer hubs credential.
+- The phones' gesture, widget and **Sync clipboard** shortcut only swap the clipboard with the
+  group's copy and say "Done." at once; the copy goes to the group in the background (on the
+  iPhone for up to 30 seconds), and one not delivered by then goes at the next opening,
+  background refresh or push. A text copied while no computer is connected waits on the phone
+  instead of failing.
+- A copy for the group reaches a phone that is not connected as a silent push, which wakes the
+  app and shows nothing. Of the group's events only a new main device, the group stopping and the
+  phone's own removal show a notification; the others come silently. `push/send` gets the
+  optional field 13 `silent`, which the push service sends on APNs as a background push; a
+  service without it sends a visible push as before.
+- The Mac's device card stands beside the tiles as a framed panel in the window's own color, no
+  longer a lighter pane.
+- The iPhone and iPad app shows "Turn on notifications" only while iOS does not let it notify,
+  with what Apple and the push service learn, in place of the push switch and the link to iOS's
+  settings; push follows iOS's permission, and the app no longer asks for it when it joins.
+  "Move the group to this phone" (and "to this Mac") moved into the advanced settings.
+- The iPhone, iPad and Mac apps take the recovery key's text in the sheet's grid of four rows of
+  four groups: the typing moves on by itself, and a pasted key spreads over every group.
+- The switch for sync over the internet is called Internet, and the Apple apps' switch
+  for sync on the home network Home network, in every app, `cbb`'s messages, the
+  guides and the website.
+- The iPhone and iPad app asks for Face ID, Touch ID or the passcode at each opening and shows
+  nothing before; the check confirms the next 30 seconds of actions (`host.entered`), and the main
+  phone renews the group's keys for sync over the internet with it when they are due.
+- The iPhone, iPad, Apple Watch and Mac apps draw the app's state: each revision comes as an
+  event, nothing reads the status on a timer, and a device's card waits while the state lists an
+  action for it, also in an app opened later. A closed card's action ends in a notice only when
+  the device refused it or did not answer.
+- The main device starts the group's next server credentials period 14 days before the end of
+  the current one (after 21 of its 35 days), so a main phone opened only now and then renews in time.
 - On the Mac, iPhone, iPad and Apple Watch turning **At home** off turns **Everywhere** off too, and
   **Everywhere** turns on only while **At home** is on.
 - The device card on the Mac, iPhone and iPad puts its buttons first, with **More** under them, open
@@ -377,6 +438,27 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A new hub registers with its forwarder at once: the root, which brought the group's server
+  credentials up to date on two threads at once, could start two periods for one server and
+  keep the key of the other, and then signed no hubs' credential until the next period.
+- A computer whose key is in a TPM is proven to the root even when it sends its evidence twice
+  at once: the root takes the answer to any credential it sent, not only the last.
+- Setting the group's relay in the Mac app no longer fails with "\"\" is not the relay's address
+  with a port".
+- An admin iPhone adds its paired Apple Watch to the group, as the main device does; it said
+  "only the main device" with no words of its own.
+- A main device that is a computer no longer offers **Make admin** for a watch that offered it no
+  admin key: it has no link to the watch to ask for one. The refusal reads "The device has not
+  offered an admin key yet" on the Mac and the iPhone, not "The service could not do it".
+- The iPhone looks for the watch as long as adding it when it hands the watch its password, and
+  sends it again when the link dropped the watch's answer.
+- A phone that a computer admitted is recorded with the key store it named: one with its keys in
+  hardware no longer shows as keeping its keys in a file. A phone that joined so leaves and joins
+  again to be recorded right.
+- **Join a group** on iPhone and iPad opens the camera at once, as the app's scenario says; the
+  phone's own code shows by **Show QR Code**, or at once on a device without a camera.
+- `cbb pair` closes the pairing window before it says the device joined, so a second window can
+  open at once.
 - A device admitted by one admin no longer vanishes from the group when another admin's record
   for it does not count (signed before that admin saw its own grant, or cut by a freeze): the
   record that does not count is passed over and the one that counts admits the device.

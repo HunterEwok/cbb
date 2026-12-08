@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d820e1488d1b -->
+<!-- source: 7e9cb815edfc -->
 # מקלדות וטלוויזיות
 
 למי שרוצה להקליד סיסמה ארוכה, כתובת URL או שאילתת חיפוש בטלוויזיה, בטאבלט, בקונסולת משחקים או במחשב שאינם מריצים את Connect Beyond Borders. מכשיר אחד בקבוצה שלכם פועל כמקלדת Bluetooth, כמקלדת USB או כשלט רשת של הטלוויזיה.
@@ -13,7 +13,7 @@
 | [טלפון כמקלדת Bluetooth](#a-phone-as-a-bluetooth-keyboard) | כל דבר שמקבל מקלדת Bluetooth: טלוויזיות, טאבלטים, טלפונים, מחשבים, Steam Deck,‏ PlayStation 5 | טלפון Android 10 ומעלה (עם פרופיל Bluetooth HID), ‏Aurora OS או HarmonyOS |
 | [מחשב Linux כמקלדת Bluetooth](#a-linux-computer-as-a-bluetooth-keyboard) | כל דבר שמקבל מקלדת Bluetooth LE | Linux עם BlueZ 5.50 ומעלה, מתאם Bluetooth 4.0+ ו-`cbb-helper` |
 | [Arduino Nano ESP32 כמקלדת USB או Bluetooth](#the-nano-esp32-as-a-usb-or-bluetooth-keyboard) | כל דבר עם קלט מקלדת USB או BLE — כולל BIOS/UEFI, בקשות הצפנת דיסק, Xbox ו-Nintendo Switch דרך USB | Arduino Nano ESP32 צרוב עם קושחת `esp32/` |
-| [מחשב כשלט של הטלוויזיה](#a-computer-as-the-tvs-remote) | Android TV,‏ Google TV,‏ Apple TV או Roku ברשת הביתית שלכם | מחשב Linux,‏ macOS,‏ Windows או FreeBSD בבית עם `cbb-helper` |
+| [מחשב כשלט של הטלוויזיה](#a-computer-as-the-tvs-remote) | Android TV,‏ Google TV,‏ Apple TV או Roku ברשת המקומית | מחשב Linux,‏ macOS,‏ Windows או FreeBSD ברשת המקומית עם `cbb-helper` |
 
 Xbox ו-Nintendo Switch מקבלים רק מקלדות USB, ולכן השתמשו ב-Arduino Nano ESP32 עבור הקונסולות האלה. iPhone,‏ macOS ו-Windows אינם מאפשרים לאפליקציות לפעול כמקלדת Bluetooth.
 
@@ -99,7 +99,7 @@ Xbox ו-Nintendo Switch מקבלים רק מקלדות USB, ולכן השתמש�
 
 ## מחשב כשלט של הטלוויזיה
 
-כל מחשב Linux,‏ macOS,‏ Windows או FreeBSD עם `cbb-helper` ברשת הביתית שלכם יכול להקליד ב-Android TV, ב-Google TV, ב-Apple TV או ב-Roku דרך הרשת המקומית. שום דבר לא מותקן בטלוויזיה, והטלוויזיה לעולם אינה מצטרפת לקבוצה שלכם. השתמשו ב-`sudo` במערכות Unix (השמיטו את `sudo` במסוף מנהל מערכת ב-Windows).
+כל מחשב Linux,‏ macOS,‏ Windows או FreeBSD עם `cbb-helper` ברשת המקומית יכול להקליד ב-Android TV, ב-Google TV, ב-Apple TV או ב-Roku דרך הרשת המקומית. שום דבר לא מותקן בטלוויזיה, והטלוויזיה לעולם אינה מצטרפת לקבוצה שלכם. השתמשו ב-`sudo` במערכות Unix (השמיטו את `sudo` במסוף מנהל מערכת ב-Windows).
 
 ### 1. צמדו או הוסיפו את הטלוויזיה
 
@@ -156,7 +156,7 @@ Xbox ו-Nintendo Switch מקבלים רק מקלדות USB, ולכן השתמש�
 
 - **מקלדות Bluetooth:** מקלדת Bluetooth מקלידה בכל מקום שבו יש למכשיר המצומד מיקוד מקלדת. צמדו רק עם מכשירים שאתם מתכוונים לשלוט בהם, ושכחו את הצימוד בשני הצדדים כשאתם מפסיקים להשתמש בו.
 - **הדבקות מרחוק למקלדות ולטלוויזיות:** בזמן שהעברת הדבקות מרחוק מופעלת (`-pastes` או `cbb remote pastes TV on`), כל מנהל בקבוצה שלכם יכול להקליד במכשיר הזה. כיבוי הדבקה מרחוק עוצר גם את ההעברה.
-- **רשת ביתית בלבד לטלוויזיות:** `cbb remote` מתחבר רק לכתובות ברשת הביתית שלכם ודוחה כל כתובת מחוצה לה.
-- **בלי סיסמאות ל-Roku:** טקסט שנשלח ל-Roku עובר ברשת הביתית שלכם כ-HTTP גלוי. לעולם אל תשלחו סיסמאות או סודות אחרים ל-Roku.
+- **רשת מקומית בלבד לטלוויזיות:** `cbb remote` מתחבר רק לכתובות ברשת המקומית ודוחה כל כתובת מחוצה לה.
+- **בלי סיסמאות ל-Roku:** טקסט שנשלח ל-Roku עובר ברשת המקומית שלכם כ-HTTP גלוי. לעולם אל תשלחו סיסמאות או סודות אחרים ל-Roku.
 
 לכל דגלי שורת הפקודה, ראו [פקודות](../reference/cli.md). ליציאות הרשת של הטלוויזיות, ראו [מכשירים, יציאות וקבצים](../reference/devices.md#ports).

@@ -6,7 +6,7 @@ import Sailfish.Silica 1.0
 
 // Joining by an invitation the user accepted (docs/protocol.md, section
 // 12): the phone dials the invitation's hub and shows the words the
-// inviting admin compares. Joining at home is JoinWindowPage's.
+// inviting admin compares. Joining on the local network is JoinWindowPage's.
 Page {
     id: page
     property string invite: ""

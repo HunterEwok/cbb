@@ -229,7 +229,7 @@ App::App(QObject *parent)
                                     {QStringLiteral("names"), names}});
         }
     });
-    // A phone that joined, at home or from afar: the engine runs the group.
+    // A phone that joined, on the local network or from afar: the engine runs the group.
     connect(&m_joiner, &Joiner::joined, &m_node, &Member::joined);
     connect(&m_join, &Join::joined, &m_node, &Member::joined);
     connect(&m_window, &PairWindow::admitted, &m_node, &Member::pollDevices);
@@ -474,9 +474,9 @@ static QString refusal(const QString &why, const QString &name)
     if (why == QLatin1String("action_key_in_file"))
         return tr("%1 runs this quick action only for devices whose keys are in hardware.").arg(d);
     if (why == QLatin1String("hub_off"))
-        return tr("%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.").arg(d);
+        return tr("%1 becomes a hub once Internet is turned on there.").arg(d);
     if (why == QLatin1String("not_a_hub"))
-        return tr("The main device must make %1 a hub first.").arg(d);
+        return tr("%1 cannot be a hub.").arg(d);
     if (why == QLatin1String("no_command"))
         return tr("%1 does not have this command.").arg(d);
     return tr("%1 refused it.").arg(d);
@@ -522,6 +522,10 @@ void App::runAdmin(const QString &action, const QString &device, std::function<v
                                   QStringLiteral("manage: status %1: %2").arg(int(c.status)).arg(Api::text(c.reason))};
             }
         }
+        // A command the device did not do, as the engine says it (code
+        // commands/not_done, with the reason), such as an offline device.
+        if (!failure.isNull() && failure.code == QStringLiteral("commands/not_done"))
+            failure.message = QCoreApplication::translate("Errors", "The device did not take the command.");
         // A hub command the computer refused: the engine's code command/<word>.
         if (!failure.isNull() && failure.code.startsWith(QStringLiteral("command/"))) {
             const QString word = failure.code.mid(int(sizeof("command/")) - 1);

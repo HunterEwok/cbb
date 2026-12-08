@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6d4d050b456e -->
+<!-- source: 108f0b6776c3 -->
 # التثبيت
 
 لمن يثبّت Connect Beyond Borders أو يحدّثه أو يتحقق منه أو يزيله على حاسوب أو موجّه أو خادم منزلي. لتطبيقات الهواتف والأجهزة اللوحية والساعات والتلفاز، انظر [التطبيقات](apps.md).
@@ -156,7 +156,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
    apk update && apk add cbb
    ```
 
-يزيل `apk del cbb` الحزمة ويُبقي المفاتيح في `/etc/cbb`. لاحظ أن إصدارات الموجّهات لمعماريتي `mips` و`mipsle` تزامن على الشبكة المنزلية فقط (بلا مزامنة عبر الإنترنت).
+يزيل `apk del cbb` الحزمة ويُبقي المفاتيح في `/etc/cbb`. لاحظ أن إصدارات الموجّهات لمعماريتي `mips` و`mipsle` تزامن على الشبكة المحلية فقط (بلا مزامنة عبر الإنترنت).
 
 ## FreeBSD
 
@@ -168,7 +168,7 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 
 يثبّت المثبّت `cbb`، ويضيف سكربت `rc.d` يشغّل الخدمة عبر `daemon(8)`، ويضيف `cbb_enable="YES"` إلى `rc.conf`. وتُحفظ المفاتيح في `/var/db/cbb` والإعدادات في `/usr/local/etc/cbb`.
 
-- **OPNsense:** يضيف المثبّت نفسه خطّاف إضافة لتظهر الخدمة ضمن **System > Diagnostics > Services** وتستمر قواعد جدار حمايتها (في مرساة `pf` المسماة `cbb`) عبر عمليات إعادة تحميل المرشّح. أوقف **Services > mDNS Repeater** ما دام Connect Beyond Borders يعمل، لأن كليهما يحتاج إلى منفذ UDP 5353 وتجيب الخدمة عن mDNS على كل واجهة منزلية بنفسها.
+- **OPNsense:** يضيف المثبّت نفسه خطّاف إضافة لتظهر الخدمة ضمن **System > Diagnostics > Services** وتستمر قواعد جدار حمايتها (في مرساة `pf` المسماة `cbb`) عبر عمليات إعادة تحميل المرشّح. أوقف **Services > mDNS Repeater** ما دام Connect Beyond Borders يعمل، لأن كليهما يحتاج إلى منفذ UDP 5353 وتجيب الخدمة عن mDNS على كل واجهة LAN بنفسها.
 - **pfSense (غير مدعوم):** يعمل المثبّت على pfSense، ويطبع القواعد لإضافتها يدويًا ضمن **Firewall > Rules**، وقد يزيله تحديث نظام pfSense.
 - **أسطح مكتب FreeBSD:** على X11، أو على مديري نوافذ Wayland الذين يدعمون بروتوكول data-control (مثل KDE وsway وHyprland)، يشغّل البدء التلقائي في XDG الأمر `cbb agent` عند تسجيل دخولك مجددًا. ويستخدم اللصق عن بُعد XTEST على X11 ولوحة المفاتيح الافتراضية على أسطح مكتب wlroots؛ ولا يقبل GNOME على FreeBSD اللصق عن بُعد لأن حالة قفل الشاشة غير متوفرة من دون `logind`.
 
@@ -186,7 +186,7 @@ docker compose -f compose.home.yaml exec cbb cbb pair
 
 ## جدار الحماية
 
-يحتاج Connect Beyond Borders إلى **منفذ TCP 8764** الوارد (أو منفذ العضو المخصّص لديك) و**منفذ UDP 5353** (mDNS)، من شبكتك المنزلية فقط.
+يحتاج Connect Beyond Borders إلى **منفذ TCP 8764** الوارد (أو منفذ العضو المخصّص لديك) و**منفذ UDP 5353** (mDNS)، من الشبكة المحلية فقط.
 
 يكتشف المثبّت جدار الحماية لديك (`ufw` أو `firewalld` أو `nftables` أو `iptables` على Linux؛ و`pf` أو `ipfw` أو OPNsense على FreeBSD؛ وجدار حماية التطبيقات في macOS؛ وجدار حماية Windows). إذا كان جدار الحماية متوقفًا، فلا يقول عنه شيئًا. وإذا كان مُفعّلًا، يعرض المنافذ التي يحتاجها ويسأل هل يسمح بها Connect Beyond Borders ويُبقي القواعد محدَّثة:
 

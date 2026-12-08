@@ -31,8 +31,8 @@ func TestRemote(t *testing.T) {
 	pairWith(t, pi, deck)
 	waitFor(t, "connected", func() bool { return len(pi.status(t).Peers) == 1 })
 
-	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "add", Address: "8.8.8.8"}, ""); err == nil || !strings.Contains(err.Error(), "home network") {
-		t.Errorf("a TV outside the home network: %v", err)
+	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "add", Address: "8.8.8.8"}, ""); err == nil || !strings.Contains(err.Error(), "local network") {
+		t.Errorf("a TV over the internet: %v", err)
 	}
 	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "code", Code: "123456"}, ""); err == nil {
 		t.Error("a code with no pairing was taken")

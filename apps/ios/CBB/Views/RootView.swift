@@ -12,13 +12,18 @@ struct RootView: View {
 
     var body: some View {
         let palette = appearance.palette(theme, for: scheme)
+        let locked = !model.entered && model.asksAtEntry
         ZStack {
             AppBackground()
-            switch model.phase {
-            case .start: StartView()
-            case .joining: JoinView()
-            case .home: HomeView()
+            // A screen under a cover is none a person reads.
+            Group {
+                switch model.phase {
+                case .start: StartView()
+                case .joining: JoinView()
+                case .home: HomeView()
+                }
             }
+            .accessibilityHidden(locked || model.covering != nil)
             // While a change of the whole screen runs, such as leaving,
             // the old screen goes at once: the step and a spinner cover it.
             if let cover = model.covering {
@@ -31,6 +36,22 @@ struct RootView: View {
                     .accessibilityElement(children: .combine)
                 }
                 .transition(.opacity)
+            }
+            // No screen shows before the entry (docs/scenario.md,
+            // "Entering the app"); Unlock asks again after a cancel. A phone
+            // with nothing to ask with enters at once, with no cover.
+            if locked {
+                ZStack {
+                    AppBackground()
+                    VStack(spacing: Tokens.spacingLarge) {
+                        Image(systemName: "lock.fill").font(.largeTitle).accessibilityHidden(true)
+                        Button { Task { await model.enter() } } label: {
+                            Text("Unlock").multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+                .ignoresSafeArea()
             }
         }
         .environment(\.palette, palette)

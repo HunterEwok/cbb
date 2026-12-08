@@ -8,7 +8,7 @@ import java.net.Inet6Address
 import java.net.NetworkInterface
 
 /**
- * This device's addresses on the home network, for the home window's QR code a
+ * This device's addresses on the local network, for the home window's QR code a
  * phone shows (docs/protocol.md, "Pairing in 0.6"): private
  * IPv4 addresses first, then unique local IPv6 ones, never loopback,
  * link-local or a cellular carrier's address, at most four.

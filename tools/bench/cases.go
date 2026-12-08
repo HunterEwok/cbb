@@ -13,7 +13,7 @@ import (
 )
 
 // quiet is how long the bench waits before it says a text did not arrive:
-// on the home network a text arrives within a second or two.
+// on the local network a text arrives within a second or two.
 const quiet = 5 * time.Second
 
 // staysAway checks that text has not reached the device's clipboard after

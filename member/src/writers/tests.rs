@@ -461,9 +461,9 @@ fn freezing_refuses_what_its_rules_do_not_allow() {
     assert!(!set.state().device(&d.id).unwrap().frozen);
 }
 
-/// A computer whose admin key the root took back keeps the cap hub but not
-/// the right: the root names it among the hubs as it makes it one, and an
-/// admin's or a device the records let serve already gets nothing written.
+/// A computer whose admin key the root took back keeps the cap hub, so it
+/// may still be a hub: being one needs no naming by the root (D-159). A
+/// device without the cap never may.
 #[test]
 fn the_root_names_a_hub_whose_admin_key_it_took_back() {
     let (o, mut set) = group("name-hub");
@@ -480,17 +480,12 @@ fn the_root_names_a_hub_whose_admin_key_it_took_back() {
     make_admin(&mut set, &*root, "mac", &admin.public(), T + 3).unwrap();
     let id = find(&set.state(), "mac").unwrap().id;
     assert!(set.state().may_be_hub(&id), "an admin computer may serve");
-    assert!(name_hub(&mut set, &*root, "mac", T + 4).unwrap().is_empty(), "nothing to name");
-
-    take_admin(&mut set, &*root, "mac", T + 5).unwrap();
-    assert!(!set.state().may_be_hub(&id), "no admin key, not named");
-    assert!(name_hub(&mut set, &*admin, "mac", T + 6).unwrap().is_empty(), "an admin names no hub");
-
-    assert!(!name_hub(&mut set, &*root, "mac", T + 7).unwrap().is_empty());
+    take_admin(&mut set, &*root, "mac", T + 4).unwrap();
     let st = set.state();
-    assert!(st.may_be_hub(&id), "named by the root");
-    assert!(st.hubs.contains(&id), "{:?}", st.hubs);
-    assert!(name_hub(&mut set, &*root, "laptop", T + 8).unwrap().is_empty(), "the laptop has no cap hub");
+    assert!(st.may_be_hub(&id), "no admin key, still a computer that may serve");
+    assert!(!st.hubs.contains(&id), "nobody named it: {:?}", st.hubs);
+    let laptop = find(&st, "laptop").unwrap().id;
+    assert!(!st.may_be_hub(&laptop), "the laptop has no cap hub");
 }
 
 /// The notices a group gives (docs/apps.md, "Notices"): a removal the root

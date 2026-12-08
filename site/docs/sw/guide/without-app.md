@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: eb0459b2ae48 -->
+<!-- source: 9959c6c3cd8a -->
 # Bila programu
 
-Kwa yeyote anayetaka kuunda na kusimamia kikundi cha Connect Beyond Borders kwa kutumia kompyuta pekee, bila programu ya simu. Kwenye ukurasa huu, unaunda kikundi kwenye kompyuta moja, unaongeza kompyuta zaidi kwenye mtandao wako wa nyumbani, unaweka msimamizi wa pili, na unaongeza kompyuta kutoka mtandao mwingine kupitia SSH au VPN.
+Kwa yeyote anayetaka kuunda na kusimamia kikundi cha Connect Beyond Borders kwa kutumia kompyuta pekee, bila programu ya simu. Kwenye ukurasa huu, unaunda kikundi kwenye kompyuta moja, unaongeza kompyuta zaidi kwenye mtandao wako wa karibu, unaweka msimamizi wa pili, na unaongeza kompyuta kutoka mtandao mwingine kupitia SSH au VPN.
 
 ![Kompyuta ya Linux inashikilia kikundi na kuongeza Mac na Windows kwa msimbo wa tarakimu sita](../images/without-app.svg)
 
@@ -22,9 +22,9 @@ Chagua kompyuta inayowashwa mara kwa mara (Linux, macOS, Windows, au FreeBSD) na
 
 **Matokeo:** Kompyuta hii inakuwa kifaa kikuu cha kikundi. Kwenye Mac yenye Apple silicon au chipu ya T2, au kompyuta ya Linux au Windows yenye TPM 2.0, funguo zake hukaa kwenye maunzi ya usalama; vinginevyo hukaa kwenye faili zilizolindwa ambazo `cbb new` huonya kuzihusu (tazama [Funguo na uthibitisho](keys.md)). Hakuna kinachohifadhi nakala ya karatasi ya urejeshaji—ndiyo njia pekee ya kuhamisha kikundi ikiwa kompyuta hii itapotea.
 
-## 2. Ongeza kompyuta kwenye mtandao wako wa nyumbani
+## 2. Ongeza kompyuta kwenye mtandao wa karibu
 
-Sakinisha Connect Beyond Borders kwenye kila kompyuta ya ziada kwenye mtandao mmoja wa nyumbani, kisha ioanishe:
+Sakinisha Connect Beyond Borders kwenye kila kompyuta ya ziada kwenye mtandao mmoja wa karibu, kisha ioanishe:
 
 1. Kwenye kifaa kikuu (au kompyuta yoyote ya msimamizi), fungua dirisha la kuoanisha:
 
@@ -67,7 +67,7 @@ Kisha andika ufunguo wa urejeshaji kutoka kwenye karatasi unapoulizwa (au pitish
 
 ## Kujiunga kutoka mtandao mwingine
 
-Ili kuongeza kompyuta ambayo haiko kwenye mtandao wako wa nyumbani, unaweza kutuma [mwaliko kupitia kitovu](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation), au kuoanisha kupitia handaki la SSH au VPN yako mwenyewe.
+Ili kuongeza kompyuta ambayo haiko kwenye mtandao wa karibu, unaweza kutuma [mwaliko kupitia kitovu](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation), au kuoanisha kupitia handaki la SSH au VPN yako mwenyewe.
 
 ### Kupitia SSH
 
@@ -83,7 +83,7 @@ Ili kuongeza kompyuta ambayo haiko kwenye mtandao wako wa nyumbani, unaweza kutu
    sudo cbb pair
    ```
 
-   Nakili mstari mzima wa `cbb://pair?...` uliochapishwa chini ya tarakimu 6. (Bila ugunduzi wa mtandao wa ndani, tarakimu 6 peke yake haziwezi kutambua dirisha; mstari wa `cbb://pair?...` hubeba maelezo ya dirisha na msimbo vyote viwili.)
+   Nakili mstari mzima wa `cbb://pair?...` uliochapishwa chini ya tarakimu 6. (Bila ugunduzi wa mtandao wa karibu, tarakimu 6 peke yake haziwezi kutambua dirisha; mstari wa `cbb://pair?...` hubeba maelezo ya dirisha na msimbo vyote viwili.)
 
 3. Kwenye kompyuta mpya, jiunge kupitia mlango ulioelekezwa na ubandike mstari wa `cbb://pair?...` unapoulizwa:
 

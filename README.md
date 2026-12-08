@@ -69,21 +69,20 @@ sync. On Linux, `cbb` supports X11 and Wayland desktops as well as headless mach
 
 Additional capabilities:
 
-- **Everywhere**: Keep syncing outside your home network through a computer or small board at
-  home acting as a **hub**, or through a **blind relay** ([Over the internet](docs/guide/over-the-internet.md)).
+- **Internet**: Keep syncing outside your local network through a computer or small board on the local network acting as a **hub**, or through a **blind relay** ([Over the internet](docs/guide/over-the-internet.md)).
 - **Images, files, and formatted text**: Sync images, files, folders, and HTML up to per-device
   size limits ([Images, files and formatted text](docs/guide/images-and-files.md)).
 - **Remote paste and quick actions**: Paste from an admin device into the focused window on a
   computer, or run user-approved actions such as locking the screen
   ([Remote paste](docs/guide/remote-paste.md), [Quick actions](docs/guide/quick-actions.md)).
 - **Watches**: Apple Watch, Wear OS, and HarmonyOS watch apps display online devices, recent group
-  events, and **Sync** / **Everywhere** controls through the paired phone ([The apps](docs/guide/apps.md)).
+  events, and **Sync** / **Internet** controls through the paired phone ([The apps](docs/guide/apps.md)).
 - **The lab**: Experimental features including Bluetooth and USB keyboards, network TV remotes,
   Arduino Nano ESP32 firmware, and ZX Spectrum Next support ([The lab](docs/guide/lab.md)).
 
 ## Principles
 
-- **Your devices only.** At home, devices discover each other on your local network and connect
+- **Your devices only.** On the local network, devices discover each other and connect
   directly. Over the internet, they connect through your own hub
   ([How it works](docs/guide/how-it-works.md)). No cloud, no accounts, and no telemetry.
 - **End-to-end encrypted.** Every copy—text, images, and files—is sealed on the copying device for
@@ -128,7 +127,7 @@ and QR code private, as anyone who sees them during the pairing window can join.
   main key in phone security hardware, and syncs over the internet through your own hub.
 - [ClipCascade](https://github.com/Sathvik-Rao/ClipCascade) syncs clipboards across Windows, macOS,
   Linux, and Android with end-to-end encryption through a server or peer to peer. Connect Beyond
-  Borders needs no server or account at home and includes native iPhone, Aurora OS, and HarmonyOS
+  Borders needs no server or account on the local network and includes native iPhone, Aurora OS, and HarmonyOS
   apps.
 - Apple Universal Clipboard works only between Apple devices signed in to the same Apple Account.
 

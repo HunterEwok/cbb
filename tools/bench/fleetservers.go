@@ -15,7 +15,7 @@ import (
 // The fleet's cases on the group's servers over the internet: obfuscation, two
 // groups on one forwarder, the blind relay and the servers' limits.
 
-// comeHome connects the away device d to the home network as well, and
+// comeHome connects the away device d to the local network as well, and
 // leaveHome takes it off again.
 func comeHome(ctx context.Context, f *Fleet, d *Device) error {
 	_, err := docker(ctx, "network", "connect", f.net, d.Container)
@@ -34,8 +34,8 @@ func learnAtHome(ctx context.Context, f *Fleet, a *awayGroup, c *Device) error {
 	if err := comeHome(ctx, f, c); err != nil {
 		return err
 	}
-	err := syncs(ctx, a.benchGroup, a.hub, c, "at home for the new offer", 2*time.Minute)
-	// The hub's offer comes with the connection at home.
+	err := syncs(ctx, a.benchGroup, a.hub, c, "on the local network for the new offer", 2*time.Minute)
+	// The hub's offer comes with the connection on the local network.
 	time.Sleep(10 * time.Second)
 	if lerr := leaveHome(ctx, f, c); err == nil {
 		err = lerr
@@ -125,7 +125,7 @@ func (in *internet) noWireGuard(ctx context.Context) error {
 
 // obfuscation (W18, W35): plain WireGuard is seen on the wire, which shows
 // the count works; once the hub obfuscates its tunnel, a client that has
-// not met it since cannot reach it over the internet until it comes home, and
+// not met it since cannot reach it over the internet until it returns to the local network, and
 // after that nothing on the wire starts or is sized like WireGuard,
 // directly and through the forwarder.
 func obfuscation(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
@@ -170,7 +170,7 @@ func obfuscation(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		time.Sleep(90 * time.Second)
 		out, err := Run(ctx, c, "cbb global", "")
 		if err == nil && strings.Contains(out, "connected to the hub") {
-			err = fmt.Errorf("%s reached the obfuscated hub without coming home: %q", c.Name, firstLine(out))
+			err = fmt.Errorf("%s reached the obfuscated hub without returning to the local network: %q", c.Name, firstLine(out))
 		}
 		return err
 	})
@@ -180,8 +180,8 @@ func obfuscation(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		// A network where it never met its group: it finds the hub there
 		// before it shows itself.
-		err := syncs(ctx, a.benchGroup, hub, c, "at home", 2*time.Minute)
-		// The hub's offer comes with the connection at home.
+		err := syncs(ctx, a.benchGroup, hub, c, "on the local network", 2*time.Minute)
+		// The hub's offer comes with the connection on the local network.
 		time.Sleep(10 * time.Second)
 		if err := a.in.zeroWireGuard(ctx); err != nil {
 			return err
@@ -331,7 +331,7 @@ func startRelay(ctx context.Context, f *Fleet, net, flags string) (*Device, stri
 }
 
 // relayAway (W36, W37): a group without a hub meets at the blind relay, one
-// member at home and two on networks of their own; it syncs, also after the
+// member on the local network and two on networks of their own; it syncs, also after the
 // relay and a member restart; a wrong key is refused and says so; a removed
 // device's copies reach nobody.
 func relayAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
@@ -669,7 +669,7 @@ func vlessAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			return err
 		}
 		// VLESS turns AmneziaWG on too, so the client away, which knows
-		// only plain WireGuard, gets the new offer at home (W18).
+		// only plain WireGuard, gets the new offer on the local network (W18).
 		if err := learnAtHome(ctx, f, a, c); err != nil {
 			return err
 		}

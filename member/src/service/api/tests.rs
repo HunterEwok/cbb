@@ -398,7 +398,7 @@ fn a_process_belongs_to_the_user_who_opened_it() {
     let mine = svc.api.subscribe(Some(1000));
     let theirs = svc.api.subscribe(Some(1001));
     let p = svc.api.process(&name, Some(1000)).unwrap();
-    p.set(&svc, Ps::Connecting(ps::Connecting { name: String::new() }), Waits::Nothing);
+    p.set(&svc, Ps::Connecting(ps::Connecting { name: String::new(), browse: None }), Waits::Nothing);
     assert!(matches!(mine.try_recv(), Ok(api::Event { event: Some(E::Process(_)) })));
     assert!(theirs.try_recv().is_err());
     let _ = std::fs::remove_dir_all(&base);
@@ -422,7 +422,7 @@ fn refusal(op: Op) -> api::Error {
 /// request there (docs/core-api.md): the TV remote (`remote`, a Roku with
 /// `value: "roku"`), the Bluetooth keyboard, the remote commands, being a
 /// hub, the processes. An operation that must say what it does and does
-/// not, or reaches a server outside home without the person's consent
+/// not, or reaches a server on the internet without the person's consent
 /// (the protos' `consent`), is refused before anything runs; one the
 /// table has no request for (core cpb) runs as none.
 #[test]
@@ -518,7 +518,7 @@ fn operations_run_as_the_json_tables_requests() {
         "a command of the core cpb runs as a request"
     );
 
-    // Outside home only with the person's consent.
+    // on the internet only with the person's consent.
     assert_eq!(refusal(Op::AwaySet(api::AwaySet { on: true, consent: false })).code, "away/consent");
     let (h, _) = request(Op::AwaySet(api::AwaySet { on: false, consent: false }));
     assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("away"), Some("off")));
@@ -624,8 +624,8 @@ fn operations_run_as_the_json_tables_requests() {
     assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("hub_allow"), Some("off")));
 }
 
-/// What an app reads of a device alone at home (docs/reference/cli.md,
-/// `cbb config`): the largest copy, 100 MiB at home and 25 MiB away by
+/// What an app reads of a device alone on the local network (docs/reference/cli.md,
+/// `cbb config`): the largest copy, 100 MiB on the local network and 25 MiB away by
 /// default, set within 1 MiB to 1 GiB and away at most the home's; its
 /// standing (sync on, not muted), over the internet off, no reasons copies
 /// do not flow to report as such, no actions of its user's own; a change
@@ -1352,6 +1352,13 @@ fn the_root_alone_refuses_what_its_requests_cannot_do() {
     refused(Header { name: "relay".into(), relay: "relay.example:443".into(), ..op("away") }, "a relay learns");
     let m = ask(Header { name: "relay".into(), relay: "off".into(), ..op("away") }).unwrap();
     assert!(m.header.relays.is_empty(), "the group meets at no relay");
+    // The apps name their relays in `relays` alone, with `relay` empty:
+    // the project's by name, and none with no relay named.
+    let m = ask(Header { name: "relay".into(), relays: vec!["default default".into()], consent: true, ..op("away") })
+        .unwrap();
+    assert_eq!(m.header.relays.len(), 1, "relays alone set the group's relay: {:?}", m.header.relays);
+    let m = ask(Header { name: "relay".into(), consent: true, ..op("away") }).unwrap();
+    assert!(m.header.relays.is_empty(), "no relay named meets at none");
 
     refused(op("arrange"), "which change");
     refused(Header { arrange: Some(json!({ "op": "sideways" })), ..op("arrange") }, "does not read");
@@ -1729,4 +1736,48 @@ fn the_main_device_with_others_is_refused_its_leave() {
     la.close();
     let _ = std::fs::remove_dir_all(&da);
     let _ = std::fs::remove_dir_all(&db);
+}
+
+#[test]
+fn every_client_of_the_service_sees_the_same_revisions_of_the_state() {
+    let (da, db) = two_dirs("svc-state");
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&da, Vec::new()), log.clone(), false);
+    let la = a.start_live(&config(&da, Vec::new())).unwrap();
+    let port = a.port.lock().unwrap().unwrap();
+    let b = Service::new(&config(&db, Vec::new()), log.clone(), false);
+    let lb = b.start_live(&config(&db, vec![SocketAddr::from((Ipv4Addr::LOCALHOST, port))])).unwrap();
+    let end = Instant::now() + Duration::from_secs(10);
+    while !la.mesh.connected().contains(&lb.mesh.device()) {
+        assert!(Instant::now() < end, "no connection");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let next_state = |app: &mut App, want: &dyn Fn(&api::AppState) -> bool| loop {
+        if let Some(E::StateChanged(s)) = app.event().event
+            && want(&s)
+        {
+            return s;
+        }
+    };
+    let (mut one, mut two) = (App::new(&a, false), App::new(&a, false));
+    for app in [&mut one, &mut two] {
+        assert!(matches!(app.ok(Op::EventsSubscribe(Default::default())), R::Done(_)));
+    }
+    let mut app = App::new(&a, true);
+    let R::State(s) = app.ok(Op::StateWatch(Default::default())) else { panic!("no state") };
+    assert!(s.epoch != 0 && s.revision >= 1);
+    let b_id = lb.mesh.device().0.to_vec();
+    assert!(s.devices.iter().any(|d| d.id == b_id && d.online), "{:?}", s.devices);
+    assert!(s.pending.is_empty());
+
+    // This device's sync goes off: both clients get it in the same
+    // revision.
+    app.ok(Op::ClipSync(api::ClipSync { on: false, for_ms: 0 }));
+    let named = |s: &api::AppState| s.standing.as_ref().is_some_and(|s| s.sync_off);
+    let s1 = next_state(&mut one, &named);
+    let s2 = next_state(&mut two, &named);
+    assert_eq!((s1.epoch, s1.revision), (s2.epoch, s2.revision));
+    let R::State(now) = app.ok(Op::StateGet(Default::default())) else { panic!("no state") };
+    assert_eq!(now.revision, s1.revision, "nothing more changed");
+    assert_eq!(app.error(Op::IntentCancel(api::IntentCancel { id: "i9".into() })).code, "intent/unknown");
 }

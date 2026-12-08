@@ -3,7 +3,7 @@
 import CBBModel
 import SwiftUI
 
-/// The servers outside home in Settings, as the iPhone has them: this hub's
+/// The servers on the internet in Settings, as the iPhone has them: this hub's
 /// strict networks and its forwarder, and the group's blind relay, which
 /// the main device sets. Each server is the project's (cbb.tools, filled in
 /// and not to be edited) or the user's own (its address and key). The
@@ -53,9 +53,9 @@ struct ServersSection: View {
             } label: { Text("Change") }
         } message: {
             if tunnelTo == .vless {
-                Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings on the home network.")
+                Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings on the local network.")
             } else {
-                Text("Your devices get the new settings on the home network.")
+                Text("Your devices get the new settings on the local network.")
             }
         }
         Section {
@@ -159,7 +159,7 @@ struct ServersSection: View {
     }
 }
 
-/// The group's servers outside home, small at the bottom of the main
+/// The group's servers on the internet, small at the bottom of the main
 /// screen, since they concern the whole group: this hub's forwarder and the
 /// blind relay. The project's own (cbb.tools) carries its seal, another
 /// shows its address and port; the symbol is in colour once it works, and

@@ -81,7 +81,7 @@ fn a_device_back_from_an_older_state_still_gets_in() {
     let (mut d, mut h) = (DeviceSide::default(), HubSide::default());
     connect(&mut d, &mut h, 1);
     assert!(handshake(&mut d, &mut h).is_some());
-    // Last night's backup; then a connection at home and a trip.
+    // Last night's backup; then a connection on the local network and a trip.
     let backup = d.clone();
     connect(&mut d, &mut h, 2);
     assert_eq!(handshake(&mut d, &mut h), Some(ex(2).key));
@@ -107,10 +107,10 @@ fn several_connections_at_home_then_a_lost_confirmation() {
     let (mut d, mut h) = (DeviceSide::default(), HubSide::default());
     connect(&mut d, &mut h, 1);
     assert!(handshake(&mut d, &mut h).is_some());
-    // At home the tunnel is not used: two connections, both confirmed.
+    // On the local network the tunnel is not used: two connections, both confirmed.
     connect(&mut d, &mut h, 2);
     connect(&mut d, &mut h, 3);
-    // The last one at home: the hub takes `tunnel`, the confirmation is lost.
+    // The last one on the local network: the hub takes `tunnel`, the confirmation is lost.
     let tag = d.connected(ex(4));
     assert!(h.tunnel(ex(4), &tag).is_some());
     // Over the internet a key fits.
@@ -139,7 +139,7 @@ fn a_hub_restarted_from_an_older_state_still_lets_the_device_in() {
     assert_eq!(handshake(&mut d, &mut h), Some(ex(4).key));
 }
 
-/// A long random life: connections at home (with `tunnel` or the
+/// A long random life: connections on the local network (with `tunnel` or the
 /// confirmation lost), trips away (with the handshake's answer lost now and
 /// then), restarts of either end, which lose what it had not saved, and a
 /// hub restored from a backup a connection or two old. Each end saves its
@@ -160,13 +160,13 @@ fn the_two_ends_always_share_a_key() {
         // The limit the module states: the hub holds a key of one of the
         // device's last KEEP connections. Losses beyond it are not drawn.
         let within = |d: &DeviceSide, h: &HubSide| h.received.iter().any(|k| d.sent.iter().any(|p| &p.key == k));
-        // The first connection at home, whole and saved.
+        // The first connection on the local network, whole and saved.
         connect(&mut d, &mut h, n);
         let (mut d_saved, mut h_saved) = (d.clone(), h.clone());
         let mut backups = vec![h.clone()];
         for step in 0..600 {
             match next(12) {
-                // A connection at home.
+                // A connection on the local network.
                 0..=4 => {
                     n += 1;
                     let p = ex(n);

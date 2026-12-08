@@ -691,6 +691,19 @@ jobs:
             echo "uninstall.sh left the package's receipt" >&2
             exit 1
           fi
+      # The iPhone's libraries with the latest Rust build from a cache of
+      # their own, keyed by that Rust, so a later push compiles only what it
+      # changed and not the whole phone core for every target again.
+      - name: the latest Rust, for the phone core
+        if: env.RUST == 'true'
+        run: rustup toolchain install stable --profile minimal
+      - name: the phone core's Rust build from this pull request's cache
+        if: env.RUST == 'true'
+        uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        with:
+          name: phonecore-latest
       - name: the phone core, the iPhone's libraries with the latest Rust
         # The apps' jobs build them with the Rust of rust-toolchain.toml;
         # this follows the latest, which RUSTUP_TOOLCHAIN puts over the pin.
@@ -699,10 +712,17 @@ jobs:
         env:
           RUSTUP_TOOLCHAIN: stable
         run: |
-          rustup toolchain install stable --profile minimal
           sh ffi/bind.sh ios "$RUNNER_TEMP/phonecore"
           sh ffi/bind.sh watch "$RUNNER_TEMP/phonecore"
           find "$RUNNER_TEMP/phonecore" -maxdepth 3 | sort
+      - name: the phone core's Rust build into this pull request's cache
+        if: env.RUST == 'true'
+        uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        with:
+          name: phonecore-latest
+          save: "true"
 
   mips:
     name: test (linux/mips under qemu)
@@ -1632,7 +1652,7 @@ jobs:
           $filter = Get-NetFirewallRule -Name cbb-home-only | Get-NetFirewallAddressFilter
           if ($filter.RemoteAddress -contains '192.168.0.0/16' -or $filter.RemoteAddress.Count -ne 9) { throw "the outbound rule's addresses: $($filter.RemoteAddress -join ', ')" }
           # cbb global lets the service reach the group's servers and nothing else beyond the
-          # home network, a reinstall keeps that, and cbb global off takes it back.
+          # local network, a reinstall keeps that, and cbb global off takes it back.
           function blocked($rule) { @((Get-NetFirewallRule -Name $rule | Get-NetFirewallAddressFilter).RemoteAddress) }
           function awayAllow($want) {
             $got = [string](Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\cbb -Name AwayAllow -ErrorAction SilentlyContinue).AwayAllow
@@ -1641,15 +1661,20 @@ jobs:
           $cbb = "$env:ProgramFiles\cbb\cbb.exe"
           & $cbb new
           if ($LASTEXITCODE -ne 0) { throw 'cbb new failed' }
+          # With its Hub setting on (from cbb new) the computer would make
+          # itself a hub at the project's forwarder once sync over the
+          # internet is on; off, it reaches no server until it is made one.
+          & $cbb global hub allow off
+          if ($LASTEXITCODE -ne 0) { throw 'cbb global hub allow off failed' }
           'yes' | & $cbb global on
           if ($LASTEXITCODE -ne 0) { throw 'cbb global on failed' }
-          # No hub yet: on, and still nothing beyond the home network.
+          # No hub yet: on, and still nothing beyond the local network.
           awayAllow 'on'
           homeOnly 'Outbound Block True'
           if ((blocked cbb-home-only).Count -ne 9) { throw "with no servers: $(blocked cbb-home-only)" }
-          # The root names itself the group's hub first: only a device the
-          # records name is a hub (cbb global hubs). cbb new named it after
-          # the computer.
+          # The root puts itself first among the group's hubs (cbb global
+          # hubs; cbb new named it after the computer), then makes itself
+          # one, which turns its Hub setting on again.
           & $cbb global hubs $env:COMPUTERNAME
           if ($LASTEXITCODE -ne 0) { throw 'cbb global hubs failed' }
           & $cbb global hub -forwarder 198.51.100.9:8764 -forwarder-key "$('A' * 43)="

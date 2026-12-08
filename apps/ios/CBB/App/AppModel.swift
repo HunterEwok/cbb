@@ -2,6 +2,7 @@
 
 import CBBKit
 import Foundation
+import LocalAuthentication
 import os
 import SwiftUI
 import UIKit
@@ -130,8 +131,24 @@ protocol GroupController: AnyObject {
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult?
     /// Copy on Home's last received line; nil when a newer copy came.
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult?
-    /// Updates which computers are online.
+    /// Reads the app's state now; its revisions come by themselves.
     func refresh() async
+    /// The devices an action waits for, by hex ID (docs/api.md, "Actions
+    /// that wait").
+    var pendingIDs: Set<String> { get }
+    /// The action that waits for each device, by hex ID: whether it may be
+    /// cancelled and whether its cancel runs (DC15, DC20).
+    var pendingActions: [String: AppModel.Waiting] { get }
+    /// Cancels the waiting action id: the engine sends its reverse once the
+    /// device's outcome is known (DC20).
+    func cancelIntent(_ id: String) async throws
+    /// What runs after each new revision of the app's state.
+    func observe(_ changed: @escaping @MainActor () -> Void)
+    /// The app's entry (docs/scenario.md, "Entering the app"): asks for a
+    /// face, a finger or the passcode; the check then counts as human
+    /// confirmation for 30 seconds and does the state's duties. True once
+    /// the person passed.
+    func enter() async -> Bool
     /// Waits until a computer connects, up to timeoutMS milliseconds, as the
     /// engine tells (host.wait); true when one is connected.
     func waitConnected(timeoutMS: UInt32) async -> Bool
@@ -200,9 +217,17 @@ protocol GroupController: AnyObject {
     /// Joins a group by this phone's own code (D-154): shown gets its text
     /// for a device of the group to scan.
     func joinByOwnCode(shown: @escaping @MainActor (String) -> Void) async throws
+    /// Restores the group with its recovery key on this phone in no group:
+    /// it becomes the group's main device and every device stays.
+    func restoreGroup(_ recovery: RecoveryInput) async throws
 }
 
 extension GroupController {
+    var pendingIDs: Set<String> { [] }
+    var pendingActions: [String: AppModel.Waiting] { [:] }
+    func cancelIntent(_ id: String) async throws {}
+    func observe(_ changed: @escaping @MainActor () -> Void) {}
+    func enter() async -> Bool { true }
     var watchActsNear: Bool { false }
     var keyHasPassword: Bool { false }
     func passwordForWatch() async throws -> Data { throw PendingGroup.Failure.notReady }
@@ -218,6 +243,7 @@ extension GroupController {
     }
     func joinByWindow(_ qr: String, digits: String) async throws { throw PendingGroup.Failure.notReady }
     func joinByOwnCode(shown _: @escaping @MainActor (String) -> Void) async throws { throw PendingGroup.Failure.notReady }
+    func restoreGroup(_ recovery: RecoveryInput) async throws { throw PendingGroup.Failure.notReady }
     var notices: [Notice] { [] }
     func dismissNotice(_ id: String) async throws {}
     var rootChanged: AppModel.RootChange? { nil }
@@ -244,7 +270,7 @@ extension GroupController {
     func setTtl(ms: Int64?, secretMS: Int64?) async throws { throw LiveGroup.Failure.notAdmin }
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
-    func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notRoot }
+    func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notAdmin }
     func renewWatch(_ request: WatchState.KeyRequest) async throws { throw LiveGroup.Failure.notRoot }
     var groupID: String? { hasGroup ? "67726f7570" : nil }
     func watchSign(_ ask: WatchState.Sign) async throws -> String { throw LiveGroup.Failure.notAdmin }
@@ -276,6 +302,25 @@ extension GroupController {
 }
 
 /// What the app shows and does; the views only read it and call it.
+/// Time iOS gives the app in the background, ended once, by the work or
+/// by iOS when the time is up.
+@MainActor
+final class BackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(name: String) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            Task { @MainActor in self?.end() }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     /// The one model of the running app, which the Shortcuts action uses
@@ -375,16 +420,16 @@ final class AppModel: ObservableObject {
         init(until: Date?) { self.until = until }
     }
 
-    /// Whether a device's tile shows it muted: the answer the group is
-    /// waiting on, else its mute; for this phone, sync turned off.
+    /// Whether a device's tile shows it muted, as the app's state shows it
+    /// at once; for this phone, sync turned off.
     func shownMuted(_ d: Computer) -> Bool {
         if d.isSelf { return d.syncOff != nil }
-        return pendingMute[d.id] ?? (d.muted != nil)
+        return d.muted != nil
     }
 
-    /// Whether this phone may mute the device from its tile: its own sync
-    /// always, another device only as an admin.
-    func mayMute(_ d: Computer) -> Bool { d.isSelf || isAdmin }
+    /// Whether this phone may mute the device from its tile: another
+    /// device, as an admin; its own tile has no corner (HM12 is gone).
+    func mayMute(_ d: Computer) -> Bool { !d.isSelf && isAdmin }
 
     /// Sync turned off on this phone; nil while it is on.
     var syncOff: Hold? { devices.first(where: \.isSelf)?.syncOff }
@@ -450,8 +495,6 @@ final class AppModel: ObservableObject {
     @Published private(set) var devices: [Computer] = [] {
         didSet {
             // A change the card shows now waits no more.
-            let shown = expecting.filter { e in devices.first { $0.id == e.key }?.may.contains(e.value) == true }
-            if shown != expecting { expecting = shown }
             loadTiles()
             SyncSwitch.publish(group.hasGroup ? syncOff == nil : nil)
             PushSetup.shared.group(tag: group.groupTag, me: devices.first(where: \.isSelf)?.id, devices: devices.map(\.id),
@@ -484,32 +527,32 @@ final class AppModel: ObservableObject {
         let a = away.map { "\($0.on)|\($0.status)|\($0.hub ?? "")|\($0.hubs)" } ?? ""
         return a + "|" + devices.filter(\.hub).map(\.id).joined(separator: ",")
     }
-    /// The mutes asked for and not yet answered, by device: the tile shows
-    /// the new state at once and goes back only when the group refuses it.
-    /// The devices asked to change (hub, admin, freeze, name) that have not
-    /// answered yet: their card says "Waiting for … to confirm" and sends
-    /// nothing again meanwhile (docs/apps.md, "Waiting for a device").
+    /// The devices an action waits for, as the app's state says: their card
+    /// says "Waiting for … to confirm" and sends nothing again meanwhile
+    /// (docs/apps.md, "Waiting for a device"); the engine refuses a second
+    /// action too.
     @Published private(set) var waiting: Set<String> = []
-    /// A change the group took and the device has not shown yet, by the
-    /// action taken: until its card offers the opposite, or 30 seconds
-    /// pass, the card still waits, so that the same action cannot be sent
-    /// twice.
-    @Published private(set) var expecting: [String: String] = [:]
 
-    /// Whether a device's card waits: asked and not answered, or answered
-    /// and not yet shown.
-    func isWaiting(_ d: Computer) -> Bool {
-        waiting.contains(d.id) || expecting[d.id].map { d.may.contains($0) } == true
-    }
+    /// Whether a device's card waits.
+    func isWaiting(_ d: Computer) -> Bool { waiting.contains(d.id) }
 
-    private func expect(_ id: String, _ action: String) {
-        expecting[id] = action
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(30))
-            if self?.expecting[id] == action { self?.expecting[id] = nil }
-        }
+    /// An action that waits for a device, as the app's state says it.
+    struct Waiting: Equatable {
+        let id: String
+        /// It has a reverse this phone may send (DC15).
+        let canCancel: Bool
+        /// The person cancelled it; the engine sends the reverse (DC20).
+        let cancelling: Bool
     }
-    @Published private(set) var pendingMute: [String: Bool] = [:]
+    @Published private(set) var waitingFor: [String: Waiting] = [:]
+
+    /// Cancels the action that waits for d (DC20): the waiting ends at
+    /// once and the card says Cancelling… until the earlier state holds.
+    func cancelWaiting(_ d: Computer) async {
+        guard let w = waitingFor[d.id], w.canCancel, !w.cancelling else { return }
+        do { try await group.cancelIntent(w.id) } catch { message = Self.describe(error) }
+        await refresh()
+    }
     /// The bug report to ask about in release mode ("Oops, something
     /// broke"); in debug mode a break shows whole in `message` instead.
     @Published private(set) var bug: BugReports.Offer?
@@ -662,6 +705,9 @@ final class AppModel: ObservableObject {
         devices = group.devices
         isAdmin = group.isAdmin
         loadTiles()
+        // Each revision of the app's state reaches the screens; nothing asks
+        // on a timer (docs/api.md, "The app's state").
+        group.observe { [weak self] in Task { await self?.pull() } }
         if let live = group as? LiveGroup {
             live.onPanic = { [weak self] details in self?.broke(kind: "panic", name: "panic", details: details) }
             live.onReceived = { [weak self] r in self?.received = r }
@@ -833,7 +879,7 @@ final class AppModel: ObservableObject {
             isAdmin = group.isAdmin
             joiningInvite = nil
             phase = .home
-            message = String(localized: "This phone is in the group. Outside the home network it syncs through the group's hub.", bundle: .app)
+            message = String(localized: "This phone is in the group. Over the internet it syncs through the group's hub.", bundle: .app)
         } catch is CancellationError {
         } catch {
             message = Self.describe(error)
@@ -847,6 +893,9 @@ final class AppModel: ObservableObject {
     /// The recovery sheet of the group of 0.6 this phone just made, shown
     /// once until the person says it is kept.
     @Published var newSheet: RecoverySheet?
+    /// The group was just made here: "+" is highlighted until its first
+    /// press or until the app closes, and never again (CR6).
+    @Published var highlightAdd = false
     /// The open window's QR code and its six digits, while "Add a device"
     /// shows them.
     @Published private(set) var windowQr: String?
@@ -899,7 +948,7 @@ final class AppModel: ObservableObject {
 
     /// Joins a group of 0.6 by a window's scanned or pasted QR code, or by
     /// the six digits the person typed from the window's screen (the window
-    /// is then found on the home network), then goes Home. The join screen
+    /// is then found on the local network), then goes Home. The join screen
     /// runs it, so leaving it cancels it.
     func joinByWindow(_ text: String) async -> Bool {
         let qr = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -946,6 +995,29 @@ final class AppModel: ObservableObject {
             await refresh()
             isAdmin = group.isAdmin
             phase = .home
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            message = Self.describe(error)
+            return false
+        }
+    }
+
+    /// Restores the group with its recovery key (D-158), in no group: this
+    /// phone becomes the main device, every device stays, and the app goes
+    /// Home; false, with the message set, when it did not.
+    func restoreGroup(_ recovery: RecoveryInput) async -> Bool {
+        guard phase == .start, !busy else { return false }
+        message = nil
+        busy = true
+        defer { busy = false }
+        do {
+            try await group.restoreGroup(recovery)
+            await refresh()
+            isAdmin = group.isAdmin
+            phase = .home
+            message = String(localized: "The group is restored: this phone is its main device, and every device stays. Remove a lost one from Home.", bundle: .app)
             return true
         } catch is CancellationError {
             return false
@@ -1010,19 +1082,23 @@ final class AppModel: ObservableObject {
     /// The one big button: the paste button hands over board; a button
     /// that is not one lets the app read the clipboard when it sends.
     /// secret sends a text as a secret (Send as a secret).
-    func sync(board: Board? = nil, preview: Bool = true, secret: Bool = false) async {
+    @discardableResult
+    func sync(board: Board? = nil, preview: Bool = true, secret: Bool = false) async -> Bool {
         busy = true
         defer { busy = false }
+        var ok = false
         do {
             let result = try await group.sync(board: board, secret: secret)
             message = Self.said(preview ? result : result.withoutPreview)
             if let message { Island.flash(message) }
             feel(result == .nothingNew ? .warning : .success)
+            ok = true
         } catch {
             message = Self.describe(error)
             feel(.error)
         }
         computers = group.computers
+        return ok
     }
 
     /// What the button says it did: where a text went or came from, and
@@ -1157,33 +1233,41 @@ final class AppModel: ObservableObject {
         pasteRefused = true
     }
 
-    /// The sync the Shortcuts action runs, with the app perhaps just
-    /// started for it: the Home button's, after waiting up to wait for a
-    /// computer to connect, with text from Shortcuts' Get Clipboard, which
-    /// an app in the background cannot read itself. Returns what it says.
-    func syncFromShortcut(text: String? = nil, wait: Duration = .seconds(5), progress: Progress? = nil) async -> String {
+    /// The gesture (Back Tap, the Action button, Siri, the Shortcuts app):
+    /// the phone's clipboard and the group's copy change places at once,
+    /// without waiting for the network, and the answer is only "Done.".
+    /// What goes to the other devices goes behind the scenes: iOS gives the
+    /// app about half a minute in the background (`deliverInBackground`),
+    /// and what it does not get through by then goes at the next wake.
+    func syncFromShortcut(text: String? = nil, progress: Progress? = nil) async -> String {
         defer { progress?.completedUnitCount = progress?.totalUnitCount ?? 0 }
-        // How long each step takes goes to the log, to tell a slow
-        // connection from a slow exchange.
+        guard group.hasGroup else {
+            await sync(board: text.map { Board(text: $0) }, preview: false)
+            return message ?? ""
+        }
+        progress?.localizedDescription = String(localized: "Syncing…", bundle: .app)
+        let ok = await sync(board: text.map { Board(text: $0) }, preview: false)
+        deliverInBackground()
+        // Siri and the Shortcuts app may speak or show the answer on the
+        // lock screen: it names nothing of the copy.
+        return ok ? String(localized: "Done.", bundle: .app) : (message ?? "")
+    }
+
+    /// Keeps the app running in the background for as long as iOS allows
+    /// (about 30 seconds), so that the member reaches a computer and hands
+    /// it the copy; it ends once a computer was connected for a moment, or
+    /// when iOS calls time.
+    func deliverInBackground(wait: Duration = .seconds(25), grace: Duration = .seconds(3)) {
         let clock = ContinuousClock()
         let start = clock.now
-        var connected: Bool?
-        if group.hasGroup, !computers.contains(where: \.online) {
-            let line = String(localized: "Connecting to the computers…", bundle: .app)
-            progress?.localizedDescription = line
-            Island.show(.exchange, line)
-            connected = await group.waitConnected(timeoutMS: Self.milliseconds(wait))
+        let task = BackgroundTime(name: "deliver")
+        Task { @MainActor in
+            let connected = await group.waitConnected(timeoutMS: Self.milliseconds(wait))
+            if connected { try? await Task.sleep(for: grace) }
+            await refresh()
+            log.info("gesture delivery: \(connected ? "connected" : "not connected", privacy: .public) after \(Self.milliseconds(clock.now - start)) ms")
+            task.end()
         }
-        if group.hasGroup { await refresh() }
-        let ready = clock.now
-        progress?.completedUnitCount = 1
-        progress?.localizedDescription = String(localized: "Syncing…", bundle: .app)
-        // Siri and the Shortcuts app may speak or show the answer on the
-        // lock screen: it names the device, never the copy.
-        await sync(board: text.map { Board(text: $0) }, preview: false)
-        let waited = connected.map { $0 ? "connected" : "not connected" } ?? "already connected"
-        log.info("shortcut sync: \(waited, privacy: .public) after \(Self.milliseconds(ready - start)) ms, exchange \(Self.milliseconds(clock.now - ready)) ms")
-        return message ?? ""
     }
 
     /// Hears of the group's events while iOS runs the app in the
@@ -1213,10 +1297,17 @@ final class AppModel: ObservableObject {
 
     func refresh() async {
         await group.refresh()
-        // Home asks every two seconds. A value that did not change is not
-        // set again: setting it would draw again every view it feeds (the
-        // device list is built anew from the devices), and the screen would
-        // change under a person reading it, or a test reading its elements.
+        await pull()
+    }
+
+    /// Takes what the group holds now into what the screens read. A value
+    /// that did not change is not set again: setting it would draw again
+    /// every view it feeds (the device list is built anew from the
+    /// devices), and the screen would change under a person reading it,
+    /// or a test reading its elements.
+    private func pull() async {
+        keep(\.waiting, group.pendingIDs)
+        keep(\.waitingFor, group.pendingActions)
         keep(\.computers, group.computers)
         keep(\.devices, group.devices)
         // The role, as the group's last state says it: at the start the
@@ -1267,7 +1358,7 @@ final class AppModel: ObservableObject {
             Island.end(.away)
         }
         // The last failure only while it is still trying; once connected or
-        // at home it is old news. The member logs each failure itself.
+        // on the local network it is old news. The member logs each failure itself.
         let failing = a.status == .connecting ? a.error : nil
         if notifies { Notifier.shared.away(trying: a.on && failing != nil) }
         keep(\.away, Away(on: a.on, status: a.status, error: failing.map {
@@ -1365,7 +1456,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Turns sync over the internet on or off; the hub's answer comes on the
-    /// next connection at home.
+    /// next connection on the local network.
     func setAway(_ on: Bool) async {
         do {
             try await group.setAwayFromHome(on)
@@ -1425,6 +1516,45 @@ final class AppModel: ObservableObject {
     /// screen; nil otherwise.
     @Published private(set) var covering: String?
 
+    /// Whether the person entered the app since it last came to the front;
+    /// until then no screen shows (docs/scenario.md, "Entering the app").
+    /// A phone with no passcode set has nothing to ask with, and enters
+    /// at once.
+    @Published private(set) var entered = false
+    private var entering = false
+
+    /// Whether the phone has anything to ask the entry with (a passcode,
+    /// and with it a face or a finger): without, it enters at once and no
+    /// cover shows meanwhile.
+    var asksAtEntry: Bool {
+        #if DEBUG
+        // The UI tests have no one to pass the entry (docs/testing.md).
+        if ProcessInfo.processInfo.arguments.contains("-noEntry") { return false }
+        #endif
+        return LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+    }
+
+    /// Asks for the entry; once passed, the opening's sync runs.
+    func enter() async {
+        guard !entered, !entering else { return }
+        entering = true
+        defer { entering = false }
+        guard asksAtEntry else {
+            entered = true
+            await opened()
+            return
+        }
+        if await group.enter() {
+            entered = true
+            await opened()
+        }
+    }
+
+    /// The app went to the background: the next opening asks again.
+    func leftForBackground() {
+        entered = false
+    }
+
     /// Takes this phone out of its group (D-83) and goes back to the Start
     /// screen, with a new key of its own for the next group. True when it
     /// left. The main device of a group with other devices leaves only
@@ -1473,8 +1603,6 @@ final class AppModel: ObservableObject {
     /// Gives a device another name.
     func rename(_ id: String, to name: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.rename(id, to: name)
             message = String(localized: "Renamed. The other devices show the new name as soon as they hear of it.", bundle: .app)
@@ -1535,11 +1663,8 @@ final class AppModel: ObservableObject {
     /// Unfreezes an admin computer that another admin froze.
     func unfreeze(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.unfreeze(id)
-            expect(id, "thaw")
             message = String(localized: "It is an admin again.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1551,11 +1676,8 @@ final class AppModel: ObservableObject {
     /// root unfreezes it.
     func freeze(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.freeze(id)
-            expect(id, "freeze")
             message = String(localized: "Frozen.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1567,11 +1689,8 @@ final class AppModel: ObservableObject {
     /// answers.
     func stopHub(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.stopHub(id)
-            expect(id, "stop_hub")
             message = String(localized: "It is no hub any more.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1582,11 +1701,8 @@ final class AppModel: ObservableObject {
     /// Takes an admin's rights back; the device stays in the group.
     func takeAdmin(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.takeAdmin(id)
-            expect(id, "take_admin")
             message = String(localized: "It is no admin any more: it stays in the group.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1598,11 +1714,8 @@ final class AppModel: ObservableObject {
     /// answers (D-134: a hub is never a phone).
     func makeHub(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             try await group.makeHub(id)
-            expect(id, "make_hub")
             message = String(localized: "It is a hub now.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1631,8 +1744,6 @@ final class AppModel: ObservableObject {
     /// let only the web through; the hub answers.
     func setHubTunnel(obfuscate: Bool, vless: Bool) async {
         guard let t = hubTunnel, !waiting.contains(t.hub) else { return }
-        waiting.insert(t.hub)
-        defer { waiting.remove(t.hub) }
         do {
             try await group.setHubTunnel(t.hub, obfuscate: obfuscate, vless: obfuscate && vless)
             message = nil
@@ -1656,7 +1767,7 @@ final class AppModel: ObservableObject {
 
     /// Turns sync on this phone on, or off for forMS milliseconds, 0 for
     /// until turned on again (design.md, "Sync on and off"). Off turns sync
-    /// over the internet off too: the user turns it on again after At home.
+    /// over the internet off too: the user turns it on again after On the local network.
     func turnSync(_ on: Bool, forMS: Int64 = 0) {
         if !on, away?.on == true { Task { await setAway(false) } }
         do {
@@ -1672,8 +1783,6 @@ final class AppModel: ObservableObject {
 
     /// Mutes a device for the whole group, or unmutes it.
     func setMuted(_ id: String, _ on: Bool, forMS: Int64 = 0) async {
-        pendingMute[id] = on
-        defer { pendingMute[id] = nil }
         do {
             try await group.setMuted(id, on, forMS: forMS)
             message = on ? String(localized: "The device is muted: its copies stay its own.", bundle: .app)
@@ -1867,7 +1976,10 @@ final class AppModel: ObservableObject {
     func sheetKept() {
         newSheet = nil
         group.sheetKept()
-        if madeOnStart && phase == .start && group.hasGroup { phase = .home }
+        if madeOnStart && phase == .start && group.hasGroup {
+            phase = .home
+            highlightAdd = true
+        }
         madeOnStart = false
     }
 
@@ -1903,8 +2015,6 @@ final class AppModel: ObservableObject {
     /// Makes a computer an admin.
     func makeAdmin(_ id: String) async {
         guard !waiting.contains(id) else { return }
-        waiting.insert(id)
-        defer { waiting.remove(id) }
         do {
             // A watch whose admin key the root took back makes a new one
             // first, which the root keeps as its offer (D-144).
@@ -1914,7 +2024,6 @@ final class AppModel: ObservableObject {
                 try await WatchLink.shared.admit(WatchState.Admission(device: id, group: group.groupID ?? ""))
             }
             try await group.makeAdmin(id)
-            expect(id, "make_admin")
             message = String(localized: "It is an admin now: it adds and removes devices with cbb pair and cbb remove.", bundle: .app)
         } catch WatchLink.Failure.notReachable {
             message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)
@@ -2066,8 +2175,8 @@ final class AppModel: ObservableObject {
         case "action_missing": return String(localized: "\(d) has no such quick action.", bundle: .app)
         case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.", bundle: .app)
         case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.", bundle: .app)
-        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.", bundle: .app)
-        case "not_a_hub": return String(localized: "The main device must make \(d) a hub first.", bundle: .app)
+        case "hub_off": return String(localized: "\(d) becomes a hub once Internet is turned on there.", bundle: .app)
+        case "not_a_hub": return String(localized: "\(d) cannot be a hub.", bundle: .app)
         case "no_command": return String(localized: "\(d) does not have this command.", bundle: .app)
         default: return String(localized: "\(d) refused it.", bundle: .app)
         }
@@ -2079,9 +2188,10 @@ final class AppModel: ObservableObject {
         }
         if let f = error as? LiveGroup.Failure {
             switch f {
-            case .noNetwork: return String(localized: "Connect this phone to your home Wi-Fi, then try again.", bundle: .app)
+            case .noNetwork: return String(localized: "Connect this phone to the same local network as your computers, then try again.", bundle: .app)
             case .timedOut: return String(localized: "No phone scanned the code in five minutes. Try again.", bundle: .app)
             case .notAdmin: return String(localized: "Only an admin phone can do this.", bundle: .app)
+            case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
             case .noWindow:
                 return String(localized: "No device of your group shows six digits on this network. On a phone of the group, tap +, or on a computer choose Add a device, then try again.", bundle: .app)
             case .twoWindows:
@@ -2141,6 +2251,9 @@ final class AppModel: ObservableObject {
             }
             if words.contains("the device is not connected") {
                 return String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app)
+            }
+            if words.contains("no admin key yet") {
+                return String(localized: "The device has not offered an admin key yet. Open CBB on it, then try again.", bundle: .app)
             }
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }

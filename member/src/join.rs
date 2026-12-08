@@ -190,14 +190,14 @@ impl std::fmt::Display for Failure {
 
 impl std::error::Error for Failure {}
 
-fn send(conn: &mut impl Write, f: &[u8]) -> Result<()> {
+pub(crate) fn send(conn: &mut impl Write, f: &[u8]) -> Result<()> {
     conn.write_all(f)
         .and_then(|()| conn.flush())
         .map_err(|e| Error::with(cbb_core::en!("cannot send to the device"), e))
 }
 
 /// One whole frame, its header too, as the core's session reads it.
-fn read(conn: &mut impl Read, limit: usize) -> Result<Vec<u8>> {
+pub(crate) fn read(conn: &mut impl Read, limit: usize) -> Result<Vec<u8>> {
     let mut head = [0u8; 4];
     conn.read_exact(&mut head).map_err(|e| Error::with(cbb_core::en!("the device did not answer"), e))?;
     let n = frame::length(head, limit).map_err(|rule| Error::msg(cbb_core::en!("a frame breaks {}", rule)))?;

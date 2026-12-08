@@ -179,6 +179,12 @@
     "rule": "push/send/challenge",
     "type": "bytes 16",
     "needed": false
+   },
+   {
+    "n": 13,
+    "rule": "push/send/silent",
+    "type": "flag",
+    "needed": false
    }
   ],
   "push/sent": [

@@ -319,7 +319,7 @@ class GroupTest {
         assertTrue("cbb pair -code on $dev did not join:\n$out\n${appState()}", out.contains("Joined the group"))
         until(30, "the window says $dev joined: ${model.message}") { model.message?.text == R.string.window_joined }
         // The emulator's network passes no mDNS: the phone is told where dev
-        // listens, as NSD would tell it at home.
+        // listens, as NSD would tell it on the local network.
         until(30, "$dev in the phone's devices: ${model.group.devices.map { it.name }}") { model.group.devices.any { it.name == dev } }
         model.group.dialInTests(idOf(dev), Bench.addr(dev))
     }
@@ -480,7 +480,7 @@ class GroupTest {
      * second computer, which the hub learns of (G36); with sync away from
      * home on, the phone, which finds no hub on its network (the emulator
      * sees no mDNS) and whose direct connection the hub refuses then (the
-     * bench's relay on the emulator's host would keep it at home), reaches
+     * bench's relay on the emulator's host would keep it on the local network), reaches
      * it through the tunnel in the app's process,
      * marks it as the hub in use and shows the computer behind it online; the app and cbb global say where it stands, also while the hub
      * does not answer.
@@ -521,7 +521,7 @@ class GroupTest {
         }
         // The bench lets the phone reach every member over the emulator's
         // host, so the phone stays connected to the hub directly and counts
-        // itself at home with it. Outside the home network it has no such path: the
+        // itself on the local network with it. Over the internet it has no such path: the
         // hub refuses what comes from the emulator's host to its member port
         // from here on (the tunnel's datagrams still pass), and the phone
         // takes the tunnel. Nor does the hub reach the phone by its own dial,

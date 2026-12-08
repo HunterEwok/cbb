@@ -162,7 +162,7 @@ public:
     // the admin key, found off the GUI thread behind the admin PIN.
     Q_INVOKABLE void openWindow();
     // Without a group: joins a group of 0.6 by text, the six digits a
-    // window of the group shows (the window announced at home), or a
+    // window of the group shows (the window announced on the local network), or a
     // window's QR code text.
     Q_INVOKABLE void joinByWindow(const QString &text);
     // An admin's change to a device of the group (remove, rename, freeze,

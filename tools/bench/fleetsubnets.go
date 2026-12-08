@@ -70,7 +70,7 @@ func acrossSubnets(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 	}
 	if r.Do(p+"setup", func() error {
 		var err error
-		// The small device joins on the home network, then moves.
+		// The small device joins on the local network, then moves.
 		if small, err = f.AddSmall(ctx); err != nil {
 			return err
 		}

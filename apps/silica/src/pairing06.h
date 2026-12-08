@@ -7,7 +7,7 @@
 // (add_device), shows its QR code and six digits, and the engine announces
 // it by mDNS; a dialing device proves the digits, and nobody is asked.
 // Joiner: a phone without a group joins (join), the engine finding the
-// window announced at home and proving the six digits the person typed from
+// window announced on the local network and proving the six digits the person typed from
 // its screen, or dialing the QR code's text the person pasted; the group
 // then runs in the engine.
 #pragma once
@@ -87,7 +87,7 @@ public:
     QString error() const { return m_error; }
 
     // Joins on engine as the phone named name: qr is a window's QR code
-    // text, or empty to find the one window announced at home and prove
+    // text, or empty to find the one window announced on the local network and prove
     // digits, the six the person typed from its screen.
     void start(const EngineRef &engine, const QString &qr, const QString &digits, const QString &name);
     Q_INVOKABLE void stop();

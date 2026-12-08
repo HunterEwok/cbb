@@ -21,7 +21,7 @@ import java.security.MessageDigest
  * phone copied goes as PNG or JPEG.
  */
 object Images {
-    /** The largest image the phone fetches or sends, as the computers' default limit at home. */
+    /** The largest image the phone fetches or sends, as the computers' default limit on the local network. */
     const val MAX_COPY = 100L shl 20
 
     /** The types a copy carries as they are (core/src/media.rs, TYPES); any other image goes as PNG. */

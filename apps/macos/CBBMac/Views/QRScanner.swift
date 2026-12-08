@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+import AVFoundation
+import SwiftUI
+import Vision
+
+/// The Mac's camera reading QR codes, for the rare Mac with one (docs/scenario.md,
+/// "Capabilities"): computers join and add devices without a camera by
+/// default, and "Scan QR Code" shows only where a camera exists. Vision
+/// finds the code in the camera's frames; found gets each code's text.
+struct QRScanner: NSViewRepresentable {
+    let found: @MainActor (String) -> Void
+
+    /// Whether this Mac has a camera at all: a built-in one, or one plugged in.
+    static var available: Bool {
+        !AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera, .external],
+                                          mediaType: .video, position: .unspecified).devices.isEmpty
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        view.wantsLayer = true
+        context.coordinator.start(in: view)
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        context.coordinator.preview?.frame = view.bounds
+    }
+
+    static func dismantleNSView(_ view: NSView, coordinator: Coordinator) {
+        coordinator.stop()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(found: found) }
+
+    final class Coordinator: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+        let found: @MainActor (String) -> Void
+        let session = AVCaptureSession()
+        let queue = DispatchQueue(label: "cbb.qr")
+        var preview: AVCaptureVideoPreviewLayer?
+        /// Every fifth frame is read: enough for a code held up, light on the CPU.
+        private var frame = 0
+
+        init(found: @escaping @MainActor (String) -> Void) { self.found = found }
+
+        /// Asks for the camera the first time (NSCameraUsageDescription),
+        /// then shows it in view.
+        func start(in view: NSView) {
+            let layer = AVCaptureVideoPreviewLayer(session: session)
+            layer.videoGravity = .resizeAspectFill
+            layer.frame = view.bounds
+            view.layer?.addSublayer(layer)
+            preview = layer
+            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
+                guard granted, let self else { return }
+                self.queue.async { self.configure() }
+            }
+        }
+
+        private func configure() {
+            guard let device = AVCaptureDevice.default(for: .video),
+                  let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input) else { return }
+            session.beginConfiguration()
+            session.addInput(input)
+            let output = AVCaptureVideoDataOutput()
+            output.alwaysDiscardsLateVideoFrames = true
+            output.setSampleBufferDelegate(self, queue: queue)
+            if session.canAddOutput(output) { session.addOutput(output) }
+            session.commitConfiguration()
+            session.startRunning()
+        }
+
+        func stop() {
+            queue.async { [session] in session.stopRunning() }
+        }
+
+        func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {
+            frame += 1
+            guard frame % 5 == 0, let pixels = CMSampleBufferGetImageBuffer(sample) else { return }
+            let request = VNDetectBarcodesRequest()
+            request.symbologies = [.qr]
+            try? VNImageRequestHandler(cvPixelBuffer: pixels).perform([request])
+            for text in (request.results ?? []).compactMap(\.payloadStringValue) {
+                let found = found
+                Task { @MainActor in found(text) }
+            }
+        }
+    }
+}

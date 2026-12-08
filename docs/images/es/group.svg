@@ -61,7 +61,7 @@
 <path class="e-home" d="M635.0,50 L680,50 L680,230 L635.0,230"/>
 <path class="a-home" d="M635.0,230 L643.0,234.4 L643.0,225.6z"/>
 <path class="a-home" d="M635.0,50 L643.0,54.4 L643.0,45.6z"/>
-<text class="note" x="360" y="288" text-anchor="middle">Cada dispositivo se sincroniza directamente con todos los demás, en tu red doméstica.</text>
+<text class="note" x="360" y="288" text-anchor="middle">Cada dispositivo se sincroniza directamente con todos los demás, en la red local.</text>
 <rect class="lbl-bg" x="302.6" y="39.0" width="154.6" height="22" rx="11.0"/>
 <text class="lbl pair" x="379.875" y="54.0" text-anchor="middle">código de seis dígitos</text>
 <rect class="lbl-bg" x="302.6" y="129.0" width="154.6" height="22" rx="11.0"/>

@@ -15,7 +15,7 @@
 //! `invite-guest`, so that its `tunnel` reaches the hub.
 //!
 //! A build without the tunnel (MIPS) neither serves invitations nor joins by
-//! one: it joins at home.
+//! one: it joins on the local network.
 
 #![cfg_attr(not(feature = "tunnel"), allow(dead_code, unused_imports))]
 
@@ -778,7 +778,7 @@ pub fn join(
     Ok(joined)
 }
 
-/// A build without the tunnel joins at home only.
+/// A build without the tunnel joins on the local network only.
 #[cfg(not(feature = "tunnel"))]
 pub fn join(
     _dir: &std::path::Path,

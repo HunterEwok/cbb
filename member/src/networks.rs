@@ -85,7 +85,7 @@ struct Listed {
     listing: bool,
     /// Until when a caller waits for the first list: every caller waits,
     /// as one that did not would see no interfaces, and learn_all at the
-    /// start would learn none (a member connection on the home network was
+    /// start would learn none (a member connection on the local network was
     /// then refused until another one came up).
     first_until: Option<Instant>,
 }
@@ -93,7 +93,7 @@ struct Listed {
 impl Networks {
     /// Reads the known networks from dir, as Go's loadNetworks: without the
     /// file, a device already in a group (in_group) takes the networks it is
-    /// on now as known, as it is most likely at home when it is updated to a
+    /// on now as known, as it is most likely on the local network when it is updated to a
     /// version that keeps the list.
     pub fn load(dir: &std::path::Path, in_group: bool, log: Arc<dyn Fn(&str) + Send + Sync>) -> Arc<Networks> {
         Self::load_with(dir, in_group, log, Arc::new(system_interfaces), Box::new(gateways))

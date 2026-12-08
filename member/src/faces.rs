@@ -50,10 +50,10 @@ pub const FILE: &str = "server-credentials.cbor";
 pub const SECRET_FILE: &str = "server-secret";
 pub const PERIOD_KEY_FILE: &str = "period-key";
 
-/// How long a period lasts, and how long before its end the root starts
-/// the next (as before 0.6: 35 days, renewed after 30).
+/// How long a period lasts, and how old it gets before the root starts the
+/// next: 35 days, renewed after 21, so 14 days before its end.
 pub const PERIOD_LIFETIME_MS: i64 = 35 * 24 * 3600 * 1000;
-pub const PERIOD_RENEW_MS: i64 = 30 * 24 * 3600 * 1000;
+pub const PERIOD_RENEW_MS: i64 = 21 * 24 * 3600 * 1000;
 /// The most credentials a message carries: the period, the hubs' and the
 /// members' credentials and one server credential for each member.
 pub const MAX_CREDENTIALS: usize = credential::LENGTHS_MEMBERS[credential::LENGTHS_MEMBERS.len() - 1] + 3;
@@ -245,7 +245,7 @@ impl Kept {
     }
 
     /// What the credentials must list, by the server keys kept: the hubs in
-    /// their order (`State::hub_order`, the first 16), the admins that are not frozen other
+    /// their order (`State::hub_order`), the admins that are not frozen other
     /// than the root's own device, which holds the period key, and every
     /// device not frozen.
     fn lists(&self, state: &State) -> [Vec<[u8; 32]>; 3] {
@@ -414,6 +414,10 @@ pub struct Faces {
     faces: Mutex<BTreeMap<[u8; 32], Face>>,
     period_keys: Mutex<BTreeMap<[u8; 32], PeriodKey>>,
     changes: AtomicUsize,
+    /// Held through a refresh: two at once on the root would each start a
+    /// period for a face, and the period key kept could be the other one's,
+    /// so that the root signs no hubs' credential for it until the next.
+    refreshing: Mutex<()>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
 }
 
@@ -490,6 +494,7 @@ impl Faces {
             faces: Mutex::new(faces),
             period_keys: Mutex::new(period_keys),
             changes: AtomicUsize::new(0),
+            refreshing: Mutex::new(()),
             log,
         })
     }
@@ -694,8 +699,9 @@ impl Faces {
     /// each of `servers` it has none of or whose period is due; on every
     /// member, its server key and the lists of each face it keeps. A face
     /// whose period expired goes. Gives what it signed, by face, to send to
-    /// the peers.
+    /// the peers. One refresh runs at a time.
     pub fn refresh(&self, state: &State, s: &Signers<'_>, servers: &[Server]) -> Result<Vec<(Server, Vec<Vec<u8>>)>> {
+        let _one = self.refreshing.lock().unwrap();
         let now = crate::uptime::wall_ms().max(0) as u64;
         {
             let mut faces = self.faces.lock().unwrap();

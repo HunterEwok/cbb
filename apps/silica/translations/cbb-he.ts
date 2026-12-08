@@ -69,16 +69,16 @@
 <context>
     <name>AwayDialog</name>
     <message>
-        <source>Turn Everywhere on?</source>
-        <translation>להפעיל ״בכל מקום״?</translation>
+        <source>Turn Internet on?</source>
+        <translation>להפעיל ״אינטרנט״?</translation>
     </message>
     <message>
         <source>Turn on</source>
         <translation>הפעלה</translation>
     </message>
     <message>
-        <source>When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects at home. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>כשהטלפון אינו ברשת הביתית, הוא מסתנכרן דרך מנהרת ה-WireGuard של הרכזת שלכם, מחשב בקבוצה שהוגדר עם cbb global hub; הפורט שלו נגיש מהאינטרנט, אבל רק דרך WireGuard עם מפתחות הקבוצה. הרכזת עונה לטלפון הזה בפעם הבאה שהוא מתחבר בבית. שום דבר לא הולך לשום מקום אחר, ובלי המנהרה אין חיבור. כיבוי גורם לטלפון לשכוח את מפתח המנהרה שלו.</translation>
+        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
+        <translation>כשהטלפון אינו ברשת המקומית, הוא מסתנכרן דרך מנהרת ה-WireGuard של הרכזת שלכם, מחשב בקבוצה שהוגדר עם cbb global hub; הפורט שלו נגיש מהאינטרנט, אבל רק דרך WireGuard עם מפתחות הקבוצה. הרכזת עונה לטלפון הזה בפעם הבאה שהוא מתחבר לרשת המקומית של הרכזת. שום דבר לא הולך לשום מקום אחר, ובלי המנהרה אין חיבור. כיבוי גורם לטלפון לשכוח את מפתח המנהרה שלו.</translation>
     </message>
 </context>
 <context>
@@ -517,8 +517,12 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>עדיין אי אפשר להפוך את %1 לרכזת. הפעילו בו את ״בכל מקום״, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת.</translation>
+        <source>%1 becomes a hub once Internet is turned on there.</source>
+        <translation>%1 יהפוך לרכזת כשיופעל בו ״אינטרנט״.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be a hub.</source>
+        <translation>%1 אינו יכול להיות רכזת.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -561,8 +565,8 @@
         <translation>בחרו PIN של שש ספרות לפחות שקשה לנחש.</translation>
     </message>
     <message>
-        <source>Connect the phone to your home Wi-Fi to add a device.</source>
-        <translation>חברו את הטלפון ל-Wi-Fi הביתי כדי להוסיף מכשיר.</translation>
+        <source>Connect the phone to the same local network as your computers to add a device.</source>
+        <translation>חברו את הטלפון לאותה רשת מקומית כמו המחשבים שלכם כדי להוסיף מכשיר.</translation>
     </message>
     <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
@@ -663,10 +667,6 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>התמונות או הקבצים לא הגיעו אל %1. נסו שוב.</translation>
-    </message>
-    <message>
-        <source>The main device must make %1 a hub first.</source>
-        <translation>המכשיר הראשי צריך קודם להפוך את %1 לרכזת.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -1179,10 +1179,6 @@
         <translation>מנהל השתיק את הטלפון הזה: ההעתקות שלו לא מגיעות לקבוצה עד שמנהל יבטל את ההשתקה.</translation>
     </message>
     <message>
-        <source>At home: syncing directly.</source>
-        <translation>בבית: מסתנכרן ישירות.</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>חזרה לסדר של הקבוצה</translation>
     </message>
@@ -1215,12 +1211,12 @@
         <translation>מכשירים</translation>
     </message>
     <message>
-        <source>Everywhere is off</source>
-        <translation>״בכל מקום״ כבוי</translation>
+        <source>Internet is off</source>
+        <translation>״אינטרנט״ כבוי</translation>
     </message>
     <message>
-        <source>Everywhere waits while sync is off</source>
-        <translation>״בכל מקום״ ממתין כל עוד הסנכרון כבוי</translation>
+        <source>Internet waits while sync is off</source>
+        <translation>״אינטרנט״ ממתין כל עוד הסנכרון כבוי</translation>
     </message>
     <message>
         <source>Join a group</source>
@@ -1275,6 +1271,10 @@
         <translation>כיבוי עד שאפעיל</translation>
     </message>
     <message>
+        <source>On the local network: syncing directly.</source>
+        <translation>רשת מקומית: מסתנכרן ישירות.</translation>
+    </message>
+    <message>
         <source>Send an invitation</source>
         <translation>שליחת הזמנה</translation>
     </message>
@@ -1311,12 +1311,12 @@
         <translation>הטלפון הזה נמצא בקבוצה שנוצרה לפני 0.6, וגרסה זו כבר לא מריצה אותה. צאו ממנה בטלפון הזה, ואז צרו קבוצה חדשה או הצטרפו לאחת. שום דבר לא נמחק עד שתצאו.</translation>
     </message>
     <message>
-        <source>Turn Everywhere off</source>
-        <translation>כיבוי ״בכל מקום״</translation>
+        <source>Turn Internet off</source>
+        <translation>כיבוי ״אינטרנט״</translation>
     </message>
     <message>
-        <source>Turn Everywhere on</source>
-        <translation>הפעלת ״בכל מקום״</translation>
+        <source>Turn Internet on</source>
+        <translation>הפעלת ״אינטרנט״</translation>
     </message>
     <message>
         <source>Turn sync off</source>
@@ -1331,8 +1331,8 @@
         <translation>הקלדת הלוח ב-%1</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app at home once, near a computer of the group.</source>
-        <translation>ממתין לרכזת: פתחו את האפליקציה פעם אחת בבית, ליד מחשב של הקבוצה.</translation>
+        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
+        <translation>ממתין לרכזת: פתחו את האפליקציה פעם אחת ברשת המקומית של הרכזת.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1979,10 +1979,6 @@
         <translation>חסומים עד שהמכשיר הראשי יחליט: %1. שני מנהלים קיבלו אותם בצורה שונה.</translation>
     </message>
     <message>
-        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>הביאו אותו הביתה פעם אחת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.</translation>
-    </message>
-    <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 זמין.</translation>
     </message>
@@ -1995,36 +1991,40 @@
         <translation>בדקו את החיבור לאינטרנט; CBB ינסה שוב בעצמו.</translation>
     </message>
     <message>
+        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>חברו אותו פעם אחת לרשת המקומית של הרכזת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.</translation>
+    </message>
+    <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>יש חיבור, אבל אף מכשיר אחר בקבוצה לא מחובר.</translation>
     </message>
     <message>
-        <source>Devices at home cannot connect to this one: %1.</source>
-        <translation>מכשירים בבית לא מצליחים להתחבר למכשיר הזה: %1.</translation>
+        <source>Devices on the local network cannot connect to this one: %1.</source>
+        <translation>מכשירים ברשת המקומית לא מצליחים להתחבר למכשיר הזה: %1.</translation>
     </message>
     <message>
-        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
-        <translation>ייתכן שמכשירים מחוץ לרשת הביתית לא יגיעו אליה; CBB ינסה שוב בעצמו.</translation>
+        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
+        <translation>מכשירים מגיעים אליה דרך האינטרנט אחרי שהם מתחברים פעם אחת לרשת המקומית שלה כש״אינטרנט״ מופעל.</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
-        <translation>מכשירים מחוץ לרשת הביתית מגיעים אליה אחרי שהם פוגשים אותה בבית כש״בכל מקום״ מופעל.</translation>
+        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
+        <translation>ייתכן שמכשירים שמתחברים דרך האינטרנט לא יגיעו אליה; CBB ינסה שוב בעצמו.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>הכול מסתנכרן.</translation>
     </message>
     <message>
-        <source>Everywhere is on, but the group has no hub.</source>
-        <translation>״בכל מקום״ מופעל, אבל לקבוצה אין רכזת.</translation>
+        <source>If you trust this network, mark it as trusted.</source>
+        <translation>אם אתם סומכים על הרשת הזו, סמנו אותה כמהימנה.</translation>
     </message>
     <message>
-        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
-        <translation>״בכל מקום״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית.</translation>
+        <source>Internet is on, but the group has no hub.</source>
+        <translation>״אינטרנט״ מופעל, אבל לקבוצה אין רכזת.</translation>
     </message>
     <message>
-        <source>If this is your home network, mark it as home.</source>
-        <translation>אם זו הרשת הביתית שלכם, סמנו אותה כרשת הבית.</translation>
+        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
+        <translation>״אינטרנט״ מופעל, אבל המכשיר הזה עוד לא היה ברשת המקומית של הרכזת.</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2039,12 +2039,12 @@
         <translation>אפשרו את CBB בחומת האש של המחשב הזה.</translation>
     </message>
     <message>
-        <source>Make a computer at home the hub, on its page in the app.</source>
-        <translation>הפכו מחשב בבית לרכזת, בדף שלו באפליקציה.</translation>
-    </message>
-    <message>
         <source>Make a new group and join your devices to it.</source>
         <translation>צרו קבוצה חדשה וצרפו אליה את המכשירים שלכם.</translation>
+    </message>
+    <message>
+        <source>Make one of your computers the hub, on its page in the app.</source>
+        <translation>הפכו אחד מהמחשבים שלכם לרכזת, בדף שלו באפליקציה.</translation>
     </message>
     <message>
         <source>Move the group to a new main device with the group's recovery key.</source>
@@ -2183,8 +2183,8 @@
         <translation>ייתכן שהרשת הזו חוסמת מנהרות: הפעילו ״רשתות מחמירות״ ברכזת.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync over the internet.</source>
-        <translation>הפעילו את ״בכל מקום״ כדי לסנכרן דרך האינטרנט.</translation>
+        <source>Turn on Internet.</source>
+        <translation>הפעילו את ״אינטרנט״.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

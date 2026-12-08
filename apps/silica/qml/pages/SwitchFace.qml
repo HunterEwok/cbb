@@ -5,7 +5,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // One of Home's two switches (docs/apps.md, Home): the house for sync on
-// this phone, the globe for Everywhere, sync over the internet; drawn on the
+// this phone, the globe for Internet, sync over the internet; drawn on the
 // same grid as the other apps' glyphs, filled with the highlight when on.
 BackgroundItem {
     id: face

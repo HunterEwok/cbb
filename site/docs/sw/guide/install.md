@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6d4d050b456e -->
+<!-- source: 108f0b6776c3 -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -156,7 +156,7 @@ Unaweza pia kusakinisha kutoka kwenye hazina ya vifurushi ya `apk` ya mradi ili 
    apk update && apk add cbb
    ```
 
-`apk del cbb` huondoa kifurushi na kuhifadhi funguo katika `/etc/cbb`. Kumbuka kwamba matoleo ya vipanga njia vya `mips` na `mipsle` husawazisha kwenye mtandao wa nyumbani pekee (hakuna usawazishaji kupitia intaneti).
+`apk del cbb` huondoa kifurushi na kuhifadhi funguo katika `/etc/cbb`. Kumbuka kwamba matoleo ya vipanga njia vya `mips` na `mipsle` husawazisha kwenye mtandao wa karibu pekee (hakuna usawazishaji kupitia intaneti).
 
 ## FreeBSD
 
@@ -168,7 +168,7 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 
 Kisakinishi husakinisha `cbb`, huongeza hati ya `rc.d` inayoendesha huduma kupitia `daemon(8)`, na kuongeza `cbb_enable="YES"` kwenye `rc.conf`. Funguo hukaa katika `/var/db/cbb` na mipangilio katika `/usr/local/etc/cbb`.
 
-- **OPNsense:** Kisakinishi hichohicho huongeza ndoano ya programu-jalizi ili huduma ionekane chini ya **System > Diagnostics > Services** na kanuni zake za ngome (katika nanga ya `pf` ya `cbb`) zibaki hata kichujio kikipakiwa upya. Zima **Services > mDNS Repeater** wakati Connect Beyond Borders inaendeshwa, kwa sababu vyote viwili vinahitaji mlango wa UDP 5353 na huduma hujibu mDNS yenyewe kwenye kila kiolesura cha nyumbani.
+- **OPNsense:** Kisakinishi hichohicho huongeza ndoano ya programu-jalizi ili huduma ionekane chini ya **System > Diagnostics > Services** na kanuni zake za ngome (katika nanga ya `pf` ya `cbb`) zibaki hata kichujio kikipakiwa upya. Zima **Services > mDNS Repeater** wakati Connect Beyond Borders inaendeshwa, kwa sababu vyote viwili vinahitaji mlango wa UDP 5353 na huduma hujibu mDNS yenyewe kwenye kila kiolesura cha LAN.
 - **pfSense (haiungwi mkono):** Kisakinishi huendeshwa kwenye pfSense, huchapisha kanuni za kuongeza kwa mkono chini ya **Firewall > Rules**, na kinaweza kuondolewa na sasisho la mfumo wa pfSense.
 - **Maeneo-kazi ya FreeBSD:** Kwenye X11, au kwenye compositors za Wayland zenye itifaki ya data-control (kama KDE, sway, na Hyprland), XDG autostart huanzisha `cbb agent` unapoingia tena. Kubandika kwa mbali hutumia XTEST kwenye X11 na kibodi pepe kwenye maeneo-kazi ya wlroots; GNOME kwenye FreeBSD haikubali kubandika kwa mbali kwa sababu hali ya skrini iliyofungwa haipatikani bila `logind`.
 
@@ -186,7 +186,7 @@ docker compose -f compose.home.yaml exec cbb cbb pair
 
 ## Ngome
 
-Connect Beyond Borders inahitaji **mlango wa TCP 8764** unaoingia (au mlango wako maalum wa mwanachama) na **mlango wa UDP 5353** (mDNS), kutoka mtandao wako wa nyumbani pekee.
+Connect Beyond Borders inahitaji **mlango wa TCP 8764** unaoingia (au mlango wako maalum wa mwanachama) na **mlango wa UDP 5353** (mDNS), kutoka mtandao wa karibu pekee.
 
 Kisakinishi hutambua ngome yako (`ufw`, `firewalld`, `nftables`, au `iptables` kwenye Linux; `pf`, `ipfw`, au OPNsense kwenye FreeBSD; ngome ya programu ya macOS; Windows Firewall). Ngome ikiwa imezimwa, hakisemi chochote kuihusu. Ikiwa imewashwa, huorodhesha milango inayohitajika na kuuliza kama Connect Beyond Borders inaweza kuiruhusu na kuziweka kanuni zikisasishwa:
 

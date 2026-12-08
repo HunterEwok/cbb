@@ -42,7 +42,7 @@ func items(m *application.Menu) []string {
 }
 
 // The tray's menu (docs/apps.md, "The tray app"): the devices online, Sync
-// with the times to turn it off for, Everywhere, Open CBB, Settings, an
+// with the times to turn it off for, Internet, Open CBB, Settings, an
 // update when there is one, and Quit.
 func TestTrayMenu(t *testing.T) {
 	d := &Desk{tr: map[string]string{}}
@@ -59,20 +59,20 @@ func TestTrayMenu(t *testing.T) {
 		{"no group", State{Status: &control.Status{}}, []string{
 			"This computer is in no group yet (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
 		{"sync on", State{Status: group("shared"), Devices: devices}, []string{
-			"2 of 3 online (off)", "-", "[x] Sync", off, "[ ] Everywhere", "-", "Open CBB", "Settings", "-", "Quit"}},
+			"2 of 3 online (off)", "-", "[x] Sync", off, "[ ] Internet", "-", "Open CBB", "Settings", "-", "Quit"}},
 		// Sync over the internet works only while sync is on (docs/design.md,
 		// "Sync on and off"), so with sync off it cannot be turned on.
 		{"sync off", State{Status: group("own"), Devices: devices}, []string{
-			"2 of 3 online (off)", "-", "[ ] Sync", "[ ] Everywhere (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
+			"2 of 3 online (off)", "-", "[ ] Sync", "[ ] Internet (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
 		{"away, busy, with a message", State{Status: &control.Status{Group: "g", Mode: "shared", Away: &control.Away{}}, Devices: devices, Busy: true, Message: "Saved."}, []string{
 			"2 of 3 online (off)", "Saved. (off)", "-", "[x] Sync (off)",
 			"Turn sync off > For 15 minutes (off) | For an hour (off) | For 8 hours (off) | Until I turn it on (off)",
-			"[x] Everywhere (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
+			"[x] Internet (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
 		// A removed device is in no group any more: no switches.
 		{"removed", State{Status: &control.Status{Group: "g", Removed: true}, Devices: devices}, []string{
 			"2 of 3 online (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
 		{"update", State{Status: &control.Status{Group: "g", Mode: "own", Update: "0.6.4"}, Devices: devices}, []string{
-			"2 of 3 online (off)", "-", "[ ] Sync", "[ ] Everywhere (off)", "-", "Open CBB", "Settings", "Update to 0.6.4", "-", "Quit"}},
+			"2 of 3 online (off)", "-", "[ ] Sync", "[ ] Internet (off)", "-", "Open CBB", "Settings", "Update to 0.6.4", "-", "Quit"}},
 		// While another action runs the update waits, but a package
 		// manager's command only opens the window, which shows it.
 		{"update by a package manager", State{Problem: "", Status: &control.Status{Update: "0.6.4", UpdateCommand: "apt upgrade cbb"}, Busy: true}, []string{

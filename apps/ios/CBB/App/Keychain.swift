@@ -6,7 +6,7 @@ import Foundation
 import Security
 
 /// A small item in the keychain: readable after the first unlock, so the
-/// app syncs in the background as at home, and never in a backup or on
+/// app syncs in the background as on the local network, and never in a backup or on
 /// another device.
 enum KeychainData {
     enum Failure: Error { case keychain(OSStatus) }

@@ -83,7 +83,10 @@ impl Mesh {
             .filter_map(|x| x.as_bytes().and_then(|b| <[u8; 16]>::try_from(b).ok()).map(DeviceId))
             .filter(|id| *id != me && state.device(id).is_some())
             .collect();
-        self.reach_in.lock().unwrap().insert(*peer, reach);
+        let new = self.reach_in.lock().unwrap().insert(*peer, reach.clone()).as_ref() != Some(&reach);
+        if new {
+            self.tell_change();
+        }
         Ok(())
     }
 

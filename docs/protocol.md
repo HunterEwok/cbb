@@ -263,7 +263,7 @@ key is a Key of the Conventions.
 | Seal keys | X-Wing | every device that reads copies | one an epoch, named in the device's keys statement ([format](format.md), section 5); a copy's key and a sealed command are sealed to it |
 | Admin key | ES256 | the root and the admins, on a device with the capability `admin` | signs records and commands as far as the records let that key (section 10) |
 | Recovery key | ES256 and SLH-DSA-SHA2-128s | the person, on paper or a YubiKey | takes the group back (section 9); with the first root key it gives the Group ID |
-| Tunnel key | X25519 | a device outside the home network, and a hub | WireGuard (section 11) |
+| Tunnel key | X25519 | a device that connects over the internet, and a hub | WireGuard (section 11) |
 
 TLS needs a certificate, so each side presents the key container of its member key
 ([format](format.md), section 12): a fixed template that holds the key alone, which a reader
@@ -427,10 +427,10 @@ version number.
 - A phone app MUST dial every found member with a matching `g`. Phones accept nothing and
   never connect to each other; so a phone syncs with any one member with no other on. No
   phone is a hub (D-134).
-- Members on another network than the home one (another subnet, where mDNS does not reach)
+- Members on another network than the local one (another subnet, where mDNS does not reach)
   reach the hub through the group's WireGuard tunnel (section 11; design.md, "Sync over the
   internet"); so do the phone apps, as clients. A member can be given a member's address with
-  `-peer`; it MUST NOT dial an address outside the home network (private IPv4, unique-local
+  `-peer`; it MUST NOT dial an address over the internet (private IPv4, unique-local
   and link-local IPv6, loopback), so over the internet it reaches the group only through the
   tunnel.
 - A computer that joined at an address the user gave (`cbb pair -code ADDRESS`, as through
@@ -440,7 +440,7 @@ version number.
   (30 s, and 5 s more), so that of two members that find each other the lower device ID still
   dials. It keeps doing so, with the same waits, until it holds the hub's tunnel offer
   (section 11) or the service stops; the address is not stored.
-- A computer that joined at home, at an address given or found, whose device ID is lower than
+- A computer that joined on the local network, at an address given or found, whose device ID is lower than
   that of the member that admitted it (the window's key names it), dials that member there
   at once, without those waits, until a connection to it is up: of the two it dials anyway,
   and its first connection to the group so waits on no mDNS.
@@ -478,13 +478,13 @@ from its start rather than from each read.
 The member port takes TLS only. A ClientHello that offers `cbb-pair/3` gets the pairing
 configuration (section 6), whether or not a window is open; any other the member configuration,
 and a connection that does not negotiate `cbb/4` is closed. Outside a pairing window it takes
-the member protocol only, from home network addresses. It takes at most 16 connections at once
+the member protocol only, from local network addresses. It takes at most 16 connections at once
 in their handshake or in a pairing attempt, at most 4 of them from one source (an address, or
-the /64 of a global IPv6 address; every device of a home network shares its unique-local and
+the /64 of a global IPv6 address; every device of the local network shares its unique-local and
 link-local /64s, so those count address by address; loopback connections, which the tunnels'
 and relays' ports share, count only in all). A connection from another device that sends
 nothing for 3 s is closed. A pairing connection reaches the open window only once its first
-frame (message 64) came, within 3 s of its handshake from another device of the home network
+frame (message 64) came, within 3 s of its handshake from another device of the local network
 or within 10 s from the loopback address (a tunnel's or relay's), still holding its handshake
 place meanwhile: one that sends nothing never holds the window's one attempt. With no window
 open, a pairing connection gets its refusal after a first frame of at most 64 KiB, within 10 s
@@ -643,7 +643,7 @@ trusted:
 | `form` | laptop, desktop, phone, tablet, tv, board, server, router, console, watch, retro or other |
 | `os_version` | the system's version as the user knows it (`15.1`, `11 (build 26100)`, `Debian GNU/Linux 13 (trixie)`), 1 to 32 bytes |
 | `version` | the sender's own version (`0.6.0`), the same limits |
-| `mac` | the MAC address of the network card on the home network; phones send none, as their systems hide it |
+| `mac` | the MAC address of the network card on the local network; phones send none, as their systems hide it |
 | `archive` | the release archive this device installs with `cbb update` (`cbb-linux-arm64.tar.gz`, section 16), so that its group's hub fetches it: `cbb-` and two or three parts of 1 to 16 lowercase letters and digits joined by `-`, then `.tar.gz` or `.zip`; absent on a copy that another tool updates (Homebrew, winget, a package) and on phones. A hub ignores a name of another form |
 
 #### Keys statements
@@ -702,11 +702,11 @@ member holds (section 16, "In the group"), by their SHA-256, from a member whose
 - The receiver checks the whole blob against its SHA-256 before it keeps or serves it, and a
   reader opens every segment and checks every part against its SHA-256 in the manifest before it
   writes the copy to its clipboard.
-- The receiver's limit decides, against the blob's size: by default 100 MiB a copy at home and
+- The receiver's limit decides, against the blob's size: by default 100 MiB a copy on the local network and
   25 MiB from a member reached through the group's tunnel (`cbb config max-copy` and
   `max-copy-away`, 1 MiB to 1 GiB). A copy over it is not fetched, and `cbb status` says so. A
   hub, and a device that only passes copies on, fetches the blob of each new copy it does not
-  write itself within its limit over the internet, so that its clients outside the home network can get it;
+  write itself within its limit over the internet, so that its clients over the internet can get it;
   since it serves through its tunnel only blobs within that limit, its limit caps its whole star.
 - A member that does not take images or files takes the copy like any other, so the group
   converges, passes it on, and writes only its text, as a text, to its clipboard; with no text
@@ -868,11 +868,11 @@ that the joiner holds it. The joiner takes message 67 only once the member's `Tb
 shows the member holds it too. One approval makes one message 67. The vectors are
 `testdata/format/messages3.json`, `codes`.
 
-**A home window** is how a computer, a phone or a watch at home joins without a
+**A home window** is how a computer, a phone or a watch on the local network joins without a
 camera between them: an invitation that lives only at the member that opened it, never written
 as text. Its ID is 16 random bytes, never all zero; its code is six random digits, each code as
 likely; its secret is SHA-256(`cbb pair home code v1` 0x00 ‖ the six ASCII digits); its profile
-is home only, with at most read, send, secrets, and hub for a device with the hub's
+is local network only, with at most read, send, secrets, and hub for a device with the hub's
 capability; a light device (role leaf) joins at any window with no rights (D-148). The member shows the six digits and a QR code
 `cbb://pair?addr=…&fp=…&i=<ID hex>&c=<digits>`; its mDNS announcement adds `i=<ID hex>`, never
 the digits. The joiner scans the QR code, or finds the window by mDNS and takes the digits its
@@ -1010,7 +1010,7 @@ joins with one Join button (`cbb_joiner_new`, `ffi/src/joiner.rs`).
   authenticated, and needs not be: the digits are CPace's password, so a window that does not
   hold them fails at `Ta`.
 - Nobody compares a code on two screens: the session goes on once CPace confirmed. The member
-  writes the joiner's record by the admission rules (`join::decide::joiner_record`): at home a
+  writes the joiner's record by the admission rules (`join::decide::joiner_record`): on the local network a
   member or a phone reads, sends and takes secrets, a watch only reads, and a small device
   without a screen joins only by its own invitation. A phone joins as a member of the group with
   role `phone`; the root makes it an admin later, from the admin key its hellos offer.
@@ -1024,7 +1024,7 @@ bytes, never all zero, the key hash of its member key and its name. The device t
 asks its person "Add <name>?" and, on yes, opens a window from `S`
 (`join::invitation::JoinerLink::open`): its ID is the first 16 bytes of SHA-256(`cbb pair
 joiner id v1` 0x00 ‖ `S`) (never all zero: a zero ID takes 1 in its last byte), its secret
-SHA-256(`cbb pair joiner secret v1` 0x00 ‖ `S`), its profile home only, as a home window's. The
+SHA-256(`cbb pair joiner secret v1` 0x00 ‖ `S`), its profile local network only, as a home window's. The
 window takes only the key whose hash the code gives: a session with another key ends before
 message 64 and counts as no attempt, so whoever only saw the code cannot join in the joiner's
 place. It shows no digits and no QR code, and is announced by mDNS as any window (`p=1`,
@@ -1034,6 +1034,34 @@ session runs as at any window. A host that browses itself (a phone app with `no_
 the window and hands its addresses and `f` to the engine (`process.answer` `found`). Digits
 stay the fallback: a device that shows no code, or a person who prefers, uses a window's six
 digits as above.
+
+#### Restoring with the recovery key
+
+A device in no group restores a group with its recovery key and becomes the group's root,
+without joining first (`cbb recovery` in no group, "Restore a group" in the apps; core
+`join::restore`, `member/src/restoring.rs`, the member's side in `Mesh::serve_restore`). It
+takes the secret from the sheet (or opens it on a YubiKey), derives both halves of the recovery
+key, makes its member key and finds a member on the local network by mDNS: one that announces the group's tag
+when the sheet's QR code names the Group ID, else any member (a host that browses itself gets
+the process state `connecting` with `browse` and hands each member back with `found`).
+
+1. The device dials the member port with ALPN `cbb/4` and its fresh member key, which no record
+   names. Its first message is `restore/ask` (t 33) in place of an intro: K1 and K1's signature
+   (`cbb restore ask v1`) over the device's and the member's key hashes from the handshake.
+2. A member whose group has that K1 and is not stopped answers `restore/set` (t 34): a Welcome
+   of the whole set, as for a device of the group (`Welcome::build` for its own key), with its
+   parts as `records` (t 5) after it. Any other ask closes the connection.
+3. The device checks the Welcome against both halves of its recovery key (and the sheet's Group
+   ID when it has one, `Welcome::check_restore`): digest, records and lists, group not stopped.
+   It makes its root key, writes the change of root (rule 33) whose first records include its
+   own device record signed by the new root, and sends it as one `records` message.
+4. The member keeps the change as any change of root, which must make the device's key the
+   root's, says `restore/done` (t 35) and closes. The device saves the set and starts in the
+   group as its root; every device stays, and a lost one is removed as usual.
+
+The member gives the records only to a key that proves K1 over this connection, and the change
+counts only with both halves' signatures, so nothing but the recovery key restores the group.
+A restore counts against the intros' limits and waits at most 120 s for the change.
 
 ## 7. The join QR code
 
@@ -2050,7 +2078,7 @@ Field 5 is not used. The device reads it so:
 - `obfuscation` without `obfuscation/key` protects no headers (plain AmneziaWG junk and
   headers).
 
-Over the internet, when no hub is connected at home, the device dials a hub it holds an offer of
+Over the internet, when no hub is connected on the local network, the device dials a hub it holds an offer of
 through the tunnel (`member/src/live/away.rs`): under its key toward that hub, with one
 pre-shared key at a time in the order above, over every way of the hub at once (one per key
 the hub serves under: its own on the endpoints no face names, each face's on its endpoint, the
@@ -2075,7 +2103,7 @@ carries what goes to the client from then on. The key a handshake took is kept a
 The hub, a computer, a router or a board, hands its role to another of the group's hubs: `cbb global move DEVICE [-forwarder ADDR -forwarder-key KEY]
 [address:port...]` on a computer, "Move the hub to a computer" in the apps. On the records
 of 0.6 no hub passes on another's offer or clients, and no wire is added for a move (D-122);
-`TestMoveHub` moves a hub with a client outside the home network that has the group's relay.
+`TestMoveHub` moves a hub with a client over the internet that has the group's relay.
 
 1. The old hub sends the new one a `hub` command (section 15) with the new hub's forwarder
    and addresses, by default its own forwarder. The new hub must be one the records make a
@@ -2087,7 +2115,7 @@ of 0.6 no hub passes on another's offer or clients, and no wire is added for a m
    hub that went without saying so), and keeps serving the clients that came through its
    tunnel; while it hands over it does not stand by for a hub above it, and a tunnel it
    starts meanwhile (moved before it served) sends no `serving`.
-3. A client outside the home network meets the new hub at home or at the group's relay, sends it `tunnel` there
+3. A client over the internet meets the new hub on the local network or at the group's relay, sends it `tunnel` there
    (t 15) as on any connection (the start of this section) and takes its offer from the
    answer.
 4. Once the new hub said it serves (`hubs` with `serving`), the old hub sends each client
@@ -2096,21 +2124,23 @@ of 0.6 no hub passes on another's offer or clients, and no wire is added for a m
    minutes too when the new hub never says it serves. A client that gets `moved` ends the
    connection through the old hub and takes the next hub in the order whose offer it holds.
 
-A client outside the home network with neither home nor a relay holds no offer of the new hub at the move: it
-loses the hub until it meets the new hub, at home or at a relay, and takes its offer there.
+A client over the internet with neither the local network nor a relay holds no offer of the new hub at the move: it
+loses the hub until it meets the new hub, on the local network or at a relay, and takes its offer there.
 
 ### Several hubs
 
-The hubs of 0.6 serve in the order `State::hub_order` derives from the records alone
-(`core/src/records/eval.rs`): the devices of the root's hubs record first, in the record's
-order (the user's, not sorted; `cbb global hubs`, the control operation `hubs`), then the root's
-own device and the other devices with an admin key, the computers before the phones, in each
-part the root's own device first, then by device ID; frozen devices are left out. A phone that
-made the group is its root and holds no admin key; it may be a hub all the same
-(`State::may_be_hub`). The root is a hub only when its hubs record names it or the user makes
-it one there. When the root makes a member computer with the cap `hub` a hub and the records do
-not let it serve (no admin key, as after the root took it back, and not named), the root first
-names it after the devices of its hubs record (`writers::name_hub`), then sends the hub command.
+Any member whose device record declares the cap `hub` (a computer, a router or a board; never a
+phone, a watch or a light device), that is not frozen and that is no rootless install (one that
+only passes copies on aside) may be a hub (`State::may_be_hub`). Whether it is one is its own
+setting, **Hub**, on from its join: with it on and sync over the internet on, the device makes
+itself a hub at the project's forwarder with no command; with it off it is none. A hub command
+turns the setting on, and stopping the hub, on the device or by a command, or moving the hub
+away from it turns it off. The hubs serve in the order `State::hub_order` derives from the
+records alone (`core/src/records/eval.rs`): the devices of the root's hubs record first, in the
+record's order (the user's, not sorted; `cbb global hubs`, the control operation `hubs`), then
+the root's own device, then the devices with an admin key, then the other members, each part by
+device ID; frozen devices are left out. The hubs record only orders the hubs: it names at most
+256, the group's devices.
 
 - A device tries the hubs whose offers it keeps in that order, and none outside it. It learns
   a hub's offer only from its own `tunnel` to that hub.
@@ -2128,12 +2158,13 @@ names it after the devices of its hubs record (`writers::name_hub`), then sends 
   it serves, and serves again a minute after it lost the last such hub
   (`member/src/live/away.rs`), or at once when that hub said `stopped`; a hub that moves
   does not stand by ("Moving the hub" above).
-- An admin, or the root, makes a device the records allow a hub with a `hub` command (section
-  15): field 10 names the hub by its address over the internet and the hash of its member key,
-  and a receiver whose key it does not name refuses; field 11 lists the forwarders with the
-  pin the root signs for each (D-121). `cbb global hub -on DEVICE`, "Make it a hub" in the
-  apps. The receiver refuses while sync over the internet is off there, which only its own user
-  turns on (D-45).
+- An admin, or the root, makes a device that may be a hub one at once with a `hub` command
+  (section 15): field 10 names the hub by its address over the internet and the hash of its
+  member key, and a receiver whose key it does not name refuses; field 11 lists the forwarders
+  with the pin the root signs for each (D-121). `cbb global hub -on DEVICE`, "Make it a hub" in
+  the apps. The receiver turns its Hub setting on, and refuses with `hub_off` while sync over
+  the internet is off there, which only its own user turns on (D-45); it becomes a hub once
+  that user turns it on. A stop command turns the setting off.
 
 ### Two kinds of hub
 
@@ -2149,7 +2180,7 @@ passes them between. A group has two kinds of hub, chosen when a device is made 
   reads none; it makes no copies (every member refuses one whose origin has `forward_only`,
   [format](format.md), section 10.4), writes none to a clipboard and takes no `paste` or `action` command.
   It holds no admin key, so it makes no remote invitation (section 12): a device far away
-  joins through a trusted hub, or at home. Its keys may be in a file, since whoever takes
+  joins through a trusted hub, or on the local network. Its keys may be in a file, since whoever takes
   its keys can hold copies back and learn what any member in between learns (section 4,
   "What the members in between see"), and nothing more: an always-on board whose keys sit in
   files serves as well as any.
@@ -2166,7 +2197,7 @@ order is `stop` and nothing else (section 15; `cbb global hub off -on DEVICE`, "
 hub" on another device's page).
 
 1. Without another hub in the group's order the sender refuses, unless the user agreed that
-   the devices outside the home network stop syncing until a device is a hub again (`-yes`; the apps
+   the devices that connect over the internet stop syncing until a device is a hub again (`-yes`; the apps
    ask first); a receiver of the command never refuses for that reason, since its sender
    asked.
 2. The hub sends each client connected to it an offer that says it `moved`, so that the
@@ -2182,7 +2213,7 @@ order, so the stopped one costs it a try.
 ### The hub's key
 
 A hub serves its clients with a WireGuard key of its own for each period of its forwarder's
-face (section 18), apart from its key at home, so that a server on the way, such as the
+face (section 18), apart from its key on the local network, so that a server on the way, such as the
 forwarder, cannot link the group's traffic from one period to the next by the hub's key.
 Implemented in the Rust `cbb` (`State::rotate` in `member/src/tunnel.rs`, `Away::rotate_live`
 in `member/src/away/serve.rs`, called from `serve_hub` in `member/src/live/away.rs`).
@@ -2204,7 +2235,7 @@ in `member/src/away/serve.rs`, called from `serve_hub` in `member/src/live/away.
   settings and way that go with it (`Hub::with_next`), both at once, and keeps the one that
   answers, so a client that was away while the hub moved on still reaches it; the offer it
   gets then replaces the one it kept. A client that was away for the whole period before and
-  never got `next-key` reaches the hub again at home or at the group's relay.
+  never got `next-key` reaches the hub again on the local network or at the group's relay.
 - A hub refuses a client key that is one of its own keys.
 
 ### Obfuscation
@@ -2231,7 +2262,7 @@ device's `hub` command (section 15), keeps what it had. Its offer carries the se
   An implementation MUST follow that version byte for byte.
 - The hub makes the settings at random (docs/design.md, "Blocked networks"); its next key
   keeps them. Switching obfuscation on or off changes them; each client gets the new ones the
-  next time it meets the hub at home or at the group's relay.
+  next time it is on the hub's local network or at the group's relay.
 - An obfuscated hub with a forwarder gives it the settings when it registers (section 13),
   since the forwarder's routing needs WireGuard's own headers.
 
@@ -2290,14 +2321,14 @@ and keeps it with its key; it learns the rest from the forwarder's answer when i
   so a device cannot use another device's tunnel key.
 - A member that keeps hubs' offers runs the other end, with the hub it tries as its only
   peer and a keepalive every 25 s. It dials the hub's tunnel address, TCP 8764, with member
-  TLS whenever no hub is connected on the home network, trying the hubs in order, each over
+  TLS whenever no hub is connected on the local network, trying the hubs in order, each over
   all its ways at once (above), with the dialers' backoff (1 s, doubling to 30 s). A hub that discovery finds holds
   this off for 30 s only: anyone on a network can announce the hub's name and the group's
   tag, so after that only a connection to the hub counts. The relay path (section 14) and
   the dialers through the hub follow the same rule.
 - A member MUST fail closed: when the hub or the link cannot start, or the hub does not answer, the
-  member syncs at home only, and `status` says why (`error`, with `detail` for debugging).
-- `cbb` starts its end only while it dials the hub through it, so at home it sends
+  member syncs on the local network only, and `status` says why (`error`, with `detail` for debugging).
+- `cbb` starts its end only while it dials the hub through it, so on the local network it sends
   nothing to the hub's addresses over the internet. It accepts an offer only from a
   member that may be a hub, starts the handshake at once over every way of the hub,
   and runs TCP inside the tunnel with an MTU of 1280, so no packet is fragmented on the way.
@@ -2332,7 +2363,7 @@ secret until it is used.
 
 - It names no kind of device (D-148): any device joins by it, as a plain member with the
   rights a home window gives (read, send, secrets, and hub for a device with the cap `hub`);
-  never home only. A device that offers an admin key stays a member until the root makes it
+  never local network only. A device that offers an admin key stays a member until the root makes it
   an admin.
 - It serves one device once, for 1 hour unless the admin asks for up to 24 hours, which the
   hub keeps; it closes after three failed attempts, when its time is over or when the admin
@@ -2747,7 +2778,7 @@ never the project's by default. A member with sync over the internet on meets th
 the first relay the settings name (`member/src/live/relay.rs`), and at the next when one keeps
 failing for a minute: it registers under the period's server credentials of that relay's face
 (`faces::Faces::for_relay`), waiting until they list its server key, and the relay joins it to
-each device of the group it neither reaches at home nor is connected to (through a hub, say),
+each device of the group it neither reaches on the local network nor is connected to (through a hub, say),
 the device with the lower pseudonym dialing. A call the relay brings comes to a loopback port of
 its own, served as a member connection only when the caller's certificate names the device the
 relay said calls (`Mesh::accept_checked`). Hubs and a relay serve side by side. A device that
@@ -2826,7 +2857,7 @@ relay holds no device ID, and a device's name changes with each period.
 
 1. Each device keeps one watch. For each device on the relay with a higher name than
    its own (as byte strings), the device dials it whenever it has no member connection
-   to it another way (at home, for example, it has one), with a backoff of 1 s doubling to
+   to it another way (on the local network, for example, it has one), with a backoff of 1 s doubling to
    60 s.
 2. The relay MUST call the other device only within the dialer's group, and only one that has a
    watch. It waits 10 s for the answer, then sends both connections `relay/ok` and copies the
@@ -3466,7 +3497,11 @@ A computer whose member key is in a TPM (above) proves it to the group's root in
    device record, not revoked) and one at a time, since the TPM's work holds up the member
    key's signatures.
 
-When it holds the 32 bytes, the root records the device's keys as `proven`, kind `tpm`, and
+The root keeps each credential it sent a device until the device answers one of them (at
+most four): a device sends its evidence again once its TPM made it, gets a credential for
+each, and refuses the one that comes while it opens the other.
+
+When it holds the 32 bytes of any of them, the root records the device's keys as `proven`, kind `tpm`, and
 `proof` the hex SHA-256 of the EK certificate. Anything that fails is logged and changes
 nothing: the record keeps the `hardware` of the device's hello. A computer whose record says
 `file` while its hello says `hardware` (its keys were in the TPM before the root saw its
@@ -3552,7 +3587,7 @@ date in `member/src/faces.rs`, the relay checks them in `member/src/relayd/regis
 the forwarder in Go (`internal/forward`, `register.go` and `state.go`). The phones keep them
 in the Rust core's member, as computers do.
 
-The group lives in **periods** of about 30 days, and each server it uses gets a **face** of
+The group lives in **periods** of 35 days, a new one about every three weeks, and each server it uses gets a **face** of
 its own (`blind::alias`): for each period and server, the root signs a fresh **tag** and a
 fresh **period key**; each device derives a **server key** for that face from its own server
 secret and the face's tag (HKDF-SHA256, `blind::alias::server_key`) and uses it with that
@@ -3569,7 +3604,7 @@ no SAN, client authentication).
 |--------|-----------|-------|
 | `period` | the group's current root key | the face's `tag` and its period key (`key`) |
 | `server` | the device's member key | the face's `tag` and the device's server key for it (`key`) |
-| `hubs` | the period key | `hubs`: the server keys of the devices that may be the hub, in the order of section 11, "Several hubs", at most 16; `admins`: those of the admins that are not frozen, the root's own device left out |
+| `hubs` | the period key | `hubs`: the server keys of the devices that may be the hub, in the order of section 11, "Several hubs", at most 256; `admins`: those of the admins that are not frozen, the root's own device left out |
 | `members` | the period key, or a server key among the `admins` of the face's hubs' credential | `members`: the server keys of the group's devices that are not frozen |
 
 A key's hash is the key hash of format.md, section 2. Each list is padded with random entries
@@ -3580,12 +3615,12 @@ period.
 ### The period
 
 The current root starts a period for a face when it has none, when the one it keeps has less
-than 5 days left of its 35 (`PERIOD_LIFETIME_MS`, renewed after `PERIOD_RENEW_MS`, in
+than 14 days left of its 35 (`PERIOD_LIFETIME_MS`, renewed after `PERIOD_RENEW_MS`, in
 `member/src/faces.rs`), and when a device that sent a server credential for it is no longer
 in the group: a removed device knows the face's tag. It makes the period key and a new tag and
 signs the period with its root key; the period key stays on the root's device
 (`period-key`, readable by the service alone), which signs the lists without the root key. A
-root phone whose app holds the root key hands it over for this about once a month, and with
+root phone whose app holds the root key hands it over for this about every three weeks, and with
 each removal, which asks anyway. After a change of root (section 10) the new root starts its
 own periods at once: a period of another root counts no more.
 
@@ -3814,7 +3849,7 @@ table, against the registry (`CBB_WRITE_BOUNDS=1` writes the table again).
 | `records::MAX_SEEN` | 1024 | reader | a `seen` list; the body's bound comes first: 1024 of the smallest entries pass MAX_BODY, so the count is a reader's guard that already stands if a later version widens the body | `records/revoke/seen` |
 | `records::body::MAX_RECOVERY` | 64 | stated | 64 recovery records for the group's life | `records/recovery/seq` |
 | `records::body::MAX_KEYS` | 256 | frozen | keys of a revoke or freeze record, or records a thaw or resolve names | `records/revoke/keys` |
-| `records::body::MAX_HUBS` | 16 | stated | hubs of a group | `records/hubs/hubs` |
+| `records::body::MAX_HUBS` | 256 | stated | hubs of a group | `records/hubs/hubs` |
 | `records::body::MAX_SERVERS` | 16 | stated | servers of a group | `records/settings/servers` |
 | `records::body::MIN_COPY_TTL_MS` | 60000 | frozen | the owner's shortest lifetime of an ordinary copy, a minute | `records/copies/ttl_ms` |
 | `records::body::MAX_COPY_TTL_MS` | 3600000 | frozen | the owner's longest lifetime of an ordinary copy, an hour | `records/copies/ttl_ms` |
@@ -3895,8 +3930,8 @@ The core's clocks follow a few values, each chosen once (D-116):
 | Constant | Value | What follows it |
 |---|---|---|
 | `keystore::WEEK_MS` | a week | how long a sealing epoch is the newest, and how long the previous one is kept |
-| `PERIOD_RENEW_MS` (`member/src/faces.rs`) | 30 days | how old a period gets before the root starts the next |
-| `PERIOD_LIFETIME_MS` (`member/src/faces.rs`) | 35 days | how long a period lasts: the renewal plus 5 days |
+| `PERIOD_RENEW_MS` (`member/src/faces.rs`) | 21 days | how old a period gets before the root starts the next, 14 days before its end |
+| `PERIOD_LIFETIME_MS` (`member/src/faces.rs`) | 35 days | how long a period lasts |
 | `copies::STATEMENT_MAX_AGE_MS` | 35 days | how long a device may be away and still read and write; `beacon::MAX_AGE_MS` and `records::set::ADMIN_SILENCE_MS` follow it |
 
 **A week for the sealing keys.** MLS leaves the time between key updates to the application
@@ -3910,8 +3945,9 @@ of that range, so a device that sleeps over a weekend still finds the key it las
 define "a policy on how long to allow a member to stay in a group without updating its leaf
 keys before removing them" (RFC 9750, section 7), and recommends that applications "evict
 clients that are idle for too long" (section 8.2.2), since a client that stays offline may
-still hold old keying material. Ours is one 30-day period plus 5 days; the 5 days of slack are
-our own choice, so that a device that renews late in a period is not dropped at its end. As an
+still hold old keying material. Ours is one period of 35 days; the root starts the next one 14
+days before a period's end, our own choice, so that a root phone opened only now and then still
+renews in time and a device that renews late in a period is not dropped at its end. As an
 example of practice, not a basis: Signal says "After linking a device, your phone has to come
 online at least once every 30 days. Otherwise, your linked devices will become unlinked." and
 "Linked devices will also become unlinked after 45 days of inactivity." (Signal Support,
@@ -3957,7 +3993,7 @@ section lists what an implementation must not get wrong, by section.
   a replay cache and the records, and are limited per signer; control characters are
   removed; nothing is typed on a lock or login screen; an action's program runs without a
   shell and takes no argument from the network.
-- **Everywhere** (sections 11 to 14) data exists only inside the group's WireGuard
+- **Internet** (sections 11 to 14) data exists only inside the group's WireGuard
   tunnel, with member TLS inside it. A member fails closed; a hub forwards no packets
   between peers; a client never sends plain WireGuard where VLESS is set. A forwarder or
   relay holds no key that decrypts anything, and a relay sees which devices talk and when

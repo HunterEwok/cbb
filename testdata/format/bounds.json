@@ -632,7 +632,7 @@
         "bodies_at_their_bounds"
       ],
       "refusal": "records/hubs/hubs",
-      "value": 16,
+      "value": 256,
       "widest": "hubs of a group"
     },
     {

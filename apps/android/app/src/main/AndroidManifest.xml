@@ -7,7 +7,7 @@
     <!-- The group's recovery key on a YubiKey, held to the phone. -->
     <uses-permission android:name="android.permission.NFC" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
-    <!-- The computers on the home network: mDNS and the member connections. -->
+    <!-- The computers on the local network: mDNS and the member connections. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
@@ -141,11 +141,6 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
-
-        <!-- The Copy button of a push notification (PushSetup). -->
-        <receiver
-            android:name=".PushCopyReceiver"
-            android:exported="false" />
 
         <service
             android:name=".SyncService"

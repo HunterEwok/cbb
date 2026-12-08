@@ -1,6 +1,52 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ did not answer in time. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُجب %@ في الوقت المناسب. حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no respondió a tiempo. Inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ לא ענה בזמן. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ने समय पर जवाब नहीं दिया। फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не ответил вовремя. Попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haikujibu kwa wakati. Jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没有及时回应。请重试。"
+          }
+        }
+      }
+    },
     "%@ joined the group.": {
       "localizations": {
         "ar": {
@@ -43,6 +89,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 加入了群组。"
+          }
+        }
+      }
+    },
+    "%@ refused it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رفض %@ ذلك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ lo rechazó."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ סירב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ने इसे मना कर दिया।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ отказался это выполнить."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ imekataa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 拒绝了。"
+          }
+        }
+      }
+    },
+    "%@ refused the cancel: the change stays.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رفض %@ الإلغاء: يبقى التغيير."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ rechazó la cancelación: el cambio se mantiene."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ דחה את הביטול: השינוי נשאר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ने रद्द करना अस्वीकार किया: बदलाव बना रहेगा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ отказал в отмене: изменение осталось."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kilikataa kughairi: mabadiliko yanabaki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 拒绝了取消：更改保持不变。"
           }
         }
       }
@@ -277,94 +415,94 @@
         }
       }
     },
-    "At home": {
+    "Cancel": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "في المنزل"
+            "value": "إلغاء"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En casa"
+            "value": "Cancelar"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בבית"
+            "value": "ביטול"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर पर"
+            "value": "रद्द करें"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Дома"
+            "value": "Отмена"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyumbani"
+            "value": "Ghairi"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在家"
+            "value": "取消"
           }
         }
       }
     },
-    "At home: syncing directly.": {
+    "Close": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "في المنزل: مزامنة مباشرة."
+            "value": "إغلاق"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En casa: sincronizando directamente."
+            "value": "Cerrar"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בבית: מסנכרן ישירות."
+            "value": "סגירה"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर पर: सीधे सिंक हो रहा है।"
+            "value": "बंद करें"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Дома: синхронизация напрямую."
+            "value": "Закрыть"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyumbani: inasawazisha moja kwa moja."
+            "value": "Funga"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在家：直接同步。"
+            "value": "关闭"
           }
         }
       }
@@ -503,52 +641,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "完成。"
-          }
-        }
-      }
-    },
-    "Everywhere": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "في كل مكان"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En todas partes"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בכל מקום"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हर जगह"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Везде"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kila mahali"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "随处"
           }
         }
       }
@@ -702,7 +794,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hub"
+            "value": "Ser un hub"
           }
         },
         "he": {
@@ -733,6 +825,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "中心节点"
+          }
+        }
+      }
+    },
+    "Internet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإنترنت"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Internet"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אינטרנט"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंटरनेट"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Интернет"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intaneti"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "互联网"
           }
         }
       }
@@ -917,6 +1055,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出群组？"
+          }
+        }
+      }
+    },
+    "Local network": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشبكة المحلية"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red local"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשת מקומית"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लोकल नेटवर्क"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальная сеть"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mtandao wa karibu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地网络"
+          }
+        }
+      }
+    },
+    "Local network: syncing directly.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشبكة المحلية: مزامنة مباشرة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red local: sincronizando directamente."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשת מקומית: מסנכרן ישירות."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लोकल नेटवर्क: सीधे सिंक हो रहा है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальная сеть: синхронизация напрямую."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mtandao wa karibu: inasawazisha moja kwa moja."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地网络：直接同步。"
           }
         }
       }
@@ -1243,6 +1473,52 @@
         }
       }
     },
+    "No network: it goes as soon as there is one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد شبكة: سيُرسل فور توفرها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin red: se enviará en cuanto haya conexión."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין רשת: זה יישלח ברגע שתהיה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नेटवर्क नहीं है: नेटवर्क आते ही यह भेज दिया जाएगा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет сети: отправится, как только она появится."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakuna mtandao: kitatumwa mara utakapopatikana."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有网络：一有网络就会发送。"
+          }
+        }
+      }
+    },
     "Off": {
       "localizations": {
         "ar": {
@@ -1335,48 +1611,48 @@
         }
       }
     },
-    "On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code.": {
+    "On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code or type the six digits.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "على الـ iPhone المقترن بهذه الساعة، افتح CBB واضغط على «إضافة جهاز» وامسح هذا الرمز."
+            "value": "على iPhone المقترن بهذه الساعة، افتح CBB واضغط «إضافة جهاز» وامسح هذا الرمز أو اكتب الأرقام الستة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el iPhone enlazado con este reloj, abre CBB, toca Añadir un dispositivo y escanea este código."
+            "value": "En el iPhone con el que está enlazado este reloj, abre CBB, toca Añadir un dispositivo y escanea este código o escribe los seis dígitos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ב-iPhone שהשעון הזה מותאם אליו, פתחו את CBB, הקישו על ״הוספת מכשיר״ וסרקו את הקוד הזה."
+            "value": "ב-iPhone שהשעון הזה מצומד אליו, פתחו את CBB, הקישו ״הוספת מכשיר״ וסרקו את הקוד הזה או הקלידו את שש הספרות."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "जिस iPhone से यह घड़ी जुड़ी है, उस पर CBB खोलें, “डिवाइस जोड़ें” पर टैप करें और यह कोड स्कैन करें।"
+            "value": "जिस iPhone से यह घड़ी जुड़ी है, उस पर CBB खोलें, डिवाइस जोड़ें पर टैप करें और यह कोड स्कैन करें या छह अंक टाइप करें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На iPhone, с которым связаны эти часы, откройте CBB, нажмите «Добавить устройство» и отсканируйте этот код."
+            "value": "На iPhone, с которым связаны эти часы, откройте CBB, нажмите «Добавить устройство» и отсканируйте этот код или введите шесть цифр."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kwenye iPhone ambayo saa hii imeoanishwa nayo, fungua CBB, gusa Ongeza kifaa na uchanganue msimbo huu."
+            "value": "Kwenye iPhone ambayo saa hii imeoanishwa nayo, fungua CBB, gusa Ongeza kifaa kisha changanua msimbo huu au andika tarakimu sita."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在与此手表配对的 iPhone 上打开 CBB，轻点“添加设备”并扫描此代码。"
+            "value": "在与这只手表配对的 iPhone 上打开 CBB，轻点“添加设备”，然后扫描此代码或输入这六位数字。"
           }
         }
       }
@@ -1887,6 +2163,52 @@
         }
       }
     },
+    "Settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإعدادات"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרות"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सेटिंग्स"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mipangilio"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
+          }
+        }
+      }
+    },
     "Sign the action with this watch's key": {
       "localizations": {
         "ar": {
@@ -1929,6 +2251,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "用这块手表的密钥签署该操作"
+          }
+        }
+      }
+    },
+    "Something went wrong. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدث خطأ ما. حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo salió mal. Vuelve a intentarlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משהו השתבש. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुछ गड़बड़ हो गई। दोबारा कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что-то пошло не так. Попробуйте ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hitilafu imetokea. Jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出了点问题。请重试。"
           }
         }
       }
@@ -2481,6 +2849,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "这块手表是群组的管理员。"
+          }
+        }
+      }
+    },
+    "This watch leaves the group and deletes its keys.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ستغادر هذه الساعة المجموعة وتحذف مفاتيحها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este reloj sale del grupo y borra sus claves."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השעון הזה יעזוב את הקבוצה וימחק את המפתחות שלו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह घड़ी समूह छोड़ देगी और अपनी कुंजियाँ हटा देगी।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы выйдут из группы и удалят свои ключи."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saa hii itaondoka kwenye kikundi na kufuta funguo zake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这块手表将退出群组并删除其密钥。"
           }
         }
       }

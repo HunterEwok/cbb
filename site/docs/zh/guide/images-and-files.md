@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 1911fa3e8dd0 -->
+<!-- source: 76db690eda78 -->
 # 图片、文件和格式化文本
 
 适合复制的不只是纯文本的人。在本页中，你会了解哪些内容类型可以在电脑和手机之间同步、如何通过命令行或手机发送和保存图片与文件，以及如何更改每台设备的大小限制。
@@ -63,7 +63,7 @@
 
 | 范围 | 默认值 | 允许范围 | 更改方式 |
 |---|---|---|---|
-| **在家**（电脑和小型设备） | 每份副本 100 MiB | 1 MiB 到 1 GiB | `cbb config max-copy SIZE` |
+| **在本地网络**（电脑和小型设备） | 每份副本 100 MiB | 1 MiB 到 1 GiB | `cbb config max-copy SIZE` |
 | **通过群组的隧道**（电脑、小型设备和中心节点） | 每份副本 25 MiB | 1 MiB 到 `max-copy` | `cbb config max-copy-away SIZE` |
 | **手机分享表单** | Android 上为 100 MiB；iPhone、Aurora OS 和 HarmonyOS 上为 50 MB | 固定 | 不可更改 |
 
@@ -75,7 +75,7 @@
    cbb config
    ```
 
-2. 调高或调低限制（例如，在家设为 250 MiB，通过互联网设为 50 MiB）：
+2. 调高或调低限制（例如，在本地网络设为 250 MiB，通过互联网设为 50 MiB）：
 
    ```sh
    cbb config max-copy 250MiB

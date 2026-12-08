@@ -69,16 +69,16 @@
 <context>
     <name>AwayDialog</name>
     <message>
-        <source>Turn Everywhere on?</source>
-        <translation>Включить «Везде»?</translation>
+        <source>Turn Internet on?</source>
+        <translation>Включить «Интернет»?</translation>
     </message>
     <message>
         <source>Turn on</source>
         <translation>Включить</translation>
     </message>
     <message>
-        <source>When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects at home. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>Когда телефон не в домашней сети, он синхронизируется через туннель WireGuard вашего собственного хаба: компьютера группы, настроенного командой cbb global hub. Его порт доступен из интернета, но только через WireGuard с ключами группы. Хаб ответит этому телефону, когда тот в следующий раз подключится дома. Больше никуда ничего не уходит, а без туннеля нет и соединения. При выключении телефон забывает свой ключ туннеля.</translation>
+        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
+        <translation>Когда телефон не в локальной сети, он синхронизируется через туннель WireGuard вашего собственного хаба: компьютера группы, настроенного командой cbb global hub. Его порт доступен из интернета, но только через WireGuard с ключами группы. Хаб ответит этому телефону, когда тот в следующий раз подключится к локальной сети хаба. Больше никуда ничего не уходит, а без туннеля нет и соединения. При выключении телефон забывает свой ключ туннеля.</translation>
     </message>
 </context>
 <context>
@@ -517,8 +517,12 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 пока нельзя сделать хабом. Включите на нём «Везде» или разрешите это: Настройки, Расширенные, Можно сделать хабом.</translation>
+        <source>%1 becomes a hub once Internet is turned on there.</source>
+        <translation>%1 станет хабом, когда на нём включат «Интернет».</translation>
+    </message>
+    <message>
+        <source>%1 cannot be a hub.</source>
+        <translation>%1 не может быть хабом.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -561,8 +565,8 @@
         <translation>Выберите PIN не короче шести цифр, который трудно угадать.</translation>
     </message>
     <message>
-        <source>Connect the phone to your home Wi-Fi to add a device.</source>
-        <translation>Подключите телефон к домашней сети Wi-Fi, чтобы добавить устройство.</translation>
+        <source>Connect the phone to the same local network as your computers to add a device.</source>
+        <translation>Подключите телефон к той же локальной сети, что и компьютеры, чтобы добавить устройство.</translation>
     </message>
     <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
@@ -663,10 +667,6 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Изображения или файлы не дошли до %1. Попробуйте снова.</translation>
-    </message>
-    <message>
-        <source>The main device must make %1 a hub first.</source>
-        <translation>Сначала главное устройство должно сделать %1 хабом.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -1179,10 +1179,6 @@
         <translation>Администратор заглушил этот телефон: его копии не доходят до группы, пока администратор не снимет заглушение.</translation>
     </message>
     <message>
-        <source>At home: syncing directly.</source>
-        <translation>Дома: синхронизация напрямую.</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>Вернуть порядок группы</translation>
     </message>
@@ -1215,12 +1211,12 @@
         <translation>Устройства</translation>
     </message>
     <message>
-        <source>Everywhere is off</source>
-        <translation>«Везде» выключено</translation>
+        <source>Internet is off</source>
+        <translation>«Интернет» выключен</translation>
     </message>
     <message>
-        <source>Everywhere waits while sync is off</source>
-        <translation>«Везде» ждёт, пока синхронизация выключена</translation>
+        <source>Internet waits while sync is off</source>
+        <translation>«Интернет» ждёт, пока синхронизация выключена</translation>
     </message>
     <message>
         <source>Join a group</source>
@@ -1275,6 +1271,10 @@
         <translation>Выключить, пока не включу</translation>
     </message>
     <message>
+        <source>On the local network: syncing directly.</source>
+        <translation>Локальная сеть: синхронизация напрямую.</translation>
+    </message>
+    <message>
         <source>Send an invitation</source>
         <translation>Отправить приглашение</translation>
     </message>
@@ -1311,12 +1311,12 @@
         <translation>Этот телефон в группе, созданной до версии 0.6, а эта версия её больше не запускает. Выйдите из неё на этом телефоне, затем создайте новую группу или вступите в другую. Пока вы не выйдете, ничего не удаляется.</translation>
     </message>
     <message>
-        <source>Turn Everywhere off</source>
-        <translation>Выключить «Везде»</translation>
+        <source>Turn Internet off</source>
+        <translation>Выключить «Интернет»</translation>
     </message>
     <message>
-        <source>Turn Everywhere on</source>
-        <translation>Включить «Везде»</translation>
+        <source>Turn Internet on</source>
+        <translation>Включить «Интернет»</translation>
     </message>
     <message>
         <source>Turn sync off</source>
@@ -1331,8 +1331,8 @@
         <translation>Набрать буфер обмена на %1</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app at home once, near a computer of the group.</source>
-        <translation>Ждём хаб: один раз откройте приложение дома, рядом с компьютером группы.</translation>
+        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
+        <translation>Ждём хаб: один раз откройте приложение в локальной сети хаба.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1979,10 +1979,6 @@
         <translation>Заблокированы, пока главное устройство не решит: %1. Два администратора впустили их по-разному.</translation>
     </message>
     <message>
-        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>Принесите его домой, пока хаб включён: потом оно дойдёт до хаба откуда угодно.</translation>
-    </message>
-    <message>
         <source>CBB %1 is available.</source>
         <translation>Доступна CBB %1.</translation>
     </message>
@@ -1995,36 +1991,40 @@
         <translation>Проверьте подключение к интернету; CBB попробует снова сам.</translation>
     </message>
     <message>
+        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>Один раз подключите его к локальной сети хаба, пока хаб включён: потом оно дойдёт до хаба откуда угодно.</translation>
+    </message>
+    <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>Связь есть, но других устройств группы нет в сети.</translation>
     </message>
     <message>
-        <source>Devices at home cannot connect to this one: %1.</source>
-        <translation>Устройства дома не могут подключиться к этому: %1.</translation>
+        <source>Devices on the local network cannot connect to this one: %1.</source>
+        <translation>Устройства в локальной сети не могут подключиться к этому: %1.</translation>
     </message>
     <message>
-        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
-        <translation>Устройства вне домашней сети могут до него не дойти; CBB попробует снова сам.</translation>
+        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
+        <translation>Устройства дойдут до него через интернет, когда один раз подключатся к его локальной сети с включённым «Интернетом».</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Everywhere on.</source>
-        <translation>Устройства вне домашней сети дойдут до него, когда встретят его дома с включённым «Везде».</translation>
+        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
+        <translation>Устройства, которые подключаются через интернет, могут до него не дойти; CBB попробует снова сам.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>Всё синхронизируется.</translation>
     </message>
     <message>
-        <source>Everywhere is on, but the group has no hub.</source>
-        <translation>«Везде» включено, но в группе нет хаба.</translation>
+        <source>If you trust this network, mark it as trusted.</source>
+        <translation>Если вы доверяете этой сети, отметьте её как доверенную.</translation>
     </message>
     <message>
-        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
-        <translation>«Везде» включено, но это устройство ещё не встречало хаб дома.</translation>
+        <source>Internet is on, but the group has no hub.</source>
+        <translation>«Интернет» включён, но в группе нет хаба.</translation>
     </message>
     <message>
-        <source>If this is your home network, mark it as home.</source>
-        <translation>Если это ваша домашняя сеть, отметьте её как домашнюю.</translation>
+        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
+        <translation>«Интернет» включён, но это устройство ещё не подключалось к локальной сети хаба.</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2039,12 +2039,12 @@
         <translation>Разрешите CBB в файрволе этого компьютера.</translation>
     </message>
     <message>
-        <source>Make a computer at home the hub, on its page in the app.</source>
-        <translation>Сделайте домашний компьютер хабом на его странице в приложении.</translation>
-    </message>
-    <message>
         <source>Make a new group and join your devices to it.</source>
         <translation>Создайте новую группу и добавьте в неё свои устройства.</translation>
+    </message>
+    <message>
+        <source>Make one of your computers the hub, on its page in the app.</source>
+        <translation>Сделайте один из своих компьютеров хабом на его странице в приложении.</translation>
     </message>
     <message>
         <source>Move the group to a new main device with the group's recovery key.</source>
@@ -2183,8 +2183,8 @@
         <translation>Эта сеть может блокировать туннели: включите «Строгие сети» на хабе.</translation>
     </message>
     <message>
-        <source>Turn on Everywhere to sync over the internet.</source>
-        <translation>Включите «Везде», чтобы синхронизироваться через интернет.</translation>
+        <source>Turn on Internet.</source>
+        <translation>Включите «Интернет».</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>

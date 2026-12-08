@@ -7,9 +7,9 @@ import SwiftUI
 
 /// The app's settings, laid out as the iPhone's (docs/apps.md, "The
 /// reference apps"): the look (light or dark, the colour, the language) as
-/// icons in a row, opening at sign-in, moving the group here with its
-/// recovery key, the advanced ones behind a switch (remote paste, the
-/// group's lifetimes and admin keys, and last, behind a switch of their
+/// icons in a row, opening at sign-in, the advanced ones behind a switch
+/// (remote paste, the group's lifetimes and admin keys, moving the group
+/// here with its recovery key, and last, behind a switch of their
 /// own for the root and the admins, the servers and strict networks), and
 /// about, where seven clicks on the
 /// version show the switch for error details. Why it does not sync is no
@@ -173,21 +173,13 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            // As the iPhone's main page: the group moves here with its
-            // recovery key, for example when the main device is lost.
-            if model.inGroup, !model.isRoot {
+            // Out of a group no advanced settings (ST6).
+            if model.inGroup {
                 Section {
-                    Button { recovering = true } label: { Text("Move the group to this Mac") }
-                } footer: {
-                    Text("With the group's recovery key, this Mac becomes the main device, for example when the old one is lost.")
-                        .foregroundStyle(palette.textDim)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Toggle(isOn: $advanced) { Text("Advanced settings") }
                 }
             }
-            Section {
-                Toggle(isOn: $advanced) { Text("Advanced settings") }
-            }
-            if advanced {
+            if advanced, model.inGroup {
                 Section {
                     // The service's switches: each change is confirmed by
                     // this Mac's user, as the service asks.
@@ -216,8 +208,8 @@ struct SettingsView: View {
                     .help(Text("CBB types an admin's paste with the keyboard, which macOS allows in System Settings, Privacy & Security, Accessibility."))
                     if model.inGroup, model.status?.paste != nil {
                         Toggle(isOn: Binding(get: { model.status?.hubAllow ?? false }, set: { on in Task { await model.setHubAllow(on) } })) {
-                            Text("Can be made a hub")
-                            Text("The group's admins may make this computer a hub even while Everywhere is off here; that turns it on.")
+                            Text("Hub")
+                            Text("While Internet is on, the group's devices that connect over the internet reach each other through this computer. Stop being a hub turns this off.")
                         }
                         .disabled(model.busy)
                     }
@@ -225,8 +217,20 @@ struct SettingsView: View {
                 if model.inGroup, model.isAdmin {
                     groupSection
                 }
+                // Among the advanced ones, as on the iPhone (AV12): the group
+                // moves here with its recovery key, for example when the main
+                // device is lost.
+                if model.inGroup, !model.isRoot {
+                    Section {
+                        Button { recovering = true } label: { Text("Move the group to this Mac") }
+                    } footer: {
+                        Text("With the group's recovery key, this Mac becomes the main device, for example when the old one is lost.")
+                            .foregroundStyle(palette.textDim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 // Last of the advanced ones, behind a switch of their own, as
-                // on the iPhone: the servers outside home and the hub's strict
+                // on the iPhone: the servers on the internet and the hub's strict
                 // networks, which the root and the admins set.
                 if model.inGroup, model.isAdmin {
                     Section {
@@ -344,7 +348,7 @@ enum AppLanguage {
 }
 
 /// The menu bar item, as the tray app's menu: where the group stands, the
-/// two switches (At home, with a time to turn sync off for, and Away from
+/// two switches (On the local network, with a time to turn sync off for, and Away from
 /// home), the window, its settings, an update, quit (docs/apps.md, The Mac
 /// app).
 struct MenuContent: View {
@@ -363,7 +367,7 @@ struct MenuContent: View {
         if model.inGroup {
             Divider()
             Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
-                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("At home")
+                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("Local network")
             }
             .disabled(model.busy)
             if !model.syncOff {
@@ -375,14 +379,16 @@ struct MenuContent: View {
                     .disabled(model.busy)
             }
             Toggle(isOn: Binding(get: { model.awayOn }, set: { on in
-                if on {
-                    // The window asks first.
+                if on, model.internetConsented {
+                    Task { await model.setAway(true) }
+                } else if on {
+                    // The window asks first, the first time only (HM8).
                     open()
                     model.askingAway = true
                 } else {
                     Task { await model.setAway(false) }
                 }
-            })) { Text("Everywhere") }
+            })) { Text("Internet") }
                 .disabled(model.busy || (model.syncOff && !model.awayOn))
         }
         Divider()
@@ -416,13 +422,14 @@ struct WhySheet: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
     @AppStorage("ShowErrorDetails") private var errorDetails = MacModel.showsErrorDetails
+    @State private var leaving = false
 
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                WhyList(reasons: model.status.map(\.why), details: errorDetails) {
+                WhyList(reasons: model.status.map(\.why), details: errorDetails, homeNetwork: {
                     Task { await model.homeNetwork() }
-                }
+                }, button: button)
             }
             .formStyle(.grouped)
             HStack {
@@ -433,5 +440,28 @@ struct WhySheet: View {
         }
         .frame(width: 460, height: 420)
         .navigationTitle(Text("Why it does not sync"))
+        .leaveDialog(isPresented: $leaving)
+    }
+
+    /// What a reason's button does: sync on (WH1), Internet on, asked the
+    /// first time in the window (WH2, HM8), leave the group (WH5).
+    private func button(_ r: WhyReason) -> AnyView? {
+        switch r.code {
+        case "sync_off":
+            AnyView(Button { Task { await model.turnSync(true) } } label: { Text("Turn on") })
+        case "away_off":
+            AnyView(Button {
+                if model.internetConsented {
+                    Task { await model.setAway(true) }
+                } else {
+                    dismiss()
+                    model.askingAway = true
+                }
+            } label: { Text("Turn on Internet") })
+        case "removed":
+            AnyView(Button(role: .destructive) { leaving = true } label: { Text("Leave the group") })
+        default:
+            nil
+        }
     }
 }

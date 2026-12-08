@@ -6,7 +6,7 @@ import Sailfish.Silica 1.0
 
 // "Add a device" in a group of 0.6 (docs/apps.md, "Screens"): the admin
 // phone opens its home window, shows its QR code and six digits and
-// announces it at home; a new phone scans the code, or a device without a
+// announces it on the local network; a new phone scans the code, or a device without a
 // camera finds the window and its person types the digits. Nobody is asked;
 // the window lets one device in. Leaving the page closes the window.
 Page {

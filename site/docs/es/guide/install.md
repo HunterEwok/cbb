@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6d4d050b456e -->
+<!-- source: 108f0b6776c3 -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -156,7 +156,7 @@ También puedes instalar desde el repositorio de paquetes `apk` del proyecto par
    apk update && apk add cbb
    ```
 
-`apk del cbb` quita el paquete y conserva las claves en `/etc/cbb`. Ten en cuenta que las compilaciones para routers `mips` y `mipsle` solo sincronizan en la red doméstica (sin sincronización por internet).
+`apk del cbb` quita el paquete y conserva las claves en `/etc/cbb`. Ten en cuenta que las compilaciones para routers `mips` y `mipsle` solo sincronizan en la red local (sin sincronización por internet).
 
 ## FreeBSD
 
@@ -168,7 +168,7 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 
 El instalador instala `cbb`, añade un script `rc.d` que ejecuta el servicio mediante `daemon(8)` y añade `cbb_enable="YES"` a `rc.conf`. Las claves viven en `/var/db/cbb` y los ajustes en `/usr/local/etc/cbb`.
 
-- **OPNsense:** El mismo instalador añade un gancho de plugin para que el servicio aparezca en **System > Diagnostics > Services** y sus reglas de cortafuegos (en el ancla `cbb` de `pf`) se conserven tras recargar el filtro. Desactiva **Services > mDNS Repeater** mientras se ejecute Connect Beyond Borders, porque ambos necesitan el puerto UDP 5353 y el servicio responde él mismo a mDNS en cada interfaz doméstica.
+- **OPNsense:** El mismo instalador añade un gancho de plugin para que el servicio aparezca en **System > Diagnostics > Services** y sus reglas de cortafuegos (en el ancla `cbb` de `pf`) se conserven tras recargar el filtro. Desactiva **Services > mDNS Repeater** mientras se ejecute Connect Beyond Borders, porque ambos necesitan el puerto UDP 5353 y el servicio responde él mismo a mDNS en cada interfaz LAN.
 - **pfSense (no compatible):** El instalador se ejecuta en pfSense, imprime las reglas que debes añadir a mano en **Firewall > Rules**, y puede eliminarse con una actualización del sistema de pfSense.
 - **Escritorios FreeBSD:** En X11, o en compositores Wayland con el protocolo data-control (como KDE, sway e Hyprland), el inicio automático de XDG lanza `cbb agent` cuando vuelves a iniciar sesión. El pegado remoto usa XTEST en X11 y teclado virtual en escritorios wlroots; GNOME en FreeBSD no acepta pegado remoto porque el estado de la pantalla de bloqueo no está disponible sin `logind`.
 
@@ -186,7 +186,7 @@ docker compose -f compose.home.yaml exec cbb cbb pair
 
 ## El cortafuegos
 
-Connect Beyond Borders necesita tráfico entrante en el **puerto TCP 8764** (o tu puerto de miembro personalizado) y en el **puerto UDP 5353** (mDNS), solo desde tu red de casa.
+Connect Beyond Borders necesita tráfico entrante en el **puerto TCP 8764** (o tu puerto de miembro personalizado) y en el **puerto UDP 5353** (mDNS), solo desde la red local.
 
 El instalador detecta tu cortafuegos (`ufw`, `firewalld`, `nftables` o `iptables` en Linux; `pf`, `ipfw` u OPNsense en FreeBSD; el cortafuegos de aplicaciones de macOS; el Firewall de Windows). Si el cortafuegos está desactivado, no dice nada de él. Si está activado, enumera los puertos que necesita y pregunta si Connect Beyond Borders puede permitirlos y mantener las reglas al día:
 

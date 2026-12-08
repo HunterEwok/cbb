@@ -113,7 +113,7 @@ func tvRemote(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return tvSaw(ctx, roku, text, timeout)
 	})
 	fails(ctx, r, "fleet/T19-roku-off", m, errorCase{cmd: "cbb remote add -roku -consent " + offIP, want: []string{"Control by mobile apps"}})
-	fails(ctx, r, "fleet/T19-public-address", m, errorCase{cmd: "cbb remote add -roku -consent 8.8.8.8", want: []string{"home network", "local network", "private"}})
+	fails(ctx, r, "fleet/T19-public-address", m, errorCase{cmd: "cbb remote add -roku -consent 8.8.8.8", want: []string{"local network", "local network", "private"}})
 	r.Case("fleet/T17-remove", func() error {
 		for _, name := range []string{"Lounge", "'Bench Roku'"} {
 			if _, err := Run(ctx, m, "cbb remote remove "+name, ""); err != nil {

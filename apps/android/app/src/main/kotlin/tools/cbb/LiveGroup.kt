@@ -1079,7 +1079,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         return Invitation(code.invite, expires) { Thread { closeProcess(p) }.start() }
     }
 
-    // Everywhere
+    // Internet
 
     /**
      * Sync over the internet as the member runs it: the hub the phone reaches
@@ -1089,10 +1089,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         get() = if (!hasGroup) null else runCatching { call(Request(away_status = AwayStatus())).away }
             .onFailure { Log.w(TAG, "reading where sync over the internet stands", it) }.getOrNull()
 
-    /** Whether the member reaches device now, at home or by any way. */
+    /** Whether the member reaches device now, on the local network or by any way. */
     fun reaches(device: String): Boolean = devices.any { it.id == device && it.online && !it.isSelf }
 
-    /** Turns sync over the internet on or off in the member; on means the person agreed to reach a server outside home. */
+    /** Turns sync over the internet on or off in the member; on means the person agreed to reach a server on the internet. */
     fun setAwayFromHome(on: Boolean) {
         call(Request(away_set = AwaySet(on = on, consent = on)))
     }
@@ -1269,7 +1269,17 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** Sends a command to device; one it refused or that did not reach it throws. */
     private suspend fun command(reason: Int, device: String, c: CommandSend) {
-        val r = admin(reason) { call(Request(command_send = c.copy(device = device.decodeHex()))).command_send }
+        val r = try {
+            admin(reason) { call(Request(command_send = c.copy(device = device.decodeHex()))).command_send }
+        } catch (e: Engine.Failure) {
+            // The engine's word for a command the device did not do
+            // (commands/not_done, or command/<word> with the catalogue's word).
+            if (e.code == "commands/not_done" || e.code.startsWith("command/")) {
+                val word = e.code.removePrefix("command/").takeIf { e.code.startsWith("command/") && it != "refused" } ?: ""
+                throw CommandRefused(e.error.details.ifEmpty { e.error.message }, word, device)
+            }
+            throw e
+        }
         when (r?.status) {
             CommandStatus.DONE -> {}
             CommandStatus.FAILED_TO_REACH -> throw NotConnected(r.reason.ifEmpty { "the device is not connected" })
@@ -1797,12 +1807,17 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val mode = syncMode
         val sends = s.sends && b != null && b !is Clipboard.Board.Own && (!opening || Member.sends(mode))
         if (sends) {
-            if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             notMuted()
             when (b) {
                 // A secret when the copying app marked it so, or the user sent it as one.
+                // Text goes without a connection: the member keeps it as the group's
+                // copy and hands it to each peer as its connection opens.
                 is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text, secret = b.secret || secret)))
-                is Clipboard.Board.Image -> sendMedia(Files.Shared.Image(b.image))
+                is Clipboard.Board.Image -> {
+                    // An image waits for a computer, which fetches it from the phone.
+                    if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
+                    sendMedia(Files.Shared.Image(b.image))
+                }
                 is Clipboard.Board.Own -> {}
             }
         }
@@ -2087,7 +2102,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         /** How long the button waits for a computer to connect before it says none is. */
         const val CONNECT_WAIT_MS = 5_000L
 
-        /** The member port the phone takes members on at home, as the computers'; another when it is taken. */
+        /** The member port the phone takes members on on the local network, as the computers'; another when it is taken. */
         const val MEMBER_PORT = 8764
 
         fun defaultFile(context: Context) = File(context.filesDir, "cbb/group.json")

@@ -394,6 +394,17 @@ pub static RESULT: Table = Table {
     ],
 };
 
+/// Restoring a group with its recovery key (format 11.5): the asker's K1
+/// and its signature over both TLS keys' hashes (t 33), the member's
+/// Welcome (t 34), the member's word that it kept the change (t 35).
+pub static RESTORE_ASK: Table = Table {
+    shape: "restore/ask/shape",
+    fields: &[f(2, "restore/ask/k1", MEMBER_KEY, true), f(3, "restore/ask/sig", Ty::Bytes(64), true)],
+};
+pub static RESTORE_SET: Table =
+    Table { shape: "restore/set/shape", fields: &[f(2, "restore/set/welcome", Ty::Map(&WELCOME), true)] };
+pub static RESTORE_DONE: Table = Table { shape: "restore/done/shape", fields: &[] };
+
 pub const T_RESULT: u64 = 10;
 pub const T_CREDENTIALS: u64 = 11;
 pub const T_TUNNEL: u64 = 15;
@@ -460,11 +471,17 @@ pub static ALL: &[&Table] = &[
     &RELAY_OK,
     &RESULT,
     &CREDENTIALS,
+    &RESTORE_ASK,
+    &RESTORE_SET,
+    &RESTORE_DONE,
 ];
 
 /// The table of a message type wave 3 numbers.
 pub fn of(t: u64) -> Option<&'static Table> {
     Some(match t {
+        crate::join::restore::T_ASK => &RESTORE_ASK,
+        crate::join::restore::T_SET => &RESTORE_SET,
+        crate::join::restore::T_DONE => &RESTORE_DONE,
         T_RESULT => &RESULT,
         T_CREDENTIALS => &CREDENTIALS,
         T_TUNNEL => &TUNNEL,

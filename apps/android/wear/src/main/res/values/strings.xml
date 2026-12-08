@@ -14,8 +14,8 @@
     <string name="ask_freeze">Freeze %1$s? It stays an admin in name, but nothing it signs counts until an admin unfreezes it.</string>
     <string name="ask_paste_off">Turn remote paste off on %1$s?</string>
     <string name="ask_remove">Remove %1$s from the group?</string>
-    <string name="away">Everywhere</string>
-    <string name="away_at_home">At home: syncing directly.</string>
+    <string name="away">Internet</string>
+    <string name="away_at_home">Local network: syncing directly.</string>
     <string name="away_connected">Through your hub.</string>
     <string name="away_connecting">Connecting to the hub…</string>
     <string name="away_off">Off</string>

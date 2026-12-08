@@ -346,7 +346,7 @@ fn copies_and_pastes_files() {
     svc.ok_with(false, json!({"op": "copy"}), b"after");
 }
 
-/// cbb config: the largest copy at home and away, and what it refuses.
+/// cbb config: the largest copy on the local network and away, and what it refuses.
 #[test]
 fn sets_the_largest_copy() {
     let svc = Svc::start("desk", &[], &[]);

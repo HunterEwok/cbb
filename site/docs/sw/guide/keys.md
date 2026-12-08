@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9c424bd98bf1 -->
+<!-- source: 5cfbf1946359 -->
 # Funguo na uthibitisho
 
 Kwa yeyote anayetaka kuelewa kila kifaa kinahifadhi wapi funguo zake za kriptografia, jinsi vifaa vinavyothibitisha kuwa funguo zao ziko kwenye maunzi ya usalama, na lini **kuhitaji uthibitisho** katika kikundi chake. Kwa vipimo kamili vya mtandao, tazama [Itifaki](../protocol.md), sehemu ya 17, na [Kriptografia](../cryptography.md).
@@ -51,7 +51,7 @@ Kikundi kilichoundwa kwenye kompyuta isiyo na TPM au Secure Enclave huhifadhi uf
 
 ### Hitaji uthibitisho
 
-Mpangilio mmoja wa kikundi huenda mbali zaidi: **Hitaji uthibitisho** (`proven`). Ukiwa umewashwa, ni vifaa tu ambavyo funguo zao zimethibitishwa kwa uthibitisho wa maunzi (`proven`) vinavyoweza kuwa kifaa kikuu au msimamizi. Kwenye Android, uhakiki mkali unahitaji minyororo iliyotolewa kupitia Remote Key Provisioning (RKP) ya Google. Kifaa kikuu ambacho ufunguo wake wenyewe si `proven` hakiwezi kuuwasha. Ukiwa umezimwa (chaguo-msingi), uthibitisho wa nje ya mtandao (Android Key Attestation na TPM zenye vyeti vya EK ndani ya chipu) bado unahakikiwa na kuonyeshwa, na hakuna taarifa ya kifaa inayoondoka kwenye mtandao wako wa nyumbani zaidi ya kuleta orodha ya pamoja ya ubatilishaji kutoka `cbb.tools`.
+Mpangilio mmoja wa kikundi huenda mbali zaidi: **Hitaji uthibitisho** (`proven`). Ukiwa umewashwa, ni vifaa tu ambavyo funguo zao zimethibitishwa kwa uthibitisho wa maunzi (`proven`) vinavyoweza kuwa kifaa kikuu au msimamizi. Kwenye Android, uhakiki mkali unahitaji minyororo iliyotolewa kupitia Remote Key Provisioning (RKP) ya Google. Kifaa kikuu ambacho ufunguo wake wenyewe si `proven` hakiwezi kuuwasha. Ukiwa umezimwa (chaguo-msingi), uthibitisho wa nje ya mtandao (Android Key Attestation na TPM zenye vyeti vya EK ndani ya chipu) bado unahakikiwa na kuonyeshwa, na hakuna taarifa ya kifaa inayoondoka kwenye mtandao wako wa karibu zaidi ya kuleta orodha ya pamoja ya ubatilishaji kutoka `cbb.tools`.
 
 Ni **kifaa kikuu** cha kikundi pekee kinachoubadilisha:
 

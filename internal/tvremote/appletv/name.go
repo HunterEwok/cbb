@@ -22,9 +22,9 @@ const service = "_companion-link._tcp.local."
 // nameWait is how long Name waits for the TV to answer.
 const nameWait = 2 * time.Second
 
-// Name asks the home network, by one mDNS query, for the name the Apple TV
+// Name asks the local network, by one mDNS query, for the name the Apple TV
 // at host announces, such as "Living Room"; it returns "" when the TV does
-// not answer in time or host is not on the home network. A pairing names
+// not answer in time or host is not on the local network. A pairing names
 // the TV by it when the user gives no name.
 func Name(ctx context.Context, host string) string {
 	ip := hostAddr(ctx, host)

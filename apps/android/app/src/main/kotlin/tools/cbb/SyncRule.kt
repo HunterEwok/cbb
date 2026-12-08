@@ -5,7 +5,7 @@ package tools.cbb
 
 /** The addresses of the computers as the phone dials them (the button's rule is the Rust member's now). */
 object SyncRule {
-    /** The addresses to try, IPv4 first: a home network reaches those most surely, and each that fails costs its timeout. */
+    /** The addresses to try, IPv4 first: a local network reaches those most surely, and each that fails costs its timeout. */
     fun ordered(addrs: List<String>): List<String> = addrs.filter { !it.startsWith("[") } + addrs.filter { it.startsWith("[") }
 
     /** host and port of "host:port" or "[IPv6]:port". */

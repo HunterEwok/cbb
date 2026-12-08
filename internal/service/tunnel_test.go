@@ -179,9 +179,10 @@ func TestTunnelKeys(t *testing.T) {
 		t.Error("the hub keeps an offer of its own")
 	}
 
-	// A member that is no hub of the records making itself a hub in its
-	// own state gets nowhere: the laptop keeps the offer of the pi alone.
+	// Any computer may be a hub: the deck making itself one in its own
+	// state is one, and the laptop keeps its offer beside the pi's.
 	laptopID := laptop.status(t).Device
+	deckID := deck.status(t).Device
 	deck.stop()
 	dst := tunnelState(t, deck)
 	dst.IsHub, dst.Hubs = true, nil
@@ -202,9 +203,10 @@ func TestTunnelKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitFor(t, "the laptop has the deck's copy", func() bool { return laptop.paste(t) == "from the deck" })
-	if st := tunnelState(t, laptop); st.Hub(piID) == nil || len(st.Hubs) != 1 {
-		t.Errorf("the laptop took the offer of a member that is no hub")
-	}
+	waitUpTo(t, 30*time.Second, "the laptop keeps the deck's offer", func() bool {
+		st := tunnelState(t, laptop)
+		return st.Hub(piID) != nil && st.Hub(deckID) != nil
+	})
 
 	// Removing the laptop drops it from the hub.
 	if _, err := pi.do(t, control.Header{Op: control.OpRemove, Device: "laptop"}, ""); err != nil {
@@ -316,7 +318,7 @@ func TestAwayFromHome(t *testing.T) {
 		return a != nil && a.HubDevice == piID
 	})
 
-	// The deck leaves the home network: it reaches the pi only through
+	// The deck leaves the local network: it reaches the pi only through
 	// the tunnel.
 	deckID := deck.status(t).Device
 	deck.stop()
@@ -442,7 +444,7 @@ func TestHubKeyRotation(t *testing.T) {
 
 // TestAwayObfuscated makes the pi a hub that serves plain WireGuard by
 // default and an obfuscated one when asked: the deck gets its AmneziaWG
-// settings with the offer at home and syncs with it away, and setting the
+// settings with the offer on the local network and syncs with it away, and setting the
 // hub again, with no switch, keeps the settings.
 func TestAwayObfuscated(t *testing.T) {
 	t.Setenv("CBB_DEBUG", "1")
@@ -870,7 +872,7 @@ func keptNextVLESSID(t *testing.T, s *testService, hub string) string {
 }
 
 // TestAwayThroughRelay checks a group without a hub: both devices meet at a
-// blind relay, and once one leaves the home network they sync through it.
+// blind relay, and once one leaves the local network they sync through it.
 func TestAwayThroughRelay(t *testing.T) {
 	var h hub
 	pi := startService(t, &h, "pi")
@@ -910,7 +912,7 @@ func TestAwayThroughRelay(t *testing.T) {
 	deck.stop()
 	h.hide(deckID)
 	deck = restartService(t, &h, deck)
-	// Hidden from the pi at home, the deck's only way is the relay, which
+	// Hidden from the pi on the local network, the deck's only way is the relay, which
 	// Through (a hub's way) does not count on 0.6.
 	waitUpTo(t, 30*time.Second, "the deck reaches the pi through the relay", func() bool {
 		st := deck.status(t)
@@ -1440,9 +1442,12 @@ func TestStopHub(t *testing.T) {
 	if _, err := deck.do(t, control.Header{Op: control.OpAway, Name: "hub-off", Device: "mac"}, ""); err == nil {
 		t.Error("a device that is no admin stopped a hub")
 	}
-	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub-off", Device: "deck"}, ""); err == nil || !strings.Contains(err.Error(), "no hub") {
+	// Stopping a computer that serves not turns its Hub setting off all
+	// the same, so that it does not become one.
+	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub-off", Device: "deck", Force: true}, ""); err != nil {
 		t.Errorf("stopped a device that is no hub: %v", err)
 	}
+	waitUpTo(t, 30*time.Second, "the deck's Hub setting is off", func() bool { return !deck.status(t).HubAllow })
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub-off", Device: "mac"}, ""); err != nil {
 		t.Fatal(err)
 	}

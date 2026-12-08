@@ -222,7 +222,7 @@ fn a_new_phone_joins_by_the_main_devices_window() {
     assert_eq!(b.open(join_qr(&code.qr)).unwrap_err().code, "group/already");
 }
 
-/// A device of the home network that opens pairings and sends nothing
+/// A device of the local network that opens pairings and sends nothing
 /// never holds the window: the new phone joins all the while, and no try is
 /// counted against the window.
 #[test]
@@ -789,6 +789,12 @@ fn a_member_phone_offers_its_admin_key_and_a_new_one_after_a_take_back() {
     // An admin's key is the admin's: handing it over again offers nothing.
     offer(b.app.root.public()).unwrap();
 
+    // One action on a device at a time (DC15): the root's state shows the
+    // phone an admin before the next.
+    r.until_true(
+        "the root's state waits for nothing",
+        |r| matches!(r.c().ok(Op::StateGet(Default::default())), R::State(s) if s.pending.is_empty()),
+    );
     r.c().ok(Op::AdminsTake(api::AdminsTake { device: bid.clone() }));
     b.until_true("the phone a member again", |b| b.c().hello().role == Role::Member as i32);
     let e = offer(b.app.root.public()).unwrap_err();
@@ -884,4 +890,33 @@ fn a_phone_joins_by_its_own_code() {
     assert!(matches!(e, Ps::Done(_)), "{e:?}");
     assert!(matches!(r.end(&w), Ps::Done(_)));
     assert_eq!(r.names(), ["Root phone", "Tablet"]);
+}
+
+#[test]
+fn a_phone_in_no_group_restores_the_group_with_the_recovery_key() {
+    let _calm = crate::guard::no_panics_on_purpose();
+    let (r, sheet) = root("restore-root");
+    let R::HostListen(l) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
+    let c = Phone::new("restore-new", "New phone", true);
+    assert!(!c.has_set());
+    let (p, st) = c.open(Open::ChangeRoot(Default::default())).unwrap();
+    assert!(matches!(st.state, Some(Ps::NeedKey(_))));
+    c.answer(&p, sheet_answer(&sheet)).unwrap();
+    // A host that browses itself is asked for the group's devices.
+    let st = c.until(&p, 0, |s| matches!(s, Ps::Connecting(x) if x.browse.is_some()));
+    let Some(Ps::Connecting(conn)) = st.state else { panic!() };
+    assert_eq!(conn.browse.unwrap().group.len(), 16, "the sheet's QR code names the group");
+    let found = api::process_answer::Answer::Found(api::process_answer::Found {
+        addrs: vec![format!("127.0.0.1:{}", l.port)],
+        fingerprint: String::new(),
+    });
+    c.answer(&p, found).unwrap();
+    let Ps::Done(done) = c.end(&p) else { panic!() };
+    assert!(c.has_set());
+    let me = done.device.unwrap().id;
+    c.until_true("the new phone as the main device", |c| c.c().hello().role == Role::Root as i32);
+    r.until_true("the old main device learns of the change", |r| {
+        let R::DevicesList(l) = r.c().ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
+        l.devices.iter().any(|d| d.id == me)
+    });
 }

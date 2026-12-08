@@ -397,7 +397,7 @@ func (d *Desk) SetRelay(addr, key string) {
 // HomeNetwork takes the networks this computer is on now as ones where
 // the group is, as cbb network does as the administrator.
 func (d *Desk) HomeNetwork() {
-	d.admin([]string{"network"}, false, "This network counts as home now.")
+	d.admin([]string{"network"}, false, "This network is trusted now.")
 }
 
 // Resolve, on the group's root, voids both histories of every key that
@@ -766,7 +766,7 @@ func (d *Desk) trayMenu(s State) *application.Menu {
 			}
 		}
 		away := s.Status.Away != nil
-		menu.AddCheckbox(d.T("Everywhere"), away).SetEnabled(!s.Busy && (on || away)).OnClick(func(*application.Context) {
+		menu.AddCheckbox(d.T("Internet"), away).SetEnabled(!s.Busy && (on || away)).OnClick(func(*application.Context) {
 			if away {
 				go d.SetAway(false)
 			} else {

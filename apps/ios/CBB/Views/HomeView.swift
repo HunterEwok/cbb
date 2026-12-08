@@ -48,19 +48,15 @@ struct HomeView: View {
             PasteView(device: d)
         }
         .modifier(ArrangePrompts())
-        .task {
-            // The live dots: which devices are connected now.
-            while !Task.isCancelled {
-                await model.refresh()
-                try? await Task.sleep(for: .seconds(2))
-            }
-        }
+        // The live dots come with each revision of the app's state; Home
+        // reads it once as it opens.
+        .task { await model.refresh() }
         .environmentObject(arrange)
     }
 }
 
 /// The phone's page: how many devices are online with the two switches,
-/// At home and Everywhere, the diagnostics button only when something
+/// Local network and Internet, the diagnostics button only when something
 /// stops sync, an alert only when there is one, and every device of the
 /// group as tiles or a list, this device first; a device opens its card on
 /// the next page (docs/apps.md, "The reference apps").
@@ -86,7 +82,6 @@ struct PhoneHome: View {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     GroupHeader()
                     AlertsCard()
-                    FallbackPaste()
                     if let message = model.message {
                         Text(message).foregroundStyle(palette.textDim)
                     }
@@ -162,9 +157,12 @@ struct AddMenu: View {
                 }
             } label: {
                 Image(systemName: "plus").fontWeight(.semibold).accessibilityLabel(Text("Add a device"))
+                    // Once, right after the group was made (CR6).
+                    .symbolEffect(.pulse, options: .repeating, isActive: model.highlightAdd)
             } primaryAction: {
                 adding = true
             }
+            .onChange(of: adding || inviting) { _, pressed in if pressed { model.highlightAdd = false } }
             // In the accent colour, the screen's main action.
             .menuStyle(.button)
             .buttonStyle(.borderedProminent)
@@ -269,29 +267,6 @@ struct GroupHeader: View {
     }
 }
 
-/// The system's paste button, only when iOS refused the app the clipboard
-/// or its user chose not to let it read it: it hands the clipboard over
-/// without asking (UIPasteControl).
-struct FallbackPaste: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        if model.pasteRefused, model.syncOff == nil {
-            PasteButton(supportedContentTypes: [.plainText, .image]) { providers in
-                Task { @MainActor in await model.sync(board: await AppModel.Board.load(providers)) }
-            }
-            .labelStyle(.iconOnly)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .tint(palette.accent)
-            .frame(maxWidth: .infinity)
-            .disabled(model.busy)
-            .accessibilityLabel(Text("Send what you copied"))
-        }
-    }
-}
-
 /// The one admin of the group is told, once, how not to lose the group
 /// with this phone: a card it closes for good.
 struct LostPhoneCard: View {
@@ -307,6 +282,10 @@ struct LostPhoneCard: View {
                     Text("Make a second phone an admin: on it, tap Join a group, then scan its code here with +.")
                         .font(.footnote)
                         .foregroundStyle(palette.textDim)
+                    // The guide on cbb.tools, in the app's language (NT7).
+                    Link(destination: Self.guide) { Text("If a device is lost or stolen") }
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(palette.accent)
                 }
                 Spacer()
                 Button { closed = true } label: {
@@ -318,25 +297,34 @@ struct LostPhoneCard: View {
             .glassCard()
         }
     }
+
+    /// The guide "If a device is lost or stolen" on cbb.tools, in the app's
+    /// language, or in English where the site has none.
+    static var guide: URL {
+        let site = ["en", "ar", "es", "he", "hi", "ru", "sw", "zh"]
+        let app = String((Bundle.main.preferredLocalizations.first ?? "en").prefix(2))
+        return URL(string: "https://cbb.tools/\(site.contains(app) ? app : "en")/docs/guide/lost-device.html")!
+    }
 }
 
 /// The two switches, as on the Mac (docs/apps.md, "The reference apps"):
-/// At home (Wi-Fi's symbol) turns sync on this phone on or off, Everywhere
-/// (the globe) sync over the internet: off and greyed while At home is off,
-/// which turns it off too.
-/// Sync off for a time comes from this device's tile; the switch then says
-/// until when.
+/// Local network (Wi-Fi's symbol) turns sync on this phone on or off, Internet
+/// (the globe) sync over the internet: off and greyed while On the local network is off,
+/// which turns it off too. Internet asks once, the first time (HM8).
 struct SyncSwitches: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @State private var askingAway = false
+    /// The person said yes to Internet once on this phone (HM8): later it
+    /// turns on without the question.
+    @AppStorage("InternetConsented") private var consented = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
             let off = model.syncOff
             VStack(alignment: .leading, spacing: 2) {
                 Toggle(isOn: Binding(get: { off == nil }, set: { model.turnSync($0) })) {
-                    Label { Text("At home") } icon: { Image(systemName: "wifi") }
+                    Label { Text("Local network") } icon: { Image(systemName: "wifi") }
                 }
                 if let off {
                     Text(verbatim: Self.syncOffTitle(until: off.until)).font(.caption).foregroundStyle(palette.danger)
@@ -344,19 +332,28 @@ struct SyncSwitches: View {
             }
             if let away = model.away {
                 Toggle(isOn: Binding(get: { away.on && off == nil }, set: { on in
-                    if on { askingAway = true } else { Task { await model.setAway(false) } }
+                    if !on {
+                        Task { await model.setAway(false) }
+                    } else if consented {
+                        Task { await model.setAway(true) }
+                    } else {
+                        askingAway = true
+                    }
                 })) {
-                    Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
+                    Label { Text("Internet") } icon: { Image(systemName: "globe") }
                 }
                 .disabled(off != nil || model.busy)
             }
         }
         .tint(palette.accent)
         .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
-            Button { Task { await model.setAway(true) } } label: { Text("Turn on") }
+            Button {
+                consented = true
+                Task { await model.setAway(true) }
+            } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
+            Text("When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
         }
     }
 
@@ -374,15 +371,13 @@ struct WhyButton: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        if let first = model.warnings.first {
+        // The symbol alone: the reasons show only on the screen it opens.
+        if !model.warnings.isEmpty {
             NavigationLink { WhyScreen() } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "wifi.exclamationmark").foregroundStyle(palette.danger).accessibilityHidden(true)
-                    WhyList.title(first).font(.caption).foregroundStyle(palette.textDim).lineLimit(1)
-                }
-                // A target a finger hits.
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                Image(systemName: "wifi.exclamationmark").foregroundStyle(palette.danger).accessibilityHidden(true)
+                    // A target a finger hits.
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Why it does not sync"))
@@ -419,7 +414,7 @@ struct ServersLine: View {
 }
 
 /// Small at the bottom of Home: what the tiles' symbols mean, and the
-/// server the group meets at outside home.
+/// server the group meets at on the internet.
 struct HomeFooter: View {
     @EnvironmentObject private var model: AppModel
 
@@ -565,11 +560,11 @@ struct DeviceTile: View {
     }
 }
 
-/// The small button in a tile's corner (docs/apps.md, "Muting from the
-/// tile"): on this phone's own tile it turns sync off or on, on another
-/// device's an admin mutes it for the group or unmutes it. A tap holds
-/// until undone; touch and hold picks a time. The tile shows the new state
-/// at once.
+/// The small button in another device's tile corner (docs/apps.md,
+/// "Muting from the tile"): an admin mutes it for the group or unmutes it.
+/// This phone's own tile has none: sync on this phone is the switch at the
+/// top of Home (HM12 is gone). A tap holds until undone; touch and hold
+/// picks a time. The tile shows the new state at once.
 struct MuteCorner: View {
     let device: AppModel.Computer
     @EnvironmentObject private var model: AppModel
@@ -606,18 +601,11 @@ struct MuteCorner: View {
     }
 
     private func label(_ muted: Bool) -> Text {
-        if device.isSelf {
-            return muted ? Text(verbatim: SyncSwitches.syncOffTitle(until: device.syncOff?.until)) : Text("Sync is on")
-        }
-        return muted ? Text("Unmute") : Text("Mute")
+        muted ? Text("Unmute") : Text("Mute")
     }
 
     private func set(_ on: Bool, forMS: Int64) {
-        if device.isSelf {
-            model.turnSync(!on, forMS: forMS)
-        } else {
-            Task { await model.setMuted(device.id, on, forMS: forMS) }
-        }
+        Task { await model.setMuted(device.id, on, forMS: forMS) }
     }
 }
 

@@ -28,6 +28,9 @@ pub const LABEL_SERVER_CARD: &str = "cbb server card v1";
 pub const LABEL_BEACON: &str = "cbb beacon v1";
 /// A device's word that it left the group.
 pub const LABEL_LEFT: &str = "cbb left v1";
+/// The recovery key's proof when a device in no group asks a member for
+/// the group's set to restore it.
+pub const LABEL_RESTORE: &str = "cbb restore ask v1";
 /// The admin key's proof at pairing.
 pub const LABEL_ADMIN_POP: &str = "cbb admin pop v1";
 /// The admin key's proof in an offer to the root.

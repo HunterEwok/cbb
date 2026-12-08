@@ -25,7 +25,7 @@ object AwayFromHome {
 /**
  * A small file encrypted with an AES key in the Keystore, under alias,
  * that never leaves it and needs no unlock, so the phone syncs in the
- * background as at home.
+ * background as on the local network.
  */
 class SealedFile(private val file: File, private val alias: String) {
     /** The file's contents, or null when there is none. */

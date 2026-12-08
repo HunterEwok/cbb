@@ -110,6 +110,11 @@ fn the_root_starts_a_period_and_members_add_their_keys() {
     assert_eq!(ra.periods(&state, &[], now), (false, false));
     assert!(ra.changes() > 0, "the root's periods and keys changed its credentials");
 
+    // The root starts the next period 14 days before the end of this one.
+    let day = 24 * 3600 * 1000;
+    assert!(!kept.period_due(&state, now + 20 * day));
+    assert!(kept.period_due(&state, now + 22 * day));
+
     // b leaves: its key goes, and the root starts a new period at once.
     assert!(!kept.period_due(&state, crate::uptime::wall_ms() as u64));
     assert!(kept.period_due(&without_b, crate::uptime::wall_ms() as u64));
@@ -292,7 +297,30 @@ fn the_hubs_listed_are_the_hub_order_without_the_frozen() {
     let names: Vec<&str> = hub_devices(&st).iter().map(|d| d.name.as_str()).collect();
     assert_eq!(
         names,
-        ["a"],
-        "the admin computer, not the frozen admin, the computer that is no admin nor the admin phone"
+        ["a", "c"],
+        "the admin computer, then the other computer; not the frozen admin nor the admin phone"
     );
+}
+
+#[test]
+fn refreshes_at_once_start_one_period() {
+    // Refreshes on the root's threads at once (a peer's credentials, a
+    // hub's forwarder, the records) start one period, whose key the root
+    // keeps, so that it signs the hubs' credential.
+    let (state, _) = group();
+    for i in 0..20 {
+        let ra = Faces::open(&temp(&format!("at-once-{i}")), &state, quiet()).unwrap();
+        std::thread::scope(|sc| {
+            for _ in 0..4 {
+                sc.spawn(|| {
+                    let (root, a) = (k(1), k(2));
+                    let s = Signers { member: &a, root: Some(&root), root_here: true, secret: ra.secret() };
+                    ra.refresh(&state, &s, &[server(7)]).unwrap();
+                });
+            }
+        });
+        let kept = ra.kept(&S);
+        assert_eq!(ra.period_keys.lock().unwrap().get(&S).map(|p| p.tag), kept.tag(), "the period key kept");
+        assert!(kept.hubs.is_some(), "the hubs' credential");
+    }
 }

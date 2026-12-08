@@ -847,7 +847,7 @@ void Member::readAway(const cbb_api_v1_Away *away)
             const QVariantMap m = d.toMap();
             if (m.value(QStringLiteral("id")).toString() == hub) {
                 hubName = m.value(QStringLiteral("name")).toString();
-                // At home: connected here, not through another computer.
+                // On the local network: connected here, not through another computer.
                 online = m.value(QStringLiteral("online")).toBool() && !m.value(QStringLiteral("through_hub")).toBool();
             }
         }

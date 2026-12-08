@@ -69,7 +69,7 @@ func percentile(ds []time.Duration, p int) time.Duration {
 }
 
 // latency (E1): 200 copies from the members in turn, a second apart; at
-// each receiver p50 and p95 of the time to arrive, at most 2 s at home and
+// each receiver p50 and p95 of the time to arrive, at most 2 s on the local network and
 // 5 s for a client through the tunnel.
 func latency(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/E1-latency/"
@@ -117,7 +117,7 @@ func latency(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	// The worst receiver's times at home and the away client's, for the
+	// The worst receiver's times on the local network and the away client's, for the
 	// run's trend (trend.go).
 	worst := map[string][2]time.Duration{}
 	defer func() {

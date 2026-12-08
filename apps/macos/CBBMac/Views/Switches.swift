@@ -6,8 +6,8 @@ import AppKit
 import SwiftUI
 
 /// The two switches over the devices, in the window's body as Apple's
-/// guidelines put switches (docs/apps.md, "The reference apps"): At home
-/// (Wi-Fi's symbol) turns sync on this Mac on or off, Everywhere (the
+/// guidelines put switches (docs/apps.md, "The reference apps"): On the local network
+/// (Wi-Fi's symbol) turns sync on this Mac on or off, Internet (the
 /// globe) sync over the internet, which waits while sync is off. Sync off for
 /// a time comes from this Mac's tile and the menu bar; the switch then
 /// says until when.
@@ -19,30 +19,40 @@ struct SyncSwitches: View {
         HStack(alignment: .top, spacing: Tokens.spacingLarge) {
             VStack(alignment: .leading, spacing: 2) {
                 Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
-                    Label { Text("At home") } icon: { Image(systemName: "wifi") }
+                    Label { Text("Local network") } icon: { Image(systemName: "wifi") }
                 }
                 if model.syncOff {
                     Text(verbatim: Self.syncOffTitle(until: model.syncOffUntil)).font(.caption).foregroundStyle(palette.danger)
                 }
             }
             .disabled(model.busy)
-            .help(Text("Sync with your devices at home"))
+            .help(Text("Sync with your devices on the local network"))
             VStack(alignment: .leading, spacing: 2) {
-                // Off while At home is off: turning that off turns this off
+                // Off while On the local network is off: turning that off turns this off
                 // too, and this turns on only after it.
                 Toggle(isOn: Binding(get: { model.awayOn && !model.syncOff }, set: { on in
-                    if on { model.askingAway = true } else { Task { await model.setAway(false) } }
+                    // The question only the first time (HM8).
+                    if !on {
+                        Task { await model.setAway(false) }
+                    } else if model.internetConsented {
+                        Task { await model.setAway(true) }
+                    } else {
+                        model.askingAway = true
+                    }
                 })) {
-                    Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
+                    Label { Text("Internet") } icon: { Image(systemName: "globe") }
                 }
             }
             .disabled(model.busy || model.syncOff)
-            .help(Text("Sync with your devices over the internet when they are outside the home network"))
+            .help(Text("Sync with your devices over the internet when they are not on the local network"))
         }
         .toggleStyle(.switch)
         .fixedSize()
         .alert(Text("Turn sync over the internet on?"), isPresented: $model.askingAway) {
-            Button { Task { await model.setAway(true) } } label: { Text("Turn on") }
+            Button {
+                model.internetConsented = true
+                Task { await model.setAway(true) }
+            } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             Text("This Mac then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: keep FileVault on, keep the service's folder out of unencrypted backups, and remove the Mac at once if it is lost.")
@@ -144,7 +154,7 @@ struct StartView: View {
             }
             .frame(width: 260)
             .disabled(model.busy)
-            Button { recovering = true } label: { Text("Recovery key") }
+            Button { recovering = true } label: { Text("Restore a group") }
                 .buttonStyle(.link)
                 .font(.callout)
             // Out of a group the message says here why a step failed.
@@ -161,13 +171,14 @@ struct StartView: View {
 }
 
 /// Moves the group to this Mac with its recovery key, for example when the
-/// phone that was its main device is lost; this Mac must be in that group,
-/// so out of a group it says so.
+/// phone that was its main device is lost; out of a group it restores the
+/// group here instead (ST9, MV9): the service finds a device of the group
+/// on the local network and takes the group from it, and every device stays.
 struct RecoverySheet: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
-    @State private var key = ""
+    @State private var key = RecoveryGrid()
     @State private var pin = ""
     @State private var card = false
     /// The devices that leave the group in the same act; the old main
@@ -175,11 +186,11 @@ struct RecoverySheet: View {
     @State private var leave: Set<String> = []
 
     private var others: [Device] { model.devices.filter { !$0.isSelf } }
-    private var secret: String { (card ? pin : key).trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var secret: String { (card ? pin : key.text).trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
-            Text("Move the group to this Mac").font(.title2.weight(.semibold))
+            Text(model.inGroup ? "Move the group to this Mac" : "Restore a group").font(.title2.weight(.semibold))
             if model.inGroup {
                 Text("Type the key from the sheet, or paste its QR code's text. This Mac becomes the group's main device at once.")
                     .foregroundStyle(palette.textDim)
@@ -204,14 +215,20 @@ struct RecoverySheet: View {
                     SecureField(text: $pin) { Text("The YubiKey's PIN") }
                         .textFieldStyle(.roundedBorder)
                 } else {
-                    TextField(text: $key) { Text("The recovery key's text, as on the sheet") }
-                        .font(.system(.body, design: .monospaced))
-                        .textFieldStyle(.roundedBorder)
+                    // The same grid as on the sheet (MV1).
+                    RecoveryKeyField($key)
                 }
             } else {
-                Text("With the group's recovery key, this Mac becomes the main device, for example when the old one is lost. Join the group first, then move it here in Settings.")
+                Text("Type the key from the sheet, or paste its QR code's text. This Mac becomes the group's main device, and every device stays. A device of the group must be on, on the same network as this Mac.")
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
+                Toggle(isOn: $card) { Text("Use a YubiKey instead") }
+                if card {
+                    SecureField(text: $pin) { Text("The YubiKey's PIN") }
+                        .textFieldStyle(.roundedBorder)
+                } else {
+                    RecoveryKeyField($key)
+                }
             }
             HStack {
                 Spacer()
@@ -222,6 +239,14 @@ struct RecoverySheet: View {
                         dismiss()
                         Task { await model.recover(s, leave: out, card: c) }
                     } label: { Text("Make this Mac the main device") }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(secret.isEmpty || model.busy)
+                } else {
+                    Button {
+                        let (s, c) = (secret, card)
+                        dismiss()
+                        Task { await model.restore(s, card: c) }
+                    } label: { Text("Restore the group") }
                         .keyboardShortcut(.defaultAction)
                         .disabled(secret.isEmpty || model.busy)
                 }

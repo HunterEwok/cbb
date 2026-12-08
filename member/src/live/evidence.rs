@@ -41,6 +41,9 @@ use crate::evidence::{Attestations, Challenge, Proven, b64_value, call_by};
 use crate::helper::Helper;
 use crate::writers::{self, Shown};
 
+/// How many credentials sent to one device wait for its answer at most.
+const PENDING_CREDENTIALS: usize = 4;
+
 /// The credential the root sent a device, and what it expects back.
 struct Pending {
     value: Vec<u8>,
@@ -53,8 +56,11 @@ pub(super) struct Attest {
     /// This device's TPM evidence of its member key, as the message's
     /// format and data, once the helper made it.
     own: Mutex<Vec<(u64, Vec<u8>)>>,
-    /// The credentials sent, by the device they went to.
-    pending: Mutex<HashMap<DeviceId, Pending>>,
+    /// The credentials sent and not answered yet, by the device they went
+    /// to: a device that sends its evidence twice (when it connects, and
+    /// again once its TPM made it) gets a credential for each, answers the
+    /// first and refuses the one that comes while its TPM opens it.
+    pending: Mutex<HashMap<DeviceId, Vec<Pending>>>,
     /// The last Android evidence of each peer, checked again when the
     /// revocation list changes.
     last: Mutex<HashMap<DeviceId, Vec<u8>>>,
@@ -406,7 +412,14 @@ impl Live {
                     .context(cbb_core::en!("the helper's answer about an attestation is not understood"))?;
                 let (format, data) = to_wire(&c.evidence)
                     .ok_or_else(|| Error::msg(cbb_core::en!("the helper's TPM credential does not fit the format")))?;
-                a.pending.lock().unwrap().insert(*peer, Pending { value: c.value, key });
+                {
+                    let mut pending = a.pending.lock().unwrap();
+                    let sent = pending.entry(*peer).or_default();
+                    sent.push(Pending { value: c.value, key });
+                    if sent.len() > PENDING_CREDENTIALS {
+                        sent.remove(0);
+                    }
+                }
                 self.mesh.send(peer, message(format, &key, &data));
                 Ok(())
             }
@@ -428,12 +441,21 @@ impl Live {
                 Ok(())
             }
             EVIDENCE_TPM_ACTIVATED => {
-                let Some(p) = a.pending.lock().unwrap().remove(peer) else {
-                    return Err(Error::msg(cbb_core::en!("an activated TPM credential that this device did not send")));
-                };
                 let got = d.get(1).and_then(Value::as_bytes).unwrap_or_default();
-                if key != p.key || !same(&p.value, got) {
-                    return Err(Error::msg(cbb_core::en!("invalid attestation: the TPM did not open the credential")));
+                {
+                    let mut pending = a.pending.lock().unwrap();
+                    let Some(sent) = pending.get(peer).filter(|s| !s.is_empty()) else {
+                        return Err(Error::msg(cbb_core::en!(
+                            "an activated TPM credential that this device did not send"
+                        )));
+                    };
+                    if !sent.iter().any(|p| key == p.key && same(&p.value, got)) {
+                        return Err(Error::msg(cbb_core::en!(
+                            "invalid attestation: the TPM did not open the credential"
+                        )));
+                    }
+                    // Proven: the other credentials sent to it wait for nothing.
+                    pending.remove(peer);
                 }
                 self.record(peer, &key, Shown::Store { store: STORE_PROVEN, proof: 3 }, "")
             }
@@ -729,6 +751,22 @@ mod tests {
         // An activated credential this device never sent.
         let err = l.evidence_from(&peer, &msg(&activated, &key)).unwrap_err();
         assert!(err.message().contains("did not send"), "{}", err.message());
+        // Two credentials sent to the peer, as when it sent its evidence
+        // twice: a wrong answer leaves both waiting, and the answer to the
+        // first, though the second came after it, ends both.
+        {
+            let a = l.attest.get().unwrap();
+            let mut pending = a.pending.lock().unwrap();
+            let sent = pending.entry(peer).or_default();
+            sent.push(Pending { value: vec![11; 32], key });
+            sent.push(Pending { value: vec![12; 32], key });
+        }
+        let wrong = to_wire(&json!({"format": "tpm-activated", "secret": b64(13, 32)})).unwrap();
+        let err = l.evidence_from(&peer, &msg(&wrong, &key)).unwrap_err();
+        assert!(err.message().contains("did not open"), "{}", err.message());
+        assert_eq!(l.attest.get().unwrap().pending.lock().unwrap()[&peer].len(), 2);
+        let _ = l.evidence_from(&peer, &msg(&activated, &key));
+        assert!(!l.attest.get().unwrap().pending.lock().unwrap().contains_key(&peer), "the answer ends both");
         // A device the records do not name, a message that is not one.
         assert!(l.evidence_from(&DeviceId([9; 16]), &msg(&android, &key)).is_ok());
         assert!(l.evidence_from(&peer, b"not a message").is_err());

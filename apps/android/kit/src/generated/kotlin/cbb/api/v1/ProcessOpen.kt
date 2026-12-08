@@ -301,7 +301,7 @@ public class ProcessOpen(
   }
 
   /**
-   * Add a device at home (the main device; with core 0.6 also an admin).
+   * Add a device on the local network (the main device; with core 0.6 also an admin).
    * The device joins as a plain member; the root makes it an admin later.
    */
   public class AddDevice(
@@ -518,7 +518,7 @@ public class ProcessOpen(
     )
     public val name: String = "",
     /**
-     * The person agreed to reach a server outside home (an invitation).
+     * The person agreed to reach a server on the internet (an invitation).
      */
     @field:WireField(
       tag = 5,

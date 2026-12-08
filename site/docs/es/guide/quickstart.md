@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2ccf2049ead9 -->
+<!-- source: ca48a570a3d6 -->
 # Inicio rápido
 
-Para cualquiera que configure Connect Beyond Borders por primera vez con un teléfono y un ordenador en una red doméstica. En cuatro pasos, instalas la app del teléfono, creas un grupo, añades tu primer ordenador y compartes tu portapapeles entre ellos.
+Para cualquiera que configure Connect Beyond Borders por primera vez con un teléfono y un ordenador en una red local. En cuatro pasos, instalas la app del teléfono, creas un grupo, añades tu primer ordenador y compartes tu portapapeles entre ellos.
 
 Connect Beyond Borders comparte un único portapapeles cifrado entre tus propios dispositivos sin nube ni cuentas. Tus dispositivos forman un **grupo**: un conjunto de dispositivos que confían entre sí mediante registros firmados en lugar de un servidor central. El teléfono que crea el grupo es su **dispositivo principal** (llamado *root* en las herramientas de línea de comandos): guarda la clave principal del grupo y admite dispositivos nuevos.
 
-![Un teléfono que guarda la clave del grupo se conecta con ordenadores Linux, Mac y Windows para que cada dispositivo comparta un único portapapeles directamente en tu red doméstica](../images/group.svg)
+![Un teléfono que guarda la clave del grupo se conecta con ordenadores Linux, Mac y Windows para que cada dispositivo comparta un único portapapeles directamente en la red local](../images/group.svg)
 
 Si quieres iniciar un grupo sin una app de teléfono (usando solo ordenadores), sigue [Sin la app](without-app.md). Si solo tienes teléfonos, sáltate los pasos 2 y 3, toca **Unirse a un grupo** en cada teléfono adicional y escanea su código con **+** en el primer teléfono (consulta [dos tipos de grupo](how-it-works.md#two-kinds-of-group)).
 
@@ -24,7 +24,7 @@ Este tutorial usa un teléfono Android (Android 10 o posterior). Para otras apps
 
 ## 2. Instala Connect Beyond Borders en un ordenador
 
-Elige un ordenador en la misma red doméstica que tu teléfono, como un portátil, un sobremesa o una Raspberry Pi.
+Elige un ordenador en la misma red local que tu teléfono, como un portátil, un sobremesa o una Raspberry Pi.
 
 - En **Linux** o **macOS**, abre una terminal y ejecuta:
 
@@ -42,7 +42,7 @@ Elige un ordenador en la misma red doméstica que tu teléfono, como un portáti
 
 Durante la configuración, el instalador comprueba la firma de la descarga, instala el servicio en segundo plano (`cbb`) y hace hasta dos preguntas:
 
-1. **Reglas de cortafuegos** (se muestra cuando hay un cortafuegos activo): responde `y` para permitir que Connect Beyond Borders se comunique en tu red doméstica.
+1. **Reglas de cortafuegos** (se muestra cuando hay un cortafuegos activo): responde `y` para permitir que Connect Beyond Borders se comunique en la red local.
 2. **Actualizaciones automáticas**: responde `y` para permitir que Connect Beyond Borders busque a diario actualizaciones firmadas y las instale automáticamente.
 
 En Linux, cierra sesión y vuelve a iniciarla una vez para que tu cuenta pueda ejecutar `cbb` sin `sudo`. En Windows, abre una ventana de terminal nueva.
@@ -87,7 +87,7 @@ Cuando tu primer teléfono y tu ordenador ya estén sincronizando, considera est
 
 ## Qué sigue
 
-- [Cómo funciona](how-it-works.md): Entiende las funciones del grupo, el cifrado y cómo se conectan los dispositivos en casa y por internet.
+- [Cómo funciona](how-it-works.md): Entiende las funciones del grupo, el cifrado y cómo se conectan los dispositivos en la red local y por internet.
 - [Las apps](apps.md): Explora qué muestran y qué hacen las apps para teléfono, reloj, televisor y escritorio.
-- [Por internet](over-the-internet.md): Sincroniza tu portapapeles fuera de tu red doméstica mediante un hub o un relé ciego.
+- [Por internet](over-the-internet.md): Sincroniza tu portapapeles fuera de tu red local mediante un hub o un relé ciego.
 - [Solución de problemas](troubleshooting.md): Diagnostica problemas de conexión, cortafuegos y emparejamiento.

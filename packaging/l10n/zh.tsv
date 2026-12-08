@@ -2,7 +2,7 @@
   2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  2. 允许来自 %s 的入站 UDP 5353。用途：查找群组的设备（mDNS）。
 %s: removed the CBB rules.	%s：已移除 CBB 的规则。
 Firewall: closed the hub's UDP port %s.	防火墙：已关闭中心节点的 UDP 端口 %s。
-  In Firewall > Rules, on each interface of the home network (LAN and the others):	  在 Firewall > Rules 中，家庭网络的每个接口（LAN 及其他）上：
+  In Firewall > Rules, on each interface of the local network (LAN and the others):	  在 Firewall > Rules 中，本地网络的每个接口（LAN 及其他）上：
     Pass, protocol TCP, source %s, destination This Firewall, port %s	    Pass，协议 TCP，来源 %s，目标 This Firewall，端口 %s
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass，协议 UDP，相同来源，目标 This Firewall，端口 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  添加到 /etc/pf.conf 中拦截规则之前，然后运行 pfctl -f /etc/pf.conf：
@@ -98,7 +98,7 @@ a rootless install runs as a systemd user unit, and this session has no systemd 
 CBB is installed for the whole system here (%s), and one device runs one service; remove it first or keep it	这里已为整个系统安装了 CBB（%s），一台设备只运行一个服务；请先卸载它，或保留它
 the desktop agent did not start; it starts at your next login	桌面代理未启动；它会在你下次登录时启动
 CBB runs while you are logged in. To keep it running after you log out, an administrator runs: sudo loginctl enable-linger %s	CBB 在你登录期间运行。要在注销后继续运行，请管理员执行：sudo loginctl enable-linger %s
-CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the home network. To remove it: %s	CBB 正在为 %s 在 TCP 端口 %s 上运行，未使用 root 安装：它不能成为群组的根、管理员或中心节点。如果这里的防火墙限制入站连接，需由管理员允许来自家庭网络的 TCP %s 和 UDP 5353。卸载：%s
+CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB 正在为 %s 在 TCP 端口 %s 上运行，未使用 root 安装：它不能成为群组的根、管理员或中心节点。如果这里的防火墙限制入站连接，需由管理员允许来自本地网络的 TCP %s 和 UDP 5353。卸载：%s
 For copy and paste in tmux, add this line to ~/.tmux.conf: source-file -q %s/tmux.conf	要在 tmux 中复制粘贴，请在 ~/.tmux.conf 中加入这一行：source-file -q %s/tmux.conf
 Next: open a pairing window on a device of the group, then run %s pair -code here and type the six digits it shows.	下一步：在群组中的某台设备上打开配对窗口，然后在这里运行 %s pair -code，并输入它显示的六位数字。
 this archive has no install-rootless.sh, so it cannot install without root	此压缩包没有 install-rootless.sh，因此无法在没有 root 的情况下安装
@@ -107,9 +107,9 @@ an account named cbb exists here and is not this service's (its comment is not "
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	这里已有名为 cbb 的用户组，其中有成员（%s），但没有服务账户；这些成员将能访问服务。请重命名或删除该用户组，然后再次运行 install.sh。
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	未安装：托盘应用，它需要 GTK 4 和 WebKitGTK 6.0（Debian 和 Ubuntu：%s；Fedora：%s）。安装它们后再次运行即可添加。
 could not load the uinput module now; it loads at the next boot	现在无法加载 uinput 模块；它会在下次启动时加载
-100.64.0.0/10 counts as the home network on this device (--home-cgnat on).	在此设备上，100.64.0.0/10 算作家庭网络（--home-cgnat on）。
+100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	在此设备上，100.64.0.0/10 算作本地网络（--home-cgnat on）。
 New member and admin keys of this device go into its TPM.	此设备新的成员密钥和管理员密钥存放在其 TPM 中。
-CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the home network.	CBB 使用 TCP 端口 %s，而不是 8764。如果网络上的防火墙限制入站连接，请允许来自家庭网络的 TCP %s。
+CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB 使用 TCP 端口 %s，而不是 8764。如果网络上的防火墙限制入站连接，请允许来自本地网络的 TCP %s。
 the uinput helper did not start; see journalctl -u cbb-uinput	uinput 辅助程序未启动；请查看 journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	%s 的桌面代理未能重新启动；它会在该用户下次登录时启动
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow 失败；服务运行后请执行 sudo cbb global allow。
@@ -121,7 +121,7 @@ CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes t
 %s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1	%s 构建时未启用 cgo，因此无法连接这台 Mac 的剪贴板；请使用发布版本，或用 CGO_ENABLED=1 构建
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place 需要由字母、数字和 / . _ + - 组成的路径，而不是 %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s 是一个链接，可能来自 Homebrew；请带 --in-place %s 运行
-100.64.0.0/10 counts as the home network on this Mac (--home-cgnat on).	在这台 Mac 上，100.64.0.0/10 算作家庭网络（--home-cgnat on）。
+100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on).	在这台 Mac 上，100.64.0.0/10 算作本地网络（--home-cgnat on）。
 CBB is running on TCP port %s, in its group.	CBB 正在 TCP 端口 %s 上运行，已在群组中。
 CBB is removed, with this Mac's keys; it left its group.	CBB 已移除，连同这台 Mac 的密钥；它已离开群组。
 CBB is removed. Its keys stay in %s/state for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 %s/state 中以便重新安装；--purge 会删除它们。
@@ -181,14 +181,14 @@ net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add 退出，
 creating the service	创建服务
 setting the service's path failed with %s	设置服务路径失败：%s
 setting the port	设置端口
-100.64.0.0/10 counts as the home network on this PC (-HomeCgnat on).	在这台电脑上，100.64.0.0/10 算作家庭网络（-HomeCgnat on）。
+100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	在这台电脑上，100.64.0.0/10 算作本地网络（-HomeCgnat on）。
 narrowing %s	收紧 %s 的权限
 %s was not the administrators' own; it is now %s	%s 不归管理员所有；现在已移到 %s
 allowing cbb in Windows Firewall	在 Windows 防火墙中允许 cbb
 the local subnet	本地子网
 the local subnet and 100.64.0.0/10	本地子网和 100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group's servers.	CBB 还会添加一条出站规则，把其服务限制在家庭网络内，启用 cbb global on 时还包括其群组的服务器。
-keeping the service on the home network	把服务限制在家庭网络内
+CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB 还会添加一条出站规则，把其服务限制在本地网络内，启用 cbb global on 时还包括其群组的服务器。
+keeping the service on the local network	把服务限制在本地网络内
 starting the service	启动服务
 starting the agent with every sign-in	设置每次登录时启动代理
 starting the agent for %s	为 %s 启动代理
@@ -233,14 +233,14 @@ the rights that confirm admin actions were not written; the Mac app asks for the
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s 支持 SLH-DSA-SHA2-128s，但不能按 cbb 的签名方式验证它；请更新 openssl（或用 CBB_VERIFY=skip 跳过验证安装）
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	%s 中没有用于检查版本的根密钥；不安装（CBB_VERIFY=skip 会不经检查安装）
 Checked against the roots in %s, not the built-in ones.	已按 %s 中的根密钥检查，而非内置的根密钥。
-The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	macOS 防火墙已开启。群组的设备通过 TCP %s 连接 CBB，并通过 mDNS（UDP 5353）找到它；CBB 只接受来自家庭网络的连接。
+The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the local network.	macOS 防火墙已开启。群组的设备通过 TCP %s 连接 CBB，并通过 mDNS（UDP 5353）找到它；CBB 只接受来自本地网络的连接。
 Let CBB allow itself through the firewall and keep that rule current? [y/N]	让 CBB 在防火墙中放行自己并保持这条规则为最新吗？[y/N]
 The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	macOS 防火墙已开启：CBB 已在其中放行自己%s，并保持这条规则为最新。
 The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	macOS 防火墙已开启并阻止了 CBB，因此群组的设备无法连接这台 Mac。要放行它，请运行：
 Or run the installer again with --express, and CBB does it for you.	或者使用 --express 再次运行安装程序，由 CBB 替你完成。
 CBB is running on TCP port %s.	CBB 正在 TCP 端口 %s 上运行。
 The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	防火墙（%s）已开启并阻止了 CBB，因此群组的设备无法连接这台电脑。要放行它们：
-The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	防火墙（%s）已开启。群组的设备只从家庭网络连接这里的 CBB：
+The firewall (%s) is on. The group's devices reach CBB here, from the local network only:	防火墙（%s）已开启。群组的设备只从本地网络连接这里的 CBB：
 Let CBB allow them and keep these rules current?	让 CBB 放行它们并保持这些规则为最新吗？
 The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	防火墙（%s）已开启：CBB 已放行群组的设备%s，并保持这些规则为最新。
 CBB does not change pfSense's rules, and runs there unsupported.	CBB 不会更改 pfSense 的规则，且在 pfSense 上不受支持。

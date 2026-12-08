@@ -19,10 +19,10 @@ Pin it by that digest, `image: ghcr.io/hunterewok/cbb@sha256:...`, and
 check it with `gh attestation verify oci://ghcr.io/hunterewok/cbb@sha256:...
 --repo HunterEwok/cbb`.
 
-## At home
+## On the local network
 
 [compose.home.yaml](compose.home.yaml) runs it as an always-on member with the host's
-network, since mDNS and the member port must be on the home network:
+network, since mDNS and the member port must be on the local network:
 
 ```sh
 docker compose -f compose.home.yaml up -d
@@ -31,11 +31,11 @@ docker compose -f compose.home.yaml exec cbb cbb pair
 
 The container is named `cbb`, so `docker exec -it cbb cbb pair` works too. It draws the
 container's code: scan it with **Add a device** on an iPhone of the group, and the container
-finds the window the phone opens for it on the home network. To use digits instead, open a
+finds the window the phone opens for it on the local network. To use digits instead, open a
 pairing window on the group's main device or an admin (`cbb pair` there, or **Show digits** in
 the app) and run `cbb pair -code` here. Join it as an ordinary member: the keys that admit devices belong
 on the devices you hold, not on a server. The container cannot change the host's firewall;
-let the home network reach TCP 8764 (or `CBB_PORT`) and UDP 5353.
+let the local network reach TCP 8764 (or `CBB_PORT`) and UDP 5353.
 
 On a NAS, give the container the host's network (Synology Container Manager and QNAP
 Container Station call it "host", Unraid "Host", TrueNAS's apps "Host Network") and a

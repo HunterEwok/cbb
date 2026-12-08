@@ -33,6 +33,21 @@ struct WatchState: Codable, Equatable {
         var hub: Bool?
         /// It is frozen.
         var frozen: Bool?
+        /// An action waits for it, as the phone's app state says
+        /// (docs/api.md, "Actions that wait").
+        var waits: Bool?
+        /// The waiting action's ID while it may be cancelled (DC20): only
+        /// from the watch's own engine.
+        var cancel: String?
+    }
+
+    /// The outcome of an action that did not go through (U8): "refused",
+    /// "no_answer" or "cancel_refused", with the device's name. Only from
+    /// the watch's own engine; the iPhone shows its own.
+    struct Outcome: Codable, Equatable, Identifiable {
+        var id: String
+        var kind: String
+        var device: String
     }
 
     /// What a watch that is an admin signs with its own key, of the
@@ -81,6 +96,8 @@ struct WatchState: Codable, Equatable {
     var away: Away?
     /// Whether sync is on on the phone; nil without a group.
     var sync: Bool?
+    /// The outcomes of actions that did not go through, newest last.
+    var outcomes: [Outcome]?
     /// Whether the phone shows error details (its Settings' switch): the
     /// watch shows them under its messages too.
     var details: Bool?
@@ -122,6 +139,9 @@ struct WatchState: Codable, Equatable {
     /// wakes the iPhone's app and keeps the link awake while the iPhone
     /// scans the code and asks for the key.
     static let helloKey = "hello"
+    /// Beside the hello: the code the watch shows, so that its six digits
+    /// typed on the iPhone find it.
+    static let shownKey = "shown"
 
     /// Something broke on the watch (`transferUserInfo`, queued until the
     /// iPhone is in reach): `kind` panic or error, `name`, `details`,
@@ -150,6 +170,14 @@ struct WatchState: Codable, Equatable {
                   let c = items.first(where: { $0.name == "c" })?.value,
                   c.count == 32, c.allSatisfy(\.isHexDigit) else { return nil }
             self.init(name: items.first(where: { $0.name == "n" })?.value ?? "", nonce: c.lowercased())
+        }
+
+        /// Six digits from the nonce, which the watch shows under its QR
+        /// code: typed into the paired iPhone's Add a device, they name the
+        /// code the watch's hello carries (JN).
+        var digits: String {
+            let n = nonce.prefix(8).reduce(UInt64(0)) { $0 << 4 | UInt64($1.hexDigitValue ?? 0) }
+            return String(format: "%06llu", n % 1_000_000)
         }
 
         /// The code's text, for the QR code.

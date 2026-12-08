@@ -9,7 +9,7 @@
 //! hub's offer comes back in field 6 of a `result` (docs/protocol.md,
 //! section 11).
 
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 use cbb_core::records::DeviceId;
@@ -43,8 +43,11 @@ impl Live {
                 cbb_core::msg::tables::T_TUNNEL => l.tunnel_from(peer, msg),
                 cbb_core::msg::tables::T_HUBS => l.hubs_from(peer, msg),
                 cbb_core::msg::tables::T_GUEST => l.guest_from(peer, msg),
-                _ => {}
+                _ => return,
             }
+            // A hub's word or offer, or a command's result: what an app's
+            // state shows may have changed.
+            l.mesh.tell_change();
         }));
         let w: Weak<Live> = Arc::downgrade(self);
         std::thread::spawn(move || reach_hubs(&w));
@@ -371,15 +374,59 @@ impl Live {
         Ok(())
     }
 
+    /// The Hub setting at work (huballow.rs; docs/protocol.md, section 11,
+    /// "Several hubs"), as the hub's loop sees it each turn: a device the
+    /// records let be a hub, with the setting on and sync over the internet
+    /// on, makes itself one at the project's forwarder; with the setting
+    /// off it stops being one. A try that failed waits [`AUTO_HUB_AGAIN`].
+    /// A hub that moves away is left as it is.
+    fn auto_hub(&self, away: &Away) {
+        use std::sync::atomic::Ordering;
+        if !self.auto_hub.on.load(Ordering::SeqCst) || self.handoff.lock().unwrap().is_some() {
+            return;
+        }
+        let on = crate::huballow::on(away.dir());
+        if away.is_hub_now() {
+            if !on {
+                match self.stop_being_hub() {
+                    Ok(()) => self.logf(&cbb_core::said!("cbb: the Hub setting is off here, so this device is no hub")),
+                    Err(e) => self.logf(&cbb_core::said!("cbb: stopping the hub: {}", e.for_log())),
+                }
+            }
+            return;
+        }
+        if !on || !away.is_on() || !self.mesh.may_be_hub(&self.mesh.device()) {
+            return;
+        }
+        {
+            let mut tried = self.auto_hub.tried.lock().unwrap();
+            if tried.is_some_and(|t| t.elapsed() < AUTO_HUB_AGAIN) {
+                return;
+            }
+            *tried = Some(Instant::now());
+        }
+        let (forwarder, forwarder_key) = self.auto_hub.forwarder.lock().unwrap().clone();
+        let h = crate::control::Header { forwarder, forwarder_key, ..Default::default() };
+        match away.make_hub(&h) {
+            Ok(_) => {
+                *self.auto_hub.tried.lock().unwrap() = None;
+                self.logf(&cbb_core::said!(
+                    "cbb: the Hub setting is on here, so this device is one of the group's hubs"
+                ));
+            }
+            Err(e) => self.logf(&cbb_core::said!("cbb: this device could not become a hub: {}", e.for_log())),
+        }
+    }
+
     /// This hub moves to the hub `to`, which the order made one (option C
     /// of the move, D-122): it tells the other hubs it stopped, so that the
     /// new hub serves even below it in the order, and keeps serving the
     /// clients that came through its tunnel meanwhile, which meet the new
-    /// hub at home or at the group's relay and take its offer there. Once
+    /// hub on the local network or at the group's relay and take its offer there. Once
     /// the new hub said it serves, it sends them `moved` and stops when
     /// none comes through its tunnel any more, or after [`move_linger`];
     /// it stops after that time too when the new hub never said it serves.
-    /// A client away with neither home nor a relay holds no offer of the
+    /// A client away with neither the local network nor a relay holds no offer of the
     /// new hub, and loses the hub until it meets it.
     pub fn hand_hub_to(self: &Arc<Self>, to: DeviceId) -> crate::error::Result<()> {
         let away = self
@@ -495,7 +542,7 @@ impl Live {
 }
 
 /// How long the service waits after it starts before it tries the tunnel,
-/// so that discovery finds the hub at home first.
+/// so that discovery finds the hub on the local network first.
 const FIRST_WAIT: Duration = Duration::from_secs(5);
 /// The longest wait between rounds of tries.
 const MAX_WAIT: Duration = Duration::from_secs(30);
@@ -511,7 +558,7 @@ const STEADY: Duration = Duration::from_secs(30);
 pub(super) const RETUNNEL: Duration = Duration::from_secs(15);
 
 /// Dials, through the tunnel, the first hub whose offer is kept that
-/// answers, whenever no hub is connected or at home, until the member
+/// answers, whenever no hub is connected or on the local network, until the member
 /// closes. Each hub is tried with the pre-shared keys of this device's
 /// connections with it, one key at a time, newest confirmed first
 /// (`DeviceSide::to_try`), each key over every way of the hub at once (its
@@ -546,7 +593,7 @@ fn reach_hubs(w: &Weak<Live>) {
         }
         let connected = l.mesh.connected();
         if ids.iter().any(|id| connected.contains(id) || l.at_home(id)) {
-            // A hub reached at home or connected by its own dial: what went
+            // A hub reached on the local network or connected by its own dial: what went
             // wrong through the tunnel before is over.
             away.failed(None);
         }
@@ -600,9 +647,9 @@ impl Live {
         let Some(secret) = away.secret_toward(id) else { return Ok(false) };
         let psks = away.keys_toward(id);
         if psks.is_empty() {
-            // Never met at home: no key to try.
+            // Never met on the local network: no key to try.
             return Err(crate::error::Error::msg(cbb_core::en!(
-                "this device has not met hub {} at home since sync over the internet was turned on",
+                "this device has not met hub {} on the local network since sync over the internet was turned on",
                 id_text4(id)
             )));
         }
@@ -659,6 +706,7 @@ fn serve_hub(w: &Weak<Live>) {
             away.hub_stopped();
             return;
         }
+        l.auto_hub(&away);
         let settings = away.hub_settings();
         // A hub stands by while a hub above it serves: its clients go to
         // that one.
@@ -769,6 +817,37 @@ fn started(away: &Away) -> Started {
         away.live_forwarder(false).map(|f| f.endpoint),
         away.hub_forwarder_pins(),
     )
+}
+
+/// How long a device whose Hub setting is on waits after it failed to
+/// become a hub before it tries again.
+const AUTO_HUB_AGAIN: Duration = Duration::from_secs(60);
+
+/// The Hub setting at work (`Live::auto_hub`): whether it makes this
+/// device a hub by itself, when it last tried and failed, and the forwarder
+/// it serves at, the project's.
+pub(super) struct AutoHub {
+    pub(super) on: std::sync::atomic::AtomicBool,
+    tried: Mutex<Option<Instant>>,
+    pub(super) forwarder: Mutex<(String, String)>,
+}
+
+impl Default for AutoHub {
+    fn default() -> AutoHub {
+        AutoHub {
+            on: std::sync::atomic::AtomicBool::new(auto_hub_default()),
+            tried: Mutex::new(None),
+            forwarder: Mutex::new(("default".into(), String::new())),
+        }
+    }
+}
+
+/// Whether the Hub setting makes a device a hub by itself: always in a
+/// build a release ships; in a build for tests unless CBB_TEST_AUTO_HUB is
+/// `off`, for the tests that make their hubs one by one; never in the unit
+/// tests, which turn it on where they need it.
+fn auto_hub_default() -> bool {
+    crate::testbuild::env("CBB_TEST_AUTO_HUB").map_or(!cfg!(test), |v| v != "off")
 }
 
 /// How long a hub that moves keeps serving its clients after the new hub

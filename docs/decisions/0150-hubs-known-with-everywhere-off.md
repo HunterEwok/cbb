@@ -6,7 +6,7 @@
 
 ## Decision
 
-A device knows its hubs whether or not sync away from home is on there, and **Everywhere** decides
+A device knows its hubs whether or not sync away from home is on there, and **Internet** decides
 only whether it goes through them (the owner, 2026-12-06): turned off again after the user's
 consent, sync away from home keeps its tunnel keys and the hubs' offers (`paused` in `tunnel.json`),
 goes on sending `tunnel` to the hubs it meets and keeping their offers, but dials no hub and reports

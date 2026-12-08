@@ -81,7 +81,7 @@ shared mistake:
 | Admin key | ECDSA P-256 | Each admin | Phone security hardware behind user auth; on computers, TPM 2.0 (Linux/Windows) or Secure Enclave (Mac) when available, else service-only file | Until removed, root changes, or device is silent for 35 days |
 | Recovery key | ECDSA P-256 (`K1`) and SLH-DSA-SHA2-128s (`K2`), derived from one 32-byte secret | Main device at group creation | Printed recovery sheet or sealed in a retired PIV slot on a YubiKey; not stored on devices | Until replaced by the owner |
 | Member key | ECDSA P-256 | Each device | Phone security hardware; on computers, TPM 2.0 (Linux/Windows) or Secure Enclave (Mac) when available, else service-only file | Until the device leaves the group |
-| Tunnel key | X25519 (32 bytes) | Each device using **Everywhere** | Sealed by TPM 2.0 or Secure Enclave when available, else service-only file; on phones under the local key, as the sealing keys | Until the device leaves the group |
+| Tunnel key | X25519 (32 bytes) | Each device using **Internet** | Sealed by TPM 2.0 or Secure Enclave when available, else service-only file; on phones under the local key, as the sealing keys | Until the device leaves the group |
 | Tunnel preshared key | 32 bytes (derived from `X25519MLKEM768` TLS exporter) | Each tunnel client and hub | Same as tunnel key | Rotated on rekey; until the device leaves the group |
 | Server key | ECDSA P-256 | Each hub | TPM 2.0 or Secure Enclave when available, else service-only file | Until the hub leaves; each server credential lasts 35 days |
 | Forwarder / relay identity key | ECDSA P-256 | Server on first start | Server state directory (`forwarder.pem` / `relay.pem`) | Until replaced by the operator |
@@ -103,13 +103,11 @@ levels and hardware attestation, see [Keys and attestation](guide/keys.md) and
 
 ## What is not encrypted
 
-- **mDNS announcements**: Device ID, group tag, and member port are broadcast on the local home
-  network ([protocol.md](protocol.md), section 3).
+- **mDNS announcements**: Device ID, group tag, and member port are broadcast on the local network ([protocol.md](protocol.md), section 3).
 - **Packet size and timing**: WireGuard and AmneziaWG hide content, not packet timing or exact
   sizes outside padded 64 KiB blob segments and 16 KiB chunk frames (threat 6 in
   [Threat model](threat-model.md)).
-- **Opt-in Roku remote**: Roku's External Control Protocol runs over plain HTTP on the home
-  network and requires explicit `-consent` ([Privacy: who sees what](guide/privacy.md)).
+- **Opt-in Roku remote**: Roku's External Control Protocol runs over plain HTTP on the local network and requires explicit `-consent` ([Privacy: who sees what](guide/privacy.md)).
 
 ## Changing an algorithm
 

@@ -382,6 +382,7 @@ impl Phone {
                 None => Err(Error::msg("the member stopped")),
             }));
         }
+        live.mesh.on_change(Box::new(move || ev.send(&Event::Live)));
         let up = Arc::new((Mutex::new(()), Condvar::new()));
         {
             let up = up.clone();
@@ -783,7 +784,7 @@ impl Phone {
 
     /// Why the phone does not sync: the facts its member and the group's
     /// records give; away, where a tunnel the app runs itself stands, in
-    /// place of the member's own, which stands otherwise (Everywhere on
+    /// place of the member's own, which stands otherwise (Internet on
     /// reads as on even while no device is connected).
     fn why(&self, away: Option<cbb_core::why::AwayFacts>) -> Vec<cbb_core::why::Reason> {
         cbb_core::why::diagnose(&self.why_facts(away), cbb_member::uptime::wall_ms())
@@ -1067,24 +1068,14 @@ impl Phone {
     /// key may send a hub command, as for every command.
     fn hub_command(&self, a: &ManageArgs, key: &dyn ExternalKey, root_only: bool) -> Result<Value> {
         let mesh = &self.live.mesh;
-        let mut st = mesh.state();
+        let st = mesh.state();
         let root = st.roots.last() == Some(&cbb_core::records::Key::es256(key.public()).hash());
         if root_only && !root {
             return Err(Error::msg("only the group's root names a hub's forwarder"));
         }
-        let mut d = writers::find(&st, &a.device)?.clone();
-        if root && !st.may_be_hub(&d.id) {
-            drop(st);
-            let now = cbb_member::uptime::wall_ms().max(0) as u64;
-            mesh.write_by(key, |set, k| writers::name_hub(set, k, &a.device, now))?;
-            st = mesh.state();
-            d = writers::find(&st, &a.device)?.clone();
-        }
+        let d = writers::find(&st, &a.device)?.clone();
         if !st.may_be_hub(&d.id) {
-            return Err(Error::msg(format!(
-                "the group's records do not make {} a hub; only a computer with an admin key or one the root names can be one",
-                d.name
-            )));
+            return Err(Error::msg(format!("{} cannot be a hub of the group", d.name)));
         }
         drop(st);
         if a.addrs.len() > 1 {
@@ -2180,15 +2171,15 @@ mod tests {
         let v = ok(&call("view", away))["view"].clone();
         assert!(v["warnings"].as_array().unwrap().iter().any(|r| r["code"] == "forwarder_down"), "{v}");
         assert!(error(&call("why", json!({ "away": 7 }))).starts_with("away:"));
-        // Without the app's own tunnel, why reads the member's: Everywhere
+        // Without the app's own tunnel, why reads the member's: Internet
         // on stands as on while no device is connected (not `away_off`), and
         // with no hub's offer kept, as no hub met yet.
-        assert_eq!(m.0.why_facts(None).away, None, "Everywhere is off");
+        assert_eq!(m.0.why_facts(None).away, None, "Internet is off");
         ok(&call("away", json!({ "on": true })));
         let facts = m.0.why_facts(None);
-        assert_eq!(facts.away.map(|a| a.hub_device), Some(String::new()), "Everywhere is on, no hub's offer kept");
+        assert_eq!(facts.away.map(|a| a.hub_device), Some(String::new()), "Internet is on, no hub's offer kept");
         ok(&call("away", json!({ "on": false })));
-        assert_eq!(m.0.why_facts(None).away, None, "Everywhere is off again");
+        assert_eq!(m.0.why_facts(None).away, None, "Internet is off again");
         // A collection the person makes is kept, and ungrouping undoes it;
         // this device stays first, in none (docs/apps.md, "Collections and
         // the order of the tiles").

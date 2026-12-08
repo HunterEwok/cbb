@@ -21,6 +21,9 @@ struct WhyList: View {
     /// Names the networks this computer is on now as home, as cbb network
     /// does (the Mac); nil where no reason asks for it (the phone).
     var homeNetwork: (() -> Void)? = nil
+    /// The button that does what a reason asks (WH1, WH2, WH5), as the
+    /// app does it; nil for a reason with none.
+    var button: (WhyReason) -> AnyView? = { _ in nil }
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -48,8 +51,11 @@ struct WhyList: View {
         VStack(alignment: .leading, spacing: 4) {
             reason(r, main: main)
             if r.code == "new_network", let homeNetwork {
-                Button(action: homeNetwork) { Text("This is my home network") }
-                    .accessibilityIdentifier("why-home-network")
+                Button(action: homeNetwork) { Text("Trust this network") }
+                    .accessibilityIdentifier("why-local-network")
+            }
+            if let b = button(r) {
+                b.accessibilityIdentifier("why-act-" + r.code)
             }
         }
     }
@@ -97,8 +103,8 @@ struct WhyList: View {
         case "only_device": Text("This is the group's only device.")
         case "away_off": Text("No device of the group is on this network.")
         case "new_network": Text("This computer has not met its group on this network.")
-        case "no_hub": Text("Everywhere is on, but the group has no hub.")
-        case "hub_not_met": Text("Everywhere is on, but this device has not met the hub at home yet.")
+        case "no_hub": Text("Internet is on, but the group has no hub.")
+        case "hub_not_met": Text("Internet is on, but this device has not been on the hub's local network yet.")
         case "tunnel_blocked": Text("The tunnel to the hub \(device) does not get through.")
         case "hub_unreachable": Text("The hub \(device) does not answer.")
         case "alone": Text("Connected, but no other device of the group is online.")
@@ -108,7 +114,7 @@ struct WhyList: View {
         case "forwarder_down": Text("The forwarder does not take this hub.")
         case "entries_stale": Text("The list of the forwarders' entry points is out of date.")
         case "newer": Text("The group has records of a newer version.")
-        case "unreached": Text("Devices at home cannot connect to this one: \(names).")
+        case "unreached": Text("Devices on the local network cannot connect to this one: \(names).")
         case "devices_offline": Text("Offline: \(names).")
         case "devices_sync_off": Text("Sync is off on: \(names).")
         case "devices_muted": Text("Muted: \(names).")
@@ -138,17 +144,17 @@ struct WhyList: View {
         case "stopped": Text("The group's owner decides on its alerts.")
         case "sync_off": Text("Turn sync on.")
         case "only_device": Text("Add a phone or a computer.")
-        case "away_off": Text("Turn the Everywhere switch on.")
-        case "new_network": Text("If this is your home network, mark it as home.")
-        case "no_hub": Text("Make a computer at home the hub, on its page in the app.")
-        case "hub_not_met": Text("Bring it home once while the hub is on: then it reaches the hub from anywhere.")
+        case "away_off": Text("Turn on the Internet switch.")
+        case "new_network": Text("If you trust this network, mark it as trusted.")
+        case "no_hub": Text("Make one of your computers the hub, on its page in the app.")
+        case "hub_not_met": Text("Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.")
         case "tunnel_blocked": Text("This network may block tunnels: turn on Strict networks on the hub.")
         case "hub_unreachable": Text("Check that the hub is on and online.")
         case "alone": Text("Turn on another device of the group.")
         case "relay_down": Text("Check the internet connection; CBB tries again by itself.")
-        case "hub_waiting": Text("Devices outside the home network reach it after they meet it at home with Everywhere on.")
+        case "hub_waiting": Text("Devices reach it over the internet after they connect once to its local network with Internet on.")
         case "muted": Text("Unmute it from a trusted device of the group.")
-        case "forwarder_down": Text("Devices outside the home network may not reach it; CBB tries again by itself.")
+        case "forwarder_down": Text("Devices that connect over the internet may not reach it; CBB tries again by itself.")
         case "entries_stale": Text("Update CBB on a computer of the group.")
         case "newer": Text("Update CBB on this device.")
         case "unreached": Text("Let CBB through this computer's firewall.")

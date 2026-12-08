@@ -105,7 +105,7 @@ targets:
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: tools.cbb.tile
             UTTypeConformsTo: [public.data]
-        NSLocalNetworkUsageDescription: CBB finds your computers on the home network and keeps their clipboard in sync with this phone.
+        NSLocalNetworkUsageDescription: CBB finds your computers on the local network and keeps their clipboard in sync with this phone.
         NSCameraUsageDescription: CBB scans the QR code a computer shows, to add it to your group.
         NSFaceIDUsageDescription: CBB asks for Face ID before it signs with your group's key, to add or remove a device.
         # A received image or video goes to Photos (App/Gallery.swift), which the app never reads.
@@ -157,7 +157,7 @@ targets:
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, zh-Hans, es, ru, ar, sw, he, hi]
         NSBonjourServices: [_cbb._tcp]
-        NSLocalNetworkUsageDescription: CBB finds your computers on the home network to send them what you share.
+        NSLocalNetworkUsageDescription: CBB finds your computers on the local network to send them what you share.
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController

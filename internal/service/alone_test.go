@@ -444,7 +444,7 @@ func TestFFIMember(t *testing.T) {
 
 // TestFFIPhoneAway syncs the phone's member over the internet through a Go
 // hub's tunnel, as the Aurora app does (member/src/away.rs inside the phone's
-// node): turned on at home, it keeps the hub's offer; with no address of
+// node): turned on on the local network, it keeps the hub's offer; with no address of
 // the hub but its tunnel's, it reaches the hub through the tunnel; off, it
 // forgets the keys. CBB_PHONE_ON_LINUX names phone-on-linux built with the
 // features member and tunnel.
@@ -502,7 +502,7 @@ func TestFFIPhoneAway(t *testing.T) {
 		return a
 	}
 
-	// At home: on from the join (D-152); turning it on again keeps it so;
+	// On the local network: on from the join (D-152); turning it on again keeps it so;
 	// on the next connection, the hub's offer comes.
 	call("found", map[string]any{"key": "pi", "addrs": []string{pi.addr()}})
 	waitFor(t, "the phone connected", func() bool { return peers() == 1 })
@@ -559,7 +559,7 @@ func TestFFIPhoneAway(t *testing.T) {
 	} else if err := json.Unmarshal(raw, &kept); err != nil || !kept.Paused || len(kept.Hubs) != 1 {
 		t.Errorf("tunnel.json after turning it off: %v %s", err, raw)
 	}
-	waitFor(t, "the phone syncs at home only", func() bool { return peers() == 0 })
+	waitFor(t, "the phone syncs on the local network only", func() bool { return peers() == 0 })
 }
 
 // TestFFIPhoneReach: a computer tells the phone connected to it the other
@@ -1560,7 +1560,7 @@ func TestAloneMemberAwayXHTTP(t *testing.T) {
 	})
 	piID := pi.status(t).Device
 	home := startAlone(t, bin, dir, "-no-mdns", "-no-listen", "-peer", pi.addr())
-	waitFor(t, "the small device at home", func() bool {
+	waitFor(t, "the small device on the local network", func() bool {
 		st, err := home.do(t, control.Header{Op: control.OpStatus}, "")
 		return err == nil && len(st.Status.Peers) == 1
 	})

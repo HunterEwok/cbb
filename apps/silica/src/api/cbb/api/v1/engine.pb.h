@@ -175,7 +175,7 @@ typedef struct _cbb_api_v1_SettingsSet {
 } cbb_api_v1_SettingsSet;
 
 typedef struct _cbb_api_v1_Settings {
-    /* Largest copy, in bytes, this device sends or fetches at home. */
+    /* Largest copy, in bytes, this device sends or fetches on the local network. */
     uint64_t max_copy;
     /* The same over the internet. */
     uint64_t max_copy_away;

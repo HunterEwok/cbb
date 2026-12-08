@@ -242,7 +242,7 @@ pub struct AwayStatus {}
 pub struct AwaySet {
     #[prost(bool, tag = "1")]
     pub on: bool,
-    /// The person agreed to reach a server outside home.
+    /// The person agreed to reach a server on the internet.
     #[prost(bool, tag = "2")]
     pub consent: bool,
 }
@@ -727,7 +727,7 @@ pub struct ComputerKeyboardResult {
     #[prost(message, optional, tag = "4")]
     pub settings: ::core::option::Option<computer_keyboard::Settings>,
 }
-/// computer.tv: Android TV, Google TV and Roku on the home network
+/// computer.tv: Android TV, Google TV and Roku on the local network
 /// (capability tv.remote).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ComputerTv {
@@ -747,7 +747,7 @@ pub mod computer_tv {
         pub kind: ::prost::alloc::string::String,
         #[prost(string, tag = "3")]
         pub name: ::prost::alloc::string::String,
-        /// Roku: the person agreed to unencrypted control on the home network.
+        /// Roku: the person agreed to unencrypted control on the local network.
         #[prost(bool, tag = "4")]
         pub consent: bool,
     }
@@ -1071,7 +1071,7 @@ pub struct SettingsSet {
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Settings {
-    /// Largest copy, in bytes, this device sends or fetches at home.
+    /// Largest copy, in bytes, this device sends or fetches on the local network.
     #[prost(uint64, tag = "1")]
     pub max_copy: u64,
     /// The same over the internet.
@@ -1249,6 +1249,11 @@ pub struct Device {
     /// push is not online.
     #[prost(bool, tag = "31")]
     pub near: bool,
+    /// Where the device stands as a hub, as the app's state shows it
+    /// (docs/api.md, "The app's state"); the engine's own lists leave it
+    /// unspecified.
+    #[prost(enumeration = "HubStage", tag = "32")]
+    pub hub_stage: i32,
 }
 /// What a device may do in the group.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1436,6 +1441,44 @@ pub struct DevicesAddWatch {
 pub struct DevicesAddWatchResult {
     #[prost(message, optional, tag = "1")]
     pub device: ::core::option::Option<DeviceRef>,
+}
+/// A hub's steps shown as one each, without a return to "no hub" between.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HubStage {
+    Unspecified = 0,
+    NoHub = 1,
+    /// Asked to be a hub; it has not answered yet.
+    Starting = 2,
+    Serving = 3,
+    /// Asked to stop; its clients go to the next hub.
+    Moving = 4,
+}
+impl HubStage {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HUB_STAGE_UNSPECIFIED",
+            Self::NoHub => "NO_HUB",
+            Self::Starting => "STARTING",
+            Self::Serving => "SERVING",
+            Self::Moving => "MOVING",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HUB_STAGE_UNSPECIFIED" => Some(Self::Unspecified),
+            "NO_HUB" => Some(Self::NoHub),
+            "STARTING" => Some(Self::Starting),
+            "SERVING" => Some(Self::Serving),
+            "MOVING" => Some(Self::Moving),
+            _ => None,
+        }
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1902,7 +1945,7 @@ pub struct HostLost {
     #[prost(string, tag = "1")]
     pub key: ::prost::alloc::string::String,
 }
-/// host.listen: open the port for pairing at home.
+/// host.listen: open the port for pairing on the local network.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostListen {
     /// 0 for any free port.
@@ -2554,7 +2597,7 @@ pub struct ProcessOpen {
 }
 /// Nested message and enum types in `ProcessOpen`.
 pub mod process_open {
-    /// Add a device at home (the main device; with core 0.6 also an admin).
+    /// Add a device on the local network (the main device; with core 0.6 also an admin).
     /// The device joins as a plain member; the root makes it an admin later.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct AddDevice {
@@ -2577,7 +2620,7 @@ pub mod process_open {
     pub struct Join {
         #[prost(string, tag = "4")]
         pub name: ::prost::alloc::string::String,
-        /// The person agreed to reach a server outside home (an invitation).
+        /// The person agreed to reach a server on the internet (an invitation).
         #[prost(bool, tag = "5")]
         pub consent: bool,
         #[prost(oneof = "join::Code", tags = "1, 2, 3, 6")]
@@ -2628,7 +2671,11 @@ pub mod process_open {
         #[prost(string, tag = "1")]
         pub name: ::prost::alloc::string::String,
     }
-    /// Make this device the main device with the recovery key.
+    /// Make this device the main device with the recovery key. On a device
+    /// in no group it restores the group: the app gives the key of the main
+    /// device first (host.group_key), answers need_key with the sheet, and
+    /// the engine takes the group from a device of it on the local network (connecting,
+    /// with browse); done when this device is the group's main device.
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct ChangeRoot {}
     /// An admin operation signed on the wrist by a watch that is an admin of
@@ -2737,7 +2784,8 @@ pub mod process_answer {
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct Found {
-        /// Where the window listens, host:port each.
+        /// Where the window, or a member a restore looks for, listens,
+        /// host:port each.
         #[prost(string, repeated, tag = "1")]
         pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
         /// The hash of its member's key in hex, as its announcement gives it
@@ -2868,6 +2916,21 @@ pub mod process_state {
     pub struct Connecting {
         #[prost(string, tag = "1")]
         pub name: ::prost::alloc::string::String,
+        /// A change of the main device on a device in no group, which restores
+        /// the group with its recovery key, looks for a device of the group at
+        /// home. A host that browses itself (EngineConfig.no_mdns) finds the
+        /// members that announce this group's tag (TXT g; any member when it
+        /// is empty) and hands each with process.answer found.
+        #[prost(message, optional, tag = "2")]
+        pub browse: ::core::option::Option<connecting::Browse>,
+    }
+    /// Nested message and enum types in `Connecting`.
+    pub mod connecting {
+        #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+        pub struct Browse {
+            #[prost(string, tag = "1")]
+            pub group: ::prost::alloc::string::String,
+        }
     }
     /// Ask the person; answer with process.answer confirm.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2877,7 +2940,7 @@ pub mod process_state {
         #[prost(string, tag = "2")]
         pub os: ::prost::alloc::string::String,
         /// Fingerprint of the new device's key, to compare (empty with core 0.6
-        /// at home).
+        /// on the local network).
         #[prost(string, tag = "3")]
         pub fingerprint: ::prost::alloc::string::String,
         #[prost(message, optional, tag = "4")]
@@ -3001,6 +3064,234 @@ pub mod process_state {
     }
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
+pub struct AppState {
+    /// Grows by one with every change while the epoch stays.
+    #[prost(uint64, tag = "1")]
+    pub revision: u64,
+    /// A new random number when the engine starts and when the group's main
+    /// device changes (MV6, MV8): a client that sees a new epoch draws the
+    /// whole state anew.
+    #[prost(uint64, tag = "2")]
+    pub epoch: u64,
+    /// The group as group.snapshot says; absent in no group (ST, CR, JN).
+    #[prost(message, optional, tag = "3")]
+    pub group: ::core::option::Option<GroupSnapshotResult>,
+    /// Every device of the group, this one too (HM, DC). A device shows
+    /// offline only once every way to it has been gone for five seconds;
+    /// last_seen_ms is 0 while it is online.
+    #[prost(message, repeated, tag = "4")]
+    pub devices: ::prost::alloc::vec::Vec<Device>,
+    /// The tiles of Home as the person arranged them (HM16 to HM18).
+    #[prost(message, optional, tag = "5")]
+    pub view: ::core::option::Option<DevicesViewResult>,
+    /// This device's own sync: on, off, muted (HM5, HM11).
+    #[prost(message, optional, tag = "6")]
+    pub standing: ::core::option::Option<Standing>,
+    /// Sync over the internet (HM7 to HM10, AV): a change of its connection
+    /// shows only when it lasts a second; seen_ms is 0.
+    #[prost(message, optional, tag = "7")]
+    pub internet: ::core::option::Option<Away>,
+    /// What the screens need of engine.status: an update, a bug report that
+    /// waits, a computer's remote paste and hub permission.
+    #[prost(message, optional, tag = "8")]
+    pub engine: ::core::option::Option<EngineStatusResult>,
+    /// The open notices of the group (NT), the outcomes of actions too.
+    #[prost(message, repeated, tag = "9")]
+    pub notices: ::prost::alloc::vec::Vec<Notice>,
+    /// The actions that wait for another device (DC14, DC15, DC20, DC21).
+    #[prost(message, repeated, tag = "10")]
+    pub pending: ::prost::alloc::vec::Vec<Pending>,
+    /// What may be pressed now, and why not.
+    #[prost(message, optional, tag = "11")]
+    pub can: ::core::option::Option<Can>,
+    /// What this device can do, on which the scenario's branches depend.
+    #[prost(message, optional, tag = "12")]
+    pub capabilities: ::core::option::Option<Capabilities>,
+    /// Why copies do not flow, most severe first (WH); the Home icon shows
+    /// while it is not empty.
+    #[prost(message, repeated, tag = "13")]
+    pub why: ::prost::alloc::vec::Vec<Why>,
+    /// What the engine asks the host to do without asking the person: today
+    /// "renew_server_keys" on a main phone whose server credentials period
+    /// ends within 14 days (HM21), done with the check at the app's entry.
+    #[prost(string, repeated, tag = "14")]
+    pub duties: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Until when the person's entry into the app counts as human
+    /// confirmation, as the host said (host.entered); 0 for none.
+    #[prost(uint64, tag = "15")]
+    pub entered_until_ms: u64,
+}
+/// An action that waits for another device to answer, or for its outcome to
+/// show in the state.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Pending {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    /// "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
+    /// "freeze", "thaw", "strict_networks", "remove", "paste", "action",
+    /// "mute" or "unmute".
+    #[prost(string, tag = "2")]
+    pub action: ::prost::alloc::string::String,
+    #[prost(bytes = "vec", tag = "3")]
+    pub device: ::prost::alloc::vec::Vec<u8>,
+    /// Unix milliseconds.
+    #[prost(uint64, tag = "4")]
+    pub since_ms: u64,
+    /// The action ends with a notice by then, if no outcome came.
+    #[prost(uint64, tag = "5")]
+    pub until_ms: u64,
+    #[prost(enumeration = "pending::Stage", tag = "6")]
+    pub stage: i32,
+    /// The action has a reverse this device may send (DC20).
+    #[prost(bool, tag = "7")]
+    pub can_cancel: bool,
+}
+/// Nested message and enum types in `Pending`.
+pub mod pending {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Stage {
+        Unspecified = 0,
+        /// Sent; the device has not answered.
+        Sent = 1,
+        /// The device answered; its outcome has not reached the state yet.
+        WaitingDevice = 2,
+        /// The person cancelled: the engine sends the reverse once the outcome
+        /// is known (DC21).
+        Cancelling = 3,
+    }
+    impl Stage {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STAGE_UNSPECIFIED",
+                Self::Sent => "SENT",
+                Self::WaitingDevice => "WAITING_DEVICE",
+                Self::Cancelling => "CANCELLING",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STAGE_UNSPECIFIED" => Some(Self::Unspecified),
+                "SENT" => Some(Self::Sent),
+                "WAITING_DEVICE" => Some(Self::WaitingDevice),
+                "CANCELLING" => Some(Self::Cancelling),
+                _ => None,
+            }
+        }
+    }
+}
+/// What may be pressed now: on every other device, and on the group.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Can {
+    #[prost(message, repeated, tag = "1")]
+    pub devices: ::prost::alloc::vec::Vec<DeviceCan>,
+    #[prost(message, repeated, tag = "2")]
+    pub group: ::prost::alloc::vec::Vec<Allowed>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct DeviceCan {
+    #[prost(bytes = "vec", tag = "1")]
+    pub device: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag = "2")]
+    pub actions: ::prost::alloc::vec::Vec<Allowed>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Allowed {
+    /// An action as Device.actions names it, or for the group "add_device"
+    /// and "move_group".
+    #[prost(string, tag = "1")]
+    pub action: ::prost::alloc::string::String,
+    #[prost(bool, tag = "2")]
+    pub allowed: bool,
+    /// Why not, as a code of the app's message catalogue: "waiting" (another
+    /// action on the device waits), "offline", "rights" (the records do not
+    /// let this device), "file_key" (its key is in a file).
+    #[prost(string, tag = "3")]
+    pub why: ::prost::alloc::string::String,
+}
+/// What this device can do (the scenario's "Device abilities").
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Capabilities {
+    #[prost(enumeration = "DeviceKind", tag = "1")]
+    pub kind: i32,
+    /// As the device's hello says: "laptop", "phone", "watch" and so on.
+    #[prost(string, tag = "2")]
+    pub form: ::prost::alloc::string::String,
+    /// Its key is in hardware.
+    #[prost(bool, tag = "3")]
+    pub hardware_key: bool,
+    /// It may serve as a hub: a computer the records let be one.
+    #[prost(bool, tag = "4")]
+    pub may_hub: bool,
+    /// What the host said with host.abilities.
+    #[prost(bool, tag = "5")]
+    pub camera: bool,
+    #[prost(bool, tag = "6")]
+    pub push: bool,
+    #[prost(bool, tag = "7")]
+    pub push_allowed: bool,
+    #[prost(bool, tag = "8")]
+    pub paired_watch: bool,
+}
+/// state.watch: the state now, and from then on the event state_changed
+/// with each new revision on the events of the engine. A client that
+/// already has a state names it; the answer is the state now all the same.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct StateWatch {
+    #[prost(uint64, tag = "1")]
+    pub have_epoch: u64,
+    #[prost(uint64, tag = "2")]
+    pub have_revision: u64,
+}
+/// state.get: the state now, for a host without the events (a widget, the
+/// Share sheet, a notification).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct StateGet {}
+/// intent.cancel: cancel a pending action (DC20). The engine sends the
+/// reverse once the action's outcome is known, and nothing when the device
+/// did not do it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct IntentCancel {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+}
+/// host.abilities: what the host can do, for capabilities.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostAbilities {
+    #[prost(bool, tag = "1")]
+    pub camera: bool,
+    #[prost(bool, tag = "2")]
+    pub push: bool,
+    /// The system lets the app notify (SE3).
+    #[prost(bool, tag = "3")]
+    pub push_allowed: bool,
+    #[prost(bool, tag = "4")]
+    pub paired_watch: bool,
+}
+/// host.entered: the person entered the app by face, finger or passcode
+/// on a phone; the check counts as human confirmation until until_ms (Unix
+/// milliseconds), and the host does the state's duties with it.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostEntered {
+    #[prost(uint64, tag = "1")]
+    pub until_ms: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Request {
     /// API version of the client.
     #[prost(uint32, tag = "1")]
@@ -3015,7 +3306,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 200, 201, 202, 204, 205, 206, 207, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3141,6 +3432,12 @@ pub mod request {
         ComputerTv(super::ComputerTv),
         #[prost(message, tag = "123")]
         ComputerHubAllow(super::ComputerHubAllow),
+        #[prost(message, tag = "130")]
+        StateWatch(super::StateWatch),
+        #[prost(message, tag = "131")]
+        StateGet(super::StateGet),
+        #[prost(message, tag = "132")]
+        IntentCancel(super::IntentCancel),
         #[prost(message, tag = "200")]
         HostFound(super::HostFound),
         #[prost(message, tag = "201")]
@@ -3155,6 +3452,10 @@ pub mod request {
         HostWait(super::HostWait),
         #[prost(message, tag = "207")]
         HostNear(super::HostNear),
+        #[prost(message, tag = "208")]
+        HostAbilities(super::HostAbilities),
+        #[prost(message, tag = "209")]
+        HostEntered(super::HostEntered),
         #[prost(message, tag = "210")]
         HostNewDeviceKey(super::HostNewDeviceKey),
         #[prost(message, tag = "211")]
@@ -3224,7 +3525,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 81, 82, 83, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 81, 82, 83, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3312,6 +3613,8 @@ pub mod response {
         ComputerTv(super::ComputerTvResult),
         #[prost(message, tag = "123")]
         ComputerHubAllow(super::ComputerHubAllowResult),
+        #[prost(message, tag = "130")]
+        State(super::AppState),
         #[prost(message, tag = "200")]
         HostListen(super::HostListenResult),
         #[prost(message, tag = "201")]
@@ -3362,7 +3665,10 @@ pub mod response {
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof = "event::Event", tags = "20, 21, 22, 60, 61, 62, 63, 64, 110, 1, 2")]
+    #[prost(
+        oneof = "event::Event",
+        tags = "20, 21, 22, 60, 61, 62, 63, 64, 110, 130, 1, 2"
+    )]
     pub event: ::core::option::Option<event::Event>,
 }
 /// Nested message and enum types in `Event`.
@@ -3424,6 +3730,9 @@ pub mod event {
         GroupJoinRequest(JoinRequest),
         #[prost(message, tag = "110")]
         Process(super::ProcessState),
+        /// The state's next revision, after state.watch.
+        #[prost(message, tag = "130")]
+        StateChanged(super::AppState),
         /// Debug mode only.
         #[prost(string, tag = "1")]
         EngineLog(::prost::alloc::string::String),

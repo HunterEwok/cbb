@@ -80,6 +80,13 @@ struct NoticesCard: View {
             return String(localized: "\(name) left the group.", bundle: .app)
         case "returned_after_removal":
             return String(localized: "\(device) was removed before the main device changed, and counts again now: remove it again if it should not be in the group.", bundle: .app)
+        case "action_refused":
+            // From the app's state: an action whose card is closed now.
+            return String(localized: "\(device) refused it.", bundle: .app)
+        case "action_no_answer":
+            return String(localized: "\(device) did not answer in time. Try again.", bundle: .app)
+        case "cancel_refused":
+            return String(localized: "\(device) refused the cancel: the change stays.", bundle: .app)
         case "recovery_not_saved":
             return String(localized: "The group's recovery key is not saved yet: without it, losing this phone means making the group again.", bundle: .app)
         default:

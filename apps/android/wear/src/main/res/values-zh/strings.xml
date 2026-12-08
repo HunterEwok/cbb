@@ -13,8 +13,8 @@
     <string name="ask_freeze">冻结 %1$s？它名义上仍是管理员，但在某位管理员解冻它之前，它签署的任何内容都无效。</string>
     <string name="ask_paste_off">关闭 %1$s 上的远程粘贴？</string>
     <string name="ask_remove">从群组中移除 %1$s？</string>
-    <string name="away">随处</string>
-    <string name="away_at_home">在家：直接同步。</string>
+    <string name="away">互联网</string>
+    <string name="away_at_home">本地网络：直接同步。</string>
     <string name="away_connected">通过你的中心节点。</string>
     <string name="away_connecting">正在连接中心节点…</string>
     <string name="away_off">关</string>

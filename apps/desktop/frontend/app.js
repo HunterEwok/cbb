@@ -218,7 +218,7 @@ function hubLine(d, me) {
   return `<div class="card actions"><button data-action="hub-forward" ${busy}>${esc(t("Make it a hub that only passes them on"))}</button></div>`;
 }
 
-// The servers outside home in Settings, as the Mac app has them: this
+// The servers on the internet in Settings, as the Mac app has them: this
 // hub's strict networks and its forwarder, and the group's blind relay,
 // which the main device sets. Each server is the project's (cbb.tools,
 // filled in) or the user's own (its address and key); the forwarder is the
@@ -377,14 +377,14 @@ function renderSwitches(inGroup) {
   const globe = $("away");
   globe.setAttribute("aria-pressed", String(!!away));
   globe.disabled = state.busy || (!on && !away);
-  const awayText = away ? t("Everywhere is on") : on ? t("Everywhere is off") : t("Everywhere waits while sync is off");
+  const awayText = away ? t("Internet is on") : on ? t("Internet is off") : t("Internet waits while sync is off");
   globe.title = awayText;
   globe.setAttribute("aria-label", awayText);
   const badge = $("away-badge");
   badge.hidden = !away;
   if (!away) return;
   const bad = !away.hub && away.error;
-  badge.textContent = away.hub ? t("hub") : away.through ? t("through the tunnel") : bad ? t("hub unreachable") : t("at home");
+  badge.textContent = away.hub ? t("hub") : away.through ? t("through the tunnel") : bad ? t("hub unreachable") : t("local network");
   badge.classList.toggle("bad", !!bad);
   badge.title = away.error ?? "";
 }
@@ -953,7 +953,7 @@ function renderDetail() {
   else if (kind === "phone" || kind === "tablet") lines.push([t("MAC address"), t("hidden by the system")]);
   lines.push([t("Role"), t({ phone: "Phone app", watch: "Watch" }[d.role] ?? "Member")]);
   if (d.forward_only) lines.push([t("Copies"), t("Passes them on, reads none")]);
-  if (d.hub) lines.push([t("Everywhere"), state.status?.away?.hub_device === d.id ? t("The group's hub, in use now") : t("The group's hub")]);
+  if (d.hub) lines.push([t("Internet"), state.status?.away?.hub_device === d.id ? t("The group's hub, in use now") : t("The group's hub")]);
   if (d.muted) lines.push([t("Copies"), muteUntil(d.muted_until_ms)]);
   if (!d.online && d.last_seen_ms) lines.push([t("Last seen"), new Date(d.last_seen_ms).toLocaleString(lang)]);
   lines.push([t("Device ID"), d.id, true]);
@@ -1112,22 +1112,22 @@ async function deviceAction(action) {
       // user's word here; another one must have it on already.
       const awayOn = d.self && !state.status?.away;
       const text = awayOn
-        ? t("A hub needs sync over the internet, which is off on this computer, so this turns it on first. Your devices outside the home network then reach the group through this computer, through the project's forwarder at cbb.tools.")
+        ? t("A hub needs sync over the internet, which is off on this computer, so this turns it on first. Your devices that connect over the internet then reach the group through this computer, through the project's forwarder at cbb.tools.")
         : d.self
-          ? t("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools.")
-          : t("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.");
+          ? t("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools.")
+          : t("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.");
       if (await ask(t("Make %s a hub?", d.name), text, t("Make it a hub"))) await waitAct(d, "MakeHub", d.self ? "" : d.id, awayOn, false);
       break;
     }
     case "hub-forward":
-      if (await ask(t("Make %s a hub?", d.name), t("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.") +
+      if (await ask(t("Make %s a hub?", d.name), t("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.") +
         " " + t("A hub that only passes the copies on cannot read them: they are sealed to your other devices only, so its keys need no hardware."), t("Make it a hub"))) await waitAct(d, "MakeHub", d.id, false, true);
       break;
     case "unhub": {
       const other = state.devices.some((x) => x.id !== d.id && x.hub);
       const text = other
-        ? t("Your devices outside the home network then go through the group's next hub.")
-        : t("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.");
+        ? t("Your devices that connect over the internet then go through the group's next hub.")
+        : t("The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.");
       if (await ask(t("Stop %s being the hub?", d.name), text, t("Stop being the hub"))) await waitAct(d, "StopHub", d.self ? "" : d.id);
       break;
     }
@@ -1271,8 +1271,8 @@ function whyTitle(r) {
     case "only_device": return t("This is the group's only device.");
     case "away_off": return t("No device of the group is on this network.");
     case "new_network": return t("This computer has not met its group on this network.");
-    case "no_hub": return t("Everywhere is on, but the group has no hub.");
-    case "hub_not_met": return t("Everywhere is on, but this device has not met the hub at home yet.");
+    case "no_hub": return t("Internet is on, but the group has no hub.");
+    case "hub_not_met": return t("Internet is on, but this device has not been on the hub's local network yet.");
     case "tunnel_blocked": return t("The tunnel to the hub %s does not get through.", r.device);
     case "hub_unreachable": return t("The hub %s does not answer.", r.device);
     case "alone": return t("Connected, but no other device of the group is online.");
@@ -1282,7 +1282,7 @@ function whyTitle(r) {
     case "forwarder_down": return t("The forwarder does not take this hub.");
     case "entries_stale": return t("The list of the forwarders' entry points is out of date.");
     case "newer": return t("The group has records of a newer version.");
-    case "unreached": return t("Devices at home cannot connect to this one: %s.", names);
+    case "unreached": return t("Devices on the local network cannot connect to this one: %s.", names);
     case "devices_offline": return t("Offline: %s.", names);
     case "devices_sync_off": return t("Sync is off on: %s.", names);
     case "devices_muted": return t("Muted: %s.", names);
@@ -1309,17 +1309,17 @@ function whyAction(r) {
     case "stopped": return t("The group's owner decides on its alerts.");
     case "sync_off": return t("Turn sync on.");
     case "only_device": return t("Add a phone or a computer.");
-    case "away_off": return t("Turn on Everywhere to sync over the internet.");
-    case "new_network": return t("If this is your home network, mark it as home.");
-    case "no_hub": return t("Make a computer at home the hub, on its page in the app.");
-    case "hub_not_met": return t("Bring it home once while the hub is on: then it reaches the hub from anywhere.");
+    case "away_off": return t("Turn on Internet.");
+    case "new_network": return t("If you trust this network, mark it as trusted.");
+    case "no_hub": return t("Make one of your computers the hub, on its page in the app.");
+    case "hub_not_met": return t("Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.");
     case "tunnel_blocked": return t("This network may block tunnels: turn on Strict networks on the hub.");
     case "hub_unreachable": return t("Check that the hub is on and online.");
     case "alone": return t("Turn on another device of the group.");
     case "relay_down": return t("Check the internet connection; CBB tries again by itself.");
-    case "hub_waiting": return t("Devices outside the home network reach it after they meet it at home with Everywhere on.");
+    case "hub_waiting": return t("Devices reach it over the internet after they connect once to its local network with Internet on.");
     case "muted": return t("Unmute it from a trusted device of the group.");
-    case "forwarder_down": return t("Devices outside the home network may not reach it; CBB tries again by itself.");
+    case "forwarder_down": return t("Devices that connect over the internet may not reach it; CBB tries again by itself.");
     case "entries_stale": return t("Update CBB on a computer of the group.");
     case "admins_conflict": return t("On the group's main device, decide in its alerts.");
     case "admits_conflict": return t("On the main device, admit the device yourself, remove it, or remove one of the two admins.");
@@ -1343,7 +1343,7 @@ function renderWhy() {
     const detail = (state.settings?.details ?? state.show_details) ? [r.code, r.detail].filter(Boolean).join(": ") : "";
     // A network where the group is, which this computer has not met it
     // on, the user names as home here, as cbb network does.
-    const fix = r.code === "new_network" ? `<button data-home-network ${state.busy ? "disabled" : ""}>${esc(t("This is my home network"))}</button>` : "";
+    const fix = r.code === "new_network" ? `<button data-local-network ${state.busy ? "disabled" : ""}>${esc(t("Trust this network"))}</button>` : "";
     return `<div class="why ${esc(r.level)}${main ? " main" : ""}" data-code="${esc(r.code)}"><div>${esc(whyTitle(r))}</div>` +
       (action ? `<div class="dim small">${esc(action)}</div>` : "") + fix +
       (detail ? `<div class="dim small mono">${esc(detail)}</div>` : "") + `</div>`;
@@ -1723,7 +1723,7 @@ document.addEventListener("click", async (e) => {
     const on = !(el.dataset.syncFor ? state.devices.find((d) => d.id === el.dataset.syncFor)?.mode !== "own" : state.status?.mode !== "own");
     return act("SetSync", el.dataset.syncFor, on, 0);
   }
-  if (el.dataset.homeNetwork !== undefined) return act("HomeNetwork");
+  if (el.dataset.localNetwork !== undefined) return act("HomeNetwork");
   if (el.dataset.strict) {
     // The box stays as it was until the change is saved and the status
     // says so.
@@ -1732,8 +1732,8 @@ document.addEventListener("click", async (e) => {
     const to = tunnelAfter(el.dataset.strict, el.dataset.strict === "web" ? cur !== "vless" : cur === "plain");
     if (to === cur) return;
     const text = to === "vless"
-      ? t("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings the next time they meet this hub at home; until then they do not reach it from outside the home network.")
-      : t("Your devices get the new settings the next time they meet this hub at home; until then they do not reach it from outside the home network.");
+      ? t("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings the next time they are on this hub's local network; until then they do not reach it over the internet.")
+      : t("Your devices get the new settings the next time they are on this hub's local network; until then they do not reach it over the internet.");
     if (await ask(t("Change how the hub's tunnel hides?"), text, t("Change"))) await act("SetHub", to, "", "");
     return;
   }
@@ -1773,7 +1773,7 @@ document.addEventListener("click", async (e) => {
 // turnAway asks first, as cbb does, then turns sync over the internet on.
 async function turnAway() {
   if (state.status?.away || state.status?.mode === "own") return;
-  if (!(await ask(t("Turn Everywhere on?"),
+  if (!(await ask(t("Turn Internet on?"),
     t("This computer then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: encrypt the disk, keep the service's folder out of unencrypted backups, and remove the computer at once if it is lost."),
     t("Turn on")))) return;
   await act("SetAway", true);

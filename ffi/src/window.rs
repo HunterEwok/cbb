@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! A phone's home window on the records of 0.6 (docs/protocol.md, "Pairing
-//! in 0.6"): an admin phone, or the root phone, lets a device join at home.
+//! in 0.6"): an admin phone, or the root phone, lets a device join on the local network.
 //! The app keeps its member port open (the member's `listen`), opens the
 //! window with the key that admits (its admin key, or the root's) and shows
 //! the QR code the window gives (the port's addresses, the phone's key

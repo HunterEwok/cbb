@@ -244,6 +244,7 @@ struct S<'a> {
     ttl: Option<u64>,
     /// The face the registration names; None for the connection's own.
     face: Option<[u8; 16]>,
+    silent: bool,
 }
 
 impl S<'_> {
@@ -261,13 +262,14 @@ impl S<'_> {
             seq: self.seq,
             slot: self.slot,
             challenge: self.challenge,
+            silent: self.silent,
         })
         .unwrap()
     }
 }
 
 fn s<'a>(k: &'a ServerKey, env: u64, token: &'a [u8], seq: u64) -> S<'a> {
-    S { k, env, token, slot: SLOT, seq, challenge: None, ttl: None, face: None }
+    S { k, env, token, slot: SLOT, seq, challenge: None, ttl: None, face: None, silent: false }
 }
 
 /// Sends body to token of env under the phone's send key `k` and seq.
@@ -465,6 +467,7 @@ fn a_send_that_does_not_hold_is_refused_and_too_many_close_the_connection() {
             seq: t0,
             slot: SLOT,
             challenge: None,
+            silent: false,
         });
         assert_eq!(r.unwrap().status, push::SENT_STALE);
     }
@@ -481,6 +484,7 @@ fn a_send_that_does_not_hold_is_refused_and_too_many_close_the_connection() {
         seq: 1,
         slot: SLOT,
         challenge: None,
+        silent: false,
     });
     assert_eq!(r.unwrap().status, push::SENT_KEY);
     assert_eq!(w.fake.bodies(), 0);
@@ -501,6 +505,7 @@ fn a_send_that_does_not_hold_is_refused_and_too_many_close_the_connection() {
         seq: 2,
         slot: SLOT,
         challenge: None,
+        silent: false,
     });
     assert!(r.is_err(), "the connection stayed open: {r:?}");
     w.service.stop();
@@ -872,6 +877,7 @@ fn live_push_to_a_phone() {
             seq: r.seq,
             slot: on.slot,
             challenge: on.challenge,
+            silent: false,
         })
         .unwrap();
     std::eprintln!("status {} retry {:?}", sent.status, sent.retry_ms);
@@ -1224,7 +1230,7 @@ fn a_registration_holds_only_on_its_own_groups_connection() {
         assert_eq!(r.status, push::SENT_STALE, "group {g}");
     }
     assert_eq!(w.fake.bodies(), bodies, "nothing reached the phone from them");
-    // At home it still goes.
+    // On the local network it still goes.
     assert_eq!(send(&mut home, &phone, push::ENV_APNS, &token, t0 + 1, &body(3)).status, push::SENT);
     w.service.stop();
 }
@@ -1775,6 +1781,7 @@ fn an_answer_that_comes_a_byte_at_a_time_holds_a_send_only_until_the_deadline() 
         seq: t0,
         slot: SLOT,
         challenge: None,
+        silent: false,
     });
     let took = start.elapsed();
     assert!(r.is_err(), "a send whose answer trickles in past the deadline is given up");

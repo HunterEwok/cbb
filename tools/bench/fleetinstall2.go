@@ -134,7 +134,7 @@ func installedCases(ctx context.Context, r *Report, d *Device, archive string) {
 
 // ufwRules (S12): on a computer whose ufw is on, install.sh --express adds
 // exactly the rules docs/guide/install.md lists: TCP to the member port
-// and UDP 5353 from the home networks only, each with the comment
+// and UDP 5353 from the local networks only, each with the comment
 // cbb; uninstall.sh takes away those and no other.
 func ufwRules(ctx context.Context, r *Report, f *Fleet, archive string) {
 	const p = "fleet/S12-firewall/"
@@ -146,7 +146,7 @@ func ufwRules(ctx context.Context, r *Report, f *Fleet, archive string) {
 			return err
 		}
 		// Docker turns IPv6 off in a container on a network without it;
-		// a computer at home has it, and install.sh's rules name fe80::/10.
+		// a computer on the local network has it, and install.sh's rules name fe80::/10.
 		// A kernel without IPv6 at all (ipv6.disable=1) gets IPv4 rules
 		// only, and install.sh must not fail on it.
 		if out, _ := Run(ctx, d, "test -d /proc/sys/net/ipv6 && echo yes; true", ""); strings.TrimSpace(out) != "yes" {
@@ -195,7 +195,7 @@ func ufwRules(ctx context.Context, r *Report, f *Fleet, archive string) {
 		if err != nil {
 			return err
 		}
-		// The home networks install.sh must name: the private IPv4
+		// The local networks install.sh must name: the private IPv4
 		// routes this computer is on, and link-local and unique-local IPv6
 		// when ufw takes IPv6.
 		routes, err := Run(ctx, d, `ip -o -f inet route show scope link | awk '{print $1}'`, "")
@@ -226,7 +226,7 @@ func ufwRules(ctx context.Context, r *Report, f *Fleet, archive string) {
 			if strings.Contains(l, "# cbb") {
 				rule, ok := ufwRule(l)
 				if !ok || !want[rule] {
-					return fmt.Errorf("install.sh added a rule it does not list: %q (home networks here: %q)", l, nets)
+					return fmt.Errorf("install.sh added a rule it does not list: %q (local networks here: %q)", l, nets)
 				}
 				got[rule] = true
 			}
@@ -315,7 +315,7 @@ func lastLines(s string, n int) string {
 }
 
 // inviteGrant (G15): a join by invitation on a computer whose unit lets
-// the service reach only the home network: while it joins, the service may
+// the service reach only the local network: while it joins, the service may
 // reach the hub's addresses (the drop-in away.conf allows them), and once
 // the join fails, as with a hub that is not there, they are taken back.
 func inviteGrant(ctx context.Context, r *Report, f *Fleet, archive string) {

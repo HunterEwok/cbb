@@ -63,10 +63,8 @@ pub(crate) fn refusal(why: &str) -> Option<&'static str> {
         w::ACTION_MISSING => tr!("That device has no such quick action."),
         w::ACTION_NOT_FOR_YOU => tr!("That device runs this quick action only for other devices."),
         w::ACTION_KEY_IN_FILE => tr!("That device runs this quick action only for devices whose keys are in hardware."),
-        w::HUB_OFF => tr!(
-            "That computer cannot be made a hub yet. On it, turn on sync over the internet, or allow it: sudo cbb global hub allow on."
-        ),
-        w::NOT_A_HUB => tr!("The main device must make that computer a hub first."),
+        w::HUB_OFF => tr!("That computer becomes a hub once sync over the internet is turned on there."),
+        w::NOT_A_HUB => tr!("That device cannot be a hub."),
         w::NO_COMMAND => tr!("That device does not have this command."),
         _ => return None,
     })
@@ -381,7 +379,7 @@ pub(crate) fn config(g: &Global, args: &[String]) -> Result<()> {
     println!(
         "{}",
         tr!(
-            "max-copy       {}  the largest copy of images and files this device sends or fetches at home",
+            "max-copy       {}  the largest copy of images and files this device sends or fetches on the local network",
             crate::copies::size_text(media.max_copy)
         )
     );
@@ -480,7 +478,9 @@ fn read_secret_line(limit: usize) -> Result<String> {
 
 /// cbb recovery: claims the group with its recovery key, typed from the
 /// sheet or its QR code's text, or on a YubiKey with -yubikey, as Go's
-/// cmdRecovery. The key comes from standard input, never the command line.
+/// cmdRecovery; on a device in no group it restores the group from a
+/// device of it on the local network. The key comes from standard input, never the
+/// command line.
 pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     use std::io::{IsTerminal, Write as _};
     fn use_text() -> &'static str {
@@ -505,7 +505,15 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     let terminal = std::io::stdin().is_terminal();
     // Who stays and who leaves, asked once before the key is typed: a
     // change of root cannot be undone.
-    if terminal && let Ok(m) = request(g, &Message::new(header("devices"), Vec::new())) {
+    // In no group, the key restores the group from a device of it on the local network.
+    let restoring = request(g, &Message::new(header("status"), Vec::new()))
+        .ok()
+        .and_then(|m| m.header.status)
+        .is_some_and(|s| s.group.is_empty());
+    if terminal
+        && !restoring
+        && let Ok(m) = request(g, &Message::new(header("devices"), Vec::new()))
+    {
         let leaves = |d: &crate::control::Device| {
             h.leave
                 .iter()
@@ -550,6 +558,15 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
         eprintln!("{}", tr!("Touch the YubiKey when it blinks."));
     }
     let m = request(g, &Message::new(h, text.into_bytes()))?;
+    if m.header.done && restoring {
+        println!(
+            "{}",
+            tr!(
+                "The group is restored: this device is its root now, and every device stays in the group; cbb remove takes out a lost one."
+            )
+        );
+        return Ok(());
+    }
     // The group changes its root at once (rule 33).
     if m.header.done {
         println!(
@@ -795,8 +812,8 @@ mod tests {
             ("action_missing", "no such quick action"),
             ("action_not_for_you", "other devices"),
             ("action_key_in_file", "hardware"),
-            ("hub_off", "sudo cbb global hub allow on"),
-            ("not_a_hub", "a hub first"),
+            ("hub_off", "turned on there"),
+            ("not_a_hub", "cannot be a hub"),
             ("no_command", "this command"),
         ] {
             let got = refusal(word).unwrap_or_else(|| panic!("{word} has no advice"));

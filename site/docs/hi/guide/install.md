@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6d4d050b456e -->
+<!-- source: 108f0b6776c3 -->
 # इंस्टॉल करना
 
 उन लोगों के लिए जो किसी कंप्यूटर, राउटर या होम सर्वर पर Connect Beyond Borders इंस्टॉल, अपडेट, सत्यापित या हटा रहे हैं। फ़ोन, टैबलेट, घड़ी और टीवी ऐप्स के लिए [ऐप](apps.md) देखें।
@@ -156,7 +156,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
    apk update && apk add cbb
    ```
 
-`apk del cbb` पैकेज को हटा देता है और कुंजियों को `/etc/cbb` में सुरक्षित रखता है। ध्यान दें कि `mips` और `mipsle` राउटर बिल्ड केवल घर के नेटवर्क पर सिंक करते हैं (इंटरनेट से सिंक नहीं होता)।
+`apk del cbb` पैकेज को हटा देता है और कुंजियों को `/etc/cbb` में सुरक्षित रखता है। ध्यान दें कि `mips` और `mipsle` राउटर बिल्ड केवल लोकल नेटवर्क पर सिंक करते हैं (इंटरनेट से सिंक नहीं होता)।
 
 ## FreeBSD
 
@@ -168,7 +168,7 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 
 इंस्टॉलर `cbb` इंस्टॉल करता है, एक `rc.d` स्क्रिप्ट जोड़ता है जो `daemon(8)` के ज़रिए सेवा चलाती है, और `rc.conf` में `cbb_enable="YES"` जोड़ता है। कुंजियाँ `/var/db/cbb` में और सेटिंग्स `/usr/local/etc/cbb` में रहती हैं।
 
-- **OPNsense:** वही इंस्टॉलर एक प्लगइन हुक जोड़ता है जिससे सेवा **System > Diagnostics > Services** के अंतर्गत दिखाई देती है और इसके फ़ायरवॉल नियम (`pf` एंकर `cbb` में) फ़िल्टर रीलोड होने पर भी बने रहते हैं। Connect Beyond Borders चलते समय **Services > mDNS Repeater** बंद रखें, क्योंकि दोनों को UDP पोर्ट 5353 चाहिए और सेवा हर घरेलू इंटरफ़ेस पर mDNS का जवाब खुद देती है।
+- **OPNsense:** वही इंस्टॉलर एक प्लगइन हुक जोड़ता है जिससे सेवा **System > Diagnostics > Services** के अंतर्गत दिखाई देती है और इसके फ़ायरवॉल नियम (`pf` एंकर `cbb` में) फ़िल्टर रीलोड होने पर भी बने रहते हैं। Connect Beyond Borders चलते समय **Services > mDNS Repeater** बंद रखें, क्योंकि दोनों को UDP पोर्ट 5353 चाहिए और सेवा हर LAN इंटरफ़ेस पर mDNS का जवाब खुद देती है।
 - **pfSense (असमर्थित):** इंस्टॉलर pfSense पर चलता है, **Firewall > Rules** के तहत मैन्युअल रूप से जोड़ने के लिए नियम छापता है, और pfSense सिस्टम अपडेट से यह हट सकता है।
 - **FreeBSD डेस्कटॉप:** X11 पर, या data-control प्रोटोकॉल वाले Wayland कंपोज़िटरों पर (जैसे KDE, sway और Hyprland), जब आप फिर से लॉग इन करते हैं तो XDG ऑटोस्टार्ट `cbb agent` शुरू करता है। रिमोट पेस्ट X11 पर XTEST और wlroots डेस्कटॉप पर वर्चुअल कीबोर्ड इस्तेमाल करता है; FreeBSD पर GNOME रिमोट पेस्ट स्वीकार नहीं करता क्योंकि `logind` के बिना लॉक-स्क्रीन की स्थिति उपलब्ध नहीं होती।
 
@@ -186,7 +186,7 @@ docker compose -f compose.home.yaml exec cbb cbb pair
 
 ## फ़ायरवॉल
 
-Connect Beyond Borders को केवल आपके घर के नेटवर्क से आने वाले **TCP पोर्ट 8764** (या आपके कस्टम सदस्य पोर्ट) और **UDP पोर्ट 5353** (mDNS) की आवश्यकता होती है।
+Connect Beyond Borders को केवल लोकल नेटवर्क से आने वाले **TCP पोर्ट 8764** (या आपके कस्टम सदस्य पोर्ट) और **UDP पोर्ट 5353** (mDNS) की आवश्यकता होती है।
 
 इंस्टॉलर आपके फ़ायरवॉल का पता लगाता है (Linux पर `ufw`, `firewalld`, `nftables` या `iptables`; FreeBSD पर `pf`, `ipfw` या OPNsense; macOS एप्लिकेशन फ़ायरवॉल; Windows Firewall)। फ़ायरवॉल बंद हो तो वह उसके बारे में कुछ नहीं कहता। चालू हो तो वह ज़रूरी पोर्ट दिखाता है और पूछता है कि क्या Connect Beyond Borders उन्हें अनुमति दे और नियम अपडेट रखे:
 

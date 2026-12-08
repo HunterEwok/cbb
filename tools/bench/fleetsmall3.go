@@ -10,9 +10,9 @@ import (
 )
 
 // smallAway (W17): the small device as a client of the hub's tunnel. It meets
-// the hub at home, takes its plain WireGuard offer, and syncs through the
+// the hub on the local network, takes its plain WireGuard offer, and syncs through the
 // tunnel once it is away; when the hub hides its tunnel (AmneziaWG), the
-// small device takes the new offer at home and reaches the hub over the internet
+// small device takes the new offer on the local network and reaches the hub over the internet
 // with AmneziaWG.
 func smallAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/W17-small-client/"
@@ -59,11 +59,11 @@ func smallAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		if _, err := Run(ctx, hub, a.hubCmd(hubPublic, a.fwdKey, "-obfuscate", "-no-vless"), ""); err != nil {
 			return err
 		}
-		// At home it gets the hub's new offer, with AmneziaWG's settings.
+		// On the local network it gets the hub's new offer, with AmneziaWG's settings.
 		if err := moveTo(ctx, small, f.net); err != nil {
 			return err
 		}
-		return syncs(ctx, a.benchGroup, hub, small, "small device at home", 2*time.Minute)
+		return syncs(ctx, a.benchGroup, hub, small, "small device on the local network", 2*time.Minute)
 	}) != nil {
 		return
 	}

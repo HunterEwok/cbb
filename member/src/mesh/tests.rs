@@ -520,7 +520,12 @@ fn the_signed_files_travel_as_published() {
 
 #[test]
 fn other_messages_go_to_the_service_and_hub_shares_only_from_hubs() {
-    let (a, b) = two("other");
+    let (da, db) = dirs_with("other", &[], body::ROLE_PHONE, false);
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Mesh::open(&da, own(&da), log.clone()).unwrap();
+    let b = Mesh::open(&db, own(&db), log).unwrap();
+    a.rotate().unwrap();
+    b.rotate().unwrap();
     let (tx, rx) = mpsc::channel();
     let tx = Mutex::new(tx);
     a.on_other(Box::new(move |from, t, _| {
@@ -532,8 +537,8 @@ fn other_messages_go_to_the_service_and_hub_shares_only_from_hubs() {
         (frame::FIELD_T, Value::Uint(m::T_REACH)),
         (2, Value::Array(vec![Value::Bytes(&[3; 16])])),
     ]));
-    // b holds no admin key and no hubs record names it: what it would
-    // tell the hubs is dropped; its key toward a as a hub, as a member of
+    // b is a phone, which is never a hub: what it would tell the hubs is
+    // dropped; its key toward a as a hub, as a member of
     // the group, goes on.
     let hubs = frame::write(&Value::Map(vec![
         (frame::FIELD_T, Value::Uint(cbb_core::msg::tables::T_HUBS)),

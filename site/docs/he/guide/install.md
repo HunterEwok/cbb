@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6d4d050b456e -->
+<!-- source: 108f0b6776c3 -->
 # התקנה
 
 למי שמתקין, מעדכן, מאמת או מסיר את Connect Beyond Borders במחשב, בנתב או בשרת ביתי. לאפליקציות לטלפון, לטאבלט, לשעון ולטלוויזיה, ראו [האפליקציות](apps.md).
@@ -156,7 +156,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
    apk update && apk add cbb
    ```
 
-‏`apk del cbb` מסיר את החבילה ושומר את המפתחות ב-`/etc/cbb`. שימו לב שגרסאות נתבים של `mips` ו-`mipsle` מסנכרנות ברשת הביתית בלבד (בלי סנכרון דרך האינטרנט).
+‏`apk del cbb` מסיר את החבילה ושומר את המפתחות ב-`/etc/cbb`. שימו לב שגרסאות נתבים של `mips` ו-`mipsle` מסנכרנות ברשת המקומית בלבד (בלי סנכרון דרך האינטרנט).
 
 ## FreeBSD
 
@@ -168,7 +168,7 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 
 תוכנית ההתקנה מתקינה את `cbb`, מוסיפה סקריפט `rc.d` שמריץ את השירות דרך `daemon(8)`, ומוסיפה את `cbb_enable="YES"` אל `rc.conf`. המפתחות נמצאים ב-`/var/db/cbb` וההגדרות ב-`/usr/local/etc/cbb`.
 
-- **OPNsense:** אותה תוכנית התקנה מוסיפה וו לתוסף כך שהשירות מופיע תחת **System > Diagnostics > Services** וכללי חומת האש שלו (בעוגן `cbb` של `pf`) נשמרים בין טעינות מחדש של המסנן. כבו את **Services > mDNS Repeater** בזמן ש-Connect Beyond Borders פועל, משום ששניהם זקוקים ליציאת UDP 5353 והשירות עונה ל-mDNS בעצמו בכל ממשק ביתי.
+- **OPNsense:** אותה תוכנית התקנה מוסיפה וו לתוסף כך שהשירות מופיע תחת **System > Diagnostics > Services** וכללי חומת האש שלו (בעוגן `cbb` של `pf`) נשמרים בין טעינות מחדש של המסנן. כבו את **Services > mDNS Repeater** בזמן ש-Connect Beyond Borders פועל, משום ששניהם זקוקים ליציאת UDP 5353 והשירות עונה ל-mDNS בעצמו בכל ממשק LAN.
 - **pfSense (לא נתמך):** תוכנית ההתקנה רצה ב-pfSense, מדפיסה את הכללים שיש להוסיף ידנית תחת **Firewall > Rules**, ועלולה להימחק בעדכון מערכת של pfSense.
 - **שולחנות עבודה של FreeBSD:** ב-X11, או במנהלי תצוגה של Wayland עם פרוטוקול data-control (כמו KDE,‏ sway ו-Hyprland), ההפעלה האוטומטית של XDG מפעילה את `cbb agent` כשאתם מתחברים מחדש. הדבקה מרחוק משתמשת ב-XTEST ב-X11 ובמקלדת וירטואלית בשולחנות עבודה של wlroots; ‏GNOME ב-FreeBSD אינו מקבל הדבקה מרחוק משום שמצב נעילת המסך אינו זמין בלי `logind`.
 
@@ -186,7 +186,7 @@ docker compose -f compose.home.yaml exec cbb cbb pair
 
 ## חומת האש
 
-‏Connect Beyond Borders צריך יציאה נכנסת **TCP 8764** (או יציאת החבר המותאמת שלכם) ואת **UDP 5353** (‏mDNS), מהרשת הביתית שלכם בלבד.
+‏Connect Beyond Borders צריך יציאה נכנסת **TCP 8764** (או יציאת החבר המותאמת שלכם) ואת **UDP 5353** (‏mDNS), מהרשת המקומית בלבד.
 
 תוכנית ההתקנה מזהה את חומת האש שלכם (`ufw`,‏ `firewalld`,‏ `nftables` או `iptables` ב-Linux; ‏`pf`,‏ `ipfw` או OPNsense ב-FreeBSD; חומת האש של האפליקציות ב-macOS; חומת האש של Windows). כשחומת האש כבויה, תוכנית ההתקנה לא אומרת עליה דבר. כשהיא פועלת, תוכנית ההתקנה מפרטת את היציאות הנדרשות ושואלת אם Connect Beyond Borders רשאי להתיר אותן ולשמור על הכללים מעודכנים:
 

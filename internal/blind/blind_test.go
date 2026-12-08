@@ -269,8 +269,8 @@ func TestSignCredential(t *testing.T) {
 	if err := CheckChain(period, hubs, nil); err != nil {
 		t.Error(err)
 	}
-	if _, err := SignCredential(Credential{Kind: TypeHubs, Group: tag, Version: 1, ExpiresMs: 1, Hubs: make([][32]byte, 17)}, pk); err == nil {
-		t.Error("17 hubs written")
+	if _, err := SignCredential(Credential{Kind: TypeHubs, Group: tag, Version: 1, ExpiresMs: 1, Hubs: make([][32]byte, 257)}, pk); err == nil {
+		t.Error("257 hubs written")
 	}
 	if _, err := SignCredential(Credential{Kind: TypePeriod, Group: tag, Version: 1, ExpiresMs: 1}, pk); err == nil {
 		t.Error("a period without its tag written")

@@ -5,7 +5,7 @@
 // (docs/roadmap.md, item 25, ways 2 and 4; cbb tv): an Android TV or a
 // Google TV through its remote protocol (androidtv), an Apple TV through
 // the Companion protocol (appletv), and a Roku through ECP (roku). A TV is a target, not a member: it holds no key of the
-// group, and it is reached only on the home network.
+// group, and it is reached only on the local network.
 package tvremote
 
 import (
@@ -163,10 +163,10 @@ func (s *State) Put(t TV) error {
 	return nil
 }
 
-// ErrOutside is a TV whose address is not on the home network.
-var ErrOutside = errors.New("the TV's address is not on the home network: a TV is reached only at home")
+// ErrOutside is a TV whose address is not on the local network.
+var ErrOutside = errors.New("the TV's address is not on the local network: a TV is reached only on the local network")
 
-// CheckHost checks that host is an address or a name of the home network,
+// CheckHost checks that host is an address or a name of the local network,
 // and returns it trimmed. It may name a port, for tests.
 func CheckHost(ctx context.Context, host string) (string, error) {
 	host = strings.TrimSpace(host)
@@ -197,7 +197,7 @@ func CheckHost(ctx context.Context, host string) (string, error) {
 	return host, nil
 }
 
-// Dialer is how the remotes connect: to the home network only.
+// Dialer is how the remotes connect: to the local network only.
 func Dialer() *net.Dialer {
 	return &net.Dialer{Timeout: 5 * time.Second, Control: netguard.ControlHome}
 }

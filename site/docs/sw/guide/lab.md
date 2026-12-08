@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6f215e8c49c0 -->
+<!-- source: 87896ed4bc82 -->
 # Maabara
 
 Kwa yeyote anayetaka kujua kuhusu vipengele vya majaribio vya Connect Beyond Borders zaidi ya usawazishaji wa kila siku wa ubao wa kunakili.
@@ -11,7 +11,7 @@ Connect Beyond Borders inalenga ahadi moja kuu: ubao mmoja wa kunakili uliosimbw
 | Jaribio | Linafanya nini | Mwongozo |
 |---|---|---|
 | **Kibodi za Bluetooth na USB** | Simu ya Android, Aurora OS, au HarmonyOS, kompyuta ya Linux, au Arduino Nano ESP32 huandika maandishi kwenye TV, kompyuta kibao, konsoli ya michezo, au kompyuta ambayo haiendeshi Connect Beyond Borders | [Kibodi na televisheni](keyboards-and-tvs.md) |
-| **Rimoti za TV** | Kompyuta kwenye mtandao wako wa nyumbani huandika moja kwa moja kwenye Android TV, Google TV, Apple TV, au Roku kupitia mtandao wa ndani kama rimoti yake | [Kibodi na televisheni](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
+| **Rimoti za TV** | Kompyuta kwenye mtandao wa karibu huandika moja kwa moja kwenye Android TV, Google TV, Apple TV, au Roku kupitia mtandao wa karibu kama rimoti yake | [Kibodi na televisheni](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
 | **Arduino Nano ESP32** | Programu dhibiti ya kidhibiti kidogo cha gharama nafuu inayoendesha Wi-Fi, jaribio binafsi la itifaki ya TLS 1.3, na kibodi ya USB na Bluetooth LE (kujiunga na kikundi na usawazishaji wa ubao wa kunakili viko kwenye [ramani ya njia](../roadmap.md)) | [Programu dhibiti ya ESP32](../../esp32/README.md) |
 | **ZX Spectrum Next** | Hunakili maandishi na siri, hubandika maandishi, huonyesha picha za kikundi kwenye Layer 2, na hupokea kubandika kwa mbali kupitia Raspberry Pi iliyo ndani ya Accelerated Next | [`.cbb` kwa Next](../../apps/zxnext/README.md) |
 

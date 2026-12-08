@@ -49,7 +49,7 @@ func hubKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return
 	}
 	hub := a.hub
-	period := scaled(30 * 24 * time.Hour) // a new period every 30 scaled days
+	period := scaled(21 * 24 * time.Hour) // a new period every 21 scaled days
 	// switched waits until the hub serves a period other than from.
 	switched := func(from string) (string, error) {
 		var now string
@@ -129,7 +129,7 @@ func hubKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		// It goes off once it holds the next key (protocol.md section 11,
 		// "The hub's key": a client away for the whole three days without
-		// it reaches the hub again only at home).
+		// it reaches the hub again only on the local network).
 		if err := eventually(ctx, 3*period, func() error {
 			t, err := readTunnel(ctx, client)
 			if err != nil {

@@ -85,7 +85,7 @@ pub static OPTIONAL: &[Optional] = &[
     o(&t::PATH, 6, Unusable, "absent settings would mean plain WireGuard"),
     o(&t::PATH, 7, Unusable, "a way over VLESS this version cannot read is no way"),
     o(&t::PROFILE, 2, Bits(0x0f), "rights: unknown bits grant nothing"),
-    o(&t::PROFILE, 3, Refuse, "home only: absent would allow more"),
+    o(&t::PROFILE, 3, Refuse, "local network only: absent would allow more"),
     o(&t::PROFILE, 4, Refuse, "guarded: absent would allow more"),
     // A transport's settings and way.
     o(&t::OBFUSCATION, 6, Refuse, "inside a transport: the way is unusable"),

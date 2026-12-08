@@ -33,7 +33,7 @@ import kotlin.Unit
 import okio.ByteString
 
 /**
- * computer.tv: Android TV, Google TV and Roku on the home network
+ * computer.tv: Android TV, Google TV and Roku on the local network
  * (capability tv.remote).
  */
 public class ComputerTv(
@@ -374,7 +374,7 @@ public class ComputerTv(
     )
     public val name: String = "",
     /**
-     * Roku: the person agreed to unencrypted control on the home network.
+     * Roku: the person agreed to unencrypted control on the local network.
      */
     @field:WireField(
       tag = 4,

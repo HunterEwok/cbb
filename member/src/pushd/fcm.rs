@@ -281,7 +281,15 @@ mod tests {
     }
 
     fn delivery<'a>(token: &'a [u8], body: Option<&'a [u8]>) -> Delivery<'a> {
-        Delivery { env: cbb_core::push::ENV_FCM, token, body, challenge: None, expires_s: 0, tag: [0; 32] }
+        Delivery {
+            env: cbb_core::push::ENV_FCM,
+            token,
+            body,
+            challenge: None,
+            silent: false,
+            expires_s: 0,
+            tag: [0; 32],
+        }
     }
 
     fn has(block: &[u8], s: &str) -> bool {

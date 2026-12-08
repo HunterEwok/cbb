@@ -1328,29 +1328,32 @@ impl Service {
         })
     }
 
-    /// cbb paste-receive on or off: only this device's own user turns
-    /// remote paste on here; it turns it off on no
-    /// other device.
-    /// Whether the group's admins may make this computer a hub while sync
-    /// over the internet is off here (huballow.rs): on, off, or empty to read
-    /// it; only its own user sets it.
+    /// Saves the Hub setting (huballow.rs), which the hub's loop follows
+    /// (`Live::auto_hub`).
+    pub(crate) fn save_hub_setting(&self, on: bool) -> Result<()> {
+        if crate::huballow::on(&self.state_dir) == on {
+            return Ok(());
+        }
+        crate::huballow::save(&self.state_dir, crate::huballow::Settings { on })
+            .map_err(|e| e.context("saving the Hub setting"))?;
+        if on {
+            self.refusals.lifted(cbb_core::wire::why::HUB_OFF);
+        }
+        (self.log)(&cbb_core::said!("cbb: the Hub setting is {} here", if on { "on" } else { "off" }));
+        Ok(())
+    }
+
+    /// The Hub setting (huballow.rs): on, off, or empty to read it. A
+    /// computer, a router or a board with it on is one of the group's hubs
+    /// while sync over the internet is on here.
     fn set_hub_allow(&self, h: &Header) -> Result<Message> {
         match h.name.as_str() {
             "" => {}
             "on" | "off" => {
                 self.group()?;
-                let on = h.name == "on";
-                crate::huballow::save(&self.state_dir, crate::huballow::Settings { on })
-                    .map_err(|e| e.context("saving whether admins may make this computer a hub"))?;
-                if on {
-                    self.refusals.lifted(cbb_core::wire::why::HUB_OFF);
-                }
-                (self.log)(&cbb_core::said!(
-                    "cbb: admins may {}make this computer a hub",
-                    if on { "" } else { "not " }
-                ));
+                self.save_hub_setting(h.name == "on")?;
             }
-            n => return Err(Error::msg(format!("admins may make this computer a hub on or off, not {n:?}"))),
+            n => return Err(Error::msg(format!("the Hub setting is on or off, not {n:?}"))),
         }
         let status = Status { hub_allow: crate::huballow::on(&self.state_dir), ..Default::default() };
         Ok(control::reply(Header { status: Some(status), ..Default::default() }, Vec::new()))
@@ -1793,7 +1796,7 @@ impl Service {
                         live.mesh.set_away_limit(u64::try_from(l.away).unwrap_or(0));
                     }
                     (self.log)(&cbb_core::said!(
-                        "cbb: the largest copy is {} at home and {} over the internet now",
+                        "cbb: the largest copy is {} on the local network and {} over the internet now",
                         copies::size_text(l.home),
                         copies::size_text(l.away)
                     ));
@@ -1873,6 +1876,11 @@ impl Service {
                 }
                 res.map(|()| control::reply(Header::default(), Vec::new()))
             }
+            // cbb recovery in no group restores the group with its
+            // recovery key, this device its root.
+            control::op::RECOVER if self.live().is_none() && !on_live::in_group(&self.state_dir) => {
+                self.restore_group(m)
+            }
             // The group's operations, out of a group or while its files do
             // not open.
             op if GROUP_OPS.contains(&op) => {
@@ -1904,6 +1912,11 @@ impl Service {
             caps: crate::roster::caps_number(&self.caps),
         };
         let f = crate::founding::found(&self.state_dir, &me, uptime::wall_ms().max(0) as u64)?;
+        // The Hub setting is on from the start, as on a device that joins:
+        // the computer is a hub once its user turns sync over the internet on.
+        if let Err(e) = crate::huballow::save(&self.state_dir, crate::huballow::Settings { on: true }) {
+            (self.log)(&cbb_core::said!("cbb: saving the Hub setting: {}", e.for_log()));
+        }
         let st = f.set.state();
         let tag = crate::live::tag(&st);
         (self.log)(&cbb_core::said!("cbb: created a new group {tag} on the records of 0.6"));

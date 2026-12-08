@@ -8,7 +8,7 @@ HOW IT WORKS
 
 PRIVATE BY DESIGN
 • Every copy is encrypted end to end, with post-quantum keys, before it leaves the device.
-• At home your devices talk to each other directly. Over the internet they reach a computer of yours at home, and nothing in between can read the copies.
+• On the local network your devices talk to each other directly. Over the internet they reach a computer of yours on the local network, and nothing in between can read the copies.
 • No cloud storage, no account, no ads, no tracking, no analytics.
 • Free and open source.
 
