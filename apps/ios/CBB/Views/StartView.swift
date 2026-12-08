@@ -37,6 +37,10 @@ struct StartView: View {
                     // A column a hand's width on a big screen, as a phone's.
                     .frame(maxWidth: Tokens.readableWidth)
                     .padding(Tokens.spacingLarge)
+                    // Room under the last row, Restore a group, for its text
+                    // to grow at larger sizes (in Hindi it doubles) without
+                    // meeting the screen's lower edge.
+                    .padding(.bottom, 3 * Tokens.spacingLarge)
                     .frame(maxWidth: .infinity, minHeight: screen.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
