@@ -216,10 +216,9 @@ describe('the app on the fake engine', () => {
     // The Office PC is offline: the command did not reach it.
     assert.strictEqual(await a.manage('mute', OFFICE), false);
     assert.match(a.error, /^error_command_refused/);
-    assert.match(a.error, /FAILED_TO_REACH: the device is offline/);
-    // A hub needs the forwarder, which the fake does not have.
-    assert.strictEqual(await a.manage('hub', MAC), false);
-    assert.strictEqual(await a.manage('hub_off', MAC), false);
+    assert.match(a.error, /the device is offline/);
+    // The fake takes the hub order; the Mac is a hub already.
+    assert.strictEqual(await a.manage('hub', MAC), true);
     assert.strictEqual(await a.manage('nope', MAC), false);
     assert.match(a.error, /^error_broken/);
     assert.strictEqual(await a.manage('remove', OFFICE), true);

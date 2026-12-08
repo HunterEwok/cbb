@@ -427,7 +427,40 @@ impl Keeper {
         let id = self.start(spec)?;
         let answer = run(op).and_then(refused_command);
         self.answered(&id, answer.as_ref().err());
+        if answer.is_ok() {
+            self.end_if_shown(&id);
+        }
         answer
+    }
+
+    /// Ends the intent `id` at once when the engine shows its outcome
+    /// already, as a change this device writes itself: the next action
+    /// on the device need not wait for the next revision (DC15).
+    fn end_if_shown(&self, id: &str) {
+        let want = {
+            let st = self.lock();
+            st.intents
+                .iter()
+                .find(|i| i.id == id && i.answered && !i.cancelled)
+                .map(|i| (i.device.clone(), i.outcome.clone()))
+        };
+        let Some((device, outcome)) = want else { return };
+        let devices = match outcome {
+            // A hub that stops shows through the hold of the next revision.
+            Outcome::Hub(false) => return,
+            Outcome::Answer => Vec::new(),
+            _ => match (self.read)(Op::DevicesList(api::DevicesList { offline: true })) {
+                Ok(R::DevicesList(l)) => l.devices,
+                _ => return,
+            },
+        };
+        if !outcome.shown(devices.iter().find(|d| d.id == device)) {
+            return;
+        }
+        let mut st = self.lock();
+        st.intents.retain(|i| !(i.id == id && i.answered && !i.cancelled));
+        st.dirty = true;
+        self.cv.notify_all();
     }
 
     /// Starts an intent; refused while another waits on the device (DC15).
