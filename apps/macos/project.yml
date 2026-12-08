@@ -36,6 +36,8 @@ targets:
       # Why the device does not sync: the reasons' screen, shared with the
       # phone.
       - ../ios/CBB/Views/WhyView.swift
+      # The recovery key's grid of fields, shared with the phone.
+      - ../ios/CBB/Views/RecoveryKeyField.swift
     dependencies:
       # The API's messages (CBBAPI) and the tiles and reasons (CBBModel);
       # the Mac app talks to the service and links no core.

@@ -1469,10 +1469,11 @@ impl Mesh {
     }
 
     /// Waits up to STATEMENT_WAIT for the keys statement of `to`, a
-    /// connected device that just joined: its statement comes over the
-    /// connection soon after, and a command's orders are sealed to it.
+    /// device of the group that just joined: its statement comes soon
+    /// after, over its connection once it is made or from a peer, and a
+    /// command's orders are sealed to it.
     fn wait_statement(&self, state: &State, to: &DeviceId) {
-        if !self.conns.lock().unwrap().contains_key(to) {
+        if state.device(to).is_none_or(|d| d.frozen) {
             return;
         }
         let until = Instant::now().checked_add(STATEMENT_WAIT);

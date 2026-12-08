@@ -155,6 +155,10 @@ struct StartView: View {
             Button { restoring = true } label: {
                 // Wraps instead of standing on one clipped line.
                 Text("Restore a group").multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    // A tap target of 44 points, with room for tall scripts.
+                    .padding(.vertical, 4)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
                 .font(.callout)
                 .foregroundStyle(palette.accent)
