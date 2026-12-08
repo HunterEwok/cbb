@@ -868,6 +868,12 @@ func TestAloneForwardOnly(t *testing.T) {
 		m, err := rust.do(t, control.Header{Op: control.OpDevices}, "")
 		return err == nil && slices.ContainsFunc(m.Devices, func(d control.Device) bool { return d.ID == boardID && d.ForwardOnly && d.Hub })
 	})
+	// The board refuses copies once it holds its own new record, which
+	// reaches it on its own connection, not with the admin's.
+	waitFor(t, "the board takes its own record", func() bool {
+		m, err := board.do(t, control.Header{Op: control.OpDevices}, "")
+		return err == nil && slices.ContainsFunc(m.Devices, func(d control.Device) bool { return d.ID == boardID && d.ForwardOnly && d.Hub })
+	})
 	if _, err := board.do(t, control.Header{Op: control.OpCopy}, "from a hub that only passes copies on"); err == nil || !strings.Contains(err.Error(), "only passes the copies on") {
 		t.Errorf("a copy on the board: %v", err)
 	}
