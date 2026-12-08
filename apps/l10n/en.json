@@ -1158,6 +1158,7 @@
   "The device did not paste.": {"in": ["android:error_paste_refused", "aurora:Errors"]},
   "The device did not run the action.": {"in": ["android:error_action_refused"]},
   "The device did not take the command.": {"in": ["aurora:Errors", "harmony:error_command_refused"]},
+  "The device has not offered an admin key yet. Open CBB on it, then try again.": {"in": ["ios", "mac"]},
   "The device is in the group.": {"in": ["harmony:live_added"]},
   "The device is muted: its copies stay its own.": {"in": ["android:mute_done", "ios"]},
   "The device is not connected. Try again when it shows as connected.": {"in": ["android:error_device_not_connected", "aurora:Errors", "harmony:error_device_not_connected", "ios", "mac"]},

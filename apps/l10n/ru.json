@@ -1156,6 +1156,7 @@
   "The device did not paste.": "Устройство не вставило текст.",
   "The device did not run the action.": "Устройство не выполнило действие.",
   "The device did not take the command.": "Устройство не приняло команду.",
+  "The device has not offered an admin key yet. Open CBB on it, then try again.": "Устройство ещё не предложило ключ администратора. Откройте на нём CBB и попробуйте снова.",
   "The device is in the group.": "Устройство в группе.",
   "The device is muted: its copies stay its own.": "Устройство заглушено: его копии остаются на нём.",
   "The device is not connected. Try again when it shows as connected.": "Устройство не подключено. Попробуйте ещё раз, когда оно будет на связи.",

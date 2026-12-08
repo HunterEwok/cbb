@@ -1156,6 +1156,7 @@
   "The device did not paste.": "设备未粘贴。",
   "The device did not run the action.": "设备未运行该操作。",
   "The device did not take the command.": "设备未接受该命令。",
+  "The device has not offered an admin key yet. Open CBB on it, then try again.": "该设备尚未提供管理员密钥。请在该设备上打开 CBB，然后重试。",
   "The device is in the group.": "设备已在群组中。",
   "The device is muted: its copies stay its own.": "设备已静音：它的副本只留在本机。",
   "The device is not connected. Try again when it shows as connected.": "该设备未连接。请在它显示为已连接时重试。",

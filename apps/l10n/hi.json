@@ -1156,6 +1156,7 @@
   "The device did not paste.": "डिवाइस ने पेस्ट नहीं किया।",
   "The device did not run the action.": "डिवाइस ने क्रिया नहीं चलाई।",
   "The device did not take the command.": "डिवाइस ने आदेश स्वीकार नहीं किया।",
+  "The device has not offered an admin key yet. Open CBB on it, then try again.": "डिवाइस ने अभी तक व्यवस्थापक कुंजी नहीं दी है। उस पर CBB खोलें, फिर दोबारा कोशिश करें।",
   "The device is in the group.": "डिवाइस समूह में है।",
   "The device is muted: its copies stay its own.": "डिवाइस म्यूट है: उसकी कॉपी उसी के पास रहती हैं।",
   "The device is not connected. Try again when it shows as connected.": "डिवाइस कनेक्ट नहीं है। जब वह कनेक्ट दिखे, तब फिर से कोशिश करें।",

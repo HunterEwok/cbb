@@ -17205,6 +17205,52 @@
         }
       }
     },
+    "The device has not offered an admin key yet. Open CBB on it, then try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يقدّم الجهاز مفتاح مسؤول بعد. افتح CBB عليه، ثم حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo aún no ha ofrecido una clave de administrador. Abre CBB en él y vuelve a intentarlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר עדיין לא הציע מפתח מנהל. פתח את CBB במכשיר ונסה שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिवाइस ने अभी तक व्यवस्थापक कुंजी नहीं दी है। उस पर CBB खोलें, फिर दोबारा कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройство ещё не предложило ключ администратора. Откройте на нём CBB и попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa bado hakijatoa ufunguo wa msimamizi. Fungua CBB kwenye kifaa hicho, kisha ujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该设备尚未提供管理员密钥。请在该设备上打开 CBB，然后重试。"
+          }
+        }
+      }
+    },
     "The device is not connected. Try again when it shows as connected.": {
       "localizations": {
         "ar": {

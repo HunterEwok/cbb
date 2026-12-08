@@ -2228,6 +2228,9 @@ final class AppModel: ObservableObject {
             if words.contains("the device is not connected") {
                 return String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app)
             }
+            if words.contains("no admin key yet") {
+                return String(localized: "The device has not offered an admin key yet. Open CBB on it, then try again.", bundle: .app)
+            }
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }
             if f.code == "group/refused" {

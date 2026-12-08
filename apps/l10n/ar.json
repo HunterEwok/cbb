@@ -1156,6 +1156,7 @@
   "The device did not paste.": "لم يلصق الجهاز.",
   "The device did not run the action.": "لم يشغّل الجهاز الإجراء.",
   "The device did not take the command.": "لم يقبل الجهاز الأمر.",
+  "The device has not offered an admin key yet. Open CBB on it, then try again.": "لم يقدّم الجهاز مفتاح مسؤول بعد. افتح CBB عليه، ثم حاول مرة أخرى.",
   "The device is in the group.": "الجهاز في المجموعة.",
   "The device is muted: its copies stay its own.": "الجهاز مكتوم: تبقى نسخه عنده.",
   "The device is not connected. Try again when it shows as connected.": "الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا.",

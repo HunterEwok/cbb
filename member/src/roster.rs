@@ -183,8 +183,10 @@ pub fn reached(list: &mut [Device], mesh: &crate::mesh::Mesh) {
 /// the apps show these actions and no others, the same on every platform.
 /// The service still checks each action when it comes.
 pub fn actions(list: &mut [Device]) {
-    let (root, admin) =
-        list.iter().find(|d| d.this).map_or((false, false), |me| (me.root, !me.frozen && (me.root || me.admin)));
+    let (root, admin, phone) = list.iter().find(|d| d.this).map_or((false, false, false), |me| {
+        // Only a phone has a watch paired with it.
+        (me.root, !me.frozen && (me.root || me.admin), me.form == "phone" || me.role == "phone")
+    });
     for d in list.iter_mut() {
         let member = d.role == "member";
         let rootless = d.store == "rootless";
@@ -216,9 +218,11 @@ pub fn actions(list: &mut [Device]) {
         if root && !d.this && !d.root {
             if d.admin {
                 out.push("take_admin");
-            } else if (d.offers_admin || d.role == "watch") && !d.frozen && !in_file {
+            } else if (d.offers_admin || (phone && d.role == "watch")) && !d.frozen && !in_file {
                 // A watch with no offer makes a new key when the root's
-                // phone asks it, as the root makes it an admin (D-144).
+                // phone asks it, as the root makes it an admin (D-144); a
+                // root that is no phone has no link to a watch, and waits
+                // for the watch's own offer.
                 out.push("make_admin");
             }
         }
@@ -358,6 +362,15 @@ mod tests {
         let mut list = vec![root, pc, admin, other_phone, watch];
         actions(&mut list);
         assert_eq!(acts(&list[4]), ["rename", "remove", "mute", "make_admin"], "a watch makes a new key when asked");
+        // A root computer has no link to a watch: it waits for the watch's
+        // own offer.
+        let mut desk = list.clone();
+        (desk[0].role, desk[0].form) = ("member".into(), "laptop".into());
+        actions(&mut desk);
+        assert_eq!(acts(&desk[4]), ["rename", "remove", "mute"], "no key asked of a watch by a computer");
+        desk[4].offers_admin = true;
+        actions(&mut desk);
+        assert_eq!(acts(&desk[4]), ["rename", "remove", "mute", "make_admin"], "the watch's own offer");
         list.pop();
         assert_eq!(acts(&list[0]), ["rename", "mute"], "the root's own device");
         assert_eq!(acts(&list[1]), ["rename", "remove", "mute", "make_hub", "make_admin"]);

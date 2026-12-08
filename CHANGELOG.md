@@ -432,6 +432,11 @@ All notable changes to cbb are documented in this file. The format follows
   with a port".
 - An admin iPhone adds its paired Apple Watch to the group, as the main device does; it said
   "only the main device" with no words of its own.
+- A main device that is a computer no longer offers **Make admin** for a watch that offered it no
+  admin key: it has no link to the watch to ask for one. The refusal reads "The device has not
+  offered an admin key yet" on the Mac and the iPhone, not "The service could not do it".
+- The iPhone looks for the watch as long as adding it when it hands the watch its password, and
+  sends it again when the link dropped the watch's answer.
 - A phone that a computer admitted is recorded with the key store it named: one with its keys in
   hardware no longer shows as keeping its keys in a file. A phone that joined so leaves and joins
   again to be recorded right.

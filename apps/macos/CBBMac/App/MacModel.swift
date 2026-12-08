@@ -1263,6 +1263,9 @@ final class MacModel: ObservableObject {
         if words.contains("wrong code") {
             return String(localized: "The code did not match. Check the digits and try again.")
         }
+        if words.contains("no admin key yet") {
+            return String(localized: "The device has not offered an admin key yet. Open CBB on it, then try again.")
+        }
         if f.code == "host/authorize" { return String(localized: "macOS did not confirm it.") }
         if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }
         if f.code.hasPrefix("rights/") { return String(localized: "Only an admin can do this.") }
