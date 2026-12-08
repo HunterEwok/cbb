@@ -147,25 +147,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يعثر CBB على حواسيبك في الشبكة المنزلية ويبقي حافظتها متزامنة مع هذا الهاتف."
+            "value": "يعثر CBB على حواسيبك في الشبكة المحلية ويبقي حافظتها متزامنة مع هذا الهاتف."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB encuentra tus ordenadores en la red de casa y mantiene su portapapeles sincronizado con este teléfono."
+            "value": "CBB encuentra tus ordenadores en la red local y mantiene su portapapeles sincronizado con este teléfono."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB מוצא את המחשבים שלכם ברשת הביתית ושומר את הלוח שלהם מסונכרן עם הטלפון הזה."
+            "value": "CBB מוצא את המחשבים שלכם ברשת המקומית ושומר את הלוח שלהם מסונכרן עם הטלפון הזה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB घर के नेटवर्क पर आपके कंप्यूटर ढूँढता है और उनके क्लिपबोर्ड को इस फ़ोन के साथ सिंक में रखता है।"
+            "value": "CBB लोकल नेटवर्क पर आपके कंप्यूटर ढूँढता है और उनके क्लिपबोर्ड को इस फ़ोन के साथ सिंक में रखता है।"
           }
         },
         "ru": {
@@ -177,13 +177,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB hupata kompyuta zako kwenye mtandao wa nyumbani na huweka ubao wao wa kunakili sawa na simu hii."
+            "value": "CBB hupata kompyuta zako kwenye mtandao wa karibu na huweka ubao wao wa kunakili sawa na simu hii."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB 在家庭网络中查找你的电脑，并让它们的剪贴板与这部手机保持同步。"
+            "value": "CBB 在本地网络中查找你的电脑，并让它们的剪贴板与这部手机保持同步。"
           }
         }
       }

@@ -11,7 +11,7 @@
     {"name": "ask_paste_off", "value": "¿Desactivar el pegado remoto en %1$s?"},
     {"name": "ask_remove", "value": "¿Quitar %1$s del grupo?"},
     {"name": "away", "value": "Internet"},
-    {"name": "away_at_home", "value": "En casa: sincronizando directamente."},
+    {"name": "away_at_home", "value": "Red local: sincronizando directamente."},
     {"name": "away_connected", "value": "A través de tu hub."},
     {"name": "away_connecting", "value": "Conectando con el hub…"},
     {"name": "away_off", "value": "Desactivado"},

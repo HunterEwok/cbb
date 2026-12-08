@@ -61,7 +61,7 @@
 <path class="e-home" d="M635.0,50 L680,50 L680,230 L635.0,230"/>
 <path class="a-home" d="M635.0,230 L643.0,234.4 L643.0,225.6z"/>
 <path class="a-home" d="M635.0,50 L643.0,54.4 L643.0,45.6z"/>
-<text class="note" x="360" y="288" text-anchor="middle" direction="rtl">يتزامن كل جهاز مباشرةً مع كل جهاز آخر، عبر شبكتك المنزلية.</text>
+<text class="note" x="360" y="288" text-anchor="middle" direction="rtl">يتزامن كل جهاز مباشرةً مع كل جهاز آخر، عبر الشبكة المحلية.</text>
 <rect class="lbl-bg" x="310.4" y="39.0" width="125.9" height="22" rx="11.0"/>
 <text class="lbl pair" x="373.4" y="54.0" text-anchor="middle" direction="rtl">رمز من ستة أرقام</text>
 <rect class="lbl-bg" x="310.4" y="129.0" width="125.9" height="22" rx="11.0"/>

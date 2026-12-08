@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2a010dd754df -->
+<!-- source: 0902652cef1f -->
 # Utatuzi wa matatizo
 
 Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa hitilafu. Kila kipengee hapa chini kinaorodhesha **dalili**, **chanzo**, na **suluhisho**.
@@ -34,27 +34,27 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 - **Chanzo:** Kisakinishi kiliongeza akaunti yako ya mtumiaji kwenye kikundi `cbb` (`_cbb` kwenye macOS), na uanachama mpya wa kikundi huanza kufanya kazi baada ya kuingia kwako kunakofuata pekee.
 - **Suluhisho:** Toka na uingie tena (kwenye Windows, fungua dirisha jipya la terminal). Hadi utakapoingia tena, endesha amri kwa `sudo cbb ...`.
 
-## Vifaa havionani nyumbani
+## Vifaa havionani kwenye mtandao wa karibu
 
-### `cbb status` inaonya kuwa vifaa vya nyumbani haviwezi kuunganishwa na kompyuta hii
+### `cbb status` inaonya kuwa vifaa kwenye mtandao wa karibu haviwezi kuunganishwa na kompyuta hii
 
 - **Chanzo:** Ngome ya kompyuta inazuia **mlango wa TCP 8764** unaoingia (au mlango wako maalum wa mwanachama) au **mlango wa UDP 5353** (mDNS).
 - **Suluhisho:** Endesha kisakinishi tena na ujibu `y` kwenye swali la ngome, au ongeza kanuni kwa mkono ukitumia amri zilizo katika [Kusakinisha: ngome](install.md#the-firewall).
 
-### `cbb status` inasema "Quiet on" kwa mtandao wako wa nyumbani
+### `cbb status` inasema "Quiet on" kwa mtandao wako wa karibu
 
-- **Chanzo:** Kompyuta hujitangaza na kukubali miunganisho ya ndani kwenye mitandao ya nyumbani inayojulikana pekee. Ikiwa ulibadilisha kipanga njia chako au kubadilisha subnet, kompyuta inauchukulia mtandao kuwa usiojulikana.
-- **Suluhisho:** Weka mtandao wa sasa kama mtandao wa nyumbani: endesha `sudo cbb network` kwenye kompyuta, au bofya **Huu ni mtandao wangu wa nyumbani** katika programu ya Mac au programu ya trei.
+- **Chanzo:** Kompyuta hujitangaza na kukubali miunganisho ya ndani kwenye mitandao inayoaminika pekee. Ikiwa ulibadilisha kipanga njia chako au kubadilisha subnet, kompyuta inauchukulia mtandao kuwa usiojulikana.
+- **Suluhisho:** Weka mtandao wa sasa kama mtandao wa karibu: endesha `sudo cbb network` kwenye kompyuta, au bofya **Amini mtandao huu** katika programu ya Mac au programu ya trei.
 
 ### Vifaa viko kwenye subnet au VLAN tofauti
 
-- **Chanzo:** Ugunduzi wa mtandao wa ndani (mDNS) hauvuki vipanga njia kati ya subnet tofauti (kwa mfano, `192.168.0.x` na `192.168.20.x`).
+- **Chanzo:** Ugunduzi wa mtandao wa karibu (mDNS) hauvuki vipanga njia kati ya subnet tofauti (kwa mfano, `192.168.0.x` na `192.168.20.x`).
 - **Suluhisho:** Unganisha mitandao yote miwili kupitia kitovu ([Kupitia intaneti](over-the-internet.md)), endesha `cbb` kwenye kipanga njia kilichounganishwa na subnet zote mbili, au pitisha `-peer HOST:PORT` kwa huduma kwenye kifaa kidogo ([Vifaa vidogo](../../member/README.md#install)).
 
 ### Vifaa kwenye Wi-Fi haviwezi kuunganishwa kati yao kabisa
 
 - **Chanzo:** Kipanga njia kimewasha **Guest Wi-Fi** au **AP / client isolation**, jambo linalozuia vifaa visivyotumia waya kuwasiliana moja kwa moja.
-- **Suluhisho:** Hamisha vifaa vyako kwenye mtandao wako mkuu wa Wi-Fi ya nyumbani au zima client isolation kwenye kipanga njia.
+- **Suluhisho:** Hamisha vifaa vyako kwenye mtandao wako mkuu wa Wi-Fi wa karibu au zima client isolation kwenye kipanga njia.
 
 ### Vifaa viwili viko mtandaoni lakini havibadilishani nakala kamwe
 
@@ -79,24 +79,24 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 
 - **Chanzo:** Simu na kompyuta ziko kwenye mitandao tofauti, ngome ya kompyuta inazuia mlango wa TCP 8764, au ufikiaji wa Mtandao wa Ndani wa iOS umekataliwa.
 - **Suluhisho:**
-  1. Thibitisha kuwa vifaa vyote viwili viko kwenye Wi-Fi au LAN moja ya nyumbani.
+  1. Thibitisha kuwa vifaa vyote viwili viko kwenye Wi-Fi au LAN moja ya karibu.
   2. Hakikisha ngome ya kompyuta inaruhusu mlango wa TCP 8764 ([ngome](install.md#the-firewall)).
   3. Kwenye iPhone, washa **Settings > Privacy & Security > Local Network > CBB**.
 
 ## Kusawazisha kupitia intaneti
 
-### Kifaa kilicho nje ya mtandao wa nyumbani hakiwezi kuunganishwa na kitovu
+### Kifaa kinachounganishwa kupitia intaneti hakiwezi kuunganishwa na kitovu
 
 - **Chanzo:** Mojawapo ya matatizo manne ya kawaida:
   - Kipanga njia chako hakielekezi mlango wa UDP 8764 kwenye kitovu, ngome ya kitovu inaudondosha, au anwani ya umma iliyopewa `cbb global hub` iko nyuma ya carrier-grade NAT.
-  - Kifaa kilicho mbali hakijakutana na kitovu kwenye mtandao wako wa nyumbani tangu usawazishaji kupitia intaneti uwashwe au tangu kitovu kibadilishe mipangilio yake ya handaki (`-obfuscate`, `-vless` na aina zake za `-no-`).
-  - Anwani ya IP ya nyumbani kwako imebadilika na kanuni ya mfumo ya mtandao unaotoka nje ya kompyuta bado inaruhusu anwani ya zamani pekee.
+  - Kifaa kinachounganishwa kupitia intaneti hakijakutana na kitovu kwenye mtandao wa karibu tangu usawazishaji kupitia intaneti uwashwe au tangu kitovu kibadilishe mipangilio yake ya handaki (`-obfuscate`, `-vless` na aina zake za `-no-`).
+  - Anwani yako ya IP ya umma imebadilika na kanuni ya mfumo ya mtandao unaotoka nje ya kompyuta bado inaruhusu anwani ya zamani pekee.
   - Mtandao unaotembelea unazuia trafiki ya WireGuard au UDP.
 - **Suluhisho:**
-  1. Endesha `cbb global` kwenye kifaa kilicho nje ya mtandao wa nyumbani na kwenye kitovu vyote viwili ili kusoma hitilafu halisi.
-  2. Ikiwa nyumba yako iko nyuma ya carrier-grade NAT au uelekezaji wa milango unashindwa, badilisha kitovu kitumie kisambazaji (`sudo cbb global hub` kwa kisambazaji cha mradi; tazama [Kupitia intaneti](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)).
+  1. Endesha `cbb global` kwenye kifaa kinachounganishwa kupitia intaneti na kwenye kitovu vyote viwili ili kusoma hitilafu halisi.
+  2. Ikiwa mtandao wako uko nyuma ya carrier-grade NAT au uelekezaji wa milango unashindwa, badilisha kitovu kitumie kisambazaji (`sudo cbb global hub` kwa kisambazaji cha mradi; tazama [Kupitia intaneti](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)).
   3. Ikiwa `cbb global` inasema kanuni ya mfumo ya mtandao unaotoka nje iko nyuma, endesha `sudo cbb global allow` kwenye kompyuta hiyo.
-  4. Ikiwa kifaa hakijawahi kukutana na kitovu nyumbani baada ya badiliko la mipangilio, kiunganishe na mtandao wako wa nyumbani mara moja (na ufungue programu ya simu kwa muda mfupi).
+  4. Ikiwa kifaa hakijakuwa kwenye mtandao wa karibu wa kitovu tangu badiliko la mipangilio, kiunganishe na mtandao wa karibu mara moja (na ufungue programu ya simu kwa muda mfupi).
   5. Ikiwa mtandao unaotembelea unachuja VPN, hakikisha AmneziaWG na VLESS zimewashwa kwenye kitovu ([Mitandao inayozuia VPN](blocked-networks.md)). Ikiwa milango ya kuingilia ya kisambazaji cha mradi imepitwa na wakati, ingiza milango mipya iliyotiwa sahihi kwa `sudo cbb global entries import STRING`.
   6. Ili kuweka kumbukumbu za mikono ya salamu ya WireGuard kwenye Linux, weka `CBB_DEBUG=1` kwenye huduma na uianzishe upya:
 

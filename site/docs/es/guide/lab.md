@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6f215e8c49c0 -->
+<!-- source: 87896ed4bc82 -->
 # El laboratorio
 
 Para cualquiera que tenga curiosidad por las funciones experimentales de Connect Beyond Borders más allá de la sincronización diaria del portapapeles.
@@ -11,7 +11,7 @@ Connect Beyond Borders se centra en una promesa principal: un único portapapele
 | Experimento | Qué hace | Guía |
 |---|---|---|
 | **Teclados Bluetooth y USB** | Un teléfono Android, Aurora OS o HarmonyOS, un ordenador Linux o un Arduino Nano ESP32 escribe texto en un televisor, una tableta, una consola de juegos o un ordenador que no ejecuta Connect Beyond Borders | [Teclados y televisores](keyboards-and-tvs.md) |
-| **Mandos de televisor** | Un ordenador en tu red doméstica escribe directamente en un Android TV, Google TV, Apple TV o Roku por la red local como si fuera su mando | [Teclados y televisores](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
+| **Mandos de televisor** | Un ordenador en la red local escribe directamente en un Android TV, Google TV, Apple TV o Roku por la red local como si fuera su mando | [Teclados y televisores](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
 | **Arduino Nano ESP32** | Firmware de microcontrolador económico que ejecuta Wi-Fi, una autocomprobación del protocolo TLS 1.3 y un teclado USB y Bluetooth LE (unirse a un grupo y sincronizar el portapapeles están en la [hoja de ruta](../roadmap.md)) | [Firmware ESP32](../../esp32/README.md) |
 | **ZX Spectrum Next** | Copia texto y secretos, pega texto, muestra imágenes del grupo en Layer 2 y recibe pegado remoto a través de la Raspberry Pi dentro de un Accelerated Next | [`.cbb` para el Next](../../apps/zxnext/README.md) |
 

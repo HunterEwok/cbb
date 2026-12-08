@@ -14,7 +14,7 @@
     <string name="ask_paste_off">¿Desactivar el pegado remoto en %1$s?</string>
     <string name="ask_remove">¿Quitar %1$s del grupo?</string>
     <string name="away">Internet</string>
-    <string name="away_at_home">En casa: sincronizando directamente.</string>
+    <string name="away_at_home">Red local: sincronizando directamente.</string>
     <string name="away_connected">A través de tu hub.</string>
     <string name="away_connecting">Conectando con el hub…</string>
     <string name="away_off">Desactivado</string>

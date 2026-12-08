@@ -78,7 +78,7 @@
     </message>
     <message>
         <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>כשהטלפון אינו ברשת הביתית, הוא מסתנכרן דרך מנהרת ה-WireGuard של הרכזת שלכם, מחשב בקבוצה שהוגדר עם cbb global hub; הפורט שלו נגיש מהאינטרנט, אבל רק דרך WireGuard עם מפתחות הקבוצה. הרכזת עונה לטלפון הזה בפעם הבאה שהוא מתחבר בבית. שום דבר לא הולך לשום מקום אחר, ובלי המנהרה אין חיבור. כיבוי גורם לטלפון לשכוח את מפתח המנהרה שלו.</translation>
+        <translation>כשהטלפון אינו ברשת המקומית, הוא מסתנכרן דרך מנהרת ה-WireGuard של הרכזת שלכם, מחשב בקבוצה שהוגדר עם cbb global hub; הפורט שלו נגיש מהאינטרנט, אבל רק דרך WireGuard עם מפתחות הקבוצה. הרכזת עונה לטלפון הזה בפעם הבאה שהוא מתחבר לרשת המקומית של הרכזת. שום דבר לא הולך לשום מקום אחר, ובלי המנהרה אין חיבור. כיבוי גורם לטלפון לשכוח את מפתח המנהרה שלו.</translation>
     </message>
 </context>
 <context>
@@ -566,7 +566,7 @@
     </message>
     <message>
         <source>Connect the phone to the same local network as your computers to add a device.</source>
-        <translation>חברו את הטלפון ל-Wi-Fi הביתי כדי להוסיף מכשיר.</translation>
+        <translation>חברו את הטלפון לאותה רשת מקומית כמו המחשבים שלכם כדי להוסיף מכשיר.</translation>
     </message>
     <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
@@ -1272,7 +1272,7 @@
     </message>
     <message>
         <source>On the local network: syncing directly.</source>
-        <translation>בבית: מסתנכרן ישירות.</translation>
+        <translation>רשת מקומית: מסתנכרן ישירות.</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1332,7 +1332,7 @@
     </message>
     <message>
         <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
-        <translation>ממתין לרכזת: פתחו את האפליקציה פעם אחת בבית, ליד מחשב של הקבוצה.</translation>
+        <translation>ממתין לרכזת: פתחו את האפליקציה פעם אחת ברשת המקומית של הרכזת.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1992,7 +1992,7 @@
     </message>
     <message>
         <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>הביאו אותו הביתה פעם אחת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.</translation>
+        <translation>חברו אותו פעם אחת לרשת המקומית של הרכזת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.</translation>
     </message>
     <message>
         <source>Connected, but no other device of the group is online.</source>
@@ -2000,15 +2000,15 @@
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
-        <translation>מכשירים בבית לא מצליחים להתחבר למכשיר הזה: %1.</translation>
+        <translation>מכשירים ברשת המקומית לא מצליחים להתחבר למכשיר הזה: %1.</translation>
     </message>
     <message>
         <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
-        <translation>מכשירים מחוץ לרשת הביתית מגיעים אליה אחרי שהם פוגשים אותה בבית כש״אינטרנט״ מופעל.</translation>
+        <translation>מכשירים מגיעים אליה דרך האינטרנט אחרי שהם מתחברים פעם אחת לרשת המקומית שלה כש״אינטרנט״ מופעל.</translation>
     </message>
     <message>
         <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
-        <translation>ייתכן שמכשירים מחוץ לרשת הביתית לא יגיעו אליה; CBB ינסה שוב בעצמו.</translation>
+        <translation>ייתכן שמכשירים שמתחברים דרך האינטרנט לא יגיעו אליה; CBB ינסה שוב בעצמו.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2016,7 +2016,7 @@
     </message>
     <message>
         <source>If you trust this network, mark it as trusted.</source>
-        <translation>אם זו הרשת הביתית שלכם, סמנו אותה כרשת הבית.</translation>
+        <translation>אם אתם סומכים על הרשת הזו, סמנו אותה כמהימנה.</translation>
     </message>
     <message>
         <source>Internet is on, but the group has no hub.</source>
@@ -2024,7 +2024,7 @@
     </message>
     <message>
         <source>Internet is on, but this device has not been on the hub's local network yet.</source>
-        <translation>״אינטרנט״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית.</translation>
+        <translation>״אינטרנט״ מופעל, אבל המכשיר הזה עוד לא היה ברשת המקומית של הרכזת.</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2044,7 +2044,7 @@
     </message>
     <message>
         <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>הפכו מחשב בבית לרכזת, בדף שלו באפליקציה.</translation>
+        <translation>הפכו אחד מהמחשבים שלכם לרכזת, בדף שלו באפליקציה.</translation>
     </message>
     <message>
         <source>Move the group to a new main device with the group's recovery key.</source>

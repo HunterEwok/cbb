@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6f215e8c49c0 -->
+<!-- source: 87896ed4bc82 -->
 # Лаборатория
 
 Для всех, кому интересны экспериментальные возможности Connect Beyond Borders за пределами
@@ -17,7 +17,7 @@ Connect Beyond Borders сосредоточен на одном главном �
 | Эксперимент | Что делает | Руководство |
 |---|---|---|
 | **Bluetooth- и USB-клавиатуры** | Телефон на Android, Aurora OS или HarmonyOS, компьютер на Linux или Arduino Nano ESP32 набирает текст на телевизоре, планшете, игровой приставке или компьютере, где не установлен Connect Beyond Borders | [Клавиатуры и телевизоры](keyboards-and-tvs.md) |
-| **Пульты для телевизоров** | Компьютер в вашей домашней сети набирает текст напрямую на Android TV, Google TV, Apple TV или Roku по локальной сети как их пульт | [Клавиатуры и телевизоры](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
+| **Пульты для телевизоров** | Компьютер в локальной сети набирает текст напрямую на Android TV, Google TV, Apple TV или Roku по локальной сети как их пульт | [Клавиатуры и телевизоры](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
 | **Arduino Nano ESP32** | Недорогая прошивка микроконтроллера с Wi-Fi, самопроверкой протокола TLS 1.3 и USB- и Bluetooth LE-клавиатурой (вступление в группу и синхронизация буфера обмена указаны в [плане развития](../roadmap.md)) | [Прошивка ESP32](../../esp32/README.md) |
 | **ZX Spectrum Next** | Копирует текст и секреты, вставляет текст, показывает изображения группы на Layer 2 и принимает удалённую вставку через Raspberry Pi внутри Accelerated Next | [`.cbb` для Next](../../apps/zxnext/README.md) |
 

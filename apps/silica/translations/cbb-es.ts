@@ -78,7 +78,7 @@
     </message>
     <message>
         <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>Cuando el teléfono no está en la red de casa, se sincroniza por el túnel WireGuard de tu propio hub, un ordenador del grupo configurado con cbb global hub; su puerto es accesible desde internet, pero solo por WireGuard con las claves del grupo. El hub responde a este teléfono la próxima vez que se conecte en casa. Nada va a ningún otro sitio y, sin el túnel, no hay conexión. Al desactivarlo, este teléfono olvida su clave del túnel.</translation>
+        <translation>Cuando el teléfono no está en la red local, se sincroniza por el túnel WireGuard de tu propio hub, un ordenador del grupo configurado con cbb global hub; su puerto es accesible desde internet, pero solo por WireGuard con las claves del grupo. El hub responde a este teléfono la próxima vez que se conecte a la red local del hub. Nada va a ningún otro sitio y, sin el túnel, no hay conexión. Al desactivarlo, este teléfono olvida su clave del túnel.</translation>
     </message>
 </context>
 <context>
@@ -566,7 +566,7 @@
     </message>
     <message>
         <source>Connect the phone to the same local network as your computers to add a device.</source>
-        <translation>Conecta el teléfono a la Wi-Fi de casa para añadir un dispositivo.</translation>
+        <translation>Conecta el teléfono a la misma red local que tus ordenadores para añadir un dispositivo.</translation>
     </message>
     <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
@@ -1272,7 +1272,7 @@
     </message>
     <message>
         <source>On the local network: syncing directly.</source>
-        <translation>En casa: sincroniza directamente.</translation>
+        <translation>Red local: sincroniza directamente.</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1332,7 +1332,7 @@
     </message>
     <message>
         <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
-        <translation>Esperando al hub: abre la app una vez en casa, cerca de un ordenador del grupo.</translation>
+        <translation>Esperando al hub: abre la app una vez en la red local del hub.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1992,7 +1992,7 @@
     </message>
     <message>
         <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>Llévalo a casa una vez con el hub encendido: después llegará al hub desde cualquier lugar.</translation>
+        <translation>Conéctalo una vez a la red local del hub con el hub encendido: después llegará al hub desde cualquier lugar.</translation>
     </message>
     <message>
         <source>Connected, but no other device of the group is online.</source>
@@ -2000,15 +2000,15 @@
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
-        <translation>Los dispositivos de casa no pueden conectarse a este: %1.</translation>
+        <translation>Los dispositivos de la red local no pueden conectarse a este: %1.</translation>
     </message>
     <message>
         <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
-        <translation>Los dispositivos fuera de la red de casa llegan a él después de encontrarse con él en casa con Internet activado.</translation>
+        <translation>Los dispositivos llegan a él por internet después de conectarse una vez a su red local con Internet activado.</translation>
     </message>
     <message>
         <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
-        <translation>Los dispositivos fuera de la red de casa podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo.</translation>
+        <translation>Los dispositivos que se conectan por internet podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2016,7 +2016,7 @@
     </message>
     <message>
         <source>If you trust this network, mark it as trusted.</source>
-        <translation>Si es tu red de casa, márcala como la de casa.</translation>
+        <translation>Si confías en esta red, márcala como de confianza.</translation>
     </message>
     <message>
         <source>Internet is on, but the group has no hub.</source>
@@ -2024,7 +2024,7 @@
     </message>
     <message>
         <source>Internet is on, but this device has not been on the hub's local network yet.</source>
-        <translation>Internet está activado, pero este dispositivo aún no se ha encontrado con el hub en casa.</translation>
+        <translation>Internet está activado, pero este dispositivo aún no ha estado en la red local del hub.</translation>
     </message>
     <message>
         <source>Keep this device on near the group's other devices until it arrives.</source>
@@ -2044,7 +2044,7 @@
     </message>
     <message>
         <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>Haz que un ordenador de casa sea el hub, en su página de la app.</translation>
+        <translation>Haz que uno de tus ordenadores sea el hub, en su página de la app.</translation>
     </message>
     <message>
         <source>Move the group to a new main device with the group's recovery key.</source>

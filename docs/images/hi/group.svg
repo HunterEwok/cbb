@@ -61,7 +61,7 @@
 <path class="e-home" d="M635.0,50 L680,50 L680,230 L635.0,230"/>
 <path class="a-home" d="M635.0,230 L643.0,234.4 L643.0,225.6z"/>
 <path class="a-home" d="M635.0,50 L643.0,54.4 L643.0,45.6z"/>
-<text class="note" x="360" y="288" text-anchor="middle">हर डिवाइस आपके घर के नेटवर्क पर सीधे हर दूसरे डिवाइस से सिंक होता है।</text>
+<text class="note" x="360" y="288" text-anchor="middle">हर डिवाइस लोकल नेटवर्क पर सीधे हर दूसरे डिवाइस से सिंक होता है।</text>
 <rect class="lbl-bg" x="317.1" y="39.0" width="118.9" height="22" rx="11.0"/>
 <text class="lbl pair" x="376.55" y="54.0" text-anchor="middle">छह अंकों का कोड</text>
 <rect class="lbl-bg" x="317.1" y="129.0" width="118.9" height="22" rx="11.0"/>

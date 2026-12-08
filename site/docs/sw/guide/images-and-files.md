@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 1911fa3e8dd0 -->
+<!-- source: 76db690eda78 -->
 # Picha, faili na maandishi yenye muundo
 
 Kwa yeyote anayenakili zaidi ya maandishi matupu. Kwenye ukurasa huu, unajifunza aina zipi za maudhui husawazishwa kati ya kompyuta na simu, jinsi ya kutuma na kuhifadhi picha na faili kutoka kwenye mstari wa amri au simu, na jinsi ya kubadilisha mipaka ya ukubwa kwa kila kifaa.
@@ -63,7 +63,7 @@ Kila kifaa hutekeleza mipaka yake ya ukubwa kwa picha na faili. Kupitia intaneti
 
 | Wigo | Chaguo-msingi | Masafa yanayoruhusiwa | Jinsi ya kubadilisha |
 |---|---|---|---|
-| **Nyumbani** (kompyuta na vifaa vidogo) | MiB 100 kwa kila nakala | MiB 1 hadi GiB 1 | `cbb config max-copy SIZE` |
+| **Kwenye mtandao wa karibu** (kompyuta na vifaa vidogo) | MiB 100 kwa kila nakala | MiB 1 hadi GiB 1 | `cbb config max-copy SIZE` |
 | **Kupitia handaki la kikundi** (kompyuta, vifaa vidogo, na vitovu) | MiB 25 kwa kila nakala | MiB 1 hadi `max-copy` | `cbb config max-copy-away SIZE` |
 | **Karatasi ya kushiriki ya simu** | MiB 100 kwenye Android; MB 50 kwenye iPhone, Aurora OS, na HarmonyOS | Haibadiliki | Haiwezi kubadilishwa |
 
@@ -75,7 +75,7 @@ Kuona au kubadilisha mipaka kwenye kompyuta:
    cbb config
    ```
 
-2. Pandisha au shusha mpaka (kwa mfano, hadi MiB 250 nyumbani au MiB 50 kupitia intaneti):
+2. Pandisha au shusha mpaka (kwa mfano, hadi MiB 250 kwenye mtandao wa karibu au MiB 50 kupitia intaneti):
 
    ```sh
    cbb config max-copy 250MiB

@@ -11,7 +11,7 @@
     {"name": "ask_paste_off", "value": "إيقاف اللصق عن بُعد على %1$s؟"},
     {"name": "ask_remove", "value": "إزالة %1$s من المجموعة؟"},
     {"name": "away", "value": "الإنترنت"},
-    {"name": "away_at_home", "value": "في المنزل: مزامنة مباشرة."},
+    {"name": "away_at_home", "value": "الشبكة المحلية: مزامنة مباشرة."},
     {"name": "away_connected", "value": "عبر محورك."},
     {"name": "away_connecting", "value": "جارٍ الاتصال بالمحور…"},
     {"name": "away_off", "value": "متوقف"},

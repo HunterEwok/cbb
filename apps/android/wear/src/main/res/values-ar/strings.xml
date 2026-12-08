@@ -14,7 +14,7 @@
     <string name="ask_paste_off">إيقاف اللصق عن بُعد على %1$s؟</string>
     <string name="ask_remove">إزالة %1$s من المجموعة؟</string>
     <string name="away">الإنترنت</string>
-    <string name="away_at_home">في المنزل: مزامنة مباشرة.</string>
+    <string name="away_at_home">الشبكة المحلية: مزامنة مباشرة.</string>
     <string name="away_connected">عبر محورك.</string>
     <string name="away_connecting">جارٍ الاتصال بالمحور…</string>
     <string name="away_off">متوقف</string>

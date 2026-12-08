@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d820e1488d1b -->
+<!-- source: 7e9cb815edfc -->
 # Teclados y televisores
 
 Para cualquiera que quiera escribir una contraseña larga, una URL o una búsqueda en un televisor, una tableta, una consola de juegos o un ordenador que no ejecute Connect Beyond Borders. Un dispositivo de tu grupo actúa como un teclado Bluetooth, un teclado USB o un mando a distancia de televisor por red.
@@ -13,7 +13,7 @@ Los teclados y los mandos de televisor son funciones experimentales en [El labor
 | [Teléfono como teclado Bluetooth](#a-phone-as-a-bluetooth-keyboard) | Cualquier dispositivo que acepte un teclado Bluetooth: televisores, tabletas, teléfonos, ordenadores, Steam Deck, PlayStation 5 | Teléfono con Android 10 o posterior (con perfil HID de Bluetooth), Aurora OS o HarmonyOS |
 | [Ordenador Linux como teclado Bluetooth](#a-linux-computer-as-a-bluetooth-keyboard) | Cualquier dispositivo que acepte un teclado Bluetooth LE | Linux con BlueZ 5.50 o posterior, adaptador Bluetooth 4.0+ y `cbb-helper` |
 | [Arduino Nano ESP32 como teclado USB o Bluetooth](#the-nano-esp32-as-a-usb-or-bluetooth-keyboard) | Cualquier dispositivo con entrada de teclado USB o BLE, incluidos BIOS/UEFI, peticiones de cifrado de disco, Xbox y Nintendo Switch por USB | Una Arduino Nano ESP32 con el firmware de `esp32/` cargado |
-| [Ordenador como mando del televisor](#a-computer-as-the-tvs-remote) | Android TV, Google TV, Apple TV o Roku en tu red doméstica | Ordenador Linux, macOS, Windows o FreeBSD en casa con `cbb-helper` |
+| [Ordenador como mando del televisor](#a-computer-as-the-tvs-remote) | Android TV, Google TV, Apple TV o Roku en la red local | Ordenador Linux, macOS, Windows o FreeBSD en la red local con `cbb-helper` |
 
 Xbox y Nintendo Switch solo aceptan teclados USB, así que usa la Arduino Nano ESP32 para esas consolas. iPhone, macOS y Windows no permiten que las apps actúen como teclado Bluetooth.
 
@@ -99,7 +99,7 @@ El [firmware para Arduino Nano ESP32](../../esp32/README.md) ejecuta un teclado 
 
 ## Un ordenador como mando del televisor
 
-Cualquier ordenador Linux, macOS, Windows o FreeBSD con `cbb-helper` en tu red doméstica puede escribir en un Android TV, Google TV, Apple TV o Roku por la red local. No se instala nada en el televisor, y el televisor nunca se une a tu grupo. Usa `sudo` en sistemas Unix (omite `sudo` en una terminal de administrador en Windows).
+Cualquier ordenador Linux, macOS, Windows o FreeBSD con `cbb-helper` en la red local puede escribir en un Android TV, Google TV, Apple TV o Roku por la red local. No se instala nada en el televisor, y el televisor nunca se une a tu grupo. Usa `sudo` en sistemas Unix (omite `sudo` en una terminal de administrador en Windows).
 
 ### 1. Emparejar o añadir el televisor
 
@@ -156,7 +156,7 @@ Para olvidar un televisor, ejecuta `sudo cbb remote remove NAME`. Si un Android 
 
 - **Teclados Bluetooth:** Un teclado Bluetooth escribe donde el dispositivo emparejado tiene el foco del teclado. Empareja solo con los dispositivos que quieras controlar y olvida el emparejamiento en ambos lados cuando dejes de usarlo.
 - **Pegados remotos a teclados y televisores:** Mientras el reenvío de pegados remotos está activado (`-pastes` o `cbb remote pastes TV on`), cualquier administrador de tu grupo puede escribir en ese dispositivo. Desactivar el pegado remoto también detiene el reenvío.
-- **Solo en la red doméstica para televisores:** `cbb remote` solo se conecta a direcciones de tu red doméstica y rechaza cualquier dirección fuera de ella.
-- **Nada de contraseñas a un Roku:** El texto enviado a un Roku cruza tu red doméstica como HTTP sin cifrar. Nunca envíes contraseñas ni otros secretos a un Roku.
+- **Solo en la red local para televisores:** `cbb remote` solo se conecta a direcciones de la red local y rechaza cualquier dirección fuera de ella.
+- **Nada de contraseñas a un Roku:** El texto enviado a un Roku cruza tu red local como HTTP sin cifrar. Nunca envíes contraseñas ni otros secretos a un Roku.
 
 Para consultar todas las opciones de la línea de comandos, consulta [Comandos](../reference/cli.md). Para los puertos de red de los televisores, consulta [Dispositivos, puertos y archivos](../reference/devices.md#ports).

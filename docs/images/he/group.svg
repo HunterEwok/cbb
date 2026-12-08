@@ -61,7 +61,7 @@
 <path class="e-home" d="M635.0,50 L680,50 L680,230 L635.0,230"/>
 <path class="a-home" d="M635.0,230 L643.0,234.4 L643.0,225.6z"/>
 <path class="a-home" d="M635.0,50 L643.0,54.4 L643.0,45.6z"/>
-<text class="note" x="360" y="288" text-anchor="middle" direction="rtl">כל מכשיר מסתנכרן ישירות עם כל מכשיר אחר, ברשת הביתית שלך.</text>
+<text class="note" x="360" y="288" text-anchor="middle" direction="rtl">כל מכשיר מסתנכרן ישירות עם כל מכשיר אחר, ברשת המקומית.</text>
 <rect class="lbl-bg" x="315.5" y="39.0" width="118.9" height="22" rx="11.0"/>
 <text class="lbl pair" x="374.975" y="54.0" text-anchor="middle" direction="rtl">קוד בן שש ספרות</text>
 <rect class="lbl-bg" x="315.5" y="129.0" width="118.9" height="22" rx="11.0"/>

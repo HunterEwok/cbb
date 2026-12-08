@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2ccf2049ead9 -->
+<!-- source: ca48a570a3d6 -->
 # Kuanza haraka
 
-Kwa yeyote anayeweka Connect Beyond Borders kwa mara ya kwanza akiwa na simu na kompyuta kwenye mtandao wa nyumbani. Katika hatua nne, unasakinisha programu ya simu, unaunda kikundi, unaongeza kompyuta yako ya kwanza, na unashiriki ubao wako wa kunakili kati yao.
+Kwa yeyote anayeweka Connect Beyond Borders kwa mara ya kwanza akiwa na simu na kompyuta kwenye mtandao wa karibu. Katika hatua nne, unasakinisha programu ya simu, unaunda kikundi, unaongeza kompyuta yako ya kwanza, na unashiriki ubao wako wa kunakili kati yao.
 
 Connect Beyond Borders hushiriki ubao mmoja wa kunakili uliosimbwa kati ya vifaa vyako mwenyewe bila wingu wala akaunti. Vifaa vyako huunda **kikundi**: seti ya vifaa vinavyoaminiana kupitia rekodi zilizotiwa sahihi badala ya seva kuu. Simu inayounda kikundi ndiyo **kifaa kikuu** chake (kinachoitwa *root* katika zana za mstari wa amri na michoro): hushikilia ufunguo mkuu wa kikundi na hukubali vifaa vipya.
 
-![Simu inayoshikilia ufunguo wa kikundi huunganishwa na kompyuta za Linux, Mac, na Windows ili kila kifaa kishiriki ubao mmoja wa kunakili moja kwa moja kwenye mtandao wako wa nyumbani](../images/group.svg)
+![Simu inayoshikilia ufunguo wa kikundi huunganishwa na kompyuta za Linux, Mac, na Windows ili kila kifaa kishiriki ubao mmoja wa kunakili moja kwa moja kwenye mtandao wa karibu](../images/group.svg)
 
 Ikiwa unataka kuanzisha kikundi bila programu ya simu (kwa kutumia kompyuta pekee), fuata [Bila programu](without-app.md). Ikiwa una simu pekee, ruka hatua ya 2 na 3, gusa **Jiunge na kikundi** kwenye kila simu ya ziada na uchanganue msimbo wake kwa **+** kwenye simu ya kwanza (tazama [aina mbili za kikundi](how-it-works.md#two-kinds-of-group)).
 
@@ -24,7 +24,7 @@ Mwongozo huu unatumia simu ya Android (Android 10 au mpya zaidi). Kwa programu n
 
 ## 2. Sakinisha Connect Beyond Borders kwenye kompyuta
 
-Chagua kompyuta iliyo kwenye mtandao mmoja wa nyumbani na simu yako, kama kompyuta mpakato, kompyuta ya mezani, au Raspberry Pi.
+Chagua kompyuta iliyo kwenye mtandao mmoja wa karibu na simu yako, kama kompyuta mpakato, kompyuta ya mezani, au Raspberry Pi.
 
 - Kwenye **Linux** au **macOS**, fungua terminal na uendeshe:
 
@@ -42,7 +42,7 @@ Chagua kompyuta iliyo kwenye mtandao mmoja wa nyumbani na simu yako, kama kompyu
 
 Wakati wa usanidi, kisakinishi hukagua sahihi ya upakuaji, husakinisha huduma ya chinichini (`cbb`), na kuuliza hadi maswali mawili:
 
-1. **Kanuni za ngome** (zinaonyeshwa ngome ikiwa inafanya kazi): jibu `y` ili kuruhusu Connect Beyond Borders kuwasiliana kwenye mtandao wako wa nyumbani.
+1. **Kanuni za ngome** (zinaonyeshwa ngome ikiwa inafanya kazi): jibu `y` ili kuruhusu Connect Beyond Borders kuwasiliana kwenye mtandao wa karibu.
 2. **Masasisho ya kiotomatiki**: jibu `y` ili kuruhusu Connect Beyond Borders kukagua kila siku masasisho yaliyotiwa sahihi na kuyasakinisha kiotomatiki.
 
 Kwenye Linux, toka na uingie tena mara moja ili akaunti yako iweze kuendesha `cbb` bila `sudo`. Kwenye Windows, fungua dirisha jipya la terminal.
@@ -87,7 +87,7 @@ Mara simu yako ya kwanza na kompyuta vinaposawazisha, fikiria nyongeza hizi mbil
 
 ## Kinachofuata
 
-- [Jinsi inavyofanya kazi](how-it-works.md): Elewa majukumu ya kikundi, usimbaji, na jinsi vifaa vinavyounganishwa nyumbani na kupitia intaneti.
+- [Jinsi inavyofanya kazi](how-it-works.md): Elewa majukumu ya kikundi, usimbaji, na jinsi vifaa vinavyounganishwa kwenye mtandao wa karibu na kupitia intaneti.
 - [Programu](apps.md): Gundua kile programu za simu, saa, TV, na kompyuta zinaonyesha na kufanya.
-- [Kupitia intaneti](over-the-internet.md): Sawazisha ubao wako wa kunakili nje ya mtandao wako wa nyumbani kupitia kitovu au relei pofu.
+- [Kupitia intaneti](over-the-internet.md): Sawazisha ubao wako wa kunakili nje ya mtandao wako wa karibu kupitia kitovu au relei pofu.
 - [Utatuzi wa matatizo](troubleshooting.md): Tambua matatizo ya muunganisho, ngome, na kuoanisha.

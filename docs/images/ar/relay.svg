@@ -44,10 +44,10 @@
 </style>
 <g class=""><rect class="card " x="25.0" y="38.0" width="170" height="64" rx="10"/><g transform="translate(37.0,56)" class="ic"><rect x="5" y="6" width="18" height="12" rx="1.5"/><path d="M2 22h24l-2 -3H4z"/></g><text class="t" x="75.0" y="66" direction="rtl" text-anchor="end">حاسوب محمول</text><text class="s" x="75.0" y="84" direction="rtl" text-anchor="end">على الإنترنت</text></g>
 <g class="srv"><rect class="card srv" x="279.4375" y="38.0" width="201.125" height="64" rx="10"/><g transform="translate(291.4375,56)" class="ic"><path d="M8 21h13a5 5 0 0 0 0 -10a7 7 0 0 0 -13.5 1.5A4.3 4.3 0 0 0 8 21z"/></g><text class="t" x="329.4375" y="66" direction="rtl" text-anchor="end">المُرحِّل الأعمى</text><text class="s" x="329.4375" y="84" direction="rtl" text-anchor="end">يصل بين جهازين</text></g>
-<g class=""><rect class="card " x="565.0" y="38.0" width="170" height="64" rx="10"/><g transform="translate(577.0,56)" class="ic"><rect x="5" y="6" width="18" height="12" rx="1.5"/><path d="M2 22h24l-2 -3H4z"/></g><text class="t" x="615.0" y="66" direction="rtl" text-anchor="end">Mac</text><text class="s" x="615.0" y="84" direction="rtl" text-anchor="end">في المنزل</text></g>
+<g class=""><rect class="card " x="560.2" y="38.0" width="179.6" height="64" rx="10"/><g transform="translate(572.2,56)" class="ic"><rect x="5" y="6" width="18" height="12" rx="1.5"/><path d="M2 22h24l-2 -3H4z"/></g><text class="t" x="610.2" y="66" direction="rtl" text-anchor="end">Mac</text><text class="s" x="610.2" y="84" direction="rtl" text-anchor="end">في الشبكة المحلية</text></g>
 <path class="e-tunnel" d="M195.0,70.0 L279.4375,70.0"/>
 <path class="a-tunnel" d="M279.4375,70.0 L269.4,64.5 L269.4,75.5z"/>
-<path class="e-tunnel" d="M565.0,70.0 L480.5625,70.0"/>
+<path class="e-tunnel" d="M560.2,70.0 L480.5625,70.0"/>
 <path class="a-tunnel" d="M480.5625,70.0 L490.6,75.5 L490.6,64.5z"/>
 <path class="e-e2e" d="M110,102 L110,160 L650,160 L650,102"/>
 <path class="a-e2e" d="M650,102 L645.6,110.0 L654.4,110.0z"/>
@@ -55,8 +55,8 @@
 <text class="note" x="380" y="212" text-anchor="middle" direction="rtl">يرى أي أجهزتك تتحدث ومتى: خادمك الخاص، أو cbb.tools.</text>
 <rect class="lbl-bg" x="218.7" y="59.0" width="37.0" height="22" rx="11.0"/>
 <text class="lbl tunnel" x="237.21875" y="74.0" text-anchor="middle" direction="rtl">نفق</text>
-<rect class="lbl-bg" x="504.3" y="59.0" width="37.0" height="22" rx="11.0"/>
-<text class="lbl tunnel" x="522.78125" y="74.0" text-anchor="middle" direction="rtl">نفق</text>
+<rect class="lbl-bg" x="501.9" y="59.0" width="37.0" height="22" rx="11.0"/>
+<text class="lbl tunnel" x="520.38125" y="74.0" text-anchor="middle" direction="rtl">نفق</text>
 <rect class="lbl-bg" x="207.2" y="149.0" width="345.7" height="22" rx="11.0"/>
 <text class="lbl e2e" x="380" y="164.0" text-anchor="middle" direction="rtl">تشفير من طرف إلى طرف: لا يستطيع المُرحِّل قراءته</text>
 </svg>

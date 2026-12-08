@@ -1248,25 +1248,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يحتاج المحور إلى المزامنة عبر الإنترنت، وهي متوقفة على هذا الـMac، لذا تُشغَّل أولًا. بعدها تصل أجهزتك خارج الشبكة المنزلية إلى المجموعة عبر هذا الـMac، من خلال مُعيد توجيه المشروع في cbb.tools."
+            "value": "يحتاج المحور إلى المزامنة عبر الإنترنت، وهي متوقفة على هذا الـMac، لذا تُشغَّل أولًا. بعدها تصل أجهزتك التي تتصل عبر الإنترنت إلى المجموعة عبر هذا الـMac، من خلال مُعيد توجيه المشروع في cbb.tools."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un hub necesita la sincronización por internet, que está desactivada en este Mac, así que primero la activa. Tus dispositivos fuera de la red de casa llegan entonces al grupo a través de este Mac, por el reenviador del proyecto en cbb.tools."
+            "value": "Un hub necesita la sincronización por internet, que está desactivada en este Mac, así que primero la activa. Tus dispositivos que se conectan por internet llegan entonces al grupo a través de este Mac, por el reenviador del proyecto en cbb.tools."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רכזת צריכה סנכרון דרך האינטרנט, שכבוי ב־Mac הזה, ולכן הוא יופעל קודם. המכשירים שלכם מחוץ לרשת הביתית יגיעו אז לקבוצה דרך ה־Mac הזה, דרך המעביר של הפרויקט ב־cbb.tools."
+            "value": "רכזת צריכה סנכרון דרך האינטרנט, שכבוי ב־Mac הזה, ולכן הוא יופעל קודם. המכשירים שלכם שמתחברים דרך האינטרנט יגיעו אז לקבוצה דרך ה־Mac הזה, דרך המעביר של הפרויקט ב־cbb.tools."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "हब को इंटरनेट से सिंक चाहिए, जो इस Mac पर बंद है, इसलिए पहले उसे चालू किया जाता है। इसके बाद घर के नेटवर्क से बाहर आपके डिवाइस इस Mac से होकर, cbb.tools पर प्रोजेक्ट के फ़ॉरवर्डर के ज़रिए समूह तक पहुँचते हैं।"
+            "value": "हब को इंटरनेट से सिंक चाहिए, जो इस Mac पर बंद है, इसलिए पहले उसे चालू किया जाता है। इसके बाद इंटरनेट से जुड़ने वाले आपके डिवाइस इस Mac से होकर, cbb.tools पर प्रोजेक्ट के फ़ॉरवर्डर के ज़रिए समूह तक पहुँचते हैं।"
           }
         },
         "ru": {
@@ -1278,13 +1278,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kitovu kinahitaji usawazishaji kupitia intaneti, ambao umezimwa kwenye Mac hii, kwa hiyo unawashwa kwanza. Kisha vifaa vyako vilivyo nje ya mtandao wa nyumbani hufikia kikundi kupitia Mac hii, kupitia kisambazaji cha mradi kwenye cbb.tools."
+            "value": "Kitovu kinahitaji usawazishaji kupitia intaneti, ambao umezimwa kwenye Mac hii, kwa hiyo unawashwa kwanza. Kisha vifaa vyako vinavyounganishwa kupitia intaneti hufikia kikundi kupitia Mac hii, kupitia kisambazaji cha mradi kwenye cbb.tools."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "中心节点需要通过互联网同步，而这台 Mac 上它是关闭的，所以会先把它打开。之后你的设备不在家庭网络中时，会经由这台 Mac、通过项目在 cbb.tools 的转发器连到群组。"
+            "value": "中心节点需要通过互联网同步，而这台 Mac 上它是关闭的，所以会先把它打开。之后你通过互联网连接的设备会经由这台 Mac、通过项目在 cbb.tools 的转发器连到群组。"
           }
         }
       }
@@ -4514,25 +4514,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أحضره إلى المنزل مرة واحدة والمحور يعمل: بعدها يصل إلى المحور من أي مكان."
+            "value": "وصّله مرة واحدة بالشبكة المحلية للمحور والمحور يعمل: بعدها يصل إلى المحور من أي مكان."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Llévalo a casa una vez con el hub encendido: después llegará al hub desde cualquier lugar."
+            "value": "Conéctalo una vez a la red local del hub con el hub encendido: después llegará al hub desde cualquier lugar."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הביאו אותו הביתה פעם אחת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום."
+            "value": "חברו אותו פעם אחת לרשת המקומית של הרכזת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "हब चालू रहते इसे एक बार घर लाएँ: फिर यह कहीं से भी हब तक पहुँचेगा।"
+            "value": "हब चालू रहते इसे एक बार हब के लोकल नेटवर्क से जोड़ें: फिर यह कहीं से भी हब तक पहुँचेगा।"
           }
         },
         "ru": {
@@ -4544,13 +4544,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilete nyumbani mara moja kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote."
+            "value": "Kiunganishe mara moja kwenye mtandao wa karibu wa kitovu huku kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在中心节点开机时把它带回家一次：之后它在任何地方都能连接中心节点。"
+            "value": "在中心节点开机时将其连接到中心节点的本地网络一次：之后它在任何地方都能连接中心节点。"
           }
         }
       }
@@ -5296,25 +5296,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا تستطيع الأجهزة في المنزل الاتصال بهذا الجهاز: %@."
+            "value": "لا تستطيع الأجهزة في الشبكة المحلية الاتصال بهذا الجهاز: %@."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los dispositivos de casa no pueden conectarse a este: %@."
+            "value": "Los dispositivos de la red local no pueden conectarse a este: %@."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מכשירים בבית לא מצליחים להתחבר למכשיר הזה: %@."
+            "value": "מכשירים ברשת המקומית לא מצליחים להתחבר למכשיר הזה: %@."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर के डिवाइस इससे नहीं जुड़ पा रहे: %@।"
+            "value": "लोकल नेटवर्क के डिवाइस इससे नहीं जुड़ पा रहे: %@।"
           }
         },
         "ru": {
@@ -5326,13 +5326,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vifaa vya nyumbani haviwezi kuunganishwa na hiki: %@."
+            "value": "Vifaa vilivyo kwenye mtandao wa karibu haviwezi kuunganishwa na hiki: %@."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "家中的设备无法连接到此设备：%@。"
+            "value": "本地网络中的设备无法连接到此设备：%@。"
           }
         }
       }
@@ -5342,25 +5342,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تصل إليه الأجهزة خارج الشبكة المنزلية بعد أن تلتقي به في المنزل و«الإنترنت» مفعّل."
+            "value": "تصل إليه الأجهزة عبر الإنترنت بعد أن تتصل مرة واحدة بشبكته المحلية و«الإنترنت» مفعّل."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los dispositivos fuera de la red de casa llegan a él después de encontrarse con él en casa con Internet activado."
+            "value": "Los dispositivos llegan a él por internet después de conectarse una vez a su red local con Internet activado."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מכשירים מחוץ לרשת הביתית מגיעים אליה אחרי שהם פוגשים אותה בבית כש״אינטרנט״ מופעל."
+            "value": "מכשירים מגיעים אליה דרך האינטרנט אחרי שהם מתחברים פעם אחת לרשת המקומית שלה כש״אינטרנט״ מופעל."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "डिवाइस घर पर इंटरनेट चालू रखकर इससे मिलने के बाद घर के नेटवर्क से बाहर इस तक पहुँचते हैं।"
+            "value": "डिवाइस, इंटरनेट चालू रखकर एक बार इसके लोकल नेटवर्क से जुड़ने के बाद, इंटरनेट से इस तक पहुँचते हैं।"
           }
         },
         "ru": {
@@ -5372,13 +5372,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vifaa vilivyo nje ya mtandao wa nyumbani hukifikia baada ya kukutana nacho nyumbani vikiwa vimewasha Intaneti."
+            "value": "Vifaa hukifikia kupitia intaneti baada ya kuunganishwa mara moja kwenye mtandao wake wa karibu vikiwa vimewasha Intaneti."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设备在家开启“互联网”并遇到它之后，不在家庭网络中时才能连接它。"
+            "value": "设备在开启“互联网”的情况下连接一次其本地网络后，即可通过互联网连接它。"
           }
         }
       }
@@ -5388,25 +5388,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قد لا تصل إليه الأجهزة خارج الشبكة المنزلية؛ يعيد CBB المحاولة تلقائيًا."
+            "value": "قد لا تصل إليه الأجهزة التي تتصل عبر الإنترنت؛ يعيد CBB المحاولة تلقائيًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los dispositivos fuera de la red de casa podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo."
+            "value": "Los dispositivos que se conectan por internet podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ייתכן שמכשירים מחוץ לרשת הביתית לא יגיעו אליה; CBB ינסה שוב בעצמו."
+            "value": "ייתכן שמכשירים שמתחברים דרך האינטרנט לא יגיעו אליה; CBB ינסה שוב בעצמו."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर के नेटवर्क से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।"
+            "value": "इंटरनेट से जुड़ने वाले डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।"
           }
         },
         "ru": {
@@ -5418,13 +5418,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vifaa vilivyo nje ya mtandao wa nyumbani huenda visikifikie; CBB hujaribu tena yenyewe."
+            "value": "Vifaa vinavyounganishwa kupitia intaneti huenda visikifikie; CBB hujaribu tena yenyewe."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不在家庭网络中的设备可能无法连接到它；CBB 会自动重试。"
+            "value": "通过互联网连接的设备可能无法连接到它；CBB 会自动重试。"
           }
         }
       }
@@ -6814,25 +6814,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إن كانت هذه شبكة منزلك، فاجعلها شبكة المنزل."
+            "value": "إن كنت تثق بهذه الشبكة، فحدّدها كشبكة موثوقة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si es tu red de casa, márcala como la de casa."
+            "value": "Si confías en esta red, márcala como de confianza."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אם זו הרשת הביתית שלכם, סמנו אותה כרשת הבית."
+            "value": "אם אתם סומכים על הרשת הזו, סמנו אותה כמהימנה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अगर यह आपका घरेलू नेटवर्क है, तो इसे घरेलू के रूप में चिह्नित करें।"
+            "value": "अगर आप इस नेटवर्क पर भरोसा करते हैं, तो इसे विश्वसनीय के रूप में चिह्नित करें।"
           }
         },
         "ru": {
@@ -6844,13 +6844,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ikiwa huu ni mtandao wa nyumbani kwako, uweke kama wa nyumbani."
+            "value": "Ikiwa unauamini mtandao huu, uutie alama kama unaoaminika."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "如果这是你的家庭网络，请将它标记为家庭网络。"
+            "value": "如果你信任此网络，请将其标记为受信任。"
           }
         }
       }
@@ -6998,25 +6998,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "«الإنترنت» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد."
+            "value": "«الإنترنت» مفعّل، لكن هذا الجهاز لم يتصل بالشبكة المحلية للمحور بعد."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Internet está activado, pero este dispositivo aún no se ha encontrado con el hub en casa."
+            "value": "Internet está activado, pero este dispositivo aún no ha estado en la red local del hub."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "״אינטרנט״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית."
+            "value": "״אינטרנט״ מופעל, אבל המכשיר הזה עוד לא היה ברשת המקומית של הרכזת."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इंटरनेट चालू है, पर यह डिवाइस अभी तक घर पर हब से नहीं मिला।"
+            "value": "इंटरनेट चालू है, पर यह डिवाइस अभी तक हब के लोकल नेटवर्क से नहीं जुड़ा है।"
           }
         },
         "ru": {
@@ -7028,13 +7028,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Intaneti imewashwa, lakini kifaa hiki bado hakijakutana na kitovu nyumbani."
+            "value": "Intaneti imewashwa, lakini kifaa hiki bado hakijawahi kuwa kwenye mtandao wa karibu wa kitovu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "“互联网”已开启，但此设备尚未在家遇到中心节点。"
+            "value": "“互联网”已开启，但此设备尚未连接过中心节点的本地网络。"
           }
         }
       }
@@ -9022,25 +9022,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الشبكة المنزلية"
+            "value": "الشبكة المحلية"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Red de casa"
+            "value": "Red local"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רשת ביתית"
+            "value": "רשת מקומית"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर का नेटवर्क"
+            "value": "लोकल नेटवर्क"
           }
         },
         "ru": {
@@ -9052,13 +9052,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mtandao wa nyumbani"
+            "value": "Mtandao wa karibu"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "家庭网络"
+            "value": "本地网络"
           }
         }
       }
@@ -9482,25 +9482,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اجعل حاسوبًا في المنزل محورًا من صفحته في التطبيق."
+            "value": "اجعل أحد حواسيبك محورًا من صفحته في التطبيق."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz que un ordenador de casa sea el hub, en su página de la app."
+            "value": "Haz que uno de tus ordenadores sea el hub, en su página de la app."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפכו מחשב בבית לרכזת, בדף שלו באפליקציה."
+            "value": "הפכו אחד מהמחשבים שלכם לרכזת, בדף שלו באפליקציה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ऐप में घर के किसी कंप्यूटर के पेज पर उसे हब बनाएँ।"
+            "value": "ऐप में अपने किसी कंप्यूटर के पेज पर उसे हब बनाएँ।"
           }
         },
         "ru": {
@@ -9512,13 +9512,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fanya kompyuta ya nyumbani kuwa kitovu, kwenye ukurasa wake katika programu."
+            "value": "Fanya mojawapo ya kompyuta zako kuwa kitovu, kwenye ukurasa wake katika programu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在应用中打开家中某台电脑的页面，将它设为中心节点。"
+            "value": "在应用中打开你某台电脑的页面，将它设为中心节点。"
           }
         }
       }
@@ -16244,25 +16244,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "المزامنة مع أجهزتك في المنزل"
+            "value": "المزامنة مع أجهزتك في الشبكة المحلية"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sincronizar con tus dispositivos en casa"
+            "value": "Sincronizar con tus dispositivos en la red local"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סנכרון עם המכשירים שלכם בבית"
+            "value": "סנכרון עם המכשירים שלכם ברשת המקומית"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर पर अपने डिवाइस के साथ सिंक करें"
+            "value": "लोकल नेटवर्क पर अपने डिवाइस के साथ सिंक करें"
           }
         },
         "ru": {
@@ -16274,13 +16274,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sawazisha na vifaa vyako nyumbani"
+            "value": "Sawazisha na vifaa vyako kwenye mtandao wa karibu"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在家与你的设备同步"
+            "value": "在本地网络中与你的设备同步"
           }
         }
       }
@@ -16290,25 +16290,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "المزامنة مع أجهزتك عبر الإنترنت عندما تكون خارج الشبكة المنزلية"
+            "value": "المزامنة مع أجهزتك عبر الإنترنت عندما لا تكون على الشبكة المحلية"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sincronizar con tus dispositivos por internet cuando estén fuera de la red de casa"
+            "value": "Sincronizar con tus dispositivos por internet cuando no estén en la red local"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סנכרון עם המכשירים שלכם דרך האינטרנט כשהם מחוץ לרשת הביתית"
+            "value": "סנכרון עם המכשירים שלכם דרך האינטרנט כשהם לא ברשת המקומית"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर के नेटवर्क से बाहर होने पर इंटरनेट से अपने डिवाइस के साथ सिंक करें"
+            "value": "लोकल नेटवर्क पर न होने पर इंटरनेट से अपने डिवाइस के साथ सिंक करें"
           }
         },
         "ru": {
@@ -16320,13 +16320,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sawazisha na vifaa vyako kupitia intaneti vikiwa nje ya mtandao wa nyumbani"
+            "value": "Sawazisha na vifaa vyako kupitia intaneti visipokuwa kwenye mtandao wa karibu"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设备不在家庭网络中时通过互联网与它们同步"
+            "value": "设备不在本地网络中时通过互联网与它们同步"
           }
         }
       }
@@ -17486,25 +17486,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "ليس للمجموعة محور آخر: تتوقف أجهزتك الموجودة خارج الشبكة المنزلية عن المزامنة حتى يصبح جهاز ما محورًا مرة أخرى. لإبقائها متزامنة، اجعل حاسوبًا آخر محورًا أولًا."
+            "value": "ليس للمجموعة محور آخر: تتوقف أجهزتك التي تتصل عبر الإنترنت عن المزامنة حتى يصبح جهاز ما محورًا مرة أخرى. لإبقائها متزامنة، اجعل حاسوبًا آخر محورًا أولًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El grupo no tiene otro hub: tus dispositivos fuera de la red de casa dejan de sincronizar hasta que un dispositivo vuelva a ser hub. Para que sigan sincronizando, convierte antes otro ordenador en hub."
+            "value": "El grupo no tiene otro hub: tus dispositivos que se conectan por internet dejan de sincronizar hasta que un dispositivo vuelva a ser hub. Para que sigan sincronizando, convierte antes otro ordenador en hub."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לקבוצה אין רכזת אחרת: המכשירים שלכם מחוץ לרשת הביתית מפסיקים לסנכרן עד שמכשיר יהפוך שוב לרכזת. כדי שימשיכו לסנכרן, הפכו קודם מחשב אחר לרכזת."
+            "value": "לקבוצה אין רכזת אחרת: המכשירים שלכם שמתחברים דרך האינטרנט מפסיקים לסנכרן עד שמכשיר יהפוך שוב לרכזת. כדי שימשיכו לסנכרן, הפכו קודם מחשב אחר לרכזת."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह में कोई दूसरा हब नहीं है: घर के नेटवर्क से बाहर आपके डिवाइस तब तक सिंक करना बंद कर देते हैं जब तक कोई डिवाइस फिर से हब न बने। उन्हें सिंक करते रहने के लिए, पहले किसी दूसरे कंप्यूटर को हब बनाएँ।"
+            "value": "समूह में कोई दूसरा हब नहीं है: इंटरनेट से जुड़ने वाले आपके डिवाइस तब तक सिंक करना बंद कर देते हैं जब तक कोई डिवाइस फिर से हब न बने। उन्हें सिंक करते रहने के लिए, पहले किसी दूसरे कंप्यूटर को हब बनाएँ।"
           }
         },
         "ru": {
@@ -17516,13 +17516,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kikundi hakina kitovu kingine: vifaa vyako vilivyo nje ya mtandao wa nyumbani vinaacha kusawazisha hadi kifaa kiwe kitovu tena. Ili viendelee kusawazisha, fanya kompyuta nyingine kuwa kitovu kwanza."
+            "value": "Kikundi hakina kitovu kingine: vifaa vyako vinavyounganishwa kupitia intaneti vinaacha kusawazisha hadi kifaa kiwe kitovu tena. Ili viendelee kusawazisha, fanya kompyuta nyingine kuwa kitovu kwanza."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "群组没有其他中心节点：你不在家庭网络中的设备会停止同步，直到某台设备再次成为中心节点。要让它们继续同步，请先让另一台电脑成为中心节点。"
+            "value": "群组没有其他中心节点：你通过互联网连接的设备会停止同步，直到某台设备再次成为中心节点。要让它们继续同步，请先让另一台电脑成为中心节点。"
           }
         }
       }
@@ -20660,25 +20660,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تُعدّ هذه الشبكة الآن شبكة المنزل."
+            "value": "هذه الشبكة موثوقة الآن."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta red cuenta ahora como la de casa."
+            "value": "Esta red ya es de confianza."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הרשת הזו נחשבת עכשיו לרשת הבית."
+            "value": "הרשת הזו מהימנה עכשיו."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह नेटवर्क अब घरेलू माना जाता है।"
+            "value": "यह नेटवर्क अब विश्वसनीय है।"
           }
         },
         "ru": {
@@ -20690,13 +20690,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mtandao huu sasa unahesabiwa kuwa wa nyumbani."
+            "value": "Mtandao huu unaaminika sasa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此网络现在算作家庭网络。"
+            "value": "此网络现已受信任。"
           }
         }
       }
@@ -21028,25 +21028,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذه شبكة منزلي"
+            "value": "الوثوق بهذه الشبكة"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es mi red de casa"
+            "value": "Confiar en esta red"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "זו הרשת הביתית שלי"
+            "value": "לתת אמון ברשת הזו"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह मेरा घरेलू नेटवर्क है"
+            "value": "इस नेटवर्क पर भरोसा करें"
           }
         },
         "ru": {
@@ -21058,13 +21058,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Huu ni mtandao wangu wa nyumbani"
+            "value": "Amini mtandao huu"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这是我的家庭网络"
+            "value": "信任此网络"
           }
         }
       }
@@ -22546,25 +22546,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أثناء تشغيل «الإنترنت»، تتصل أجهزة المجموعة الموجودة خارج الشبكة المنزلية ببعضها عبر هذا الحاسوب. «التوقف عن العمل كمحور» يوقف ذلك."
+            "value": "أثناء تشغيل «الإنترنت»، تصل أجهزة المجموعة التي تتصل عبر الإنترنت إلى بعضها من خلال هذا الحاسوب. «التوقف عن العمل كمحور» يوقف ذلك."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mientras Internet está activado, los dispositivos del grupo fuera de la red doméstica se comunican a través de este ordenador. Dejar de ser hub lo desactiva."
+            "value": "Mientras Internet está activado, los dispositivos del grupo que se conectan por internet se comunican a través de este ordenador. Dejar de ser hub lo desactiva."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כש״אינטרנט״ פועל, מכשירי הקבוצה שמחוץ לרשת הביתית מתחברים זה לזה דרך המחשב הזה. ״הפסקת שימוש כרכזת״ מכבה זאת."
+            "value": "כש״אינטרנט״ פועל, מכשירי הקבוצה שמתחברים דרך האינטרנט מגיעים זה לזה דרך המחשב הזה. ״הפסקת שימוש כרכזת״ מכבה זאת."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इंटरनेट चालू रहने पर, घरेलू नेटवर्क से बाहर समूह के डिवाइस इस कंप्यूटर के ज़रिए एक-दूसरे से जुड़ते हैं। ‘हब बनना बंद करें’ इसे बंद करता है।"
+            "value": "इंटरनेट चालू रहने पर, समूह के इंटरनेट से जुड़ने वाले डिवाइस इस कंप्यूटर के ज़रिए एक-दूसरे से जुड़ते हैं। ‘हब बनना बंद करें’ इसे बंद करता है।"
           }
         },
         "ru": {
@@ -22576,13 +22576,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Intaneti ikiwa imewashwa, vifaa vya kikundi vilivyo nje ya mtandao wa nyumbani huunganishwa kupitia kompyuta hii. Acha kuwa kitovu huzima hili."
+            "value": "Intaneti ikiwa imewashwa, vifaa vya kikundi vinavyounganishwa kupitia intaneti hufikiana kupitia kompyuta hii. Acha kuwa kitovu huzima hili."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开“互联网”时，不在家庭网络中的群组设备通过这台电脑互相连接。“不再作为中心节点”会关闭此项。"
+            "value": "打开“互联网”时，通过互联网连接的群组设备经由这台电脑互相连接。“不再作为中心节点”会关闭此项。"
           }
         }
       }
@@ -22822,25 +22822,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تحصل أجهزتك على الإعدادات الجديدة على الشبكة المنزلية."
+            "value": "تحصل أجهزتك على الإعدادات الجديدة على الشبكة المحلية."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus dispositivos reciben los nuevos ajustes en la red de casa."
+            "value": "Tus dispositivos reciben los nuevos ajustes en la red local."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המכשירים שלך מקבלים את ההגדרות החדשות ברשת הביתית."
+            "value": "המכשירים שלך מקבלים את ההגדרות החדשות ברשת המקומית."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके डिवाइस होम नेटवर्क पर नई सेटिंग पाते हैं।"
+            "value": "आपके डिवाइस लोकल नेटवर्क पर नई सेटिंग पाते हैं।"
           }
         },
         "ru": {
@@ -22852,13 +22852,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vifaa vyako hupata mipangilio mipya kwenye mtandao wa nyumbani."
+            "value": "Vifaa vyako hupata mipangilio mipya kwenye mtandao wa karibu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的设备会在家庭网络中获取新设置。"
+            "value": "你的设备会在本地网络中获取新设置。"
           }
         }
       }
@@ -22868,25 +22868,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تحصل أجهزتك على الإعدادات الجديدة في المرة التالية التي تلتقي فيها بهذا المحور في المنزل؛ وحتى ذلك الحين لا تصل إليه من خارج الشبكة المنزلية."
+            "value": "تحصل أجهزتك على الإعدادات الجديدة في المرة التالية التي تكون فيها على الشبكة المحلية لهذا المحور؛ وحتى ذلك الحين لا تصل إليه عبر الإنترنت."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus dispositivos reciben los ajustes nuevos la próxima vez que se encuentren con este hub en casa; hasta entonces no llegan a él desde fuera de la red de casa."
+            "value": "Tus dispositivos reciben los ajustes nuevos la próxima vez que estén en la red local de este hub; hasta entonces no llegan a él por internet."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המכשירים שלכם מקבלים את ההגדרות החדשות בפעם הבאה שהם פוגשים את הרכזת הזו בבית; עד אז הם לא מגיעים אליה מחוץ לרשת הביתית."
+            "value": "המכשירים שלכם מקבלים את ההגדרות החדשות בפעם הבאה שהם נמצאים ברשת המקומית של הרכזת הזו; עד אז הם לא מגיעים אליה דרך האינטרנט."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके डिवाइस अगली बार घर पर इस हब से मिलने पर नई सेटिंग्स पाते हैं; तब तक वे घर के नेटवर्क से बाहर इस तक नहीं पहुँचते।"
+            "value": "आपके डिवाइस अगली बार इस हब के लोकल नेटवर्क पर होने पर नई सेटिंग्स पाते हैं; तब तक वे इंटरनेट से इस तक नहीं पहुँचते।"
           }
         },
         "ru": {
@@ -22898,13 +22898,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vifaa vyako hupata mipangilio mipya wakati ujao vitakapokutana na kitovu hiki nyumbani; hadi wakati huo havikifikii vikiwa nje ya mtandao wa nyumbani."
+            "value": "Vifaa vyako hupata mipangilio mipya wakati ujao vitakapokuwa kwenye mtandao wa karibu wa kitovu hiki; hadi wakati huo havikifikii kupitia intaneti."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的设备会在下次在家遇到此中心节点时获得新设置；在那之前，它们不在家庭网络中时无法连接它。"
+            "value": "你的设备会在下次连接到此中心节点的本地网络时获得新设置；在那之前，它们无法通过互联网连接它。"
           }
         }
       }
@@ -22914,25 +22914,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "عندها تصل أجهزتك خارج الشبكة المنزلية إلى المجموعة عبره، عبر مُعيد توجيه المشروع على cbb.tools."
+            "value": "عندها تصل أجهزتك التي تتصل عبر الإنترنت إلى المجموعة من خلاله، عبر مُعيد توجيه المشروع على cbb.tools."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entonces tus dispositivos fuera de la red de casa llegan al grupo a través de él, por el reenviador del proyecto en cbb.tools."
+            "value": "Entonces tus dispositivos que se conectan por internet llegan al grupo a través de él, por el reenviador del proyecto en cbb.tools."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אז המכשירים שלכם מחוץ לרשת הביתית מגיעים דרכו לקבוצה, דרך המעביר של הפרויקט ב-cbb.tools."
+            "value": "אז המכשירים שלכם שמתחברים דרך האינטרנט מגיעים דרכו לקבוצה, דרך המעביר של הפרויקט ב-cbb.tools."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "तब घर के नेटवर्क से बाहर आपके डिवाइस cbb.tools पर प्रोजेक्ट के फ़ॉरवर्डर के ज़रिए, इसके माध्यम से समूह तक पहुँचते हैं।"
+            "value": "तब इंटरनेट से जुड़ने वाले आपके डिवाइस cbb.tools पर प्रोजेक्ट के फ़ॉरवर्डर के ज़रिए, इसके माध्यम से समूह तक पहुँचते हैं।"
           }
         },
         "ru": {
@@ -22944,13 +22944,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kisha vifaa vyako vilivyo nje ya mtandao wa nyumbani hufikia kikundi kupitia hicho, kupitia kisambazaji cha mradi kwenye cbb.tools."
+            "value": "Kisha vifaa vyako vinavyounganishwa kupitia intaneti hufikia kikundi kupitia hicho, kupitia kisambazaji cha mradi kwenye cbb.tools."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "之后你的设备不在家庭网络中时会通过它连接群组，经由项目在 cbb.tools 的转发器。"
+            "value": "之后你通过互联网连接的设备会经由它连接群组，通过项目在 cbb.tools 的转发器。"
           }
         }
       }
@@ -22960,25 +22960,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "عندها تصل أجهزتك خارج الشبكة المنزلية إلى المجموعة عبره، عبر مُعيد توجيه المشروع على cbb.tools. يجب أن تكون المزامنة عبر الإنترنت مفعّلة هناك مسبقًا؛ ولا يشغّلها إلا مستخدمه."
+            "value": "عندها تصل أجهزتك التي تتصل عبر الإنترنت إلى المجموعة من خلاله، عبر مُعيد توجيه المشروع على cbb.tools. يجب أن تكون المزامنة عبر الإنترنت مفعّلة هناك مسبقًا؛ ولا يشغّلها إلا مستخدمه."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entonces tus dispositivos fuera de la red de casa llegan al grupo a través de él, por el reenviador del proyecto en cbb.tools. La sincronización por internet ya debe estar activada allí; solo su propio usuario la activa."
+            "value": "Entonces tus dispositivos que se conectan por internet llegan al grupo a través de él, por el reenviador del proyecto en cbb.tools. La sincronización por internet ya debe estar activada allí; solo su propio usuario la activa."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אז המכשירים שלכם מחוץ לרשת הביתית מגיעים דרכו לקבוצה, דרך המעביר של הפרויקט ב-cbb.tools. הסנכרון דרך האינטרנט חייב להיות מופעל שם כבר; רק המשתמש שלו מפעיל אותו."
+            "value": "אז המכשירים שלכם שמתחברים דרך האינטרנט מגיעים דרכו לקבוצה, דרך המעביר של הפרויקט ב-cbb.tools. הסנכרון דרך האינטרנט חייב להיות מופעל שם כבר; רק המשתמש שלו מפעיל אותו."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "तब घर के नेटवर्क से बाहर आपके डिवाइस cbb.tools पर प्रोजेक्ट के फ़ॉरवर्डर के ज़रिए, इसके माध्यम से समूह तक पहुँचते हैं। वहाँ इंटरनेट से सिंक पहले से चालू होना चाहिए; केवल उसका अपना उपयोगकर्ता इसे चालू करता है।"
+            "value": "तब इंटरनेट से जुड़ने वाले आपके डिवाइस cbb.tools पर प्रोजेक्ट के फ़ॉरवर्डर के ज़रिए, इसके माध्यम से समूह तक पहुँचते हैं। वहाँ इंटरनेट से सिंक पहले से चालू होना चाहिए; केवल उसका अपना उपयोगकर्ता इसे चालू करता है।"
           }
         },
         "ru": {
@@ -22990,13 +22990,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kisha vifaa vyako vilivyo nje ya mtandao wa nyumbani hufikia kikundi kupitia hicho, kupitia kisambazaji cha mradi kwenye cbb.tools. Kusawazisha kupitia intaneti lazima kuwe kumewashwa huko tayari; mtumiaji wake pekee ndiye hukuwasha."
+            "value": "Kisha vifaa vyako vinavyounganishwa kupitia intaneti hufikia kikundi kupitia hicho, kupitia kisambazaji cha mradi kwenye cbb.tools. Kusawazisha kupitia intaneti lazima kuwe kumewashwa huko tayari; mtumiaji wake pekee ndiye hukuwasha."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "之后你的设备不在家庭网络中时会通过它连接群组，经由项目在 cbb.tools 的转发器。那里必须已开启通过互联网同步；只有它自己的用户才能开启。"
+            "value": "之后你通过互联网连接的设备会经由它连接群组，通过项目在 cbb.tools 的转发器。那里必须已开启通过互联网同步；只有它自己的用户才能开启。"
           }
         }
       }
@@ -23006,25 +23006,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تجرّب أجهزتك عندها AmneziaWG أولاً، وحيث لا يمرّ UDP تصل إلى هذا المحور عبر VLESS من خلال مُعيد توجيهه الذي يجب أن يقبل VLESS. وتحصل على الإعدادات الجديدة على الشبكة المنزلية."
+            "value": "تجرّب أجهزتك عندها AmneziaWG أولاً، وحيث لا يمرّ UDP تصل إلى هذا المحور عبر VLESS من خلال مُعيد توجيهه الذي يجب أن يقبل VLESS. وتحصل على الإعدادات الجديدة على الشبكة المحلية."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus dispositivos probarán primero AmneziaWG y, donde UDP no pase, llegarán a este hub por VLESS a través de su reenviador, que debe aceptar VLESS. Reciben los nuevos ajustes en la red de casa."
+            "value": "Tus dispositivos probarán primero AmneziaWG y, donde UDP no pase, llegarán a este hub por VLESS a través de su reenviador, que debe aceptar VLESS. Reciben los nuevos ajustes en la red local."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המכשירים שלך ינסו קודם AmneziaWG, ובמקום ש־UDP לא עובר יגיעו לרכזת הזו דרך VLESS אל המעביר שלה, שחייב לקבל VLESS. הם מקבלים את ההגדרות החדשות ברשת הביתית."
+            "value": "המכשירים שלך ינסו קודם AmneziaWG, ובמקום ש־UDP לא עובר יגיעו לרכזת הזו דרך VLESS אל המעביר שלה, שחייב לקבל VLESS. הם מקבלים את ההגדרות החדשות ברשת המקומית."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "तब आपके डिवाइस पहले AmneziaWG आज़माते हैं और जहाँ UDP नहीं पहुँचता, वहाँ इस हब के फ़ॉरवर्डर से VLESS के ज़रिए इस हब तक पहुँचते हैं, जिसे VLESS स्वीकार करना होगा। वे होम नेटवर्क पर नई सेटिंग पाते हैं।"
+            "value": "तब आपके डिवाइस पहले AmneziaWG आज़माते हैं और जहाँ UDP नहीं पहुँचता, वहाँ इस हब के फ़ॉरवर्डर से VLESS के ज़रिए इस हब तक पहुँचते हैं, जिसे VLESS स्वीकार करना होगा। वे लोकल नेटवर्क पर नई सेटिंग पाते हैं।"
           }
         },
         "ru": {
@@ -23036,13 +23036,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kisha vifaa vyako hujaribu AmneziaWG kwanza na, pale UDP haipiti, hufikia kitovu hiki kwa VLESS kupitia kisambazaji chake, ambacho lazima kipokee VLESS. Hupata mipangilio mipya kwenye mtandao wa nyumbani."
+            "value": "Kisha vifaa vyako hujaribu AmneziaWG kwanza na, pale UDP haipiti, hufikia kitovu hiki kwa VLESS kupitia kisambazaji chake, ambacho lazima kipokee VLESS. Hupata mipangilio mipya kwenye mtandao wa karibu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的设备会先尝试 AmneziaWG，在 UDP 无法通过的地方经由 VLESS 通过其转发服务器连接此集线器，该转发服务器必须支持 VLESS。它们会在家庭网络中获取新设置。"
+            "value": "你的设备会先尝试 AmneziaWG，在 UDP 无法通过的地方经由 VLESS 通过其转发服务器连接此集线器，该转发服务器必须支持 VLESS。它们会在本地网络中获取新设置。"
           }
         }
       }
@@ -23052,25 +23052,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "عندها تجرب أجهزتك AmneziaWG أولًا، وحيث لا يمر UDP، تصل إلى هذا المحور عبر VLESS من خلال مُعيد توجيهه، الذي يجب أن يقبل VLESS. تحصل على الإعدادات الجديدة في المرة التالية التي تلتقي فيها بهذا المحور في المنزل؛ وحتى ذلك الحين لا تصل إليه من خارج الشبكة المنزلية."
+            "value": "عندها تجرب أجهزتك AmneziaWG أولًا، وحيث لا يمر UDP، تصل إلى هذا المحور عبر VLESS من خلال مُعيد توجيهه، الذي يجب أن يقبل VLESS. تحصل على الإعدادات الجديدة في المرة التالية التي تكون فيها على الشبكة المحلية لهذا المحور؛ وحتى ذلك الحين لا تصل إليه عبر الإنترنت."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entonces tus dispositivos prueban primero AmneziaWG y, donde no pasa UDP, llegan a este hub por VLESS a través de su reenviador, que debe aceptar VLESS. Reciben los ajustes nuevos la próxima vez que se encuentren con este hub en casa; hasta entonces no llegan a él desde fuera de la red de casa."
+            "value": "Entonces tus dispositivos prueban primero AmneziaWG y, donde no pasa UDP, llegan a este hub por VLESS a través de su reenviador, que debe aceptar VLESS. Reciben los ajustes nuevos la próxima vez que estén en la red local de este hub; hasta entonces no llegan a él por internet."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אז המכשירים שלכם מנסים קודם AmneziaWG, ובמקום ש-UDP לא עובר, מגיעים לרכזת הזו ב-VLESS דרך המעביר שלה, שחייב לקבל VLESS. הם מקבלים את ההגדרות החדשות בפעם הבאה שהם פוגשים את הרכזת הזו בבית; עד אז הם לא מגיעים אליה מחוץ לרשת הביתית."
+            "value": "אז המכשירים שלכם מנסים קודם AmneziaWG, ובמקום ש-UDP לא עובר, מגיעים לרכזת הזו ב-VLESS דרך המעביר שלה, שחייב לקבל VLESS. הם מקבלים את ההגדרות החדשות בפעם הבאה שהם נמצאים ברשת המקומית של הרכזת הזו; עד אז הם לא מגיעים אליה דרך האינטרנט."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "तब आपके डिवाइस पहले AmneziaWG आज़माते हैं और, जहाँ UDP नहीं जाता, वहाँ इस हब के फ़ॉरवर्डर के ज़रिए VLESS से इस तक पहुँचते हैं, जिसे VLESS स्वीकार करना होगा। वे अगली बार घर पर इस हब से मिलने पर नई सेटिंग्स पाते हैं; तब तक वे घर के नेटवर्क से बाहर इस तक नहीं पहुँचते।"
+            "value": "तब आपके डिवाइस पहले AmneziaWG आज़माते हैं और, जहाँ UDP नहीं जाता, वहाँ इस हब के फ़ॉरवर्डर के ज़रिए VLESS से इस तक पहुँचते हैं, जिसे VLESS स्वीकार करना होगा। वे अगली बार इस हब के लोकल नेटवर्क पर होने पर नई सेटिंग्स पाते हैं; तब तक वे इंटरनेट से इस तक नहीं पहुँचते।"
           }
         },
         "ru": {
@@ -23082,13 +23082,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kisha vifaa vyako hujaribu AmneziaWG kwanza na, pale UDP haipiti, hufikia kitovu hiki kwa VLESS kupitia kisambazaji chake, ambacho lazima kikubali VLESS. Hupata mipangilio mipya wakati ujao vitakapokutana na kitovu hiki nyumbani; hadi wakati huo havikifikii vikiwa nje ya mtandao wa nyumbani."
+            "value": "Kisha vifaa vyako hujaribu AmneziaWG kwanza na, pale UDP haipiti, hufikia kitovu hiki kwa VLESS kupitia kisambazaji chake, ambacho lazima kikubali VLESS. Hupata mipangilio mipya wakati ujao vitakapokuwa kwenye mtandao wa karibu wa kitovu hiki; hadi wakati huo havikifikii kupitia intaneti."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "之后你的设备会先尝试 AmneziaWG，在 UDP 无法通过的地方，通过 VLESS 经此中心节点的转发器连接到它，该转发器必须接受 VLESS。你的设备会在下次在家遇到此中心节点时获得新设置；在那之前，它们不在家庭网络中时无法连接它。"
+            "value": "之后你的设备会先尝试 AmneziaWG，在 UDP 无法通过的地方，通过 VLESS 经此中心节点的转发器连接到它，该转发器必须接受 VLESS。你的设备会在下次连接到此中心节点的本地网络时获得新设置；在那之前，它们无法通过互联网连接它。"
           }
         }
       }
@@ -23696,25 +23696,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "في المنزل"
+            "value": "الشبكة المحلية"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "en casa"
+            "value": "red local"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בבית"
+            "value": "רשת מקומית"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर पर"
+            "value": "लोकल नेटवर्क"
           }
         },
         "ru": {
@@ -23726,13 +23726,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "nyumbani"
+            "value": "mtandao wa karibu"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在家"
+            "value": "本地网络"
           }
         }
       }

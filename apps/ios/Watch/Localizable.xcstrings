@@ -1064,25 +1064,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الشبكة المنزلية"
+            "value": "الشبكة المحلية"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Red de casa"
+            "value": "Red local"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רשת ביתית"
+            "value": "רשת מקומית"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर का नेटवर्क"
+            "value": "लोकल नेटवर्क"
           }
         },
         "ru": {
@@ -1094,13 +1094,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mtandao wa nyumbani"
+            "value": "Mtandao wa karibu"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "家庭网络"
+            "value": "本地网络"
           }
         }
       }
@@ -1110,25 +1110,25 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "في المنزل: مزامنة مباشرة."
+            "value": "الشبكة المحلية: مزامنة مباشرة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En casa: sincronizando directamente."
+            "value": "Red local: sincronizando directamente."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בבית: מסנכרן ישירות."
+            "value": "רשת מקומית: מסנכרן ישירות."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घर पर: सीधे सिंक हो रहा है।"
+            "value": "लोकल नेटवर्क: सीधे सिंक हो रहा है।"
           }
         },
         "ru": {
@@ -1140,13 +1140,13 @@
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyumbani: inasawazisha moja kwa moja."
+            "value": "Mtandao wa karibu: inasawazisha moja kwa moja."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在家：直接同步。"
+            "value": "本地网络：直接同步。"
           }
         }
       }

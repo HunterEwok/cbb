@@ -14,7 +14,7 @@
     <string name="ask_paste_off">לכבות הדבקה מרחוק ב-%1$s?</string>
     <string name="ask_remove">להסיר את %1$s מהקבוצה?</string>
     <string name="away">אינטרנט</string>
-    <string name="away_at_home">בבית: מסנכרן ישירות.</string>
+    <string name="away_at_home">רשת מקומית: מסנכרן ישירות.</string>
     <string name="away_connected">דרך הרכזת שלכם.</string>
     <string name="away_connecting">מתחבר לרכזת…</string>
     <string name="away_off">כבוי</string>

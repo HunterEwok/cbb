@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6d4d050b456e -->
+<!-- source: 108f0b6776c3 -->
 # Установка
 
 Для всех, кто устанавливает, обновляет, проверяет или удаляет Connect Beyond Borders на компьютере,
@@ -208,7 +208,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
    ```
 
 `apk del cbb` удаляет пакет и сохраняет ключи в `/etc/cbb`. Учтите, что сборки для роутеров `mips` и
-`mipsle` синхронизируются только в домашней сети (без синхронизации через интернет).
+`mipsle` синхронизируются только в локальной сети (без синхронизации через интернет).
 
 ## FreeBSD
 
@@ -225,8 +225,8 @@ fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | 
 - **OPNsense:** тот же установщик добавляет хук плагина, чтобы служба появлялась в разделе
   **System > Diagnostics > Services**, а её правила файрвола (в якоре `pf` с именем `cbb`) сохранялись
   при перезагрузках фильтра. Выключите **Services > mDNS Repeater**, пока работает Connect Beyond
-  Borders, потому что обоим нужен UDP-порт 5353, а служба сама отвечает на mDNS на каждом домашнем
-  интерфейсе.
+  Borders, потому что обоим нужен UDP-порт 5353, а служба сама отвечает на mDNS на каждом интерфейсе
+  LAN.
 - **pfSense (не поддерживается):** установщик запускается на pfSense, выводит правила, которые нужно
   добавить вручную в **Firewall > Rules**, и может быть удалён при обновлении системы pfSense.
 - **Рабочие столы FreeBSD:** в X11 или в композиторах Wayland с протоколом data-control (таких как
@@ -252,7 +252,7 @@ docker compose -f compose.home.yaml exec cbb cbb pair
 ## Файрвол
 
 Connect Beyond Borders требуются входящий **TCP-порт 8764** (или выбранный вами порт участника) и
-**UDP-порт 5353** (mDNS) — только из вашей домашней сети.
+**UDP-порт 5353** (mDNS) — только из локальной сети.
 
 Установщик определяет ваш файрвол (`ufw`, `firewalld`, `nftables` или `iptables` в Linux; `pf`, `ipfw`
 или OPNsense во FreeBSD; файрвол приложений macOS; Брандмауэр Windows). Если файрвол выключен, установщик

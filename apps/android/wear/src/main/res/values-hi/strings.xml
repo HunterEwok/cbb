@@ -14,7 +14,7 @@
     <string name="ask_paste_off">%1$s पर रिमोट पेस्ट बंद करें?</string>
     <string name="ask_remove">%1$s को समूह से हटाएँ?</string>
     <string name="away">इंटरनेट</string>
-    <string name="away_at_home">घर पर: सीधे सिंक हो रहा है।</string>
+    <string name="away_at_home">लोकल नेटवर्क: सीधे सिंक हो रहा है।</string>
     <string name="away_connected">आपके हब के ज़रिए।</string>
     <string name="away_connecting">हब से जुड़ रहा है…</string>
     <string name="away_off">बंद</string>

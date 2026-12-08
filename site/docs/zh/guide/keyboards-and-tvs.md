@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d820e1488d1b -->
+<!-- source: 7e9cb815edfc -->
 # 键盘和电视
 
 适合想往未运行 Connect Beyond Borders 的电视、平板电脑、游戏机或电脑中输入长密码、网址或搜索词的人。你群组中的一台设备可以充当蓝牙键盘、USB 键盘或网络电视遥控器。
@@ -13,7 +13,7 @@
 | [将手机作为蓝牙键盘](#a-phone-as-a-bluetooth-keyboard) | 任何接受蓝牙键盘的设备：电视、平板电脑、手机、电脑、Steam Deck、PlayStation 5 | Android 10 或更高版本（带蓝牙 HID 配置文件）、Aurora OS 或 HarmonyOS 手机 |
 | [将 Linux 电脑作为蓝牙键盘](#a-linux-computer-as-a-bluetooth-keyboard) | 任何接受蓝牙 LE 键盘的设备 | 带 BlueZ 5.50 或更高版本、蓝牙 4.0+ 适配器和 `cbb-helper` 的 Linux |
 | [将 Arduino Nano ESP32 作为 USB 或蓝牙键盘](#the-nano-esp32-as-a-usb-or-bluetooth-keyboard) | 任何支持 USB 或 BLE 键盘输入的设备——通过 USB 时还包括 BIOS/UEFI、磁盘加密提示、Xbox 和 Nintendo Switch | 刷写了 `esp32/` 固件的 Arduino Nano ESP32 |
-| [将电脑作为电视遥控器](#a-computer-as-the-tvs-remote) | 你家庭网络中的 Android TV、Google TV、Apple TV 或 Roku | 家中运行 `cbb-helper` 的 Linux、macOS、Windows 或 FreeBSD 电脑 |
+| [将电脑作为电视遥控器](#a-computer-as-the-tvs-remote) | 本地网络中的 Android TV、Google TV、Apple TV 或 Roku | 本地网络中运行 `cbb-helper` 的 Linux、macOS、Windows 或 FreeBSD 电脑 |
 
 Xbox 和 Nintendo Switch 只接受 USB 键盘，因此这些游戏机请使用 Arduino Nano ESP32。iPhone、macOS 和 Windows 不允许应用充当蓝牙键盘。
 
@@ -99,7 +99,7 @@ Xbox 和 Nintendo Switch 只接受 USB 键盘，因此这些游戏机请使用 A
 
 ## 将电脑作为电视遥控器
 
-你家庭网络中任何安装了 `cbb-helper` 的 Linux、macOS、Windows 或 FreeBSD 电脑，都可以通过局域网向 Android TV、Google TV、Apple TV 或 Roku 输入文字。电视上无需安装任何软件，电视也不会加入你的群组。在 Unix 系统上请使用 `sudo`（在 Windows 的管理员终端中省略 `sudo`）。
+本地网络中任何安装了 `cbb-helper` 的 Linux、macOS、Windows 或 FreeBSD 电脑，都可以通过本地网络向 Android TV、Google TV、Apple TV 或 Roku 输入文字。电视上无需安装任何软件，电视也不会加入你的群组。在 Unix 系统上请使用 `sudo`（在 Windows 的管理员终端中省略 `sudo`）。
 
 ### 1. 配对或添加电视
 
@@ -156,7 +156,7 @@ Xbox 和 Nintendo Switch 只接受 USB 键盘，因此这些游戏机请使用 A
 
 - **蓝牙键盘：**蓝牙键盘会输入到已配对设备上当前获得键盘焦点的任何位置。只与你打算控制的设备配对，不再使用时请在两端都取消配对。
 - **转发到键盘和电视的远程粘贴：**开启远程粘贴转发（`-pastes` 或 `cbb remote pastes TV on`）期间，群组中的任何管理员都可以向该设备输入。关闭远程粘贴时，转发也会随之停止。
-- **电视仅限家庭网络：**`cbb remote` 只连接你家庭网络中的地址，并拒绝其外的任何地址。
-- **不要向 Roku 发送密码：**发送到 Roku 的文本以明文 HTTP 经过你的家庭网络。切勿向 Roku 发送密码或其他机密内容。
+- **电视仅限本地网络：**`cbb remote` 只连接本地网络中的地址，并拒绝其外的任何地址。
+- **不要向 Roku 发送密码：**发送到 Roku 的文本以明文 HTTP 经过你的本地网络。切勿向 Roku 发送密码或其他机密内容。
 
 所有命令行参数见[命令](../reference/cli.md)。电视网络端口见[设备、端口和文件](../reference/devices.md#ports)。

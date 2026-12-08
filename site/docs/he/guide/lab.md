@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6f215e8c49c0 -->
+<!-- source: 87896ed4bc82 -->
 # המעבדה
 
 למי שסקרן לגבי תכונות ניסיוניות של Connect Beyond Borders מעבר לסנכרון היומיומי של לוח ההעתקה.
@@ -11,7 +11,7 @@
 | ניסוי | מה הוא עושה | מדריך |
 |---|---|---|
 | **מקלדות Bluetooth ו-USB** | טלפון Android,‏ Aurora OS או HarmonyOS, מחשב Linux או Arduino Nano ESP32 מקלידים טקסט בטלוויזיה, בטאבלט, בקונסולת משחקים או במחשב שלא מריץ את Connect Beyond Borders | [מקלדות וטלוויזיות](keyboards-and-tvs.md) |
-| **שלטים לטלוויזיה** | מחשב ברשת הביתית שלכם מקליד ישירות ב-Android TV, ב-Google TV, ב-Apple TV או ב-Roku דרך הרשת המקומית כשלט שלהם | [מקלדות וטלוויזיות](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
+| **שלטים לטלוויזיה** | מחשב ברשת המקומית מקליד ישירות ב-Android TV, ב-Google TV, ב-Apple TV או ב-Roku דרך הרשת המקומית כשלט שלהם | [מקלדות וטלוויזיות](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
 | **Arduino Nano ESP32** | קושחה למיקרו-בקר זול המריצה Wi-Fi, בדיקה עצמית של פרוטוקול TLS 1.3, ומקלדת USB ו-Bluetooth LE (הצטרפות לקבוצה וסנכרון הלוח נמצאים ב[מפת הדרכים](../roadmap.md)) | [קושחת ESP32](../../esp32/README.md) |
 | **ZX Spectrum Next** | מעתיק טקסט וסודות, מדביק טקסט, מציג תמונות של הקבוצה ב-Layer 2, ומקבל הדבקה מרחוק דרך ה-Raspberry Pi שבתוך Accelerated Next | [`.cbb` ל-Next](../../apps/zxnext/README.md) |
 
