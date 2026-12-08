@@ -98,6 +98,12 @@ enum Outcome {
     Answer,
 }
 
+/// The name a device is shown by: the one the main device gave it, else
+/// its own (an engine on the core 0.6 renames the device itself).
+fn shown_name(d: &api::Device) -> &str {
+    if d.display_name.is_empty() { &d.name } else { &d.display_name }
+}
+
 impl Outcome {
     /// The device as the state shows it has the outcome.
     fn shown(&self, d: Option<&api::Device>) -> bool {
@@ -108,7 +114,7 @@ impl Outcome {
             (Outcome::Hub(on), Some(d)) => (d.relay || d.hub_rank > 0) == *on,
             (Outcome::Admin(on), Some(d)) => d.admin == *on,
             (Outcome::Frozen(on), Some(d)) => d.frozen == *on,
-            (Outcome::Name(n), Some(d)) => d.display_name == *n,
+            (Outcome::Name(n), Some(d)) => shown_name(d) == n,
         }
     }
 
@@ -144,9 +150,10 @@ struct Spec {
 /// The operation as an intent, or None for one that does not wait for
 /// another device.
 fn spec(op: &Op, state: &api::AppState) -> Option<Spec> {
-    let me = state.devices.iter().find(|d| d.self_).map(|d| d.id.clone()).unwrap_or_default();
     let root = state.devices.iter().any(|d| d.self_ && d.root);
-    let other = |device: &[u8]| !device.is_empty() && device != me.as_slice();
+    // Another device the state knows: this one, or one the state has not
+    // shown yet, waits for nobody.
+    let other = |device: &[u8]| !device.is_empty() && state.devices.iter().any(|d| d.id == device && !d.self_);
     let s = |action, device: &[u8], outcome, reverse| Spec {
         action,
         device: device.to_vec(),
@@ -204,13 +211,14 @@ fn spec(op: &Op, state: &api::AppState) -> Option<Spec> {
             Some(s("thaw", &a.device, Outcome::Frozen(false), Some(back)))
         }
         Op::DevicesDisplayName(r) if other(&r.device) => {
-            let before = state.devices.iter().find(|d| d.id == r.device).map(|d| d.display_name.clone());
+            let before = state.devices.iter().find(|d| d.id == r.device).map(|d| shown_name(d).to_string());
             let back =
                 before.map(|name| Op::DevicesDisplayName(api::DevicesDisplayName { device: r.device.clone(), name }));
             Some(s("rename", &r.device, Outcome::Name(r.name.clone()), back))
         }
         Op::MembersRemove(m) => Some(s("remove", &m.device, Outcome::Gone, None)),
-        Op::CommandSend(c) => {
+        // A command to this device itself waits for no other.
+        Op::CommandSend(c) if other(&c.device) => {
             use api::command_send::Command as C;
             match c.command.as_ref()? {
                 C::Paste(_) => Some(s("paste", &c.device, Outcome::Answer, None)),
@@ -591,8 +599,7 @@ impl Keeper {
             st.unhubbed.clear();
             let name = |id: &[u8]| {
                 let d = devices.iter().chain(&st.last.devices).find(|d| d.id == id);
-                d.map(|d| if d.display_name.is_empty() { d.name.clone() } else { d.display_name.clone() })
-                    .unwrap_or_default()
+                d.map(|d| shown_name(d).to_string()).unwrap_or_default()
             };
             let args = [("name".to_string(), name(is)), ("from".to_string(), name(was))];
             st.notices.retain(|n| !n.id.starts_with(ROOT_NOTICE));

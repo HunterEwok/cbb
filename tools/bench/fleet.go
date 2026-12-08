@@ -114,6 +114,11 @@ func (f *Fleet) Add(ctx context.Context, env ...string) (*Device, error) {
 // one in hardware when it makes an admin (member/src/service/on_live.rs).
 const adminInFile = "CBB_TEST_ADMIN_IN_FILE"
 
+// noAutoHub is the test hook that keeps a computer with its Hub setting on
+// from making itself a hub at the project's forwarder (member/src/live/away.rs):
+// the bench makes its hubs itself.
+const noAutoHub = "CBB_TEST_AUTO_HUB=off"
+
 // AddOn starts a new member in no group on the network net.
 func (f *Fleet) AddOn(ctx context.Context, net string, env ...string) (*Device, error) {
 	return f.AddWith(ctx, net, nil, env...)
@@ -125,9 +130,10 @@ func (f *Fleet) AddWith(ctx context.Context, net string, run []string, env ...st
 	// sh stands in for the service manager: it starts the service again
 	// a second after it dies, as systemd's Restart= does. The containers
 	// keep their keys in files, which a root never makes admins (D-151);
-	// the build under test reads hooks, so its root does here, unless env
-	// says otherwise (the last value of a variable wins).
-	all := append([]string{adminInFile + "=yes"}, f.memberEnv...)
+	// the build under test reads hooks, so its root does here, and no
+	// computer makes itself a hub, unless env says otherwise (the last
+	// value of a variable wins).
+	all := append([]string{adminInFile + "=yes", noAutoHub}, f.memberEnv...)
 	d, err := f.container(ctx, net, run, append(all, env...), "mkdir -p /run/cbb /var/lib/cbb; while :; do cbb service; sleep 1; done")
 	if err != nil {
 		return nil, err

@@ -122,6 +122,8 @@ struct State {
     near: Vec<Vec<u8>>,
     /// The group's server credentials period ends within 14 days.
     period_due: bool,
+    /// A rename changes the device's own name, as on the core 0.6.
+    renames_name: bool,
 }
 
 impl State {
@@ -324,6 +326,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         bug: None,
         near: Vec::new(),
         period_due: false,
+        renames_name: false,
     })
 }
 
@@ -392,6 +395,12 @@ impl Fake {
         if let Some(p) = poke {
             p();
         }
+    }
+
+    /// For the tests: a rename changes the device's own name and leaves
+    /// its display name empty, as an engine on the core 0.6 shows it.
+    pub fn rename_as_core_06(&self) {
+        self.lock().renames_name = true;
     }
 
     /// For the tests: another device comes online or goes.
@@ -1100,7 +1109,10 @@ impl Fake {
                     .iter()
                     .position(|d| d.id == r.device)
                     .ok_or_else(|| error::refused("devices/unknown", "There is no such device in the group."))?;
-                let previous = std::mem::replace(&mut st.devices[i].display_name, name.into());
+                let renames_name = st.renames_name;
+                let d = &mut st.devices[i];
+                let previous =
+                    std::mem::replace(if renames_name { &mut d.name } else { &mut d.display_name }, name.into());
                 R::DevicesDisplayName(api::DevicesDisplayNameResult { previous })
             }
             Op::DevicesWhy(_) => R::DevicesWhy(api::DevicesWhyResult::default()),

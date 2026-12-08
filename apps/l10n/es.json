@@ -460,7 +460,7 @@
   "How long a copy from another device goes into the clipboard after it arrives. After that each device keeps what it copied itself, however old.": "Cuánto tiempo una copia de otro dispositivo entra en el portapapeles después de llegar. Después, cada dispositivo conserva lo que copió él mismo, por antiguo que sea.",
   "How long the latest copy shows as received, for the whole group. A secret also leaves the clipboard when its time is up.": "Cuánto tiempo se muestra la última copia como recibida, para todo el grupo. Un secreto además sale del portapapeles al acabarse su tiempo.",
   "How this device connects over the internet: the hub's forwarder, the blind relay and the relay's address.": "Cómo se conecta este dispositivo por internet: el reenviador del hub, el relé ciego y la dirección del relé.",
-  "Hub": "Hub",
+  "Hub": "Ser un hub",
   "I already use CBB on another phone": "Ya uso CBB en otro teléfono",
   "I have the group's recovery sheet": "Tengo la hoja de recuperación del grupo",
   "I kept it": "La guardé",

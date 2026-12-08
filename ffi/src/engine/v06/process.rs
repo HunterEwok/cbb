@@ -653,8 +653,8 @@ impl Members {
             if g.1 {
                 return None;
             }
-            if g.0.len() > from {
-                return Some(g.0[from..].to_vec());
+            if let Some(new) = g.0.get(from..).filter(|new| !new.is_empty()) {
+                return Some(new.to_vec());
             }
             let left = until.saturating_duration_since(Instant::now());
             if left.is_zero() {
@@ -710,10 +710,10 @@ fn restore(inner: &Arc<Inner>, name: &str, text: &str, members: Arc<Members>) ->
             if inner.cfg.mdns {
                 return restoring::restore_from(&dir, &sheet, &me, &restoring::members_of(&sheet)?, &keys);
             }
-            let until = Instant::now() + RESTORE_LOOK;
+            let until = Instant::now().checked_add(RESTORE_LOOK).unwrap_or_else(Instant::now);
             let (mut tried, mut last) = (0, None);
             while let Some(found) = members.next(tried, until) {
-                tried += found.len();
+                tried = tried.saturating_add(found.len());
                 match restoring::restore_from(&dir, &sheet, &me, &found, &keys) {
                     Ok(r) => return Ok(r),
                     Err(e) => last = Some(e),

@@ -1641,15 +1641,20 @@ jobs:
           $cbb = "$env:ProgramFiles\cbb\cbb.exe"
           & $cbb new
           if ($LASTEXITCODE -ne 0) { throw 'cbb new failed' }
+          # With its Hub setting on (from cbb new) the computer would make
+          # itself a hub at the project's forwarder once sync over the
+          # internet is on; off, it reaches no server until it is made one.
+          & $cbb global hub allow off
+          if ($LASTEXITCODE -ne 0) { throw 'cbb global hub allow off failed' }
           'yes' | & $cbb global on
           if ($LASTEXITCODE -ne 0) { throw 'cbb global on failed' }
           # No hub yet: on, and still nothing beyond the local network.
           awayAllow 'on'
           homeOnly 'Outbound Block True'
           if ((blocked cbb-home-only).Count -ne 9) { throw "with no servers: $(blocked cbb-home-only)" }
-          # The root names itself the group's hub first: only a device the
-          # records name is a hub (cbb global hubs). cbb new named it after
-          # the computer.
+          # The root puts itself first among the group's hubs (cbb global
+          # hubs; cbb new named it after the computer), then makes itself
+          # one, which turns its Hub setting on again.
           & $cbb global hubs $env:COMPUTERNAME
           if ($LASTEXITCODE -ne 0) { throw 'cbb global hubs failed' }
           & $cbb global hub -forwarder 198.51.100.9:8764 -forwarder-key "$('A' * 43)="

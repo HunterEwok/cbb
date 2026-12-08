@@ -823,8 +823,9 @@ impl Service {
             )));
         }
         // The app names its relays in `relays` alone and leaves `relay`
-        // empty: an empty one is no relay.
-        let given: Vec<(String, String)> = (!h.relay.is_empty())
+        // and its key empty: an empty pair is no relay. `default` comes as
+        // a key with no address.
+        let given: Vec<(String, String)> = (!h.relay.is_empty() || !h.relay_key.is_empty())
             .then(|| (h.relay.clone(), h.relay_key.clone()))
             .into_iter()
             .chain(h.relays.iter().map(|r| {

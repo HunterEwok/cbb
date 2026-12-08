@@ -401,6 +401,18 @@ fn dc1_rename_another_device() {
     app.until(|s| s.pending.is_empty() && device(s, &MAC).is_some_and(|d| d.display_name == "Studio"));
 }
 
+/// On the core 0.6 a rename changes the device's own name: the intent ends
+/// when the name shows, and the next action on the device is taken at once.
+#[test]
+fn dc1_a_rename_on_the_core_06_ends_with_the_new_name() {
+    let app = App::new("root", "ios");
+    app.fake.rename_as_core_06();
+    let op = Op::DevicesDisplayName(api::DevicesDisplayName { device: MAC.to_vec(), name: "Studio".into() });
+    app.call(op).unwrap();
+    app.until(|s| s.pending.is_empty() && device(s, &MAC).is_some_and(|d| d.name == "Studio"));
+    app.call(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec() })).unwrap();
+}
+
 #[test]
 fn hm11_mute_shows_at_once_and_goes_back_when_refused() {
     let app = App::new("root", "ios");
