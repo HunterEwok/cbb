@@ -84,6 +84,10 @@ pub const MARKS_FILE: &str = "marks.cbor";
 /// How long a command's sender waits for its result.
 pub const RESULT_WAIT: Duration = Duration::from_secs(30);
 
+/// How long a command waits for the keys statement of a device connected
+/// but just joined.
+const STATEMENT_WAIT: Duration = Duration::from_secs(10);
+
 /// New content a peer's copy brought.
 #[derive(Clone, Debug)]
 pub struct Arrived {
@@ -155,6 +159,9 @@ pub struct Mesh {
     /// Lock order: statements after set, never set while statements is
     /// held (state() takes set).
     statements: Mutex<Statements>,
+    /// Told each time a keys statement comes, for a command that waits
+    /// for its receiver's (`Mesh::command`).
+    statement_came: std::sync::Condvar,
     store: Mutex<FileStore>,
     book: Mutex<Book>,
     marks: Mutex<Marks>,
@@ -465,6 +472,7 @@ impl Mesh {
                 push_saved,
                 applied: Mutex::new(push::Applied::of(&set.state())),
                 statements: Mutex::new(statements),
+                statement_came: std::sync::Condvar::new(),
                 book: Mutex::new(book),
                 store: Mutex::new(store),
                 marks: Mutex::new(marks),
@@ -549,6 +557,7 @@ impl Mesh {
             st.save()?;
             st.messages()
         };
+        self.statement_came.notify_all();
         for f in msgs {
             self.broadcast(&f, None);
         }
@@ -1441,6 +1450,9 @@ impl Mesh {
         orders: Option<&[u8]>,
     ) -> Result<CommandResult> {
         let state = self.state();
+        if orders.is_some() {
+            self.wait_statement(&state, &to);
+        }
         let now = crate::uptime::wall_ms().max(0) as u64;
         let f =
             self.book.lock().unwrap().send(signer, &state, &self.statements.lock().unwrap(), to, kind, orders, now)?;
@@ -1454,6 +1466,24 @@ impl Mesh {
         let r = rx.recv_timeout(RESULT_WAIT);
         self.waiting.lock().unwrap().remove(&id);
         r.map_err(|_| Error::msg(cbb_core::en!("the device did not answer the command")))
+    }
+
+    /// Waits up to STATEMENT_WAIT for the keys statement of `to`, a
+    /// connected device that just joined: its statement comes over the
+    /// connection soon after, and a command's orders are sealed to it.
+    fn wait_statement(&self, state: &State, to: &DeviceId) {
+        if !self.conns.lock().unwrap().contains_key(to) {
+            return;
+        }
+        let until = Instant::now().checked_add(STATEMENT_WAIT);
+        let mut st = self.statements.lock().unwrap();
+        while !st.sealing(state).contains_key(to) {
+            let left = until.map_or(Duration::ZERO, |u| u.saturating_duration_since(Instant::now()));
+            if left.is_zero() {
+                return;
+            }
+            st = self.statement_came.wait_timeout(st, left).unwrap().0;
+        }
     }
 
     /// The TLS configuration this member's server side takes members with.
