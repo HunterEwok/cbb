@@ -190,10 +190,13 @@ mod tests {
         let r =
             e.call(&api::Request { api: cbb_engine::API, id: 3, op: Some(sync), ..Default::default() }.encode_to_vec());
         assert!(matches!(response(&r), api::response::Result::Standing(s) if s.sync_off));
-        let events = EVENTS.lock().unwrap();
-        let last = api::Event::decode(events.last().unwrap().as_slice()).unwrap();
-        assert!(matches!(last.event, Some(api::event::Event::ClipStanding(_))));
+        // The engine's state comes as events of their own too, from another
+        // thread: the standing is among the events, not always the last.
+        let standing = EVENTS.lock().unwrap().iter().any(|b| {
+            matches!(api::Event::decode(b.as_slice()).map(|ev| ev.event), Ok(Some(api::event::Event::ClipStanding(_))))
+        });
         e.close();
+        assert!(standing, "no standing among the events");
     }
 
     #[test]

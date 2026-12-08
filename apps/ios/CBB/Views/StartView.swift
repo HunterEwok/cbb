@@ -152,7 +152,10 @@ struct StartView: View {
                 .buttonStyle(GlassButtonStyle())
             // The recovery key, small (ST9): the group comes back on this
             // phone without joining it first.
-            Button { restoring = true } label: { Text("Restore a group") }
+            Button { restoring = true } label: {
+                // Wraps instead of standing on one clipped line.
+                Text("Restore a group").multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
                 .font(.callout)
                 .foregroundStyle(palette.accent)
                 .disabled(model.busy)

@@ -89,11 +89,18 @@ jobs:
         # Unsigned, for the simulator, and for this Mac's processor only: for any
         # simulator Xcode builds every Swift file twice, for arm64 and x86_64, and
         # the tracer extracts the same sources from both.
+        # The log's end only, and on a failure the compiler's errors first,
+        # which come long before it.
         run: |
-          set -o pipefail
-          xcodebuild build -project apps/ios/CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB \
+          log="$RUNNER_TEMP/xcodebuild.log"
+          if ! xcodebuild build -project apps/ios/CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB \
             -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-            CODE_SIGNING_ALLOWED=NO | tail -n 50
+            CODE_SIGNING_ALLOWED=NO >"$log" 2>&1; then
+            grep -E ': (fatal )?error: ' "$log" | sort -u | head -n 100
+            tail -n 50 "$log"
+            exit 1
+          fi
+          tail -n 50 "$log"
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:swift

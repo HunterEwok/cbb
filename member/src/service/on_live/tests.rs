@@ -482,6 +482,16 @@ fn the_root_sets_the_groups_relay() {
     assert_eq!((servers[0].kind, servers[0].endpoint.as_str()), (SERVER_RELAY, crate::faces::PROJECT_RELAY));
     let built_in = crate::faces::project_servers(None, uptime::wall_ms());
     assert!(built_in.iter().any(|s| s.address == crate::faces::PROJECT_RELAY && s.pin == servers[0].pin));
+    // The key alone names it too, as the Go tests and cbb global relay
+    // default send it; the app's empty pair beside its list is no relay.
+    let m = relay("", "default", true).unwrap();
+    assert_eq!(m.header.relays, [crate::faces::PROJECT_RELAY]);
+    let m = ask(&a, "away", |h| {
+        (h.name, h.consent) = ("relay".into(), true);
+        h.relays = vec![format!("198.51.100.7:8764 {key}")];
+    })
+    .unwrap();
+    assert_eq!(m.header.relays, ["198.51.100.7:8764"]);
     // Off: no relay, which needs no consent; no entries never mean the
     // project's relay.
     let m = relay("off", "", false).unwrap();

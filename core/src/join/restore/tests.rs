@@ -34,6 +34,18 @@ fn only_the_groups_recovery_key_gets_the_set() {
     assert!(check_ask(&done_message()[4..], &recovery(), &asker, &member).is_err());
 }
 
+/// A message of another type in the ask's or the set's place is refused.
+// refuses: restore/shape
+#[test]
+fn a_message_of_another_type_is_no_ask_and_no_set() {
+    let (asker, member) = (k("new phone").hash, k("laptop").hash);
+    let done = done_message();
+    assert_eq!(check_ask(&done[4..], &recovery(), &asker, &member), Err(RULE_SHAPE));
+    let f = ask(&k("recovery"), &asker, &member).unwrap();
+    assert!(matches!(read_set(&f[4..]), Err(RULE_SHAPE)));
+    assert!(!is_done(&f[4..]));
+}
+
 #[test]
 fn a_device_in_no_group_becomes_the_root() {
     let g = group();

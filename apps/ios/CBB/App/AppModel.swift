@@ -302,6 +302,25 @@ extension GroupController {
 }
 
 /// What the app shows and does; the views only read it and call it.
+/// Time iOS gives the app in the background, ended once, by the work or
+/// by iOS when the time is up.
+@MainActor
+final class BackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(name: String) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            Task { @MainActor in self?.end() }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     /// The one model of the running app, which the Shortcuts action uses
@@ -1241,19 +1260,13 @@ final class AppModel: ObservableObject {
     func deliverInBackground(wait: Duration = .seconds(25), grace: Duration = .seconds(3)) {
         let clock = ContinuousClock()
         let start = clock.now
-        var task = UIBackgroundTaskIdentifier.invalid
-        let end = {
-            guard task != .invalid else { return }
-            UIApplication.shared.endBackgroundTask(task)
-            task = .invalid
-        }
-        task = UIApplication.shared.beginBackgroundTask(withName: "deliver", expirationHandler: end)
+        let task = BackgroundTime(name: "deliver")
         Task { @MainActor in
             let connected = await group.waitConnected(timeoutMS: Self.milliseconds(wait))
             if connected { try? await Task.sleep(for: grace) }
             await refresh()
             log.info("gesture delivery: \(connected ? "connected" : "not connected", privacy: .public) after \(Self.milliseconds(clock.now - start)) ms")
-            end()
+            task.end()
         }
     }
 
@@ -1510,12 +1523,19 @@ final class AppModel: ObservableObject {
     @Published private(set) var entered = false
     private var entering = false
 
+    /// Whether the phone has anything to ask the entry with (a passcode,
+    /// and with it a face or a finger): without, it enters at once and no
+    /// cover shows meanwhile.
+    var asksAtEntry: Bool {
+        LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+    }
+
     /// Asks for the entry; once passed, the opening's sync runs.
     func enter() async {
         guard !entered, !entering else { return }
         entering = true
         defer { entering = false }
-        guard LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else {
+        guard asksAtEntry else {
             entered = true
             await opened()
             return

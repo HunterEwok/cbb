@@ -662,12 +662,19 @@ private slots:
         Engine::onLog(e->m_host, reinterpret_cast<const uint8_t *>("hello"), 5);
         Engine::onLog(e->m_host, nullptr, 0);
 
+        // The engine sends events of its own too (its state, as it changes):
+        // the one given arrives once, and the empty one never.
         QSignalSpy arrived(e.data(), &Engine::arrived);
         Engine::onEvent(e->m_host, reinterpret_cast<const uint8_t *>("ev"), 2);
         Engine::onEvent(e->m_host, nullptr, 0);
-        QVERIFY(next(arrived));
-        QCOMPARE(arrived.size(), 1);
-        QCOMPARE(arrived.first().at(0).toByteArray(), QByteArray("ev"));
+        const auto count = [&](const QByteArray &ev) {
+            int n = 0;
+            for (const QList<QVariant> &a : std::as_const(arrived))
+                n += a.at(0).toByteArray() == ev ? 1 : 0;
+            return n;
+        };
+        QTRY_COMPARE_WITH_TIMEOUT(count(QByteArray("ev")), 1, 2000);
+        QCOMPARE(count(QByteArray()), 0);
 
         uint8_t out[4];
         size_t outLen = 0;
