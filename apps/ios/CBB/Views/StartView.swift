@@ -37,10 +37,6 @@ struct StartView: View {
                     // A column a hand's width on a big screen, as a phone's.
                     .frame(maxWidth: Tokens.readableWidth)
                     .padding(Tokens.spacingLarge)
-                    // Room under the last row, Restore a group, for its text
-                    // to grow at larger sizes (in Hindi it doubles) without
-                    // meeting the screen's lower edge.
-                    .padding(.bottom, 3 * Tokens.spacingLarge)
                     .frame(maxWidth: .infinity, minHeight: screen.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -156,18 +152,9 @@ struct StartView: View {
                 .buttonStyle(GlassButtonStyle())
             // The recovery key, small (ST9): the group comes back on this
             // phone without joining it first.
-            Button { restoring = true } label: {
-                // The whole row is the tap target, at least 44 points high;
-                // the text keeps its own height, so tall scripts and the
-                // largest text wrap instead of being clipped.
-                Text("Restore a group")
-                    .multilineTextAlignment(.center)
-                    .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-                .font(.callout)
-                .foregroundStyle(palette.accent)
+            // Hindi's vowel signs draw past the text's width at larger sizes.
+            Button { restoring = true } label: { Text.hairSpaced(Text("Restore a group")) }
+                .buttonStyle(QuietButtonStyle())
                 .disabled(model.busy)
             // Why the phone is here again, as when the group removed it.
             if let message = model.message {
