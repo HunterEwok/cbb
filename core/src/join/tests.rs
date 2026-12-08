@@ -1179,7 +1179,11 @@ fn one_invitation_for_home_and_away() {
     // Rows.
     let mut home_only = inv.clone();
     home_only.profile.home_only = true;
-    assert_eq!(Invitation::decode(&home_only.encode()), Err(invitation::RULE_PROFILE), "local network only, with a guest path");
+    assert_eq!(
+        Invitation::decode(&home_only.encode()),
+        Err(invitation::RULE_PROFILE),
+        "local network only, with a guest path"
+    );
     let mut guarded = inv.clone();
     guarded.profile.guarded = true;
     assert_eq!(Invitation::decode(&guarded.encode()).unwrap(), guarded, "a guarded light device's invitation");

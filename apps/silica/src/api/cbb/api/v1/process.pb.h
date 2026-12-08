@@ -250,7 +250,8 @@ typedef struct _cbb_api_v1_ProcessState_Connecting_Browse {
 typedef struct _cbb_api_v1_ProcessState_Connecting {
     char *name;
     /* A change of the main device on a device in no group, which restores
- the group with its recovery key, looks for a device of the group on the local network. A host that browses itself (EngineConfig.no_mdns) finds the
+ the group with its recovery key, looks for a device of the group at
+ home. A host that browses itself (EngineConfig.no_mdns) finds the
  members that announce this group's tag (TXT g; any member when it
  is empty) and hands each with process.answer found. */
     bool has_browse;

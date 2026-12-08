@@ -649,7 +649,7 @@
    "read": "a10202"
   },
   {
-   "name": "a profile, local network only of a later version: refused",
+   "name": "a profile, home only of a later version: refused",
    "table": "invite/profile",
    "value": "a10302",
    "rule": "invite/profile"

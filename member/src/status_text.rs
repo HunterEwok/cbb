@@ -182,7 +182,9 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "hub_not_met" => format!(
             "{} {}",
             tr!("Internet is on, but this device has not been on the hub's local network yet."),
-            tr!("Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.")
+            tr!(
+                "Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere."
+            )
         ),
         "tunnel_blocked" => format!(
             "{} {}",
@@ -205,7 +207,9 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "hub_waiting" => format!(
             "{} {}",
             tr!("This device is the hub, and no device has connected yet."),
-            tr!("Devices that connect over the internet reach it after they connect once to its local network with Internet on.")
+            tr!(
+                "Devices that connect over the internet reach it after they connect once to its local network with Internet on."
+            )
         ),
         "muted" if r.until_ms > 0 => format!(
             "{} {}",
