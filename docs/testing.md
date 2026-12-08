@@ -200,7 +200,7 @@ To stay within the five-runner macOS concurrency limit, CI keeps macOS work comp
   every configuration `main` has.
 
 Jobs with heavy Rust builds (`iPhone app`, `codeql-swift`, the Swift kit step of `test and build
-(macOS), homebrew, Mac app`, `phone core (android)`, `service tests on the Rust cbb, the build`,
+(macOS), homebrew, Mac app` and its phone core step, `phone core (android)`, `service tests on the Rust cbb, the build`,
 `cbb (Rust), the build of the tests`, and `Aurora and HarmonyOS apps' code on the computer`) cache
 incremental artifacts per pull request via `.github/actions/rust-cache`. Pull requests do not share
 caches with each other, and release and F-Droid builds compile from scratch.
