@@ -438,6 +438,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A computer whose key is in a TPM is proven to the root even when it sends its evidence twice
+  at once: the root takes the answer to any credential it sent, not only the last.
 - Setting the group's relay in the Mac app no longer fails with "\"\" is not the relay's address
   with a port".
 - An admin iPhone adds its paired Apple Watch to the group, as the main device does; it said

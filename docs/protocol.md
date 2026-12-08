@@ -3497,7 +3497,11 @@ A computer whose member key is in a TPM (above) proves it to the group's root in
    device record, not revoked) and one at a time, since the TPM's work holds up the member
    key's signatures.
 
-When it holds the 32 bytes, the root records the device's keys as `proven`, kind `tpm`, and
+The root keeps each credential it sent a device until the device answers one of them (at
+most four): a device sends its evidence again once its TPM made it, gets a credential for
+each, and refuses the one that comes while it opens the other.
+
+When it holds the 32 bytes of any of them, the root records the device's keys as `proven`, kind `tpm`, and
 `proof` the hex SHA-256 of the EK certificate. Anything that fails is logged and changes
 nothing: the record keeps the `hardware` of the device's hello. A computer whose record says
 `file` while its hello says `hardware` (its keys were in the TPM before the root saw its

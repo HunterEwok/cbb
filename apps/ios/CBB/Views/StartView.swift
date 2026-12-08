@@ -153,11 +153,13 @@ struct StartView: View {
             // The recovery key, small (ST9): the group comes back on this
             // phone without joining it first.
             Button { restoring = true } label: {
-                // Wraps instead of standing on one clipped line.
-                Text("Restore a group").multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    // A tap target of 44 points, with room for tall scripts.
-                    .padding(.vertical, 4)
-                    .frame(minWidth: 44, minHeight: 44)
+                // The whole row is the tap target, at least 44 points high;
+                // the text keeps its own height, so tall scripts and the
+                // largest text wrap instead of being clipped.
+                Text("Restore a group")
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
             }
                 .font(.callout)
