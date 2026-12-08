@@ -791,9 +791,10 @@ fn a_member_phone_offers_its_admin_key_and_a_new_one_after_a_take_back() {
 
     // One action on a device at a time (DC15): the root's state shows the
     // phone an admin before the next.
-    r.until_true("the root's state waits for nothing", |r| {
-        matches!(r.c().ok(Op::StateGet(Default::default())), R::State(s) if s.pending.is_empty())
-    });
+    r.until_true(
+        "the root's state waits for nothing",
+        |r| matches!(r.c().ok(Op::StateGet(Default::default())), R::State(s) if s.pending.is_empty()),
+    );
     r.c().ok(Op::AdminsTake(api::AdminsTake { device: bid.clone() }));
     b.until_true("the phone a member again", |b| b.c().hello().role == Role::Member as i32);
     let e = offer(b.app.root.public()).unwrap_err();

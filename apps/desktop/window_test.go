@@ -691,8 +691,8 @@ func (w *window) admin(t *testing.T) {
 	w.eval(`$q("#settings-dialog").close(); true`, nil)
 	w.wait(`!$q('[data-strict="vpn"]')`)
 	w.eval(`$click("#advanced-why")`, nil)
-	w.wait(`$q("[data-home-network]") && !$q("[data-home-network]").disabled && !$q("#why-list").textContent.includes("sudo")`)
-	w.eval(`$click("[data-home-network]")`, nil)
+	w.wait(`$q("[data-local-network]") && !$q("[data-local-network]").disabled && !$q("#why-list").textContent.includes("sudo")`)
+	w.eval(`$click("[data-local-network]")`, nil)
 	w.wait(`$q("#message").textContent === "This network is trusted now."`)
 	if r := ran(); !reflect.DeepEqual(r, [][]string{{"network"}}) {
 		t.Errorf("this is my local network ran %q", r)

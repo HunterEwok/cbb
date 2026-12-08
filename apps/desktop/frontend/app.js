@@ -1343,7 +1343,7 @@ function renderWhy() {
     const detail = (state.settings?.details ?? state.show_details) ? [r.code, r.detail].filter(Boolean).join(": ") : "";
     // A network where the group is, which this computer has not met it
     // on, the user names as home here, as cbb network does.
-    const fix = r.code === "new_network" ? `<button data-home-network ${state.busy ? "disabled" : ""}>${esc(t("Trust this network"))}</button>` : "";
+    const fix = r.code === "new_network" ? `<button data-local-network ${state.busy ? "disabled" : ""}>${esc(t("Trust this network"))}</button>` : "";
     return `<div class="why ${esc(r.level)}${main ? " main" : ""}" data-code="${esc(r.code)}"><div>${esc(whyTitle(r))}</div>` +
       (action ? `<div class="dim small">${esc(action)}</div>` : "") + fix +
       (detail ? `<div class="dim small mono">${esc(detail)}</div>` : "") + `</div>`;
@@ -1723,7 +1723,7 @@ document.addEventListener("click", async (e) => {
     const on = !(el.dataset.syncFor ? state.devices.find((d) => d.id === el.dataset.syncFor)?.mode !== "own" : state.status?.mode !== "own");
     return act("SetSync", el.dataset.syncFor, on, 0);
   }
-  if (el.dataset.homeNetwork !== undefined) return act("HomeNetwork");
+  if (el.dataset.localNetwork !== undefined) return act("HomeNetwork");
   if (el.dataset.strict) {
     // The box stays as it was until the change is saved and the status
     // says so.

@@ -52,7 +52,7 @@ struct WhyList: View {
             reason(r, main: main)
             if r.code == "new_network", let homeNetwork {
                 Button(action: homeNetwork) { Text("Trust this network") }
-                    .accessibilityIdentifier("why-home-network")
+                    .accessibilityIdentifier("why-local-network")
             }
             if let b = button(r) {
                 b.accessibilityIdentifier("why-act-" + r.code)
