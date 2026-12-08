@@ -146,6 +146,21 @@ final class WatchLink: NSObject {
         }
     }
 
+    /// Waits until the watch's app is in reach, at most lookingFor.
+    private func reach(lookingFor: Duration) async throws {
+        start()
+        guard let session else { throw Failure.notReachable }
+        let clock = ContinuousClock()
+        let end = clock.now.advanced(by: lookingFor)
+        while !(session.activationState == .activated && session.isReachable) {
+            guard clock.now < end else {
+                log.error("the watch is not reachable for its password")
+                throw Failure.notReachable
+            }
+            try await Task.sleep(for: .milliseconds(500))
+        }
+    }
+
     /// Tells the engine whether the paired watch is near: it is online
     /// while this phone reaches its app now ("Online" in docs/api.md).
     func reportNear(_ model: AppModel) {
@@ -368,12 +383,15 @@ extension WatchLink {
     func handPassword(_ on: Bool, _ model: AppModel) async throws {
         if on {
             guard let group = model.group.groupID else { throw Failure.refused("") }
-            // The watch must answer before Face ID opens the key: a watch
-            // out of reach would leave a password asked for nothing.
-            start()
-            guard session?.isReachable == true else { throw Failure.notReachable }
+            // The watch must be in reach before Face ID opens the key: a
+            // watch out of reach would leave a password asked for nothing.
+            // It is looked for as long as adding it looks, since its link
+            // comes and goes for seconds right after it was added; the
+            // password goes again when the link dropped the watch's answer,
+            // and the watch keeps the same one once.
+            try await reach(lookingFor: Self.looking)
             let p = WatchState.Password(group: group, password: try await model.group.passwordForWatch())
-            let reply = try await send([WatchState.passwordKey: try JSONEncoder().encode(p)])
+            let reply = try await send([WatchState.passwordKey: try JSONEncoder().encode(p)], lookingFor: Self.looking)
             guard reply[WatchState.passwordKey] as? Bool == true else { throw Failure.refused(reply[WatchState.refusedKey] as? String ?? "") }
         } else {
             // The phone stops taking the watch's asks even when the watch
