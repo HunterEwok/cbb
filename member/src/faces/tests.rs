@@ -301,3 +301,26 @@ fn the_hubs_listed_are_the_hub_order_without_the_frozen() {
         "the admin computer, then the other computer; not the frozen admin nor the admin phone"
     );
 }
+
+#[test]
+fn refreshes_at_once_start_one_period() {
+    // Refreshes on the root's threads at once (a peer's credentials, a
+    // hub's forwarder, the records) start one period, whose key the root
+    // keeps, so that it signs the hubs' credential.
+    let (state, _) = group();
+    for i in 0..20 {
+        let ra = Faces::open(&temp(&format!("at-once-{i}")), &state, quiet()).unwrap();
+        std::thread::scope(|sc| {
+            for _ in 0..4 {
+                sc.spawn(|| {
+                    let (root, a) = (k(1), k(2));
+                    let s = Signers { member: &a, root: Some(&root), root_here: true, secret: ra.secret() };
+                    ra.refresh(&state, &s, &[server(7)]).unwrap();
+                });
+            }
+        });
+        let kept = ra.kept(&S);
+        assert_eq!(ra.period_keys.lock().unwrap().get(&S).map(|p| p.tag), kept.tag(), "the period key kept");
+        assert!(kept.hubs.is_some(), "the hubs' credential");
+    }
+}

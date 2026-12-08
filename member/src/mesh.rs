@@ -221,6 +221,9 @@ pub struct Mesh {
     /// The group's server credentials, which this member keeps, brings up
     /// to date and passes on (`crate::faces`).
     faces: Faces,
+    /// Held from a refresh of the faces until what it signed is sent, so
+    /// that the peers take a period before what a later refresh signs in it.
+    faces_sending: Mutex<()>,
     /// The forwarders of the group's hubs, as this device knows them as
     /// the root (`faces::HubForwarders`).
     hub_forwarders: crate::faces::HubForwarders,
@@ -519,6 +522,7 @@ impl Mesh {
                 releases: RwLock::new(None),
                 entries: RwLock::new(None),
                 faces,
+                faces_sending: Mutex::new(()),
                 hub_forwarders: crate::faces::HubForwarders::open(dir),
                 log,
                 closed: AtomicBool::new(false),
@@ -875,6 +879,7 @@ impl Mesh {
         let own = self.own();
         let s = Signers { member: &*own.member, root, root_here, secret: self.faces.secret() };
         let servers = self.group_servers(state, root_here);
+        let sending = self.faces_sending.lock().unwrap();
         match self.faces.refresh(state, &s, &servers) {
             Ok(signed) => {
                 for (server, envs) in signed {
@@ -885,6 +890,7 @@ impl Mesh {
             }
             Err(e) => self.logf(&cbb_core::said!("cbb: the server credentials: {}", e.for_log())),
         }
+        drop(sending);
         self.push_faces.look(self, state);
     }
 

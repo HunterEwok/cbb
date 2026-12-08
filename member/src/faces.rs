@@ -414,6 +414,10 @@ pub struct Faces {
     faces: Mutex<BTreeMap<[u8; 32], Face>>,
     period_keys: Mutex<BTreeMap<[u8; 32], PeriodKey>>,
     changes: AtomicUsize,
+    /// Held through a refresh: two at once on the root would each start a
+    /// period for a face, and the period key kept could be the other one's,
+    /// so that the root signs no hubs' credential for it until the next.
+    refreshing: Mutex<()>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
 }
 
@@ -490,6 +494,7 @@ impl Faces {
             faces: Mutex::new(faces),
             period_keys: Mutex::new(period_keys),
             changes: AtomicUsize::new(0),
+            refreshing: Mutex::new(()),
             log,
         })
     }
@@ -694,8 +699,9 @@ impl Faces {
     /// each of `servers` it has none of or whose period is due; on every
     /// member, its server key and the lists of each face it keeps. A face
     /// whose period expired goes. Gives what it signed, by face, to send to
-    /// the peers.
+    /// the peers. One refresh runs at a time.
     pub fn refresh(&self, state: &State, s: &Signers<'_>, servers: &[Server]) -> Result<Vec<(Server, Vec<Vec<u8>>)>> {
+        let _one = self.refreshing.lock().unwrap();
         let now = crate::uptime::wall_ms().max(0) as u64;
         {
             let mut faces = self.faces.lock().unwrap();

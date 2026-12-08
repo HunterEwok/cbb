@@ -438,6 +438,9 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A new hub registers with its forwarder at once: the root, which brought the group's server
+  credentials up to date on two threads at once, could start two periods for one server and
+  keep the key of the other, and then signed no hubs' credential until the next period.
 - A computer whose key is in a TPM is proven to the root even when it sends its evidence twice
   at once: the root takes the answer to any credential it sent, not only the last.
 - Setting the group's relay in the Mac app no longer fails with "\"\" is not the relay's address
