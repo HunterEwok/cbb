@@ -63,10 +63,8 @@ pub(crate) fn refusal(why: &str) -> Option<&'static str> {
         w::ACTION_MISSING => tr!("That device has no such quick action."),
         w::ACTION_NOT_FOR_YOU => tr!("That device runs this quick action only for other devices."),
         w::ACTION_KEY_IN_FILE => tr!("That device runs this quick action only for devices whose keys are in hardware."),
-        w::HUB_OFF => tr!(
-            "That computer cannot be made a hub yet. On it, turn on sync over the internet, or allow it: sudo cbb global hub allow on."
-        ),
-        w::NOT_A_HUB => tr!("The main device must make that computer a hub first."),
+        w::HUB_OFF => tr!("That computer becomes a hub once sync over the internet is turned on there."),
+        w::NOT_A_HUB => tr!("That device cannot be a hub."),
         w::NO_COMMAND => tr!("That device does not have this command."),
         _ => return None,
     })
@@ -814,8 +812,8 @@ mod tests {
             ("action_missing", "no such quick action"),
             ("action_not_for_you", "other devices"),
             ("action_key_in_file", "hardware"),
-            ("hub_off", "sudo cbb global hub allow on"),
-            ("not_a_hub", "a hub first"),
+            ("hub_off", "turned on there"),
+            ("not_a_hub", "cannot be a hub"),
             ("no_command", "this command"),
         ] {
             let got = refusal(word).unwrap_or_else(|| panic!("{word} has no advice"));

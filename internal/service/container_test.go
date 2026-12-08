@@ -30,8 +30,9 @@ func offersAdminKey(t *testing.T, s *testService) bool {
 }
 
 // TestContainerHoldsNoKeys checks a member in a container: it makes no
-// group, offers no admin key, so the root cannot make it an admin, and so
-// cannot be the hub; the user's CBB_KEYS_IN_FILE=yes allows all of it.
+// group and offers no admin key, so the root cannot make it an admin; it
+// may be a hub, as any computer; the user's CBB_KEYS_IN_FILE=yes allows all
+// of it.
 func TestContainerHoldsNoKeys(t *testing.T) {
 	var h hub
 	nas := startEnv(t, &h, "nas", "CBB_CONTAINER=docker")
@@ -54,7 +55,7 @@ func TestContainerHoldsNoKeys(t *testing.T) {
 	if _, err := nas.do(t, control.Header{Op: control.OpAway, Name: "on", Consent: true}, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := nas.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Addrs: []string{"127.0.0.1:1"}}, ""); err == nil || !strings.Contains(err.Error(), "the root names its hubs with cbb global hubs") {
+	if _, err := nas.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Addrs: []string{"127.0.0.1:1"}}, ""); err != nil {
 		t.Fatalf("the container as the hub: %v", err)
 	}
 
@@ -98,7 +99,16 @@ func TestRootlessHoldsNoKeys(t *testing.T) {
 	if _, err := box.do(t, control.Header{Op: control.OpAway, Name: "on", Consent: true}, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := box.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Addrs: []string{"127.0.0.1:1"}}, ""); err == nil || !strings.Contains(err.Error(), "the root names its hubs with cbb global hubs") {
+	// The box goes by the record the root wrote of it.
+	waitFor(t, "box knows it is recorded as rootless", func() bool {
+		for _, d := range box.devices(t) {
+			if d.Self {
+				return d.Store == group.StoreRootless
+			}
+		}
+		return false
+	})
+	if _, err := box.do(t, control.Header{Op: control.OpAway, Name: "hub", Port: freeUDP(t), Addrs: []string{"127.0.0.1:1"}}, ""); err == nil || !strings.Contains(err.Error(), "cannot be a hub") {
 		t.Fatalf("the rootless install as the hub: %v", err)
 	}
 }

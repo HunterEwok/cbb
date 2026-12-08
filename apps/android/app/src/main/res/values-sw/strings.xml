@@ -429,11 +429,11 @@
     <string name="refused_copy_missing">Picha au faili hazikufika kwenye %1$s. Jaribu tena.</string>
     <string name="refused_device">Kifaa</string>
     <string name="refused_enter_off">%1$s haipokei Enter wala mistari mipya. Tuma mstari mmoja, au ruhusu Enter huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</string>
-    <string name="refused_hub_off">%1$s haiwezi kufanywa kitovu bado. Juu yake, washa Intaneti, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu.</string>
+    <string name="refused_hub_off">%1$s itakuwa kitovu Intaneti ikiwashwa juu yake.</string>
     <string name="refused_locked">%1$s imefungwa, au hakuna mtu kwake. Ifungue kisha jaribu tena.</string>
     <string name="refused_no_command">%1$s haina amri hii.</string>
     <string name="refused_no_target">Hakuna kitu kwenye %1$s kinachoweza kubandika sasa: hakuna aliyeingia, au CBB haifanyi kazi huko.</string>
-    <string name="refused_not_a_hub">Kifaa kikuu lazima kwanza kifanye %1$s kuwa kitovu.</string>
+    <string name="refused_not_a_hub">%1$s haiwezi kuwa kitovu.</string>
     <string name="refused_other">%1$s imekataa.</string>
     <string name="refused_paste_off">Kubandika kwa mbali kumezimwa kwenye %1$s. Kuwashe huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</string>
     <string name="refused_secrets_stopped">Siri zimesitishwa kwenye kikundi hadi kifaa kikuu kiamue.</string>

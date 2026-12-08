@@ -82,11 +82,13 @@ eventually() {
 say "starting three members"
 docker network create "$net" >/dev/null
 # The members keep their keys in files, which a root never makes admins
-# (D-151); the test build's root does with CBB_TEST_ADMIN_IN_FILE.
+# (D-151); the test build's root does with CBB_TEST_ADMIN_IN_FILE. They
+# reach no forwarder, so their Hub setting makes none of them a hub
+# (CBB_TEST_AUTO_HUB).
 for m in $members; do
 	# shellcheck disable=SC2046 # mounts prints several flags
 	docker run -d --rm --name "$run-$m" --hostname "host-$m" --network "$net" \
-		-e CBB_SOCKET=/tmp/c.sock -e CBB_TEST_ADMIN_IN_FILE=yes $(mounts) -v "$cover:/cover" -e GOCOVERDIR=/cover "$image" \
+		-e CBB_SOCKET=/tmp/c.sock -e CBB_TEST_ADMIN_IN_FILE=yes -e CBB_TEST_AUTO_HUB=off $(mounts) -v "$cover:/cover" -e GOCOVERDIR=/cover "$image" \
 		/cb/cbb service -state /tmp -socket /tmp/c.sock >/dev/null
 done
 for m in $members; do

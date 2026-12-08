@@ -310,26 +310,27 @@ impl State {
         self.devices.binary_search_by(|d| d.id.cmp(id)).ok().and_then(|i| self.devices.get(i))
     }
 
-    /// Whether the device may be a hub: a device that declares it can be
+    /// Whether the device may be a hub: a member that declares it can be
     /// one (CAP_HUB: a computer, a router or a board; never a phone, a
-    /// watch or a light device, which do not declare it), not frozen, that
-    /// holds an admin key, that is the root's own device, or that the
-    /// root's hubs record names.
+    /// watch or a light device, which do not declare it), is not frozen,
+    /// and is no rootless install, which is a hub only when it only passes
+    /// copies on. Whether it is one is its own setting (docs/protocol.md,
+    /// section 11, "Several hubs").
     pub fn may_be_hub(&self, id: &DeviceId) -> bool {
+        use super::body::{CAP_HUB, RIGHT_HUB, RIGHT_READ, RIGHT_SEND, STORE_ROOTLESS};
         self.device(id).is_some_and(|d| {
-            d.caps & super::body::CAP_HUB != 0
-                && !d.frozen
-                && (d.admin.is_some() || self.root_device == Some(d.id) || self.hubs.contains(id))
+            let forward_only = d.rights & RIGHT_HUB != 0 && d.rights & (RIGHT_READ | RIGHT_SEND) == 0;
+            d.caps & CAP_HUB != 0 && !d.frozen && (d.store != STORE_ROOTLESS || forward_only)
         })
     }
 
     /// The devices that may be the group's hubs, in the order in which
     /// they serve (docs/protocol.md, section 11, "Several hubs"): those of
     /// the root's hubs record first, in its order, then the root's own
-    /// device and the other computers with an admin key, the root's own
-    /// device first, then by device ID. Frozen devices and devices that do
-    /// not declare CAP_HUB are left out. Every member and the apps derive the same order
-    /// from the records alone.
+    /// device, then the devices with an admin key, then the other members,
+    /// each by device ID. Frozen devices and devices that do not declare
+    /// CAP_HUB are left out. Every member and the apps derive the same
+    /// order from the records alone.
     pub fn hub_order(&self) -> Vec<DeviceId> {
         let mut out: Vec<DeviceId> = Vec::new();
         for id in &self.hubs {
@@ -337,13 +338,20 @@ impl State {
                 out.push(*id);
             }
         }
-        let mut rest: Vec<(bool, DeviceId)> = self
+        let mut rest: Vec<(u8, DeviceId)> = self
             .devices
             .iter()
-            .filter(|d| {
-                self.may_be_hub(&d.id) && (d.admin.is_some() || self.root_device == Some(d.id)) && !out.contains(&d.id)
+            .filter(|d| self.may_be_hub(&d.id) && !out.contains(&d.id))
+            .map(|d| {
+                let rank = if self.root_device == Some(d.id) {
+                    0
+                } else if d.admin.is_some() {
+                    1
+                } else {
+                    2
+                };
+                (rank, d.id)
             })
-            .map(|d| (self.root_device != Some(d.id), d.id))
             .collect();
         rest.sort();
         out.extend(rest.into_iter().map(|(_, id)| id));

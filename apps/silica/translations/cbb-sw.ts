@@ -517,8 +517,12 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 haiwezi kufanywa kitovu bado. Juu yake, washa Intaneti, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu.</translation>
+        <source>%1 becomes a hub once Internet is turned on there.</source>
+        <translation>%1 itakuwa kitovu Intaneti ikiwashwa juu yake.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be a hub.</source>
+        <translation>%1 haiwezi kuwa kitovu.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -663,10 +667,6 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Picha au faili hazikufika kwenye %1. Jaribu tena.</translation>
-    </message>
-    <message>
-        <source>The main device must make %1 a hub first.</source>
-        <translation>Kifaa kikuu lazima kwanza kifanye %1 kuwa kitovu.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>

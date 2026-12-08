@@ -47,48 +47,94 @@
         }
       }
     },
-    "%@ cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.": {
+    "%@ becomes a hub once Internet is turned on there.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا يمكن جعل %@ محورًا بعد. شغّل عليه «الإنترنت»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا."
+            "value": "سيصبح %@ محورًا عند تشغيل «الإنترنت» عليه."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se puede convertir %@ en hub. Activa en él Internet, o permítelo: Ajustes, Avanzado, Puede ser un hub."
+            "value": "%@ será un hub cuando se active Internet en él."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עדיין אי אפשר להפוך את %@ לרכזת. הפעילו בו את ״אינטרנט״, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת."
+            "value": "%@ יהפוך לרכזת כשיופעל בו ״אינטרנט״."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ को अभी हब नहीं बनाया जा सकता। उस पर इंटरनेट चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।"
+            "value": "%@ पर इंटरनेट चालू होते ही वह हब बन जाएगा।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ пока нельзя сделать хабом. Включите на нём «Интернет» или разрешите это: Настройки, Расширенные, Можно сделать хабом."
+            "value": "%@ станет хабом, когда на нём включат «Интернет»."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ haiwezi kufanywa kitovu bado. Juu yake, washa Intaneti, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu."
+            "value": "%@ itakuwa kitovu Intaneti ikiwashwa juu yake."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 现在还不能成为中心节点。请在那台设备上打开“互联网”，或允许这样做：设置 > 高级 > 可设为中心节点。"
+            "value": "在 %@ 上打开“互联网”后，它就会成为中心节点。"
+          }
+        }
+      }
+    },
+    "%@ cannot be a hub.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن أن يكون %@ محورًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no puede ser un hub."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ אינו יכול להיות רכזת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ हब नहीं हो सकता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не может быть хабом."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haiwezi kuwa kitovu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 不能成为中心节点。"
           }
         }
       }
@@ -25300,52 +25346,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "转发器的入口列表已过期。"
-          }
-        }
-      }
-    },
-    "The main device must make %@ a hub first.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يجب أن يجعل الجهاز الرئيسي %@ محورًا أولًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Primero el dispositivo principal debe convertir %@ en hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המכשיר הראשי צריך קודם להפוך את %@ לרכזת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "मुख्य डिवाइस को पहले %@ को हब बनाना होगा।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сначала главное устройство должно сделать %@ хабом."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kifaa kikuu lazima kwanza kifanye %@ kuwa kitovu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "主设备必须先把 %@ 设为中心节点。"
           }
         }
       }

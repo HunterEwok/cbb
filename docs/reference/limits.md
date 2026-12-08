@@ -74,10 +74,10 @@ For normative wire bounds, see [Protocol](../protocol.md).
 | Devices per group | 256 |
 | Admin keys per group | 16 |
 | Main device changes (recovery records) over a group's life | 64 |
-| Primary hubs in group settings (`cbb global hubs`) | 16 |
+| Primary hubs in group settings (`cbb global hubs`) | 256 |
 | Blind relays in group settings (`cbb global relay`) | 16 |
 | Clients per hub | 256 |
-| Entries per server credential | 256 members, 64 admins, 16 hubs |
+| Entries per server credential | 256 members, 64 admins, 256 hubs |
 | Known home networks per computer | 64 |
 
 ## Servers

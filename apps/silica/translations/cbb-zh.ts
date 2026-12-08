@@ -517,8 +517,12 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 现在还不能成为中心节点。请在那台设备上打开“互联网”，或允许这样做：设置 &gt; 高级 &gt; 可设为中心节点。</translation>
+        <source>%1 becomes a hub once Internet is turned on there.</source>
+        <translation>在 %1 上打开“互联网”后，它就会成为中心节点。</translation>
+    </message>
+    <message>
+        <source>%1 cannot be a hub.</source>
+        <translation>%1 不能成为中心节点。</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -663,10 +667,6 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>图片或文件没有送达 %1。请重试。</translation>
-    </message>
-    <message>
-        <source>The main device must make %1 a hub first.</source>
-        <translation>主设备必须先把 %1 设为中心节点。</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>

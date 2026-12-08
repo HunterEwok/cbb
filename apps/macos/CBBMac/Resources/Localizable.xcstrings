@@ -139,48 +139,94 @@
         }
       }
     },
-    "%@ cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.": {
+    "%@ becomes a hub once Internet is turned on there.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا يمكن جعل %@ محورًا بعد. شغّل عليه «الإنترنت»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا."
+            "value": "سيصبح %@ محورًا عند تشغيل «الإنترنت» عليه."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se puede convertir %@ en hub. Activa en él Internet, o permítelo: Ajustes, Avanzado, Puede ser un hub."
+            "value": "%@ será un hub cuando se active Internet en él."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עדיין אי אפשר להפוך את %@ לרכזת. הפעילו בו את ״אינטרנט״, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת."
+            "value": "%@ יהפוך לרכזת כשיופעל בו ״אינטרנט״."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ को अभी हब नहीं बनाया जा सकता। उस पर इंटरनेट चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।"
+            "value": "%@ पर इंटरनेट चालू होते ही वह हब बन जाएगा।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ пока нельзя сделать хабом. Включите на нём «Интернет» или разрешите это: Настройки, Расширенные, Можно сделать хабом."
+            "value": "%@ станет хабом, когда на нём включат «Интернет»."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ haiwezi kufanywa kitovu bado. Juu yake, washa Intaneti, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu."
+            "value": "%@ itakuwa kitovu Intaneti ikiwashwa juu yake."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 现在还不能成为中心节点。请在那台设备上打开“互联网”，或允许这样做：设置 > 高级 > 可设为中心节点。"
+            "value": "在 %@ 上打开“互联网”后，它就会成为中心节点。"
+          }
+        }
+      }
+    },
+    "%@ cannot be a hub.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن أن يكون %@ محورًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no puede ser un hub."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ אינו יכול להיות רכזת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ हब नहीं हो सकता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не может быть хабом."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haiwezi kuwa kitovu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 不能成为中心节点。"
           }
         }
       }
@@ -3861,52 +3907,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CBB 用键盘输入管理员的粘贴，这需要在 macOS 的“系统设置”>“隐私与安全性”>“辅助功能”中允许。"
-          }
-        }
-      }
-    },
-    "Can be made a hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمكن جعله محورًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puede ser un hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אפשר להפוך לרכזת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हब बनाया जा सकता है"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Можно сделать хабом"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inaweza kufanywa kitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可设为中心节点"
           }
         }
       }
@@ -17941,52 +17941,6 @@
         }
       }
     },
-    "The group's admins may make this computer a hub even while Internet is off here; that turns it on.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمكن لمشرفي المجموعة جعل هذا الحاسوب محورًا حتى لو كان «الإنترنت» متوقفًا هنا؛ فيشغّله ذلك."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los administradores del grupo pueden convertir este ordenador en hub aunque Internet esté desactivado aquí; eso lo activa."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מנהלי הקבוצה רשאים להפוך את המחשב הזה לרכזת גם כש״אינטרנט״ כבוי כאן; זה מפעיל אותו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह के एडमिन इस कंप्यूटर को हब बना सकते हैं, भले ही यहाँ इंटरनेट बंद हो; इससे वह चालू हो जाता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Администраторы группы могут сделать этот компьютер хабом, даже когда «Интернет» здесь выключен; тогда он включится."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wasimamizi wa kikundi wanaweza kufanya kompyuta hii kuwa kitovu hata Intaneti ikiwa imezimwa hapa; hilo huiwasha."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "即使这里关闭了“互联网”，群组的管理员也可以把这台电脑设为中心节点；这会打开“互联网”。"
-          }
-        }
-      }
-    },
     "The group's hub": {
       "localizations": {
         "ar": {
@@ -18765,52 +18719,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "项目的入口列表已过期，转发器在这台 Mac 已知的方式上都没有响应。请在群组的电脑上更新 CBB，或在那里用 cbb global entries import 导入新列表；群组会将其传递下去。"
-          }
-        }
-      }
-    },
-    "The main device must make %@ a hub first.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يجب أن يجعل الجهاز الرئيسي %@ محورًا أولًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Primero el dispositivo principal debe convertir %@ en hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המכשיר הראשי צריך קודם להפוך את %@ לרכזת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "मुख्य डिवाइस को पहले %@ को हब बनाना होगा।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сначала главное устройство должно сделать %@ хабом."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kifaa kikuu lazima kwanza kifanye %@ kuwa kitovu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "主设备必须先把 %@ 设为中心节点。"
           }
         }
       }
@@ -22629,6 +22537,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "手表"
+          }
+        }
+      }
+    },
+    "While Internet is on, the group's devices outside the home network reach each other through this computer. Stop being a hub turns this off.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أثناء تشغيل «الإنترنت»، تتصل أجهزة المجموعة الموجودة خارج الشبكة المنزلية ببعضها عبر هذا الحاسوب. «التوقف عن العمل كمحور» يوقف ذلك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras Internet está activado, los dispositivos del grupo fuera de la red doméstica se comunican a través de este ordenador. Dejar de ser hub lo desactiva."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כש״אינטרנט״ פועל, מכשירי הקבוצה שמחוץ לרשת הביתית מתחברים זה לזה דרך המחשב הזה. ״הפסקת שימוש כרכזת״ מכבה זאת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंटरनेट चालू रहने पर, घरेलू नेटवर्क से बाहर समूह के डिवाइस इस कंप्यूटर के ज़रिए एक-दूसरे से जुड़ते हैं। ‘हब बनना बंद करें’ इसे बंद करता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока включён «Интернет», устройства группы вне домашней сети связываются друг с другом через этот компьютер. «Перестать быть хабом» выключает это."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intaneti ikiwa imewashwa, vifaa vya kikundi vilivyo nje ya mtandao wa nyumbani huunganishwa kupitia kompyuta hii. Acha kuwa kitovu huzima hili."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开“互联网”时，不在家庭网络中的群组设备通过这台电脑互相连接。“不再作为中心节点”会关闭此项。"
           }
         }
       }

@@ -312,7 +312,7 @@ fn _catalog_marks() -> [&'static str; 20] {
         tr!("CBB: change sync over the internet."),
         tr!("CBB: change the group's hubs."),
         tr!("CBB: change which devices may paste on this computer."),
-        tr!("CBB: change whether admins may make this computer a hub."),
+        tr!("CBB: change this computer's Hub setting."),
         tr!("CBB: change this computer's Bluetooth keyboard."),
         tr!("CBB: change the TVs this computer is a remote of."),
     ]
@@ -351,7 +351,7 @@ pub fn op_prompt(op: &str) -> Option<&'static str> {
         "away" => "CBB: change sync over the internet.",
         "hubs" => "CBB: change the group's hubs.",
         "paste_receive" => "CBB: change which devices may paste on this computer.",
-        "hub_allow" => "CBB: change whether admins may make this computer a hub.",
+        "hub_allow" => "CBB: change this computer's Hub setting.",
         "keyboard" => "CBB: change this computer's Bluetooth keyboard.",
         "remote" => "CBB: change the TVs this computer is a remote of.",
         _ => return None,

@@ -118,8 +118,11 @@ fn a_group_of_0_6_runs_the_clipboard_status_and_devices() {
     assert!(e.message().contains("names another device as the hub"), "{}", e.message());
     let stop = crate::orders::Order::Hub(crate::orders::Hub { stop: true, ..Default::default() });
     let t = crate::commands::Taken { kind: stop.kind(), orders: stop.orders().unwrap(), ..t };
-    let e = a.live_command(&la, &t).unwrap_err();
-    assert!(e.message().contains("no hub of the group"), "{}", e.message());
+    // A hub command that stops a device that serves not turns its Hub
+    // setting off all the same, so that it does not become one.
+    crate::huballow::save(&a.state_dir, crate::huballow::Settings { on: true }).unwrap();
+    a.live_command(&la, &t).unwrap();
+    assert!(!crate::huballow::on(&a.state_dir), "the Hub setting is off");
     // A small device's own command: this device has none.
     let open = crate::orders::Order::Device { name: "open".into(), args: None };
     let t = crate::commands::Taken { kind: open.kind(), orders: open.orders().unwrap(), ..t };
@@ -127,8 +130,9 @@ fn a_group_of_0_6_runs_the_clipboard_status_and_devices() {
     assert!(e.find::<NotYet>().is_none(), "{}", e.for_log());
     assert_eq!(e.message(), "this device has no command open");
     assert_eq!(e.find::<crate::commands::Refuse>().map(|r| r.0), Some(cbb_core::wire::why::NO_COMMAND));
-    // A hub command for this device, which the records do not make a hub:
-    // the sender's app hears that the main device names it first.
+    // A hub command for this device while sync over the internet is off
+    // here: its Hub setting goes on, and the sender's app hears that the
+    // device becomes a hub once its user turns sync over the internet on.
     let own = crate::orders::Order::Hub(crate::orders::Hub {
         hub: Some(("127.0.0.1:9".into(), la.mesh.own().hash().0)),
         forwarders: Vec::new(),
@@ -136,18 +140,11 @@ fn a_group_of_0_6_runs_the_clipboard_status_and_devices() {
     });
     let t = crate::commands::Taken { kind: own.kind(), orders: own.orders().unwrap(), ..t };
     let e = a.live_command(&la, &t).unwrap_err();
-    assert_eq!(
-        e.find::<crate::commands::Refuse>().map(|r| r.0),
-        Some(cbb_core::wire::why::NOT_A_HUB),
-        "{}",
-        e.message()
-    );
-    // Neither is one its user can turn on here: no notice for it.
-    let notices = ask(&a, "status", |_| {}).unwrap().header.status.unwrap().notices;
-    assert!(!notices.iter().any(|n| n["kind"] == "refused"), "{notices:?}");
-    // A device the records do not make a hub is refused as one.
+    assert_eq!(e.find::<crate::commands::Refuse>().map(|r| r.0), Some(cbb_core::wire::why::HUB_OFF), "{}", e.message());
+    assert!(crate::huballow::on(&a.state_dir), "the Hub setting is on");
+    // Its own hub request with no address and no forwarder is refused.
     let e = ask(&a, "away", |h| (h.name, h.consent) = ("hub".into(), true)).unwrap_err();
-    assert!(e.message().contains("do not make this device a hub"), "{}", e.message());
+    assert!(e.message().contains("an address on the internet or a forwarder"), "{}", e.message());
     // Sync over the internet turns on, with consent to keys in files, and
     // off; cbb global shows it.
     assert!(ask(&a, "away", |_| {}).unwrap().header.status.unwrap().away.is_none(), "off");

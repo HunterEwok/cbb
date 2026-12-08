@@ -432,11 +432,11 @@
     <string name="refused_copy_missing">The images or files did not reach %1$s. Try again.</string>
     <string name="refused_device">The device</string>
     <string name="refused_enter_off">%1$s does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</string>
-    <string name="refused_hub_off">%1$s cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</string>
+    <string name="refused_hub_off">%1$s becomes a hub once Internet is turned on there.</string>
     <string name="refused_locked">%1$s is locked, or no one is at it. Unlock it and try again.</string>
     <string name="refused_no_command">%1$s does not have this command.</string>
     <string name="refused_no_target">Nothing on %1$s can paste now: no one is signed in, or CBB does not run there.</string>
-    <string name="refused_not_a_hub">The main device must make %1$s a hub first.</string>
+    <string name="refused_not_a_hub">%1$s cannot be a hub.</string>
     <string name="refused_other">%1$s refused it.</string>
     <string name="refused_paste_off">Remote paste is off on %1$s. Turn it on there: Settings, Advanced, Paste from other devices.</string>
     <string name="refused_secrets_stopped">Secrets are paused in the group until the main device decides.</string>

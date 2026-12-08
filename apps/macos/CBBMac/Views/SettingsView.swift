@@ -208,8 +208,8 @@ struct SettingsView: View {
                     .help(Text("CBB types an admin's paste with the keyboard, which macOS allows in System Settings, Privacy & Security, Accessibility."))
                     if model.inGroup, model.status?.paste != nil {
                         Toggle(isOn: Binding(get: { model.status?.hubAllow ?? false }, set: { on in Task { await model.setHubAllow(on) } })) {
-                            Text("Can be made a hub")
-                            Text("The group's admins may make this computer a hub even while Internet is off here; that turns it on.")
+                            Text("Hub")
+                            Text("While Internet is on, the group's devices outside the home network reach each other through this computer. Stop being a hub turns this off.")
                         }
                         .disabled(model.busy)
                     }

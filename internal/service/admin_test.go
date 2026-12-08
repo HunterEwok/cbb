@@ -332,7 +332,7 @@ func TestHubsTable(t *testing.T) {
 	if _, err := pi.do(t, control.Header{Op: control.OpHubs, Hubs: []string{"deck", "deck"}}, ""); err == nil || !strings.Contains(err.Error(), "twice") {
 		t.Errorf("a hub named twice: %v", err)
 	}
-	if _, err := pi.do(t, control.Header{Op: control.OpHubs}, ""); err == nil || !strings.Contains(err.Error(), "1 to 16") {
+	if _, err := pi.do(t, control.Header{Op: control.OpHubs}, ""); err == nil || !strings.Contains(err.Error(), "1 to 256") {
 		t.Errorf("no hubs: %v", err)
 	}
 	var deckID string
@@ -345,10 +345,10 @@ func TestHubsTable(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Every member derives the same order from the records: the deck,
-	// then the pi; the laptop, neither named nor an admin, serves not.
+	// then the pi, then the laptop, a computer the table does not name.
 	for _, s := range []*testService{pi, deck, laptop} {
 		waitFor(t, s.name+" puts the deck first", func() bool {
-			return hubOrderOf(t, s) == "deck pi"
+			return hubOrderOf(t, s) == "deck pi laptop"
 		})
 	}
 }

@@ -474,9 +474,9 @@ static QString refusal(const QString &why, const QString &name)
     if (why == QLatin1String("action_key_in_file"))
         return tr("%1 runs this quick action only for devices whose keys are in hardware.").arg(d);
     if (why == QLatin1String("hub_off"))
-        return tr("%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.").arg(d);
+        return tr("%1 becomes a hub once Internet is turned on there.").arg(d);
     if (why == QLatin1String("not_a_hub"))
-        return tr("The main device must make %1 a hub first.").arg(d);
+        return tr("%1 cannot be a hub.").arg(d);
     if (why == QLatin1String("no_command"))
         return tr("%1 does not have this command.").arg(d);
     return tr("%1 refused it.").arg(d);

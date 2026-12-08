@@ -227,8 +227,8 @@ In the user interface, the device that holds the group's root key is called the 
        and user-defined actions enabled on an online computer; reboot and shutdown ask for a second
        confirmation. **Turn all off** signs `actions-off`.
      - **Overflow menu (`…`):** **Rename**, **Make it an admin** (main device only; warns when a
-       computer stores its keys in files), **Make it a hub** (for eligible admin computers; a phone
-       is never a hub, D-134; signs a `hub` command per [protocol.md](protocol.md), section 11,
+       computer stores its keys in files), **Make it a hub** (for a computer that is not frozen and
+       stopped being one; a phone is never a hub, D-134; signs a `hub` command per [protocol.md](protocol.md), section 11,
        "Several hubs"), **Freeze** (for another admin computer), **Unfreeze** (main device only),
        and **Remove** (asks once, then requires biometric, passcode, or PIN confirmation). Moving
        the main-device role uses the recovery key rather than device removal. On the iPhone and
@@ -335,7 +335,7 @@ one is also sent `dismiss`.
 joins (iPhone and iPad, Mac, Android, HarmonyOS, Aurora OS, the tray): one notice that the device
 allows everything from the moment it joins (D-152), and that each part is turned off in Settings.
 On a computer it names remote paste with Enter, the quick actions such as restart and shut down,
-and being made a hub; on a phone, that admins can manage it. Both say that sync over the internet
+and being a hub; on a phone, that admins can manage it. Both say that sync over the internet
 is on. It is a notice, not a list of consents: **Continue** goes on to the code, the digits or the
 invitation, **Cancel** stays on Start, and **Don't show again** keeps it away on that device
 (`JoinNoticeHidden` in the Apple apps, the `tips` preferences on Android, HarmonyOS and Aurora OS,
@@ -402,9 +402,10 @@ app notifies only what needs its user or matters, never routine work.
 
 The computers' **Advanced** settings hold the switches these words point to: **Paste from other
 devices** with **Enter and line breaks** (`computer.paste_receive`), on the Mac also
-**Accessibility**, and **Can be made a hub** (`computer.hub_allow`, `cbb global hub allow`): the
-group's admins may then make the computer a hub while sync over the internet is off there, which
-turns it on. The app reads both from `engine.status` (`paste`, `hub_allow`).
+**Accessibility**, and **Hub** (`computer.hub_allow`, `cbb global hub allow`): on from the join,
+the computer is one of the group's hubs while **Internet** is on there; **Stop being a hub**
+turns it off and **Make it a hub** on. The app reads both from `engine.status` (`paste`,
+`hub_allow`).
 
 ### Changing the main device
 

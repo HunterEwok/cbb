@@ -429,11 +429,11 @@
     <string name="refused_copy_missing">图片或文件没有送达 %1$s。请重试。</string>
     <string name="refused_device">该设备</string>
     <string name="refused_enter_off">%1$s 不接受回车或换行。请只发送一行，或在那台设备上允许回车：设置 > 高级 > 从其他设备粘贴。</string>
-    <string name="refused_hub_off">%1$s 现在还不能成为中心节点。请在那台设备上打开“互联网”，或允许这样做：设置 > 高级 > 可设为中心节点。</string>
+    <string name="refused_hub_off">在 %1$s 上打开“互联网”后，它就会成为中心节点。</string>
     <string name="refused_locked">%1$s 已锁定，或没有人在使用。请解锁后重试。</string>
     <string name="refused_no_command">%1$s 没有这个命令。</string>
     <string name="refused_no_target">%1$s 现在无法粘贴：没有人登录，或那里没有运行 CBB。</string>
-    <string name="refused_not_a_hub">主设备必须先把 %1$s 设为中心节点。</string>
+    <string name="refused_not_a_hub">%1$s 不能成为中心节点。</string>
     <string name="refused_other">%1$s 拒绝了。</string>
     <string name="refused_paste_off">%1$s 上的远程粘贴已关闭。请在那台设备上打开：设置 > 高级 > 从其他设备粘贴。</string>
     <string name="refused_secrets_stopped">群组中的机密已暂停，等待主设备决定。</string>

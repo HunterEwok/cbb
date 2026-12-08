@@ -429,11 +429,11 @@
     <string name="refused_copy_missing">Las imágenes o los archivos no llegaron a %1$s. Inténtalo de nuevo.</string>
     <string name="refused_device">El dispositivo</string>
     <string name="refused_enter_off">%1$s no acepta Intro ni saltos de línea. Envía una sola línea o permite Intro allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</string>
-    <string name="refused_hub_off">Aún no se puede convertir %1$s en hub. Activa en él Internet, o permítelo: Ajustes, Avanzado, Puede ser un hub.</string>
+    <string name="refused_hub_off">%1$s será un hub cuando se active Internet en él.</string>
     <string name="refused_locked">%1$s está bloqueado o no hay nadie en él. Desbloquéalo e inténtalo de nuevo.</string>
     <string name="refused_no_command">%1$s no tiene este comando.</string>
     <string name="refused_no_target">En %1$s nada puede pegar ahora: nadie ha iniciado sesión o CBB no se está ejecutando allí.</string>
-    <string name="refused_not_a_hub">Primero el dispositivo principal debe convertir %1$s en hub.</string>
+    <string name="refused_not_a_hub">%1$s no puede ser un hub.</string>
     <string name="refused_other">%1$s lo rechazó.</string>
     <string name="refused_paste_off">El pegado remoto está desactivado en %1$s. Actívalo allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</string>
     <string name="refused_secrets_stopped">Los secretos están en pausa en el grupo hasta que decida el dispositivo principal.</string>

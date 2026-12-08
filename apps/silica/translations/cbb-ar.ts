@@ -517,8 +517,12 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>لا يمكن جعل %1 محورًا بعد. شغّل عليه «الإنترنت»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا.</translation>
+        <source>%1 becomes a hub once Internet is turned on there.</source>
+        <translation>سيصبح %1 محورًا عند تشغيل «الإنترنت» عليه.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be a hub.</source>
+        <translation>لا يمكن أن يكون %1 محورًا.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -663,10 +667,6 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>لم تصل الصور أو الملفات إلى %1. حاول مرة أخرى.</translation>
-    </message>
-    <message>
-        <source>The main device must make %1 a hub first.</source>
-        <translation>يجب أن يجعل الجهاز الرئيسي %1 محورًا أولًا.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>

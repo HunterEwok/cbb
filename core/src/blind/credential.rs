@@ -18,7 +18,7 @@ pub const TYPE_HUBS: u64 = 3;
 pub const TYPE_MEMBERS: u64 = 4;
 
 /// The padded lengths of each list.
-const HUBS_LENGTHS: &[usize] = &[4, 8, 16];
+const HUBS_LENGTHS: &[usize] = &[4, 8, 16, 32, 64, 128, 256];
 const ADMINS_LENGTHS: &[usize] = &[4, 8, 16, 32, 64];
 const MEMBERS_LENGTHS: &[usize] = &[4, 8, 16, 32, 64, 128, 256];
 

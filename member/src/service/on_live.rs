@@ -685,14 +685,13 @@ impl Service {
                 live.tunnel_to_hubs();
             }
             "off" => live.away_off(Duration::ZERO)?,
-            // The records must make this device a hub: an admin key, or the
-            // root's hubs record (cbb global hubs).
+            // A computer, a router or a board that is not frozen; making it
+            // a hub turns its Hub setting on.
             "hub" if !live.mesh.may_be_hub(&live.mesh.device()) => {
-                return Err(Error::msg(cbb_core::en!(
-                    "the group's records do not make this device a hub; the root names its hubs with cbb global hubs"
-                )));
+                return Err(Error::msg(cbb_core::en!("this device cannot be a hub of the group")));
             }
             "hub" => {
+                self.save_hub_setting(true)?;
                 away.make_hub(h)?;
             }
             _ => {}
