@@ -14,7 +14,7 @@
     <string name="ask_paste_off">Выключить удалённую вставку на %1$s?</string>
     <string name="ask_remove">Удалить %1$s из группы?</string>
     <string name="away">Интернет</string>
-    <string name="away_at_home">Дома: синхронизация напрямую.</string>
+    <string name="away_at_home">Локальная сеть: синхронизация напрямую.</string>
     <string name="away_connected">Через ваш хаб.</string>
     <string name="away_connecting">Подключение к хабу…</string>
     <string name="away_off">Выключено</string>

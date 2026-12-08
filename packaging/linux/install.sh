@@ -20,14 +20,14 @@
 # dialog), and loads the uinput module at boot. --port moves
 # the member port from 8764 to N, kept in /etc/cbb/cbb.env
 # until the next --port; --port 8764 goes back. It finds the firewall, lists
-# the rules cbb needs (mDNS and its port from the home network)
+# the rules cbb needs (mDNS and its port from the local network)
 # and asks whether to add them (firewall.sh); the answer is kept for later
 # runs. --express (CBB_FIREWALL=express) adds them without asking and says
 # what it added, --no-firewall (CBB_FIREWALL=no) adds none and prints the
 # commands that would. While it manages them, every run keeps them current,
 # so an old port stays closed. --home-cgnat on (or CBB_HOME_CGNAT=1) counts
-# 100.64.0.0/10, the carrier-grade NAT range, as the home network too, for a
-# home network that uses it: the service (CBB_HOME_CGNAT=1 in the same file), the systemd
+# 100.64.0.0/10, the carrier-grade NAT range, as the local network too, for a
+# local network that uses it: the service (CBB_HOME_CGNAT=1 in the same file), the systemd
 # unit's address limit and the firewall rules; --home-cgnat off goes back.
 # --auto-update on|off (or CBB_AUTO_UPDATE) answers
 # whether cbb updates itself once a day to a signed release,
@@ -258,7 +258,7 @@ systemd-sysusers "$sysusers"
 place 0644 "$here/cbb.service" /etc/systemd/system/cbb.service
 # Without its helper, cbb runs on small devices, where the BPF maps of the
 # unit's address limit can fail (the Pi Zero): a drop-in lifts the limit,
-# and the member port itself takes only home network addresses.
+# and the member port itself takes only local network addresses.
 smallconf=/etc/systemd/system/cbb.service.d/small.conf
 if [ "$helper" = no ]; then
 	install -d -m 0755 "${smallconf%/*}"
@@ -378,7 +378,7 @@ EOF
 fi
 
 # The settings: the ones given, else the ones kept from before, else the
-# defaults (port 8764, 100.64.0.0/10 outside the home network).
+# defaults (port 8764, 100.64.0.0/10 over the internet).
 env=/etc/cbb/cbb.env
 install -d -m 0755 /etc/cbb
 if [ -z "$port" ]; then
@@ -408,18 +408,18 @@ else
 	} >"$env"
 	chmod 0644 "$env"
 fi
-# The unit allows the home network's addresses only; a home network on
+# The unit allows the local network's addresses only; a local network on
 # 100.64.0.0/10 is added by a drop-in of its own, beside cbb global's.
 cgnatconf=/etc/systemd/system/cbb.service.d/cgnat.conf
 if [ "$cgnat" = 1 ]; then
 	install -d -m 0755 "${cgnatconf%/*}"
 	{
-		echo "# Written by cbb's install.sh --home-cgnat on: 100.64.0.0/10 is the home network here."
+		echo "# Written by cbb's install.sh --home-cgnat on: 100.64.0.0/10 is the local network here."
 		echo "[Service]"
 		echo "IPAddressAllow=100.64.0.0/10"
 	} >"$cgnatconf"
 	chmod 0644 "$cgnatconf"
-	say "100.64.0.0/10 counts as the home network on this device (--home-cgnat on)."
+	say "100.64.0.0/10 counts as the local network on this device (--home-cgnat on)."
 else
 	rm -f "$cgnatconf"
 	rmdir "${cgnatconf%/*}" 2>/dev/null || true
@@ -448,7 +448,7 @@ else
 fi
 
 # A firewall drops what it does not allow, and cbb needs mDNS and its
-# port from the other devices at home: firewall.sh adds them with the user's
+# port from the other devices on the local network: firewall.sh adds them with the user's
 # consent, after taking away what it opened before, so a changed port leaves
 # nothing open behind it.
 install -m 0644 "$here/firewall.sh" "$share/firewall.sh"
@@ -467,7 +467,7 @@ yes) firewall=ask ;; # what get.sh passed before --express
 esac
 sh "$share/firewall.sh" setup "$firewall" "$port"
 if [ "$port" != 8764 ]; then
-	say "CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the home network." "$port" "$port"
+	say "CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network." "$port" "$port"
 fi
 
 systemctl daemon-reload

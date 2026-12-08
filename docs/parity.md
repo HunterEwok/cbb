@@ -31,11 +31,11 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | One-line installer with checksum and signature verification | yes (`get.sh`) | yes (`get.sh`) | yes (`get.ps1`) | |
 | Package manager | Homebrew | Homebrew | winget (`cbb install` afterward) | Releases generate the winget manifest ([Maintaining](maintainers/README.md)) |
 | Custom member port (default `8764`) | yes (`--port`) | yes (`--port`) | yes (`-Port`) | |
-| Inbound restricted to home network (in `cbb`) | yes | yes | yes | Member port drops non-home source addresses |
-| Inbound restricted to home network (by OS) | yes (ufw, firewalld) | **OS** | yes (Windows Firewall) | macOS application firewall filters per binary, not per IP range |
-| Outbound restricted to home network and group servers (in `cbb`) | yes | yes | yes | `internal/netguard` |
-| Outbound restricted to home network and group servers (by OS) | yes (systemd unit; direct-address hub: **OS**) | **OS** | yes (Windows Firewall rule) | systemd cannot restrict a single UDP port; macOS lacks per-address app firewall rules |
-| Optional `100.64.0.0/10` home network | yes (`--home-cgnat on`) | yes (`--home-cgnat on`) | yes (`-HomeCgnat on`) | Applied consistently to `cbb`, inbound firewall rules, and outbound limits |
+| Inbound restricted to local network (in `cbb`) | yes | yes | yes | Member port drops non-local source addresses |
+| Inbound restricted to local network (by OS) | yes (ufw, firewalld) | **OS** | yes (Windows Firewall) | macOS application firewall filters per binary, not per IP range |
+| Outbound restricted to local network and group servers (in `cbb`) | yes | yes | yes | `internal/netguard` |
+| Outbound restricted to local network and group servers (by OS) | yes (systemd unit; direct-address hub: **OS**) | **OS** | yes (Windows Firewall rule) | systemd cannot restrict a single UDP port; macOS lacks per-address app firewall rules |
+| Optional `100.64.0.0/10` local network | yes (`--home-cgnat on`) | yes (`--home-cgnat on`) | yes (`-HomeCgnat on`) | Applied consistently to `cbb`, inbound firewall rules, and outbound limits |
 | Skip firewall changes on request | `--no-firewall`, `CBB_FIREWALL=no` | `--no-firewall`, `CBB_FIREWALL=no` | `-NoFirewall`, `CBB_FIREWALL=no` | |
 | Error details switch in `cbb` | `-debug`, `CBB_DEBUG=1` | same | same | |
 | Error details switch in installers | yes (`CBB_ERROR_DETAILS=1`) | yes (`CBB_ERROR_DETAILS=1`) | yes (`-Details`, `CBB_ERROR_DETAILS=1`) | |
@@ -123,7 +123,7 @@ physical hardware.
 | Sync over the internet for phones and small devices | Built and tested in CI | Yes: iPhone on mobile data through a Mac hub and the `cbb.tools` forwarder |
 | Multiple hubs and self-hosted blind relay (D-134) | Built and tested in CI | Not yet |
 | Images, files, and formatted text | Built and tested in CI | Not yet |
-| Remote paste and quick actions | Built and tested in CI | Remote paste from iPhone to Mac (at home and over the internet); Windows, Linux, and quick actions not yet |
+| Remote paste and quick actions | Built and tested in CI | Remote paste from iPhone to Mac (on the local network and over the internet); Windows, Linux, and quick actions not yet |
 | TPM 2.0 keys (Linux/Windows), Android Key Attestation, key levels (`cbb keys`) | Built and tested in CI against `swtpm` | Windows VM only; physical TPM PCs and Android hardware not yet |
 | Hybrid signed releases, `cbb update`, Android self-update | Built and tested in CI with pinned YubiKey roots (`internal/release/roots/roots.pem`) | Not yet exercised on a published user upgrade |
 | Project forwarder and open blind relay (`cbb.tools`) | Deployed and tested | Forwarder carried phone sync to a Mac hub |

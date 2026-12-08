@@ -211,7 +211,7 @@ const NAME_KEYS: [&str; 13] = [
     "server",
 ];
 
-/// The endings of the home network's host names, which often carry the
+/// The endings of the local network's host names, which often carry the
 /// owner's name (`dens-macbook.local`).
 const LOCAL_HOSTS: [&str; 13] = [
     ".local",
@@ -229,7 +229,7 @@ const LOCAL_HOSTS: [&str; 13] = [
     ".domain",
 ];
 
-/// A host name of the home network, with a port or not.
+/// A host name of the local network, with a port or not.
 fn local_host(w: &str) -> bool {
     let host = w.rsplit_once(':').filter(|(_, p)| p.bytes().all(|b| b.is_ascii_digit())).map_or(w, |(h, _)| h);
     let lower = host.to_ascii_lowercase();
@@ -265,7 +265,7 @@ fn mac(w: &str) -> bool {
 }
 
 /// What a part of a word becomes when it is an address, a host name of
-/// the home network, an e-mail address or a MAC address; None otherwise.
+/// the local network, an e-mail address or a MAC address; None otherwise.
 fn redact_place(core: &str) -> Option<&'static str> {
     if core.contains('@') && core.rsplit('@').next().is_some_and(|d| d.contains('.')) {
         return Some("<email>");

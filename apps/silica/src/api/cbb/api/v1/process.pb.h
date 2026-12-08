@@ -14,7 +14,7 @@
 #endif
 
 /* Struct definitions */
-/* Add a device at home (the main device; with core 0.6 also an admin).
+/* Add a device on the local network (the main device; with core 0.6 also an admin).
  The device joins as a plain member; the root makes it an admin later. */
 typedef struct _cbb_api_v1_ProcessOpen_AddDevice {
     /* 0 for the default (5 minutes); at most an hour. */
@@ -49,7 +49,7 @@ typedef struct _cbb_api_v1_ProcessOpen_Join {
         cbb_api_v1_ProcessOpen_Join_OwnCode own_code;
     } code;
     char *name;
-    /* The person agreed to reach a server outside home (an invitation). */
+    /* The person agreed to reach a server on the internet (an invitation). */
     bool consent;
 } cbb_api_v1_ProcessOpen_Join;
 
@@ -76,7 +76,7 @@ typedef struct _cbb_api_v1_ProcessOpen_CreateGroup {
 /* Make this device the main device with the recovery key. On a device
  in no group it restores the group: the app gives the key of the main
  device first (host.group_key), answers need_key with the sheet, and
- the engine takes the group from a device of it at home (connecting,
+ the engine takes the group from a device of it on the local network (connecting,
  with browse); done when this device is the group's main device. */
 typedef struct _cbb_api_v1_ProcessOpen_ChangeRoot {
     char dummy_field;
@@ -250,8 +250,7 @@ typedef struct _cbb_api_v1_ProcessState_Connecting_Browse {
 typedef struct _cbb_api_v1_ProcessState_Connecting {
     char *name;
     /* A change of the main device on a device in no group, which restores
- the group with its recovery key, looks for a device of the group at
- home. A host that browses itself (EngineConfig.no_mdns) finds the
+ the group with its recovery key, looks for a device of the group on the local network. A host that browses itself (EngineConfig.no_mdns) finds the
  members that announce this group's tag (TXT g; any member when it
  is empty) and hands each with process.answer found. */
     bool has_browse;
@@ -263,7 +262,7 @@ typedef struct _cbb_api_v1_ProcessState_Confirm {
     char *name;
     char *os;
     /* Fingerprint of the new device's key, to compare (empty with core 0.6
- at home). */
+ on the local network). */
     char *fingerprint;
     bool has_accepted_by;
     cbb_api_v1_DeviceRef accepted_by;

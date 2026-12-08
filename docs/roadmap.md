@@ -101,7 +101,7 @@ documentation describes them.
   [App specification: the Mac app](apps.md#the-mac-app)) and its Developer ID–signed, notarized
   `.pkg` ([Maintaining: signing for macOS](maintainers/signing-macos.md#signing-for-macos)) are built.
   Remaining: embedding the service and a Network Extension content filter so macOS enforces
-  home-network address limits at the OS level, matching Linux systemd and Windows Firewall (beyond
+  local-network address limits at the OS level, matching Linux systemd and Windows Firewall (beyond
   the service's own `internal/netguard` checks).
 - **25.** **Devices that are hard to type into**: Built—Android TV app variant, Nano ESP32 USB and
   Bluetooth LE keyboards (`esp32/README.md`), Android and Linux Bluetooth LE keyboards
@@ -219,7 +219,7 @@ documentation describes them.
   stay in English; website user guides already have translations in `site/docs/ru/guide/`.)
 - **37.** **Planned for 0.7.** Sync over the internet on 32-bit MIPS routers: `cbb` for `mips` and
   `mipsle` omits the WireGuard tunnel because GotaTun requires 64-bit atomics that 32-bit MIPS
-  lacks, so those routers sync at home only. Add tunnel support by removing GotaTun's 64-bit atomic
+  lacks, so those routers sync on the local network only. Add tunnel support by removing GotaTun's 64-bit atomic
   requirement or using another WireGuard implementation for MIPS
   ([Design: OpenWrt routers](design.md#openwrt-routers)).
 - **38.** **Planned after 0.6.** Android app registration and Google Play (Play Console account
@@ -432,7 +432,7 @@ per D-132).
 
 ### 2. The device's own remote, from a member
 
-A member pairs once with a TV on the home network using the TV's native remote protocol and sends
+A member pairs once with a TV on the local network using the TV's native remote protocol and sends
 remote-paste text directly into the focused on-screen field without installing anything on the TV.
 
 | Device | Protocol | Pairing | Transport | Status |
@@ -449,10 +449,10 @@ Rules:
   member that paired with it (which stores its pairing keys). Remote paste currently routes via
   `cbb remote pastes`; addressing a TV by target name with `cbb paste -on` comes with device-list
   targets.
-- **Home network only**: The final hop uses the TV's own protocol, so a member connects only to
-  home-network addresses (`internal/netguard`), never across the tunnel.
+- **Local network only**: The final hop uses the TV's own protocol, so a member connects only to
+  local-network addresses (`internal/netguard`), never across the tunnel.
 - **Roku requires explicit opt-in**: Disabled until the user acknowledges that text crosses the
-  home network unencrypted.
+  local network unencrypted.
 - **No third-party cloud**: Every protocol runs locally in Go with full debug error details.
 - **Supported hosts**: Computers, routers, and Docker images first; phone apps (Android and iOS
   local network) follow.

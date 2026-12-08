@@ -1288,7 +1288,7 @@ Path map:
 
 | # | Field | Type | Needed | Meaning |
 |---|---|---|---|---|
-| 1 | `kind` | uint | yes | `1` home network, `2` hub guest tunnel, `3` bypass (VLESS to a forwarder) |
+| 1 | `kind` | uint | yes | `1` local network, `2` hub guest tunnel, `3` bypass (VLESS to a forwarder) |
 | 2 | `endpoints` | array of addr | Kinds 2, 3 | 1 to 8 addresses, `once`; forbidden for kind `1` |
 | 3 | `hub` | X25519 Key | Kind 2 | Hub's WireGuard key; forbidden for kind `1` |
 | 4 | `guest` | bytes 32 | Kind 2 | Guest's one-time WireGuard private key (not all zero); forbidden for kind `1` |
@@ -1301,7 +1301,7 @@ Profile map:
 | # | Field | Type | Needed | Meaning |
 |---|---|---|---|---|
 | 2 | `rights` | uint, bits | no | Maximum rights granted, numbered as in `device` records |
-| 3 | `home_only` | flag | no | Joiner may connect only over the home network (forbids paths of kind `2` or `3`) |
+| 3 | `home_only` | flag | no | Joiner may connect only over the local network (forbids paths of kind `2` or `3`) |
 | 4 | `guarded` | flag | no | For a guarded leaf: a joiner of another role asks the root (only the root may admit it) |
 
 Field 1 was the invited device's role before D-148; a reader passes over it in an older
@@ -1365,7 +1365,7 @@ or rejects the request with `dismiss` (t 27).
 |---|---|---|---|
 | 2 | `requests` | once 1..48 of map waiting/request | yes |
 
-`waiting/request`; `network` reports how the joiner reached the hub (`1` home, `2` guest, `3`
+`waiting/request`; `network` reports how the joiner reached the hub (`1` local network, `2` guest, `3`
 bypass):
 
 | # | Field | Type | Needed |

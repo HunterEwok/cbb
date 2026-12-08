@@ -398,7 +398,7 @@ catalogue.
 | W.26 | Client isolation | W19, S3 |
 | W.27 | One port on the hub | W19, S4 |
 | W.28 | Unknown WireGuard keys get nothing | W20, S5 |
-| W.29 | A removed device outside the home network dropped | W21, S6 |
+| W.29 | A removed device over the internet dropped | W21, S6 |
 | W.30 | `cbb forward` and its registration | W30 |
 | W.31 | `-records` and what the forwarder keeps | W30, W40 |
 | W.32 | `-show-key`, `-key` | W31 |
@@ -517,7 +517,7 @@ catalogue.
 | S.3 | The invitation file | S7 |
 | S.4 | What the relay and forwarder learn | S8 |
 | S.5 | The installers' rules | S12 |
-| S.6 | A stranger at home | S14, S21 |
+| S.6 | A stranger on the local network | S14, S21 |
 | S.7 | Files at rest | S16 |
 | S.8 | Commands replayed or changed | S17, S23 |
 | S.9 | Robustness against fuzzed frames | S20 |

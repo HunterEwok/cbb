@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! A computer admits a device that pairs with it at home (format section
+//! A computer admits a device that pairs with it on the local network (format section
 //! 8, `cbb-pair/3` on the member port) by the home window this device
 //! opened: once the joiner proved the window's six digits, this device
 //! writes the joiner's device record with the key it signs
@@ -24,7 +24,7 @@ use crate::join::{self, Way};
 use crate::mesh::{Mesh, Pairing};
 use crate::tls;
 
-/// The rights a device admitted at home gets, whatever its kind (D-148):
+/// The rights a device admitted on the local network gets, whatever its kind (D-148):
 /// it reads, sends and takes secrets, and a device that declares the cap
 /// hub may also be one of the group's main hubs. A light device (leaf)
 /// gets none: it keeps only its grant.
@@ -67,7 +67,7 @@ pub fn home_window_ms() -> u64 {
     u64::try_from(crate::uptime::now().as_millis()).unwrap_or(u64::MAX)
 }
 
-/// Runs the member's side of a pairing at home over its TLS session, by
+/// Runs the member's side of a pairing on the local network over its TLS session, by
 /// the home window `open`, which counts the attempt. Gives what the
 /// joiner said of itself once it is in the group.
 pub fn at_home(mesh: &Mesh, p: Pairing, open: &mut Open) -> Result<Info> {

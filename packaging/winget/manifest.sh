@@ -103,10 +103,10 @@ PackageName: cbb
 PackageUrl: $repo
 License: AGPL-3.0-only
 LicenseUrl: $repo/blob/$tag/LICENSE
-ShortDescription: One clipboard for the computers and phones on your home network
+ShortDescription: One clipboard for the computers and phones on the local network
 Description: >-
   cbb syncs the clipboard between Linux computers, Windows PCs, Macs and
-  phones on the home network, end to end encrypted. After winget installs cbb, run
+  phones on the local network, end to end encrypted. After winget installs cbb, run
   cbb install in an administrator terminal to install the service.
 Moniker: cbb
 Tags:

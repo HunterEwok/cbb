@@ -6,7 +6,7 @@ import AppKit
 import SwiftUI
 
 /// The two switches over the devices, in the window's body as Apple's
-/// guidelines put switches (docs/apps.md, "The reference apps"): At home
+/// guidelines put switches (docs/apps.md, "The reference apps"): On the local network
 /// (Wi-Fi's symbol) turns sync on this Mac on or off, Internet (the
 /// globe) sync over the internet, which waits while sync is off. Sync off for
 /// a time comes from this Mac's tile and the menu bar; the switch then
@@ -19,16 +19,16 @@ struct SyncSwitches: View {
         HStack(alignment: .top, spacing: Tokens.spacingLarge) {
             VStack(alignment: .leading, spacing: 2) {
                 Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
-                    Label { Text("Home network") } icon: { Image(systemName: "wifi") }
+                    Label { Text("Local network") } icon: { Image(systemName: "wifi") }
                 }
                 if model.syncOff {
                     Text(verbatim: Self.syncOffTitle(until: model.syncOffUntil)).font(.caption).foregroundStyle(palette.danger)
                 }
             }
             .disabled(model.busy)
-            .help(Text("Sync with your devices at home"))
+            .help(Text("Sync with your devices on the local network"))
             VStack(alignment: .leading, spacing: 2) {
-                // Off while At home is off: turning that off turns this off
+                // Off while On the local network is off: turning that off turns this off
                 // too, and this turns on only after it.
                 Toggle(isOn: Binding(get: { model.awayOn && !model.syncOff }, set: { on in
                     // The question only the first time (HM8).
@@ -44,7 +44,7 @@ struct SyncSwitches: View {
                 }
             }
             .disabled(model.busy || model.syncOff)
-            .help(Text("Sync with your devices over the internet when they are outside the home network"))
+            .help(Text("Sync with your devices over the internet when they are not on the local network"))
         }
         .toggleStyle(.switch)
         .fixedSize()
@@ -173,7 +173,7 @@ struct StartView: View {
 /// Moves the group to this Mac with its recovery key, for example when the
 /// phone that was its main device is lost; out of a group it restores the
 /// group here instead (ST9, MV9): the service finds a device of the group
-/// on the home network and takes the group from it, and every device stays.
+/// on the local network and takes the group from it, and every device stays.
 struct RecoverySheet: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss

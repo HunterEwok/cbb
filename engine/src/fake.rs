@@ -1113,7 +1113,7 @@ impl Fake {
         st.in_group()?;
         if let Op::AwaySet(s) = op {
             if s.on && !s.consent {
-                return Err(error::refused("away/consent", "Agree to reach a server outside home first."));
+                return Err(error::refused("away/consent", "Agree to reach a server on the internet first."));
             }
             st.away = s.on;
         }

@@ -425,7 +425,7 @@ final class MacModel: ObservableObject {
     }
 
     /// Restores the group with its recovery key on this Mac in no group
-    /// (D-158): the service finds a device of the group on the home network
+    /// (D-158): the service finds a device of the group on the local network
     /// and takes the group from it; this Mac becomes its main device and
     /// every device stays. The key is the sheet's text, or the YubiKey's
     /// PIN when card.
@@ -611,7 +611,7 @@ final class MacModel: ObservableObject {
 
     /// Takes the networks this Mac is on now as ones where the group is.
     func homeNetwork() async {
-        await change(.networkHome(.init()), done: String(localized: "This network counts as home now."))
+        await change(.networkHome(.init()), done: String(localized: "This network is trusted now."))
     }
 
     /// Whether the group has a hub other than d that this Mac knows of.
@@ -730,7 +730,7 @@ final class MacModel: ObservableObject {
     /// Turns this Mac's sync on, or off for forMS milliseconds, 0 for until
     /// turned on again: the clipboard is then this Mac's own. Any user of
     /// the Mac may. Off turns sync over the internet off too: it waits for
-    /// the user to turn it on again after At home.
+    /// the user to turn it on again after On the local network.
     func turnSync(_ on: Bool, forMS: Int64 = 0) async {
         if !on, awayOn { await setAway(false) }
         var s = Cbb_Api_V1_ClipSync()

@@ -10,7 +10,7 @@ User guides in plain language for anyone sharing a clipboard across phones and c
 | Document | Contents |
 |---|---|
 | [Quick start](guide/quickstart.md) | Set up the phone app, install on your first computer, and share your clipboard. |
-| [How it works](guide/how-it-works.md) | Group roles, end-to-end encryption, and diagrams of how devices connect at home and over the internet. |
+| [How it works](guide/how-it-works.md) | Group roles, end-to-end encryption, and diagrams of how devices connect on the local network and over the internet. |
 | [Installing](guide/install.md) | Install, update, verify checksums, configure firewalls, and uninstall on Linux, macOS, Windows, FreeBSD, OpenWrt, and Docker. |
 | [The apps](guide/apps.md) | Phone, tablet, watch, Android TV, and desktop apps across all platforms. |
 | [Over the internet](guide/over-the-internet.md) | Set up a hub, configure a forwarder or blind relay, and invite remote devices. |

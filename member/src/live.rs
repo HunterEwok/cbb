@@ -38,11 +38,11 @@ use crate::uptime;
 pub const FORWARD_ONLY: &str =
     "this computer is a hub of the group that only passes the copies on: it makes, reads and pastes none";
 
-/// How long a device that discovery found still counts as at home: anyone
+/// How long a device that discovery found still counts as on the local network: anyone
 /// on a network can announce a device and the group's tag, so past that
 /// only a connection to it counts.
 const NEAR_GRACE: Duration = Duration::from_secs(30);
-/// The devices found at home that are remembered, as many as a group has.
+/// The devices found on the local network that are remembered, as many as a group has.
 const MAX_HOME: usize = 256;
 /// How often a hub tries to fetch a copy's blob for its clients.
 const FETCH_TRIES: usize = 5;
@@ -146,7 +146,7 @@ pub struct Live {
     /// The open window's ID, which its mDNS announcement carries as `i`.
     window_id: Mutex<Option<[u8; 16]>>,
     unreached: Mutex<HashSet<DeviceId>>,
-    /// The devices discovery found at home, and when (uptime).
+    /// The devices discovery found on the local network, and when (uptime).
     home: Mutex<HashMap<DeviceId, Duration>>,
     networks: RwLock<Option<Arc<Networks>>>,
     /// The images or files this member copied last, which a paste opens,
@@ -677,12 +677,12 @@ impl Live {
         self.kick();
     }
 
-    /// Whether discovery found the device at home within NEAR_GRACE.
+    /// Whether discovery found the device on the local network within NEAR_GRACE.
     pub fn at_home(&self, id: &DeviceId) -> bool {
         self.home.lock().unwrap().get(id).is_some_and(|at| uptime::now().saturating_sub(*at) < NEAR_GRACE)
     }
 
-    /// Whether discovery found any device of the group at home within
+    /// Whether discovery found any device of the group on the local network within
     /// NEAR_GRACE.
     pub fn any_at_home(&self) -> bool {
         self.home.lock().unwrap().values().any(|at| uptime::now().saturating_sub(*at) < NEAR_GRACE)
@@ -744,7 +744,7 @@ impl Peers for Live {
         of(id).is_some_and(|d| self.mesh.connected().contains(&d))
     }
 
-    /// Any connection up counts: the member of 0.6 dials only at home, so
+    /// Any connection up counts: the member of 0.6 dials only on the local network, so
     /// no dial to a tunnel's port replaces one.
     fn connected_for(&self, id: &certs::DeviceId, _addr: &SocketAddr) -> bool {
         Peers::connected(self, id)
@@ -769,7 +769,7 @@ impl Peers for Live {
         }
         if !home_address(addr.ip()) {
             return Err(Error::msg(cbb_core::en!(
-                "{} is not on the home network; on the records of 0.6 this device reaches its group only at home for now",
+                "{} is not on the local network; on the records of 0.6 this device reaches its group only on the local network for now",
                 addr
             )));
         }

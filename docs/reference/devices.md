@@ -16,7 +16,7 @@ main device, an admin, or a hub.
 
 | Capability | Computers | macOS | Android | iPhone | Aurora OS / Sailfish OS | HarmonyOS |
 |---|---|---|---|---|---|---|
-| Sync clipboard at home | Yes | Yes | Yes | Yes (one gesture or while open) | Yes | Yes |
+| Sync clipboard on the local network | Yes | Yes | Yes | Yes (one gesture or while open) | Yes | Yes |
 | Receive copies automatically | Yes | Yes | Yes (foreground service) | While app is open (iOS limit) | Yes | While app is open |
 | Send copies automatically | Yes | Yes | With accessibility service | While app is open; one gesture in background (iOS limit) | While app is open (OS limit) | While app is open (OS limit) |
 | Images and files | Yes (desktop) | Yes | Yes | Yes (while app runs) | Yes | Yes |
@@ -41,8 +41,8 @@ quick actions remain disabled on every device until that device's own user enabl
 
 | Port | Listener | Allowed source | Purpose |
 |---|---|---|---|
-| TCP `8764` | Every computer and small device | Home network | Member-to-member TLS connections (`cbb/4`) and home pairing (`cbb-pair/3`). Configurable via `--port` / `CBB_PORT`. |
-| UDP `5353` | Every device | Home network | Local network discovery (mDNS). |
+| TCP `8764` | Every computer and small device | Local network | Member-to-member TLS connections (`cbb/4`) and home pairing (`cbb-pair/3`). Configurable via `--port` / `CBB_PORT`. |
+| UDP `5353` | Every device | Local network | Local network discovery (mDNS). |
 | UDP `8764` | Hub | Internet | WireGuard/AmneziaWG tunnel for sync over the internet (requires router port forwarding or IPv6 when reached directly). |
 | UDP and TCP `8764` | Forwarder (`cbb forward`) or blind relay (`cbb relay`) | Internet | Self-hosted forwarder or blind relay ([Running your own servers](../admin/self-hosting.md)). |
 | UDP and TCP `8765` | Project open blind relay (`cbb.tools:8765`) | Internet | Default open blind relay for groups without a hub. |

@@ -77,7 +77,7 @@
         <translation>Washa</translation>
     </message>
     <message>
-        <source>When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects at home. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
+        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
         <translation>Simu isipokuwa kwenye mtandao wa nyumbani, husawazisha kupitia handaki la WireGuard la kitovu chako mwenyewe, kompyuta ya kikundi iliyowekwa kwa cbb global hub; mlango wake unafikika kutoka intaneti, lakini kupitia WireGuard yenye funguo za kikundi pekee. Kitovu hujibu simu hii itakapounganika nyumbani wakati ujao. Hakuna kinachoenda kwingine, na bila handaki hakuna muunganisho. Kuzima husahaulisha simu hii ufunguo wake wa handaki.</translation>
     </message>
 </context>
@@ -561,7 +561,7 @@
         <translation>Chagua PIN ya angalau tarakimu sita ambayo si rahisi kukisia.</translation>
     </message>
     <message>
-        <source>Connect the phone to your home Wi-Fi to add a device.</source>
+        <source>Connect the phone to the same local network as your computers to add a device.</source>
         <translation>Unganisha simu kwenye Wi-Fi ya nyumbani ili kuongeza kifaa.</translation>
     </message>
     <message>
@@ -1179,10 +1179,6 @@
         <translation>Msimamizi amenyamazisha simu hii: nakala zake hazifiki kwenye kikundi hadi msimamizi aiondolee unyamazishaji.</translation>
     </message>
     <message>
-        <source>At home: syncing directly.</source>
-        <translation>Nyumbani: inasawazisha moja kwa moja.</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>Rudi kwenye mpangilio wa kikundi</translation>
     </message>
@@ -1275,6 +1271,10 @@
         <translation>Zima hadi niiwashe</translation>
     </message>
     <message>
+        <source>On the local network: syncing directly.</source>
+        <translation>Nyumbani: inasawazisha moja kwa moja.</translation>
+    </message>
+    <message>
         <source>Send an invitation</source>
         <translation>Tuma mwaliko</translation>
     </message>
@@ -1331,7 +1331,7 @@
         <translation>Andika ubao wa kunakili kwenye %1</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app at home once, near a computer of the group.</source>
+        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
         <translation>Inasubiri kitovu: fungua programu mara moja nyumbani, karibu na kompyuta ya kikundi.</translation>
     </message>
     <message>
@@ -1979,10 +1979,6 @@
         <translation>Imezuiliwa hadi kifaa kikuu kiamue: %1. Wasimamizi wawili walivikubali kwa njia tofauti.</translation>
     </message>
     <message>
-        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>Kilete nyumbani mara moja kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote.</translation>
-    </message>
-    <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 inapatikana.</translation>
     </message>
@@ -1995,27 +1991,31 @@
         <translation>Angalia muunganisho wa intaneti; CBB hujaribu tena yenyewe.</translation>
     </message>
     <message>
+        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>Kilete nyumbani mara moja kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote.</translation>
+    </message>
+    <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>Imeunganishwa, lakini hakuna kifaa kingine cha kikundi kilicho mtandaoni.</translation>
     </message>
     <message>
-        <source>Devices at home cannot connect to this one: %1.</source>
+        <source>Devices on the local network cannot connect to this one: %1.</source>
         <translation>Vifaa vya nyumbani haviwezi kuunganishwa na hiki: %1.</translation>
     </message>
     <message>
-        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
-        <translation>Vifaa vilivyo nje ya mtandao wa nyumbani huenda visikifikie; CBB hujaribu tena yenyewe.</translation>
+        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
+        <translation>Vifaa vilivyo nje ya mtandao wa nyumbani hukifikia baada ya kukutana nacho nyumbani vikiwa vimewasha Intaneti.</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Internet on.</source>
-        <translation>Vifaa vilivyo nje ya mtandao wa nyumbani hukifikia baada ya kukutana nacho nyumbani vikiwa vimewasha Intaneti.</translation>
+        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
+        <translation>Vifaa vilivyo nje ya mtandao wa nyumbani huenda visikifikie; CBB hujaribu tena yenyewe.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>Kila kitu kinasawazishwa.</translation>
     </message>
     <message>
-        <source>If this is your home network, mark it as home.</source>
+        <source>If you trust this network, mark it as trusted.</source>
         <translation>Ikiwa huu ni mtandao wa nyumbani kwako, uweke kama wa nyumbani.</translation>
     </message>
     <message>
@@ -2023,7 +2023,7 @@
         <translation>Intaneti imewashwa, lakini kikundi hakina kitovu.</translation>
     </message>
     <message>
-        <source>Internet is on, but this device has not met the hub at home yet.</source>
+        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
         <translation>Intaneti imewashwa, lakini kifaa hiki bado hakijakutana na kitovu nyumbani.</translation>
     </message>
     <message>
@@ -2039,12 +2039,12 @@
         <translation>Ruhusu CBB kupitia ngome ya kompyuta hii.</translation>
     </message>
     <message>
-        <source>Make a computer at home the hub, on its page in the app.</source>
-        <translation>Fanya kompyuta ya nyumbani kuwa kitovu, kwenye ukurasa wake katika programu.</translation>
-    </message>
-    <message>
         <source>Make a new group and join your devices to it.</source>
         <translation>Unda kikundi kipya na uunganishe vifaa vyako kwacho.</translation>
+    </message>
+    <message>
+        <source>Make one of your computers the hub, on its page in the app.</source>
+        <translation>Fanya kompyuta ya nyumbani kuwa kitovu, kwenye ukurasa wake katika programu.</translation>
     </message>
     <message>
         <source>Move the group to a new main device with the group's recovery key.</source>

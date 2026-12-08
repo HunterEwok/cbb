@@ -810,7 +810,7 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(await no.m.attestPending(), 0);
   });
 
-  it('over the internet: waiting, at home, connecting, connected, relay and errors', () => {
+  it('over the internet: waiting, on the local network, connecting, connected, relay and errors', () => {
     const m = new Member();
     m.devices = [{ id: MAC, name: 'Mac', online: true }, { id: OFFICE, name: 'Office', online: true, through: true }];
     m.readAway({ on: true });

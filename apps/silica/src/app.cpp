@@ -229,7 +229,7 @@ App::App(QObject *parent)
                                     {QStringLiteral("names"), names}});
         }
     });
-    // A phone that joined, at home or from afar: the engine runs the group.
+    // A phone that joined, on the local network or from afar: the engine runs the group.
     connect(&m_joiner, &Joiner::joined, &m_node, &Member::joined);
     connect(&m_join, &Join::joined, &m_node, &Member::joined);
     connect(&m_window, &PairWindow::admitted, &m_node, &Member::pollDevices);

@@ -190,7 +190,7 @@ The exact NextPi paths and the start script come with the first test on a real N
 
 ## Test bench: the Pi's shell over the network
 
-`.pibridge` opens NextPi's shell (`SUP>`) to a computer on the home network, so a test can
+`.pibridge` opens NextPi's shell (`SUP>`) to a computer on the local network, so a test can
 drive the Pi without typing on the Next, even on a Pi Zero without a radio. The Next's
 ESP8266 dials the computer in its stock AT firmware's passthrough mode, and the Z80 copies
 bytes between the Pi's UART and the ESP's until SPACE is pressed. The shell is root's and
@@ -282,7 +282,7 @@ It finds a computer of the group each time, as the members on a network of their
 do with mDNS: the question for `_cbb._tcp.local` goes from the ESP's UDP port 5354, which the
 members answer to that port alone (a legacy unicast query, RFC 6762 section 6.7), and the first
 computer to answer (not a member that only listens nor a phone, TXT `r=listen` or `r=phone`) is the one the
-Pi dials, at the port of its SRV record. With more than one group at home, or a network that
+Pi dials, at the port of its SRV record. With more than one group on the local network, or a network that
 drops multicast, name the computer: `.cbb net on 192.168.0.10` is short for
 `.cbb net on -to "192.168.0.10:8764" -serve "8764:8764"`; the long form takes `-zone "+01:00"`
 too (the zone is UTC without it), and `"HOST:PORT"` another port.
@@ -293,7 +293,7 @@ do not reach the Pi. After a reset or a power cycle, which drop installed driver
 `.install` does through the driver API (M_DRVAPI with driver 0, and IDE_BANK for the 8K
 bank); `.install /cbb/CBB.DRV` still works too. It types `cbb next link` with these settings at NextPi's shell and turns the driver on; it
 keeps the settings in `/cbb/NET.CFG`, so the next time `.cbb net on` is enough. `-to` is a
-member at home, `-serve` the ESP's port for the phones and `cbb`'s own,
+member on the local network, `-serve` the ESP's port for the phones and `cbb`'s own,
 `-zone` the Next's clock's offset from UTC (member/README.md, "The network through the Next's
 ESP8266"). While the network runs, the ESP's UART is at 19200 (`AT+UART_CUR`, not kept in its
 flash): the driver hands the Pi 2400 of its bytes a second, and the ESP has no flow control, so

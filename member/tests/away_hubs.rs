@@ -49,7 +49,7 @@ fn a_member_follows_the_hub_that_serves() {
         },
         || g[1].log(),
     );
-    // Lap meets both at home.
+    // Lap meets both on the local network.
     let (root_addr, desk_addr) = (g[0].addr(), g[1].addr());
     g[2].restart(&["-peer", &root_addr, "-peer", &desk_addr], &env);
     g[2].ok(true, json!({"op": "away", "name": "on", "consent": true}));

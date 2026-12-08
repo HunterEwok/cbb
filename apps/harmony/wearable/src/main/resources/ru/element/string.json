@@ -11,7 +11,7 @@
     {"name": "ask_paste_off", "value": "Выключить удалённую вставку на %1$s?"},
     {"name": "ask_remove", "value": "Удалить %1$s из группы?"},
     {"name": "away", "value": "Интернет"},
-    {"name": "away_at_home", "value": "Дома: синхронизация напрямую."},
+    {"name": "away_at_home", "value": "Локальная сеть: синхронизация напрямую."},
     {"name": "away_connected", "value": "Через ваш хаб."},
     {"name": "away_connecting", "value": "Подключение к хабу…"},
     {"name": "away_off", "value": "Выключено"},

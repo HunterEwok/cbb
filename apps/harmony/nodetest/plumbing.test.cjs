@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The app's plumbing under Node with shim.cjs (run.sh): the home network
+// The app's plumbing under Node with shim.cjs (run.sh): the local network
 // and the connections the app dials (model/Net.ets), bug reports
 // (model/Bugs.ets, docs/api.md, "Bug reports"), the group's file
 // (core/Membership.ets) and the engine's handle (core/Engine.ets, docs/api.md,
@@ -58,7 +58,7 @@ afterEach(() => {
   kits.reset();
 });
 
-describe('the home network', () => {
+describe('the local network', () => {
   it('takes private IPv4, unique-local and link-local addresses as home', () => {
     for (const a of ['10.0.0.1', '172.16.0.1', '172.31.255.1', '192.168.1.20', '169.254.3.4', 'fd00::1', 'FC12::1', 'fe80::1', 'feb0::1', '::ffff:192.168.1.2']) {
       assert.strictEqual(N.isHome(a), true, a);

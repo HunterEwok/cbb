@@ -222,7 +222,7 @@ fn a_new_phone_joins_by_the_main_devices_window() {
     assert_eq!(b.open(join_qr(&code.qr)).unwrap_err().code, "group/already");
 }
 
-/// A device of the home network that opens pairings and sends nothing
+/// A device of the local network that opens pairings and sends nothing
 /// never holds the window: the new phone joins all the while, and no try is
 /// counted against the window.
 #[test]

@@ -363,7 +363,7 @@ func checkLockedDown(line string) error {
 	case !strings.Contains(f[4], "no-new-privileges"):
 		return errors.New("the container may gain privileges: security_opt has no no-new-privileges")
 	case f[5] != "host":
-		return fmt.Errorf("the container's network is %q; a member at home needs the host's", f[5])
+		return fmt.Errorf("the container's network is %q; a member on the local network needs the host's", f[5])
 	case f[6] != "unless-stopped" && f[6] != "always":
 		return fmt.Errorf("the container's restart policy is %q; the service would not come back", f[6])
 	}

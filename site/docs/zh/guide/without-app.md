@@ -67,7 +67,7 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## 从其他网络加入
 
-要添加不在家庭网络中的电脑，可以通过中心节点发送[邀请](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation)，或者通过 SSH 隧道或你自己的 VPN 进行配对。
+要添加不在家庭网络中的电脑，可以通过中心节点发送[邀请](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)，或者通过 SSH 隧道或你自己的 VPN 进行配对。
 
 ### 通过 SSH
 

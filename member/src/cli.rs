@@ -381,7 +381,7 @@ pub(crate) fn config(g: &Global, args: &[String]) -> Result<()> {
     println!(
         "{}",
         tr!(
-            "max-copy       {}  the largest copy of images and files this device sends or fetches at home",
+            "max-copy       {}  the largest copy of images and files this device sends or fetches on the local network",
             crate::copies::size_text(media.max_copy)
         )
     );
@@ -481,7 +481,7 @@ fn read_secret_line(limit: usize) -> Result<String> {
 /// cbb recovery: claims the group with its recovery key, typed from the
 /// sheet or its QR code's text, or on a YubiKey with -yubikey, as Go's
 /// cmdRecovery; on a device in no group it restores the group from a
-/// device of it at home. The key comes from standard input, never the
+/// device of it on the local network. The key comes from standard input, never the
 /// command line.
 pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     use std::io::{IsTerminal, Write as _};
@@ -507,7 +507,7 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     let terminal = std::io::stdin().is_terminal();
     // Who stays and who leaves, asked once before the key is typed: a
     // change of root cannot be undone.
-    // In no group, the key restores the group from a device of it at home.
+    // In no group, the key restores the group from a device of it on the local network.
     let restoring = request(g, &Message::new(header("status"), Vec::new()))
         .ok()
         .and_then(|m| m.header.status)

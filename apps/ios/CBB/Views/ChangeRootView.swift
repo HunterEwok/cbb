@@ -170,7 +170,7 @@ struct ChangeRootView: View {
 
 /// Restores the group with its recovery key on this phone in no group
 /// (docs/scenario.md, ST9 and MV9): the sheet's QR code or its typed text,
-/// then the engine finds a device of the group on the home network and
+/// then the engine finds a device of the group on the local network and
 /// takes the group from it. This phone becomes its main device behind
 /// Face ID, and every device stays; a lost one is removed from Home after.
 struct RestoreGroupView: View {

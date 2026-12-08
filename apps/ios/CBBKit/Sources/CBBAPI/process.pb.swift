@@ -109,7 +109,7 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
 
   }
 
-  /// Add a device at home (the main device; with core 0.6 also an admin).
+  /// Add a device on the local network (the main device; with core 0.6 also an admin).
   /// The device joins as a plain member; the root makes it an admin later.
   public nonisolated struct AddDevice: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -181,7 +181,7 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
 
     public var name: String = String()
 
-    /// The person agreed to reach a server outside home (an invitation).
+    /// The person agreed to reach a server on the internet (an invitation).
     public var consent: Bool = false
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -260,7 +260,7 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
   /// Make this device the main device with the recovery key. On a device
   /// in no group it restores the group: the app gives the key of the main
   /// device first (host.group_key), answers need_key with the sheet, and
-  /// the engine takes the group from a device of it at home (connecting,
+  /// the engine takes the group from a device of it on the local network (connecting,
   /// with browse); done when this device is the group's main device.
   public nonisolated struct ChangeRoot: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -930,7 +930,7 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     public var os: String = String()
 
     /// Fingerprint of the new device's key, to compare (empty with core 0.6
-    /// at home).
+    /// on the local network).
     public var fingerprint: String = String()
 
     public var acceptedBy: Cbb_Api_V1_DeviceRef {

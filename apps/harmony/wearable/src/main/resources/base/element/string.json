@@ -12,7 +12,7 @@
     {"name": "ask_paste_off", "value": "Turn remote paste off on %1$s?"},
     {"name": "ask_remove", "value": "Remove %1$s from the group?"},
     {"name": "away", "value": "Internet"},
-    {"name": "away_at_home", "value": "At home: syncing directly."},
+    {"name": "away_at_home", "value": "Local network: syncing directly."},
     {"name": "away_connected", "value": "Through your hub."},
     {"name": "away_connecting", "value": "Connecting to the hub…"},
     {"name": "away_off", "value": "Off"},

@@ -8,7 +8,7 @@ How it works
 • Your watch shows your devices and turns sync and Internet on or off.
 
 Your network only
-• At home the devices talk to each other directly. Over the internet they reach a computer of yours at home, and nothing in between can read the copies.
+• On the local network the devices talk to each other directly. Over the internet they reach a computer of yours on the local network, and nothing in between can read the copies.
 • All traffic is encrypted end to end, and a device talks only to the devices of its group.
 • No telemetry, no ads, no account.
 

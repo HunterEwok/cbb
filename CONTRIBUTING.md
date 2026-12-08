@@ -128,7 +128,7 @@ The maintainer follows these rules; they are written down to keep the history co
     holds: the decision links to the page.
   - **Short sentences.** Most under 26 words, none over 40: split a longer one, or make a
     list.
-  - **The project's words.** "Home network" and "internet", "admin", "main device" (`root`
+  - **The project's words.** "Local network" and "internet", "admin", "main device" (`root`
     in commands), as in [the glossary](docs/reference/glossary.md) and the apps' termbase.
 
   `go run ./tools/docs`, which CI runs, checks the pages with Vale: Google's style

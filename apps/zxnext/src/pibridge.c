@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // .pibridge: a test tool that opens NextPi's shell (SUP>) to a computer on
-// the home network. The Next's ESP8266 dials the computer in its stock AT
+// the local network. The Next's ESP8266 dials the computer in its stock AT
 // firmware's passthrough mode, and the Z80 copies bytes between the Pi's
 // UART and the ESP's until SPACE is pressed. It carries the Pi's root shell
 // in the clear, so it is for a test bench only (README.md, "Test bench").

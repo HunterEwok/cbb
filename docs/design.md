@@ -33,7 +33,7 @@ In order of priority, when two of them conflict:
 ### Goals
 
 - One clipboard for the user's phones (iPhone and Android), watches and TVs, Macs, Windows
-  PCs, Linux and FreeBSD machines, routers and small boards on one home network, and over
+  PCs, Linux and FreeBSD machines, routers and small boards on the local network, and over
   from home through the group's own encrypted tunnel.
 - Copy and paste with the normal means of each system, and at most one press on the iPhone.
 - Linux with and without a desktop, from a Raspberry Pi Zero W to a workstation, without
@@ -73,7 +73,7 @@ What the design cannot choose:
 
 ## 3. Context and scope
 
-A group is the user's own devices, which talk to each other directly at home and through
+A group is the user's own devices, which talk to each other directly on the local network and through
 the group's tunnel over the internet. Outside the group there are only the user, the systems'
 clipboards and keyboards, and, when the user chooses them, a forwarder or a blind relay. The
 pictures of each arrangement are in [how it works](guide/how-it-works.md).
@@ -129,7 +129,7 @@ The few ideas the rest follows from:
   those records name, and no member has a certificate.
 - **Pairing by a short code or a QR code** with CPace inside TLS (D-9), so a guess costs one
   online attempt and nothing can be ground offline.
-- **One port at home, one tunnel over the internet** (D-5, D-11, D-38). At home the members find each
+- **One port on the local network, one tunnel over the internet** (D-5, D-11, D-38). On the local network the members find each
   other by mDNS on one TCP port; over the internet they reach a hub through the group's own
   WireGuard star, optionally through a forwarder or a blind relay that hold no keys.
 - **One member, one rule**: the member protocol, pairing and the records run in the Rust
@@ -265,7 +265,7 @@ Bluetooth keyboard.
   one with `cbb global hub` or a `hub` command: the state in `tunnel.json` becomes a hub's,
   with its port, addresses, obfuscation and forwarder. A device with sync over the internet on
   sends each possible hub `tunnel` (t 15) with its key toward that hub and the tag of the
-  connection's exported pre-shared key, at home or at the group's relay alike; the hub keeps
+  connection's exported pre-shared key, on the local network or at the group's relay alike; the hub keeps
   the key (`away/held.rs`) and answers with its offer, which no hub passes on to another
   (A-22). The hub serves while no hub above it in the records' order said it serves (`hubs`,
   t 16), and again a minute after it lost the last such hub (`CBB_TEST_STANDBY_GRACE` in
@@ -278,7 +278,7 @@ Bluetooth keyboard.
   member key, field 11 the forwarders with the pins the root signs (D-121); `hub off -on`
   sends a stop order, after which the hub sends its clients `moved`. `move` makes the new
   hub one and keeps serving its clients until the new hub serves and then up to five minutes,
-  while they meet the new hub at home or at the relay (option C of D-122, `TestMoveHub`;
+  while they meet the new hub on the local network or at the relay (option C of D-122, `TestMoveHub`;
   `CBB_TEST_MOVE_LINGER` in tests). A hub with a forwarder registers with the hubs'
   credential of the forwarder's face (`TestAloneHubCredential`), keeps the forwarder's VLESS
   settings once the registration returns them and sends the members connected the offer with
@@ -388,7 +388,7 @@ and lifetimes. The installer enables what the device needs.
   the one that does not, and then rejoins. At most 16 connections to the member port may be
   in their TLS handshake or a pairing attempt at once, at most 4 of them from one device's
   address (docs/protocol.md, section 4). These limits count addresses, which a device on
-  the home network may hold several of: such a device can still fill the slots for as long
+  the local network may hold several of: such a device can still fill the slots for as long
   as it keeps doing so, which delays members and pairing on that network but gives it no
   access, and the member's own dial loops and connections already up are not affected.
   Errors such as running out of file descriptors only pause the accept loops. On stop it sends the mDNS goodbyes first, then
@@ -466,7 +466,7 @@ installs:
 - **Service**: the same service as on Linux, as a LaunchDaemon under a hidden service account.
   macOS grants local network access to daemons without a prompt. It listens on UDP 5353
   for mDNS (D-32), and dials and takes connections like the other computers, from the
-  home network only. It may create a group and be an admin. `install.sh` lists the
+  local network only. It may create a group and be an admin. `install.sh` lists the
   service in the application firewall (`socketfilterfw --add` and `--unblockapp`), and
   `uninstall.sh` takes it away; `CBB_FIREWALL=no` leaves the firewall alone.
 - **Pasteboard agent**: a LaunchAgent in the user's session, linked to the service over a
@@ -581,7 +581,7 @@ a prototype tries first (D-140).
 
 The phone app notifies of the group's events, and iOS and Wear OS show them on the watch: a
 device added or removed, an admin made, frozen or unfrozen, the group's root changed, the hub
-unreachable while outside the home network, a remote paste received or refused. Each is a setting.
+unreachable while syncing over the internet, a remote paste received or refused. Each is a setting.
 
 #### Delivery
 
@@ -791,7 +791,7 @@ sync over the internet, the admins, and remote paste.
   binding is needed.
 - Members connect to the addresses from discovery, never by resolving a `.local` name: a
   static Linux binary cannot resolve `.local` itself. Peers are authenticated by the member
-  keys the group's records name, not by name. A home group is small: of two members with the capability `dials` the
+  keys the group's records name, not by name. A group is small: of two members with the capability `dials` the
   one with the lower device ID dials, and the other dials as well when no connection has
   come up within 30 seconds, so a firewall that keeps the first out does not keep them
   apart; a member without `dials` is dialed by every member, and phones
@@ -808,17 +808,17 @@ sync over the internet, the admins, and remote paste.
   is another network. Just after a link comes up, before the gateway's address is in the
   table, the addresses alone count. `networks.json` in the state directory keeps a random key
   and, for at most 64 networks, an HMAC of each under that key, which says nothing about
-  them. A member that has no list yet takes the networks it is on as known, as it is most likely at home then. In a network it does not
+  them. A member that has no list yet takes the networks it is on as known, as it is most likely on the local network then. In a network it does not
   know it still finds the members that publish themselves, and once a connection to one
   comes up there the network is known. `cbb status` names the interfaces where it keeps
-  quiet; `sudo cbb network` takes the current networks as known, for a home with a new
+  quiet; `sudo cbb network` takes the current networks as known, for a network with a new
   router where every member keeps quiet. A pairing window takes connections on any network
-  while it is open. A small device, which stays at home, takes the networks it is on as known
+  while it is open. A small device, which stays on the local network, takes the networks it is on as known
   at its first start in a group. A phone's member keeps no list.
-- **The interface list.** A router or a gateway is on the internet side and the home side
+- **The interface list.** A router or a gateway is on the internet side and the LAN side
   at once, and its internet side may even carry a private address (double NAT). So the
   service can be limited to some interfaces by name (`CBB_INTERFACES`, which the router's
-  init script sets to the devices of its home zones): mDNS joins, publishes and browses only
+  init script sets to the devices of its LAN zones): mDNS joins, publishes and browses only
   there, those networks alone can become known, and the member port takes a connection only when it came to an address of such
   an interface from an address on that interface's own networks (a link-local one must name
   it as its zone). The firewall should keep the internet side out as well; this holds even
@@ -1123,8 +1123,8 @@ made executable; on Mac and Windows received files carry the system's mark of a 
 
 | Setting | Default | Range |
 |---|---|---|
-| Largest copy a device sends or fetches at home (`cbb config max-copy`, the apps' settings) | 100 MiB | 1 MiB to 1 GiB |
-| The same over the internet (`max-copy-away`) | 25 MiB | 1 MiB to the home limit |
+| Largest copy a device sends or fetches on the local network (`cbb config max-copy`, the apps' settings) | 100 MiB | 1 MiB to 1 GiB |
+| The same over the internet (`max-copy-away`) | 25 MiB | 1 MiB to the local network limit |
 | Text | 1 MiB | fixed |
 
 The receiver's limit decides (D-57): a sender offers any copy within its own limit, each
@@ -1139,7 +1139,7 @@ Connect Beyond Borders is the wrong tool.
 A copy's images and files are sealed end to end like its text (D-84): only the devices it
 was sealed to open the blob, and the origin's signature covers the blob's hash, so neither a
 member serving from its cache nor a hub can read or change it. Around that, the rules of
-"Sync over the internet" hold unchanged (D-58): at home chunks travel inside the member
+"Sync over the internet" hold unchanged (D-58): on the local network chunks travel inside the member
 connection's mutual TLS 1.3, over the internet only inside the group's WireGuard tunnel with
 member TLS inside it, so the forwarder and the blind relay see neither the blob nor headers
 nor inner addresses. What stays visible: the network between a client and the hub sees that
@@ -1161,18 +1161,17 @@ several hubs and moving the hub are described below.
 
 Every widening of what the group exposes is the user's own choice, made in turn:
 
-1. **The home network only**, the default. A new group, and every device that joins it,
-   syncs at home and has no tunnel key; nothing listens or connects beyond the home network.
+1. **The local network only**, the default. A new group, and every device that joins it,
+   syncs on the local network and has no tunnel key; nothing listens or connects beyond the local network.
 2. **Sync over the internet**, turned on by the user: on the hub, which the user chooses (`cbb`
    on that computer, or the root phone asking it), and then on each device that should sync
    over the internet (`cbb` on a computer, a switch in the app). Only then does the device make
    its tunnel key and offer it to the hub. The screen that turns it on says what changes: the
    hub's port is reachable from the internet, only through WireGuard with the group's keys.
-   Until then the service reaches only the home network (loopback, private IPv4,
-   link-local, multicast, unique-local IPv6), and only the home network reaches its member
+   Until then the service reaches only the local network (loopback, private IPv4,
+   link-local, multicast, unique-local IPv6), and only the local network reaches its member
    port. Every computer enforces it in the program: the member port drops other addresses,
-   and the service dials no address outside the home network (`member/src/discovery.rs`). With sync over the internet on, the service may reach beyond the home
-   network only the group's own servers, from the group's settings: its hub, forwarder and
+   and the service dials no address over the internet (`member/src/discovery.rs`). With sync over the internet on, the service may reach beyond the local network only the group's own servers, from the group's settings: its hub, forwarder and
    relay, self-hosted or not, and nothing else on the internet (D-61). A client's WireGuard
    socket sends only there too. Linux and Windows add a second line of defence outside the
    program: on Linux the systemd unit (`IPAddressDeny`/`IPAddressAllow`), on Windows the
@@ -1195,12 +1194,12 @@ Every widening of what the group exposes is the user's own choice, made in turn:
    (LUKS, BitLocker, FileVault), keep the state directory out of unencrypted backups, and
    remove the device at once when it is lost or its root may be taken. `cbb devices` shows
    where each device keeps its keys. The tunnel keys exist from the device's start, so that it
-   learns its hubs at home with the switch off (D-150): what the consent warns of holds from
+   learns its hubs on the local network with the switch off (D-150): what the consent warns of holds from
    then on, and the switch only decides whether the device itself goes through a hub.
 4. **Remote invitations**, possible only once sync over the internet is on at the hub.
 
 Each step can be turned off again. Sync over the internet, off from the start or turned off,
-keeps its keys and the hubs' offers, so that the device still learns its hubs at home and reaches them as soon as
+keeps its keys and the hubs' offers, so that the device still learns its hubs on the local network and reaches them as soon as
 it is turned on again; it only goes through no hub. The documentation and the apps
 explain each step where it is turned on, in the same words.
 
@@ -1208,7 +1207,7 @@ explain each step where it is turned on, in the same words.
 
 These take precedence over convenience:
 
-1. The safety of clipboard data outside the home network comes first. A feature that cannot
+1. The safety of clipboard data over the internet comes first. A feature that cannot
    keep the data fully protected is not built.
 2. No third-party services for the clipboard: no Tailscale or other overlay network, no
    cloud. WireGuard of our own, inside our own programs. The project's own forwarder, blind
@@ -1231,28 +1230,28 @@ forwarder's own site. Where a network admits only listed addresses (allow-lists)
 
 #### The hub
 
-- One member of the group, a computer of the user's at home, is the hub. It need not stay
-  on: while it is off, nothing syncs over the internet, and the devices at home still sync
+- One member of the group, a computer of the user's on the local network, is the hub. It need not stay
+  on: while it is off, nothing syncs over the internet, and the devices on the local network still sync
   among themselves. The user chooses: a computer that is always on, one that is turned on
   when sync over the internet is needed (for example to copy codes from afar for an hour), or
-  no hub and sync at home only. `cbb global hub` and the documentation say so. Any
+  no hub and sync on the local network only. `cbb global hub` and the documentation say so. Any
   computer can be the hub: Linux, FreeBSD, a router, a Raspberry Pi, Windows or a Mac. A
   phone is never the hub, not even the root's (D-134): it is not always on, cannot accept
   connections in the background, and nobody reaches it from afar. A group with no computer
   meets at a blind relay (below).
 - Why sync over the internet needs a computer of the user's: the hub must be on and
-  reachable all the time, it must be at home so that the devices hand it their keys there
+  reachable all the time, it must be on the local network so that the devices hand it their keys there
   (below), and it is a member of the group, so it must be the user's own device. Copies are
   sealed end to end (D-84), so it need not read them: the user makes it a trusted hub, an
   admin that reads copies like any reader, or one that only passes copies on, which reads
   none and needs no keys in hardware (docs/protocol.md, section 11, "Two kinds of hub"); an
   always-on board such as a Raspberry Pi without a TPM can be the latter. Any other meeting point is someone else's server, which learns at least which
   devices talk and when; the user's own hub lets nothing out but encrypted packets. A group
-  without such a computer syncs at home only, unless the user runs a blind relay of their
+  without such a computer syncs on the local network only, unless the user runs a blind relay of their
   own (below).
 - Changing the hub means making another device the hub, for example when the old one
   breaks. The new hub starts with no keys and learns each device's key when that device next
-  meets it at home; a device that stays outside the home network meanwhile cannot reach it until it comes home.
+  connects once to its local network; a device that stays over the internet meanwhile cannot reach it until it returns to the local network.
   A new address, provider or forwarder is not a change of hub: the hub keeps its key and
   tells its clients the new address.
 - The hub runs WireGuard in user space inside `cbb` (GotaTun, which speaks plain WireGuard
@@ -1261,7 +1260,7 @@ forwarder's own site. Where a network admits only listed addresses (allow-lists)
   port: there is no `wg0` interface, no route, no IP forwarding and no firewall rule to get
   wrong.
 - Behind the tunnel the hub's stack has one open port, the member protocol's. There is no
-  internet, no home network and no other client behind it, so the tunnel cannot carry
+  internet, no local network and no other client behind it, so the tunnel cannot carry
   anything else.
 - Each client has exactly one tunnel address, a unique-local IPv6 address derived from its
   device ID, and the hub drops packets from any other source address (WireGuard's cryptokey
@@ -1270,7 +1269,7 @@ forwarder's own site. Where a network admits only listed addresses (allow-lists)
   already forwards events to its peers.
 - Inside the tunnel the member protocol runs unchanged, with mutual TLS 1.3 by the member
   keys the records name: a valid WireGuard key alone gets no further than the TLS handshake.
-- Each client has its own WireGuard preshared key, random and handed over at home, so that
+- Each client has its own WireGuard preshared key, random and handed over on the local network, so that
   traffic recorded today stays protected against a future quantum computer (WireGuard alone
   is not post-quantum secure).
 - Fail closed: over the internet a member talks to the group only through the tunnel. If the
@@ -1283,11 +1282,11 @@ Everyone in a group has a phone; not everyone has a computer. A group made on a 
 TVs, set-top boxes, other phones or small devices and no computer has no hub, and phones and
 the Android app on a TV only dial (D-134).
 
-- **At home** the devices sync wherever one listens: a small device (`cbb` on a board or a
+- **On the local network** the devices sync wherever one listens: a small device (`cbb` on a board or a
   router) accepts connections as every member does, and can be the group's hub.
 - **At a blind relay.** The group's root sets a relay, the project's or the user's own
   (`cbb relay`, below), and every device meets the others there while its app or service
-  runs, at home and from afar. The relay passes sealed packets and learns only which devices
+  runs, on the local network and from afar. The relay passes sealed packets and learns only which devices
   talk and when.
 - **Making a computer the hub.** When a computer that can be the hub joins (Linux, FreeBSD,
   Windows, a Mac, a board or a router), above all one that is always on, an admin phone
@@ -1301,7 +1300,7 @@ the Android app on a TV only dial (D-134).
 | Situation | What happens |
 |---|---|
 | Phones only, or phones and Android TVs or other Android devices | they meet at the group's blind relay while they run (Android in its foreground service, an iPhone with its app open) |
-| A phone and small devices | syncs at home, where small devices listen; a small device can be the hub, else the blind relay from afar |
+| A phone and small devices | syncs on the local network, where small devices listen; a small device can be the hub, else the blind relay from afar |
 | A computer is the hub but is off, broken or offline | another hub of the group serves: the root's computer and every admin computer with a hub set up (D-96; docs/protocol.md, section 11, "Several hubs"); the root can order the main hubs in a signed table (D-65, `cbb global hubs`) |
 | The hub's home has no public address and the project's forwarder is not reached | nothing syncs over the internet, unless the group has a forwarder or relay of the user's own (`cbb forward`, `cbb relay`) |
 | A network blocks WireGuard | AmneziaWG, then VLESS; the hub's setting in every app |
@@ -1391,7 +1390,7 @@ their own ([self-hosting](admin/self-hosting.md)).
   key, the credential's key hashes, padded, its version, expiry and period key, none of which
   outlives the period (D-67, D-75). It also
   learns the group's obfuscation settings and, with VLESS, the group's VLESS user ID; and from the
-  number of clients that send packets, roughly how many devices outside the home network. It does
+  number of clients that send packets, roughly how many devices that connect over the internet. It does
   not learn the texts, the devices' names, or which client address is which device. This
   metadata is accepted by design: it reveals that a group
   exists and how busy it is, never what it syncs, and hiding it would need a chain of relays. It logs none of it; what it knows lives in memory while the
@@ -1411,7 +1410,7 @@ their own ([self-hosting](admin/self-hosting.md)).
 - Each device creates its own WireGuard key pair when sync over the internet is turned on
   there, not before; the private key never leaves it and never appears in a QR code.
 - A device gets the hub's public key and addresses, the forwarder's address and port, and
-  its preshared key inside the member TLS, at home, when it joins or later on request; its
+  its preshared key inside the member TLS, on the local network, when it joins or later on request; its
   public key reaches the hub the same way, in message `tunnel`. The hub admits a key only from
   a member connection, for the device whose member key the records name on that connection,
   so the connection binds the key and no extra signed record is needed (one would ask the
@@ -1419,16 +1418,15 @@ their own ([self-hosting](admin/self-hosting.md)).
   The wire format is in [protocol.md](protocol.md), section 11.
 - Removing a device (its removal record) makes the hub drop its key at once. A new
   preshared key can be issued through the tunnel at any time.
-- A device joins with the six-digit code only where no stranger can try it: on the home
-  network, or through a path the user already controls (see "Joining from another
+- A device joins with the six-digit code only where no stranger can try it: on the local network, or through a path the user already controls (see "Joining from another
   network"). The code is short, so the open internet never reaches that pairing: there
-  anyone could try it, and before it joins a device has neither a record nor a tunnel. The usual order is: the device joins at home, meets the hub at home and hands it
+  anyone could try it, and before it joins a device has neither a record nor a tunnel. The usual order is: the device joins on the local network, meets the hub there and hands it
   its key, and from then on syncs from anywhere. Keys and preshared keys can be renewed
   later through the tunnel, since the member TLS runs inside it.
 
 #### Joining from another network
 
-Three ways admit a device that is not on the home network. The first two work for the
+Three ways admit a device that is not on the local network. The first two work for the
 pairing itself; the third, the remote invitation, works for computers, phones and small
 devices alike.
 
@@ -1448,7 +1446,7 @@ devices alike.
   up the VPN the installer is run again. Only a VPN the user runs fits the rules above: the
   member port is then open to every peer of that VPN.
 - In both ways the device joins, but members find each other by mDNS, which crosses
-  neither SSH nor a VPN, so it would meet the hub only at home. So after a join by address
+  neither SSH nor a VPN, so it would meet the hub only on the local network. So after a join by address
   the new member keeps dialing that address as a member while the SSH forward or the VPN
   is up and discovery does not find the member: it syncs at once, and a device that joined
   through the hub hands it its tunnel key as soon as sync over the internet is on there, and
@@ -1476,7 +1474,7 @@ devices alike.
     after one use, at expiry, or after three failed attempts. A packet without that key gets
     no answer, as for any unknown WireGuard key.
   - The new device opens the guest tunnel and pairs with CPace on the secret, the same
-    exchange as at home. The admin who made the invitation then sees the device's name,
+    exchange as on the local network. The admin who made the invitation then sees the device's name,
     system and key fingerprint; nothing is admitted until the admin confirms (Face ID on a
     phone, a question in the terminal for `cbb invite`), and only then is its record written.
   - Once admitted, the device offers its own tunnel key through the guest tunnel; the hub
@@ -1491,12 +1489,12 @@ devices alike.
     until it is used, so the user passes it only through a channel they trust; the app says
     so when it shows it.
 
-#### Groups that sync at home only
+#### Groups that sync on the local network only
 
-At home no hub is needed: the members sync directly over the home network, with the phone as
+On the local network no hub is needed: the members sync directly, with the phone as
 the root and any computers and small devices. Some member has to accept connections: a Linux
 member, a Windows PC, a Mac or a small device; only phones never do. So any group with a
-computer or a small device besides its phones syncs at home.
+computer or a small device besides its phones syncs on the local network.
 
 #### Blind relay
 
@@ -1567,11 +1565,11 @@ relay, or a hub.
      among it) with the padding in front as its nonce. Nothing on the wire then starts or
      sizes like WireGuard, and no field stays the same from packet to packet, so no
      constant of the group fingerprints it either.
-   - The settings travel like the rest of the hub's offer: inside member TLS at home
+   - The settings travel like the rest of the hub's offer: inside member TLS on the local network
      (docs/protocol.md, section 11), and in a remote invitation. They hide what the packets
      are, not what they carry; the security is WireGuard's and the member TLS's with or
      without them, so they are not a secret the design relies on. A client that has not met
-     the hub since obfuscation was switched on or off cannot reach it outside the home network until
+     the hub since obfuscation was switched on or off cannot reach it over the internet until
      it has.
    - The forwarder routes by WireGuard's own headers and `mac1`, which the header
      protection hides, so an obfuscated hub gives the forwarder the group's settings when it
@@ -1602,7 +1600,7 @@ relay, or a hub.
    - The hub's user switches it on per group (`cbb global hub -forwarder ... -vless`, or the
      apps' switch). The hub makes the group's VLESS user ID, the forwarder lets that ID in
      while the hub is registered and tells the hub its transport and settings, and the hub
-     gives all of it to its clients with its offer, inside the member TLS at home.
+     gives all of it to its clients with its offer, inside the member TLS on the local network.
    - VLESS comes with AmneziaWG: a hub that sets VLESS speaks AmneziaWG too. A client tries
      the hub's endpoints over UDP first, in AmneziaWG, which is faster and where UDP passes
      shows nothing the network knows, and VLESS after them; the way that worked goes first
@@ -1610,7 +1608,7 @@ relay, or a hub.
      network what the user wants to hide and could get the forwarder's address blocked,
      VLESS with it. Inside VLESS, AmneziaWG's junk and padding hide WireGuard's fixed sizes
      and rhythm from what the TLS records show. The hub sends no offer until it has the
-     forwarder's settings, and a client that does not know the transport stays at home.
+     forwarder's settings, and a client that does not know the transport stays on the local network.
    - What the network still sees of XHTTP is TLS records: their sizes, their timing and how
      long a connection lives. The client reuses its HTTP connections as Xray's own client
      configuration does by default, dropping each after a random number of requests and
@@ -1646,7 +1644,7 @@ sing-box is not used (GPL).
 | The forwarder (`cbb-forward`, Go) | none of its own: it passes the tunnel's packets; Xray-core as a Go module for VLESS | forwarder |
 | iPhone app                     | in the app process, no Network Extension; the Rust tunnel of `ffi/src/tunnel.rs` (D-87)        | client, while the app is open |
 | Android app                    | in the app process, in the foreground service the app already has; no `VpnService`            | client, while the app is open or in its foreground service |
-| the ESP32 firmware   | none                                                                                          | home only                |
+| the ESP32 firmware   | none                                                                                          | local network only                |
 
 - On phones the tunnel is ordinary UDP traffic of the app. It does not take the phone's
   single VPN slot, the user's own VPN keeps working, and the app is not a VPN app (Apple's
@@ -1689,7 +1687,7 @@ There is no cover traffic: the network between a client and the hub sees when a 
 
 #### Cost
 
-- With a public address at home: nothing; the hub is a member the user already has.
+- With a public address on the local network: nothing; the hub is a member the user already has.
 - The forwarder: a small virtual server serves thousands of groups, since clipboard texts are
   small; traffic is the texts and the keepalives.
 - On the devices: one UDP socket and an in-process network stack, a few megabytes of memory.
@@ -1922,7 +1920,7 @@ be signed again after an unfreeze. The root stays above every admin, and the rec
 above the root.
 
 **Rejected.** A time limit after which a freeze lapses (a thief would wait it out), and votes
-among admins (a home group has one or two admins, so a vote decides nothing).
+among admins (a group has one or two admins, so a vote decides nothing).
 
 ### Remote paste
 
@@ -2293,7 +2291,7 @@ Where each part runs and how it is installed:
 | Device | Processes | Installed by |
 |---|---|---|
 | Linux, FreeBSD | the service as a system service (systemd, rc.d) under its own user; the agent (desktop connector) in each desktop session; optional helpers for uinput, tmux and the text console | `get.sh` and `install.sh`, Docker |
-| OpenWrt, OPNsense | the service under procd or rc.d, limited to the home zones | `get.sh`, the package feed, the OPNsense plugin hook |
+| OpenWrt, OPNsense | the service under procd or rc.d, limited to the LAN zones | `get.sh`, the package feed, the OPNsense plugin hook |
 | macOS | the service as a LaunchDaemon, the pasteboard agent as a LaunchAgent, the Mac app | `get.sh`, Homebrew |
 | Windows | the service as a Windows service, the agent at sign-in, the tray app | `get.ps1`, `install.ps1`, winget |
 | Android, iPhone, watches, TVs | the app, with its kit and the tunnel library in its process | the APK in each release; TestFlight for the iPhone |
@@ -2312,11 +2310,11 @@ infrastructure, not a place to copy and paste:
 - **The hub for sync over the internet.** The router is always on and is the device with the
   public address, so it needs no port forwarding: it opens the hub's UDP port on its own
   WAN.
-- **An always-on member at home.** Phones and small devices sync through it when no
+- **An always-on member on the local network.** Phones and small devices sync through it when no
   computer is on.
-- **A member on every subnet.** A router sits on the home network and the IoT subnet at
+- **A member on every subnet.** A router sits on the local network and the IoT subnet at
   once, so a device on the IoT subnet syncs with the router directly, and the router passes
-  its events on as every member does. No rule from the IoT subnet into the home network is
+  its events on as every member does. No rule from the IoT subnet into the local network is
   needed, only one that lets the IoT subnet reach the router's member port.
 - **Not a place for remote paste or the group's keys.** It has no screen to paste on. It
   should join as an ordinary member, never as the creator or an admin: root and admin keys do
@@ -2382,7 +2380,7 @@ An image with the full service, for the machines that are always on but have no 
 NAS (Synology, QNAP, TrueNAS, Unraid), a home server, a VPS. Like a router, the container is
 infrastructure, not a place to copy and paste:
 
-- **An always-on member, and the hub only by choice.** At home it keeps the group's events
+- **An always-on member, and the hub only by choice.** On the local network it keeps the group's events
   while no computer is on. Its keys sit in a file in the volume, so it is never an admin
   (D-151): it serves sync over the internet only as a hub that only passes copies on. The
   service enforces it: in the image (`CBB_CONTAINER`) it makes no group and offers no admin
@@ -2402,13 +2400,13 @@ What the image needs:
   container needs no `NET_ADMIN`, no `/dev/net/tun` and no `--privileged`. It runs as its
   own user with a read-only root file system; the state is one volume
   (`/var/lib/cbb`).
-- **Host networking at home.** mDNS and the member port must be on the home network, so a
-  member at home runs with `network_mode: host`; behind Docker's bridge the other devices
+- **Host networking on the local network.** mDNS and the member port must be on the local network, so a
+  member on the local network runs with `network_mode: host`; behind Docker's bridge the other devices
   would not find it. A forwarder or a relay on a VPS publishes its ports instead (UDP 8764,
   TCP 443 for VLESS).
 - **The host's firewall stays the host's.** The container cannot change it, so `cbb` answers
   the firewall question with No (as `--no-firewall` does): it
-  prints the exact rules for the host and says in `cbb status` whether a home member could
+  prints the exact rules for the host and says in `cbb status` whether a member on the local network could
   reach it. Its own limit (`internal/netguard`) works inside the container as everywhere.
 - **Joining without a screen.** `docker exec -it cbb cbb pair -code` takes the six digits
   of a pairing window in the terminal, as on any server.
@@ -2499,7 +2497,7 @@ it with zig (amd64 and arm64, `packaging/build.sh`); the service needs from the 
   hardening.
 - **The firewall.** FreeBSD has pf and ipfw; `cbb` detects which one is active and asks as on
   the other systems (the same consent prompt, the same rules: the member port and mDNS from
-  the home subnets only, the hub's UDP port while it is the hub). On OPNsense and pfSense
+  the local subnets only, the hub's UDP port while it is the hub). On OPNsense and pfSense
   the rules belong in the gateway's own configuration, which rewrites pf, so there `cbb`
   installs a plugin hook on OPNsense (`plugins.inc.d`, which names the service's pf anchor)
   and prints them on pfSense, with an rc.d `cbb.sh`, since pfSense starts only those.
@@ -2513,7 +2511,7 @@ it with zig (amd64 and arm64, `packaging/build.sh`); the service needs from the 
   the inside interfaces, the hub's port on the WAN only while it is the hub, no root or admin
   keys.
 
-The protection is the same as on Linux: the service's own limit to the home network until
+The protection is the same as on Linux: the service's own limit to the local network until
 sync over the internet is on, member TLS, and the tunnel over the internet.
 
 ## 8. Crosscutting concepts
@@ -2528,14 +2526,14 @@ defence, is in [threat-model.md](threat-model.md). In short:
 
 | Threat                                                         | Measure                                                                    |
 |----------------------------------------------------------------|----------------------------------------------------------------------------|
-| Someone on the home network reads the traffic                  | TLS 1.3 everywhere                                                         |
+| Someone on the local network reads the traffic                  | TLS 1.3 everywhere                                                         |
 | Someone guesses or intercepts the pairing code of a computer   | CPace inside TLS: one online guess per attempt, at most three per pairing window, no offline attack; the joining device spends the code on one attempt, and never takes it from the command line |
 | A device impersonates a member                                 | mutual TLS by member keys; members and phones dial discovered addresses and take the peer only when the records name its key, so an impostor gets no text |
 | A device is lost or stolen                                     | `cbb remove` or "Remove" in the apps: a removal record that every member and the hub obey at once; any admin freezes or removes a stolen admin; the recovery key replaces a lost root without pairing anything again ([if a device is lost](guide/lost-device.md)) |
 | A member is compromised                                        | it can read the group clipboard, by design. No device changes its system trust for the group |
 | A bug in the network code                                      | memory-safe language; the service runs as an unprivileged user in a systemd sandbox (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateDevices`, no capabilities, restricted address families and system calls) |
 | A local user abuses the console helper                         | the helper listens on nothing; the control socket admits only root and the `cbb` group; single-line injection by default with control characters removed |
-| Requests from outside the home network                         | the service accepts connections only from private, unique-local and link-local addresses, checked in the program and by systemd; over the internet only through the group's WireGuard tunnel, whose port drops every packet without a key from the group's records |
+| Requests over the internet                         | the service accepts connections only from private, unique-local and link-local addresses, checked in the program and by systemd; over the internet only through the group's WireGuard tunnel, whose port drops every packet without a key from the group's records |
 | Someone copies a computer's keys                               | the identity and tunnel files are readable only by the service; whoever copies them can act as that device until it is removed, so removing it makes every member and the hub refuse it at once. A Linux computer with a TPM keeps its member, admin and tunnel keys there, a Windows PC with a TPM and a Mac with a Secure Enclave their member and admin keys; every device shows where its keys are ([roadmap.md](roadmap.md#device-keys-in-hardware)) |
 | Someone on the internet reads or traces the traffic           | the member TLS inside the group's own WireGuard tunnel, a preshared key per client, frames padded to a fixed grid of sizes; clients talk only to the hub; the project's forwarder holds no keys and passes each packet only to its own group's hub |
 | An admin orders a paste on a member                           | on from the join, Enter and root consoles too, and the target's user turns each off (D-152); any admin turns it off everywhere; only admins send; the command is signed and expires in 30 seconds, and the target checks the signature, the removals and a replay cache; control characters removed; a notification and a log on the target; a rate limit; a phone signs only behind Face ID or the fingerprint; a stolen admin is frozen and removed by any other admin (see "Who may remove an admin") |
@@ -2580,7 +2578,7 @@ service. The rest of the plan is in [roadmap.md](roadmap.md#device-keys-in-hardw
 ### Limits
 
 - Text: UTF-8, up to 1 MiB per item.
-- Images and files: up to 100 MiB per copy at home and 25 MiB over the internet by default,
+- Images and files: up to 100 MiB per copy on the local network and 25 MiB over the internet by default,
   set on each device up to 1 GiB (see "Images and files").
 
 Every limit, timeout and lifetime is listed in [limits and lifetimes](reference/limits.md).

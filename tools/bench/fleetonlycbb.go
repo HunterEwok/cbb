@@ -63,7 +63,7 @@ func onlyCBB(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		targets := strings.Join([]string{
 			outsidePublic + ":7000",       // the internet
-			homeIP + ":8764",              // a member on the hub's home network
+			homeIP + ":8764",              // a member on the hub's local network
 			"127.0.0.1:8764",              // the hub's loopback
 			"[::1]:8764",                  // the same in IPv6
 			"[2606:4700:4700::1111]:7000", // the internet in IPv6

@@ -378,13 +378,13 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         Op::ActionsRemove(r) => (header("action_remove", json!({ "name": r.id }))?, none()),
         Op::AwaySet(a) => {
             if a.on && !a.consent {
-                return Err(error::refused("away/consent", "Agree to reach a server outside home first."));
+                return Err(error::refused("away/consent", "Agree to reach a server on the internet first."));
             }
             (header("away", json!({ "name": if a.on { "on" } else { "off" }, "consent": a.consent }))?, none())
         }
         Op::AwayRelays(r) => {
             if !r.relays.is_empty() && !r.consent {
-                return Err(error::refused("away/consent", "Agree to reach a server outside home first."));
+                return Err(error::refused("away/consent", "Agree to reach a server on the internet first."));
             }
             (header("away", json!({ "name": "relay", "relays": r.relays, "consent": r.consent }))?, none())
         }
@@ -493,7 +493,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                             if !j.consent {
                                 return Err(error::refused(
                                     "away/consent",
-                                    "Agree to reach a server outside home first.",
+                                    "Agree to reach a server on the internet first.",
                                 ));
                             }
                             put(&mut args, "invite", json!(i));

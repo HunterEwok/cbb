@@ -39,7 +39,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `media.send`, `media.receive` | Images and files. |
 | `paste.receive` | This device takes remote paste. |
 | `keyboard.bluetooth` | The Linux Bluetooth keyboard. |
-| `tv.remote` | TV remotes on the home network. |
+| `tv.remote` | TV remotes on the local network. |
 | `actions.run` | This device runs quick actions. |
 | `relay.serve` | This device can carry the group's traffic over the internet (never a phone). |
 | `push` | Push notifications. |

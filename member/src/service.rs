@@ -1793,7 +1793,7 @@ impl Service {
                         live.mesh.set_away_limit(u64::try_from(l.away).unwrap_or(0));
                     }
                     (self.log)(&cbb_core::said!(
-                        "cbb: the largest copy is {} at home and {} over the internet now",
+                        "cbb: the largest copy is {} on the local network and {} over the internet now",
                         copies::size_text(l.home),
                         copies::size_text(l.away)
                     ));

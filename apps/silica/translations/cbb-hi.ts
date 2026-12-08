@@ -77,7 +77,7 @@
         <translation>चालू करें</translation>
     </message>
     <message>
-        <source>When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects at home. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
+        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
         <translation>जब फ़ोन घर के नेटवर्क पर नहीं होता, तो वह आपके अपने हब की WireGuard सुरंग से सिंक करता है, जो समूह का एक कंप्यूटर है जिसे cbb global hub से सेट किया गया है; उसका पोर्ट इंटरनेट से पहुँचा जा सकता है, पर केवल समूह की कुंजियों वाले WireGuard से। हब इस फ़ोन को अगली बार जवाब देता है जब यह घर पर जुड़ता है। कुछ भी कहीं और नहीं जाता, और सुरंग के बिना कोई कनेक्शन नहीं होता। इसे बंद करने पर यह फ़ोन अपनी सुरंग कुंजी भूल जाता है।</translation>
     </message>
 </context>
@@ -561,7 +561,7 @@
         <translation>कम से कम छह अंकों का ऐसा PIN चुनें जिसका अनुमान लगाना आसान न हो।</translation>
     </message>
     <message>
-        <source>Connect the phone to your home Wi-Fi to add a device.</source>
+        <source>Connect the phone to the same local network as your computers to add a device.</source>
         <translation>डिवाइस जोड़ने के लिए फ़ोन को घर के Wi-Fi से जोड़ें।</translation>
     </message>
     <message>
@@ -1179,10 +1179,6 @@
         <translation>एक एडमिन ने इस फ़ोन को म्यूट किया है: जब तक कोई एडमिन अनम्यूट न करे, इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
     </message>
     <message>
-        <source>At home: syncing directly.</source>
-        <translation>घर पर: सीधे सिंक हो रहा है।</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>समूह के क्रम पर लौटें</translation>
     </message>
@@ -1275,6 +1271,10 @@
         <translation>जब तक मैं चालू न करूँ, बंद</translation>
     </message>
     <message>
+        <source>On the local network: syncing directly.</source>
+        <translation>घर पर: सीधे सिंक हो रहा है।</translation>
+    </message>
+    <message>
         <source>Send an invitation</source>
         <translation>निमंत्रण भेजें</translation>
     </message>
@@ -1331,7 +1331,7 @@
         <translation>%1 पर क्लिपबोर्ड टाइप करें</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app at home once, near a computer of the group.</source>
+        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
         <translation>हब की प्रतीक्षा: घर पर समूह के किसी कंप्यूटर के पास एक बार ऐप खोलें।</translation>
     </message>
     <message>
@@ -1979,10 +1979,6 @@
         <translation>मुख्य डिवाइस के निर्णय तक अवरुद्ध: %1। दो एडमिन ने इन्हें अलग-अलग तरह से शामिल किया।</translation>
     </message>
     <message>
-        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>हब चालू रहते इसे एक बार घर लाएँ: फिर यह कहीं से भी हब तक पहुँचेगा।</translation>
-    </message>
-    <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 उपलब्ध है।</translation>
     </message>
@@ -1995,27 +1991,31 @@
         <translation>इंटरनेट कनेक्शन जाँचें; CBB खुद फिर कोशिश करता है।</translation>
     </message>
     <message>
+        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>हब चालू रहते इसे एक बार घर लाएँ: फिर यह कहीं से भी हब तक पहुँचेगा।</translation>
+    </message>
+    <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>जुड़ा है, पर समूह का कोई दूसरा डिवाइस ऑनलाइन नहीं है।</translation>
     </message>
     <message>
-        <source>Devices at home cannot connect to this one: %1.</source>
+        <source>Devices on the local network cannot connect to this one: %1.</source>
         <translation>घर के डिवाइस इससे नहीं जुड़ पा रहे: %1।</translation>
     </message>
     <message>
-        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
-        <translation>घर के नेटवर्क से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।</translation>
+        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
+        <translation>डिवाइस घर पर इंटरनेट चालू रखकर इससे मिलने के बाद घर के नेटवर्क से बाहर इस तक पहुँचते हैं।</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Internet on.</source>
-        <translation>डिवाइस घर पर इंटरनेट चालू रखकर इससे मिलने के बाद घर के नेटवर्क से बाहर इस तक पहुँचते हैं।</translation>
+        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
+        <translation>घर के नेटवर्क से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>सब कुछ सिंक हो रहा है।</translation>
     </message>
     <message>
-        <source>If this is your home network, mark it as home.</source>
+        <source>If you trust this network, mark it as trusted.</source>
         <translation>अगर यह आपका घरेलू नेटवर्क है, तो इसे घरेलू के रूप में चिह्नित करें।</translation>
     </message>
     <message>
@@ -2023,7 +2023,7 @@
         <translation>इंटरनेट चालू है, पर समूह में कोई हब नहीं है।</translation>
     </message>
     <message>
-        <source>Internet is on, but this device has not met the hub at home yet.</source>
+        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
         <translation>इंटरनेट चालू है, पर यह डिवाइस अभी तक घर पर हब से नहीं मिला।</translation>
     </message>
     <message>
@@ -2039,12 +2039,12 @@
         <translation>इस कंप्यूटर के फ़ायरवॉल में CBB को अनुमति दें।</translation>
     </message>
     <message>
-        <source>Make a computer at home the hub, on its page in the app.</source>
-        <translation>ऐप में घर के किसी कंप्यूटर के पेज पर उसे हब बनाएँ।</translation>
-    </message>
-    <message>
         <source>Make a new group and join your devices to it.</source>
         <translation>नया समूह बनाएँ और अपने डिवाइस उसमें जोड़ें।</translation>
+    </message>
+    <message>
+        <source>Make one of your computers the hub, on its page in the app.</source>
+        <translation>ऐप में घर के किसी कंप्यूटर के पेज पर उसे हब बनाएँ।</translation>
     </message>
     <message>
         <source>Move the group to a new main device with the group's recovery key.</source>

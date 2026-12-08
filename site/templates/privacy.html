@@ -17,12 +17,12 @@
   </ul>
 
   <h2>{{t "What each server can see"}}</h2>
-  <p>{{t "At home a group with a computer needs no server at all: the devices talk directly. Over the internet, or in a group of phones only, one of these joins them."}}</p>
+  <p>{{t "On the local network a group with a computer needs no server at all: the devices talk directly. Over the internet, or in a group of phones only, one of these joins them."}}</p>
   <div class="frame board-table">{{template "rails"}}<div class="surface">
   <table class="chalk-table servers centred">
     <thead><tr><td></td><th scope="col">{{t "Reads the clipboard"}}</th><th scope="col">{{t "Knows which of your devices talk, and when"}}</th><th scope="col">{{t "Whose it is"}}</th></tr></thead>
     <tbody>
-    <tr><th scope="row">{{t "Hub that reads the copies"}}</th><td data-label="{{t "Reads the clipboard"}}">{{t "yes: it is a trusted device of your group"}}</td><td data-label="{{t "Knows which of your devices talk, and when"}}">{{t "yes"}}</td><td data-label="{{t "Whose it is"}}">{{t "yours: the main device or an admin, a computer or router at home"}}</td></tr>
+    <tr><th scope="row">{{t "Hub that reads the copies"}}</th><td data-label="{{t "Reads the clipboard"}}">{{t "yes: it is a trusted device of your group"}}</td><td data-label="{{t "Knows which of your devices talk, and when"}}">{{t "yes"}}</td><td data-label="{{t "Whose it is"}}">{{t "yours: the main device or an admin, a computer or router on the local network"}}</td></tr>
     <tr><th scope="row">{{t "Hub that only passes copies on"}}</th><td data-label="{{t "Reads the clipboard"}}">{{t "no: the copies are sealed past it"}}</td><td data-label="{{t "Knows which of your devices talk, and when"}}">{{t "yes"}}</td><td data-label="{{t "Whose it is"}}">{{t "yours: any computer of the group, a Raspberry Pi say"}}</td></tr>
     <tr><th scope="row">{{t "Forwarder"}}</th><td data-label="{{t "Reads the clipboard"}}">{{t "no"}}</td><td data-label="{{t "Knows which of your devices talk, and when"}}">{{t "no: it sees only the addresses, timing and sizes of the encrypted packets it passes to your hub"}}</td><td data-label="{{t "Whose it is"}}">{{t "yours, or the project's at cbb.tools"}}</td></tr>
     <tr><th scope="row">{{t "Relay"}}</th><td data-label="{{t "Reads the clipboard"}}">{{t "no"}}</td><td data-label="{{t "Knows which of your devices talk, and when"}}">{{t "yes"}}</td><td data-label="{{t "Whose it is"}}">{{t "yours, or the project's at cbb.tools"}}</td></tr>
@@ -35,7 +35,7 @@
   <p>{{t "Each permission serves one feature, and the phone asks you before the app uses most of them."}}</p>
   <ul>
     <li>{{t "The clipboard: to send what you copy to your group and to put your group's copies into it. On Android, sending without a tap uses an accessibility service that only notices copying, after you agree to it on a screen that explains it."}}</li>
-    <li>{{t "The local network and the internet: to find your devices at home, and over the internet to reach your hub, forwarder or relay. On HarmonyOS the app also reads which Wi-Fi network the phone is on, to tell home from elsewhere; that stays on the phone."}}</li>
+    <li>{{t "The local network and the internet: to find your devices on the local network, and over the internet to reach your hub, forwarder or relay. On HarmonyOS the app also reads which Wi-Fi network the phone is on, to tell home from elsewhere; that stays on the phone."}}</li>
     <li>{{t "The camera: to scan a pairing QR code, only while the scanner is open. No picture is kept."}}</li>
     <li>{{t "NFC: to talk to a YubiKey held to the phone, for the recovery key."}}</li>
     <li>{{t "Face, fingerprint or PIN: to unlock the phone's security chip before it signs a change to your group. The phone checks it; the app never sees it."}}</li>

@@ -378,11 +378,11 @@ impl Live {
     /// of the move, D-122): it tells the other hubs it stopped, so that the
     /// new hub serves even below it in the order, and keeps serving the
     /// clients that came through its tunnel meanwhile, which meet the new
-    /// hub at home or at the group's relay and take its offer there. Once
+    /// hub on the local network or at the group's relay and take its offer there. Once
     /// the new hub said it serves, it sends them `moved` and stops when
     /// none comes through its tunnel any more, or after [`move_linger`];
     /// it stops after that time too when the new hub never said it serves.
-    /// A client away with neither home nor a relay holds no offer of the
+    /// A client away with neither the local network nor a relay holds no offer of the
     /// new hub, and loses the hub until it meets it.
     pub fn hand_hub_to(self: &Arc<Self>, to: DeviceId) -> crate::error::Result<()> {
         let away = self
@@ -498,7 +498,7 @@ impl Live {
 }
 
 /// How long the service waits after it starts before it tries the tunnel,
-/// so that discovery finds the hub at home first.
+/// so that discovery finds the hub on the local network first.
 const FIRST_WAIT: Duration = Duration::from_secs(5);
 /// The longest wait between rounds of tries.
 const MAX_WAIT: Duration = Duration::from_secs(30);
@@ -514,7 +514,7 @@ const STEADY: Duration = Duration::from_secs(30);
 pub(super) const RETUNNEL: Duration = Duration::from_secs(15);
 
 /// Dials, through the tunnel, the first hub whose offer is kept that
-/// answers, whenever no hub is connected or at home, until the member
+/// answers, whenever no hub is connected or on the local network, until the member
 /// closes. Each hub is tried with the pre-shared keys of this device's
 /// connections with it, one key at a time, newest confirmed first
 /// (`DeviceSide::to_try`), each key over every way of the hub at once (its
@@ -549,7 +549,7 @@ fn reach_hubs(w: &Weak<Live>) {
         }
         let connected = l.mesh.connected();
         if ids.iter().any(|id| connected.contains(id) || l.at_home(id)) {
-            // A hub reached at home or connected by its own dial: what went
+            // A hub reached on the local network or connected by its own dial: what went
             // wrong through the tunnel before is over.
             away.failed(None);
         }
@@ -603,9 +603,9 @@ impl Live {
         let Some(secret) = away.secret_toward(id) else { return Ok(false) };
         let psks = away.keys_toward(id);
         if psks.is_empty() {
-            // Never met at home: no key to try.
+            // Never met on the local network: no key to try.
             return Err(crate::error::Error::msg(cbb_core::en!(
-                "this device has not met hub {} at home since sync over the internet was turned on",
+                "this device has not met hub {} on the local network since sync over the internet was turned on",
                 id_text4(id)
             )));
         }

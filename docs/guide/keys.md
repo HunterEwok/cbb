@@ -96,7 +96,7 @@ keys are proven by hardware attestation (`proven`) can be the main device or an 
 strict verification requires chains issued through Google's Remote Key Provisioning (RKP). A main
 device whose own key is not `proven` cannot turn it on. With it off (the default), offline proofs
 (Android Key Attestation and TPMs with on-chip EK certificates) are still verified and displayed,
-and no device information leaves your home network beyond fetching the shared revocation list from
+and no device information leaves your local network beyond fetching the shared revocation list from
 `cbb.tools`.
 
 Only the group's **main device** changes it:

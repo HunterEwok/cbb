@@ -2563,7 +2563,7 @@ review = 2027-06-01
 kind = "workaround"
 file = "member/src/live.rs"
 what = "for now"
-reason = "the 0.6 limit that a device on records of 0.6 syncs at home only; told to the person as it is"
+reason = "the 0.6 limit that a device on records of 0.6 syncs on the local network only; told to the person as it is"
 review = 2027-06-01
 
 [[exception]]
@@ -2577,7 +2577,7 @@ review = 2027-06-01
 kind = "workaround"
 file = "packaging/release-notes.sh"
 what = "for now"
-reason = "the MIPS build has no cbb-helper, so it syncs at home only; told in the release notes"
+reason = "the MIPS build has no cbb-helper, so it syncs on the local network only; told in the release notes"
 review = 2027-06-01
 
 [[exception]]

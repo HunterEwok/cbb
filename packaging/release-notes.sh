@@ -60,8 +60,7 @@ The changes are too many for this page: all of them are in [CHANGELOG.md]($repo/
 fi
 
 cat <<NOTES
-Connect Beyond Borders is one clipboard for your Apple devices and every Linux machine on your home
-network: copy on one device, paste on another. It works only on the local network, with
+Connect Beyond Borders is one clipboard for your Apple devices and every Linux machine on the local network: copy on one device, paste on another. It works only on the local network, with
 no cloud, accounts or telemetry, and all traffic is end-to-end encrypted between paired
 devices.
 
@@ -81,7 +80,7 @@ echo "$getsh  get.sh" | sha256sum -c - && sudo CBB_VERSION=$tag sh get.sh
 
 \`get.sh\` downloads the archive for the machine, checks it against \`SHA256SUMS\` and the
 release's signatures, installs the service and, when the firewall is on, allows CBB's ports
-from the home network only. The SHA-256 above is the one the signed \`release.json\` gives
+from the local network only. The SHA-256 above is the one the signed \`release.json\` gives
 for \`get.sh\`.
 
 Or with Homebrew, on macOS or Linux (x86-64, ARM64): \`brew install hunterewok/tap/cbb\`,
@@ -123,7 +122,7 @@ gh attestation verify cbb-linux-arm64.tar.gz --repo HunterEwok/cbb
 | \`cbb-linux-arm64.tar.gz\` | Linux, ARM64 (Raspberry Pi 3, 4, 5 with a 64-bit system) |
 | \`cbb-linux-armv7.tar.gz\` | Linux, ARMv7 (Raspberry Pi 2, 3, 4 with a 32-bit system) |
 | \`cbb-linux-armv6.tar.gz\` | Linux, ARMv6 (Raspberry Pi Zero W, 1) |
-| \`cbb-linux-mips.tar.gz\` | Linux, MIPS, soft float (OpenWrt routers), without \`cbb-helper\`; syncs at home only for now |
+| \`cbb-linux-mips.tar.gz\` | Linux, MIPS, soft float (OpenWrt routers), without \`cbb-helper\`; syncs on the local network only for now |
 | \`cbb-linux-mipsle.tar.gz\` | Linux, little-endian MIPS, the same |
 | \`cbb-darwin-arm64.tar.gz\` | macOS, Apple silicon |
 | \`cbb-darwin-amd64.tar.gz\` | macOS, Intel |

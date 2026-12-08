@@ -81,11 +81,11 @@ struct DeviceDetail: View {
             }
         } message: {
             if device?.isSelf == true, !model.awayOn {
-                Text("A hub needs sync over the internet, which is off on this Mac, so this turns it on first. Your devices outside the home network then reach the group through this Mac, through the project's forwarder at cbb.tools.")
+                Text("A hub needs sync over the internet, which is off on this Mac, so this turns it on first. Your devices that connect over the internet then reach the group through this Mac, through the project's forwarder at cbb.tools.")
             } else if device?.isSelf == true {
-                Text("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools.")
+                Text("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools.")
             } else {
-                Text("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
+                Text("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
                     + Text(verbatim: " ")
                     + Text("A hub that reads the copies is an admin. A hub that only passes them on cannot read them: they are sealed to your other devices only, so its keys need no hardware.")
             }
@@ -94,7 +94,7 @@ struct DeviceDetail: View {
             Button(role: .destructive) { if let d = device { Task { await model.stopHub(d) } } } label: { Text("Stop being a hub") }
         } message: {
             // Asked only of the last hub.
-            Text("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
+            Text("The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
         }
         .confirmationDialog(Text("Freeze \(device?.name ?? "")?"), isPresented: $freezing) {
             Button(role: .destructive) { Task { await model.freeze(id) } } label: { Text("Freeze") }
@@ -150,7 +150,7 @@ struct DeviceDetail: View {
 
     /// The mute, on an admin, for another device: muted, until when and
     /// the way back; otherwise how long to mute it for, as Slack pauses
-    /// its notifications. This Mac's own sync is the window's At home
+    /// its notifications. This Mac's own sync is the window's On the local network
     /// switch, not a mute.
     @ViewBuilder private func muteCard(_ d: Device) -> some View {
         if !d.isSelf, d.may("mute") || d.may("unmute") {

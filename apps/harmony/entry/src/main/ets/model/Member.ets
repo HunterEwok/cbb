@@ -482,7 +482,7 @@ export class Member {
     return r;
   }
 
-  // Opens the member port at home, which a pairing window needs: the
+  // Opens the member port on the local network, which a pairing window needs: the
   // computers' port when it is free, else any.
   async listen(): Promise<Failure | undefined> {
     if (this.listening) {
@@ -895,7 +895,7 @@ export class Member {
 
   // Turns sync over the internet on, with new tunnel keys that the hellos offer
   // the group's hubs, or off, forgetting them; on is the person's consent to
-  // reach a server outside home.
+  // reach a server on the internet.
   async setAway(on: boolean): Promise<void> {
     const a = await this.req({ awaySet: { on: on, consent: on } }, 'away: set');
     if (a.ok === undefined) {
@@ -1214,7 +1214,7 @@ export class Member {
       for (const d of this.devices) {
         if (d.id === hub) {
           hubName = d.name;
-          // At home: connected here, not through another computer.
+          // On the local network: connected here, not through another computer.
           online = d.online === true && d.through !== true;
         }
       }

@@ -103,13 +103,11 @@ levels and hardware attestation, see [Keys and attestation](guide/keys.md) and
 
 ## What is not encrypted
 
-- **mDNS announcements**: Device ID, group tag, and member port are broadcast on the local home
-  network ([protocol.md](protocol.md), section 3).
+- **mDNS announcements**: Device ID, group tag, and member port are broadcast on the local network ([protocol.md](protocol.md), section 3).
 - **Packet size and timing**: WireGuard and AmneziaWG hide content, not packet timing or exact
   sizes outside padded 64 KiB blob segments and 16 KiB chunk frames (threat 6 in
   [Threat model](threat-model.md)).
-- **Opt-in Roku remote**: Roku's External Control Protocol runs over plain HTTP on the home
-  network and requires explicit `-consent` ([Privacy: who sees what](guide/privacy.md)).
+- **Opt-in Roku remote**: Roku's External Control Protocol runs over plain HTTP on the local network and requires explicit `-consent` ([Privacy: who sees what](guide/privacy.md)).
 
 ## Changing an algorithm
 

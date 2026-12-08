@@ -11,7 +11,7 @@ import Foundation
 /// every device meets the others there. A phone is no hub (D-134).
 public enum AwayOn06 {
     /// Where sync over the internet stands, as Settings shows it: off;
-    /// waiting until a hub offered its tunnel; through it; or at home,
+    /// waiting until a hub offered its tunnel; through it; or on the local network,
     /// where the member reaches the hub without it.
     public static func awayStatus(_ a: Cbb_Api_V1_Away?, reached: (String) -> Bool) -> AwayFromHome.Status {
         guard let a, a.on else { return .off }

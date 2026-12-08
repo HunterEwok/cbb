@@ -20,7 +20,7 @@ WireGuard, mutual TLS 1.3, and end-to-end encryption; see
 
 ## How the devices choose
 
-When a hub uses a VLESS-capable forwarder, devices outside the home network try **AmneziaWG** over UDP first because
+When a hub uses a VLESS-capable forwarder, devices that connect over the internet try **AmneziaWG** over UDP first because
 UDP is faster where the network allows it. If UDP is blocked—as on networks that allow only web
 traffic—they switch automatically to **VLESS** over HTTPS (TCP port 443) to the forwarder and stay
 on the transport that succeeded.
@@ -41,11 +41,11 @@ On a hub running the Mac app or the tray app for Linux and Windows:
    - **Networks that let only the web through (VLESS)** to turn VLESS on or off (requires a
      forwarder that supports VLESS).
 3. Confirm with your administrator password, Touch ID, Windows Hello, or polkit prompt.
-4. Connect each laptop and phone to your home network once so it receives the hub's updated tunnel
+4. Connect each laptop and phone to the local network once so it receives the hub's updated tunnel
    settings.
 
 **Result:** The hub saves the updated settings and shares them with your devices the next time
-they meet at home.
+they meet on the local network.
 
 ## AmneziaWG
 
@@ -57,7 +57,7 @@ To turn AmneziaWG on for networks that block VPNs:
    sudo cbb global hub -keep -obfuscate
    ```
 
-2. Connect each laptop and phone outside the home network to your home network once (keep the phone app open briefly)
+2. Connect each laptop and phone to the hub's local network once (keep the phone app open briefly)
    so it receives the new settings.
 
 **Result:** The hub generates random AmneziaWG parameters for your group and rotates them
@@ -112,7 +112,7 @@ that could otherwise stand out inside HTTPS.
    for UDP alone. To turn VLESS off while keeping AmneziaWG, pass `-no-vless` (for example,
    `sudo cbb global hub -keep -no-vless`).
 
-4. **Sync once at home:** Bring each laptop and phone onto your home network (and open the phone
+4. **Sync once on the local network:** Bring each laptop and phone onto your local network (and open the phone
    app briefly) after changing hub settings.
 
    **Result:** Your devices receive the hub's VLESS offer and use it automatically whenever UDP is
@@ -120,8 +120,8 @@ that could otherwise stand out inside HTTPS.
 
 ## Tips for countries that filter traffic
 
-- **Set up and test at home before you travel.** Devices receive a hub's tunnel settings only on
-  your home network.
+- **Set up and test on the local network before you travel.** Devices receive a hub's tunnel settings only on
+  your local network.
 - **Host your forwarder outside the filtering country** on a provider whose IP addresses are not
   blocked there.
 - **Expect domain blocking:** The forwarder's domain name appears in the TLS handshake (SNI). If a

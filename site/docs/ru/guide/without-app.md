@@ -93,7 +93,7 @@ sudo cbb recovery -leave LOST-DEVICE
 ## Вступление из другой сети
 
 Чтобы добавить компьютер, который не находится в вашей домашней сети, вы можете отправить
-[приглашение через хаб](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation) либо выполнить
+[приглашение через хаб](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation) либо выполнить
 сопряжение через SSH-туннель или ваш собственный VPN.
 
 ### По SSH

@@ -67,7 +67,7 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## दूसरे नेटवर्क से जुड़ना
 
-ऐसे कंप्यूटर को जोड़ने के लिए जो आपके घर के नेटवर्क पर नहीं है, आप [हब के ज़रिए निमंत्रण](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation) भेज सकते हैं, या SSH सुरंग या अपने खुद के VPN के ज़रिए पेयर कर सकते हैं।
+ऐसे कंप्यूटर को जोड़ने के लिए जो आपके घर के नेटवर्क पर नहीं है, आप [हब के ज़रिए निमंत्रण](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation) भेज सकते हैं, या SSH सुरंग या अपने खुद के VPN के ज़रिए पेयर कर सकते हैं।
 
 ### SSH के ज़रिए
 

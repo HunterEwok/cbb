@@ -7,7 +7,7 @@
 //! On a group of 0.6: -group06 makes one in -dir (the admin key standing
 //! for the root key) and prints "Group <device> <group tag>"; -join-window
 //! <QR code text> joins one by its home window, or -join-digits <six
-//! digits> by the one window announced at home, keeping the set in -dir,
+//! digits> by the one window announced on the local network, keeping the set in -dir,
 //! and prints "Joined <device> <group tag> <member's name>" or "JOIN FAILED
 //! <message>"; with -admin it offers its admin key too, for the root to
 //! make it an admin later (cbb admin). The member of 0.6 then runs in -dir,
@@ -107,7 +107,7 @@ fn main() -> ExitCode {
         args.windows(2).filter(|w| w.first().is_some_and(|a| a == "-peer")).filter_map(|w| w.get(1).cloned()).collect();
     // A group of 0.6 (-group06, the admin key standing for the root key)
     // or joining one by a home window (-join-window <QR code text>, or
-    // -join-digits <six digits> with the one window announced at home); then
+    // -join-digits <six digits> with the one window announced on the local network); then
     // the member of 0.6 runs in -dir, which takes "WINDOW" too (and opens it
     // at once with -window).
     let window = args.iter().any(|a| a == "-window");
@@ -424,7 +424,7 @@ fn window_new(
 }
 
 /// Joins a group of 0.6 by a home window's QR code, or by its six digits
-/// with the one window announced at home, as the app does, keeping the set
+/// with the one window announced on the local network, as the app does, keeping the set
 /// in dir: it prints "Joined <device> <group tag> <member's name>", the tag
 /// the first 16 hex characters of the group's ID, or "JOIN FAILED
 /// <message>". With admin it offers that key, for the root to make it an

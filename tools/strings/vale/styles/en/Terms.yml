@@ -15,6 +15,7 @@ swap:
   '\byours\s+to\s+take\b': 'move the group'
   '\btap on\b': 'tap'
   '\bclick on\b': 'tap'
+  '\bhome[ -]network\b': 'local network'
   '\baway[ -]from[ -]home\b': 'over the internet'
 exceptions:
   - 'without root'

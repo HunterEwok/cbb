@@ -56,7 +56,7 @@ func addr(host string) string {
 	return net.JoinHostPort(strings.Trim(host, "[]"), strconv.Itoa(Port))
 }
 
-// dial connects to the TV, on the home network only.
+// dial connects to the TV, on the local network only.
 func dial(ctx context.Context, host string) (*wire.Conn, error) {
 	d := net.Dialer{Timeout: stepTimeout, Control: netguard.ControlHome}
 	c, err := d.DialContext(ctx, "tcp", addr(host))

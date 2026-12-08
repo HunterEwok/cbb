@@ -1425,7 +1425,7 @@ impl Service {
 
     /// cbb recovery in no group: restores the group of the recovery key
     /// typed from the sheet (or opened on a YubiKey) from a device of it
-    /// at home, and makes this device its root (`crate::restoring`); the
+    /// on the local network, and makes this device its root (`crate::restoring`); the
     /// service then starts in the group. The recovery key is not kept.
     pub(super) fn restore_group(&self, m: &Message) -> Result<Message> {
         let h = &m.header;

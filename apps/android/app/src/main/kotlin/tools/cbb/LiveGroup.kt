@@ -1089,10 +1089,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         get() = if (!hasGroup) null else runCatching { call(Request(away_status = AwayStatus())).away }
             .onFailure { Log.w(TAG, "reading where sync over the internet stands", it) }.getOrNull()
 
-    /** Whether the member reaches device now, at home or by any way. */
+    /** Whether the member reaches device now, on the local network or by any way. */
     fun reaches(device: String): Boolean = devices.any { it.id == device && it.online && !it.isSelf }
 
-    /** Turns sync over the internet on or off in the member; on means the person agreed to reach a server outside home. */
+    /** Turns sync over the internet on or off in the member; on means the person agreed to reach a server on the internet. */
     fun setAwayFromHome(on: Boolean) {
         call(Request(away_set = AwaySet(on = on, consent = on)))
     }
@@ -2092,7 +2092,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         /** How long the button waits for a computer to connect before it says none is. */
         const val CONNECT_WAIT_MS = 5_000L
 
-        /** The member port the phone takes members on at home, as the computers'; another when it is taken. */
+        /** The member port the phone takes members on on the local network, as the computers'; another when it is taken. */
         const val MEMBER_PORT = 8764
 
         fun defaultFile(context: Context) = File(context.filesDir, "cbb/group.json")

@@ -94,8 +94,8 @@ fn a_paused_member_neither_dials_nor_takes() {
     a.resume();
     assert!(!Peers::is_paused(&*a));
     let far = a.dial_ended(SocketAddr::from(([8, 8, 8, 8], 9)), None).unwrap_err();
-    assert!(far.message().contains("home network"));
-    // Found at home, and lost.
+    assert!(far.message().contains("local network"));
+    // Found on the local network, and lost.
     let id = shown(&DeviceId([5; 16]));
     a.found(&id, true);
     assert!(a.at_home(&DeviceId([5; 16])));
@@ -162,11 +162,11 @@ fn a_device_sends_its_hub_the_tunnels_key_and_keeps_its_offer() {
     b.close();
 }
 
-/// Sync over the internet on the records of 0.6 end to end: at home the hub
+/// Sync over the internet on the records of 0.6 end to end: on the local network the hub
 /// takes the device's key and answers with its offer; over the internet (the
 /// device started again with no way to the hub but the tunnel) the device
 /// reaches the hub through its tunnel, AmneziaWG on, under a pre-shared key
-/// of their connection at home, and the member connection runs through it.
+/// of their connection on the local network, and the member connection runs through it.
 #[test]
 #[cfg(feature = "tunnel")]
 fn a_device_reaches_its_hub_of_0_6_through_the_tunnel() {
@@ -202,7 +202,7 @@ fn a_device_reaches_its_hub_of_0_6_through_the_tunnel() {
         None,
         log,
     );
-    until("the hub's offer at home", || {
+    until("the hub's offer on the local network", || {
         dev_away.live_status().is_some_and(|s| s.hub_device == id_text(&b.mesh.device()))
     });
     let kept = crate::tunnel::State::load(&da).unwrap().unwrap().hubs;
@@ -386,7 +386,7 @@ fn members_of_0_6_meet_at_the_groups_relay() {
             )
         })
         .unwrap();
-    // At home first: b takes the settings and the period, and the root
+    // On the local network first: b takes the settings and the period, and the root
     // lists b's server key on the relay's face.
     let member_port = crate::discovery::listen(b.clone(), 0, log.clone()).unwrap();
     let dialer = a.clone();
@@ -481,7 +481,7 @@ fn a_hub_of_0_6_registers_with_its_forwarder() {
     // each a face, which b takes from it.
     let servers = [&f, &no].map(|fw| crate::faces::Server { pin: fw.pin, address: fw.addr.to_string() });
     a.mesh.set_hub_forwarders(b.mesh.device(), servers.to_vec()).unwrap();
-    // At home: the root lists b's server key on the forwarder's face.
+    // On the local network: the root lists b's server key on the forwarder's face.
     let member_port = crate::discovery::listen(b.clone(), 0, log.clone()).unwrap();
     let dialer = a.clone();
     std::thread::spawn(move || dialer.mesh.dial(SocketAddr::from(([127, 0, 0, 1], member_port)), None));

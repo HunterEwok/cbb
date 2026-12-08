@@ -47,7 +47,7 @@ func newZone(id string, port uint16, txt []string) *zone {
 // Published reports whether an address may be published: private IPv4,
 // unique-local IPv6 and link-local IPv6, and 100.64.0.0/10 when the
 // setting CBB_HOME_CGNAT counts it as home (netguard.SetCGNAT). Other
-// addresses would be reachable from outside the home network or are not
+// addresses would be reachable over the internet or are not
 // meant for it.
 func Published(a netip.Addr) bool {
 	a = a.Unmap()

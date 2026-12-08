@@ -129,7 +129,7 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(a.invite.state, 'idle');
   });
 
-  it('joins by the six digits of a window at home', async () => {
+  it('joins by the six digits of a window on the local network', async () => {
     const a = await started('no_group');
     a.joinByWindow('123 456');
     await until(() => a.joiner.state === 'dialing' && a.joiner.process.length > 0);
@@ -318,7 +318,7 @@ describe('the app on the fake engine', () => {
     assert.match(a.invite.error, /^error_invite_failed/);
   });
 
-  it('opens a pairing window on the home network', async () => {
+  it('opens a pairing window on the local network', async () => {
     const a = await started('root', Membership.of06(ME, GROUP, true));
     a.openWindow();
     await until(() => a.window.state === 'open');

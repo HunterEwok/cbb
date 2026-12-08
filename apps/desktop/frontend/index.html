@@ -18,7 +18,7 @@
     <div class="tools">
       <div class="switches" id="switches" hidden>
         <button class="icon toggle" id="sync" data-icon="house" aria-pressed="true" data-t-title="Sync: tap to turn it off or on; hold it for a time"></button>
-        <button class="icon toggle" id="away" data-icon="globe" aria-pressed="false" data-t-title="Internet: sync not only on the home network"></button>
+        <button class="icon toggle" id="away" data-icon="globe" aria-pressed="false" data-t-title="Internet: sync not only on the local network"></button>
         <span id="away-badge" class="badge" hidden></span>
       </div>
       <div class="segmented" id="layouts" role="radiogroup">
@@ -236,7 +236,7 @@
           <label class="switch"><input type="checkbox" id="hub-allow"> <span data-t>Can be made a hub</span></label>
           <p class="dim small" data-t>The group's admins may make this computer a hub even while Internet is off here; that turns it on.</p>
         </div>
-        <!-- The servers outside home: this hub's strict networks and forwarder, and the group's relay. -->
+        <!-- The servers on the internet: this hub's strict networks and forwarder, and the group's relay. -->
         <div id="servers-box"></div>
         <div class="menu-items">
           <button type="button" class="glass" id="advanced-why" data-t>Why it does not sync</button>

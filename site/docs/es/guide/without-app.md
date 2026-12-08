@@ -67,7 +67,7 @@ Luego escribe la clave de recuperación de la hoja cuando te la pida (o pasa `-y
 
 ## Unirse desde otra red
 
-Para añadir un ordenador que no está en tu red doméstica, puedes enviar una [invitación a través de un hub](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation), o emparejar a través de un túnel SSH o de tu propia VPN.
+Para añadir un ordenador que no está en tu red doméstica, puedes enviar una [invitación a través de un hub](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation), o emparejar a través de un túnel SSH o de tu propia VPN.
 
 ### Por SSH
 

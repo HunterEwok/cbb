@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! A phone admits a device on the records of 0.6 (format section 11.1):
-//! once a pairing session is approved (at home by both persons' "they
+//! once a pairing session is approved (on the local network by both persons' "they
 //! match", by an invitation by its secret), the app's root or admin key
 //! signs the joiner's first record as the core's admission rules give it
 //! (`join::decide::joiner_record`), and the Welcome goes with the set that
@@ -28,7 +28,7 @@ fn signer_of(set: &RecordSet, key: &dyn ExternalKey) -> Signer {
 /// Writes the joiner's first record into `set` with `key` and gives the
 /// frames of message 67 and its parts. `own` is the admitting device's
 /// member key: an admin's own device must be one that may admit. The
-/// profile bounds what the record gives; at home it is `Profile::home`,
+/// profile bounds what the record gives; on the local network it is `Profile::home`,
 /// the same for every device (D-148): the core gives a light device no
 /// rights and a hub's right only to a build that serves as one.
 #[allow(clippy::too_many_arguments, reason = "each is one input of the admission")]
@@ -86,7 +86,7 @@ mod tests {
     }
 
     /// A group a phone made, with its root key, and the session's ends up to
-    /// the approval at home.
+    /// the approval on the local network.
     fn approved(
         tag: &str,
         role: u64,

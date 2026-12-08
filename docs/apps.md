@@ -66,7 +66,7 @@ In the user interface, the device that holds the group's root key is called the 
      discovers the window over mDNS; Aurora OS also accepts pasted links and HarmonyOS scans QR
      codes with Scan Kit. A wrong code joins no device and writes nothing; three failed attempts or
      one admitted device close the window.
-   - **Join with an invitation:** For joining from outside the home network through a group hub
+   - **Join with an invitation:** For joining over the internet through a group hub
      ([protocol.md](protocol.md), section 12). The user scans the invitation QR code, pastes its
      text, or opens an invitation file (up to 4096 bytes). A confirmation screen warns to join only
      requested invitations (invitations disclose no group, hub, or expiry before joining;
@@ -92,10 +92,10 @@ In the user interface, the device that holds the group's root key is called the 
      ([design.md](design.md), "Sync on and off").
    - **Internet** (globe icon): Toggles syncing over the internet. Turning it on asks for consent
      the first time only (the Apple apps keep the yes in `InternetConsented`); while **Sync** is off, **Internet** waits in a disabled state. In the Apple apps it
-     shows off then: turning **Home network** off turns **Internet** off too, and it turns on only while
-     **Home network** is on.
+     shows off then: turning **Local network** off turns **Internet** off too, and it turns on only while
+     **Local network** is on.
    - On the iPhone and iPad, the reference ([The reference apps](#the-reference-apps)), the two
-     are switches named **Home network** (Wi-Fi symbol, with times to turn sync off for) and 
+     are switches named **Local network** (Wi-Fi symbol, with times to turn sync off for) and 
      **Internet** (globe), and while something is wrong a small symbol at the bottom of Home opens **Why
      it does not sync**; the other phone apps follow them.
    - **Opening-app sync rule (D-128):** Home has no manual Send button. On launch or return from the
@@ -180,7 +180,7 @@ In the user interface, the device that holds the group's root key is called the 
 3. **Add a device.** Opens a 5-minute pairing window on the main device or an admin phone
    (`PairingView.swift` / `AddDeviceView.swift`, `Pairing06.kt`, `WindowPage.qml`,
    `OpenWindow.ets`), showing a QR code and 6 digits while announcing `_cbb._tcp` (`p=1`, `f`, `i`)
-   on the home network. The joining device scans the QR code or enters the 6 digits and joins
+   on the local network. The joining device scans the QR code or enters the 6 digits and joins
    directly without a second confirmation prompt. On iOS the screen opens the camera first: a
    joining device's own code (D-154) asks **Add <name>?**, and on yes the window opens for that
    device alone (`AddDevice.joiner`), showing nothing while it dials; **Show QR Code** opens the
@@ -424,7 +424,7 @@ the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECU
 screenshots.
 
 On a device in no group, **Restore a group** on Start takes the same key and restores the group
-there (D-158): the engine finds a device of the group on the home network (the iPhone browses
+there (D-158): the engine finds a device of the group on the local network (the iPhone browses
 Bonjour for the group the sheet names and hands it the addresses; the Mac's service browses mDNS),
 takes the group from it and makes this device the main device. Every device stays, so nothing is
 previewed; a lost one is removed from Home afterward. A YubiKey works on the Mac; on the iPhone the
@@ -441,7 +441,7 @@ their screens, words and behaviour. What they share:
 
 - **Words.** One label everywhere, from the termbase (`apps/l10n/terms.json`): **This device**
   for the device the app runs on (never This Mac or This phone), **Main device**, **Admin**,
-  **Hub**, **Internet**, **Home network**.
+  **Hub**, **Internet**, **Local network**.
 - **Tiles.** All tiles of a screen have one height. On the iPhone, iPad and Mac a tile shows its
   chips as symbols in one row, and a legend under the tiles names the symbols the group's
   devices carry; the device card shows the chips with their words; at the accessibility text
@@ -455,7 +455,7 @@ their screens, words and behaviour. What they share:
   wider than 320 points (growing with the text size on the iPhone and iPad), and the grid is
   centred, so a few devices never fill a wide window. **View**, **Tile size to fit**, **Large
   tiles** and **Normal tiles** fix the size (`TileSize`, `TileMetrics` in `Views/Tiles.swift`).
-- **Switches.** **Home network** (Wi-Fi symbol) turns sync on or off, with a menu of times to turn it
+- **Switches.** **Local network** (Wi-Fi symbol) turns sync on or off, with a menu of times to turn it
   off for; **Internet** (globe) turns sync over the internet on after a question. They sit in
   the window's or the screen's header, as Apple's guidelines put switches in content, and the
   Watch shows the same two.
@@ -481,7 +481,7 @@ their screens, words and behaviour. What they share:
   moving the group to this device with the recovery key, and last, for the main device
   and admins, **Servers and networks** behind its own switch (where this device stands with the
   hub's forwarder and the blind relay, the hub's strict networks, the relay's address), then
-  **About**. Each server outside home is **Project server** (cbb.tools, filled in, not edited) or
+  **About**. Each server on the internet is **Project server** (cbb.tools, filled in, not edited) or
   **Your own server** (its address and key): **Strict networks** (on the iPhone the group's hub,
   on a Mac that is a hub its own) and, on that Mac, **Forwarder** (the project's from the start); the **Blind relay**
   (off by default), which the main device chooses and the others see. Home shows the hub's
@@ -510,7 +510,7 @@ list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. 
 details** is on, each row also shows its code and `detail` text. In the reference apps a reason
 that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet** for `away_off`
 (the consent question the first time), **Leave the group** for `removed`, and on the Mac **This is
-my home network** for `new_network`.
+my local network** for `new_network`.
 
 | Code | Level | Parameters | Meaning |
 |---|---|---|---|
@@ -526,13 +526,13 @@ my home network** for `new_network`.
 | `stopped` | `stop` | — | Group records halted exchange until the main device decides. |
 | `sync_off` | `stop` | `until_ms` | Sync is turned off locally (timed or indefinite). |
 | `away_off` | `stop` | — | No group peer is on this network; turn **Internet** on. |
-| `new_network` | `stop` | `devices` | Computer has not met its group on these interfaces (mark home via app button or `sudo cbb network`). |
+| `new_network` | `stop` | `devices` | Computer has not met its group on these interfaces (mark it trusted via app button or `sudo cbb network`). |
 | `no_hub` | `stop` | `detail` | **Internet** is on, but the group has no hub. |
-| `hub_not_met` | `stop` | `detail` | **Internet** is on, but this device has not met the hub at home since: a hub gives a device its way in only on a connection at home. |
+| `hub_not_met` | `stop` | `detail` | **Internet** is on, but this device has not been on the hub's local network since: a hub gives a device its way in only on a connection on the local network. |
 | `tunnel_blocked` | `stop` | `device`, `detail` | Plain WireGuard tunnel to hub did not connect; network may block it. |
 | `hub_unreachable` | `stop` | `device`, `detail` | Hub did not answer even with an obfuscated tunnel. |
 | `relay_down` | `stop` | `detail` | Blind relay did not answer. |
-| `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it outside the home network once they met it at home with **Internet** on. |
+| `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it over the internet once they have been on its local network with **Internet** on. |
 | `alone` | `stop` | `detail` | Connected to hub or relay, but no other group device is online. |
 | `secrets_stopped` | `warn` | — | Group stopped sending secrets until the main device decides. |
 | `no_secrets_here` | `warn` | — | Group does not seal secrets to this device. |
@@ -542,7 +542,7 @@ my home network** for `new_network`.
 | `forwarder_down` | `warn` | `detail` | Hub's forwarder rejected or missed registration. |
 | `entries_stale` | `warn` | `detail` | Forwarder entry-point list is out of date. |
 | `newer` | `warn` or `stop` | `value` | Group holds records or settings from a newer version (`stop` when `update_needed` is set). |
-| `unreached` | `warn` | `devices` | Home peers cannot connect inbound to this computer (firewall). |
+| `unreached` | `warn` | `devices` | Peers on the local network cannot connect inbound to this computer (firewall). |
 | `only_device` | `info` | — | Only device in the group; add another phone or computer. |
 | `copy_waits` | `info` | `devices` | Copies are waiting for their senders' device records. |
 | `devices_offline` | `info` | `devices` | Listed peers are offline (shown only while at least one peer is connected). |
@@ -570,7 +570,7 @@ phone-level trust; without both, the device warns before creating a group.
   protection and rights as an iPhone (Secure Enclave). On Start under **Create a group**, it notes
   that the main device is best kept on a device always at hand, such as a phone. In a regular-width
   window, Home uses a split view:
-  - **Sidebar** (280–400 pt, 320 pt default): Group header with online count and **Home network** /
+  - **Sidebar** (280–400 pt, 320 pt default): Group header with online count and **Local network** /
     **Internet** switches (wrapping below the count via `ViewThatFits` when narrow); **Devices**
     (**All devices**, **Needs attention** when any device is frozen, and each collection with its
     count and rename/ungroup context menu); and **Settings** (Appearance, Notifications, Recovery
@@ -740,7 +740,7 @@ Using the phone's dark theme palette, it displays:
 
 - Online device count and each device with its icon, live status dot and its role under its name
   (**Main device**, **Admin**, **Hub**, **Frozen**), grouped by the phone's collections.
-- The phone's **Home network** (Wi-Fi symbol) and **Internet** (globe) switches, plus where sync
+- The phone's **Local network** (Wi-Fi symbol) and **Internet** (globe) switches, plus where sync
   over the internet stands.
 
 Online follows one rule on every device (`host.near` in [api.md](api.md)): a device this one
@@ -865,7 +865,7 @@ polls status and devices every 4 seconds.
 - **Menu bar item (`CBBMacApp.swift`, `SettingsView.swift`):** Runs without a Dock icon
   (`LSUIElement: true`) while its window is closed; while the window is open the app is an
   ordinary one (`NSApp.setActivationPolicy(.regular)`), in the Dock, Command-Tab and Stage
-  Manager. Shows online device count, **Home network** (a checkmark, with **Turn sync off** and its
+  Manager. Shows online device count, **Local network** (a checkmark, with **Turn sync off** and its
   times), **Internet** (the first time, turning it on opens the window for consent), **Open CBB**, **Settings**,
   any available update, and **Quit**. Uses template SVG images generated by `tools/icon` in three
   states (no group or problem, in group, another device online). Registers as a login item on first
@@ -881,7 +881,7 @@ polls status and devices every 4 seconds.
   `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
   joining), and **Restore a group** (`RecoverySheet` in no group: the recovery key, or a YubiKey).
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
-  header with the **Home network** switch (direct control socket `sync`) and the **Internet**
+  header with the **Local network** switch (direct control socket `sync`) and the **Internet**
   switch (`cbb global`), update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
   with `cbb resolve` / `cbb remove` on main device, local mute banner, newer records), group notices
   one at a time with a close button (`dismiss` over the control socket when dismissable), the **Why it
@@ -1151,7 +1151,7 @@ page's pull-down menu while connected). Aurora's system pairing dialog handles p
 
 ## A computer as a TV's remote
 
-A computer can type onto a TV over the home network without installing an app on the TV
+A computer can type onto a TV over the local network without installing an app on the TV
 (`cbb remote` in [cli.md](reference/cli.md), implemented in `internal/tvremote`). The TV is a local
 target of that computer, not a group member, and holds no group keys. Paired TVs (up to 16) are
 stored in `tvs.json`.
@@ -1169,7 +1169,7 @@ stored in `tvs.json`.
 - **Roku (`internal/tvremote/roku`):** Sends HTTP External Control Protocol (`POST /keypress/...`)
   requests on TCP 8060 with no pairing or encryption. Adding a Roku requires explicit consent
   (`-consent`), and Roku OS 14.1 and later require **Control by mobile apps** to be enabled.
-- **Home network restriction:** `CheckHost` rejects non-home addresses at add time, and every
+- **Local network restriction:** `CheckHost` rejects non-local addresses at add time, and every
   connection enforces `netguard.ControlHome` regardless of DNS changes.
 - **Errors and tests:** Errors name the TV, protocol, and required user action, with underlying
   errors in details. Unit tests run against fake servers (`androidtv/atvtest`, `appletv/atvtest`,

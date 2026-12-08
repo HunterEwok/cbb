@@ -63,7 +63,7 @@ public nonisolated struct Cbb_Api_V1_HostLost: Sendable {
   public init() {}
 }
 
-/// host.listen: open the port for pairing at home.
+/// host.listen: open the port for pairing on the local network.
 public nonisolated struct Cbb_Api_V1_HostListen: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

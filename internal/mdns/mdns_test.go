@@ -1280,7 +1280,7 @@ func TestPublishOnlyWhereAllowed(t *testing.T) {
 }
 
 func TestOnlyListedInterfaces(t *testing.T) {
-	// A router limited to br-lan is found on its home network, and neither
+	// A router limited to br-lan is found on the local network, and neither
 	// publishes nor browses on its internet side, even with a private
 	// address there (double NAT).
 	var lan, wan fakeLink

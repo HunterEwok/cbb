@@ -23,9 +23,9 @@
 //!   out the first);
 //!   a second knock of the same counts as an attempt. The invitation is
 //!   the one of the guest path the joiner came by, as the holder knows it;
-//!   an Info that names another is refused. From the home network, where
+//!   an Info that names another is refused. From the local network, where
 //!   no guest path tells it, one request per source address and at most 32
-//!   in all, the oldest giving way. So a host on the home network can push
+//!   in all, the oldest giving way. So a host on the local network can push
 //!   other requests from home out (requests the holder cannot tell apart
 //!   by invitation), and the joiner then asks again; home is the trusted
 //!   network, and an admin there admits directly.
@@ -47,7 +47,7 @@ pub const MAX_REQUESTS: usize = 16;
 /// The most requests of one invitation: whoever holds one invitation
 /// cannot take the places of the others.
 pub const MAX_PER_INVITATION: usize = 2;
-/// The most requests from the home network, where no guest path tells the
+/// The most requests from the local network, where no guest path tells the
 /// invitation: one per source address, the oldest giving way.
 pub const MAX_HOME: usize = 32;
 /// The most requests in one `waiting` message: those by guest paths and
@@ -61,7 +61,7 @@ pub enum Came {
     /// holder knows it (the `guest` message that opened the path), not as
     /// the joiner names it.
     Path([u8; 16]),
-    /// From the home network, from this source address.
+    /// From the local network, from this source address.
     Home(core::net::IpAddr),
 }
 

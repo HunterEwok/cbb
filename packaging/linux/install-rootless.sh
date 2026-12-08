@@ -232,7 +232,7 @@ answers "$cbb" || true
 . "$here/../update.sh"
 update_setup "$cbb" "$bin" "$auto"
 
-say "CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the home network. To remove it: %s" "$(id -un)" "$port" "$port" "sh $share/uninstall.sh"
+say "CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s" "$(id -un)" "$port" "$port" "sh $share/uninstall.sh"
 run=cbb
 case ":$PATH:" in
 *":${cbb%/*}:"*) ;;

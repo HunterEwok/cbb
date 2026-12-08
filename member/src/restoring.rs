@@ -4,7 +4,7 @@
 //! A device in no group restores a group with its recovery key and becomes
 //! its root (`cbb recovery` in no group, the apps' "Restore a group";
 //! docs/protocol.md, section 6, "Restoring with the recovery key"). It
-//! makes its member key, finds a member of the group at home by mDNS (by the
+//! makes its member key, finds a member of the group on the local network by mDNS (by the
 //! sheet's Group ID when its QR code names one, else any member), dials it
 //! and proves the group's recovery key (`cbb_core::join::restore`). The
 //! member sends the whole set; this device checks it against both halves of
@@ -91,14 +91,14 @@ pub fn restore(dir: &Path, sheet: &Sheet, me: &Me<'_>, at: Option<SocketAddr>) -
     restore_from(dir, sheet, me, &members, &keys)
 }
 
-/// The members of the sheet's group that mDNS finds at home, by its tag
+/// The members of the sheet's group that mDNS finds on the local network, by its tag
 /// when the sheet names the group.
 pub fn members_of(sheet: &Sheet) -> Result<Vec<Vec<SocketAddr>>> {
     let tag = sheet.group.as_ref().map(|g| cbb_core::bytes::hex(&g.0[..8]));
     let found = crate::discovery::find_members(crate::discovery::PAIRING_BROWSE, tag.as_deref())?;
     if found.is_empty() {
         return Err(Error::msg(cbb_core::en!(
-            "no device of the group found on this network: turn one on at home, on the same network as this device"
+            "no device of the group found on this network: turn one on on the local network, on the same network as this device"
         )));
     }
     Ok(found)

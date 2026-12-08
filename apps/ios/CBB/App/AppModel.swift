@@ -860,7 +860,7 @@ final class AppModel: ObservableObject {
             isAdmin = group.isAdmin
             joiningInvite = nil
             phase = .home
-            message = String(localized: "This phone is in the group. Outside the home network it syncs through the group's hub.", bundle: .app)
+            message = String(localized: "This phone is in the group. Over the internet it syncs through the group's hub.", bundle: .app)
         } catch is CancellationError {
         } catch {
             message = Self.describe(error)
@@ -929,7 +929,7 @@ final class AppModel: ObservableObject {
 
     /// Joins a group of 0.6 by a window's scanned or pasted QR code, or by
     /// the six digits the person typed from the window's screen (the window
-    /// is then found on the home network), then goes Home. The join screen
+    /// is then found on the local network), then goes Home. The join screen
     /// runs it, so leaving it cancels it.
     func joinByWindow(_ text: String) async -> Bool {
         let qr = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1345,7 +1345,7 @@ final class AppModel: ObservableObject {
             Island.end(.away)
         }
         // The last failure only while it is still trying; once connected or
-        // at home it is old news. The member logs each failure itself.
+        // on the local network it is old news. The member logs each failure itself.
         let failing = a.status == .connecting ? a.error : nil
         if notifies { Notifier.shared.away(trying: a.on && failing != nil) }
         keep(\.away, Away(on: a.on, status: a.status, error: failing.map {
@@ -1443,7 +1443,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Turns sync over the internet on or off; the hub's answer comes on the
-    /// next connection at home.
+    /// next connection on the local network.
     func setAway(_ on: Bool) async {
         do {
             try await group.setAwayFromHome(on)
@@ -1743,7 +1743,7 @@ final class AppModel: ObservableObject {
 
     /// Turns sync on this phone on, or off for forMS milliseconds, 0 for
     /// until turned on again (design.md, "Sync on and off"). Off turns sync
-    /// over the internet off too: the user turns it on again after At home.
+    /// over the internet off too: the user turns it on again after On the local network.
     func turnSync(_ on: Bool, forMS: Int64 = 0) {
         if !on, away?.on == true { Task { await setAway(false) } }
         do {
@@ -2164,7 +2164,7 @@ final class AppModel: ObservableObject {
         }
         if let f = error as? LiveGroup.Failure {
             switch f {
-            case .noNetwork: return String(localized: "Connect this phone to your home Wi-Fi, then try again.", bundle: .app)
+            case .noNetwork: return String(localized: "Connect this phone to the same local network as your computers, then try again.", bundle: .app)
             case .timedOut: return String(localized: "No phone scanned the code in five minutes. Try again.", bundle: .app)
             case .notAdmin: return String(localized: "Only an admin phone can do this.", bundle: .app)
             case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)

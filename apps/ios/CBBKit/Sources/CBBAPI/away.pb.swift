@@ -186,7 +186,7 @@ public nonisolated struct Cbb_Api_V1_AwaySet: Sendable {
 
   public var on: Bool = false
 
-  /// The person agreed to reach a server outside home.
+  /// The person agreed to reach a server on the internet.
   public var consent: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()

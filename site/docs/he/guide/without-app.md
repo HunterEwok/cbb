@@ -67,7 +67,7 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## הצטרפות מרשת אחרת
 
-כדי להוסיף מחשב שאינו נמצא ברשת הביתית שלכם, אפשר לשלוח [הזמנה דרך רכזת](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation), או לצמד דרך מנהרת SSH או ה-VPN שלכם.
+כדי להוסיף מחשב שאינו נמצא ברשת הביתית שלכם, אפשר לשלוח [הזמנה דרך רכזת](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation), או לצמד דרך מנהרת SSH או ה-VPN שלכם.
 
 ### דרך SSH
 

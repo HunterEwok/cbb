@@ -23,7 +23,7 @@ import (
 // the host pairs with an Android TV or an Apple TV as its remote, or takes a Roku the
 // user allowed, types on it what cbb remote type gives it, and, when the
 // user sends them there, the remote pastes of the group's admins. A TV is
-// reached only on the home network.
+// reached only on the local network.
 
 // tvPairWait is how long a pairing waits for the code or PIN the TV shows.
 const tvPairWait = 2 * time.Minute
@@ -145,7 +145,7 @@ func (h *Host) addTV(ctx context.Context, st *tvremote.State, m *control.Message
 	switch kind {
 	case tvremote.Roku:
 		if !m.Consent {
-			return errors.New("a Roku takes keys over plain HTTP: the text crosses the home network unencrypted, and anyone on it can type on the Roku too; add it with -consent if that is all right")
+			return errors.New("a Roku takes keys over plain HTTP: the text crosses the local network unencrypted, and anyone on it can type on the Roku too; add it with -consent if that is all right")
 		}
 		name, err := roku.New(host, TVDial).Name(ctx)
 		name = tvremote.CleanName(name)
@@ -307,7 +307,7 @@ func (h *Host) TVStatus() []control.TV {
 // in for it.
 var AppleTVName = appletv.Name
 
-// TVDial connects to a TV: only on the home network (tvremote.Dialer). A
+// TVDial connects to a TV: only on the local network (tvremote.Dialer). A
 // variable for the tests.
 var TVDial = func(ctx context.Context, network, addr string) (net.Conn, error) {
 	return tvremote.Dialer().DialContext(ctx, network, addr)

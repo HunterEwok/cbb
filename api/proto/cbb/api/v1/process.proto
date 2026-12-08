@@ -25,7 +25,7 @@ message ProcessOpen {
     WatchSign watch_sign = 7;
   }
 
-  // Add a device at home (the main device; with core 0.6 also an admin).
+  // Add a device on the local network (the main device; with core 0.6 also an admin).
   // The device joins as a plain member; the root makes it an admin later.
   message AddDevice {
     reserved 3;
@@ -56,7 +56,7 @@ message ProcessOpen {
       OwnCode own_code = 6;
     }
     string name = 4;
-    // The person agreed to reach a server outside home (an invitation).
+    // The person agreed to reach a server on the internet (an invitation).
     bool consent = 5;
 
     message OwnCode {}
@@ -87,7 +87,7 @@ message ProcessOpen {
   // Make this device the main device with the recovery key. On a device
   // in no group it restores the group: the app gives the key of the main
   // device first (host.group_key), answers need_key with the sheet, and
-  // the engine takes the group from a device of it at home (connecting,
+  // the engine takes the group from a device of it on the local network (connecting,
   // with browse); done when this device is the group's main device.
   message ChangeRoot {}
 
@@ -269,7 +269,7 @@ message ProcessState {
     string name = 1;
     string os = 2;
     // Fingerprint of the new device's key, to compare (empty with core 0.6
-    // at home).
+    // on the local network).
     string fingerprint = 3;
     DeviceRef accepted_by = 4;
   }

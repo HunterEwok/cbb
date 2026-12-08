@@ -144,7 +144,7 @@ struct DeviceDetailView: View {
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             // Asked only of the last hub: said plainly, as the Mac app says it.
-            Text("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
+            Text("The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
         }
         .alert(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing) {
             Button {
@@ -152,7 +152,7 @@ struct DeviceDetailView: View {
             } label: { Text("Make it a hub") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
+            Text("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
         }
     }
 
@@ -212,7 +212,7 @@ struct DeviceDetailView: View {
     }
 
     /// Another device an admin muted: until when, and the way back, as
-    /// Slack shows a pause. This phone's own sync is Home's At home
+    /// Slack shows a pause. This phone's own sync is Home's On the local network
     /// switch.
     @ViewBuilder private func mutedLine(_ d: AppModel.Computer) -> some View {
         if !d.isSelf, model.shownMuted(d) {

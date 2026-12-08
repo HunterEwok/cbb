@@ -27,7 +27,7 @@
 //!   messages lost); a hub back from a saved state at most 4 of the
 //!   device's connections old; a device back from a saved state that still
 //!   holds one of the hub's last 4 received keys or its last 2 handshake
-//!   keys (about 3 connections at home with a trip after each). Beyond
+//!   keys (about 3 connections on the local network with a trip after each). Beyond
 //!   that the device is out over the internet until its next direct
 //!   connection with the hub, which mends it. Nothing more is promised.
 //! - **The responder's answer** (for the service, wave 5): WireGuard mixes

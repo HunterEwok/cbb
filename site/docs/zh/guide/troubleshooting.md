@@ -94,7 +94,7 @@
   - 你当前所处的网络屏蔽了 WireGuard 或 UDP 流量。
 - **解决方法**：
   1. 在不在家庭网络中的设备和中心节点上都运行 `cbb global`，查看确切的失败原因。
-  2. 如果你家位于运营商级 NAT 之后或端口转发无效，请将中心节点切换到转发器（运行 `sudo cbb global hub` 使用项目转发器；见[通过互联网](over-the-internet.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)）。
+  2. 如果你家位于运营商级 NAT 之后或端口转发无效，请将中心节点切换到转发器（运行 `sudo cbb global hub` 使用项目转发器；见[通过互联网](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)）。
   3. 如果 `cbb global` 提示系统的出站网络规则滞后，请在该电脑上运行 `sudo cbb global allow`。
   4. 如果设备在设置变更后从未在家中遇到过中心节点，请先让它连接一次家庭网络（并在手机上短暂打开应用）。
   5. 如果当前网络会过滤 VPN，请确认中心节点上已启用 AmneziaWG 和 VLESS（[屏蔽 VPN 的网络](blocked-networks.md)）。如果项目转发器的入口点已过期，请用 `sudo cbb global entries import STRING` 导入新的已签名入口点。

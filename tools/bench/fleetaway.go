@@ -131,7 +131,7 @@ type awayGroup struct {
 // fwdState is where the fleet's forwarder keeps its key.
 const fwdState = "/var/lib/cbbforward"
 
-// newAwayGroup forms a group of n members at home, the first its hub, the
+// newAwayGroup forms a group of n members on the local network, the first its hub, the
 // internet, and a forwarder the hub registers with.
 func newAwayGroup(ctx context.Context, r *Report, f *Fleet, suite string, n int) *awayGroup {
 	return newAwayGroupWith(ctx, r, f, suite, n, noVLESS)
@@ -218,7 +218,7 @@ func (a *awayGroup) startWeb(ctx context.Context) error {
 	return nil
 }
 
-// another forms another group of n members at home whose hub is reached
+// another forms another group of n members on the local network whose hub is reached
 // at the public address pub, on the same internet and forwarder as a.
 func (a *awayGroup) another(ctx context.Context, r *Report, suite string, n int, pub string, more ...string) *awayGroup {
 	g := fleetGroup(ctx, r, a.f, suite, n)
@@ -588,7 +588,7 @@ func awayHub(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 }
 
 // hubMoves (W14, W15): the hub moves to an admin computer and a client away
-// follows without coming home; then the root is a hub again beside the
+// follows without returning to the local network; then the root is a hub again beside the
 // admin, serves while the admin stands by, the admin serves while the root
 // is off, and gives way once it is back; a copy made meanwhile reaches the
 // root.

@@ -1095,7 +1095,7 @@ public class ProcessState(
     public val os: String = "",
     /**
      * Fingerprint of the new device's key, to compare (empty with core 0.6
-     * at home).
+     * on the local network).
      */
     @field:WireField(
       tag = 3,

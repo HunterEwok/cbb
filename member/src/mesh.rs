@@ -384,7 +384,7 @@ impl Read for Reader<'_> {
 }
 
 /// A pairing's first frame (`join::first_frame`) on sock: within
-/// `discovery::HELLO_TIMEOUT` from another device of the home network, as
+/// `discovery::HELLO_TIMEOUT` from another device of the local network, as
 /// its handshake had to start; within the handshake's time from the
 /// loopback address, where a joiner comes from far through a tunnel or a
 /// relay.

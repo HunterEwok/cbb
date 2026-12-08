@@ -2,7 +2,7 @@
   2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  2. Permitir UDP 5353 entrante desde %s. Para: encontrar los dispositivos del grupo (mDNS).
 %s: removed the CBB rules.	%s: se quitaron las reglas de CBB.
 Firewall: closed the hub's UDP port %s.	Cortafuegos: se cerró el puerto UDP %s del hub.
-  In Firewall > Rules, on each interface of the home network (LAN and the others):	  En Firewall > Rules, en cada interfaz de la red de casa (LAN y las demás):
+  In Firewall > Rules, on each interface of the local network (LAN and the others):	  En Firewall > Rules, en cada interfaz de la red de casa (LAN y las demás):
     Pass, protocol TCP, source %s, destination This Firewall, port %s	    Pass, protocolo TCP, origen %s, destino This Firewall, puerto %s
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, protocolo UDP, los mismos orígenes, destino This Firewall, puerto 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  Añada a /etc/pf.conf, antes de las reglas que bloquean, y ejecute pfctl -f /etc/pf.conf:
@@ -98,7 +98,7 @@ a rootless install runs as a systemd user unit, and this session has no systemd 
 CBB is installed for the whole system here (%s), and one device runs one service; remove it first or keep it	CBB ya está instalado aquí para todo el sistema (%s), y un dispositivo ejecuta un solo servicio; quítelo primero o consérvelo
 the desktop agent did not start; it starts at your next login	el agente de escritorio no arrancó; arrancará en su próximo inicio de sesión
 CBB runs while you are logged in. To keep it running after you log out, an administrator runs: sudo loginctl enable-linger %s	CBB funciona mientras tenga la sesión iniciada. Para que siga funcionando al cerrarla, un administrador ejecuta: sudo loginctl enable-linger %s
-CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the home network. To remove it: %s	CBB funciona para %s en el puerto TCP %s, instalado sin root: nunca puede ser la raíz del grupo, un administrador ni el hub. Si un cortafuegos limita aquí las conexiones entrantes, un administrador permite TCP %s y UDP 5353 desde la red de casa. Para quitarlo: %s
+CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB funciona para %s en el puerto TCP %s, instalado sin root: nunca puede ser la raíz del grupo, un administrador ni el hub. Si un cortafuegos limita aquí las conexiones entrantes, un administrador permite TCP %s y UDP 5353 desde la red de casa. Para quitarlo: %s
 For copy and paste in tmux, add this line to ~/.tmux.conf: source-file -q %s/tmux.conf	Para copiar y pegar en tmux, añada esta línea a ~/.tmux.conf: source-file -q %s/tmux.conf
 Next: open a pairing window on a device of the group, then run %s pair -code here and type the six digits it shows.	Siguiente: abra una ventana de emparejamiento en un dispositivo del grupo, luego ejecute aquí %s pair -code y escriba los seis dígitos que muestra.
 this archive has no install-rootless.sh, so it cannot install without root	este archivo no tiene install-rootless.sh, así que no puede instalar sin root
@@ -107,9 +107,9 @@ an account named cbb exists here and is not this service's (its comment is not "
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	aquí existe un grupo llamado cbb con miembros (%s) y sin cuenta de servicio; esos miembros llegarían al servicio. Cambie el nombre del grupo o elimínelo y ejecute install.sh de nuevo.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	No instalada: la app de la bandeja, que necesita GTK 4 y WebKitGTK 6.0 (Debian y Ubuntu: %s; Fedora: %s). Instálelos y ejecute esto de nuevo para añadirla.
 could not load the uinput module now; it loads at the next boot	no se pudo cargar ahora el módulo uinput; se cargará en el próximo arranque
-100.64.0.0/10 counts as the home network on this device (--home-cgnat on).	En este dispositivo, 100.64.0.0/10 cuenta como red de casa (--home-cgnat on).
+100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	En este dispositivo, 100.64.0.0/10 cuenta como red de casa (--home-cgnat on).
 New member and admin keys of this device go into its TPM.	Las nuevas claves de miembro y de administrador de este dispositivo van a su TPM.
-CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the home network.	CBB usa el puerto TCP %s en lugar de 8764. Si un cortafuegos de la red limita las conexiones entrantes, permita TCP %s desde la red de casa.
+CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB usa el puerto TCP %s en lugar de 8764. Si un cortafuegos de la red limita las conexiones entrantes, permita TCP %s desde la red de casa.
 the uinput helper did not start; see journalctl -u cbb-uinput	el ayudante uinput no arrancó; vea journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	el agente de escritorio de %s no volvió a arrancar; arrancará en su próximo inicio de sesión
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow falló; ejecute sudo cbb global allow cuando el servicio esté en marcha.
@@ -121,7 +121,7 @@ CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes t
 %s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1	%s se compiló sin cgo, así que no puede enlazar el portapapeles de este Mac; use una compilación de una versión o compílelo con CGO_ENABLED=1
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place necesita una ruta de letras, dígitos y / . _ + -, no %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s es un enlace, probablemente de Homebrew; ejecute esto con --in-place %s
-100.64.0.0/10 counts as the home network on this Mac (--home-cgnat on).	En este Mac, 100.64.0.0/10 cuenta como red de casa (--home-cgnat on).
+100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on).	En este Mac, 100.64.0.0/10 cuenta como red de casa (--home-cgnat on).
 CBB is running on TCP port %s, in its group.	CBB funciona en el puerto TCP %s, en su grupo.
 CBB is removed, with this Mac's keys; it left its group.	CBB se quitó, con las claves de este Mac; salió de su grupo.
 CBB is removed. Its keys stay in %s/state for a reinstall; --purge removes them.	CBB se quitó. Sus claves quedan en %s/state para reinstalarlo; --purge las borra.
@@ -181,14 +181,14 @@ net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add terminó 
 creating the service	creando el servicio
 setting the service's path failed with %s	no se pudo fijar la ruta del servicio: %s
 setting the port	fijando el puerto
-100.64.0.0/10 counts as the home network on this PC (-HomeCgnat on).	En este PC, 100.64.0.0/10 cuenta como red de casa (-HomeCgnat on).
+100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	En este PC, 100.64.0.0/10 cuenta como red de casa (-HomeCgnat on).
 narrowing %s	restringiendo %s
 %s was not the administrators' own; it is now %s	%s no era de los administradores; ahora es %s
 allowing cbb in Windows Firewall	permitiendo cbb en el Firewall de Windows
 the local subnet	la subred local
 the local subnet and 100.64.0.0/10	la subred local y 100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group's servers.	CBB también añade una regla de salida que limita su servicio a la red de casa y, con cbb global on, a los servidores de su grupo.
-keeping the service on the home network	limitando el servicio a la red de casa
+CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB también añade una regla de salida que limita su servicio a la red de casa y, con cbb global on, a los servidores de su grupo.
+keeping the service on the local network	limitando el servicio a la red de casa
 starting the service	iniciando el servicio
 starting the agent with every sign-in	iniciando el agente en cada inicio de sesión
 starting the agent for %s	iniciando el agente para %s
@@ -233,14 +233,14 @@ the rights that confirm admin actions were not written; the Mac app asks for the
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s tiene SLH-DSA-SHA2-128s pero no la comprueba como la firma cbb; actualice openssl (o CBB_VERIFY=skip para instalar sin comprobar)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	no hay claves raíz en %s para comprobar la versión; no se instala (CBB_VERIFY=skip la instala sin comprobar)
 Checked against the roots in %s, not the built-in ones.	Comprobado con las raíces de %s, no con las incorporadas.
-The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	El cortafuegos de macOS está activado. Los dispositivos del grupo llegan a CBB por TCP %s y lo encuentran por mDNS (UDP 5353); CBB solo los acepta desde la red de casa.
+The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the local network.	El cortafuegos de macOS está activado. Los dispositivos del grupo llegan a CBB por TCP %s y lo encuentran por mDNS (UDP 5353); CBB solo los acepta desde la red de casa.
 Let CBB allow itself through the firewall and keep that rule current? [y/N]	¿Dejar que CBB permita su paso por el cortafuegos y mantenga esa regla al día? [s/N]
 The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	El cortafuegos de macOS está activado: CBB permitió su paso por él%s y mantiene esa regla al día.
 The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	El cortafuegos de macOS está activado y bloquea a CBB, así que los dispositivos del grupo no pueden llegar a este Mac. Para permitirlo, ejecute:
 Or run the installer again with --express, and CBB does it for you.	O ejecute el instalador de nuevo con --express, y CBB lo hará por usted.
 CBB is running on TCP port %s.	CBB funciona en el puerto TCP %s.
 The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	El cortafuegos (%s) está activado y bloquea a CBB, así que los dispositivos del grupo no pueden llegar a este ordenador. Para permitirlos:
-The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	El cortafuegos (%s) está activado. Los dispositivos del grupo llegan aquí a CBB, solo desde la red de casa:
+The firewall (%s) is on. The group's devices reach CBB here, from the local network only:	El cortafuegos (%s) está activado. Los dispositivos del grupo llegan aquí a CBB, solo desde la red de casa:
 Let CBB allow them and keep these rules current?	¿Dejar que CBB los permita y mantenga estas reglas al día?
 The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	El cortafuegos (%s) está activado: CBB permitió el paso a los dispositivos del grupo%s y mantiene estas reglas al día.
 CBB does not change pfSense's rules, and runs there unsupported.	CBB no cambia las reglas de pfSense y funciona allí sin soporte.

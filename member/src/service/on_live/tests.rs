@@ -622,7 +622,7 @@ fn a_computer_joins_from_afar_with_an_invitation() {
     assert!(dc.join(crate::live::invite::GUEST_FILE).exists(), "kept until the hub's offer");
     until("the record", || la.mesh.state().devices.iter().any(|d| d.name == "far"));
 
-    // The new member knows no address of the hub's at home: it reaches the
+    // The new member knows no address of the hub's on the local network: it reaches the
     // hub through the guest tunnel first, then with its own key.
     let lc = c.start_live(&config(&dc, Vec::new())).unwrap();
     let a_id = id_text(&la.mesh.device());
@@ -711,7 +711,7 @@ fn a_computer_joins_from_afar_through_the_hub() {
     // No hub yet: nothing to invite through.
     let e = invite_now(&a, &la, |_| {}).unwrap_err();
     assert!(e.message().contains("no hub of the group is connected"), "{}", e.message());
-    // b, paired at home, is the group's hub.
+    // b, paired on the local network, is the group's hub.
     let (_b, lb) = pair_at_home(&a, &la, &db, "box", &["hub"]);
     ask(&a, "hubs", |h| h.hubs = vec!["box".into()]).unwrap();
     // The hubs record's b first, then the root's own device (protocol

@@ -230,7 +230,7 @@ struct SettingsView: View {
                     }
                 }
                 // Last of the advanced ones, behind a switch of their own, as
-                // on the iPhone: the servers outside home and the hub's strict
+                // on the iPhone: the servers on the internet and the hub's strict
                 // networks, which the root and the admins set.
                 if model.inGroup, model.isAdmin {
                     Section {
@@ -348,7 +348,7 @@ enum AppLanguage {
 }
 
 /// The menu bar item, as the tray app's menu: where the group stands, the
-/// two switches (At home, with a time to turn sync off for, and Away from
+/// two switches (On the local network, with a time to turn sync off for, and Away from
 /// home), the window, its settings, an update, quit (docs/apps.md, The Mac
 /// app).
 struct MenuContent: View {
@@ -367,7 +367,7 @@ struct MenuContent: View {
         if model.inGroup {
             Divider()
             Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
-                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("Home network")
+                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("Local network")
             }
             .disabled(model.busy)
             if !model.syncOff {

@@ -94,7 +94,7 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
   - Mtandao unaotembelea unazuia trafiki ya WireGuard au UDP.
 - **Suluhisho:**
   1. Endesha `cbb global` kwenye kifaa kilicho nje ya mtandao wa nyumbani na kwenye kitovu vyote viwili ili kusoma hitilafu halisi.
-  2. Ikiwa nyumba yako iko nyuma ya carrier-grade NAT au uelekezaji wa milango unashindwa, badilisha kitovu kitumie kisambazaji (`sudo cbb global hub` kwa kisambazaji cha mradi; tazama [Kupitia intaneti](over-the-internet.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)).
+  2. Ikiwa nyumba yako iko nyuma ya carrier-grade NAT au uelekezaji wa milango unashindwa, badilisha kitovu kitumie kisambazaji (`sudo cbb global hub` kwa kisambazaji cha mradi; tazama [Kupitia intaneti](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)).
   3. Ikiwa `cbb global` inasema kanuni ya mfumo ya mtandao unaotoka nje iko nyuma, endesha `sudo cbb global allow` kwenye kompyuta hiyo.
   4. Ikiwa kifaa hakijawahi kukutana na kitovu nyumbani baada ya badiliko la mipangilio, kiunganishe na mtandao wako wa nyumbani mara moja (na ufungue programu ya simu kwa muda mfupi).
   5. Ikiwa mtandao unaotembelea unachuja VPN, hakikisha AmneziaWG na VLESS zimewashwa kwenye kitovu ([Mitandao inayozuia VPN](blocked-networks.md)). Ikiwa milango ya kuingilia ya kisambazaji cha mradi imepitwa na wakati, ingiza milango mipya iliyotiwa sahihi kwa `sudo cbb global entries import STRING`.

@@ -64,7 +64,7 @@ void PairWindow::open(const EngineRef &engine)
     m_joined.clear();
     const QStringList addrs = homeAddresses();
     if (addrs.isEmpty())
-        return fail({QCoreApplication::translate("Errors", "Connect the phone to your home Wi-Fi to add a device."),
+        return fail({QCoreApplication::translate("Errors", "Connect the phone to the same local network as your computers to add a device."),
                      QStringLiteral("window: no private IPv4 address")});
     Api::Arena a;
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_open_tag);
@@ -183,7 +183,7 @@ void Joiner::start(const EngineRef &engine, const QString &qr, const QString &di
         j.code.qr = a.str(qr.trimmed());
     }
     j.name = a.str(name);
-    Errors::log(qr.isEmpty() ? QStringLiteral("joiner: looking for a window at home") : QStringLiteral("joiner: dialing the window of the code"));
+    Errors::log(qr.isEmpty() ? QStringLiteral("joiner: looking for a window on the local network") : QStringLiteral("joiner: dialing the window of the code"));
     setState(QStringLiteral("dialing"));
     m_process.open(engine, r);
 }

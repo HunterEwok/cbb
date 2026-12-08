@@ -31,7 +31,7 @@ import okio.ByteString
 
 public class Settings(
   /**
-   * Largest copy, in bytes, this device sends or fetches at home.
+   * Largest copy, in bytes, this device sends or fetches on the local network.
    */
   @field:WireField(
     tag = 1,

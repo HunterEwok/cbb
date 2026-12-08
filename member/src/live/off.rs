@@ -4,7 +4,7 @@
 //! Sync over the internet on the records of 0.6 in a build without the tunnel,
 //! as for MIPS, where GotaTun lacks the 64-bit atomics it needs: never on.
 //! The device meets no hub and no relay, serves no invitation and syncs at
-//! home only; cbb global says why.
+//! local network only; cbb global says why.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -17,7 +17,7 @@ use crate::away::Away;
 use crate::error::{Error, Result};
 
 /// Why sync over the internet and the invitations from afar are off.
-pub(super) const NO_TUNNEL: &str = "this build of cbb has no tunnel for sync over the internet (MIPS); it syncs at home only, and joins at home with cbb pair";
+pub(super) const NO_TUNNEL: &str = "this build of cbb has no tunnel for sync over the internet (MIPS); it syncs on the local network only, and joins on the local network with cbb pair";
 
 impl Live {
     pub fn with_away(self: &Arc<Self>, _away: Arc<Away>) {}

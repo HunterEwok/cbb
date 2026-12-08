@@ -313,7 +313,7 @@ pub struct Part {
     pub size: i64,
 }
 
-/// Images and files in the status: this device's largest copy at home and
+/// Images and files in the status: this device's largest copy on the local network and
 /// over the internet, as Go's control.Media.
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 pub struct Media {
@@ -443,7 +443,7 @@ pub struct Status {
     /// When this device's member certificate ends, in Unix milliseconds.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub cert_ends_ms: i64,
-    /// The members at home that could not connect to this device and sync
+    /// The members on the local network that could not connect to this device and sync
     /// with it only because it dials them back, as Go's Unreached.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unreached: Vec<String>,
@@ -546,7 +546,7 @@ pub struct Away {
     /// The underlying error, for debugging.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub detail: String,
-    /// The group's servers the service may reach beyond the home network:
+    /// The group's servers the service may reach beyond the local network:
     /// its hub, forwarder and relay, which cbb global lets through the
     /// system's limit.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

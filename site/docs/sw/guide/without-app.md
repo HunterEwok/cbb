@@ -67,7 +67,7 @@ Kisha andika ufunguo wa urejeshaji kutoka kwenye karatasi unapoulizwa (au pitish
 
 ## Kujiunga kutoka mtandao mwingine
 
-Ili kuongeza kompyuta ambayo haiko kwenye mtandao wako wa nyumbani, unaweza kutuma [mwaliko kupitia kitovu](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation), au kuoanisha kupitia handaki la SSH au VPN yako mwenyewe.
+Ili kuongeza kompyuta ambayo haiko kwenye mtandao wako wa nyumbani, unaweza kutuma [mwaliko kupitia kitovu](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation), au kuoanisha kupitia handaki la SSH au VPN yako mwenyewe.
 
 ### Kupitia SSH
 

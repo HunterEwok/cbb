@@ -422,7 +422,7 @@ fn refusal(op: Op) -> api::Error {
 /// request there (docs/core-api.md): the TV remote (`remote`, a Roku with
 /// `value: "roku"`), the Bluetooth keyboard, the remote commands, being a
 /// hub, the processes. An operation that must say what it does and does
-/// not, or reaches a server outside home without the person's consent
+/// not, or reaches a server on the internet without the person's consent
 /// (the protos' `consent`), is refused before anything runs; one the
 /// table has no request for (core cpb) runs as none.
 #[test]
@@ -518,7 +518,7 @@ fn operations_run_as_the_json_tables_requests() {
         "a command of the core cpb runs as a request"
     );
 
-    // Outside home only with the person's consent.
+    // on the internet only with the person's consent.
     assert_eq!(refusal(Op::AwaySet(api::AwaySet { on: true, consent: false })).code, "away/consent");
     let (h, _) = request(Op::AwaySet(api::AwaySet { on: false, consent: false }));
     assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("away"), Some("off")));
@@ -624,8 +624,8 @@ fn operations_run_as_the_json_tables_requests() {
     assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("hub_allow"), Some("off")));
 }
 
-/// What an app reads of a device alone at home (docs/reference/cli.md,
-/// `cbb config`): the largest copy, 100 MiB at home and 25 MiB away by
+/// What an app reads of a device alone on the local network (docs/reference/cli.md,
+/// `cbb config`): the largest copy, 100 MiB on the local network and 25 MiB away by
 /// default, set within 1 MiB to 1 GiB and away at most the home's; its
 /// standing (sync on, not muted), over the internet off, no reasons copies
 /// do not flow to report as such, no actions of its user's own; a change

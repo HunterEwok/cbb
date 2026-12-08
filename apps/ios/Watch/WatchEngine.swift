@@ -93,7 +93,7 @@ final class WatchEngine {
         log.info("member key in the Secure Enclave: \(enclave.yes, privacy: .public) (\(enclave.found, privacy: .public))")
         c.keysInFile = !enclave.yes
         // No sockets but loopback on the watch (TN3135): no mDNS, nothing
-        // at home; the hub through its forwarder only.
+        // on the local network; the hub through its forwarder only.
         c.noMdns = true
         do {
             let e = try Engine.open(c, host: host)
@@ -112,7 +112,7 @@ final class WatchEngine {
             }
             if h.inGroup {
                 var away = Cbb_Api_V1_AwaySet()
-                // The person agreed to reach a server outside home when
+                // The person agreed to reach a server on the internet when
                 // turning the watch's own network on.
                 (away.on, away.consent) = (true, true)
                 _ = try e.call(.awaySet(away))

@@ -81,11 +81,11 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			var re *RunError
 			switch {
 			case err == nil:
-				return errors.New("a member joined on a network that is not a home network")
+				return errors.New("a member joined on a network that is not a local network")
 			case !errors.As(err, &re):
 				return err
-			case !strings.Contains(re.Output, "outside the home network"):
-				return fmt.Errorf("refused with %q, not outside the home network", strings.TrimSpace(re.Output))
+			case !strings.Contains(re.Output, "over the internet"):
+				return fmt.Errorf("refused with %q, not over the internet", strings.TrimSpace(re.Output))
 			}
 			if tag, _ := groupOf(ctx, ds[1]); tag != "" {
 				return fmt.Errorf("%s is in group %s", ds[1].Name, tag)

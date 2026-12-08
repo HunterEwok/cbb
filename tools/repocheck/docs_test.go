@@ -305,9 +305,10 @@ func TestCheckGoneName(t *testing.T) {
 	}
 }
 
-// TestCheckAwayWord finds the retired words (awayWord) and their
-// translations outside the history, across a line break too, and leaves
-// the home network, the internet and the code's away names alone.
+// TestCheckAwayWord finds the retired words (awayWord, homeWord) and
+// their translations outside the history, across a line break too, and
+// leaves the local network, the internet and the code's away and home
+// names alone.
 func TestCheckAwayWord(t *testing.T) {
 	away, ru, zh := "away from "+"home", "\u0432\u043d\u0435 "+"\u0434\u043e\u043c\u0430", "\u79bb"+"\u5bb6"
 	for _, c := range []struct {
@@ -320,7 +321,12 @@ func TestCheckAwayWord(t *testing.T) {
 		{"site/docs/ru/guide/a.md", "\u0421\u0438\u043d\u0445\u0440\u043e\u043d\u0438\u0437\u0430\u0446\u0438\u044f " + ru + ".\n", 1},
 		{"site/docs/ru/guide/a.md", "\u0423\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0430 " + ru + "\n\u0438 \u0434\u043e\u043c\u0430.\n", 1},
 		{"site/docs/zh/guide/a.md", zh + "\u540c\u6b65\n", 1},
-		{"site/docs/ru/guide/a.md", "\u0423\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0430 \u0432\u043d\u0435 \u0434\u043e\u043c\u0430\u0448\u043d\u0435\u0439 \u0441\u0435\u0442\u0438.\n", 0},
+		{"site/docs/ru/guide/a.md", "\u0423\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0430 \u0432\u043d\u0435 \u0434\u043e\u043c\u0430\u0448\u043d\u0435\u0439 \u0441\u0435\u0442\u0438.\n", 1},
+		{"docs/guide/a.md", "Sync on the " + "home\nnetwork.\n", 1},
+		{"apps/l10n/es.json", "  \"x\": \"en la red de " + "casa\",\n", 1},
+		{"site/docs/zh/guide/a.md", "\u5bb6\u5ead" + "\u7f51\u7edc\n", 1},
+		{"docs/guide/a.md", "Sync on the local network, over the internet, with --home-cgnat.\n", 0},
+		{"member/src/a.rs", "Network::Home; // the home window\n", 0},
 		{"member/src/a.rs", "use crate::away::Away; // max-copy-away\n", 0},
 		{"CHANGELOG.md", "Sync " + away + ".\n", 0},
 		{"docs/decisions/0001-x.md", "Sync " + away + ".\n", 0},

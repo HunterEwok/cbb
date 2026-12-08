@@ -94,7 +94,7 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
   - La red que estás visitando bloquea el tráfico WireGuard o UDP.
 - **Solución:**
   1. Ejecuta `cbb global` tanto en el dispositivo fuera de la red de casa como en el hub para leer el fallo exacto.
-  2. Si tu casa está tras un NAT de operador o la redirección de puertos falla, cambia el hub a un reenviador (`sudo cbb global hub` para el reenviador del proyecto; consulta [Por internet](over-the-internet.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)).
+  2. Si tu casa está tras un NAT de operador o la redirección de puertos falla, cambia el hub a un reenviador (`sudo cbb global hub` para el reenviador del proyecto; consulta [Por internet](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)).
   3. Si `cbb global` indica que la regla saliente de red del sistema va retrasada, ejecuta `sudo cbb global allow` en ese ordenador.
   4. Si el dispositivo nunca se encontró con el hub en casa tras un cambio de ajustes, conéctalo una vez a tu red doméstica (y abre brevemente la app del teléfono).
   5. Si la red que visitas filtra las VPN, verifica que AmneziaWG y VLESS estén activados en el hub ([Redes que bloquean las VPN](blocked-networks.md)). Si los puntos de entrada del reenviador del proyecto están desactualizados, importa puntos de entrada firmados nuevos con `sudo cbb global entries import STRING`.

@@ -1197,7 +1197,7 @@
         }
       }
     },
-    "A hub needs sync over the internet, which is off on this Mac, so this turns it on first. Your devices outside the home network then reach the group through this Mac, through the project's forwarder at cbb.tools.": {
+    "A hub needs sync over the internet, which is off on this Mac, so this turns it on first. Your devices that connect over the internet then reach the group through this Mac, through the project's forwarder at cbb.tools.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -1226,7 +1226,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Хабу нужна синхронизация через интернет, а на этом Mac она выключена, поэтому сначала она включится. Вне домашней сети ваши устройства будут связываться с группой через этот Mac, через сервер пересылки проекта на cbb.tools."
+            "value": "Хабу нужна синхронизация через интернет, а на этом Mac она выключена, поэтому сначала она включится. Устройства, которые подключаются через интернет, будут связываться с группой через этот Mac, через сервер пересылки проекта на cbb.tools."
           }
         },
         "sw": {
@@ -3543,52 +3543,6 @@
         }
       }
     },
-    "Bring it home once while the hub is on: then it reaches the hub from anywhere.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أحضره إلى المنزل مرة واحدة والمحور يعمل: بعدها يصل إلى المحور من أي مكان."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Llévalo a casa una vez con el hub encendido: después llegará al hub desde cualquier lugar."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הביאו אותו הביתה פעם אחת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हब चालू रहते इसे एक बार घर लाएँ: फिर यह कहीं से भी हब तक पहुँचेगा।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Принесите его домой, пока хаб включён: потом оно дойдёт до хаба откуда угодно."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kilete nyumbani mara moja kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在中心节点开机时把它带回家一次：之后它在任何地方都能连接中心节点。"
-          }
-        }
-      }
-    },
     "CBB": {
       "localizations": {
         "ar": {
@@ -4555,6 +4509,52 @@
         }
       }
     },
+    "Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أحضره إلى المنزل مرة واحدة والمحور يعمل: بعدها يصل إلى المحور من أي مكان."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llévalo a casa una vez con el hub encendido: después llegará al hub desde cualquier lugar."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הביאו אותו הביתה פעם אחת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हब चालू रहते इसे एक बार घर लाएँ: फिर यह कहीं से भी हब तक पहुँचेगा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Один раз подключите его к локальной сети хаба, пока хаб включён: потом оно дойдёт до хаба откуда угодно."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilete nyumbani mara moja kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在中心节点开机时把它带回家一次：之后它在任何地方都能连接中心节点。"
+          }
+        }
+      }
+    },
     "Connected, %lld devices there": {
       "localizations": {
         "ar": {
@@ -5291,7 +5291,7 @@
         }
       }
     },
-    "Devices at home cannot connect to this one: %@.": {
+    "Devices on the local network cannot connect to this one: %@.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -5320,7 +5320,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Устройства дома не могут подключиться к этому: %@."
+            "value": "Устройства в локальной сети не могут подключиться к этому: %@."
           }
         },
         "sw": {
@@ -5337,53 +5337,7 @@
         }
       }
     },
-    "Devices outside the home network may not reach it; CBB tries again by itself.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "قد لا تصل إليه الأجهزة خارج الشبكة المنزلية؛ يعيد CBB المحاولة تلقائيًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los dispositivos fuera de la red de casa podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ייתכן שמכשירים מחוץ לרשת הביתית לא יגיעו אליה; CBB ינסה שוב בעצמו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घर के नेटवर्क से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Устройства вне домашней сети могут до него не дойти; CBB попробует снова сам."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vifaa vilivyo nje ya mtandao wa nyumbani huenda visikifikie; CBB hujaribu tena yenyewe."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不在家庭网络中的设备可能无法连接到它；CBB 会自动重试。"
-          }
-        }
-      }
-    },
-    "Devices outside the home network reach it after they meet it at home with Internet on.": {
+    "Devices reach it over the internet after they connect once to its local network with Internet on.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -5412,7 +5366,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Устройства вне домашней сети дойдут до него, когда встретят его дома с включённым переключателем «Интернет»."
+            "value": "Устройства дойдут до него через интернет, когда один раз подключатся к его локальной сети с включённым «Интернетом»."
           }
         },
         "sw": {
@@ -5425,6 +5379,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "设备在家开启“互联网”并遇到它之后，不在家庭网络中时才能连接它。"
+          }
+        }
+      }
+    },
+    "Devices that connect over the internet may not reach it; CBB tries again by itself.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قد لا تصل إليه الأجهزة خارج الشبكة المنزلية؛ يعيد CBB المحاولة تلقائيًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los dispositivos fuera de la red de casa podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייתכן שמכשירים מחוץ לרשת הביתית לא יגיעו אליה; CBB ינסה שוב בעצמו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घर के नेटवर्क से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройства, которые подключаются через интернет, могут до него не дойти; CBB попробует снова сам."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vifaa vilivyo nje ya mtandao wa nyumbani huenda visikifikie; CBB hujaribu tena yenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不在家庭网络中的设备可能无法连接到它；CBB 会自动重试。"
           }
         }
       }
@@ -6671,52 +6671,6 @@
         }
       }
     },
-    "Home network": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الشبكة المنزلية"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Red de casa"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רשת ביתית"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घर का नेटवर्क"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Домашняя сеть"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mtandao wa nyumbani"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "家庭网络"
-          }
-        }
-      }
-    },
     "Hub": {
       "localizations": {
         "ar": {
@@ -6855,7 +6809,7 @@
         }
       }
     },
-    "If this is your home network, mark it as home.": {
+    "If you trust this network, mark it as trusted.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -6884,7 +6838,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Если это ваша домашняя сеть, отметьте её как домашнюю."
+            "value": "Если вы доверяете этой сети, отметьте её как доверенную."
           }
         },
         "sw": {
@@ -7039,7 +6993,7 @@
         }
       }
     },
-    "Internet is on, but this device has not met the hub at home yet.": {
+    "Internet is on, but this device has not been on the hub's local network yet.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -7068,7 +7022,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "«Интернет» включён, но это устройство ещё не встречало хаб дома."
+            "value": "«Интернет» включён, но это устройство ещё не подключалось к локальной сети хаба."
           }
         },
         "sw": {
@@ -9063,6 +9017,52 @@
         }
       }
     },
+    "Local network": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشبكة المنزلية"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red de casa"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשת ביתית"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घर का नेटवर्क"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальная сеть"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mtandao wa nyumbani"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "家庭网络"
+          }
+        }
+      }
+    },
     "Look": {
       "localizations": {
         "ar": {
@@ -9339,52 +9339,6 @@
         }
       }
     },
-    "Make a computer at home the hub, on its page in the app.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اجعل حاسوبًا في المنزل محورًا من صفحته في التطبيق."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haz que un ordenador de casa sea el hub, en su página de la app."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפכו מחשב בבית לרכזת, בדף שלו באפליקציה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ऐप में घर के किसी कंप्यूटर के पेज पर उसे हब बनाएँ।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сделайте домашний компьютер хабом на его странице в приложении."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fanya kompyuta ya nyumbani kuwa kitovu, kwenye ukurasa wake katika programu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在应用中打开家中某台电脑的页面，将它设为中心节点。"
-          }
-        }
-      }
-    },
     "Make a new group and join your devices to it.": {
       "localizations": {
         "ar": {
@@ -9519,6 +9473,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "设为管理员"
+          }
+        }
+      }
+    },
+    "Make one of your computers the hub, on its page in the app.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجعل حاسوبًا في المنزل محورًا من صفحته في التطبيق."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz que un ordenador de casa sea el hub, en su página de la app."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפכו מחשב בבית לרכזת, בדף שלו באפליקציה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऐप में घर के किसी कंप्यूटर के पेज पर उसे हब बनाएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделайте один из своих компьютеров хабом на его странице в приложении."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fanya kompyuta ya nyumbani kuwa kitovu, kwenye ukurasa wake katika programu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在应用中打开家中某台电脑的页面，将它设为中心节点。"
           }
         }
       }
@@ -16239,7 +16239,7 @@
         }
       }
     },
-    "Sync with your devices at home": {
+    "Sync with your devices on the local network": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -16268,7 +16268,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Синхронизация с вашими устройствами дома"
+            "value": "Синхронизация с вашими устройствами в локальной сети"
           }
         },
         "sw": {
@@ -16285,7 +16285,7 @@
         }
       }
     },
-    "Sync with your devices over the internet when they are outside the home network": {
+    "Sync with your devices over the internet when they are not on the local network": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -16314,7 +16314,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Синхронизация с вашими устройствами через интернет, когда они вне домашней сети"
+            "value": "Синхронизация с вашими устройствами через интернет, когда они не в локальной сети"
           }
         },
         "sw": {
@@ -17481,7 +17481,7 @@
         }
       }
     },
-    "The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": {
+    "The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -17510,7 +17510,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Другого хаба в группе нет: вне домашней сети ваши устройства перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер."
+            "value": "Другого хаба в группе нет: устройства, которые подключаются через интернет, перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер."
           }
         },
         "sw": {
@@ -20655,52 +20655,6 @@
         }
       }
     },
-    "This is my home network": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذه شبكة منزلي"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Es mi red de casa"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "זו הרשת הביתית שלי"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह मेरा घरेलू नेटवर्क है"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это моя домашняя сеть"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Huu ni mtandao wangu wa nyumbani"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这是我的家庭网络"
-          }
-        }
-      }
-    },
     "This is not a CBB invitation.": {
       "localizations": {
         "ar": {
@@ -20793,7 +20747,7 @@
         }
       }
     },
-    "This network counts as home now.": {
+    "This network is trusted now.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -20822,7 +20776,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Теперь эта сеть считается домашней."
+            "value": "Теперь эта сеть доверенная."
           }
         },
         "sw": {
@@ -21157,6 +21111,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "同时发给 %@ 的太多了。请稍等片刻后重试。"
+          }
+        }
+      }
+    },
+    "Trust this network": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه شبكة منزلي"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es mi red de casa"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זו הרשת הביתית שלי"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह मेरा घरेलू नेटवर्क है"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доверять этой сети"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huu ni mtandao wangu wa nyumbani"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是我的家庭网络"
           }
         }
       }
@@ -22863,7 +22863,7 @@
         }
       }
     },
-    "Your devices get the new settings on the home network.": {
+    "Your devices get the new settings on the local network.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -22892,7 +22892,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваши устройства получат новые настройки в домашней сети."
+            "value": "Ваши устройства получат новые настройки в локальной сети."
           }
         },
         "sw": {
@@ -22909,7 +22909,7 @@
         }
       }
     },
-    "Your devices get the new settings the next time they meet this hub at home; until then they do not reach it from outside the home network.": {
+    "Your devices get the new settings the next time they are on this hub's local network; until then they do not reach it over the internet.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -22938,7 +22938,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Новые настройки устройства получат, когда в следующий раз встретят хаб дома; до тех пор вне домашней сети они до него не дойдут."
+            "value": "Новые настройки устройства получат, когда в следующий раз подключатся к локальной сети хаба; до тех пор через интернет они до него не дойдут."
           }
         },
         "sw": {
@@ -22955,7 +22955,7 @@
         }
       }
     },
-    "Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools.": {
+    "Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -22984,7 +22984,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вне домашней сети ваши устройства будут связываться с группой через него, через сервер пересылки проекта на cbb.tools."
+            "value": "Устройства, которые подключаются через интернет, будут связываться с группой через него, через сервер пересылки проекта на cbb.tools."
           }
         },
         "sw": {
@@ -23001,7 +23001,7 @@
         }
       }
     },
-    "Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.": {
+    "Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -23030,7 +23030,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вне домашней сети ваши устройства будут связываться с группой через него, через сервер пересылки проекта на cbb.tools. Синхронизация через интернет должна быть уже включена на нём: включает её только его пользователь."
+            "value": "Устройства, которые подключаются через интернет, будут связываться с группой через него, через сервер пересылки проекта на cbb.tools. Синхронизация через интернет должна быть уже включена на нём: включает её только его пользователь."
           }
         },
         "sw": {
@@ -23047,7 +23047,7 @@
         }
       }
     },
-    "Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings on the home network.": {
+    "Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings on the local network.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -23076,7 +23076,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тогда ваши устройства сначала пробуют AmneziaWG, а где UDP не проходит, идут к этому хабу по VLESS через его сервер пересылки, который должен принимать VLESS. Новые настройки они получат в домашней сети."
+            "value": "Тогда ваши устройства сначала пробуют AmneziaWG, а где UDP не проходит, идут к этому хабу по VLESS через его сервер пересылки, который должен принимать VLESS. Новые настройки они получат в локальной сети."
           }
         },
         "sw": {
@@ -23093,7 +23093,7 @@
         }
       }
     },
-    "Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings the next time they meet this hub at home; until then they do not reach it from outside the home network.": {
+    "Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings the next time they are on this hub's local network; until then they do not reach it over the internet.": {
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -23122,7 +23122,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тогда ваши устройства сначала попробуют AmneziaWG, а там, где UDP не проходит, дойдут до хаба через VLESS к его серверу пересылки; сервер пересылки должен принимать VLESS. Новые настройки устройства получат, когда в следующий раз встретят хаб дома; до тех пор вне домашней сети они до него не дойдут."
+            "value": "Тогда ваши устройства сначала попробуют AmneziaWG, а там, где UDP не проходит, дойдут до хаба через VLESS к его серверу пересылки; сервер пересылки должен принимать VLESS. Новые настройки устройства получат, когда в следующий раз подключатся к локальной сети хаба; до тех пор через интернет они до него не дойдут."
           }
         },
         "sw": {
@@ -23411,52 +23411,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "以磁贴显示"
-          }
-        }
-      }
-    },
-    "at home": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "في المنزل"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "en casa"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בבית"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घर पर"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "дома"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "nyumbani"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在家"
           }
         }
       }
@@ -23779,6 +23733,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "中心节点"
+          }
+        }
+      }
+    },
+    "local network": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في المنزل"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en casa"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בבית"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घर पर"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "локальная сеть"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nyumbani"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在家"
           }
         }
       }

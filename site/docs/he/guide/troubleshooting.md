@@ -94,7 +94,7 @@
   - הרשת שבה אתם מבקרים חוסמת תעבורת WireGuard או UDP.
 - **הפתרון:**
   1. הריצו `cbb global` גם במכשיר שמחוץ לרשת הביתית וגם ברכזת כדי לקרוא את התקלה המדויקת.
-  2. אם הבית שלכם מאחורי carrier-grade NAT או שהעברת היציאות נכשלת, העבירו את הרכזת לשימוש במעביר (`sudo cbb global hub` למעביר של הפרויקט; ראו [דרך האינטרנט](over-the-internet.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)).
+  2. אם הבית שלכם מאחורי carrier-grade NAT או שהעברת היציאות נכשלת, העבירו את הרכזת לשימוש במעביר (`sudo cbb global hub` למעביר של הפרויקט; ראו [דרך האינטרנט](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)).
   3. אם `cbb global` אומר שכלל הרשת היוצא של המערכת מפגר מאחור, הריצו `sudo cbb global allow` באותו מחשב.
   4. אם המכשיר מעולם לא פגש את הרכזת בבית אחרי שינוי הגדרות, חברו אותו לרשת הביתית שלכם פעם אחת (ופתחו את אפליקציית הטלפון לזמן קצר).
   5. אם הרשת שבה אתם מבקרים מסננת VPN, ודאו ש-AmneziaWG ו-VLESS מופעלים ברכזת ([רשתות שחוסמות VPN](blocked-networks.md)). אם נקודות הכניסה של המעביר של הפרויקט מיושנות, ייבאו נקודות כניסה חתומות עדכניות באמצעות `sudo cbb global entries import STRING`.

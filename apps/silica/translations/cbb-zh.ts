@@ -77,7 +77,7 @@
         <translation>开启</translation>
     </message>
     <message>
-        <source>When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects at home. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
+        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
         <translation>手机不在家庭网络中时，它通过你自己的中心节点的 WireGuard 隧道同步；中心节点是群组中用 cbb global hub 设置的一台电脑，它的端口可从互联网访问，但只能通过带有群组密钥的 WireGuard。中心节点会在这部手机下次在家连接时回应它。数据不会去往别处，没有隧道就没有连接。关闭它会让这部手机忘记它的隧道密钥。</translation>
     </message>
 </context>
@@ -561,7 +561,7 @@
         <translation>请选择至少六位、不易被猜到的 PIN。</translation>
     </message>
     <message>
-        <source>Connect the phone to your home Wi-Fi to add a device.</source>
+        <source>Connect the phone to the same local network as your computers to add a device.</source>
         <translation>请将手机连接到家中的 Wi-Fi 以添加设备。</translation>
     </message>
     <message>
@@ -1179,10 +1179,6 @@
         <translation>管理员已将此手机静音：在管理员取消静音之前，它的副本不会到达群组。</translation>
     </message>
     <message>
-        <source>At home: syncing directly.</source>
-        <translation>在家：直接同步。</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>恢复群组的顺序</translation>
     </message>
@@ -1275,6 +1271,10 @@
         <translation>关闭，直到我打开</translation>
     </message>
     <message>
+        <source>On the local network: syncing directly.</source>
+        <translation>在家：直接同步。</translation>
+    </message>
+    <message>
         <source>Send an invitation</source>
         <translation>发送邀请</translation>
     </message>
@@ -1331,7 +1331,7 @@
         <translation>在 %1 上输入剪贴板内容</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app at home once, near a computer of the group.</source>
+        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
         <translation>正在等待中心节点：在家里、在群组的一台电脑附近打开一次应用。</translation>
     </message>
     <message>
@@ -1979,10 +1979,6 @@
         <translation>在主设备作出决定前已被阻止：%1。两位管理员以不同方式接纳了它们。</translation>
     </message>
     <message>
-        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>在中心节点开机时把它带回家一次：之后它在任何地方都能连接中心节点。</translation>
-    </message>
-    <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 已可用。</translation>
     </message>
@@ -1995,27 +1991,31 @@
         <translation>请检查网络连接；CBB 会自动重试。</translation>
     </message>
     <message>
+        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>在中心节点开机时把它带回家一次：之后它在任何地方都能连接中心节点。</translation>
+    </message>
+    <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>已连接，但群组中没有其他设备在线。</translation>
     </message>
     <message>
-        <source>Devices at home cannot connect to this one: %1.</source>
+        <source>Devices on the local network cannot connect to this one: %1.</source>
         <translation>家中的设备无法连接到此设备：%1。</translation>
     </message>
     <message>
-        <source>Devices outside the home network may not reach it; CBB tries again by itself.</source>
-        <translation>不在家庭网络中的设备可能无法连接到它；CBB 会自动重试。</translation>
+        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
+        <translation>设备在家开启“互联网”并遇到它之后，不在家庭网络中时才能连接它。</translation>
     </message>
     <message>
-        <source>Devices outside the home network reach it after they meet it at home with Internet on.</source>
-        <translation>设备在家开启“互联网”并遇到它之后，不在家庭网络中时才能连接它。</translation>
+        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
+        <translation>不在家庭网络中的设备可能无法连接到它；CBB 会自动重试。</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
         <translation>一切都在同步。</translation>
     </message>
     <message>
-        <source>If this is your home network, mark it as home.</source>
+        <source>If you trust this network, mark it as trusted.</source>
         <translation>如果这是你的家庭网络，请将它标记为家庭网络。</translation>
     </message>
     <message>
@@ -2023,7 +2023,7 @@
         <translation>“互联网”已打开，但群组没有中心节点。</translation>
     </message>
     <message>
-        <source>Internet is on, but this device has not met the hub at home yet.</source>
+        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
         <translation>“互联网”已开启，但此设备尚未在家遇到中心节点。</translation>
     </message>
     <message>
@@ -2039,12 +2039,12 @@
         <translation>在这台电脑的防火墙中允许 CBB。</translation>
     </message>
     <message>
-        <source>Make a computer at home the hub, on its page in the app.</source>
-        <translation>在应用中打开家中某台电脑的页面，将它设为中心节点。</translation>
-    </message>
-    <message>
         <source>Make a new group and join your devices to it.</source>
         <translation>新建一个群组，并把你的设备加入其中。</translation>
+    </message>
+    <message>
+        <source>Make one of your computers the hub, on its page in the app.</source>
+        <translation>在应用中打开家中某台电脑的页面，将它设为中心节点。</translation>
     </message>
     <message>
         <source>Move the group to a new main device with the group's recovery key.</source>

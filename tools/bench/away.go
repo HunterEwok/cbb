@@ -150,8 +150,8 @@ func Away(ctx context.Context, r *Report, inv *Inventory, devices []*Device, tim
 
 // offAway (P11, step 5): on a device that meets the hub only through the
 // tunnel, cbb global off asks first, since its new keys would reach the
-// hub only on the home network; turned off anyway and on again, it says it
-// waits for the hub at home.
+// hub only on the local network; turned off anyway and on again, it says it
+// waits for the hub on the local network.
 func offAway(ctx context.Context, r *Report, d *Device) {
 	prefix := "away/P11/" + d.Name + "/off-on/"
 	r.Case(prefix+"asks", func() error {
@@ -177,7 +177,7 @@ func offAway(ctx context.Context, r *Report, d *Device) {
 		if _, err := Run(ctx, d, adminCmd(d)+" global on", "yes\n"); err != nil {
 			return err
 		}
-		return globalShows(ctx, d, "on the home network", time.Minute)
+		return globalShows(ctx, d, "on the local network", time.Minute)
 	})
 }
 

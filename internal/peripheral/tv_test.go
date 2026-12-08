@@ -150,7 +150,7 @@ func TestRemoteAppleTV(t *testing.T) {
 	tv.Wait(t, 1)
 }
 
-// What cbb remote refuses: an address outside the home network, a Roku
+// What cbb remote refuses: an address over the internet, a Roku
 // without -consent, a kind or a word it does not know, a pairing code
 // with nothing pairing.
 func TestRemoteRefuses(t *testing.T) {
@@ -174,7 +174,7 @@ func TestRemoteRefuses(t *testing.T) {
 		}
 	}
 	if err := remote(t, h, control.Message{Header: control.Header{Name: "add", Address: "8.8.8.8"}}); !errors.Is(err, tvremote.ErrOutside) {
-		t.Errorf("outside the home network: %v", err)
+		t.Errorf("over the internet: %v", err)
 	}
 	// The status with no TV is empty, and the paste goes to the screen.
 	if err := remote(t, h, control.Message{}); err != nil || len(h.TVStatus()) != 0 {

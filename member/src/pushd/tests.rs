@@ -1230,7 +1230,7 @@ fn a_registration_holds_only_on_its_own_groups_connection() {
         assert_eq!(r.status, push::SENT_STALE, "group {g}");
     }
     assert_eq!(w.fake.bodies(), bodies, "nothing reached the phone from them");
-    // At home it still goes.
+    // On the local network it still goes.
     assert_eq!(send(&mut home, &phone, push::ENV_APNS, &token, t0 + 1, &body(3)).status, push::SENT);
     w.service.stop();
 }

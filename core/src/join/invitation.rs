@@ -5,7 +5,7 @@
 //! A-23): one form for home and away, with the ways to reach the group, the
 //! profile of the device it admits, and one-time values only.
 //!
-//! - **One form, several paths** (A-41): the home network, the hub's guest
+//! - **One form, several paths** (A-41): the local network, the hub's guest
 //!   tunnel, the way around a block. A QR code carries the same invitation.
 //!   A home window ([`Invitation::home`]) has six digits instead of a long
 //!   secret: its QR code carries them with its ID, and they stay for
@@ -63,7 +63,7 @@ pub const RULE_VLESS: Rule = Rule::field("invite/vless");
 /// How a path reaches the group.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PathKind {
-    /// The home network: the device finds the group's members there.
+    /// The local network: the device finds the group's members there.
     Home = 1,
     /// The hub's WireGuard tunnel, as a guest with a one-time key.
     Guest = 2,
@@ -75,7 +75,7 @@ pub enum PathKind {
 #[derive(Clone, PartialEq, Eq)]
 pub struct Path {
     pub kind: PathKind,
-    /// Addresses as `host:port`; none for the home network (discovery
+    /// Addresses as `host:port`; none for the local network (discovery
     /// finds the members).
     pub endpoints: Vec<String>,
     /// The hub's WireGuard key (alg 3), for a guest path.
@@ -168,7 +168,7 @@ impl core::fmt::Debug for Path {
 pub struct Profile {
     /// The most rights it gets: read, send, hub, secrets.
     pub rights: u64,
-    /// It may join only from the home network.
+    /// It may join only from the local network.
     pub home_only: bool,
     /// For a guarded light device only: only the root admits it, and
     /// nothing but a light device joins with it.
@@ -177,13 +177,13 @@ pub struct Profile {
 
 impl Profile {
     /// The profile of a small device without a screen (a kettle, a lamp):
-    /// no rights by default, home only.
+    /// no rights by default, local network only.
     pub fn small_device() -> Profile {
         Profile { rights: 0, home_only: true, guarded: false }
     }
 
-    /// A home window's profile: a device that joins from the home network,
-    /// with at most the rights a pairing at home gives (read, send,
+    /// A home window's profile: a device that joins from the local network,
+    /// with at most the rights a pairing on the local network gives (read, send,
     /// secrets, and hub for a device that declares the cap).
     pub fn home() -> Profile {
         Profile { rights: RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | RIGHT_HUB, home_only: true, guarded: false }
@@ -646,7 +646,7 @@ pub(crate) fn not_zero<const N: usize>(mut draw: impl FnMut() -> [u8; N]) -> [u8
 }
 
 /// A joiner's pairing session at a home window (an invitation whose
-/// profile is home only, [`Invitation::home`]) in which the joiner
+/// profile is local network only, [`Invitation::home`]) in which the joiner
 /// verified the member's `Tb` under the window's secret: the member proved
 /// it holds the secret the window shows, in this session. It is the only
 /// source of a guarded leaf's binding ([`Proven::binding`]). It lives with
@@ -668,7 +668,7 @@ impl Proven {
     /// The proof of the session with this exporter, in which the joiner's
     /// own key has the device ID `local` and the member's handshake proved
     /// `member`. Only for a home window: None for an invitation whose
-    /// profile is not home only.
+    /// profile is not local network only.
     pub(crate) fn new(
         invitation: &Invitation,
         local: DeviceId,

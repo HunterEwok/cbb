@@ -219,7 +219,7 @@ void cbb_invite_free(cbb_invite *i);
 
 /*
  * A home window on a member of 0.6 (src/window.rs): an admin phone, or the
- * root phone, lets a device join at home by six digits. The member port
+ * root phone, lets a device join on the local network by six digits. The member port
  * must listen (the member's "listen"). request is
  * {"public","addrs","expires","mdns"}: the admitting key (admin or root),
  * which sign with ctx signs with until cbb_window_free; the phone's home

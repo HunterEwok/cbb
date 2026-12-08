@@ -106,7 +106,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | G9 | `cbb pair` on a member that is no admin names the devices that admit; on a device in a group it keeps its group | real | |
 | G10 | A computer joins a phone's group by QR code (the phone dials it; fingerprint and code checked); cbb without its helper and the Nano the same; a QR code of another session is refused | ui, fleet | |
 | G11 | A second phone joins from its Start screen and becomes an admin; an iPad joins as a phone | ui | iPhone, iPad |
-| G12 | Remote invitation: `cbb invite` on the hub, `cbb pair -invite` outside the home network; both show the same fingerprint; `yes` admits; the guest tunnel reaches only the pairing [P11] | real | |
+| G12 | Remote invitation: `cbb invite` on the hub, `cbb pair -invite` over the internet; both show the same fingerprint; `yes` admits; the guest tunnel reaches only the pairing [P11] | real | |
 | G13 | Invitation refused: answered `no`; used twice; after its time (1 h by default, `-for 24h`, more than 24 h refused); the hub off; three failed attempts; cancelled; a file of another group; nothing left on the hub after each [P21, S7] | real, time | |
 | G14 | An admin phone's invitation goes through a computer hub of the group; a phone with no hub to invite through says so, and its own device is no hub to name | fleet | |
 | G15 | Joining with the hub's addresses only: the service may reach them for the join and a failed join takes them back | real | |
@@ -185,7 +185,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | D13 | At most 32 handshakes or pairing attempts at once, a connection beyond them is closed; running out of file descriptors pauses accepting and recovers | fleet | |
 | D14 | A queue of 256 messages: a peer a whole queue behind is disconnected and catches up from its next hello | fleet | |
 | D15 | Junk on the member port: random bytes, a wrong ALPN, a TLS client without a certificate, a hello or an event that does not decode, a frame over 7 MiB: each closed or dropped, the service unharmed [S14] | fleet | |
-| D16 | Address change: a member's DHCP address changes; an device outside the home network moves between networks without a new invitation [F11] | fleet, real | |
+| D16 | Address change: a member's DHCP address changes; an device over the internet moves between networks without a new invitation [F11] | fleet, real | |
 | D17 | mDNS answers and records: the TXT fields (`g=`, `r=listen`, `r=phone`, `j=1`), announcements at start, goodbyes at stop, answers to a query, browsing that ignores its own records | fleet | |
 | D18 | Capabilities (`-caps`: `admin`, `dials`, `hub`) in the hello, device record, and pairing Info: a member without `dials` dials no one; one without `hub` is refused as a hub and by `cbb global move`; one without `admin` cannot become an admin; the ZX Next's Pi joins with `admin,dials`, an ESP32 with `none`; `cbb status` and the apps show "Member" and derive permissions from capabilities | fleet, ui | |
 
@@ -267,7 +267,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | O7 | Transfer faults: a fetch cut in the middle resumes from its offset; the sender restarts mid-transfer; a newer copy stops the fetch; a corrupted chunk (hash mismatch) is refused and fetched again; a peer that stops answering is cancelled after 15 s | fleet | |
 | O8 | Priority: texts keep flowing during a 500 MB transfer | fleet, real | |
 | O9 | The cache: older copies deleted 10 min after they are replaced, all at a restart, within twice the limit; the agent's received folder emptied at start; the files readable only by the user | time, real | |
-| O10 | Away: through the hub within `max-copy-away`; a copy over the hub's internet limit stays at home (logged); the hub fetches and serves whatever its mode; a client that asks too early hears `missing` and tries again [P39] | real | |
+| O10 | Away: through the hub within `max-copy-away`; a copy over the hub's internet limit stays on the local network (logged); the hub fetches and serves whatever its mode; a client that asks too early hears `missing` and tries again [P39] | real | |
 | O11 | Phones: the share sheet up to 50 MB on the iPhone and 100 MiB on Android; the button saves files in Files or Downloads; an image already received is nothing new; phones serve their own copies | ui | |
 | O12 | Flatpak apps: copied files through the document portal, written files through FileTransfer | helper | |
 | O13 | Progress in `cbb status` and the apps' notification | real, ui | |
@@ -323,9 +323,9 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 |---|---|---|---|
 | W1 | `cbb global on` with its warnings (consent for keys in files); `off` keeps the keys and the hubs' offers but goes through no hub, and asks first on a device that reaches the hub only through the tunnel; `-yes` [P11, P22] | real | |
 | W2 | The system's limit: the systemd drop-in, the Windows rule `cbb-home-only`, the program's own limit on macOS; `cbb global allow` after the hub's addresses change; `cbb global` and `cbb status` say when the limit lags | real | |
-| W3 | Fail closed: the service reaches only the home network and the group's servers; with the tunnel broken nothing goes elsewhere [S9] | real, fleet | |
+| W3 | Fail closed: the service reaches only the local network and the group's servers; with the tunnel broken nothing goes elsewhere [S9] | real, fleet | |
 | W4 | `cbb global hub` with addresses, `-port`, `-firewall ask/yes/no` (closing the port when stopped), plain WireGuard by default, `-obfuscate`, `-vless`, `-no-obfuscate`, `-no-vless` (a hub set again keeps them), `-forwarder -forwarder-key`; hostnames resolved once; the router as hub through its init script | real, fleet | |
-| W5 | `cbb global` and the apps say where it stands: waiting for the hub's offer, at home, connecting, connected through the tunnel, and what went wrong | real, ui | |
+| W5 | `cbb global` and the apps say where it stands: waiting for the hub's offer, on the local network, connecting, connected through the tunnel, and what went wrong | real, ui | |
 
 ### 10.2 Hubs
 
@@ -336,13 +336,13 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | W12 | The hub's key changes each credential period; the next key reaches clients 3 days ahead; a client offline across the change still connects | time | |
 | W13 | The hub down [F6], hung, rebooting: a client says the hub is unreachable and sends nothing elsewhere | real, fleet | |
 | W14 | Several hubs: the root and each admin with a hub; failover within about a minute; back within 5 min; no copy lost [P36] | real, fleet | |
-| W15 | `cbb global move` to an admin computer; refused for a MIPS build (no tunnel) and a container; clients follow without coming home [P37] | real, fleet | |
+| W15 | `cbb global move` to an admin computer; refused for a MIPS build (no tunnel) and a container; clients follow without returning to the local network [P37] | real, fleet | |
 | W16 | No phone is a hub (D-134): the records make no phone, watch or leaf one, not even the root's phone or one the hubs record names; the root names no forwarder for a phone, and a phone refuses a hub command | fleet | |
 | W17 | cbb without its helper as a client: plain WireGuard, then the hub obfuscated and reached with AmneziaWG (VLESS over XHTTP: `TestAloneMemberAwayXHTTP`) | real | |
-| W18 | A client that has not met the hub since its obfuscation changed cannot reach it over the internet until it comes home | fleet | |
+| W18 | A client that has not met the hub since its obfuscation changed cannot reach it over the internet until it returns to the local network | fleet | |
 | W19 | Client isolation: from a client's tunnel nothing but the hub's member port answers; the hub opens one port [S3, S4] | real, fleet | |
 | W20 | A WireGuard key the group does not know gets no answer from the hub or the forwarder [S5] | real, fleet | |
-| W21 | A removed device outside the home network: the hub drops its key at once; no sync; its old invitation refused [S6] | real | |
+| W21 | A removed device over the internet: the hub drops its key at once; no sync; its old invitation refused [S6] | real | |
 | W43 | Two kinds of hub: `cbb global hub -on DEVICE -forward-only` makes a computer that is no admin a hub that only passes the copies on; every device lists it so; the root stops being a hub (`cbb global hub off`) and its client away moves to it | fleet | |
 
 ### 10.3 The forwarder and the relay
@@ -361,10 +361,10 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | W39 | A new credential period (30 days): new tag, period key and server keys; the servers cannot link two periods; the lists padded | time | |
 | W40 | The servers keep nothing: no file or log line with addresses, tags, IDs, names or markers, in either mode; the units' exposure score [S18] | real | |
 | W41 | The push sender: an encrypted push reaches the iPhone and wakes it; cbb.tools stores nothing | ui, real | Apple account |
-| W42 | Phones over the internet: in-process tunnel to the hub; Android foreground service outside the home network; iPhone while the app runs; device list marks the hub and computers behind it appear online | ui | |
-| W44 | Ways out carry only CBB traffic: a hostile client holding member keys, sending traffic to the hub directly and through the forwarder, reaches neither the internet nor the hub's home network nor its loopback over TCP or UDP, IPv4 or IPv6, and nothing reaches the internet stand-in; VLESS, relay, and tunnel isolation verified in unit tests | fleet | |
-| W45 | A hub on a network that lets only HTTPS through: with UDP and the forwarder's TCP port blocked, it registers inside VLESS and its client outside the home network syncs both ways | fleet | |
-| W46 | A forwarder whose VLESS runs over XHTTP behind its site's web server (`cbb forward -vless-xhttp`): with UDP and the forwarder's TCP port blocked, the hub registers through the web server and its client outside the home network syncs both ways through it; anyone else gets the site; in the time-scaled build at the real times, whose VLESS alone trusts the web server's own CA (`CBB_TEST_XHTTP_CA`) | time | |
+| W42 | Phones over the internet: in-process tunnel to the hub; Android foreground service over the internet; iPhone while the app runs; device list marks the hub and computers behind it appear online | ui | |
+| W44 | Ways out carry only CBB traffic: a hostile client holding member keys, sending traffic to the hub directly and through the forwarder, reaches neither the internet nor the hub's local network nor its loopback over TCP or UDP, IPv4 or IPv6, and nothing reaches the internet stand-in; VLESS, relay, and tunnel isolation verified in unit tests | fleet | |
+| W45 | A hub on a network that lets only HTTPS through: with UDP and the forwarder's TCP port blocked, it registers inside VLESS and its client over the internet syncs both ways | fleet | |
+| W46 | A forwarder whose VLESS runs over XHTTP behind its site's web server (`cbb forward -vless-xhttp`): with UDP and the forwarder's TCP port blocked, the hub registers through the web server and its client over the internet syncs both ways through it; anyone else gets the site; in the time-scaled build at the real times, whose VLESS alone trusts the web server's own CA (`CBB_TEST_XHTTP_CA`) | time | |
 | W47 | `cbb update` on a client away whose hub uses VLESS asks the mirror on the forwarder's server (`cbb forward -vless-mirror`) only inside VLESS, the mirror's certificate checked on the way; as W46 | time | |
 | W48 | The project's relay (`cbb global relay default`) followed from the signed lists: a group without a hub meets at it by its pin in `keys.json`; when it takes a new key, the newer lists bring every member back without the user; when it moves, the members find it at the `endpoints` of the newest `entries.json` and keep that address | fleet | |
 
@@ -405,7 +405,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | H8 | macOS: Local Network refused and granted, the application firewall on and "block all", Universal Clipboard, the pasteboard privacy alert, Homebrew [P4, P7, P15, P23, P26] | real, helper, person | |
 | H9 | OpenWrt: procd, UCI, the NTP wait, `keep.d` across a sysupgrade, fw4 rules that live and die with the service, `GOMEMLIMIT` | fleet, real | |
 | H10 | FreeBSD and OPNsense: rc.d, the pf anchor and ipfw, the desktop connector under Xvfb, the mdns-repeater conflict; pfSense's printed rules | fleet | |
-| H11 | cbb on the Nano ESP32: joins by the phone, syncs at home, settings in flash, reset; the QEMU self-test | helper, fleet | Nano |
+| H11 | cbb on the Nano ESP32: joins by the phone, syncs on the local network, settings in flash, reset; the QEMU self-test | helper, fleet | Nano |
 | H12 | The ZX Spectrum Next's dot command over the UART | person | ZX Next |
 | H13 | Android TV: the leanback launcher, the D-pad, joining by the QR code on the TV | ui | TV |
 | H14 | The Steam Deck's Game Mode and gamescope [P17] | person | |
@@ -445,7 +445,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | S3 | Clients are isolated: a client's tunnel reaches only the hub's member port | real, fleet | |
 | S4 | The hub exposes one port: nmap through the tunnel | real, fleet | |
 | S5 | A key outside the group gets no answer | real, fleet | |
-| S6 | A removed device outside the home network cannot reach anyone | real | |
+| S6 | A removed device over the internet cannot reach anyone | real | |
 | S7 | The invitation file: a secret until used, useless after | real | |
 | S8 | The relay and the forwarder learn little: two groups cannot reach each other, the servers see no names | real, fleet | |
 | S9 | Fail closed: nothing leaves for the internet but to the group's servers | real | |
@@ -453,7 +453,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | S11 | Local access to the sockets | real | |
 | S12 | The installers' firewall rules are exactly those listed | real | |
 | S13 | Two groups on one network stay apart | fleet | |
-| S14 | A stranger at home learns nothing and cannot harm a member | fleet | |
+| S14 | A stranger on the local network learns nothing and cannot harm a member | fleet | |
 | S15 | Logs carry no secrets | real | |
 | S16 | Files at rest readable only by the service | real | |
 | S17 | Commands: a captured command replayed is refused; one changed in transit is refused | fleet, helper | |
@@ -470,12 +470,12 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| E1 | Latency: 200 copies from different members; p50 and p95 at each receiver (p95 at most 2 s at home, 5 s through the tunnel) | real, fleet | |
+| E1 | Latency: 200 copies from different members; p50 and p95 at each receiver (p95 at most 2 s on the local network, 5 s through the tunnel) | real, fleet | |
 | E2 | Throughput: every member copies every 100 ms for 3 minutes; all end on one text; no restarts; memory and descriptors back to where they started | real, fleet | |
 | E3 | Many members: 32 members with cbb-helper and 8 without in one group; all join, a copy reaches all within 5 s, half are removed | fleet | |
 | E4 | Big transfers at once: three members send 50 MB files while texts flow; all whole (SHA-256), texts on time | real, fleet | |
 | E5 | Many clients on one member: 100 `cbb status` and `paste` at once; 20 joiners with wrong codes at once | fleet | |
-| E6 | The hub under load: 16 clients outside the home network, each copying; the hub's CPU and memory on the router and a small board | fleet, real | |
+| E6 | The hub under load: 16 clients over the internet, each copying; the hub's CPU and memory on the router and a small board | fleet, real | |
 | E7 | A bad network [F4]: 30% loss, 300 ms delay and reordering at the hub; 20 copies; the last wins, nothing twice | real, fleet | |
 | E8 | The member port blocked both ways for a minute [F5]; the member catches up | real, fleet | |
 | E9 | Restarts during everything: members killed at random every 30 s for 10 minutes while copying | fleet | |

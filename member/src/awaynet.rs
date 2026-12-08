@@ -38,7 +38,7 @@ pub(crate) const ALLOW_HINT: &str = cbb_core::en!("run sudo cbb global allow");
 #[cfg(windows)]
 pub(crate) const ALLOW_HINT: &str = cbb_core::en!("run cbb global allow in a terminal opened as administrator");
 
-/// What the system lets the service reach beyond the home network.
+/// What the system lets the service reach beyond the local network.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Grant {
     /// Sync over the internet is on.
@@ -47,7 +47,7 @@ pub(crate) struct Grant {
     pub addrs: Vec<IpAddr>,
     /// A hub reached at its own address: its UDP port; 0 otherwise.
     pub hub_port: i64,
-    /// 100.64.0.0/10 is left to the home network (CBB_HOME_CGNAT=1) in the
+    /// 100.64.0.0/10 is left to the local network (CBB_HOME_CGNAT=1) in the
     /// Windows rule; on Linux the installer's own drop-in does it.
     pub cgnat: bool,
 }
@@ -67,16 +67,16 @@ impl std::fmt::Display for Grant {
     /// What the grant allows, for the user.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if !self.on {
-            return f.write_str("the home network only");
+            return f.write_str("the local network only");
         }
         let mut parts: Vec<String> = self.addrs.iter().map(ToString::to_string).collect();
         if self.hub_port != 0 {
             parts.push(format!("any address on the hub's UDP port {}", self.hub_port));
         }
         if parts.is_empty() {
-            return f.write_str("the home network only, as the group's servers are not known yet");
+            return f.write_str("the local network only, as the group's servers are not known yet");
         }
-        write!(f, "the home network and {}", parts.join(", "))
+        write!(f, "the local network and {}", parts.join(", "))
     }
 }
 
@@ -106,7 +106,7 @@ pub(crate) fn own_address(a: &Away) -> bool {
     a.hub && a.endpoints.iter().any(|e| Some(e.as_str()) != forwarder)
 }
 
-/// One system's way of keeping the service on the home network and the
+/// One system's way of keeping the service on the local network and the
 /// group's servers.
 pub(crate) trait Limit {
     /// The installer set the limit up.
@@ -117,7 +117,7 @@ pub(crate) trait Limit {
     fn set(&self, g: &Grant) -> Result<()>;
     /// Changing it restarts the service.
     fn restarts(&self) -> bool;
-    /// 100.64.0.0/10 is the home network to the service.
+    /// 100.64.0.0/10 is the local network to the service.
     fn home_cgnat(&self) -> bool {
         false
     }
@@ -147,7 +147,7 @@ impl Net {
         self.limit.as_ref().is_some_and(|l| l.present())
     }
 
-    /// Whether the service counts 100.64.0.0/10 as the home network.
+    /// Whether the service counts 100.64.0.0/10 as the local network.
     pub fn home_cgnat(&self) -> bool {
         self.limit.as_ref().is_some_and(|l| l.home_cgnat())
     }
@@ -231,7 +231,7 @@ pub(crate) fn drop_in_text(g: &Grant) -> String {
         "# Written by cbb global; cbb global off removes it, and cbb global allow
 # writes it again when the group's servers change. With sync over the internet
 # on, the service may reach the group's hub, forwarder and relay beyond the
-# home network, and nothing else.
+# local network, and nothing else.
 ",
     );
     if g.hub_port != 0 {
@@ -304,7 +304,7 @@ impl Limit for Systemd {
 pub(crate) const FIREWALL_RULE: &str = "cbb-home-only";
 const SERVICE_KEY: &str = r"HKLM:\SYSTEM\CurrentControlSet\Services\cbb";
 
-/// Every address outside the home network, as the installer's rule lists
+/// Every address over the internet, as the installer's rule lists
 /// it: all but loopback, private IPv4, link-local, multicast and broadcast,
 /// and unique-local, link-local and multicast IPv6.
 pub(crate) const OUTSIDE: [(&str, &str); 9] = [
@@ -373,10 +373,10 @@ pub(crate) fn windows_script(g: &Grant) -> String {
     b += "Get-NetFirewallRule -Group 'cbb' | Where-Object { [string]$_.Direction -eq 'Outbound' } | Remove-NetFirewallRule\n";
     let common = "-Group 'cbb' -Direction Outbound -Action Block -Program $prog -Service 'cbb' -Profile Any";
     // PowerShell doubles a quote inside single quotes.
-    let desc = "The CBB service reaches only the home network and its group''s servers; cbb global changes this rule.";
+    let desc = "The CBB service reaches only the local network and its group''s servers; cbb global changes this rule.";
     if g.hub_port == 0 {
         b += &format!(
-            "New-NetFirewallRule -Name '{FIREWALL_RULE}' -DisplayName 'cbb: only the home network' {common} -RemoteAddress {block} -Description '{desc}' | Out-Null\n"
+            "New-NetFirewallRule -Name '{FIREWALL_RULE}' -DisplayName 'cbb: only the local network' {common} -RemoteAddress {block} -Description '{desc}' | Out-Null\n"
         );
     } else {
         let mut ports = Vec::new();
@@ -387,10 +387,10 @@ pub(crate) fn windows_script(g: &Grant) -> String {
             ports.push(format!("{}-65535", g.hub_port + 1));
         }
         b += &format!(
-            "New-NetFirewallRule -Name '{FIREWALL_RULE}' -DisplayName 'cbb: only the home network' {common} -Protocol TCP -RemoteAddress {block} -Description '{desc}' | Out-Null\n"
+            "New-NetFirewallRule -Name '{FIREWALL_RULE}' -DisplayName 'cbb: only the local network' {common} -Protocol TCP -RemoteAddress {block} -Description '{desc}' | Out-Null\n"
         );
         b += &format!(
-            "New-NetFirewallRule -Name '{FIREWALL_RULE}-udp' -DisplayName 'cbb: only the home network, UDP but the hub''s port' {common} -Protocol UDP -LocalPort {} -RemoteAddress {block} -Description '{desc}' | Out-Null\n",
+            "New-NetFirewallRule -Name '{FIREWALL_RULE}-udp' -DisplayName 'cbb: only the local network, UDP but the hub''s port' {common} -Protocol UDP -LocalPort {} -RemoteAddress {block} -Description '{desc}' | Out-Null\n",
             quote(&ports)
         );
     }
@@ -434,7 +434,7 @@ pub(crate) fn parse_away_allow(v: &str) -> Grant {
 }
 
 /// Windows: an outbound rule of Windows Firewall blocks the service from
-/// every address outside the home network but the group's servers; for a
+/// every address over the internet but the group's servers; for a
 /// hub reached at its own address it blocks TCP, and a second rule blocks
 /// UDP on every local port but the hub's. A change applies at once, so
 /// nothing restarts. What the rules allow is kept beside them in the
@@ -462,7 +462,7 @@ impl Limit for Windows {
     }
 
     fn set(&self, g: &Grant) -> Result<()> {
-        // Off too, the rule leaves 100.64.0.0/10 to the home network when
+        // Off too, the rule leaves 100.64.0.0/10 to the local network when
         // the service counts it as home.
         let g = Grant { cgnat: self.home_cgnat(), ..g.clone() };
         (self.powershell)(&windows_script(&g)).map(|_| ())
@@ -600,7 +600,7 @@ mod tests {
         assert_eq!(*calls.borrow(), ["daemon-reload", "restart cbb.service"]);
         assert!(net.granted(&Grant::default()).same(&client));
         assert_eq!(net.set(&client).unwrap(), (false, false));
-        // Before the hub's offer: on, and nothing beyond the home network.
+        // Before the hub's offer: on, and nothing beyond the local network.
         net.set(&Grant { on: true, ..Default::default() }).unwrap();
         assert!(!std::fs::read_to_string(&drop_in).unwrap().contains("IPAddressAllow"));
         // A hub at its own address: systemd cannot allow one port only.
@@ -767,13 +767,13 @@ mod tests {
 
     #[test]
     fn grant_text() {
-        assert_eq!(Grant::default().to_string(), "the home network only");
+        assert_eq!(Grant::default().to_string(), "the local network only");
         assert_eq!(
             Grant { on: true, ..Default::default() }.to_string(),
-            "the home network only, as the group's servers are not known yet"
+            "the local network only, as the group's servers are not known yet"
         );
         let g = Grant { on: true, addrs: vec![fwd_addr()], hub_port: 9000, ..Default::default() };
-        assert_eq!(g.to_string(), "the home network and 198.51.100.9, any address on the hub's UDP port 9000");
+        assert_eq!(g.to_string(), "the local network and 198.51.100.9, any address on the hub's UDP port 9000");
     }
 
     /// What status says beside sync over the internet on a confined computer
@@ -806,14 +806,14 @@ mod tests {
         assert_eq!(limit_note(&net(true, Grant::default()), None), "");
         assert_eq!(
             limit_note(&net(true, allowed.clone()), None),
-            format!("This computer still lets the service reach the home network and 198.51.100.9: {ALLOW_HINT}.\n")
+            format!("This computer still lets the service reach the local network and 198.51.100.9: {ALLOW_HINT}.\n")
         );
         assert_eq!(limit_note(&net(true, allowed.clone()), Some(&away)), "");
         let moved = Away { allow: vec!["203.0.113.7".into()], ..Default::default() };
         assert_eq!(
             limit_note(&net(true, allowed), Some(&moved)),
             format!(
-                "This computer lets the service reach the home network and 198.51.100.9, but the group's servers are now the home network and 203.0.113.7: {ALLOW_HINT}.\n"
+                "This computer lets the service reach the local network and 198.51.100.9, but the group's servers are now the local network and 203.0.113.7: {ALLOW_HINT}.\n"
             )
         );
     }

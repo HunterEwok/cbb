@@ -72,7 +72,7 @@ final class AppModelTests: XCTestCase {
     }
 
     /// Six digits typed from a window's screen, spaces aside, go to the
-    /// window found at home.
+    /// window found on the local network.
     /// A phone the group removed is no longer among its devices; leaving
     /// still names the group whose push keys and secrets go (threat 32).
     func testLeavingARemovedPhonesGroupForgetsItsPush() {

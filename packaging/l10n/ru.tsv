@@ -2,7 +2,7 @@
   2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  2. Разрешить входящие UDP 5353 из %s. Зачем: поиск устройств группы (mDNS).
 %s: removed the CBB rules.	%s: правила CBB удалены.
 Firewall: closed the hub's UDP port %s.	Брандмауэр: UDP-порт хаба %s закрыт.
-  In Firewall > Rules, on each interface of the home network (LAN and the others):	  В Firewall > Rules, на каждом интерфейсе домашней сети (LAN и остальных):
+  In Firewall > Rules, on each interface of the local network (LAN and the others):	  В Firewall > Rules, на каждом интерфейсе локальной сети (LAN и остальных):
     Pass, protocol TCP, source %s, destination This Firewall, port %s	    Pass, протокол TCP, источник %s, назначение This Firewall, порт %s
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, протокол UDP, те же источники, назначение This Firewall, порт 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  Добавьте в /etc/pf.conf перед блокирующими правилами и выполните pfctl -f /etc/pf.conf:
@@ -98,7 +98,7 @@ a rootless install runs as a systemd user unit, and this session has no systemd 
 CBB is installed for the whole system here (%s), and one device runs one service; remove it first or keep it	CBB уже установлен здесь для всей системы (%s), а на одном устройстве работает одна служба; сначала удалите его или оставьте как есть
 the desktop agent did not start; it starts at your next login	агент рабочего стола не запустился; он запустится при следующем входе
 CBB runs while you are logged in. To keep it running after you log out, an administrator runs: sudo loginctl enable-linger %s	CBB работает, пока вы в системе. Чтобы он работал и после выхода, администратор выполняет: sudo loginctl enable-linger %s
-CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the home network. To remove it: %s	CBB работает для %s на TCP-порту %s, установлен без root: он не может быть корнем группы, администратором или хабом. Если брандмауэр здесь ограничивает входящие подключения, администратор разрешает TCP %s и UDP 5353 из домашней сети. Удалить: %s
+CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB работает для %s на TCP-порту %s, установлен без root: он не может быть корнем группы, администратором или хабом. Если брандмауэр здесь ограничивает входящие подключения, администратор разрешает TCP %s и UDP 5353 из локальной сети. Удалить: %s
 For copy and paste in tmux, add this line to ~/.tmux.conf: source-file -q %s/tmux.conf	Для копирования и вставки в tmux добавьте в ~/.tmux.conf строку: source-file -q %s/tmux.conf
 Next: open a pairing window on a device of the group, then run %s pair -code here and type the six digits it shows.	Дальше: откройте окно сопряжения на устройстве группы, затем запустите здесь %s pair -code и введите шесть цифр, которые оно показывает.
 this archive has no install-rootless.sh, so it cannot install without root	в этом архиве нет install-rootless.sh, поэтому установить без root нельзя
@@ -107,9 +107,9 @@ an account named cbb exists here and is not this service's (its comment is not "
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	здесь есть группа cbb с участниками (%s), но нет учётной записи службы; эти участники получили бы доступ к службе. Переименуйте или удалите группу и запустите install.sh ещё раз.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	Не установлено: приложение в трее, ему нужны GTK 4 и WebKitGTK 6.0 (Debian и Ubuntu: %s; Fedora: %s). Установите их и запустите это ещё раз, чтобы добавить его.
 could not load the uinput module now; it loads at the next boot	не удалось загрузить модуль uinput сейчас; он загрузится при следующей загрузке системы
-100.64.0.0/10 counts as the home network on this device (--home-cgnat on).	На этом устройстве 100.64.0.0/10 считается домашней сетью (--home-cgnat on).
+100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	На этом устройстве 100.64.0.0/10 считается локальной сетью (--home-cgnat on).
 New member and admin keys of this device go into its TPM.	Новые ключи участника и администратора этого устройства хранятся в его TPM.
-CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the home network.	CBB использует TCP-порт %s вместо 8764. Если брандмауэр в сети ограничивает входящие подключения, разрешите TCP %s из домашней сети.
+CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB использует TCP-порт %s вместо 8764. Если брандмауэр в сети ограничивает входящие подключения, разрешите TCP %s из локальной сети.
 the uinput helper did not start; see journalctl -u cbb-uinput	помощник uinput не запустился; см. journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	агент рабочего стола %s не перезапустился; он запустится при следующем входе этого пользователя
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow не удалось; выполните sudo cbb global allow, когда служба заработает.
@@ -121,7 +121,7 @@ CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes t
 %s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1	%s собран без cgo и не может работать с буфером обмена этого Mac; возьмите сборку из выпуска или соберите с CGO_ENABLED=1
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place требует путь из букв, цифр и / . _ + -, а не %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s — ссылка, вероятно от Homebrew; запустите это с --in-place %s
-100.64.0.0/10 counts as the home network on this Mac (--home-cgnat on).	На этом Mac 100.64.0.0/10 считается домашней сетью (--home-cgnat on).
+100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on).	На этом Mac 100.64.0.0/10 считается локальной сетью (--home-cgnat on).
 CBB is running on TCP port %s, in its group.	CBB работает на TCP-порту %s, в своей группе.
 CBB is removed, with this Mac's keys; it left its group.	CBB удалён вместе с ключами этого Mac; он вышел из группы.
 CBB is removed. Its keys stay in %s/state for a reinstall; --purge removes them.	CBB удалён. Его ключи остаются в %s/state для переустановки; --purge удаляет и их.
@@ -181,14 +181,14 @@ net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add заве�
 creating the service	создание службы
 setting the service's path failed with %s	не удалось задать путь службы: %s
 setting the port	настройка порта
-100.64.0.0/10 counts as the home network on this PC (-HomeCgnat on).	На этом ПК 100.64.0.0/10 считается домашней сетью (-HomeCgnat on).
+100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	На этом ПК 100.64.0.0/10 считается локальной сетью (-HomeCgnat on).
 narrowing %s	ограничение доступа к %s
 %s was not the administrators' own; it is now %s	%s принадлежала не администраторам; теперь это %s
 allowing cbb in Windows Firewall	разрешение cbb в брандмауэре Windows
 the local subnet	локальной подсети
 the local subnet and 100.64.0.0/10	локальной подсети и 100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group's servers.	CBB также добавляет исходящее правило, которое ограничивает его службу домашней сетью, а с cbb global on ещё и серверами его группы.
-keeping the service on the home network	ограничение службы домашней сетью
+CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB также добавляет исходящее правило, которое ограничивает его службу локальной сетью, а с cbb global on ещё и серверами его группы.
+keeping the service on the local network	ограничение службы локальной сетью
 starting the service	запуск службы
 starting the agent with every sign-in	запуск агента при каждом входе
 starting the agent for %s	запуск агента для %s
@@ -233,14 +233,14 @@ the rights that confirm admin actions were not written; the Mac app asks for the
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s знает SLH-DSA-SHA2-128s, но проверяет её не так, как подписывает cbb; обновите openssl (или CBB_VERIFY=skip, чтобы установить без проверки)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	в %s нет корневых ключей для проверки выпуска; установка отменена (CBB_VERIFY=skip устанавливает без проверки)
 Checked against the roots in %s, not the built-in ones.	Проверено по корневым ключам из %s, а не по встроенным.
-The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	Брандмауэр macOS включён. Устройства группы подключаются к CBB по TCP %s и находят его через mDNS (UDP 5353); CBB принимает их только из домашней сети.
+The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the local network.	Брандмауэр macOS включён. Устройства группы подключаются к CBB по TCP %s и находят его через mDNS (UDP 5353); CBB принимает их только из локальной сети.
 Let CBB allow itself through the firewall and keep that rule current? [y/N]	Разрешить CBB открыть себе входящие подключения в брандмауэре и следить за этим правилом? [д/Н]
 The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	Брандмауэр macOS включён: CBB разрешил себе входящие подключения%s и следит за этим правилом.
 The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	Брандмауэр macOS включён и не пропускает CBB, поэтому устройства группы не могут подключиться к этому Mac. Чтобы разрешить, выполните:
 Or run the installer again with --express, and CBB does it for you.	Или запустите установщик снова с --express, и CBB сделает это сам.
 CBB is running on TCP port %s.	CBB работает на TCP-порту %s.
 The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	Брандмауэр (%s) включён и не пропускает CBB, поэтому устройства группы не могут подключиться к этому компьютеру. Чтобы разрешить:
-The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	Брандмауэр (%s) включён. Устройства группы подключаются к CBB здесь, только из домашней сети:
+The firewall (%s) is on. The group's devices reach CBB here, from the local network only:	Брандмауэр (%s) включён. Устройства группы подключаются к CBB здесь, только из локальной сети:
 Let CBB allow them and keep these rules current?	Разрешить CBB открыть им доступ и следить за этими правилами?
 The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	Брандмауэр (%s) включён: CBB разрешил подключения устройств группы%s и следит за этими правилами.
 CBB does not change pfSense's rules, and runs there unsupported.	CBB не меняет правила pfSense и работает там без поддержки.

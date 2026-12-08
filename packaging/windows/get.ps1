@@ -8,7 +8,7 @@
 #
 # Options, which a piped script cannot take, come from the environment:
 # CBB_PORT=N moves the member port from 8764 to N, CBB_HOME_CGNAT=1 counts
-# 100.64.0.0/10 as the home network too (0 goes back), CBB_FIREWALL=express
+# 100.64.0.0/10 as the local network too (0 goes back), CBB_FIREWALL=express
 # adds the firewall rules cbb needs without asking and says what
 # it added, CBB_FIREWALL=no adds none and prints the commands that would
 # (without either, install.ps1 lists the rules and asks), CBB_AUTO_UPDATE=on

@@ -203,7 +203,7 @@ pub enum Refusal {
     NotAdmitter,
     /// The Welcome is damaged.
     Damaged,
-    /// At home without an invitation, the person's "they match" is of
+    /// On the local network without an invitation, the person's "they match" is of
     /// another session than this one, of another member than the
     /// admitter, or of another key than the joiner's own; or the
     /// invitation shown has the ID of none.

@@ -472,7 +472,7 @@ public nonisolated struct Cbb_Api_V1_Settings: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Largest copy, in bytes, this device sends or fetches at home.
+  /// Largest copy, in bytes, this device sends or fetches on the local network.
   public var maxCopy: UInt64 = 0
 
   /// The same over the internet.

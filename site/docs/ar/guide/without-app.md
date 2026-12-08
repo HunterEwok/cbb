@@ -67,7 +67,7 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## الانضمام من شبكة أخرى
 
-لإضافة حاسوب ليس على شبكتك المنزلية، يمكنك إرسال [دعوة عبر محور](over-the-internet.md#a-computer-that-is-not-at-home-an-invitation)، أو الاقتران عبر نفق SSH أو عبر شبكة VPN الخاصة بك.
+لإضافة حاسوب ليس على شبكتك المنزلية، يمكنك إرسال [دعوة عبر محور](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)، أو الاقتران عبر نفق SSH أو عبر شبكة VPN الخاصة بك.
 
 ### عبر SSH
 

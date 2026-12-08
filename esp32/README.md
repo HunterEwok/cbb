@@ -60,8 +60,7 @@ cbb-esp32: joined Home
 cbb-esp32: address 192.168.0.57/24
 cbb> status
   firmware: cbb-esp32 0.1.0
-  Wi-Fi network: Home
-  network: joined Home, address 192.168.0.57/24
+  Wi-Fi network: Local network: joined Home, address 192.168.0.57/24
   error details: off
 ```
 

@@ -3,7 +3,7 @@
 
 //! Sync over the internet in a build without the tunnel, as for MIPS, where
 //! GotaTun lacks the 64-bit atomics it needs: always off, and cbb global
-//! on says why. The device syncs at home only.
+//! on says why. The device syncs on the local network only.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -96,6 +96,6 @@ pub fn forwarder_named(fwd: &str, _key: &str) -> Result<Option<(String, [u8; 32]
 /// Why sync over the internet is off in this build.
 fn off() -> Error {
     Error::msg(cbb_core::en!(
-        "this build of cbb has no tunnel for sync over the internet (MIPS); it syncs at home only"
+        "this build of cbb has no tunnel for sync over the internet (MIPS); it syncs on the local network only"
     ))
 }

@@ -202,7 +202,7 @@ You can also install from the project's `apk` package feed so `apk upgrade` keep
    ```
 
 `apk del cbb` removes the package and keeps the keys in `/etc/cbb`. Note that `mips` and `mipsle`
-router builds sync on the home network only (no sync over the internet).
+router builds sync on the local network only (no sync over the internet).
 
 ## FreeBSD
 
@@ -219,7 +219,7 @@ and adds `cbb_enable="YES"` to `rc.conf`. Keys live in `/var/db/cbb` and setting
 - **OPNsense:** The same installer adds a plugin hook so the service appears under
   **System > Diagnostics > Services** and its firewall rules (in `pf` anchor `cbb`) persist
   across filter reloads. Turn off **Services > mDNS Repeater** while Connect Beyond Borders runs,
-  because both need UDP port 5353 and the service answers mDNS on each home interface itself.
+  because both need UDP port 5353 and the service answers mDNS on each LAN interface itself.
 - **pfSense (unsupported):** The installer runs on pfSense, prints the rules to add manually
   under **Firewall > Rules**, and may be removed by a pfSense system update.
 - **FreeBSD desktops:** On X11, or on Wayland compositors with the data-control protocol (such as
@@ -245,7 +245,7 @@ that shows six digits instead, run `cbb pair -code` and type them.
 ## The firewall
 
 Connect Beyond Borders needs incoming **TCP port 8764** (or your custom member port) and **UDP
-port 5353** (mDNS), from your home network only.
+port 5353** (mDNS), from the local network only.
 
 The installer detects your firewall (`ufw`, `firewalld`, `nftables`, or `iptables` on Linux;
 `pf`, `ipfw`, or OPNsense on FreeBSD; the macOS application firewall; Windows Firewall). When the

@@ -2,11 +2,11 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The processes on the core 0.6 (docs/api.md, "Messages"): adding a device
-//! at home (the pairing window), joining (the joiner), inviting from afar
+//! on the local network (the pairing window), joining (the joiner), inviting from afar
 //! (the invitation), creating a group, and changing the main device with
 //! the recovery key. Each runs the code the apps run today; a thread
 //! follows its states and sends each as the event `process`. A state of
-//! the core 0.6 that the API has no step for is left out: pairing at home
+//! the core 0.6 that the API has no step for is left out: pairing on the local network
 //! has no confirmation of 0.6's own.
 
 use std::collections::BTreeMap;
@@ -335,7 +335,7 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
         Code::OwnCode(_) => put(&mut req, "show", json!(true)),
         Code::Invite(i) => {
             if !j.consent {
-                return Err(refused("join/consent", "Agree to reach a server outside home first."));
+                return Err(refused("join/consent", "Agree to reach a server on the internet first."));
             }
             put(&mut req, "invite", json!(i));
         }
@@ -619,7 +619,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
     Ok(R::Done(api::Done {}))
 }
 
-/// How long a restore looks for a device of the group at home.
+/// How long a restore looks for a device of the group on the local network.
 const RESTORE_LOOK: Duration = Duration::from_secs(30);
 
 /// The members a host that browses itself found for a restore, until the
@@ -667,7 +667,7 @@ impl Members {
 
 /// Restores the group with the sheet's recovery key on this device, in no
 /// group (`cbb_member::restoring`): its thread finds a device of the group
-/// at home (by mDNS, or the members the host hands it), takes the group
+/// on the local network (by mDNS, or the members the host hands it), takes the group
 /// from it and makes this device its main device with the key the app
 /// gave (host.group_key); the member then starts on the group.
 fn restore(inner: &Arc<Inner>, name: &str, text: &str, members: Arc<Members>) -> Result<(), api::Error> {
@@ -721,7 +721,7 @@ fn restore(inner: &Arc<Inner>, name: &str, text: &str, members: Arc<Members>) ->
             }
             Err(last.unwrap_or_else(|| {
                 cbb_core::error::Error::msg(cbb_core::en!(
-                    "no device of the group found on this network: turn one on at home, on the same network as this device"
+                    "no device of the group found on this network: turn one on on the local network, on the same network as this device"
                 ))
             }))
         };

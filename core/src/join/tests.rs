@@ -208,7 +208,7 @@ fn the_channel_binds_both_keys() {
     assert_ne!(ab, channel_id(&fhash(&a), &fhash(&k("c")), &id));
     assert!(ab.ends_with(&id));
     assert_eq!(&ab[ab.len() - 48..ab.len() - 16], &fhash(&b).0);
-    // Two ends in the flows of two invitations, or one at home without
+    // Two ends in the flows of two invitations, or one on the local network without
     // one, get two identifiers.
     assert_ne!(ab, channel_id(&fhash(&a), &fhash(&b), &[6u8; 16]));
     assert_ne!(ab, channel_id(&fhash(&a), &fhash(&b), &[0; 16]));
@@ -1179,7 +1179,7 @@ fn one_invitation_for_home_and_away() {
     // Rows.
     let mut home_only = inv.clone();
     home_only.profile.home_only = true;
-    assert_eq!(Invitation::decode(&home_only.encode()), Err(invitation::RULE_PROFILE), "home only, with a guest path");
+    assert_eq!(Invitation::decode(&home_only.encode()), Err(invitation::RULE_PROFILE), "local network only, with a guest path");
     let mut guarded = inv.clone();
     guarded.profile.guarded = true;
     assert_eq!(Invitation::decode(&guarded.encode()).unwrap(), guarded, "a guarded light device's invitation");
@@ -1276,7 +1276,7 @@ fn an_open_invitation() {
     assert_eq!(open.may_use(Network::Home, 2000), Err(PairError::Closed), "one use");
     open.used = false;
     open.invitation.profile.home_only = true;
-    assert_eq!(open.may_use(Network::Guest, 2000), Err(PairError::Refused), "home only");
+    assert_eq!(open.may_use(Network::Guest, 2000), Err(PairError::Refused), "local network only");
     open.invitation.profile.home_only = false;
 
     // The device cannot ask for more than its profile.
@@ -1659,7 +1659,7 @@ fn one_invitation_takes_few_waiting_places() {
         assert!(held.knock(&point(&k(&format!("home {i}"))), a, Network::Home, at(7), t0 + u64::from(i), exp));
     }
     let home = |h: &Held| h.requests.iter().filter(|r| matches!(r.came, waiting::Came::Home(_))).count();
-    assert_eq!(home(&held), 1, "one host at home holds one place");
+    assert_eq!(home(&held), 1, "one host on the local network holds one place");
     for n in 0..40u8 {
         let mut a = info("x", ROLE_MEMBER);
         a.invite = Some([n.wrapping_add(150); 16]);

@@ -316,7 +316,7 @@ func TestAwayFromHome(t *testing.T) {
 		return a != nil && a.HubDevice == piID
 	})
 
-	// The deck leaves the home network: it reaches the pi only through
+	// The deck leaves the local network: it reaches the pi only through
 	// the tunnel.
 	deckID := deck.status(t).Device
 	deck.stop()
@@ -442,7 +442,7 @@ func TestHubKeyRotation(t *testing.T) {
 
 // TestAwayObfuscated makes the pi a hub that serves plain WireGuard by
 // default and an obfuscated one when asked: the deck gets its AmneziaWG
-// settings with the offer at home and syncs with it away, and setting the
+// settings with the offer on the local network and syncs with it away, and setting the
 // hub again, with no switch, keeps the settings.
 func TestAwayObfuscated(t *testing.T) {
 	t.Setenv("CBB_DEBUG", "1")
@@ -870,7 +870,7 @@ func keptNextVLESSID(t *testing.T, s *testService, hub string) string {
 }
 
 // TestAwayThroughRelay checks a group without a hub: both devices meet at a
-// blind relay, and once one leaves the home network they sync through it.
+// blind relay, and once one leaves the local network they sync through it.
 func TestAwayThroughRelay(t *testing.T) {
 	var h hub
 	pi := startService(t, &h, "pi")
@@ -910,7 +910,7 @@ func TestAwayThroughRelay(t *testing.T) {
 	deck.stop()
 	h.hide(deckID)
 	deck = restartService(t, &h, deck)
-	// Hidden from the pi at home, the deck's only way is the relay, which
+	// Hidden from the pi on the local network, the deck's only way is the relay, which
 	// Through (a hub's way) does not count on 0.6.
 	waitUpTo(t, 30*time.Second, "the deck reaches the pi through the relay", func() bool {
 		st := deck.status(t)

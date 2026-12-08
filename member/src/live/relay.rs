@@ -7,7 +7,7 @@
 //! is on here, the device registers there under the period's server
 //! credentials of that relay's face (`cbb-relay/3`, `crate::relay`), and the
 //! relay joins it to the devices of the group it does not reach another
-//! way, at home or through a hub. The member protocol's TLS runs between
+//! way, on the local network or through a hub. The member protocol's TLS runs between
 //! the two devices; the relay passes only its ciphertext. A call the relay
 //! brings comes to a loopback port of its own, where it is served only when
 //! its certificate names the device the relay said calls.

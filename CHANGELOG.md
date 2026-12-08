@@ -189,6 +189,10 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The apps, `cbb`, the installers, the website and the docs no longer call the network where the
+  devices meet "home": they say the local network and the internet. **This is my home network**
+  is **Trust this network**, and a device that has not yet met the hub is asked to connect once to
+  the hub's local network. `tools/repocheck` refuses the old words in every language.
 - The phones' gesture, widget and **Sync clipboard** shortcut only swap the clipboard with the
   group's copy and say "Done." at once; the copy goes to the group in the background (on the
   iPhone for up to 30 seconds), and one not delivered by then goes at the next opening,

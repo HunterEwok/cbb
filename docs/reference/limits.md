@@ -10,8 +10,8 @@ For normative wire bounds, see [Protocol](../protocol.md).
 | What | Limit | Configurable |
 |---|---|---|
 | Plain text copy | 1 MiB (`1,048,576` bytes) of UTF-8 | No |
-| Images and files at home | 100 MiB default | Yes: `cbb config max-copy SIZE` (`1 MiB` to `1 GiB`) |
-| Images and files through the group's tunnel | 25 MiB default | Yes: `cbb config max-copy-away SIZE` (`1 MiB` to `max-copy`; hub limit caps devices outside the home network reaching only that hub) |
+| Images and files on the local network | 100 MiB default | Yes: `cbb config max-copy SIZE` (`1 MiB` to `1 GiB`) |
+| Images and files through the group's tunnel | 25 MiB default | Yes: `cbb config max-copy-away SIZE` (`1 MiB` to `max-copy`; hub limit caps devices that connect over the internet reaching only that hub) |
 | Media copy wire ceiling | 1 GiB total, 10,000 parts, 8 clipboard types, 2 MiB combined path bytes | No |
 | File name and path length | 765 bytes per name (255 UTF-8 characters up to 3 bytes each); 16 KiB (`16,384` bytes) per path | No |
 | Phone share and send limit | 100 MiB on Android; 50 MiB on iPhone, Aurora OS, and HarmonyOS | No |
@@ -78,7 +78,7 @@ For normative wire bounds, see [Protocol](../protocol.md).
 | Blind relays in group settings (`cbb global relay`) | 16 |
 | Clients per hub | 256 |
 | Entries per server credential | 256 members, 64 admins, 16 hubs |
-| Known home networks per computer | 64 |
+| Known local networks per computer | 64 |
 
 ## Servers
 

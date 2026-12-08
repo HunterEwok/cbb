@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The app's own logic around the core: what is the home network, the moves
+// The app's own logic around the core: what is the local network, the moves
 // of the tiles, the group's events between two looks, the words of "Why it
 // does not sync", base64, and that the linked core answers.
 

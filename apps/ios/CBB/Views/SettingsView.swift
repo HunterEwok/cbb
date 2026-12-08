@@ -122,7 +122,7 @@ struct SettingsView: View {
             .listRowBackground(palette.surface)
         }
         // Last of the advanced ones, behind a switch of their own: the
-        // servers outside home and the hub's strict networks, which the
+        // servers on the internet and the hub's strict networks, which the
         // root and the admins set.
         if part == nil, advanced, model.isAdmin, model.phase == .home {
             Section {
@@ -330,9 +330,9 @@ struct SettingsView: View {
             }
         } message: {
             if tunnelTo?.vless == true {
-                Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings on the home network.")
+                Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings on the local network.")
             } else {
-                Text("Your devices get the new settings on the home network.")
+                Text("Your devices get the new settings on the local network.")
             }
         }
     }
@@ -340,14 +340,14 @@ struct SettingsView: View {
     private func awayStatus(_ away: AppModel.Away) -> Text {
         guard away.on else { return Text("Off: the globe on Home turns it on.") }
         switch away.status {
-        case .atHome: return Text("At home: syncing directly.")
+        case .atHome: return Text("Local network: syncing directly.")
         case .connecting: return Text("Connecting to the hub through the tunnel…")
         case .connected:
             if let name = away.hub.flatMap({ id in model.devices.first { $0.id == id }?.name }) {
                 return Text("Connected to the hub \(name) through the tunnel.")
             }
             return Text("Connected to the hub through the tunnel.")
-        case .off, .waitingForHub: return Text("Waiting for the hub: open the app at home once, near a computer of the group.")
+        case .off, .waitingForHub: return Text("Waiting for the hub: open the app once on the hub's local network.")
         }
     }
 }
@@ -784,7 +784,7 @@ struct WhyScreen: View {
             } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
+            Text("When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
         }
     }
 

@@ -1632,7 +1632,7 @@ jobs:
           $filter = Get-NetFirewallRule -Name cbb-home-only | Get-NetFirewallAddressFilter
           if ($filter.RemoteAddress -contains '192.168.0.0/16' -or $filter.RemoteAddress.Count -ne 9) { throw "the outbound rule's addresses: $($filter.RemoteAddress -join ', ')" }
           # cbb global lets the service reach the group's servers and nothing else beyond the
-          # home network, a reinstall keeps that, and cbb global off takes it back.
+          # local network, a reinstall keeps that, and cbb global off takes it back.
           function blocked($rule) { @((Get-NetFirewallRule -Name $rule | Get-NetFirewallAddressFilter).RemoteAddress) }
           function awayAllow($want) {
             $got = [string](Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\cbb -Name AwayAllow -ErrorAction SilentlyContinue).AwayAllow
@@ -1643,7 +1643,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'cbb new failed' }
           'yes' | & $cbb global on
           if ($LASTEXITCODE -ne 0) { throw 'cbb global on failed' }
-          # No hub yet: on, and still nothing beyond the home network.
+          # No hub yet: on, and still nothing beyond the local network.
           awayAllow 'on'
           homeOnly 'Outbound Block True'
           if ((blocked cbb-home-only).Count -ne 9) { throw "with no servers: $(blocked cbb-home-only)" }

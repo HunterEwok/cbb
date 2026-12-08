@@ -215,7 +215,7 @@ a build without `member`) is refused.
 
 #### Home pairing window (`cbb_window_*`)
 
-An admin phone or root phone admits a device on the home network through `cbb_window_new`,
+An admin phone or root phone admits a device on the local network through `cbb_window_new`,
 `cbb_window_next`, and `cbb_window_free` (`ffi/src/window.rs`). The member port must already be
 open via `listen`.
 
@@ -243,7 +243,7 @@ open via `listen`.
 
 #### Joining a group (`cbb_joiner_*`)
 
-A phone joins a group at home (by QR code or six digits) or remotely (by invitation) through
+A phone joins a group on the local network (by QR code or six digits) or remotely (by invitation) through
 `cbb_joiner_new`, `cbb_joiner_new_admin`, `cbb_joiner_next`, and `cbb_joiner_free`
 (`ffi/src/joiner.rs`). A phone whose `dir` already holds a group is refused.
 
@@ -407,9 +407,9 @@ according to `len`, and multi-message responses mark the final message with `don
 | `paste_on` | computer | `device`, `method`?, `enter`?, `kind`? + UTF-8 payload (omitted when `kind` is `media`) | `{}` once `device` answers `done` to the signed `paste` command ([Protocol](protocol.md), section 15). Text is sanitized before signing. Admin socket only. |
 | `paste_receive` | computer | `name` (`on` or `off`), `enter`?, `console`?, `no_lock_check`?, `device`?, `all`? | `{status}`. `on` saves local remote-paste settings (`no_lock_check` permits pasting when session lock status cannot be queried); `off` disables locally or sends `paste-off` to `device` or `all`. Admin socket only. |
 | `keyboard` | computer | `name`? (`on`, `off`, `pair`, `type`, or empty for status), `keyboard`? (`{layout?, rate?, pastes?}`) + payload for `type` | `{status}`. Manages the Linux BlueZ Bluetooth HID keyboard (`pair` stays discoverable for 2 minutes). Admin socket only. |
-| `remote` | computer | `name`? (`add`, `code`, `cancel`, `remove`, `pastes`, `type`, or empty), `address`?, `value`?, `new_name`?, `consent`?, `code`?, `device`? + payload for `type` | `{status}` with `status.tvs` (`[{name?, kind, host, pastes?, pairing?}]`). Pairs and drives Android TV / Google TV and Roku (`value: "roku"`, requires `consent`) devices on the home network. Admin socket only. |
+| `remote` | computer | `name`? (`add`, `code`, `cancel`, `remove`, `pastes`, `type`, or empty), `address`?, `value`?, `new_name`?, `consent`?, `code`?, `device`? + payload for `type` | `{status}` with `status.tvs` (`[{name?, kind, host, pastes?, pairing?}]`). Pairs and drives Android TV / Google TV and Roku (`value: "roku"`, requires `consent`) devices on the local network. Admin socket only. |
 | `rename` | computer | `device` (name or ID), `name` (new name) | `{name}` (previous name). Signs a new `device` record with the updated name. Admin socket only. |
-| `network` | computer | none | `{status}`. Marks currently connected interfaces as known home networks so the service advertises and accepts connections on them. Admin socket only. |
+| `network` | computer | none | `{status}`. Marks currently connected interfaces as trusted networks so the service advertises and accepts connections on them. Admin socket only. |
 | `answer` | computer | `consent`? (boolean) | None. Responds to an interactive prompt on an open `invite` connection. |
 | `action_set` | computer | `actions`: single-element array `[{name, on?, by?, any_key?, command?}]` | `{status}`. Configures a preset or custom quick action locally ([Protocol](protocol.md), section 15). Admin socket only. |
 | `action_remove` | computer | `name` | `{status}`. Removes a custom quick action (presets can only be turned off). Admin socket only. |

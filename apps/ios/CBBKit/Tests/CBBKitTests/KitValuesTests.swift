@@ -11,7 +11,7 @@ import Security
 
 /// The values the kit reads and hands the engine: the records' names and
 /// levels, a hello's device and a key's evidence, names as Go checks them,
-/// notices and the list a change of root shows, the home network's
+/// notices and the list a change of root shows, the local network's
 /// addresses, and the keys that sign.
 final class KitValuesTests: XCTestCase {
     private func decode<T: Decodable>(_: T.Type, _ json: String) throws -> T { try JSONDecoder().decode(T.self, from: Data(json.utf8)) }

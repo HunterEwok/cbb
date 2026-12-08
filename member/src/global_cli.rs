@@ -85,8 +85,8 @@ whose operator you trust with this; the project's relay keeps none of it in logs
 fn hub_note() -> &'static str {
     tr!("
 The hub does not have to stay on. While it is off, nothing syncs over the internet;
-at home the devices sync with each other without it. Keep it on all the time, turn
-it on when you need it, or sync only at home.
+on the local network the devices sync with each other without it. Keep it on all the time, turn
+it on when you need it, or sync only on the local network.
 ")
 }
 
@@ -325,7 +325,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                     net.check()?;
                 }
                 // The keys go with it, and new ones reach the hub only on
-                // the home network: a device that meets the hub only through
+                // the local network: a device that meets the hub only through
                 // the tunnel would be cut off from its group until it is at
                 // home again.
                 if let Ok(Some(a)) = status_now(g).map(|s| s.away)
@@ -337,7 +337,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                     println!(
                         "{}",
                         tr!(
-                            "Turning Internet off forgets its keys; new ones reach the hub only on the home network,\nso it syncs with its group again only once it is at home, even after cbb global on."
+                            "Turning Internet off forgets its keys; new ones reach the hub only on the local network,\nso it syncs with its group again only once it is on the local network, even after cbb global on."
                         )
                     );
                     confirm(tr!("Type yes to turn it off anyway: "))?;
@@ -529,7 +529,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
             println!(
                 "{}",
                 tr!(
-                    "The group's servers are not known yet, so this computer's service still reaches the home network only. Once cbb status shows the hub, {}.",
+                    "The group's servers are not known yet, so this computer's service still reaches the local network only. Once cbb status shows the hub, {}.",
                     ALLOW_HINT
                 )
             );
@@ -680,7 +680,7 @@ fn resolve_addr_port(s: &str) -> Result<String> {
         .map_err(|e| Error::msg(tr!("could not find the address of {}: {}", host, e)))?
         .map(|a| SocketAddr::new(a.ip().to_canonical(), port))
         .collect();
-    // IPv4 first: a home network without IPv6 is the more common case.
+    // IPv4 first: a local network without IPv6 is the more common case.
     ips.sort_by_key(|a| !a.is_ipv4());
     let ep = ips.first().ok_or_else(|| Error::msg(tr!("could not find the address of {}", host)))?;
     println!("{}", tr!("{} is at {}.", host, ep));

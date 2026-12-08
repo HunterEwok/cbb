@@ -18,7 +18,7 @@
 # and keeps them current on every run; no prints the commands that add them,
 # and cbb works while the firewall allows them.
 #
-# open allows mDNS and the TCP ports from the home network only, when ufw or
+# open allows mDNS and the TCP ports from the local network only, when ufw or
 # firewalld is active, and remembers in /etc/cbb/firewall what it
 # added. A bare nftables or iptables setup that drops input gets the
 # commands to run, since rules added at run time do not survive a restart
@@ -64,7 +64,7 @@ kind() {
 	fi
 }
 
-# nets prints the home networks: the private IPv4 networks this machine is
+# nets prints the local networks: the private IPv4 networks this machine is
 # on, 100.64.0.0/10 when install.sh --home-cgnat on counts it as home, then
 # link-local and unique-local IPv6. With the argument ufw, it leaves IPv6 out
 # when ufw takes no IPv6 rules.
@@ -211,7 +211,7 @@ firewalld_service() {
 		echo '<!-- Written by cbb'"'"'s firewall.sh; removed with the rules. -->'
 		echo '<service>'
 		echo '  <short>cbb</short>'
-		echo '  <description>CBB shared clipboard between the devices at home.</description>'
+		echo '  <description>CBB shared clipboard between the devices on the local network.</description>'
 		for p in "$@"; do
 			echo "  <port protocol=\"tcp\" port=\"$(echo "$p" | tr : -)\"/>"
 		done
@@ -394,7 +394,7 @@ setup() {
 			if present; then
 				yes=yes how=$(t " (kept from an earlier installation)")
 			else
-				say "The firewall (%s) is on. The group's devices reach CBB here, from the home network only:" "$k"
+				say "The firewall (%s) is on. The group's devices reach CBB here, from the local network only:" "$k"
 				rules "$k" "$@"
 				if ask "$(t "Let CBB allow them and keep these rules current?")"; then
 					yes=yes

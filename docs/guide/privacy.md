@@ -32,7 +32,7 @@ cannot decrypt copies made before it joined.
 ## What the devices in between see
 
 A copy can pass through another device in your group before reaching its destination—for example,
-through your hub over the internet or through another member on your home network. A device that only
+through your hub over the internet or through another member on the local network. A device that only
 passes copies on cannot open the seal, so it sees only the envelope metadata needed for delivery:
 
 - **Sender and timestamp:** Which device copied the item and when (needed to decide which copy is
@@ -53,7 +53,7 @@ Certain features involve channels outside Connect Beyond Borders' end-to-end sea
 your explicit choice:
 
 - **Roku TV remote (`cbb remote add -roku -consent`):** Roku's External Control Protocol uses
-  unencrypted HTTP on your home network. Do not send passwords to a Roku
+  unencrypted HTTP on the local network. Do not send passwords to a Roku
   ([Keyboards and TVs](keyboards-and-tvs.md#a-computer-as-the-tvs-remote)).
 - **Hub that reads copies:** A main device or admin computer acting as a hub receives copies
   sealed to it like any other reading device. If your always-on hub keeps keys in files (such as a
@@ -69,8 +69,8 @@ your explicit choice:
 
 ## Everyone outside your group
 
-When syncing over the internet is off, the background service communicates only on your home network.
-When syncing over the internet is on, the service communicates only with your home network and your
+When syncing over the internet is off, the background service communicates only on the local network.
+When syncing over the internet is on, the service communicates only with your local network and your
 group's own hub, forwarder, and relay (enforced in code on every OS and by system firewall/sandbox
 rules on Linux and Windows).
 
@@ -83,7 +83,7 @@ The table below lists every party outside your group that can observe any traffi
 
 | Party | What they can see | How to avoid or limit it |
 |---|---|---|
-| **Other devices on your home network** | mDNS broadcasts showing that devices run Connect Beyond Borders, their random device IDs, group tag, and port; which local IP addresses connect and how much data moves. Never device names or clipboard contents | Computers announce only on known home networks and stay silent on unfamiliar Wi-Fi |
+| **Other devices on the local network** | mDNS broadcasts showing that devices run Connect Beyond Borders, their random device IDs, group tag, and port; which local IP addresses connect and how much data moves. Never device names or clipboard contents | Computers announce only on trusted networks and stay silent on unfamiliar Wi-Fi |
 | **Other networks** (café, hotel, mobile operator, ISP) | Encrypted WireGuard/AmneziaWG UDP packets—or with VLESS, an HTTPS connection to the forwarder's domain (visible in TLS SNI)—plus timing and traffic volume | Run a system VPN on your device to hide destinations and timing |
 | **Forwarder** (the project's at `cbb.tools`, or your own) | IP addresses exchanging encrypted WireGuard packets with your hub, packet times, and packet sizes; rotating server-credential tags only, never device names, group membership, or clipboard contents | Forward UDP port 8764 directly to your hub so no forwarder is used, or [run your own forwarder](../admin/self-hosting.md#a-forwarder) |
 | **Blind relay** (the project's at `cbb.tools`, or your own) | Rotating device pseudonyms online at the same time, their IP addresses, which pseudonyms talk to each other, timing, and volume (kept in memory only, never written to logs). Never clipboard contents or device names | Use a hub of your own instead of a blind relay, or [run your own relay](../admin/self-hosting.md#a-blind-relay) |

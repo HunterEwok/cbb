@@ -44,22 +44,21 @@ Before changing settings, check what Connect Beyond Borders reports:
 - **Fix:** Log out and log back in (on Windows, open a new terminal window). Until you sign in
   again, run commands with `sudo cbb ...`.
 
-## Devices do not see each other at home
+## Devices do not see each other on the local network
 
-### `cbb status` warns that devices at home cannot connect to this computer
+### `cbb status` warns that devices on the local network cannot connect to this computer
 
 - **Cause:** The computer's firewall blocks incoming **TCP port 8764** (or your custom member
   port) or **UDP port 5353** (mDNS).
 - **Fix:** Re-run the installer and answer `y` to the firewall prompt, or add the rules manually
   using the commands in [Installing: the firewall](install.md#the-firewall).
 
-### `cbb status` says "Quiet on" for your home network
+### `cbb status` says "Quiet on" for your local network
 
-- **Cause:** Computers announce themselves and accept local connections only on known home
-  networks. If you replaced your router or changed subnets, the computer treats the network as
+- **Cause:** Computers announce themselves and accept local connections only on trusted networks. If you replaced your router or changed subnets, the computer treats the network as
   unfamiliar.
-- **Fix:** Mark the current network as a home network: run `sudo cbb network` on the computer, or
-  click **This is my home network** in the Mac app or tray app.
+- **Fix:** Mark the current network as a local network: run `sudo cbb network` on the computer, or
+  click **Trust this network** in the Mac app or tray app.
 
 ### Devices are on different subnets or VLANs
 
@@ -73,7 +72,7 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 - **Cause:** The router has **Guest Wi-Fi** or **AP / client isolation** enabled, which prevents
   wireless devices from communicating directly.
-- **Fix:** Move your devices to your main home Wi-Fi network or disable client isolation on the
+- **Fix:** Move your devices to your main local Wi-Fi network or disable client isolation on the
   router.
 
 ### Two devices are online but never exchange copies
@@ -105,31 +104,30 @@ Before changing settings, check what Connect Beyond Borders reports:
 - **Cause:** The phone and computer are on different networks, the computer's firewall blocks TCP
   port 8764, or iOS Local Network access is denied.
 - **Fix:**
-  1. Confirm both devices are on the same home Wi-Fi or LAN.
+  1. Confirm both devices are on the same local Wi-Fi or LAN.
   2. Verify the computer's firewall allows TCP port 8764 ([the firewall](install.md#the-firewall)).
   3. On iPhone, enable **Settings > Privacy & Security > Local Network > CBB**.
 
 ## Sync over the internet
 
-### A device outside the home network cannot connect to the hub
+### A device that connects over the internet cannot connect to the hub
 
 - **Cause:** One of four common issues:
   - Your router does not forward UDP port 8764 to the hub, the hub's firewall drops it, or the
     public address given to `cbb global hub` is behind carrier-grade NAT.
-  - The device outside the home network has not met the hub on your home network since syncing over the internet was
+  - The device that connects over the internet has not met the hub on the local network since syncing over the internet was
     turned on or since the hub changed its tunnel settings (`-obfuscate`, `-vless` and their `-no-` forms).
-  - Your home IP address changed and the computer's system outbound rule still allows only the old
+  - Your public IP address changed and the computer's system outbound rule still allows only the old
     address.
   - The network you are visiting blocks WireGuard or UDP traffic.
 - **Fix:**
-  1. Run `cbb global` on both the device outside the home network and the hub to read the exact failure.
-  2. If your home is behind carrier-grade NAT or port forwarding fails, switch the hub to a
+  1. Run `cbb global` on both the device that connects over the internet and the hub to read the exact failure.
+  2. If your network is behind carrier-grade NAT or port forwarding fails, switch the hub to a
      forwarder (`sudo cbb global hub` for the project's forwarder; see
-     [Over the internet](over-the-internet.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)).
+     [Over the internet](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)).
   3. If `cbb global` says the system's outbound network rule lags behind, run `sudo cbb global
      allow` on that computer.
-  4. If the device never met the hub at home after a settings change, connect it to your home
-     network once (and open the phone app briefly).
+  4. If the device has not been on the hub's local network since a settings change, connect it to the local network once (and open the phone app briefly).
   5. If the visited network filters VPNs, verify AmneziaWG and VLESS are enabled on the hub
      ([Networks that block VPNs](blocked-networks.md)). If the project's forwarder entry points
      are stale, import fresh signed entry points with `sudo cbb global entries import STRING`.

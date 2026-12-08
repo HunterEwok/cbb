@@ -36,7 +36,7 @@
   <div class="wrap hero-grid">
     <div class="hero-text">
       <h1>{{t "Copy here,"}} <span>{{t "paste on any of your devices."}}</span></h1>
-      <p class="lead">{{t "One encrypted clipboard for all your devices, with no cloud and no accounts. At home they talk to each other directly, and over the internet they still find each other."}}</p>
+      <p class="lead">{{t "One encrypted clipboard for all your devices, with no cloud and no accounts. On the local network they talk to each other directly, and over the internet they still find each other."}}</p>
       <p class="actions">
         <a class="button accent go" href="download.html" data-goatcounter-click="hero-download">{{t "Download for free"}}</a>
         <a class="button" href="#how">{{t "How it works"}}</a>
@@ -125,13 +125,13 @@
       <div class="frame">{{template "rails"}}<div class="surface"><svg viewBox="0 0 420 310" aria-hidden="true"><g class="chalk">{{template "chalk-phones"}}</g>{{template "words" (list (list 210 200 (t "Relay") true) (list 66 118 (t "Phone") false) (list 354 116 (t "Tablet") false) (list 66 304 (t "Phone") false) (list 354 304 (t "Phone") false))}}</svg></div></div>
       <ul>
         <li>{{t "No computer needed: the phone makes the group, keeps its key in its security chip and adds the other devices by QR code."}}</li>
-        <li>{{t "At home and over the internet, the phones meet at a relay while their apps are open: phones cannot wait for each other in the background."}}</li>
+        <li>{{t "On the local network and over the internet, the phones meet at a relay while their apps are open: phones cannot wait for each other in the background."}}</li>
         <li>{{t "The relay cannot read what you copy: use your own, or the project's at cbb.tools."}}</li>
         <li>{{t "The relay keeps nothing, so a copy reaches only the devices that are online at that moment."}}</li>
       </ul>
     </article>
   </div>
-  <p class="note">{{t "Why we recommend a computer: it is on far more often than a phone app is open, so sync just works, at home with no server at all, and the iPhone gives an app little time in the background. You can add a computer to a group of phones at any time and make it the hub from its page in the app."}}</p>
+  <p class="note">{{t "Why we recommend a computer: it is on far more often than a phone app is open, so sync just works, on the local network with no server at all, and the iPhone gives an app little time in the background. You can add a computer to a group of phones at any time and make it the hub from its page in the app."}}</p>
 </section>
 
 <section class="wrap reveal">
@@ -163,7 +163,7 @@
   <h2>{{t "Principles"}}</h2>
   <div class="cards three">
     <div class="card"><h3>{{t "Encrypted end to end"}}</h3><p>{{t "Each copy is sealed on the device that makes it, for your own devices alone, and signed. The seal also holds against quantum computers. A hub or a server passes it on and can neither read it, change it nor forge one."}}</p></div>
-    <div class="card"><h3>{{t "Your network only"}}</h3><p>{{t "At home the devices talk to each other directly. Over the internet they meet through your hub at home, or at a relay that cannot read what you copy. Nothing goes through a cloud."}}</p></div>
+    <div class="card"><h3>{{t "Your network only"}}</h3><p>{{t "On the local network the devices talk to each other directly. Over the internet they meet through your hub on the local network, or at a relay that cannot read what you copy. Nothing goes through a cloud."}}</p></div>
     <div class="card"><h3>{{t "Paired, then encrypted"}}</h3><p>{{t "A device joins your group once, by a QR code or a six-digit code. The devices talk only to the devices of the group, and only over TLS."}}</p></div>
     <div class="card"><h3>{{t "Keys in the chip"}}</h3><p>{{t "In a group made on a phone, the phone holds the group's key in its security chip, and each signature with it asks for your face, fingerprint or passcode."}}</p></div>
     <div class="card"><h3>{{t "Passwords stay put"}}</h3><p>{{t "What password managers mark as secret is not synced automatically."}}</p></div>
@@ -180,7 +180,7 @@
   <p>{{t "Connect Beyond Borders is made by one developer, %s, in the United Kingdom. There is no company behind it, no investors and no ads." (link "https://github.com/HunterEwok" "HunterEwok")}}
      {{t "The developer accounts that publish and sign the apps are registered in the United Kingdom too."}}</p>
   <p class="note"><strong>{{t "A promise: Connect Beyond Borders will always be free and open source."}}</strong>
-     {{t "If the project ever stops, your group keeps working at home, and anyone can run the servers it uses over the internet: the code and the instructions are public."}}</p>
+     {{t "If the project ever stops, your group keeps working on the local network, and anyone can run the servers it uses over the internet: the code and the instructions are public."}}</p>
 </section>
 
 <section class="wrap reveal" id="faq">

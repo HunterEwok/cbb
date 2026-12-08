@@ -3,7 +3,7 @@
 import SwiftUI
 
 /// The one page: how many devices are online, the two switches of the
-/// phone (at home, sync; the globe, over the internet), the devices, each
+/// phone (on the local network, sync; the globe, over the internet), the devices, each
 /// opening its card.
 struct WatchHome: View {
     @EnvironmentObject private var model: WatchModel
@@ -37,12 +37,12 @@ struct WatchHome: View {
                 .font(.headline)
             if let sync = model.state.sync {
                 Toggle(isOn: Binding(get: { sync }, set: { model.setSync($0) })) {
-                    Label { Text("Home network") } icon: { Image(systemName: "wifi") }
+                    Label { Text("Local network") } icon: { Image(systemName: "wifi") }
                 }
                 .disabled(model.switching)
             }
             if let away = model.state.away {
-                // Off and greyed while At home is off, as on the iPhone.
+                // Off and greyed while On the local network is off, as on the iPhone.
                 Toggle(isOn: Binding(get: { away != .off && model.state.sync != false }, set: { model.setAway($0) })) {
                     Label { Text("Internet") } icon: { Image(systemName: "globe") }
                 }
@@ -144,7 +144,7 @@ struct WatchHome: View {
     private func awayLine(_ away: WatchState.Away) -> Text {
         switch away {
         case .off: Text("Off")
-        case .atHome: Text("At home: syncing directly.")
+        case .atHome: Text("Local network: syncing directly.")
         case .connecting: Text("Connecting to the hub…")
         case .connected: Text("Through your hub.")
         case .waiting: Text("Waiting for the hub.")

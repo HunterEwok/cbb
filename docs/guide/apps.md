@@ -43,11 +43,11 @@ When you open the app with no group configured, you have three choices:
 - **Join a group:** On an iPhone, shows this phone's code for a phone of the group to scan with
   **Add a device**; **Scan QR Code** scans the QR code an admin
   computer shows, and you can type its six digits. On Android, HarmonyOS and Aurora OS, scans the
-  QR code shown by **Add a device** on an existing phone or admin computer on your home network,
+  QR code shown by **Add a device** on an existing phone or admin computer on the local network,
   or lets you type its six digits. A phone always joins as a
   member; the main device can promote it to an admin afterward.
 - **Join with an invitation:** Scans an invitation QR code, pastes its text, or opens an
-  invitation file to join a group from outside the home network through the group's hub.
+  invitation file to join a group over the internet through the group's hub.
 
 To add a device from **Home** on the main device or an admin phone, tap **+** and choose
 **Add a device** (on an iPhone it opens the camera to scan the new device's code, and **Show QR
@@ -64,9 +64,9 @@ The **Home** screen shows how many devices are online alongside two switches:
 - **Internet** (globe icon): Turns syncing over the internet on or off. While **Sync** is off,
   **Internet** waits until you turn **Sync** back on.
 
-On iPhone and iPad the two switches are called **Home network** (Wi-Fi icon) and **Internet**
-(globe); turning **Home network** off turns **Internet** off too, and **Internet** turns on only
-while **Home network** is on. When something stops syncing, a small connection symbol appears at the bottom of Home:
+On iPhone and iPad the two switches are called **Local network** (Wi-Fi icon) and **Internet**
+(globe); turning **Local network** off turns **Internet** off too, and **Internet** turns on only
+while **Local network** is on. When something stops syncing, a small connection symbol appears at the bottom of Home:
 tap it to see why and what to do. Group notices show one at a time; close one and it does not
 come back.
 
@@ -236,7 +236,7 @@ and never hold your clipboard. Each watch app displays:
 
 - How many devices are online and the device list (organized by your phone's collections)
 - Recent group events
-- Your phone's **Sync** (house) and **Internet** (globe) switches, called **Home network** and
+- Your phone's **Sync** (house) and **Internet** (globe) switches, called **Local network** and
   **Internet** on Apple Watch
 
 On Apple Watch every device opens its card, where the iPhone's admin and hub actions (make it an
@@ -273,7 +273,7 @@ Both desktop apps provide:
 - **Settings:** Appearance, all eleven themes, eight languages, **Open at sign-in**, **Advanced
   settings** (on the tray app including **Why it does not sync**), and **Show error details**
   (seven clicks on the version). The Mac app shows a small connection symbol at the bottom of its
-  window while something is wrong (point at it to read why, click it for more), and its menu bar and window use the **Home network** and **Internet**
+  window while something is wrong (point at it to read why, click it for more), and its menu bar and window use the **Local network** and **Internet**
   switches.
 
 When something does not work as expected, see [Troubleshooting](troubleshooting.md).

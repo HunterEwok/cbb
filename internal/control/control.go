@@ -359,7 +359,7 @@ type Status struct {
 	Muted        bool     `json:"muted,omitempty"`
 	MutedUntilMS int64    `json:"muted_until_ms,omitempty"`
 	Peers        []Device `json:"peers,omitempty"`
-	// Unreached lists the members at home that could not connect to this
+	// Unreached lists the members on the local network that could not connect to this
 	// device's member port and sync with it only because it dials them:
 	// a firewall here likely drops the port.
 	Unreached []string `json:"unreached,omitempty"`
@@ -401,7 +401,7 @@ type Status struct {
 }
 
 // Media describes images and files on this device: the largest copy it
-// sends or fetches at home and over the internet, in bytes, and the copy it is
+// sends or fetches on the local network and over the internet, in bytes, and the copy it is
 // fetching, if any.
 type Media struct {
 	MaxCopy     int64 `json:"max_copy"`
@@ -491,7 +491,7 @@ type Away struct {
 	Relay      *Relay     `json:"relay,omitempty"`      // on a device that meets the others at a relay; nil without one
 	Detail     string     `json:"detail,omitempty"`     // the underlying error, for debugging
 	// Allow is the group's servers that the service may reach beyond the
-	// home network: its hub, forwarder and relay (internal/netguard).
+	// local network: its hub, forwarder and relay (internal/netguard).
 	Allow []string `json:"allow,omitempty"`
 }
 

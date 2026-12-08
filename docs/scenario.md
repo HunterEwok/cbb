@@ -24,8 +24,7 @@ what each platform may do differently is in [Platform parity](parity.md).
 - **Extensions by request.** A platform adds something of its own only when it cannot do
   otherwise or its system requires it. The request names the scenario row, and the difference is
   recorded in [Platform parity](parity.md).
-- **Words from the glossary.** One name on every platform: "This device", "Main device", "Home
-  network", "Internet" ([glossary](reference/glossary.md)). Buttons name an action and never ask
+- **Words from the glossary.** One name on every platform: "This device", "Main device", "Local network", "Internet" ([glossary](reference/glossary.md)). Buttons name an action and never ask
   the person a question.
 - **The console is an implementation too.** The console `cbb` follows the same scenario with the
   same row numbers: each row has a command, and the scenario tests run on it as well.
@@ -125,7 +124,7 @@ allowed on this device, and each permission turns off in Settings.
 | JN4 | The screen opens on a device that is no phone or tablet, or without a camera, or "Show QR Code" | The own code shows (a QR code and six digits), and from now on the device looks for the window opened for it. On a phone or tablet with a camera, before the press, no code shows and no window is sought |
 | JN5 | A device of the group scanned the code and confirmed | "Joining…", then JN9 |
 | JN6 | "Scan QR Code" | The camera; the group window's code leads to "Joining…" |
-| JN7 | Six digits typed | The window is sought on the home network, then "Joining…" |
+| JN7 | Six digits typed | The window is sought on the local network, then "Joining…" |
 | JN8 | Wrong code | One line with the reason; three mistakes close the window on the other side |
 | JN9 | The join succeeded | HM; the device is a member, everything allowed |
 | JN10 | No window found in time | One line: open "Add a device" on a device of the group; the screen stays |
@@ -150,7 +149,7 @@ Shows: how to get the invitation, then the confirmation, then the key's fingerpr
 
 ### HM. Home
 
-Shows, top to bottom: how many devices are online; two switches, "Home network" and "Internet",
+Shows, top to bottom: how many devices are online; two switches, "Local network" and "Internet",
 each only on or off; one group notice, if any; the last copy received; the devices as tiles, this
 device first; under the tiles a legend that names only the marks the tiles show (main device,
 admin, hub, frozen, muted); at the bottom a small "Why it does not sync" symbol, only while there
@@ -164,8 +163,8 @@ admins.
 | HM2 | A copy arrives while the app is open | The copy is on the clipboard; the last-copy line is updated |
 | HM3 | "Copy" on the last-copy line | The copy is on the clipboard |
 | HM4 | The copy's lifetime ends | The last-copy line goes; a secret is always hidden |
-| HM5 | "Home network" off | Sync is off until the person turns it on; "Internet" turns off too and is disabled |
-| HM7 | "Home network" on | Sync is on; "Internet" returns to what it was |
+| HM5 | "Local network" off | Sync is off until the person turns it on; "Internet" turns off too and is disabled |
+| HM7 | "Local network" on | Sync is on; "Internet" returns to what it was |
 | HM8 | "Internet" on for the first time | One consent question; "Yes" turns it on, "No" leaves it off |
 | HM9 | "Internet" on or off | The state changes; if connecting fails, the "Why" symbol appears |
 | HM10 | Tap on a tile | DC of that device |
@@ -243,7 +242,7 @@ Anyone else sees no buttons and one line: only an admin adds and removes devices
 | DC15 | While "Waiting…" runs | The card's buttons are disabled, except "Cancel"; the action cannot be repeated. "Cancel" exists when the action has a reverse and this device may do it |
 | DC16 | The device went offline | Actions that need its answer are grey with the reason "offline" |
 | DC17 | Tap on the device ID | The ID is copied |
-| DC18 | The card of this device | No actions on another device, and no "Home network" switch: there is one, at the top of Home. A computer shows "Stop being a hub" when it is a hub |
+| DC18 | The card of this device | No actions on another device, and no "Local network" switch: there is one, at the top of Home. A computer shows "Stop being a hub" when it is a hub |
 | DC19 | Close | HM |
 | DC20 | "Cancel" while waiting | The waiting ends at once; the card shows the earlier state and "Cancelling…". If the device did carry out the action, the engine sends the reverse by itself; if it did not within 30 seconds, it sends nothing. The mark goes when the earlier state is confirmed |
 | DC21 | The reverse after a cancel failed | "Cancelling…" goes; the card shows what is true, with one line giving the reason; the reverse button is available |
@@ -276,7 +275,7 @@ the list and its order. The screen exists only while there is a reason of level 
 | WH1 | Reason "sync is off" | "Turn on", then HM7 |
 | WH2 | Reason "nobody on this network" | "Turn on Internet", then HM8 |
 | WH3 | Reason "no hub" | For an admin: to the devices that may become a hub; for others only the text |
-| WH4 | Reason "a new network" (computer) | "This is my home network", confirmed by the system |
+| WH4 | Reason "a new network" (computer) | "Trust this network", confirmed by the system |
 | WH5 | Reason "this device was removed" | "Leave the group", then LV |
 | WH6 | Reason "the group stopped, the main device decides" | On the main device the action that decides; on others the text |
 | WH7 | Reason "an update is needed" | The update button, where the system allows it |
@@ -341,7 +340,7 @@ ST in no group, it restores the group on this device (MV9).
 | MV6 | "Make this device the main device" (on the iPhone "Make this phone the main device") | Human confirmation; this device becomes the main device; HM with the new rights and buttons |
 | MV7 | Cancel at any step | AV, the key forgotten, nothing written |
 | MV8 | The move reaches any other device of the group | The engine hands the app the whole state anew, not a change: who is the main device, who are admins and hubs, which devices remain, what each may press. Every open screen redraws at once, without a restart; running waits close with a reason; one group notice says the main device is now NAME. A device that was offline gets the same at its first contact |
-| MV9 | In no group (ST9): the key is taken | The device looks for a device of the group on the home network. None within 30 s: one line with the reason, the step stays. Found: human confirmation, the device takes the group from it and becomes the main device; every device stays, so there is no list (no MV3 to MV5); HM, where a lost device is removed. The other devices get MV8. A watch cannot restore: it has no home network of its own |
+| MV9 | In no group (ST9): the key is taken | The device looks for a device of the group on the local network. None within 30 s: one line with the reason, the step stays. Found: human confirmation, the device takes the group from it and becomes the main device; every device stays, so there is no list (no MV3 to MV5); HM, where a lost device is removed. The other devices get MV8. A watch cannot restore: it has no local network of its own |
 
 ### LV. Leave the group
 
@@ -381,7 +380,7 @@ the app icon.
 | Row | Press or event | What happens |
 |---|---|---|
 | OS1 | The widget, the "Sync clipboard" shortcut or a gesture that runs it | The device's clipboard and the group's copy swap places at once, without opening Home; a short "Done", nothing more. The copy goes to the group in the background; one not delivered by then goes at the next opening, background wake or push |
-| OS2 | The quick settings tile | As "Home network" (HM5, HM7) |
+| OS2 | The quick settings tile | As "Local network" (HM5, HM7) |
 | OS3 | Share, then CBB: "Send" | Text, a link, images or files go to the group |
 | OS4 | Share, then CBB: "Send as secret" | The same, as a secret |
 | OS5 | Long press on the icon: "Send as secret" | The clipboard goes as a secret |

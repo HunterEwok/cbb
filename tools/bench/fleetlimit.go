@@ -11,7 +11,7 @@ import (
 )
 
 // systemLimit (W2, Linux): a computer installed by install.sh, whose unit
-// keeps the service on the home network, joins a group over the internet by
+// keeps the service on the local network, joins a group over the internet by
 // invitation; the drop-in then lets it reach exactly the hub and the
 // forwarder, and it syncs. When the hub's address changes, cbb global and
 // cbb status say the limit lags, and the client sends nothing to the new
@@ -48,7 +48,7 @@ func systemLimit(ctx context.Context, r *Report, f *Fleet, archive string, timeo
 			return err
 		}
 		if out, err := Run(ctx, d, "systemctl show -p IPAddressDeny cbb.service", ""); err != nil || !strings.Contains(out, "IPAddressDeny=") || strings.TrimSpace(out) == "IPAddressDeny=" {
-			return fmt.Errorf("the installed unit does not keep the service on the home network: %q %w", out, err)
+			return fmt.Errorf("the installed unit does not keep the service on the local network: %q %w", out, err)
 		}
 		if err := inviteJoin(ctx, a.benchGroup, d); err != nil {
 			return err

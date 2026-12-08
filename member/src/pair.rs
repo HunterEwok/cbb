@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! What joining a group at home needs of the network: which addresses the
+//! What joining a group on the local network needs of the network: which addresses the
 //! QR code names, which reach the member port, how a pairing window counts
 //! connections by their source, and how long an admin may take to confirm
 //! a device.
@@ -16,7 +16,7 @@ pub const CONFIRM_WAIT: Duration = Duration::from_secs(300);
 /// The source a connection from ip counts against, for the limits of a
 /// pairing window, a listening joiner and the member port: the address
 /// itself, or the /64 of a global IPv6 address, within which a device may
-/// change its address at will. Every device of a home network shares its
+/// change its address at will. Every device of the local network shares its
 /// unique-local and link-local /64s, so those count address by address.
 pub fn source(ip: IpAddr) -> IpAddr {
     match ip.to_canonical() {

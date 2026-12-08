@@ -102,7 +102,7 @@
     },
     {
       "concept": "hub",
-      "note": "A computer, router or small board at home that the devices outside the home network reach through the tunnel; never a phone (docs/protocol.md, section 11). Apple says home hub, Google Nest Hub.",
+      "note": "A computer, router or small board on the local network that the devices reach over the internet through the tunnel; never a phone (docs/protocol.md, section 11). Apple says home hub, Google Nest Hub.",
       "langs": {
         "en": {
           "use": "hub",
@@ -236,7 +236,7 @@
     },
     {
       "concept": "Internet",
-      "note": "The switch that lets a device sync over the internet too, not only on the home network. One name on every platform; it replaced Everywhere.",
+      "note": "The switch that lets a device sync over the internet too, not only on the local network. One name on every platform; it replaced Everywhere.",
       "langs": {
         "en": {
           "use": "Internet"
@@ -247,20 +247,26 @@
       }
     },
     {
-      "concept": "Home network",
-      "note": "The switch beside Internet that turns sync on the home network on or off. Plain on and off, no times.",
+      "concept": "local network",
+      "note": "The network where devices find each other through mDNS and connect directly, over Ethernet or Wi-Fi; the other way is the internet. The avoid patterns hold the retired words.",
       "langs": {
         "en": {
-          "use": "Home network"
+          "use": "local network",
+          "avoid": [
+            "\\bhome[ -]network\\b"
+          ]
         },
         "ru": {
-          "use": "Домашняя сеть"
+          "use": "локальная сеть",
+          "avoid": [
+            "\\bдомашн\\pL*\\s+сет\\pL*"
+          ]
         }
       }
     },
     {
       "concept": "over the internet",
-      "note": "How devices sync when they are not on one home network: through the hub, a forwarder or a relay. The avoid patterns hold the retired words.",
+      "note": "How devices sync when they are not on one local network: through the hub, a forwarder or a relay. The avoid patterns hold the retired words.",
       "langs": {
         "en": {
           "use": "over the internet",
@@ -273,18 +279,6 @@
           "avoid": [
             "\\bвне\\s+дома(?!шн)"
           ]
-        }
-      }
-    },
-    {
-      "concept": "outside the home network",
-      "note": "Where a device is when it syncs over the internet: the opposite of the home network, not of home.",
-      "langs": {
-        "en": {
-          "use": "outside the home network"
-        },
-        "ru": {
-          "use": "вне домашней сети"
         }
       }
     }

@@ -441,7 +441,7 @@ class AppModel(private val app: Context) {
     /**
      * Joins a group of 0.6 by a window's scanned or pasted QR code, or by
      * the six digits the person typed from the window's screen (the window
-     * is then found on the home network), then goes Home. The join screen
+     * is then found on the local network), then goes Home. The join screen
      * runs it, so leaving the screen cancels it.
      */
     suspend fun joinByWindow(text: String): Boolean {
@@ -782,7 +782,7 @@ class AppModel(private val app: Context) {
         inviteNote = r.fold({ Note(R.string.invite_admitted) }, { e -> describe(e as? Exception ?: Exception(e)) })
     }
 
-    /** Turns sync over the internet on or off; the hub's answer comes on the next connection at home. */
+    /** Turns sync over the internet on or off; the hub's answer comes on the next connection on the local network. */
     suspend fun setAway(on: Boolean) {
         awayNote = try {
             withContext(Dispatchers.IO) { group.setAwayFromHome(on) }

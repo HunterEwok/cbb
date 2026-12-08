@@ -157,7 +157,7 @@ func TestPeripherals(t *testing.T) {
 		t.Error("keyboard-layout with the keyboard off neither failed nor was refused")
 	}
 
-	// A Roku on the home network takes the pastes once the user sends them there.
+	// A Roku on the local network takes the pastes once the user sends them there.
 	var mu sync.Mutex
 	var keys []string
 	roku := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

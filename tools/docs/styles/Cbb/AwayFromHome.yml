@@ -1,9 +1,9 @@
-# The project says "the home network" and "the internet" (the owner,
+# The project says "the local network" and "the internet" (the owner,
 # 2026-12-05): a device syncs over the internet when it is outside the home
 # network, and the apps' switch for it is Internet. The decisions and the
 # history may cite the retired words.
 extends: existence
-message: "Say 'outside the home network' or 'over the internet', not '%s'."
+message: "Say 'over the internet' or 'over the internet', not '%s'."
 level: error
 ignorecase: true
 tokens:

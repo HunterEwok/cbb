@@ -16,7 +16,7 @@ import cbb.api.v1.Away
 object AwayOn06 {
     /**
      * Where sync over the internet stands, as Settings shows it: off; waiting
-     * until a hub offered its tunnel; through it; or at home, where the
+     * until a hub offered its tunnel; through it; or on the local network, where the
      * member reaches the hub without it.
      */
     fun awayStatus(a: Away?, reached: (String) -> Boolean): AwayFromHome.Status {

@@ -898,13 +898,13 @@ impl V06 {
             Op::AwayStatus(_) => R::Away(convert::away(&s.op("away_status", json!({}), Kind::Failed)?)),
             Op::AwaySet(a) => {
                 if a.on && !a.consent {
-                    return Err(error::refused("away/consent", "Agree to reach a server outside home first."));
+                    return Err(error::refused("away/consent", "Agree to reach a server on the internet first."));
                 }
                 R::Away(convert::away(&s.op("away", json!({ "on": a.on }), Kind::Failed)?))
             }
             Op::AwayRelays(r) => {
                 if !r.relays.is_empty() && !r.consent {
-                    return Err(error::refused("away/consent", "Agree to reach a server outside home first."));
+                    return Err(error::refused("away/consent", "Agree to reach a server on the internet first."));
                 }
                 let a = s.manage("relay", json!({ "relays": r.relays }), Kind::Refused)?;
                 let relays = a.at("relays").as_array().map(|r| r.iter().map(convert::text).collect());

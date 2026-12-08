@@ -157,7 +157,7 @@ public:
     // an engine.
     void showcase(const QString &device, const QString &group, const QVariantList &devices);
 
-    // Opens the member port at home, which a pairing window needs
+    // Opens the member port on the local network, which a pairing window needs
     // (host.listen); a second call keeps it open.
     bool listen(Failure *failure);
 

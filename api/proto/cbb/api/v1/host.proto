@@ -23,7 +23,7 @@ message HostLost {
   string key = 1;
 }
 
-// host.listen: open the port for pairing at home.
+// host.listen: open the port for pairing on the local network.
 message HostListen {
   // 0 for any free port.
   uint32 port = 1;

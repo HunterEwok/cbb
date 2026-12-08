@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! A computer joins a group at home (`cbb pair -code`, format section 8):
+//! A computer joins a group on the local network (`cbb pair -code`, format section 8):
 //! it dials a member that has a home window open (`cbb-pair/3`), proves the
 //! window's six digits, CPace's password, and keeps the set the member's
 //! Welcome brought before it says so, as the group's records of 0.6
@@ -82,7 +82,7 @@ pub fn own_code(dir: &Path, name: &str) -> Result<cbb_core::join::invitation::Jo
 /// How long a computer shows its own code and waits for its window.
 pub const OWN_CODE_WAIT: Duration = Duration::from_secs(600);
 
-/// Joins the group of the member at addr, at home, by its window's
+/// Joins the group of the member at addr, on the local network, by its window's
 /// invitation (`Invitation::typed` from the window's ID and six digits):
 /// `fp`, when known (the window's QR code or its mDNS announcement), is
 /// the hash of the member's key, which the TLS key must be. The set is

@@ -2023,7 +2023,7 @@ fn away_states() {
             &[][..],
             &["quota"][..],
         ),
-        ("waiting for the hub", "", json!({}), &["waiting to meet the group's hub on the home network"][..], &[][..]),
+        ("waiting for the hub", "", json!({}), &["waiting to meet the group's hub on the local network"][..], &[][..]),
         (
             "through the tunnel",
             "",
@@ -2855,7 +2855,7 @@ fn media_lines() {
 }
 
 /// cbb global off asks first on a device that reaches its hub only through
-/// the tunnel: its new keys would reach the hub only at home.
+/// the tunnel: its new keys would reach the hub only on the local network.
 #[test]
 fn global_off_away() {
     let through = || in_group(json!({"away": {"hub_device": "deck", "through": true}}));
@@ -2868,7 +2868,7 @@ fn global_off_away() {
                 stdin: "no\n",
                 answer: through(),
                 code: 1,
-                stdout: "only once it is at home",
+                stdout: "only once it is on the local network",
                 ..Case::default()
             },
             Case {

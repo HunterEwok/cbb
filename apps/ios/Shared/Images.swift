@@ -13,7 +13,7 @@ import UniformTypeIdentifiers
 /// the clipboard of this phone only, after fetching it whole.
 enum Images {
     /// The largest image the phone fetches or sends, as the computers'
-    /// default limit at home.
+    /// default limit on the local network.
     static let maxCopy: Int64 = 100 << 20
 
     static let types = ["image/gif", "image/png", "image/jpeg"]

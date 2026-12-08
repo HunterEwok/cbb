@@ -44,7 +44,7 @@ func TestControl(t *testing.T) {
 			t.Errorf("away on: Control(%s) = %v, want allowed %v", addr, err, want.on)
 		}
 	}
-	// Away on without servers yet reaches only the home network.
+	// Away on without servers yet reaches only the local network.
 	Set(true, nil)
 	if Control("tcp", "203.0.113.9:8764", nil) == nil {
 		t.Error("away on with no servers reached the internet")

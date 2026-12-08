@@ -628,7 +628,7 @@ func (w *window) admin(t *testing.T) {
 	w.wait(`$q('[data-strict="vpn"]') && !$q('[data-strict="vpn"]').checked && $q('[data-strict="web"]').disabled`)
 	w.eval(`$click("#settings")`, nil)
 	w.eval(`$click('[data-strict="vpn"]')`, nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("next time they meet this hub at home")`)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("next time they are on the hub's local network")`)
 	w.eval(`$click("#confirm-ok")`, nil)
 	w.wait(`$q("#message").textContent === "The hub's settings are saved."`)
 	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no", "-obfuscate", "-no-vless"}}) {
@@ -691,11 +691,11 @@ func (w *window) admin(t *testing.T) {
 	w.eval(`$q("#settings-dialog").close(); true`, nil)
 	w.wait(`!$q('[data-strict="vpn"]')`)
 	w.eval(`$click("#advanced-why")`, nil)
-	w.wait(`$q("[data-home-network]") && !$q("[data-home-network]").disabled && !$q("#why-list").textContent.includes("sudo")`)
-	w.eval(`$click("[data-home-network]")`, nil)
-	w.wait(`$q("#message").textContent === "This network counts as home now."`)
+	w.wait(`$q("[data-local-network]") && !$q("[data-local-network]").disabled && !$q("#why-list").textContent.includes("sudo")`)
+	w.eval(`$click("[data-local-network]")`, nil)
+	w.wait(`$q("#message").textContent === "This network is trusted now."`)
 	if r := ran(); !reflect.DeepEqual(r, [][]string{{"network"}}) {
-		t.Errorf("this is my home network ran %q", r)
+		t.Errorf("this is my local network ran %q", r)
 	}
 	w.eval(`$q("#why-dialog").close(); true`, nil)
 

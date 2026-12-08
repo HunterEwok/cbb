@@ -196,7 +196,7 @@ final class LiveGroup: GroupController {
     /// How often the phone reads the push face and renewals the member
     /// keeps, which come without an event.
     static let pushPoll: Duration = .seconds(15)
-    /// The member port the phone takes members on at home, as the
+    /// The member port the phone takes members on on the local network, as the
     /// computers'; another when it is taken.
     static let memberPort: UInt32 = 8764
 
@@ -1897,7 +1897,7 @@ final class LiveGroup: GroupController {
     /// Restores the group with its recovery key on this phone in no group
     /// (docs/protocol.md, "Restoring with the recovery key"): a new root key
     /// in the Secure Enclave behind Face ID, then the engine reads the key,
-    /// and the app browses the home network by Bonjour for the devices of
+    /// and the app browses the local network by Bonjour for the devices of
     /// the group the sheet names and hands them over; the engine takes the
     /// group from the first that answers and makes this phone its main
     /// device. Every device stays; the group runs at once.
@@ -2050,7 +2050,7 @@ final class LiveGroup: GroupController {
     }
 
     /// Turns sync over the internet on or off; on means the person agreed to
-    /// reach a server outside home.
+    /// reach a server on the internet.
     func setAwayFromHome(_ on: Bool) async throws {
         guard inGroup else { throw Failure.noGroup }
         var s = Cbb_Api_V1_AwaySet()

@@ -56,7 +56,7 @@ struct HomeView: View {
 }
 
 /// The phone's page: how many devices are online with the two switches,
-/// Home network and Internet, the diagnostics button only when something
+/// Local network and Internet, the diagnostics button only when something
 /// stops sync, an alert only when there is one, and every device of the
 /// group as tiles or a list, this device first; a device opens its card on
 /// the next page (docs/apps.md, "The reference apps").
@@ -308,8 +308,8 @@ struct LostPhoneCard: View {
 }
 
 /// The two switches, as on the Mac (docs/apps.md, "The reference apps"):
-/// Home network (Wi-Fi's symbol) turns sync on this phone on or off, Internet
-/// (the globe) sync over the internet: off and greyed while At home is off,
+/// Local network (Wi-Fi's symbol) turns sync on this phone on or off, Internet
+/// (the globe) sync over the internet: off and greyed while On the local network is off,
 /// which turns it off too. Internet asks once, the first time (HM8).
 struct SyncSwitches: View {
     @EnvironmentObject private var model: AppModel
@@ -324,7 +324,7 @@ struct SyncSwitches: View {
             let off = model.syncOff
             VStack(alignment: .leading, spacing: 2) {
                 Toggle(isOn: Binding(get: { off == nil }, set: { model.turnSync($0) })) {
-                    Label { Text("Home network") } icon: { Image(systemName: "wifi") }
+                    Label { Text("Local network") } icon: { Image(systemName: "wifi") }
                 }
                 if let off {
                     Text(verbatim: Self.syncOffTitle(until: off.until)).font(.caption).foregroundStyle(palette.danger)
@@ -353,7 +353,7 @@ struct SyncSwitches: View {
             } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("When the phone is not on the home network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
+            Text("When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
         }
     }
 
@@ -414,7 +414,7 @@ struct ServersLine: View {
 }
 
 /// Small at the bottom of Home: what the tiles' symbols mean, and the
-/// server the group meets at outside home.
+/// server the group meets at on the internet.
 struct HomeFooter: View {
     @EnvironmentObject private var model: AppModel
 

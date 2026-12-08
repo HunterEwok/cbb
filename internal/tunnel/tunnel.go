@@ -43,7 +43,7 @@ import (
 )
 
 // Port is the member protocol's port inside the tunnel, the same as on the
-// home network.
+// local network.
 const Port = 8764
 
 // MTU of the tunnel: 1280, the IPv6 minimum, so that the packets fit any

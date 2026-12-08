@@ -242,7 +242,7 @@ pub struct AwayStatus {}
 pub struct AwaySet {
     #[prost(bool, tag = "1")]
     pub on: bool,
-    /// The person agreed to reach a server outside home.
+    /// The person agreed to reach a server on the internet.
     #[prost(bool, tag = "2")]
     pub consent: bool,
 }
@@ -727,7 +727,7 @@ pub struct ComputerKeyboardResult {
     #[prost(message, optional, tag = "4")]
     pub settings: ::core::option::Option<computer_keyboard::Settings>,
 }
-/// computer.tv: Android TV, Google TV and Roku on the home network
+/// computer.tv: Android TV, Google TV and Roku on the local network
 /// (capability tv.remote).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ComputerTv {
@@ -747,7 +747,7 @@ pub mod computer_tv {
         pub kind: ::prost::alloc::string::String,
         #[prost(string, tag = "3")]
         pub name: ::prost::alloc::string::String,
-        /// Roku: the person agreed to unencrypted control on the home network.
+        /// Roku: the person agreed to unencrypted control on the local network.
         #[prost(bool, tag = "4")]
         pub consent: bool,
     }
@@ -1071,7 +1071,7 @@ pub struct SettingsSet {
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Settings {
-    /// Largest copy, in bytes, this device sends or fetches at home.
+    /// Largest copy, in bytes, this device sends or fetches on the local network.
     #[prost(uint64, tag = "1")]
     pub max_copy: u64,
     /// The same over the internet.
@@ -1945,7 +1945,7 @@ pub struct HostLost {
     #[prost(string, tag = "1")]
     pub key: ::prost::alloc::string::String,
 }
-/// host.listen: open the port for pairing at home.
+/// host.listen: open the port for pairing on the local network.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostListen {
     /// 0 for any free port.
@@ -2597,7 +2597,7 @@ pub struct ProcessOpen {
 }
 /// Nested message and enum types in `ProcessOpen`.
 pub mod process_open {
-    /// Add a device at home (the main device; with core 0.6 also an admin).
+    /// Add a device on the local network (the main device; with core 0.6 also an admin).
     /// The device joins as a plain member; the root makes it an admin later.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct AddDevice {
@@ -2620,7 +2620,7 @@ pub mod process_open {
     pub struct Join {
         #[prost(string, tag = "4")]
         pub name: ::prost::alloc::string::String,
-        /// The person agreed to reach a server outside home (an invitation).
+        /// The person agreed to reach a server on the internet (an invitation).
         #[prost(bool, tag = "5")]
         pub consent: bool,
         #[prost(oneof = "join::Code", tags = "1, 2, 3, 6")]
@@ -2674,7 +2674,7 @@ pub mod process_open {
     /// Make this device the main device with the recovery key. On a device
     /// in no group it restores the group: the app gives the key of the main
     /// device first (host.group_key), answers need_key with the sheet, and
-    /// the engine takes the group from a device of it at home (connecting,
+    /// the engine takes the group from a device of it on the local network (connecting,
     /// with browse); done when this device is the group's main device.
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct ChangeRoot {}
@@ -2940,7 +2940,7 @@ pub mod process_state {
         #[prost(string, tag = "2")]
         pub os: ::prost::alloc::string::String,
         /// Fingerprint of the new device's key, to compare (empty with core 0.6
-        /// at home).
+        /// on the local network).
         #[prost(string, tag = "3")]
         pub fingerprint: ::prost::alloc::string::String,
         #[prost(message, optional, tag = "4")]
