@@ -758,6 +758,12 @@ export class AppModel {
         failure = new Failure(t('error_command_refused'), `${what}: ${status}: ${sent.reason ?? ''}`);
       }
     }
+    // A command the device did not do: the engine's code commands/not_done,
+    // with the reason, such as an offline device.
+    if (failure !== undefined && failure.code === 'commands/not_done') {
+      failure = new Failure(t('error_command_refused'), `${what}: ${failure.code}: ${failure.engineDetails}`,
+        failure.code, failure.engineDetails);
+    }
     // A hub command the computer refused: the engine's code command/<word>.
     if (failure !== undefined && failure.code.startsWith('command/')) {
       const word = failure.code.substring('command/'.length);

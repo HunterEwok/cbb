@@ -27,7 +27,7 @@ final class ReadersUITests: XCTestCase {
     private func launch(language: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         let locale = language == "zh-Hans" ? "zh_CN" : language == "en" ? "en_GB" : language
-        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale] + extra
+        app.launchArguments = ["-noEntry", "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + extra
         app.launch()
         return app
     }

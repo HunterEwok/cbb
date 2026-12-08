@@ -16,7 +16,7 @@ final class PhoneHomeUITests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the phone's Home")
         let app = XCUIApplication()
         let locale = language == "zh-Hans" ? "zh_CN" : language == "en" ? "en_GB" : language
-        app.launchArguments = ["-showcase", "-PasteChoice", "button", "-deviceLayout", "tiles",
+        app.launchArguments = ["-noEntry", "-showcase", "-PasteChoice", "button", "-deviceLayout", "tiles",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
         app.launch()
         return app

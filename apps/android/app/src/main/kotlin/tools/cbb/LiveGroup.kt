@@ -1269,7 +1269,17 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** Sends a command to device; one it refused or that did not reach it throws. */
     private suspend fun command(reason: Int, device: String, c: CommandSend) {
-        val r = admin(reason) { call(Request(command_send = c.copy(device = device.decodeHex()))).command_send }
+        val r = try {
+            admin(reason) { call(Request(command_send = c.copy(device = device.decodeHex()))).command_send }
+        } catch (e: Engine.Failure) {
+            // The engine's word for a command the device did not do
+            // (commands/not_done, or command/<word> with the catalogue's word).
+            if (e.code == "commands/not_done" || e.code.startsWith("command/")) {
+                val word = e.code.removePrefix("command/").takeIf { e.code.startsWith("command/") && it != "refused" } ?: ""
+                throw CommandRefused(e.error.details.ifEmpty { e.error.message }, word, device)
+            }
+            throw e
+        }
         when (r?.status) {
             CommandStatus.DONE -> {}
             CommandStatus.FAILED_TO_REACH -> throw NotConnected(r.reason.ifEmpty { "the device is not connected" })

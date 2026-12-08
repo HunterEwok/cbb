@@ -522,6 +522,10 @@ void App::runAdmin(const QString &action, const QString &device, std::function<v
                                   QStringLiteral("manage: status %1: %2").arg(int(c.status)).arg(Api::text(c.reason))};
             }
         }
+        // A command the device did not do, as the engine says it (code
+        // commands/not_done, with the reason), such as an offline device.
+        if (!failure.isNull() && failure.code == QStringLiteral("commands/not_done"))
+            failure.message = QCoreApplication::translate("Errors", "The device did not take the command.");
         // A hub command the computer refused: the engine's code command/<word>.
         if (!failure.isNull() && failure.code.startsWith(QStringLiteral("command/"))) {
             const QString word = failure.code.mid(int(sizeof("command/")) - 1);
