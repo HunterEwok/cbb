@@ -172,11 +172,13 @@ impl Service {
     fn live_take_hub(&self, live: &Live, who: &str, h: &crate::orders::Hub) -> Result<()> {
         use base64::Engine as _;
         let away = live.away().ok_or_else(|| refuse("sync over the internet did not start on this device"))?;
+        // Stopping a hub turns its Hub setting off, so that nobody goes
+        // through it until it is turned on again; making one turns it on.
         if h.stop {
-            if !away.is_hub_now() {
-                return Err(refuse("this device is no hub of the group"));
+            self.save_hub_setting(false)?;
+            if away.is_hub_now() {
+                live.stop_being_hub()?;
             }
-            live.stop_being_hub()?;
             (self.log)(&cbb_core::said!("cbb: {who} stopped this device being a hub of the group"));
             return Ok(());
         }
@@ -186,11 +188,9 @@ impl Service {
             return Err(refuse("the hub command names another device as the hub"));
         }
         if !live.mesh.may_be_hub(&live.mesh.device()) {
-            return Err(refuse_as(
-                cbb_core::wire::why::NOT_A_HUB,
-                format!("{NOT_A_HUB_YET}; the root names its hubs with cbb global hubs"),
-            ));
+            return Err(refuse_as(cbb_core::wire::why::NOT_A_HUB, NOT_A_HUB_YET));
         }
+        self.save_hub_setting(true)?;
         let (fwd, key) = h
             .forwarders
             .first()
@@ -201,14 +201,13 @@ impl Service {
         // router over the internet forwards.
         let given = h.hub.as_ref().and_then(|(e, _)| e.parse::<std::net::SocketAddr>().ok()).map_or(0, |a| a.port());
         let port = away.hub_settings().map_or(i64::from(given), |(_, _, port)| i64::from(port));
-        // Sync over the internet off here: only its user's leave ahead
-        // (cbb global hub -allow on, the apps' Can be made a hub) turns it
-        // on for the hub; without it the sender is told what to ask for.
-        let allowed = crate::huballow::on(&self.state_dir);
-        if !away.is_on() && !allowed {
+        // Sync over the internet, which only its own user turns on, is off
+        // here: the Hub setting stays on, and the device becomes a hub once
+        // its user turns sync over the internet on.
+        if !away.is_on() {
             return Err(refuse_as(
                 cbb_core::wire::why::HUB_OFF,
-                "sync over the internet is off here, and its user has not let admins make it a hub; its user turns sync over the internet on, or allows it with cbb global hub allow on",
+                "sync over the internet is off here; the device becomes a hub once its user turns it on",
             ));
         }
         let hdr = Header {
@@ -216,7 +215,6 @@ impl Service {
             port,
             forwarder: fwd,
             forwarder_key: key,
-            consent: allowed,
             ..Default::default()
         };
         away.make_hub(&hdr).map_err(|e| refuse(e.message().to_string()))?;
@@ -230,10 +228,7 @@ impl Service {
         let st = live.mesh.state();
         let d = writers::find(&st, target)?;
         if !st.may_be_hub(&d.id) {
-            return Err(Error::msg(cbb_core::en!(
-                "the group's records do not make {} a hub; the root names its hubs with cbb global hubs",
-                d.name
-            )));
+            return Err(Error::msg(cbb_core::en!("{} cannot be a hub of the group", d.name)));
         }
         if addrs.len() > 1 {
             return Err(Error::msg(cbb_core::en!(
@@ -274,10 +269,6 @@ impl Service {
                     let now = crate::uptime::wall_ms().max(0) as u64;
                     live.mesh.write(|set, k| writers::set_forward_only(set, k, &h.device, now))?;
                 }
-                if live.mesh.is_root() {
-                    let now = crate::uptime::wall_ms().max(0) as u64;
-                    live.mesh.write(|set, k| writers::name_hub(set, k, &h.device, now))?;
-                }
                 let o = self.hub_order_for(live, &h.device, &h.addrs, (&h.forwarder, &h.forwarder_key))?;
                 let name = self.live_order_after_records(live, &h.device, &o)?;
                 note_forwarders(live, &h.device, &o)?;
@@ -312,6 +303,7 @@ impl Service {
                     (self.log)(&cbb_core::said!("cbb: {name} is no hub of the group any more"));
                     Ok(name)
                 } else {
+                    self.save_hub_setting(false)?;
                     live.stop_being_hub()?;
                     Ok(String::new())
                 }
@@ -338,6 +330,9 @@ impl Service {
                     .live()
                     .filter(|a| std::ptr::eq(&**a, live))
                     .ok_or_else(|| Error::msg(cbb_core::en!("the group stopped")))?;
+                // The hub that moves stops being one, as a hub stopped does:
+                // its Hub setting goes off, or it would be one again.
+                self.save_hub_setting(false)?;
                 arc.hand_hub_to(to)?;
                 (self.log)(&cbb_core::said!("cbb: the hub moves to {name} once it serves"));
                 Ok(name)
@@ -607,7 +602,7 @@ fn note_forwarders(live: &Live, target: &str, o: &Order) -> Result<()> {
 
 /// Why a device refuses a hub command while its records do not make it a
 /// hub.
-const NOT_A_HUB_YET: &str = cbb_core::en!("the group's records do not make this device a hub");
+const NOT_A_HUB_YET: &str = cbb_core::en!("this device cannot be a hub of the group");
 
 /// How long a hub command waits for the records that allow it to reach its
 /// target.

@@ -429,11 +429,11 @@
     <string name="refused_copy_missing">चित्र या फ़ाइलें %1$s तक नहीं पहुँचीं। फिर से कोशिश करें।</string>
     <string name="refused_device">डिवाइस</string>
     <string name="refused_enter_off">%1$s Enter या नई पंक्तियाँ नहीं लेता। एक पंक्ति भेजें, या वहाँ Enter की अनुमति दें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</string>
-    <string name="refused_hub_off">%1$s को अभी हब नहीं बनाया जा सकता। उस पर इंटरनेट चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।</string>
+    <string name="refused_hub_off">%1$s पर इंटरनेट चालू होते ही वह हब बन जाएगा।</string>
     <string name="refused_locked">%1$s लॉक है, या उस पर कोई नहीं है। उसे अनलॉक करके फिर से कोशिश करें।</string>
     <string name="refused_no_command">%1$s के पास यह कमांड नहीं है।</string>
     <string name="refused_no_target">%1$s पर अभी कुछ भी पेस्ट नहीं कर सकता: कोई साइन इन नहीं है, या वहाँ CBB नहीं चल रहा।</string>
-    <string name="refused_not_a_hub">मुख्य डिवाइस को पहले %1$s को हब बनाना होगा।</string>
+    <string name="refused_not_a_hub">%1$s हब नहीं हो सकता।</string>
     <string name="refused_other">%1$s ने इसे मना कर दिया।</string>
     <string name="refused_paste_off">%1$s पर रिमोट पेस्ट बंद है। उसे वहाँ चालू करें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</string>
     <string name="refused_secrets_stopped">मुख्य डिवाइस के फ़ैसला करने तक समूह में सीक्रेट रुके हुए हैं।</string>

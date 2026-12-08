@@ -209,9 +209,8 @@ pub fn actions(list: &mut [Device]) {
         if admin && member && !rootless && !d.frozen {
             if d.hub {
                 out.push("stop_hub");
-            } else if d.may_hub || (root && d.caps.iter().any(|c| c == "hub")) {
-                // The root names a computer that may serve among the hubs
-                // as it makes it one (writers::name_hub); an admin cannot.
+            } else if d.may_hub {
+                // Making it a hub turns its Hub setting on.
                 out.push("make_hub");
             }
         }

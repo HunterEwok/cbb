@@ -232,8 +232,8 @@ Anyone else sees no buttons and one line: only an admin adds and removes devices
 | DC5 | A quick action from the list | Human confirmation; restart and shut down ask twice; "Waiting for NAME…", then "Done" or the reason |
 | DC6 | "Make it an admin" (main device) | Human confirmation, "Waiting for NAME…", then the "Admin" mark and "Remove admin rights" |
 | DC7 | "Remove admin rights" | The same, the other way |
-| DC8 | "Make it a hub" (computer) | Confirmation, "Waiting for NAME…"; the hub starts, the "Hub" mark and "Stop being a hub" |
-| DC9 | "Stop being a hub" | If it is the last hub, a question about that; then "Waiting for NAME…", the mark goes |
+| DC8 | "Make it a hub" (a computer that stopped being one) | Confirmation, "Waiting for NAME…"; its "Hub" setting goes on, the hub starts, the "Hub" mark and "Stop being a hub" |
+| DC9 | "Stop being a hub" | If it is the last hub, a question about that; then "Waiting for NAME…", its "Hub" setting goes off, the mark goes; nobody goes through it until it is made a hub again |
 | DC10 | "Freeze" (another admin) | Confirmation, "Waiting…", the "Frozen" mark |
 | DC11 | "Unfreeze" (main device) | Confirmation, "Waiting…", the mark goes |
 | DC12 | "Remove from the group" | One question, human confirmation; the tile goes, the card closes to HM |
@@ -305,7 +305,7 @@ the shortcut first runs, the "Advanced settings" switch, "Leave the group", Abou
 ### AV. Advanced settings
 
 Shows: "Notify me when" (a switch per kind of event); on a computer "Paste from other devices"
-with "Enter and line breaks", "Quick actions", "Can be made a hub"; for admins "Group" (copy
+with "Enter and line breaks", "Quick actions", "Hub"; for admins "Group" (copy
 lifetime, secret lifetime; for the main device also "Require attestation"); "Move the group to
 this device" (a device with a hardware key that is not the main device); last, for the main
 device and admins, "Servers and networks" behind its own switch: the hub's forwarder, strict
@@ -316,7 +316,7 @@ networks, the blind relay.
 | AV1 | An event switch | Kept on the device |
 | AV2 | "Paste from other devices" (computer) | The system confirms; the switch changes; on a Mac also the Accessibility prompt |
 | AV3 | "Quick actions" (computer) | The list of actions with switches; "Turn all off" |
-| AV4 | "Can be made a hub" (computer) | The system confirms; the switch changes |
+| AV4 | "Hub" (computer; on from the join) | The system confirms; the switch changes. On, the computer is one of the group's hubs while "Internet" is on there, with no command; off, nobody goes through it |
 | AV5 | Copy lifetime, secret lifetime | Human confirmation; the new value for the whole group |
 | AV6 | "Require attestation" | Human confirmation; when the group's rules refuse, one line with the reason |
 | AV7 | "Servers and networks" on | Three server rows with their state appear |
@@ -454,7 +454,7 @@ One scenario; the kind of device changes only the layout and which branches exis
 |---|---|---|
 | Phone | Screens one after another, DC and SE as sheets | The whole scenario; never a hub; has OS |
 | Tablet | A sidebar, tiles, the card beside them | As a phone |
-| Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; may be a hub; AV has paste, quick actions, "Can be made a hub"; the system confirms, not the app's biometrics |
+| Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; may be a hub; AV has paste, quick actions, "Hub"; the system confirms, not the app's biometrics |
 | Watch | The device list, the card, two switches, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and six digits, which the paired phone, the main device or an admin, scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
 | Small device and server | No screen, the console `cbb` | The same steps as commands: JN by code or digits, LV, the state of HM and WH as text; no actions on others with a key in a file |
 

@@ -680,25 +680,6 @@ pub fn set_hubs(set: &mut RecordSet, signer: &dyn ExternalKey, targets: &[String
     Ok(out)
 }
 
-/// Before the root makes the device target a hub with the hub command:
-/// names it after the group's hubs when the records do not let it be one
-/// yet (a member computer with the cap hub and no admin key, such as one
-/// whose admin key the root took back), so that "Make it a hub" works the
-/// same for every computer that can serve. Writes nothing for a device
-/// that may be a hub already, or when the signer is not the root.
-pub fn name_hub(set: &mut RecordSet, signer: &dyn ExternalKey, target: &str, now_ms: u64) -> Result<Vec<Record>> {
-    let st = set.state();
-    let d = find(&st, target)?;
-    let by_root = st.roots.last() == Some(&Key::es256(signer.public()).hash());
-    if st.may_be_hub(&d.id) || !by_root || d.frozen || d.caps & CAP_HUB == 0 {
-        return Ok(Vec::new());
-    }
-    let mut targets: Vec<String> = st.hubs.iter().map(crate::roster::id_text).collect();
-    targets.push(crate::roster::id_text(&d.id));
-    drop(st);
-    set_hubs(set, signer, &targets, now_ms)
-}
-
 /// Whether a device's rights make it a hub that only passes copies on: the
 /// right to be a hub, and neither to read nor to send.
 pub fn is_forward_only(rights: u64) -> bool {

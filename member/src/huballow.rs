@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Whether the group's admins may make this computer a hub while sync away
-//! from home is off here (docs/design.md, "Hubs"): a switch only its own
-//! user turns on, as remote paste. On, a hub command turns sync away from
-//! home on here with the user's consent given ahead; off, it is refused
-//! with the word `hub_off` until the user turns sync over the internet on.
+//! The Hub setting (docs/design.md, "Hubs"): a computer, a router or a
+//! board with it on is one of the group's hubs while sync over the internet
+//! is on here, with no command (`Live::auto_hub`); joining turns it on.
+//! Stopping the hub, here or from another device, turns it off, and
+//! nobody goes through the device until it is turned on again; making it a
+//! hub turns it on.
 
 use std::path::Path;
 
@@ -32,15 +33,14 @@ pub fn load(dir: &Path) -> Result<Settings> {
     }
 }
 
-/// Whether admins may make this computer a hub; a file that cannot be
-/// read is off.
+/// Whether the Hub setting is on; a file that cannot be read is off.
 pub fn on(dir: &Path) -> bool {
     load(dir).is_ok_and(|s| s.on)
 }
 
 /// Writes the switch to dir.
 pub fn save(dir: &Path, s: Settings) -> Result<()> {
-    let mut b = serde_json::to_vec(&s).context("cannot encode whether admins may make this computer a hub")?;
+    let mut b = serde_json::to_vec(&s).context("cannot encode the Hub setting")?;
     b.push(b'\n');
     files::write_atomic(&dir.join(FILE), &b, 0o600)
 }

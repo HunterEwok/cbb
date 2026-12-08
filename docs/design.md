@@ -261,9 +261,16 @@ Bluetooth keyboard.
   recovery key, then restarts to sign with the new key; a device the records name the root
   already is refused, and the other members follow the new root (`TestAloneRecovery`). With
   `-yubikey` it opens the secret sealed on the card instead (`cbb_core::sheet::yubikey`).
-- **The hub.** A device (`member/src/live/away.rs`; docs/protocol.md, section 11) the records allow a hub (named in the root's hubs record, or an admin) becomes
-  one with `cbb global hub` or a `hub` command: the state in `tunnel.json` becomes a hub's,
-  with its port, addresses, obfuscation and forwarder. A device with sync over the internet on
+- **The hub.** A computer, router or board that is not frozen (`State::may_be_hub`;
+  `member/src/live/away.rs`; docs/protocol.md, section 11) is a hub while its **Hub** setting
+  (the file `hub-allow`, `member/src/huballow.rs`, on at join, gone on leave) and sync over the
+  internet are on: the hub's loop makes it one at the project's forwarder with no command
+  (`Live::auto_hub`, a minute between failed tries; `CBB_TEST_AUTO_HUB=off` in tests that make
+  their hubs one by one), and stops it once the setting is off. `cbb global hub` or a `hub`
+  command makes it one at once with the given settings and turns the setting on; stopping the
+  hub, here or by a command, or moving it away turns it off, and nobody goes through the device
+  until it is on again. The state in `tunnel.json` becomes a hub's, with its port, addresses,
+  obfuscation and forwarder. A device with sync over the internet on
   sends each possible hub `tunnel` (t 15) with its key toward that hub and the tag of the
   connection's exported pre-shared key, on the local network or at the group's relay alike; the hub keeps
   the key (`away/held.rs`) and answers with its offer, which no hub passes on to another
@@ -286,12 +293,11 @@ Bluetooth keyboard.
   record and sends `away-off` (`Order::AwayOff`) to another device. `hub -on DEVICE
   -forward-only` on the root signs the device's record with `forward_only` first; an
   admin's is refused (D-122). Such a member takes the hub command, seals no
-  copies and refuses paste and action commands (`TestAloneForwardOnly`). A computer takes a hub command while sync
-  over the internet is off only when its own user allowed it (`cbb global hub allow on`, the
-  apps' **Can be made a hub**, the file `hub-allow`, `member/src/huballow.rs`, gone on leave);
-  the command then turns sync over the internet on. Otherwise it refuses with the word `hub_off`,
-  which the sender's app turns into advice, and keeps the refusal as a notice for its own user
-  (D-139).
+  copies and refuses paste and action commands (`TestAloneForwardOnly`). A computer with sync
+  over the internet off keeps the Hub setting a hub command turns on and refuses it with the
+  word `hub_off`: it becomes a hub once its own user turns sync over the internet on. The
+  sender's app turns the word into advice, and the device keeps the refusal as a notice for
+  its own user (D-139).
 - **The server credentials.** `faces.rs` keeps the format's credentials
   (`blind::credential`, signed by `Credential::sign`): `server-credentials.cbor` keeps the
   current period's, checked against the set (the period by the current root, a server key
@@ -1163,8 +1169,8 @@ Every widening of what the group exposes is the user's own choice, made in turn:
 
 1. **The local network only**, the default. A new group, and every device that joins it,
    syncs on the local network and has no tunnel key; nothing listens or connects beyond the local network.
-2. **Sync over the internet**, turned on by the user: on the hub, which the user chooses (`cbb`
-   on that computer, or the root phone asking it), and then on each device that should sync
+2. **Sync over the internet**, turned on by the user: on a computer, which its Hub setting
+   then makes one of the group's hubs, and on each device that should sync
    over the internet (`cbb` on a computer, a switch in the app). Only then does the device make
    its tunnel key and offer it to the hub. The screen that turns it on says what changes: the
    hub's port is reachable from the internet, only through WireGuard with the group's keys.

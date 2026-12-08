@@ -297,7 +297,7 @@ fn the_hubs_listed_are_the_hub_order_without_the_frozen() {
     let names: Vec<&str> = hub_devices(&st).iter().map(|d| d.name.as_str()).collect();
     assert_eq!(
         names,
-        ["a"],
-        "the admin computer, not the frozen admin, the computer that is no admin nor the admin phone"
+        ["a", "c"],
+        "the admin computer, then the other computer; not the frozen admin nor the admin phone"
     );
 }

@@ -2350,7 +2350,7 @@ def future_vectors():
     case("an info, an admin key of a later algorithm: refused", "pair/info", {**info, 5: [99, b"k"]})
     case("an info, a key store of a later version: none", "pair/info", {**info, 10: 4})
     case("a profile, unknown rights bits ignored", "invite/profile", {2: 16 | 2})
-    case("a profile, home only of a later version: refused", "invite/profile", {3: 2})
+    case("a profile, local network only of a later version: refused", "invite/profile", {3: 2})
     case("a path, settings of a later version: unusable", "invite/path", {1: 2, 6: {**obf, 3: 2000}})
     case("a guest, a reason too long: none", "guest", {0: 17, 2: 3, 3: hub, 7: "x" * 257})
     case("a guest, a reason with a control character: none", "guest", {0: 17, 2: 3, 3: hub, 7: "a\x07b"})
@@ -2899,8 +2899,8 @@ def invitation_vectors():
 
     ok("home and away, plain WireGuard", base)
     ok("home and away, a group with AmneziaWG", {**base, 3: [home, {**guest, 6: obf}]})
-    ok("a small device: no rights, home only", {**base, 3: [home], 4: {3: 1}})
-    ok("a guarded light device: no rights, home only", {**base, 3: [home], 4: {3: 1, 4: 1}})
+    ok("a small device: no rights, local network only", {**base, 3: [home], 4: {3: 1}})
+    ok("a guarded light device: no rights, local network only", {**base, 3: [home], 4: {3: 1, 4: 1}})
     vless = {1: fake("group vless user", 16), 2: 443, 3: "forward.example", 4: "/AbC-12_xyz0123456"}
     fwd = {**guest, 1: 3, 2: ["203.0.113.7:443"], 7: vless}
     ok("home, away, and away through the forwarder over VLESS", {**base, 3: [home, guest, fwd]})
@@ -2933,7 +2933,7 @@ def invitation_vectors():
     no("five paths", {**base, 3: [home] * 5}, "invite/path")
     no("a guest path without the hub's key", {**base, 3: [home, {k: v for k, v in guest.items() if k != 3}]},
        "invite/path", cross=True)
-    no("home only with a guest path", {**base, 4: {3: 1}}, "invite/profile", cross=True)
+    no("local network only with a guest path", {**base, 4: {3: 1}}, "invite/profile", cross=True)
     no("rights 16", {**base, 4: {2: 16}}, "invite/profile", rights=0)
     no("rights 16 and send", {**base, 4: {2: 18}}, "invite/profile", rights=2)
     no("a short secret", {**base, 2: fake("s", 16)}, "invite/shape")

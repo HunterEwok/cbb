@@ -1068,24 +1068,14 @@ impl Phone {
     /// key may send a hub command, as for every command.
     fn hub_command(&self, a: &ManageArgs, key: &dyn ExternalKey, root_only: bool) -> Result<Value> {
         let mesh = &self.live.mesh;
-        let mut st = mesh.state();
+        let st = mesh.state();
         let root = st.roots.last() == Some(&cbb_core::records::Key::es256(key.public()).hash());
         if root_only && !root {
             return Err(Error::msg("only the group's root names a hub's forwarder"));
         }
-        let mut d = writers::find(&st, &a.device)?.clone();
-        if root && !st.may_be_hub(&d.id) {
-            drop(st);
-            let now = cbb_member::uptime::wall_ms().max(0) as u64;
-            mesh.write_by(key, |set, k| writers::name_hub(set, k, &a.device, now))?;
-            st = mesh.state();
-            d = writers::find(&st, &a.device)?.clone();
-        }
+        let d = writers::find(&st, &a.device)?.clone();
         if !st.may_be_hub(&d.id) {
-            return Err(Error::msg(format!(
-                "the group's records do not make {} a hub; only a computer with an admin key or one the root names can be one",
-                d.name
-            )));
+            return Err(Error::msg(format!("{} cannot be a hub of the group", d.name)));
         }
         drop(st);
         if a.addrs.len() > 1 {

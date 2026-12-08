@@ -517,8 +517,12 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>Aún no se puede convertir %1 en hub. Activa en él Internet, o permítelo: Ajustes, Avanzado, Puede ser un hub.</translation>
+        <source>%1 becomes a hub once Internet is turned on there.</source>
+        <translation>%1 será un hub cuando se active Internet en él.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be a hub.</source>
+        <translation>%1 no puede ser un hub.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -663,10 +667,6 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Las imágenes o los archivos no llegaron a %1. Inténtalo de nuevo.</translation>
-    </message>
-    <message>
-        <source>The main device must make %1 a hub first.</source>
-        <translation>Primero el dispositivo principal debe convertir %1 en hub.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>

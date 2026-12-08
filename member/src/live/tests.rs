@@ -458,6 +458,36 @@ fn a_hub_of_0_6_shows_its_forwarder() {
     b.close();
 }
 
+/// The Hub setting at work: a computer with it on and sync over the
+/// internet on becomes a hub by itself, at its forwarder; with it off it
+/// stops being one, and stays none.
+#[test]
+#[cfg(feature = "tunnel")]
+fn the_hub_setting_makes_a_computer_a_hub_by_itself() {
+    use base64::Engine;
+    use std::sync::atomic::Ordering;
+    let (_, db) = two_dirs("auto-hub");
+    let b = open(&db);
+    let me = crate::certs::DeviceId::parse(&id_text(&b.mesh.device())).unwrap();
+    let away = Arc::new(crate::away::Away::new(db.clone(), b.tag(), me, Arc::new(|_| {})));
+    *b.auto_hub.forwarder.lock().unwrap() =
+        ("127.0.0.1:9".into(), base64::engine::general_purpose::STANDARD.encode([7u8; 32]));
+    b.auto_hub.on.store(true, Ordering::SeqCst);
+    crate::huballow::save(&db, crate::huballow::Settings { on: true }).unwrap();
+    b.with_away(away.clone());
+    // Sync over the internet off: no hub.
+    std::thread::sleep(std::time::Duration::from_millis(1200));
+    assert!(!away.is_hub_now(), "sync over the internet is off");
+    away.turn_on().unwrap();
+    until("it makes itself a hub", || away.is_hub_now());
+    assert!(away.live_forwarder(false).is_some_and(|f| f.endpoint == "127.0.0.1:9"));
+    crate::huballow::save(&db, crate::huballow::Settings { on: false }).unwrap();
+    until("it stops being a hub", || !away.is_hub_now());
+    std::thread::sleep(std::time::Duration::from_millis(1200));
+    assert!(!away.is_hub_now(), "the setting is off: it stays none");
+    b.close();
+}
+
 /// A hub of 0.6 with a forwarder registers there under the hubs'
 /// credential of the forwarder's face, which the root lists it on: its
 /// status shows it registered and where the forwarder saw it, it keeps the

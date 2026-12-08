@@ -429,11 +429,11 @@
     <string name="refused_copy_missing">התמונות או הקבצים לא הגיעו אל %1$s. נסו שוב.</string>
     <string name="refused_device">המכשיר</string>
     <string name="refused_enter_off">%1$s לא מקבל Enter או מעברי שורה. שלחו שורה אחת, או התירו Enter שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים.</string>
-    <string name="refused_hub_off">עדיין אי אפשר להפוך את %1$s לרכזת. הפעילו בו את ״אינטרנט״, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת.</string>
+    <string name="refused_hub_off">%1$s יהפוך לרכזת כשיופעל בו ״אינטרנט״.</string>
     <string name="refused_locked">%1$s נעול, או שאף אחד לא נמצא לידו. בטלו את הנעילה ונסו שוב.</string>
     <string name="refused_no_command">ל־%1$s אין את הפקודה הזו.</string>
     <string name="refused_no_target">שום דבר ב־%1$s לא יכול להדביק עכשיו: אף אחד לא מחובר, או ש־CBB לא פועל שם.</string>
-    <string name="refused_not_a_hub">המכשיר הראשי צריך קודם להפוך את %1$s לרכזת.</string>
+    <string name="refused_not_a_hub">%1$s אינו יכול להיות רכזת.</string>
     <string name="refused_other">%1$s סירב.</string>
     <string name="refused_paste_off">ההדבקה מרחוק כבויה ב־%1$s. הפעילו אותה שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים.</string>
     <string name="refused_secrets_stopped">הסודות מושהים בקבוצה עד שהמכשיר הראשי יחליט.</string>

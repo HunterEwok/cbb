@@ -147,10 +147,8 @@ pub mod why {
             ACTION_MISSING => "That device has no such quick action.",
             ACTION_NOT_FOR_YOU => "That device runs this quick action only for other devices.",
             ACTION_KEY_IN_FILE => "That device runs this quick action only for devices whose keys are in hardware.",
-            HUB_OFF => {
-                "That computer cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub."
-            }
-            NOT_A_HUB => "The main device must make that computer a hub first.",
+            HUB_OFF => "That computer becomes a hub once Internet is turned on there.",
+            NOT_A_HUB => "That device cannot be a hub.",
             NO_COMMAND => "That device does not have this command.",
             _ => return None,
         })

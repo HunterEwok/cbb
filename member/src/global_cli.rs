@@ -106,20 +106,19 @@ fn usage_text() -> String {
                                       -no-vless turn them off; 
                                       -away-on turns sync over the internet on here first
        cbb global hub -on DEVICE [-forward-only] [-forwarder default|address:port -forwarder-key KEY] [address:port...]
-                                      on an admin: make DEVICE, an admin computer with sync over the
+                                      on an admin: make DEVICE, a computer with sync over the
                                       internet on, a hub of the group as well, reached through the forwarder
                                       (without addresses, the project's) or at these addresses;
                                       -forward-only (on the root) makes any computer that is no admin a
                                       hub that only passes the copies on, sealed, and reads none
-       cbb global hub allow [on|off]  whether the group's admins may make this computer a hub while sync
-                                      over the internet is off here, which turns it on for that; only this
-                                      computer's own user sets it
+       cbb global hub allow [on|off]  the Hub setting: on, this computer is one of the group's hubs while
+                                      sync over the internet is on here; stopping the hub turns it off
        cbb global hub off [-on DEVICE] [-yes]
                                       stop being one of the group's hubs, or on an admin make DEVICE
                                       stop; its clients go to the next hub, and without one -yes
                                       agrees that they stop syncing over the internet
        cbb global move DEVICE [-forwarder default|address:port -forwarder-key KEY] [address:port...]
-                                      on the hub: make DEVICE, an admin computer with sync over the
+                                      on the hub: make DEVICE, a computer with sync over the
                                       internet on, the hub in its place, reached through this hub's
                                       forwarder unless others are given; its clients move with it
        cbb global relay default|address:port -key KEY [address:port -key KEY...] [-yes]
@@ -364,9 +363,11 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
             println!(
                 "{}",
                 if on {
-                    tr!("The group's admins may make this computer a hub; it turns sync over the internet on for that.")
+                    tr!(
+                        "The Hub setting is on: this computer is one of the group's hubs while sync over the internet is on here."
+                    )
                 } else {
-                    tr!("The group's admins may make this computer a hub only while sync over the internet is on here.")
+                    tr!("The Hub setting is off: this computer is no hub of the group.")
                 }
             );
             return Ok(());

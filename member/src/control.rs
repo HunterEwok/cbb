@@ -381,8 +381,8 @@ pub struct Status {
     /// Remote paste on this device; None when in no group.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paste: Option<Paste>,
-    /// The group's admins may make this computer a hub while sync away
-    /// from home is off here (crate::huballow).
+    /// The Hub setting (crate::huballow): on, this computer is one of the
+    /// group's hubs while sync over the internet is on here.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hub_allow: bool,
     /// The Bluetooth keyboard, as Go's control.Keyboard, which cbb-helper

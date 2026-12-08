@@ -62,6 +62,11 @@ pub struct Away {
 impl Away {
     /// Reads the tunnel state; a state of another group is dropped, so the
     /// user turns sync over the internet on again for this one.
+    /// The state directory, which holds the Hub setting too (huballow.rs).
+    pub fn dir(&self) -> &std::path::Path {
+        &self.dir
+    }
+
     pub fn new(dir: PathBuf, group: String, me: DeviceId, log: Arc<dyn Fn(&str) + Send + Sync>) -> Away {
         let mut error = None;
         let st = match State::load(&dir) {

@@ -193,6 +193,12 @@ All notable changes to cbb are documented in this file. The format follows
   devices meet "home": they say the local network and the internet. **This is my home network**
   is **Trust this network**, and a device that has not yet met the hub is asked to connect once to
   the hub's local network. `tools/repocheck` refuses the old words in every language.
+- Every computer, router or board of a group is a hub while its **Hub** setting (on from the
+  join; it replaces **Can be made a hub**) and **Internet** are on, with no command and no naming
+  by the main device: it serves at the project's forwarder. **Stop being a hub** turns the
+  setting off, so nobody goes through the device, and **Make it a hub** turns it on. The main
+  device's hubs list only orders the hubs, and a group takes up to 256 of them, not 16; the
+  forwarder and the relay take the longer hubs credential.
 - The phones' gesture, widget and **Sync clipboard** shortcut only swap the clipboard with the
   group's copy and say "Done." at once; the copy goes to the group in the background (on the
   iPhone for up to 30 seconds), and one not delivered by then goes at the next opening,

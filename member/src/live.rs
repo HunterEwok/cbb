@@ -176,6 +176,9 @@ pub struct Live {
     /// internet (`Live::hand_hub_to`).
     #[cfg(feature = "tunnel")]
     handoff: Mutex<Option<DeviceId>>,
+    /// The Hub setting at work (`Live::auto_hub`).
+    #[cfg(feature = "tunnel")]
+    auto_hub: away::AutoHub,
     /// A thread signs again what a resolve voided (`resign_soon`).
     resigning: std::sync::atomic::AtomicBool,
     /// The attestations of member keys, once the service started them
@@ -251,6 +254,8 @@ impl Live {
             early_tunnels: Mutex::new(HashMap::new()),
             #[cfg(feature = "tunnel")]
             handoff: Mutex::new(None),
+            #[cfg(feature = "tunnel")]
+            auto_hub: away::AutoHub::default(),
             resigning: std::sync::atomic::AtomicBool::new(false),
             attest: std::sync::OnceLock::new(),
             #[cfg(feature = "tunnel")]

@@ -517,8 +517,12 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 пока нельзя сделать хабом. Включите на нём «Интернет» или разрешите это: Настройки, Расширенные, Можно сделать хабом.</translation>
+        <source>%1 becomes a hub once Internet is turned on there.</source>
+        <translation>%1 станет хабом, когда на нём включат «Интернет».</translation>
+    </message>
+    <message>
+        <source>%1 cannot be a hub.</source>
+        <translation>%1 не может быть хабом.</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -663,10 +667,6 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Изображения или файлы не дошли до %1. Попробуйте снова.</translation>
-    </message>
-    <message>
-        <source>The main device must make %1 a hub first.</source>
-        <translation>Сначала главное устройство должно сделать %1 хабом.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>

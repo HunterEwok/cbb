@@ -140,7 +140,7 @@ pub const MIN_SECRET_TTL_MS: u64 = 5_000;
 pub const MAX_SECRET_TTL_MS: u64 = 60_000;
 pub const DEFAULT_SECRET_TTL_MS: u64 = 60_000;
 pub const MAX_KEYS: usize = 256;
-pub const MAX_HUBS: usize = 16;
+pub const MAX_HUBS: usize = MAX_KEYS;
 pub const MAX_SERVERS: usize = 16;
 
 /// A record's body.

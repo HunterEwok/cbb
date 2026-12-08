@@ -139,7 +139,7 @@ fn padded_lists() {
     let one = [[7u8; 32]];
     assert_eq!(credential::pad(&one, credential::LENGTHS_HUBS).unwrap().len(), 4);
     assert_eq!(credential::pad(&[[1; 32]; 5], credential::LENGTHS_HUBS).unwrap().len(), 8);
-    assert!(credential::pad(&[[1; 32]; 17], credential::LENGTHS_HUBS).is_none());
+    assert!(credential::pad(&[[1; 32]; 257], credential::LENGTHS_HUBS).is_none());
     assert_eq!(credential::pad(&one, credential::LENGTHS_HUBS).unwrap()[0], one[0], "real entries first");
 }
 

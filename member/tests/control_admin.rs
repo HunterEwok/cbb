@@ -321,7 +321,6 @@ fn hub_commands_reach_a_member() {
     // are on from the join, D-152), refuses, with why, once it took the
     // hubs record.
     desk.ok(true, json!({"op": "away", "name": "off"}));
-    desk.ok(true, json!({"op": "hub_allow", "name": "off"}));
     let off = json!({"op": "away", "name": "hub", "device": "desk", "addrs": [format!("127.0.0.1:{}", port())]});
     wait_for(
         "desk refuses for sync over the internet",
@@ -346,10 +345,10 @@ fn hub_commands_reach_a_member() {
     // hub, unless forced.
     root.ok(true, json!({"op": "away", "name": "hub-off", "device": "desk", "force": true}));
     desk.wait("desk is no hub", |st| st["away"]["hub"] != true);
-    has(
-        &root.err(true, json!({"op": "away", "name": "hub-off", "device": "desk", "force": true})),
-        "no hub of the group",
-    );
+    // Stopping it again only keeps its Hub setting off (D-159).
+    root.ok(true, json!({"op": "away", "name": "hub-off", "device": "desk", "force": true}));
+    let st = desk.ok(true, json!({"op": "hub_allow"})).h["status"].clone();
+    assert!(st.is_object() && st["hub_allow"] != true, "desk's Hub setting is off: {st}");
     // The root's own hub moves to desk.
     has(&root.err(true, json!({"op": "away", "name": "move", "device": "desk"})), "no hub of the group");
     root.ok(true, json!({"op": "away", "name": "hub", "consent": true, "addrs": [format!("127.0.0.1:{}", port())], "port": port()}));

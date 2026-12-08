@@ -517,8 +517,12 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 cannot be made a hub yet. On it, turn on Internet, or allow it: Settings, Advanced, Can be made a hub.</source>
-        <translation>%1 को अभी हब नहीं बनाया जा सकता। उस पर इंटरनेट चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।</translation>
+        <source>%1 becomes a hub once Internet is turned on there.</source>
+        <translation>%1 पर इंटरनेट चालू होते ही वह हब बन जाएगा।</translation>
+    </message>
+    <message>
+        <source>%1 cannot be a hub.</source>
+        <translation>%1 हब नहीं हो सकता।</translation>
     </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
@@ -663,10 +667,6 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>चित्र या फ़ाइलें %1 तक नहीं पहुँचीं। फिर से कोशिश करें।</translation>
-    </message>
-    <message>
-        <source>The main device must make %1 a hub first.</source>
-        <translation>मुख्य डिवाइस को पहले %1 को हब बनाना होगा।</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>

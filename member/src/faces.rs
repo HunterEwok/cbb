@@ -245,7 +245,7 @@ impl Kept {
     }
 
     /// What the credentials must list, by the server keys kept: the hubs in
-    /// their order (`State::hub_order`, the first 16), the admins that are not frozen other
+    /// their order (`State::hub_order`), the admins that are not frozen other
     /// than the root's own device, which holds the period key, and every
     /// device not frozen.
     fn lists(&self, state: &State) -> [Vec<[u8; 32]>; 3] {

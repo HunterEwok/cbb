@@ -2129,16 +2129,18 @@ loses the hub until it meets the new hub, on the local network or at a relay, an
 
 ### Several hubs
 
-The hubs of 0.6 serve in the order `State::hub_order` derives from the records alone
-(`core/src/records/eval.rs`): the devices of the root's hubs record first, in the record's
-order (the user's, not sorted; `cbb global hubs`, the control operation `hubs`), then the root's
-own device and the other devices with an admin key, the computers before the phones, in each
-part the root's own device first, then by device ID; frozen devices are left out. A phone that
-made the group is its root and holds no admin key; it may be a hub all the same
-(`State::may_be_hub`). The root is a hub only when its hubs record names it or the user makes
-it one there. When the root makes a member computer with the cap `hub` a hub and the records do
-not let it serve (no admin key, as after the root took it back, and not named), the root first
-names it after the devices of its hubs record (`writers::name_hub`), then sends the hub command.
+Any member whose device record declares the cap `hub` (a computer, a router or a board; never a
+phone, a watch or a light device), that is not frozen and that is no rootless install (one that
+only passes copies on aside) may be a hub (`State::may_be_hub`). Whether it is one is its own
+setting, **Hub**, on from its join: with it on and sync over the internet on, the device makes
+itself a hub at the project's forwarder with no command; with it off it is none. A hub command
+turns the setting on, and stopping the hub, on the device or by a command, or moving the hub
+away from it turns it off. The hubs serve in the order `State::hub_order` derives from the
+records alone (`core/src/records/eval.rs`): the devices of the root's hubs record first, in the
+record's order (the user's, not sorted; `cbb global hubs`, the control operation `hubs`), then
+the root's own device, then the devices with an admin key, then the other members, each part by
+device ID; frozen devices are left out. The hubs record only orders the hubs: it names at most
+256, the group's devices.
 
 - A device tries the hubs whose offers it keeps in that order, and none outside it. It learns
   a hub's offer only from its own `tunnel` to that hub.
@@ -2156,12 +2158,13 @@ names it after the devices of its hubs record (`writers::name_hub`), then sends 
   it serves, and serves again a minute after it lost the last such hub
   (`member/src/live/away.rs`), or at once when that hub said `stopped`; a hub that moves
   does not stand by ("Moving the hub" above).
-- An admin, or the root, makes a device the records allow a hub with a `hub` command (section
-  15): field 10 names the hub by its address over the internet and the hash of its member key,
-  and a receiver whose key it does not name refuses; field 11 lists the forwarders with the
-  pin the root signs for each (D-121). `cbb global hub -on DEVICE`, "Make it a hub" in the
-  apps. The receiver refuses while sync over the internet is off there, which only its own user
-  turns on (D-45).
+- An admin, or the root, makes a device that may be a hub one at once with a `hub` command
+  (section 15): field 10 names the hub by its address over the internet and the hash of its
+  member key, and a receiver whose key it does not name refuses; field 11 lists the forwarders
+  with the pin the root signs for each (D-121). `cbb global hub -on DEVICE`, "Make it a hub" in
+  the apps. The receiver turns its Hub setting on, and refuses with `hub_off` while sync over
+  the internet is off there, which only its own user turns on (D-45); it becomes a hub once
+  that user turns it on. A stop command turns the setting off.
 
 ### Two kinds of hub
 
@@ -3597,7 +3600,7 @@ no SAN, client authentication).
 |--------|-----------|-------|
 | `period` | the group's current root key | the face's `tag` and its period key (`key`) |
 | `server` | the device's member key | the face's `tag` and the device's server key for it (`key`) |
-| `hubs` | the period key | `hubs`: the server keys of the devices that may be the hub, in the order of section 11, "Several hubs", at most 16; `admins`: those of the admins that are not frozen, the root's own device left out |
+| `hubs` | the period key | `hubs`: the server keys of the devices that may be the hub, in the order of section 11, "Several hubs", at most 256; `admins`: those of the admins that are not frozen, the root's own device left out |
 | `members` | the period key, or a server key among the `admins` of the face's hubs' credential | `members`: the server keys of the group's devices that are not frozen |
 
 A key's hash is the key hash of format.md, section 2. Each list is padded with random entries
@@ -3842,7 +3845,7 @@ table, against the registry (`CBB_WRITE_BOUNDS=1` writes the table again).
 | `records::MAX_SEEN` | 1024 | reader | a `seen` list; the body's bound comes first: 1024 of the smallest entries pass MAX_BODY, so the count is a reader's guard that already stands if a later version widens the body | `records/revoke/seen` |
 | `records::body::MAX_RECOVERY` | 64 | stated | 64 recovery records for the group's life | `records/recovery/seq` |
 | `records::body::MAX_KEYS` | 256 | frozen | keys of a revoke or freeze record, or records a thaw or resolve names | `records/revoke/keys` |
-| `records::body::MAX_HUBS` | 16 | stated | hubs of a group | `records/hubs/hubs` |
+| `records::body::MAX_HUBS` | 256 | stated | hubs of a group | `records/hubs/hubs` |
 | `records::body::MAX_SERVERS` | 16 | stated | servers of a group | `records/settings/servers` |
 | `records::body::MIN_COPY_TTL_MS` | 60000 | frozen | the owner's shortest lifetime of an ordinary copy, a minute | `records/copies/ttl_ms` |
 | `records::body::MAX_COPY_TTL_MS` | 3600000 | frozen | the owner's longest lifetime of an ordinary copy, an hour | `records/copies/ttl_ms` |

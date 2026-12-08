@@ -82,12 +82,19 @@ func forwardHub(t *testing.T, cli string, root, s *testService, name, addr, pin 
 	req := control.Header{Op: control.OpAway, Name: "hub", Port: port, Addrs: []string{fmt.Sprintf("127.0.0.1:%d", port)}, Consent: true}
 	waitFor(t, name+" a hub", func() bool {
 		_, err := s.do(t, req, "")
-		if err != nil && !strings.Contains(err.Error(), "admin") && !strings.Contains(err.Error(), "records do not make") {
+		if err != nil && !strings.Contains(err.Error(), "admin") && !strings.Contains(err.Error(), "cannot be a hub") {
 			t.Fatalf("cbb global hub on %s: %v", name, err)
 		}
 		return err == nil
 	})
-	if out, err := runCLI(cli, root.socket, "", "global", "hub", "-on", name, "-forwarder", addr, "-forwarder-key", pin); err != nil {
+	// The root commands it once it holds its keys statement.
+	var out string
+	var err error
+	waitFor(t, root.name+" can command "+name, func() bool {
+		out, err = runCLI(cli, root.socket, "", "global", "hub", "-on", name, "-forwarder", addr, "-forwarder-key", pin)
+		return err == nil || !strings.Contains(out, "no keys statement here yet") && !strings.Contains(out, "is not connected")
+	})
+	if err != nil {
 		t.Fatalf("cbb global hub -on %s on %s: %v\n%s", name, root.name, err, out)
 	}
 }
@@ -844,7 +851,8 @@ func TestAloneForwardOnly(t *testing.T) {
 	boardID := board.status(t).Device
 	waitFor(t, "the board connected to both", func() bool { return len(board.status(t).Peers) == 2 })
 	hubAt := []string{fmt.Sprintf("127.0.0.1:%d", freeUDP(t))}
-	if _, err := rust.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "board", Addrs: hubAt}, ""); err == nil || !strings.Contains(err.Error(), "do not make board a hub") {
+	// Any computer may be a hub: the admin makes the board one.
+	if _, err := rust.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "board", Addrs: hubAt}, ""); err != nil {
 		t.Errorf("a hub -on a member that is no admin: %v", err)
 	}
 	if _, err := rust.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "board", Addrs: hubAt, ForwardOnly: true}, ""); err == nil || !strings.Contains(err.Error(), "only the group's root makes a hub that only passes copies on") {

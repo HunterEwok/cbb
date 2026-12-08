@@ -21,7 +21,7 @@ const (
 
 // The padded lengths of each list.
 var (
-	hubsLengths    = []int{4, 8, 16}
+	hubsLengths    = []int{4, 8, 16, 32, 64, 128, 256}
 	adminsLengths  = []int{4, 8, 16, 32, 64}
 	membersLengths = []int{4, 8, 16, 32, 64, 128, 256}
 )

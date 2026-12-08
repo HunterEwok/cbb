@@ -1640,12 +1640,12 @@
     "text": "cbb://join#pAFQJyybJqFfVMscInxJPElt4AJYIMZwl8IVCHWEwmmEsOyZ55o8F3_AHIS2ZKKah-kYZOhJA4KhAQGmAQICgXEyMDMuMC4xMTMuNTo1MTgyMAOCA1ggLLScfcAxq-IG5vlWcIxkL3rv8rFcO4fMNTcIq4bA290EWCAXl78a0mOBcYUFcz8IxQnFTdD9LTn_MxkJbkGpXAt_dAVYIKUzbCeR-dLzedFC327KZh1cg7s49hAD2h_XDB5aD14YBqUBBAIYKAMYRgSEDxQAAAWEghkD6BkETIIZB9AZCDSCGQu4GQwcghkPoBkQBAShAgM"
    },
    {
-    "name": "a small device: no rights, home only",
+    "name": "a small device: no rights, local network only",
     "invitation": "a40150272c9b26a15f54cb1c227c493c496de0025820c67097c215087584c26984b0ec99e79a3c177fc01c84b664a29a87e91864e8490381a1010104a10301",
     "text": "cbb://join#pAFQJyybJqFfVMscInxJPElt4AJYIMZwl8IVCHWEwmmEsOyZ55o8F3_AHIS2ZKKah-kYZOhJA4GhAQEEoQMB"
    },
    {
-    "name": "a guarded light device: no rights, home only",
+    "name": "a guarded light device: no rights, local network only",
     "invitation": "a40150272c9b26a15f54cb1c227c493c496de0025820c67097c215087584c26984b0ec99e79a3c177fc01c84b664a29a87e91864e8490381a1010104a203010401",
     "text": "cbb://join#pAFQJyybJqFfVMscInxJPElt4AJYIMZwl8IVCHWEwmmEsOyZ55o8F3_AHIS2ZKKah-kYZOhJA4GhAQEEogMBBAE"
    },
@@ -1788,7 +1788,7 @@
     "cross": "a rule between fields"
    },
    {
-    "name": "home only with a guest path",
+    "name": "local network only with a guest path",
     "rule": "invite/profile",
     "invitation": "a40150272c9b26a15f54cb1c227c493c496de0025820c67097c215087584c26984b0ec99e79a3c177fc01c84b664a29a87e91864e8490382a10101a501020281713230332e302e3131332e353a353138323003820358202cb49c7dc031abe206e6f956708c642f7aeff2b15c3b87cc353708ab86c0dbdd0458201797bf1ad26381718505733f08c509c54dd0fd2d39ff3319096e41a95c0b7f74055820a5336c2791f9d2f379d142df6eca661d5c83bb38f61003da1fd70c1e5a0f5e1804a10301",
     "cross": "a rule between fields"

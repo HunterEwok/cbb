@@ -160,6 +160,7 @@ These variables do not affect standard installations. See
 | `CBB_TEST_ALONE` | Go end-to-end tests | Path to the `cbb` binary tested without `cbb-helper`. |
 | `CBB_TEST_APPLETV_NAME` | `cbb-helper` (`testhooks` build only) | Static Apple TV mDNS name used in tests instead of live browsing. Ignored in release builds. |
 | `CBB_TEST_ATTEST_ROOTS` | `cbb` and `cbb-helper` (`testhooks` builds only) | PEM file replacing Google's Android key attestation root certificates. Ignored in release builds. |
+| `CBB_TEST_AUTO_HUB` | `cbb` (`testhooks` build only) | `off` keeps the Hub setting from making the computer a hub by itself, for tests that make their hubs one by one. Ignored in release builds. |
 | `CBB_TEST_AVAHI` | Go mDNS tests | Enables tests that require `avahi-daemon`. |
 | `CBB_TEST_BLUEZ` | `cbb-helper` on Linux (`testhooks` build only) | D-Bus address of a mock BlueZ daemon (`bluetest`) instead of the system bus. Ignored in release builds. |
 | `CBB_TEST_CLIPBOARD` | Windows Go clipboard tests | `1` permits tests to overwrite the live Windows clipboard. |
