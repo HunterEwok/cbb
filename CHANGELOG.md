@@ -438,6 +438,9 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- `attest-status` signs Google's revocation list again on every daily run, even unchanged, so
+  `attest-status.json` always has about a week left; it signed it again only a day before expiry,
+  and the server monitor called the mirror stopped for the last five days of every list.
 - A new hub registers with its forwarder at once: the root, which brought the group's server
   credentials up to date on two threads at once, could start two periods for one server and
   keep the key of the other, and then signed no hubs' credential until the next period.
