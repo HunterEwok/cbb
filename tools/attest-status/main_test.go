@@ -77,14 +77,15 @@ func TestMirror(t *testing.T) {
 	if strings.Join(s.AndroidRevoked, ",") != "3,ff,a1b" || s.Seq != 1 || s.SourceMS == 0 {
 		t.Fatalf("the first list: %+v", s)
 	}
-	// The same list a day later is not signed again; a week later it is.
-	now = func() time.Time { return t0.Add(24 * time.Hour) }
+	// The same list is not signed again within half a day; the next day's
+	// run, an hour early, signs it again with a new expiry.
+	now = func() time.Time { return t0.Add(12*time.Hour - time.Second) }
 	if s, _ = mirror(); s.Seq != 1 {
-		t.Errorf("the same list was signed again: %d", s.Seq)
+		t.Errorf("the same list was signed again within half a day: %d", s.Seq)
 	}
-	now = func() time.Time { return t0.Add(7*24*time.Hour + time.Second) }
-	if s, _ = mirror(); s.Seq != 2 {
-		t.Errorf("a list a day from expiry was not signed again: %d", s.Seq)
+	now = func() time.Time { return t0.Add(23 * time.Hour) }
+	if s, _ = mirror(); s.Seq != 2 || s.ExpiresMS != now().Add(8*24*time.Hour).UnixMilli() {
+		t.Errorf("the next day's run did not sign the same list again: %+v", s)
 	}
 	// A list that drops a serial number needs -allow-drop.
 	body = `{"entries":{"3":{"status":"REVOKED"},"ff":{"status":"REVOKED"}}}`

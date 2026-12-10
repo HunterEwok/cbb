@@ -11,8 +11,9 @@
 // DIR holds the published files: it reads the attest-status.json there to
 // raise the sequence number, and refuses a list that drops a serial
 // number the last one revoked unless -allow-drop, since Google's list only
-// grows but for suspensions it lifts. Nothing is written when Google's
-// list has not changed and the last file is more than a day from expiry.
+// grows but for suspensions it lifts. A daily run signs the list again
+// even when Google's has not changed, so that it always has a week left;
+// only a run within resignAfter of the last file writes nothing.
 package main
 
 import (
@@ -44,6 +45,12 @@ var (
 )
 
 var now = time.Now
+
+// resignAfter is how old the last file must be before an unchanged list is
+// signed again: half a day, so that a timer's daily run, which a random
+// delay moves by up to an hour, always signs and a second run by hand on
+// the same day does not.
+const resignAfter = 12 * time.Hour
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -84,7 +91,7 @@ func run(args []string) error {
 				}
 			}
 		}
-		if slices.Equal(last.AndroidRevoked, revoked) && last.ExpiresMS-t.UnixMilli() > 24*time.Hour.Milliseconds() {
+		if slices.Equal(last.AndroidRevoked, revoked) && t.UnixMilli()-last.TimeMS < resignAfter.Milliseconds() {
 			return nil
 		}
 		next.Seq = last.Seq + 1
