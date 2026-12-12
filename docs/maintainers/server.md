@@ -14,12 +14,13 @@ From inside, Monit with [`site/deploy/monit-cbb.conf`](../../site/deploy/monit-c
 (installed as in [site/README.md](../../site/README.md), "The server", step 9) checks every two
 minutes the load, memory, swap and disk, the `cbb-*` and nginx units (a failed timer's run
 included), the age of `traffic.json` and `attest-status.json`, a burst of traffic over 25 MB/s
-for ten minutes, the certificates, and the ports 8764, 8765 and 8767. `sudo monit summary` shows the state, and `/status` to the bot
+for ten minutes, the certificates, and the ports 8764, 8765 and 8767. A check alerts once, when it fails 3 times in a row (5 for load,
+memory, swap and traffic), and once more when it passes again. `sudo monit summary` shows the state, and `/status` to the bot
 ([`site/deploy/cbb-alert-bot.sh`](../../site/deploy/cbb-alert-bot.sh)) sends a summary of it.
 
 From outside, [`.github/workflows/monitor.yml`](../../.github/workflows/monitor.yml) runs
-`go run ./tools/monitor` every hour from GitHub Actions. It sends an alert when its result
-changes and once a day while it fails (secrets `CBB_ALERT_TOKEN` and `CBB_ALERT_CHAT`,
+`go run ./tools/monitor` every hour from GitHub Actions. It sends one alert when it fails 3
+runs in a row and one when it passes after that (secrets `CBB_ALERT_TOKEN` and `CBB_ALERT_CHAT`,
 repository variable `CBB_ALERT_LANG`), and a failed run mails the maintainer too. A check
 fails when:
 

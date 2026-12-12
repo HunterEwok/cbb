@@ -77,7 +77,8 @@ All notable changes to cbb are documented in this file. The format follows
   ports. Its alerts, and those of the `monitor` workflow, go to the maintainer's Telegram chat in
   English or Russian (`site/deploy/cbb-alert.sh`). The workflow now runs every hour, checks the
   push service's port too, and fails on a missing signed file. The bot answers `/status` with
-  the server's state at that moment (`site/deploy/cbb-alert-bot.sh`).
+  the server's state at that moment (`site/deploy/cbb-alert-bot.sh`). A check alerts once, after
+  it fails 3 times in a row, and once when it passes again; a short break sends nothing.
 - The documentation is checked for how it is written: `go run ./tools/docs`, in CI, runs Vale
   with Google's developer documentation style and the project's rules (sentences over 40 words,
   "away from home", decisions cited in the text, what was in place of what is) on every page;
