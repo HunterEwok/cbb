@@ -439,6 +439,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- Builds use Go 1.27.5 and golang.org/x/net 0.64.0, which fix excessive CPU use in HTTP/2
+  (GO-2026-7052).
 - `attest-status` signs Google's revocation list again on every daily run, even unchanged, so
   `attest-status.json` always has about a week left; it signed it again only a day before expiry,
   and the server monitor called the mirror stopped for the last five days of every list.

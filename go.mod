@@ -2,7 +2,7 @@ module github.com/HunterEwok/cbb
 
 go 1.27.3
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 tool (
 	github.com/rhysd/actionlint/cmd/actionlint
@@ -20,8 +20,8 @@ require (
 	github.com/xtls/xray-core v1.260327.1-0.20261031132019-a4a3dff5b20c // v26.10.31
 	github.com/yuin/goldmark v1.8.7
 	go.uber.org/goleak v1.3.0
-	golang.org/x/crypto v0.59.0
-	golang.org/x/net v0.63.0
+	golang.org/x/crypto v0.60.0
+	golang.org/x/net v0.64.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/term v0.48.0
 	google.golang.org/protobuf v1.36.12
