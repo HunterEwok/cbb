@@ -1108,7 +1108,7 @@ impl Mesh {
                 }
             };
             if new {
-                crate::set::save(&self.dir, &set, &self.local)?;
+                self.save_set(&set)?;
                 self.statements.lock().unwrap().prune(&set.state());
                 if let Some(f) = &*self.on_set.read().unwrap() {
                     f(&set);
@@ -1145,7 +1145,7 @@ impl Mesh {
     /// writers): kept and passed on with a hello to every peer.
     pub fn changed(&self) -> Result<()> {
         let set = self.set.lock().unwrap();
-        crate::set::save(&self.dir, &set, &self.local)?;
+        self.save_set(&set)?;
         if let Some(f) = &*self.on_set.read().unwrap() {
             f(&set);
         }
@@ -1975,7 +1975,7 @@ impl Mesh {
                     Error::msg(cbb_core::en!("cannot keep a record of its intro: {}", format!("{:?}", e)))
                 })?;
             }
-            crate::set::save(&self.dir, &set, &self.local)?;
+            self.save_set(&set)?;
             self.statements.lock().unwrap().prune(&set.state());
             if let Some(f) = &*self.on_set.read().unwrap() {
                 f(&set);
@@ -2208,7 +2208,7 @@ impl Mesh {
             let mut set = self.set.lock().unwrap();
             let out = x.take(&mut set, msg)?;
             if out.changed {
-                crate::set::save(&self.dir, &set, &self.local)?;
+                self.save_set(&set)?;
                 self.statements.lock().unwrap().prune(&set.state());
                 if let Some(f) = &*self.on_set.read().unwrap() {
                     f(&set);
@@ -2453,11 +2453,25 @@ impl Mesh {
         standing(&self.state(), &self.own().hash(), point)
     }
 
-    /// Closes every connection, and takes no more.
+    /// Closes every connection, and takes no more. The group's file is no
+    /// longer written: once this returns, a write that began before has
+    /// ended, so leaving can delete the file for good.
     pub fn close(&self) {
         self.closed.store(true, Ordering::SeqCst);
+        // Every write holds the set and looks at closed under it: taking
+        // the set waits for one that saw it open.
+        drop(self.set.lock().unwrap());
         self.push.stop();
         self.close_connections();
+    }
+
+    /// Writes the set to the group's file, which the caller holds locked;
+    /// nothing once the mesh is closed, as the device may be leaving.
+    fn save_set(&self, set: &RecordSet) -> Result<()> {
+        if self.is_closed() {
+            return Ok(());
+        }
+        crate::set::save(&self.dir, set, &self.local)
     }
 
     /// Ends the connection with the device peer, if there is one; it may

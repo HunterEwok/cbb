@@ -734,6 +734,20 @@ fn a_record_written_while_connected_reaches_the_peer_without_a_reconnect() {
 }
 
 #[test]
+fn a_closed_member_writes_no_group_file_that_leaving_deleted() {
+    let (da, _) = two_dirs("closed-save");
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Mesh::open(&da, own(&da), log).unwrap();
+    a.close();
+    let file = da.join(crate::set::FILE_NAME);
+    std::fs::remove_file(&file).unwrap();
+    // A record that comes after the close, as one from a peer still
+    // connected while the device leaves.
+    write_on(&a, "late");
+    assert!(!file.exists(), "the group's file came back after the close");
+}
+
+#[test]
 fn two_members_that_dial_each_other_at_once_keep_one_connection() {
     let (a, b, _) = two_logged("double");
     for _ in 0..5 {

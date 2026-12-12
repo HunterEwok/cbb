@@ -439,6 +439,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A device that leaves its group, or that the group removed, no longer writes the group's file
+  again after deleting it, when a record from a device still connected comes at that moment.
 - Builds use Go 1.27.5 and golang.org/x/net 0.64.0, which fix excessive CPU use in HTTP/2
   (GO-2026-7052).
 - `attest-status` signs Google's revocation list again on every daily run, even unchanged, so
