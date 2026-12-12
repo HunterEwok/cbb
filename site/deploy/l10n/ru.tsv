@@ -1,7 +1,6 @@
 down	Сбой
 up	Снова в норме
 monitor.down	Проверка cbb.tools снаружи не прошла
-monitor.still	Проверка cbb.tools снаружи всё ещё не проходит
 monitor.up	Проверка cbb.tools снаружи снова проходит
 service.cbb-system	нагрузка, память и подкачка
 service.cbb-disk	диск

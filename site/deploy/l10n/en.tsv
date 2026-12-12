@@ -1,7 +1,6 @@
 down	Problem
 up	Back to normal
 monitor.down	The outside check of cbb.tools failed
-monitor.still	The outside check of cbb.tools still fails
 monitor.up	The outside check of cbb.tools passes again
 service.cbb-system	load, memory and swap
 service.cbb-disk	disk

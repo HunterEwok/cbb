@@ -2,7 +2,7 @@ module github.com/HunterEwok/cbb/apps/desktop
 
 go 1.27.3
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/HunterEwok/cbb v0.0.0
@@ -18,7 +18,7 @@ require (
 	github.com/cloudflare/circl v1.6.5 // indirect
 	github.com/ebitengine/purego v0.11.1 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
+	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
 )
 

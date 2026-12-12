@@ -77,7 +77,8 @@ All notable changes to cbb are documented in this file. The format follows
   ports. Its alerts, and those of the `monitor` workflow, go to the maintainer's Telegram chat in
   English or Russian (`site/deploy/cbb-alert.sh`). The workflow now runs every hour, checks the
   push service's port too, and fails on a missing signed file. The bot answers `/status` with
-  the server's state at that moment (`site/deploy/cbb-alert-bot.sh`).
+  the server's state at that moment (`site/deploy/cbb-alert-bot.sh`). A check alerts once, after
+  it fails 3 times in a row, and once when it passes again; a short break sends nothing.
 - The documentation is checked for how it is written: `go run ./tools/docs`, in CI, runs Vale
   with Google's developer documentation style and the project's rules (sentences over 40 words,
   "away from home", decisions cited in the text, what was in place of what is) on every page;
@@ -438,6 +439,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A device that leaves its group, or that the group removed, no longer writes the group's file
+  again after deleting it, when a record from a device still connected comes at that moment.
+- Builds use Go 1.27.5 and golang.org/x/net 0.64.0, which fix excessive CPU use in HTTP/2
+  (GO-2026-7052).
 - `attest-status` signs Google's revocation list again on every daily run, even unchanged, so
   `attest-status.json` always has about a week left; it signed it again only a day before expiry,
   and the server monitor called the mirror stopped for the last five days of every list.
