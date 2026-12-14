@@ -18,7 +18,7 @@ buildscript {
             classpath("org.bouncycastle:bcprov-jdk18on:1.87")
             classpath("org.bouncycastle:bcutil-jdk18on:1.87")
             classpath("org.jdom:jdom2:2.0.6.1")
-            classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+            classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
         }
     }
 }
@@ -26,9 +26,9 @@ buildscript {
 plugins {
     id("com.android.application") version "9.5.3" apply false
     id("com.android.library") version "9.5.3" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0" apply false
     // The app's screenshot regressions on Robolectric (app/src/test/screenshots).
-    id("io.github.takahirom.roborazzi") version "1.79.0" apply false
+    id("io.github.takahirom.roborazzi") version "1.81.0" apply false
     // Firebase's values for push in the full and play builds (app/google-services.json).
     id("com.google.gms.google-services") version "4.6.0" apply false
 }
