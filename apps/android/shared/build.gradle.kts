@@ -45,11 +45,11 @@ android {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui")
 
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is a stub in unit tests; this is the real one.
-    testImplementation("org.json:json:20260814")
+    testImplementation("org.json:json:20261213")
 }
