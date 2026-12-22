@@ -275,6 +275,9 @@ type Status struct {
 	// KeyLevel is the group's key level: proven when it requires
 	// attestation of its root's and admins' keys, else hardware (D-151).
 	KeyLevel string `json:"key_level,omitempty"`
+	// KeysIn says where the key of the group's records on this computer is:
+	// "tpm", "secure-enclave" or "file".
+	KeysIn string `json:"keys_in,omitempty"`
 	// TTLMS is how long a copy lives in the group, as the group's records
 	// set it (five minutes by default); every device's copies carry it.
 	TTLMS int64 `json:"ttl_ms,omitempty"`

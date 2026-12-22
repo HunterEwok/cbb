@@ -626,3 +626,14 @@ fn any_order_of_troubles_ends_with_the_last_copy_everywhere() {
         }
     }
 }
+
+#[test]
+fn the_memory_has_room_for_the_group_the_records_hold() {
+    let g = Group::new();
+    for d in [HOST, ONE] {
+        let records = g.records[d].clone().load().unwrap();
+        assert_eq!(cbb_core::bus::memory::devices(&records), 4);
+        assert_eq!(Room::of(&records), Room::group(16), "a small group grows without a new start");
+    }
+    assert_eq!(cbb_core::bus::memory::devices(&[]), 0);
+}

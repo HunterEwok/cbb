@@ -11,14 +11,17 @@ use cpb::codec::CipherSuite;
 use cpb::device::config::{Config, Limits};
 use cpb::device::copied::CopiedSlot;
 use cpb::device::events::EventSlot;
+use cpb::device::group::decode_group_state;
+use cpb::device::host::decode_full_group_state;
 use cpb::device::log::LogRecord;
-use cpb::device::names::KeyLocation;
+use cpb::device::names::{KeyLocation, RecordKind};
 use cpb::device::peers::{AddressSlot, PeerSlot};
 use cpb::device::store::StoreSlot;
 use cpb::device::transfers::{QueueSlot, TransferSlot};
 use cpb::device::{Core, Tables};
 
 use crate::bus::error::Error;
+use crate::bus::records::{RecordName, Stored};
 
 /// The one cipher suite of CBB: ML-DSA-65 for the devices, ML-DSA-87 for the
 /// group owner, X-Wing, ChaCha20-Poly1305 and SHA-256.
@@ -39,12 +42,43 @@ pub struct Room {
 }
 
 impl Room {
+    /// Room for the group of a phone or a computer that starts with
+    /// `records`, and for as many devices more.
+    pub fn of(records: &[Stored]) -> Room {
+        Room::group(devices(records).saturating_mul(2).clamp(LEAST, MOST))
+    }
+
     /// Room for a group of `devices` on a phone or a computer: four
     /// transfers for each device met at once, 64 at most.
     pub const fn group(devices: u32) -> Room {
         let transfers = devices.saturating_mul(4);
         Room { devices, transfers: if transfers > 64 { 64 } else { transfers }, packets: 32, host: true }
     }
+}
+
+/// The least devices a phone or a computer has room for, so that a small group
+/// grows without a new start.
+const LEAST: u32 = 16;
+/// The most devices of a group of the bus.
+const MOST: u32 = 65_535;
+
+/// The devices of the group whose state `records` hold, 0 when none of them
+/// does: a new device has none, and the bus says what is wrong with one that
+/// does not read.
+pub fn devices(records: &[Stored]) -> u32 {
+    let Ok(Plan { config, .. }) = Plan::new(Room::group(LEAST), KeyLocation::InLibrary) else { return 0 };
+    let count = |(name, bytes): &Stored| {
+        let RecordName::Bus { kind, .. } = name else { return None };
+        // The host holds the whole group, a member its state alone.
+        if *kind == RecordKind::FullGroupState.value() {
+            decode_full_group_state(bytes, &config).ok().map(|(_, full, _)| full.group_state.line_count)
+        } else if *kind == RecordKind::GroupState.value() {
+            decode_group_state(bytes, &config).ok().map(|r| r.state.line_count)
+        } else {
+            None
+        }
+    };
+    records.iter().filter_map(count).max().unwrap_or(0).into()
 }
 
 /// Packet numbers a core remembers per transfer: a message of any protocol

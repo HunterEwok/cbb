@@ -12,6 +12,11 @@ All notable changes to cbb are documented in this file. The format follows
   phones and of the computers' service runs on it. What the bus cannot do yet, creating a group and
   joining among it, answers "CBB cannot do this yet." and names what it waits for. A group may have
   65,535 devices, the limit of the bus.
+- A device keeps its group over a restart and a power cut ([docs/bus.md](docs/bus.md), "Records on a
+  disk"): each record is a sealed file, its key under the computer's TPM or Secure Enclave or the
+  phone's key store. Records that are damaged or come from another device stop the exchange with their
+  error, and the service and the app go on. The records stay out of the phones' backups and out of
+  Time Machine.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:

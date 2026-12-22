@@ -10,6 +10,7 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
+use cbb_engine::cpb::disk::{Disk, KeyStore};
 use prost::Message;
 
 use crate::engine::{Engine, Host};
@@ -305,4 +306,48 @@ fn a_release_check_passes_its_roots() {
     let v = seen.lock().unwrap().clone();
     assert_eq!(v["op"], "release_check_status");
     assert_eq!(v["args"]["roots"], serde_json::json!([{ "alg": 1, "key": "AQI=", "name": "r", "use": "" }]));
+}
+
+/// The ready-made group (testdata/bus).
+#[path = "../../../../core/tests/group/mod.rs"]
+#[allow(dead_code, reason = "the tests of core/ use the rest of it")]
+mod group;
+
+#[test]
+fn an_app_goes_on_in_the_group_its_folder_keeps() {
+    use cbb_core::bus::records::Records as _;
+    let d = dir("saved");
+    let store = |key: &[u8]| KeyStore::new(key, false).unwrap();
+    let mut disk = Disk::create(Path::new(&d), &store(&[0x5f; 32])).unwrap();
+    for (name, bytes) in group::Group::new().records[group::ONE].load().unwrap() {
+        disk.write(name, true, &bytes).unwrap();
+    }
+    drop(disk);
+    let why = |c: &mut Calls| match c.ok(Op::DevicesWhy(Default::default())) {
+        R::DevicesWhy(w) => w.why[0].clone(),
+        r => panic!("{r:?}"),
+    };
+    for _ in 0..2 {
+        let mut c = Calls::open(config(&d));
+        assert!(c.hello().in_group);
+        assert_eq!(why(&mut c).code, "host_silent");
+        c.done();
+    }
+    // The folder on another phone: the app runs, and says why it does not sync.
+    let mut c = Calls::open(api::EngineConfig { folder_key: vec![1; 32], ..config(&d) });
+    assert!(c.hello().in_group);
+    let w = why(&mut c);
+    assert_eq!((w.code.as_str(), w.value.as_str()), ("broken", "records/key"), "{w:?}");
+    c.done();
+    // The key store does not answer: the app opens the engine again later.
+    let locked = api::EngineConfig { folder_key: Vec::new(), ..config(&d) };
+    let (e, a) = Engine::open(&locked.encode_to_vec(), host());
+    let R::Error(e) = (match e {
+        None => response(&a),
+        Some(_) => panic!("the engine opened without its key"),
+    }) else {
+        panic!()
+    };
+    assert_eq!(e.code, "records/key", "{e:?}");
+    let _ = std::fs::remove_dir_all(&d);
 }

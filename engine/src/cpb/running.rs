@@ -16,10 +16,12 @@ use cbb_api::v1 as api;
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::Room;
-use cbb_core::bus::node::Parts;
+use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts};
+use cbb_core::bus::transport::Transport;
 
+use super::disk::Disk;
 use super::{bus_error, lock};
-use crate::error;
+use crate::{Log, error};
 
 /// The milliseconds of a monotonic clock that counts a sleep of the machine.
 pub type Clock = Box<dyn Fn() -> u64 + Send>;
@@ -73,6 +75,21 @@ pub struct Start {
     pub door: Door,
 }
 
+impl Start {
+    /// The start of the group on `disk`, whose transport calls the waker of
+    /// `door`; `log` gets the lines of the bus.
+    pub fn of(disk: Disk, transport: Box<dyn Transport>, door: Door, clock: Clock, log: Log) -> Start {
+        let room = disk.room();
+        let diagnostics = match crate::error_mode(api::ErrorMode::Unspecified) {
+            api::ErrorMode::Debug => Diagnostics::Debug,
+            _ => Diagnostics::Release,
+        };
+        let log = Box::new(move |l: &str| log(l));
+        let parts = Parts { records: Box::new(disk), transport, key: DeviceKey::InRecords, log, diagnostics };
+        Start { parts, room, times: Times::default(), clock, door }
+    }
+}
+
 /// A group that runs.
 pub struct Running {
     ask: Sender<Ask>,
@@ -109,6 +126,12 @@ impl Running {
         let thread = thread.map_err(|e| error::bug("engine/thread", e.to_string()))?;
         started.recv().unwrap_or_else(|_| Err(error::bug("engine/thread", "the group's thread said nothing")))?;
         Ok(Running { ask, broken, thread: Mutex::new(Some(thread)) })
+    }
+
+    /// A group that did not start, by the error `e`: it answers with it.
+    pub fn failed(e: api::Error) -> Running {
+        let (ask, _) = channel();
+        Running { ask, broken: Arc::new(Mutex::new(Some(e))), thread: Mutex::default() }
     }
 
     /// The error the group stopped by, if it did.

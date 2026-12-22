@@ -1632,7 +1632,6 @@ internal/service/resign_test.go TestRestoredAdminSignsAgain D-160: the signed re
 internal/service/sealkey_test.go TestSealKeysRecorded D-160: the secrets' epochs of 0.6 are gone; the bus seals every message
 internal/service/service_test.go TestAnAdminRemovesAnAdmin D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestAwayDuringTakeover D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
-internal/service/service_test.go TestBrokenGroupFiles D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestConcurrentPairs D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestDevicesAndRevoke D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestFallbackDial D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group

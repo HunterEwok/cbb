@@ -133,6 +133,15 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             tr!("The group's records stop the exchange."),
             tr!("The group's root decides on its alerts.")
         ),
+        // The cause itself where the errors show theirs, else its code.
+        "broken" => format!(
+            "{} {}",
+            tr!(
+                "An error stopped the group on this device: {}.",
+                if crate::error::show_details() { &r.detail } else { &r.value }
+            ),
+            tr!("The service's log has the cause.")
+        ),
         "secrets_stopped" => tr!("The group sends no secrets until its root decides.").to_string(),
         "sync_off" if r.until_ms > 0 => format!(
             "{} {}",

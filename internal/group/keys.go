@@ -205,7 +205,8 @@ func loadTPMKey(b *tpmkey.Blob) (crypto.Signer, error) {
 // Seal returns nil, nil and the secret stays in its file too.
 type Sealer struct{}
 
-// Seal seals secret, or returns nil, nil without hardware to use.
+// Seal seals secret; it returns nil, nil without hardware to use, and the
+// error of hardware that is there and cannot seal.
 func (Sealer) Seal(secret []byte) (*keyseal.Blob, error) {
 	if os.Getenv(TPMEnv) == "off" {
 		return nil, nil
@@ -213,14 +214,16 @@ func (Sealer) Seal(secret []byte) (*keyseal.Blob, error) {
 	if t, err := theTPM(); err == nil {
 		b, err := t.Seal(secret)
 		if err != nil {
-			return nil, nil // as NewDeviceKey: a TPM that cannot seal leaves the file
+			return nil, fmt.Errorf("sealing in the TPM: %w", err)
 		}
 		return &keyseal.Blob{TPM: &b}, nil
 	}
 	if sekey.Available() {
-		if b, err := sekey.Seal(secret); err == nil {
-			return &keyseal.Blob{SE: b}, nil
+		b, err := sekey.Seal(secret)
+		if err != nil {
+			return nil, fmt.Errorf("sealing with the Secure Enclave: %w", err)
 		}
+		return &keyseal.Blob{SE: b}, nil
 	}
 	return nil, nil
 }

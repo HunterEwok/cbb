@@ -91,7 +91,7 @@ permanent vector.
 
 - **Go service tests (`internal/service`)**: Start the built `cbb` with `cbb-helper` beside it as the
   host of the ready-made group of `testdata/bus` (`CBB_TEST_GROUP=1`, which only a build with the
-  feature `testhooks` reads) and test the clipboard, secrets, quick actions, remote paste, updates
+  feature `testhooks` reads, puts its records into the state folder) and test the clipboard, secrets, quick actions, remote paste, updates
   and the control socket through real programs. `internal/connector` tests the desktop's clipboards
   against the same service.
 - **Rust service tests (`member/tests`)**: Run `cbb service` and exercise the control and admin
@@ -179,11 +179,15 @@ wall-clock waits:
 Interrupted saves must leave either the complete previous state or the complete new state, and a
 member must never act on state it has not finished saving:
 
-- **Service files (`member/src/files.rs`)**: The Rust service saves state through
-  `files::write_atomic` (write temporary file, sync, rename). Unit tests inject faults at every byte
-  and step—both abrupt process termination and OS errors—and verify either the old or new file
-  remains intact. Leftover temporary files older than one hour are removed on startup by
+- **Whole files (`engine/src/whole.rs`)**: The service (`files::write_atomic`) and the records of the
+  group are saved by one function: write a temporary file, sync, rename. Tests inject faults at
+  every byte and step, both abrupt process termination and OS errors, and verify that either the old
+  or the new file remains intact. Leftover temporary files older than one hour are removed on startup by
   `files::sweep`.
+
+- **Records of the group (`engine/tests/disk.rs`)**: A device of the ready-made group starts and copies
+  while the power goes at one step after another. It starts again each time, is in its group, and no
+  other device takes it for a copy of its key.
 
 ## Soak
 

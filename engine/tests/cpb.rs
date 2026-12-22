@@ -108,16 +108,16 @@ impl App {
             clock: Box::new(move || since.elapsed().as_millis() as u64 + 1),
             door,
         };
-        App::open(group, me, Some(start))
+        App::open(group, me, Some(Ok(start)))
     }
 
-    fn open(group: Group, me: usize, start: Option<Start>) -> App {
+    fn open(group: Group, me: usize, start: Option<Result<Start, api::Error>>) -> App {
         let events = Arc::new(Mutex::new(Vec::<E>::new()));
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let around = Around::default();
         let s = setup(&events, &lines);
         let (sink, log) = (s.events.clone(), s.log.clone());
-        let engine = Cpb::open(s, Box::new(around.clone()), start).unwrap();
+        let engine = Cpb::open(s, Box::new(around.clone()), start);
         let timing = Timing { offline: Duration::ZERO, merge: Duration::from_millis(5), ..Timing::default() };
         let engine = Arc::new(Stateful::new(Arc::new(engine), sink, timing));
         App { d: Dispatcher::new(engine, api::ErrorMode::Debug, log), group, me, around, events, lines }
@@ -510,10 +510,26 @@ fn a_group_that_breaks_says_its_error_to_everybody_who_asks() {
     let e = a.call(send("lost")).unwrap_err();
     assert_eq!(e, bug, "the cause, not that the engine is closed");
     let why = a.why();
-    assert_eq!(why[0].code, "stopped");
+    assert_eq!(why[0].code, "broken");
     assert!(why[0].detail.contains("broken on purpose"), "{why:?}");
     assert!(a.lines.lock().unwrap().iter().any(|l| l.contains("broken on purpose")), "it is in the log");
     assert!(a.hello().in_group && !a.status().group.is_empty());
+}
+
+#[test]
+fn a_group_that_does_not_start_says_why_and_the_app_goes_on() {
+    let e = error::failed("records/damaged", "The saved group of this device is damaged.");
+    let e = error::Details::details(e, "2-0.record is missing");
+    let a = App::open(Group::new(), ONE, Some(Err(e.clone())));
+    assert!(a.hello().in_group && !a.status().group.is_empty(), "the device is in its group still");
+    assert_eq!(a.call(send("lost")).unwrap_err(), e);
+    let why = a.why();
+    assert_eq!(why[0].code, "broken");
+    assert!(why[0].detail.contains("records/damaged") && why[0].detail.contains("2-0.record"), "{why:?}");
+    assert!(a.lines.lock().unwrap().iter().any(|l| l.contains("2-0.record is missing")), "it is in the log");
+    // What is about no group works.
+    assert!(a.call(Op::EngineBug(api::EngineBug {})).is_ok());
+    a.d.close();
 }
 
 #[test]

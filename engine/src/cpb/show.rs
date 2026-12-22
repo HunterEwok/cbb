@@ -161,9 +161,10 @@ pub fn not_in_group() -> api::Why {
     reason("not_in_group", Level::Stop)
 }
 
-/// The group stopped by an error.
+/// The group stopped on this device by an error.
 pub fn broken(e: &api::Error) -> api::Why {
-    api::Why { detail: format!("{}: {} ({})", e.code, e.message, e.details), ..reason("stopped", Level::Stop) }
+    let detail = format!("{}: {} ({})", e.code, e.message, e.details);
+    api::Why { value: e.code.clone(), detail, ..reason("broken", Level::Stop) }
 }
 
 /// Why this device does not sync, the reason that stops the most first;

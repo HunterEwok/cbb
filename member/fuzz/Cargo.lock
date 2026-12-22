@@ -143,7 +143,9 @@ version = "0.1.0"
 dependencies = [
  "cbb-api",
  "cbb-core",
+ "getrandom 0.4.3",
  "prost",
+ "serde",
  "serde_json",
  "zeroize",
 ]

@@ -490,7 +490,7 @@ mod tests {
     /// panic.json cut at every step: the report before stays whole.
     #[test]
     fn a_panic_report_cut_short_leaves_the_one_before() {
-        use crate::files::faults::{self, How};
+        use cbb_engine::whole::faults::{self, How};
         let dir = std::env::temp_dir().join(format!("cbb-panic-cut-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();

@@ -788,6 +788,13 @@ review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
+file = "engine/tests/disk.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
 file = "esp32/src/ble.rs"
 what = "dead_code"
 reason = "the GATT battery and device-information services answer the host by themselves, so their fields are never read"
@@ -819,6 +826,13 @@ kind = "rust-allow"
 file = "ffi/src/engine/phone/tests.rs"
 what = "clippy::unwrap_used"
 reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/engine/phone/tests.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
 review = 2027-06-01
 
 [[exception]]
@@ -883,13 +897,6 @@ file = "member/src/piv.rs"
 what = "unreachable_code"
 reason = "Windows returns early; other systems reach the refusal"
 review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/service.rs"
-what = "dead_code"
-reason = "the operations that need Go come in the next steps of the Rust service"
-review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"

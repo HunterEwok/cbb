@@ -155,7 +155,9 @@ dependencies = [
  "cbb-api",
  "cbb-core",
  "cpb",
+ "getrandom 0.4.3",
  "prost",
+ "serde",
  "serde_json",
  "zeroize",
 ]
@@ -168,11 +170,13 @@ dependencies = [
  "cbb-core",
  "cbb-engine",
  "cbb-member",
+ "cpb",
  "prost",
  "qrcode",
  "rqrr",
  "serde",
  "serde_json",
+ "zeroize",
 ]
 
 [[package]]

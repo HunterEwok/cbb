@@ -7,6 +7,8 @@
  "is it running (start it with cbb service)?": "она запущена (запустите её через cbb service)?",
  "this command changes the group, so only the administrator may run it; run it with sudo": "эта команда меняет группу, поэтому её может выполнить только администратор; запустите её через sudo",
  "cannot reach the CBB service at {}; {}": "служба CBB недоступна по адресу {}; {}",
+ "An error stopped the group on this device: {}.": "Ошибка остановила группу на этом устройстве: {}.",
+ "The service's log has the cause.": "Причина записана в журнале службы.",
  "The group sends no secrets until its root decides.": "Группа не отправляет секреты, пока её главное устройство не решит.",
  "Left the group: cbb pair joins one.": "Вы вышли из группы: вступить в группу можно командой cbb pair.",
  "Sync is on: copies here go to the group, and the group's copies come here.": "Синхронизация включена: копии отсюда уходят в группу, а копии группы приходят сюда.",

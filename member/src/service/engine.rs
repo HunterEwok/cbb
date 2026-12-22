@@ -7,13 +7,16 @@
 //! commands for this computer and gives its own answers on the sockets
 //! before the engine is asked (`api`, `group`).
 //!
-//! The device is in no group until its records are kept on a disk and it has
-//! a way over the local network (docs/bus.md, "Not built").
+//! The records of the group are in the service's state folder
+//! (`cbb_engine::cpb::disk`). The device reaches nobody until it has a way
+//! over the local network (docs/bus.md, "Not built").
 
 use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
-use cbb_engine::cpb::{Command, Commander, Cpb, Place, Setup, Start};
+use cbb_core::bus::transport::Nowhere;
+use cbb_engine::cpb::disk::{Disk, FOLDER};
+use cbb_engine::cpb::{Command, Commander, Cpb, Door, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
 
@@ -73,8 +76,34 @@ impl Place for Around {
 }
 
 impl Service {
+    /// What the group in the state folder starts with; None in no group.
+    pub(super) fn saved_group(&self, vault: &crate::vault::Hardware) -> Option<Result<Start, api::Error>> {
+        // A restart may start this service before the one it replaces is gone.
+        let until = Instant::now() + OLD_SERVICE_WAIT;
+        let disk = loop {
+            match Disk::open(&self.state_dir, vault) {
+                Err(e) if e.code == "records/in_use" && Instant::now() < until && !STOP.load(Ordering::SeqCst) => {
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+                opened => break opened,
+            }
+        };
+        let disk = match disk {
+            Ok(disk) => disk?,
+            Err(e) => return Some(Err(e)),
+        };
+        let by = disk.kept_by().unwrap_or("file").to_owned();
+        (self.log)(&cbb_core::said!("cbb: the group's records are open, their key is in: {}", by));
+        let _ = self.keys_in.set(by);
+        if let Err(e) = crate::vault::leave_out_of_backups(&self.state_dir.join(FOLDER)) {
+            (self.log)(&cbb_core::said!("cbb: a backup may take the group's records: {}", e));
+        }
+        let clock = Box::new(|| u64::try_from(uptime::now().as_millis()).unwrap_or(u64::MAX));
+        Some(Ok(Start::of(disk, Box::new(Nowhere), Door::default(), clock, self.log.clone())))
+    }
+
     /// Opens the engine, in the group `start` gives it or in none.
-    pub(super) fn open_engine(self: &Arc<Self>, start: Option<Start>) -> Result<Cpb> {
+    pub(super) fn open_engine(self: &Arc<Self>, start: Option<Result<Start, api::Error>>) -> Cpb {
         let events = Arc::downgrade(self);
         let log = self.log.clone();
         let setup = Setup {
@@ -90,7 +119,7 @@ impl Service {
             }),
             log: Arc::new(move |l: &str| log(&cbb_core::said!("cbb: {}", l))),
         };
-        Cpb::open(setup, Box::new(Around(Arc::downgrade(self))), start).map_err(group::error)
+        Cpb::open(setup, Box::new(Around(Arc::downgrade(self))), start)
     }
 
     /// The engine, which the service opens before it serves anybody.
@@ -157,3 +186,6 @@ impl Service {
         if self.in_group() { Ok(()) } else { Err(group::error(error::no_group())) }
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests;

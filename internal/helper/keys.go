@@ -41,11 +41,13 @@ const (
 )
 
 // Sealed is a secret and the blob the hardware sealed it in, as the state
-// files keep it: key_tpm or key_se.
+// files keep it: key_tpm or key_se. Why says, when seal gave no blob, what
+// failed, if anything did.
 type Sealed struct {
 	Secret []byte          `json:"secret,omitempty"`
 	TPM    *tpmkey.Blob    `json:"tpm,omitempty"`
 	SE     json.RawMessage `json:"se,omitempty"`
+	Why    string          `json:"why,omitempty"`
 }
 
 // Key is a device key that hardware holds: where the identity file keeps it,
@@ -92,8 +94,11 @@ func seal(req *control.Message) (*control.Message, error) {
 		return nil, errors.New("a sealing request that is not understood")
 	}
 	b, err := group.Sealer{}.Seal(r.Secret)
-	if err != nil || b == nil {
-		return answer(Sealed{})
+	if err != nil {
+		return answer(Sealed{Why: err.Error()})
+	}
+	if b == nil {
+		return answer(Sealed{Why: group.WhyNotHardware()})
 	}
 	return answer(Sealed{TPM: b.TPM, SE: b.SE})
 }

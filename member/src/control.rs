@@ -294,6 +294,10 @@ pub struct Status {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub peers: Vec<Device>,
     pub version: String,
+    /// Where the key of the group's records on this computer is: "tpm",
+    /// "secure-enclave" or "file".
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub keys_in: String,
     /// The device left a group made before 0.6 when it started, and is in
     /// no group now (Go's LeftOldGroup).
     #[serde(default, skip_serializing_if = "core::ops::Not::not")]

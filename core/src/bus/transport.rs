@@ -43,6 +43,24 @@ pub trait Transport: Send {
     fn reached(&self) -> Vec<DeviceId>;
 }
 
+/// The way of a device whose every way is off: what it sends is lost.
+#[derive(Clone, Copy, Debug)]
+pub struct Nowhere;
+
+impl Transport for Nowhere {
+    fn send(&mut self, _: To, _: &[u8]) -> Result<(), SendError> {
+        Ok(())
+    }
+
+    fn receive(&mut self) -> Option<(Address, Vec<u8>)> {
+        None
+    }
+
+    fn reached(&self) -> Vec<DeviceId> {
+        Vec::new()
+    }
+}
+
 #[cfg(feature = "std")]
 pub use in_memory::{Endpoint, Network};
 

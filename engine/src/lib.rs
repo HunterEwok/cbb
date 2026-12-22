@@ -27,6 +27,8 @@ pub mod fake;
 #[cfg(feature = "json")]
 pub mod json;
 pub mod state;
+#[cfg(feature = "cpb")]
+pub mod whole;
 
 pub use cbb_api::API;
 

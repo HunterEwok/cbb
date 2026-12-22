@@ -25,6 +25,7 @@ Rust interface; no C is built.
 |---|---|
 | `memory` | The tables and bytes the bus works in, sized for the devices of the group. |
 | `records` | The trait `Records`: what a device keeps between starts. |
+| `sealed` | How a store seals the records. |
 | `transport` | The trait `Transport`: how messages of the bus travel. |
 | `node` | Drives the bus: gives it what came and gives out what it has, turns transfers into whole messages. |
 | `message` | The messages of CBB. |
@@ -37,9 +38,8 @@ The core needs an allocator and no operating system. Its feature `std` adds a ne
 in memory, which the tests use.
 
 - **Records.** The bus gives a record to write, and sends nothing that depends on it before the
-  store confirms it. A `secret` record holds a private key or a random seed: the store seals it with
-  a key of the system. No record goes into a backup: a device started from an older copy looks like a
-  copied key, and stops. One record is CBB's own, `Copies`: the numbers and the IDs of copies.
+  store confirms it. One record is CBB's own, `Copies`: the numbers and the IDs of copies. The
+  service and the phones keep them [on a disk](#records-on-a-disk).
 - **The device's key** is in the records, or outside behind the trait `Signer`: in a secure element,
   where a signature may wait for a person.
 - **Time** is a monotonic clock in milliseconds that the caller passes in. No two clocks are
@@ -48,6 +48,46 @@ in memory, which the tests use.
   its source ([errors](reference/errors.md)). `Diagnostics` says whether the log has every step of
   the bus or only errors and refused messages. A line of the log holds no key, no text of a copy and
   no name of a device.
+
+## Records on a disk
+
+`engine/src/cpb/disk.rs` keeps the records of the service and of the phones in the folder `bus`, in
+the state folder of the service or the folder of the app.
+
+| File | Holds |
+|---|---|
+| `KIND-INDEX.record`, `copies.record` | One record each. |
+| `index` | The names of the records there are. |
+| `key.json` | The key the other files are sealed with. |
+| `lock` | Nothing: the program that runs has it locked. |
+
+- **The seal.** Every record and the index are sealed with one random key of the folder
+  (`cbb_core::bus::sealed`): the letters `cbb`, the version of the format, a nonce and the
+  ChaCha20-Poly1305 box, which binds the name of the record.
+- **The key of the folder** is under a key of the system that does not leave the device. An app gives
+  32 bytes of its system's key store (`EngineConfig.folder_key`). A computer's service has its TPM or
+  Secure Enclave seal it, through `cbb-helper`. Where there is neither, the key lies open in
+  `key.json`, which only the service and the system's administrator read; the service's log says
+  why. `keys_in` in the [status](core-api.md) says which it is.
+- **A write** goes to a new file, which is synced and takes the place of the old one; then the folder
+  is synced. Only then the bus hears that the record is kept. After a power cut the folder has the
+  old record or the new one.
+- **One program** opens the folder. A second one would look to the group like a copied key.
+- **A folder that does not open whole** opens not at all, and its files stay as they are. The device
+  is in its group still, exchanges nothing, and gives the error for everything about the group; the
+  service and the app go on.
+- **Backups.** A device that starts from older records looks to its group like a copied key, and
+  stops. So the folder stays out of the iPhone's, the watch's and Android's backups and out of Time
+  Machine. The other systems have no mark that all backup programs read: exclude the folder there
+  ([upgrades and backups](admin/upgrade-and-backup.md#decide-what-to-back-up)).
+
+| Code | When |
+|---|---|
+| `records/damaged` | A file is missing, or does not open under the key of the folder. |
+| `records/newer` | A later CBB wrote it. |
+| `records/key` | The system does not give the key back: another TPM or key store, or one that does not answer now. |
+| `records/in_use` | Another program has the folder. |
+| `records/files` | The system refuses to read or write a file; `details` has its error. |
 
 ## Joining the exchange
 
@@ -69,7 +109,10 @@ comes.
   away.
 - **A new owner key** begins an epoch of the group. A device in the new epoch waits for its host,
   which gives it the group state of that epoch. The host brings along a device that slept through up
-  to 16 of them; one that missed more joins again. A move of the host takes two.
+  to 16 of them. A move of the host takes two. One that missed more stops with
+  `bus/stopped_update_unavailable`, also after a start, and joins again as a new device. Only the
+  host it knows can tell it so. If the group has another host by then, the device goes on waiting for
+  the old one (`Host`).
 - **Another host.** A device that is the host no longer goes on as a member.
 
 ## Messages
@@ -147,7 +190,7 @@ this table.
 
 **CBB has not written it yet.** This waits for nothing outside:
 
-- a transport over the local network, and records on a disk;
+- a transport over the local network;
 - images, files and secrets, and texts over 64 KiB, by `get` and `range`;
 - group settings and admins;
 - commands: paste, actions, mute;
@@ -156,10 +199,10 @@ this table.
 - the port and the interfaces of this device, which `CBB_PORT` and `CBB_INTERFACES` set;
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;
-- the seal of a TPM or a Secure Enclave over the records on the disk;
 - the proof that a device's key is in its hardware;
 - the way over the internet;
-- the apps' words for the reason `host_silent` (the host did not answer yet);
+- the apps' words for the reasons `host_silent` (the host did not answer yet) and `broken` (an error
+  stopped the group on this device);
 - the sealed copy for a sleeping device, pushes and waking: the phones hand their push token to the
   core already;
 - the server with mailboxes.
@@ -169,4 +212,5 @@ this table.
 `core/tests/bus.rs` runs whole devices on the real bus, with a network and a clock of the test. It
 covers loss, order, restarts, a host that is off, and records that fail; 60 random runs mix them. The
 group is made beforehand
-([testdata/bus](../testdata/bus/README.md)).
+([testdata/bus](../testdata/bus/README.md)). `engine/tests/disk.rs` starts devices of it from a folder
+and cuts the power in the middle of their writes.

@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! Devices of the test group (testdata/bus) that keep their records in a
+//! folder: they start again from it, and a power cut at any step of any
+//! write costs neither the group nor the device its place in it.
+
+#[path = "../../core/tests/group/mod.rs"]
+#[allow(dead_code, reason = "the tests of core/ use the rest of it")]
+mod group;
+
+use std::path::{Path, PathBuf};
+
+use cbb_core::bus::error::Error;
+use cbb_core::bus::member::{About, Member, Waiting};
+use cbb_core::bus::memory::Room;
+use cbb_core::bus::records::Records as _;
+use cbb_engine::cpb::disk::{Disk, Vault, Wrapped};
+use cbb_engine::whole::faults::{self, How};
+use group::{Group, HOST, ONE, TWO};
+use zeroize::Zeroizing;
+
+struct File;
+
+impl Vault for File {
+    fn wrap(&self, _: &[u8]) -> Result<Option<Wrapped>, String> {
+        Ok(None)
+    }
+
+    fn unwrap(&self, _: &Wrapped) -> Result<Zeroizing<Vec<u8>>, String> {
+        Err("no key store".into())
+    }
+}
+
+struct Dir(PathBuf);
+
+impl Dir {
+    fn new(tag: &str) -> Dir {
+        let d = std::env::temp_dir().join(format!("cbb-engine-group-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        Dir(d)
+    }
+
+    /// The records of a device of the group, in this folder.
+    fn fill(&self, g: &Group, device: usize) {
+        let mut disk = Disk::create(&self.0, &File).unwrap();
+        for (name, bytes) in g.records[device].clone().load().unwrap() {
+            disk.write(name, true, &bytes).unwrap();
+        }
+    }
+}
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Turns a device on from its folder.
+fn start(g: &mut Group, device: usize, dir: &Path) -> Result<(), Error> {
+    g.members[device] = None;
+    let disk = Disk::open(dir, &File).expect("the folder opens").expect("the device is in a group");
+    let parts = cbb_core::bus::node::Parts { records: Box::new(disk), ..g.parts(device) };
+    g.net.set(g.ids[device], true);
+    let memory = Box::leak(Box::new(parts.memory(Room::group(4))?));
+    let about = About { version: "0.7.0".into(), form: "laptop".into() };
+    g.members[device] = Some(Member::start(g.now, memory, parts, about, g.times)?);
+    Ok(())
+}
+
+#[test]
+fn a_device_goes_on_from_its_folder_after_a_restart() {
+    let dir = Dir::new("restart");
+    let mut g = Group::new();
+    dir.fill(&g, ONE);
+    g.start(HOST).unwrap();
+    g.start(TWO).unwrap();
+    for boots in 1..=3 {
+        start(&mut g, ONE, &dir.0).unwrap();
+        g.settle();
+        assert_eq!(g.member(ONE).standing().boots, boots, "the count goes on");
+        assert_eq!(g.member(ONE).waiting(), None);
+        let text = format!("copy {boots}");
+        g.copy(ONE, &text);
+        g.settle();
+        assert_eq!(g.shown(TWO).as_deref(), Some(text.as_str()), "a number the others took before is not used again");
+        g.stop(ONE);
+    }
+}
+
+/// A power cut at every step of what a start and a copy write: the folder
+/// opens again, the device is in its group, and no other device takes it for
+/// a copy of its key.
+#[test]
+fn a_power_cut_at_any_step_costs_the_device_nothing() {
+    let dir = Dir::new("cut");
+    let mut g = Group::new();
+    dir.fill(&g, ONE);
+    g.start(HOST).unwrap();
+    g.start(TWO).unwrap();
+    let mut last = 0;
+    let mut cuts = 0;
+    for how in [How::Dies, How::Fails] {
+        // Not at every byte: a file cut anywhere is cut.
+        for step in (0..).step_by(97) {
+            faults::at(step, how);
+            let started = start(&mut g, ONE, &dir.0);
+            if started.is_ok() {
+                // What the disk refuses while it runs, it says and goes on.
+                let now = g.now;
+                let _ = g.member(ONE).copy(now, Zeroizing::new(format!("cut {step}")));
+            }
+            let never = faults::off();
+            g.stop(ONE);
+            start(&mut g, ONE, &dir.0).unwrap_or_else(|e| panic!("step {step} ({how:?}): {}", e.details()));
+            g.settle();
+            let boots = g.member(ONE).standing().boots;
+            assert!(boots > last, "step {step} ({how:?}): the count went back from {last} to {boots}");
+            last = boots;
+            let text = format!("after {how:?} {step}");
+            g.copy(ONE, &text);
+            g.settle();
+            assert_eq!(g.shown(TWO), Some(text), "step {step} ({how:?})");
+            assert!(!matches!(g.member(ONE).waiting(), Some(Waiting::Stopped(_))));
+            g.stop(ONE);
+            if never {
+                break;
+            }
+            cuts += 1;
+        }
+    }
+    assert!(cuts > 10, "{cuts} cuts");
+}

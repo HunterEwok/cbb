@@ -29,6 +29,7 @@ use crate::state::Poke;
 use crate::{Answer, Engine, Events, Log};
 
 mod button;
+pub mod disk;
 mod running;
 mod show;
 mod tiles;
@@ -129,8 +130,10 @@ fn route(what: &str) -> api::Error {
 
 impl Cpb {
     /// The engine of the device `setup`, in the group `start` gives it, or
-    /// in none.
-    pub fn open(setup: Setup, place: Box<dyn Place>, start: Option<Start>) -> Result<Cpb, api::Error> {
+    /// in none. A group that does not start is a group still: the engine
+    /// answers every question about it with the error, and the app or the
+    /// service goes on.
+    pub fn open(setup: Setup, place: Box<dyn Place>, start: Option<Result<Start, api::Error>>) -> Cpb {
         let inner = Arc::new(Inner {
             setup,
             place,
@@ -154,10 +157,16 @@ impl Cpb {
                     inner.broke(e);
                 }
             };
-            let running = Running::start(start, inner.setup.about.clone(), Box::new(told), Box::new(broke))?;
+            let about = inner.setup.about.clone();
+            let running = start.and_then(|s| Running::start(s, about, Box::new(told), Box::new(broke)));
+            let running = running.unwrap_or_else(|e| {
+                let line = cbb_core::said!("the group did not start: {}: {} ({})", e.code, e.message, e.details);
+                (inner.setup.log)(&line);
+                Running::failed(e)
+            });
             *lock(&inner.group) = Some(Arc::new(running));
         }
-        Ok(Cpb { inner })
+        Cpb { inner }
     }
 }
 

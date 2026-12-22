@@ -7,6 +7,8 @@
  "is it running (start it with cbb service)?": "האם הוא פועל (הפעילו אותו עם cbb service)?",
  "this command changes the group, so only the administrator may run it; run it with sudo": "הפקודה הזו משנה את הקבוצה, ולכן רק מנהל המערכת רשאי להריץ אותה; הריצו אותה עם sudo",
  "cannot reach the CBB service at {}; {}": "אין גישה לשירות של CBB ב־{}; {}",
+ "An error stopped the group on this device: {}.": "שגיאה עצרה את הקבוצה במכשיר הזה: {}.",
+ "The service's log has the cause.": "הסיבה נמצאת ביומן של השירות.",
  "The group sends no secrets until its root decides.": "הקבוצה לא שולחת סודות עד שהמכשיר הראשי שלה יחליט.",
  "Left the group: cbb pair joins one.": "עזבתם את הקבוצה: cbb pair מצטרף לקבוצה.",
  "Sync is on: copies here go to the group, and the group's copies come here.": "הסנכרון פועל: העתקות מכאן הולכות לקבוצה, והעתקות הקבוצה מגיעות לכאן.",

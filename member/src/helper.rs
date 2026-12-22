@@ -454,10 +454,12 @@ pub(crate) mod tests {
             ("key-public", Some("short"), _) => serde_json::json!({"key_tpm": "short", "public": "BQEC"}),
             ("key-public", Some("none"), _) => serde_json::json!({}),
             ("key-sign", ..) => return b"signed".to_vec(),
-            ("seal", ..) if req.get("secret").and_then(|s| s.as_str()) == Some("AA==") => serde_json::json!({}),
-            ("seal", ..) => serde_json::json!({"tpm": "sealed", "secret": req["secret"]}),
+            ("seal", ..) if req.get("secret").and_then(|s| s.as_str()) == Some("AA==") => {
+                serde_json::json!({"why": "the TPM: gone"})
+            }
+            ("seal", ..) => serde_json::json!({"tpm": req["secret"]}),
             ("unseal", _, Some("empty")) => serde_json::json!({}),
-            ("unseal", ..) => serde_json::json!({"secret": "b3BlbmVk"}),
+            ("unseal", ..) => serde_json::json!({"secret": req["tpm"]}),
             _ => serde_json::json!({"key_tpm": tpm, "public": PUBLIC}),
         };
         serde_json::to_vec(&ans).unwrap()

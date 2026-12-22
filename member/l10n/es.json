@@ -7,6 +7,8 @@
  "is it running (start it with cbb service)?": "¿está en marcha (inícialo con cbb service)?",
  "this command changes the group, so only the administrator may run it; run it with sudo": "esta orden cambia el grupo, así que solo el administrador puede ejecutarla; ejecútala con sudo",
  "cannot reach the CBB service at {}; {}": "no se puede llegar al servicio de CBB en {}; {}",
+ "An error stopped the group on this device: {}.": "Un error detuvo el grupo en este dispositivo: {}.",
+ "The service's log has the cause.": "La causa está en el registro del servicio.",
  "The group sends no secrets until its root decides.": "El grupo no envía secretos hasta que decida su raíz.",
  "Left the group: cbb pair joins one.": "Has salido del grupo: cbb pair te une a uno.",
  "Sync is on: copies here go to the group, and the group's copies come here.": "La sincronización está activada: las copias de aquí van al grupo y las del grupo llegan aquí.",

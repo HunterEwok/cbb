@@ -20,13 +20,19 @@ name = "cbb_engine"
 [dependencies]
 cbb-api = { path = "../api" }
 cbb-core = { path = "../core", features = ["std"], optional = true }
+# whole: the random name of a file being written.
+getrandom = { version = "0.4", optional = true }
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
+serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }
 zeroize = { version = "1.9", features = ["alloc"], optional = true }
 
 [features]
 # cpb: the engine on the Ciphered Private Bus (src/cpb.rs).
-cpb = ["json", "dep:zeroize"]
+cpb = ["json", "dep:getrandom", "dep:serde", "dep:zeroize"]
+# faults: the tests of a power cut stop the writing of a file at any step
+# (src/whole.rs); never in a release.
+faults = []
 # json: reading the answers of the core's JSON entry point (src/json.rs).
 json = ["dep:cbb-core", "dep:serde_json"]
 
@@ -38,3 +44,7 @@ cpb = { workspace = true }
 [[test]]
 name = "cpb"
 required-features = ["cpb"]
+
+[[test]]
+name = "disk"
+required-features = ["cpb", "faults"]

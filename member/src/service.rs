@@ -185,10 +185,12 @@ struct Service {
     state_dir: PathBuf,
     log: Arc<dyn Fn(&str) + Send + Sync>,
     /// cbb-helper, where it is beside cbb (helper.rs): what needs Go.
-    #[allow(dead_code, reason = "the operations that need Go come in the next steps of the Rust service")]
     helper: Option<Arc<crate::helper::Helper>>,
     /// This device's name.
     name: String,
+    /// Where the key of the group's records is: "tpm", "secure-enclave" or
+    /// "file"; unset in no group.
+    keys_in: OnceLock<String>,
     /// This start erased a group of 0.6 (`cbb_engine::erase`), which status
     /// says while the device is in no group.
     left_old: bool,
@@ -247,11 +249,7 @@ pub fn run(cfg: Config) -> Result<()> {
             "cbb: this device was in a group of 0.6, which 0.7 does not run: it erased that group with its keys; make a new group and join it",
         );
     }
-    #[cfg(feature = "testhooks")]
-    let start = testgroup::asked();
-    #[cfg(not(feature = "testhooks"))]
-    let start = None;
-    let svc = Service::new(&cfg, log.clone(), left_old, start)?;
+    let svc = Service::new(&cfg, log.clone(), left_old, None)?;
     {
         // The helper puts a keyboard that is on back on BlueZ.
         let p = svc.peripherals.clone();
@@ -483,12 +481,19 @@ impl Service {
             state_dir: cfg.state_dir.clone(),
             log: log.clone(),
             helper: crate::helper::shared(),
+            keys_in: OnceLock::new(),
             name: cfg.name.clone(),
             left_old,
             releases,
             bugs: crate::bugs::Bugs::new(&cfg.state_dir),
         });
-        let engine = svc.open_engine(start)?;
+        let start = start.map(Ok).or_else(|| {
+            let vault = crate::vault::Hardware { helper: svc.helper.clone(), log: svc.log.clone() };
+            #[cfg(feature = "testhooks")]
+            testgroup::asked(&svc.state_dir, &vault);
+            svc.saved_group(&vault)
+        });
+        let engine = svc.open_engine(start);
         let _ = svc.engine.set(engine);
         Ok(svc)
     }

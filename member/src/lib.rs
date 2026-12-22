@@ -65,6 +65,7 @@ pub mod tls;
 mod update;
 mod update_os;
 pub mod uptime;
+mod vault;
 
 use crate::sys::UnixStream;
 use std::io::{Read, Write};

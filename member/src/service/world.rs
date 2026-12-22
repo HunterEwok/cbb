@@ -5,6 +5,10 @@
 //! one device of the test group on the bus (testdata/bus), whose others the
 //! test drives. A test waits for what it expects, never for a fixed time.
 
+use cbb_core::bus::clip::Times;
+use cbb_core::bus::memory::Room;
+use cbb_engine::cpb::{Door, Start};
+
 use super::*;
 pub(super) use testgroup::group::{Group, HOST, ONE, TWO};
 
@@ -17,6 +21,22 @@ pub(super) struct World {
     pub group: Group,
     me: usize,
     lines: Arc<Mutex<Vec<String>>>,
+}
+
+/// What the service runs with as the device `me` of `group`, whose network is
+/// in the memory.
+fn start(group: &Group, me: usize) -> Start {
+    let door = Door::default();
+    let parts = group.parts(me);
+    assert!(group.net.wakes(group.ids[me], door.waker()), "the device is on the network");
+    let since = Instant::now();
+    Start {
+        parts,
+        room: Room::group(4),
+        times: Times::default(),
+        clock: Box::new(move || since.elapsed().as_millis() as u64 + 1),
+        door,
+    }
 }
 
 impl World {
@@ -46,7 +66,7 @@ impl World {
         let socket = dir.join("cbb.sock");
         let cfg =
             Config { state_dir: dir.clone(), socket_name: socket.display().to_string(), socket, name: "desk".into() };
-        let start = member.then(|| testgroup::start(&group, me));
+        let start = member.then(|| start(&group, me));
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let l = lines.clone();
         let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s| l.lock().unwrap().push(s.to_string()));

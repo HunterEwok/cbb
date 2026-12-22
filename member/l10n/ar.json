@@ -7,6 +7,8 @@
  "is it running (start it with cbb service)?": "هل هي تعمل (ابدأها بـ cbb service)؟",
  "this command changes the group, so only the administrator may run it; run it with sudo": "هذا الأمر يغيّر المجموعة، لذا لا يشغّله إلا المسؤول؛ شغّله مع sudo",
  "cannot reach the CBB service at {}; {}": "تعذّر الوصول إلى خدمة CBB في {}؛ {}",
+ "An error stopped the group on this device: {}.": "أوقف خطأ المجموعة على هذا الجهاز: {}.",
+ "The service's log has the cause.": "السبب في سجل الخدمة.",
  "The group sends no secrets until its root decides.": "لا ترسل المجموعة أي أسرار حتى يقرر جهازها الرئيسي.",
  "Left the group: cbb pair joins one.": "تمت مغادرة المجموعة: ينضم cbb pair إلى مجموعة.",
  "Sync is on: copies here go to the group, and the group's copies come here.": "المزامنة تعمل: ما يُنسخ هنا يذهب إلى المجموعة، وما تنسخه المجموعة يصل إلى هنا.",

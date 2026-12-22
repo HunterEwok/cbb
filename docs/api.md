@@ -109,6 +109,10 @@ YubiKey, the camera and the bug reports.
 - `EngineConfig.dir` is the app's folder. At the first start the engine erases the group of CBB 0.6
   it finds there, unread; the app's settings beside it stay, and the app erases the keys it made for
   that group. The iPhone app keeps its folders out of the device's backups.
+- The group's records are in the folder `bus` there, their key under `EngineConfig.folder_key`
+  ([Records on a disk](bus.md#records-on-a-disk)). While the key store does not answer, as before the
+  first unlock, the app passes an empty key: `cbb_engine_open` then gives `records/key`, and the app
+  opens the engine again later.
 - `engine.hello` names core `cpb` and place `inapp`, with `qr.read`, what the host provides, and
   `group.create` when the app gave a key for a group.
 - The engine keeps its bug reports in `EngineConfig.dir` and hands their posts to the app
@@ -125,6 +129,7 @@ what this device can do.
 | `group/none` | The operation is about a group, and this device is in none. |
 | `bus/not_built` | The bus cannot do it yet: creating a group, joining, admitting, removing, renaming, closing and moving the group. `details` names the function of the bus. |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
+| `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |
 | `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
 
 [On the bus](bus.md), "Not built", lists both. In the state:
@@ -134,8 +139,8 @@ what this device can do.
 - `group` is a short tag of the group: the first bytes of the host's ID.
 - `devices.why` has the reason `host_silent` until the host answered in this session: no copy goes
   before that.
-- Once an error stopped the group, every operation about it gives that error, and the event
-  `engine_bug` carries it.
+- Once an error stopped the group, every operation about it gives that error, and `devices.why` has
+  the reason `broken` with it. The event `engine_bug` carries one that came while the group ran.
 
 ## The engine in the service
 

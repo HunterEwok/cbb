@@ -554,8 +554,12 @@ impl Service {
         let R::EngineStatus(e) = self.ask(Op::EngineStatus(api::EngineStatus {}))? else {
             return Err(other_answer("engine.status"));
         };
-        let R::GroupSnapshot(g) = self.ask(Op::GroupSnapshot(api::GroupSnapshot {}))? else {
-            return Err(other_answer("group.snapshot"));
+        let g = match self.ask(Op::GroupSnapshot(api::GroupSnapshot {})) {
+            Ok(R::GroupSnapshot(g)) => g,
+            Ok(_) => return Err(other_answer("group.snapshot")),
+            // Why a group stopped by an error says the error (`here`).
+            Err(_) if here.why.iter().any(|w| w.code == "broken") => api::GroupSnapshotResult::default(),
+            Err(e) => return Err(e),
         };
         let release = self.releases.version(uptime::wall_ms()).unwrap_or_default();
         let update = if crate::releases::offered(&release) { release.clone() } else { String::new() };
@@ -572,6 +576,7 @@ impl Service {
             removed: here.why.iter().any(|w| w.code == "removed"),
             stop: if full { "full" } else { "" }.into(),
             key_level: "hardware".into(),
+            keys_in: self.keys_in.get().cloned().unwrap_or_default(),
             ttl_ms: ms(g.copy_ttl_ms),
             secret_ttl_ms: ms(g.secret_ttl_ms),
             update_command: if update.is_empty() { String::new() } else { crate::update::install_command() },

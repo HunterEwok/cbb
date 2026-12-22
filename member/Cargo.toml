@@ -107,6 +107,8 @@ windows = { version = "0.62", features = ["Foundation", "Security_Credentials", 
 [dev-dependencies]
 # The release-signing keys of the tests (cbb_core::release::testing).
 cbb-core = { path = "../core", features = ["std", "tls", "testkit"] }
+# Cuts the writes of files short, as a power cut does.
+cbb-engine = { path = "../engine", features = ["cpb", "faults"] }
 # Signs the releases the update tests check.
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "pkcs8"] }
 # The random numbers of the tests' RSA key (src/pushd/fcm.rs).
