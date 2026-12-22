@@ -82,8 +82,9 @@ EOF
 		done
 		tar -xzOf "$dir/dist/cbb-$os-$name.tar.gz" cbb/THIRD_PARTY_NOTICES >"$out/notices"
 	fi
-	# The notices name the crates of cbb.
-	grep -q '^chacha20poly1305 ' "$out/notices"
-	grep -q '^mdns-sd ' "$out/notices"
+	# The notices name the crates of cbb, those from a git repository too.
+	for c in chacha20poly1305 cpb; do
+		grep -q "^$c " "$out/notices" || { echo "build-targets.sh: no $c in the notices of the $os/$name archive" >&2; exit 1; }
+	done
 	echo "::endgroup::"
 done
