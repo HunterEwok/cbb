@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! How messages of the bus travel. The bus trusts no path: a transport may
+//! lose, repeat, delay or reorder messages, and whoever controls it reads
+//! and changes nothing.
+
+use alloc::vec::Vec;
+
+pub use cpb::device::transmit::TransportAddress as Address;
+
+use crate::DeviceId;
+
+/// Where a message goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum To {
+    /// Every device the transport can reach for the group.
+    All,
+    /// One device, with the address its last message came from.
+    Device(DeviceId, Option<Address>),
+    /// The address of the message this one answers.
+    Reply(Address),
+}
+
+/// Why a message did not go: the code of the system.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SendError {
+    /// The system's code; 0 when there is none.
+    pub code: i32,
+}
+
+/// Carries messages between the devices of a group.
+pub trait Transport: Send {
+    /// Sends a message, or loses it: the bus and the messages above it
+    /// repeat what has to arrive.
+    fn send(&mut self, to: To, message: &[u8]) -> Result<(), SendError>;
+
+    /// The next message that came, and where from.
+    fn receive(&mut self) -> Option<(Address, Vec<u8>)>;
+
+    /// The other devices there is a path to now. The bus does not know: a
+    /// session of a device outlives its connection.
+    fn reached(&self) -> Vec<DeviceId>;
+}
+
+#[cfg(feature = "std")]
+pub use in_memory::{Endpoint, Network};
+
+#[cfg(feature = "std")]
+mod in_memory {
+    use std::collections::VecDeque;
+    use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+    use std::vec::Vec;
+
+    use super::{Address, SendError, To, Transport};
+    use crate::DeviceId;
+
+    struct Port {
+        device: DeviceId,
+        up: bool,
+        inbox: VecDeque<(Address, Vec<u8>)>,
+    }
+
+    #[derive(Default)]
+    struct State {
+        ports: Vec<Port>,
+        /// Messages to lose, counted down.
+        lose: usize,
+        /// Whether messages are held back, and those that are.
+        hold: bool,
+        held: Vec<(usize, Address, Vec<u8>)>,
+        sent: usize,
+    }
+
+    impl State {
+        fn put(&mut self, to: usize, from: Address, message: &[u8]) {
+            self.sent = self.sent.saturating_add(1);
+            if self.lose > 0 {
+                self.lose = self.lose.saturating_sub(1);
+                return;
+            }
+            if self.hold {
+                self.held.push((to, from, message.to_vec()));
+            } else if let Some(p) = self.ports.get_mut(to).filter(|p| p.up) {
+                p.inbox.push_back((from, message.to_vec()));
+            }
+        }
+    }
+
+    /// A network in memory, for tests: devices come and go, messages are
+    /// lost, held back and let go in any order.
+    #[derive(Clone, Default)]
+    pub struct Network(Arc<Mutex<State>>);
+
+    /// One byte names a port: a network has 256 at most.
+    fn address(port: usize) -> Option<Address> {
+        u8::try_from(port).ok().and_then(|p| Address::new(&[p]))
+    }
+
+    impl Network {
+        fn state(&self) -> MutexGuard<'_, State> {
+            self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        }
+
+        /// The place of `device` on the network: a new one, or the one it
+        /// had, emptied.
+        pub fn join(&self, device: DeviceId) -> Endpoint {
+            let mut s = self.state();
+            let port = s.ports.iter().position(|p| p.device == device).unwrap_or(s.ports.len());
+            match s.ports.get_mut(port) {
+                Some(p) => p.inbox.clear(),
+                None => s.ports.push(Port { device, up: true, inbox: VecDeque::new() }),
+            }
+            Endpoint { net: self.clone(), port }
+        }
+
+        /// The path to and from `device` is there, or gone with what was on
+        /// its way.
+        pub fn set(&self, device: DeviceId, up: bool) {
+            if let Some(p) = self.state().ports.iter_mut().find(|p| p.device == device) {
+                p.up = up;
+                if !up {
+                    p.inbox.clear();
+                }
+            }
+        }
+
+        /// Loses the next `n` messages.
+        pub fn lose(&self, n: usize) {
+            self.state().lose = n;
+        }
+
+        /// Holds messages back from now on.
+        pub fn hold(&self) {
+            self.state().hold = true;
+        }
+
+        /// Loses the last `n` messages held back.
+        pub fn drop_held(&self, n: usize) {
+            let held = &mut self.state().held;
+            held.truncate(held.len().saturating_sub(n));
+        }
+
+        /// Lets the held messages go, the last sent first when `reversed`,
+        /// and holds no more.
+        pub fn release(&self, reversed: bool) {
+            let mut s = self.state();
+            s.hold = false;
+            let mut held = std::mem::take(&mut s.held);
+            if reversed {
+                held.reverse();
+            }
+            for (to, from, m) in held {
+                if let Some(p) = s.ports.get_mut(to).filter(|p| p.up) {
+                    p.inbox.push_back((from, m));
+                }
+            }
+        }
+
+        /// The messages sent so far.
+        pub fn sent(&self) -> usize {
+            self.state().sent
+        }
+    }
+
+    /// The place of one device on a [`Network`].
+    pub struct Endpoint {
+        net: Network,
+        port: usize,
+    }
+
+    impl Transport for Endpoint {
+        fn send(&mut self, to: To, message: &[u8]) -> Result<(), SendError> {
+            let mut s = self.net.state();
+            if !s.ports.get(self.port).is_some_and(|p| p.up) {
+                return Err(SendError { code: 0 });
+            }
+            let from = address(self.port).ok_or(SendError { code: 0 })?;
+            let ports: Vec<usize> = (0..s.ports.len())
+                .filter(|p| *p != self.port)
+                .filter(|p| match to {
+                    To::All => true,
+                    To::Device(d, _) => s.ports.get(*p).is_some_and(|port| port.device == d),
+                    To::Reply(a) => address(*p) == Some(a),
+                })
+                .collect();
+            for p in ports {
+                s.put(p, from, message);
+            }
+            Ok(())
+        }
+
+        fn receive(&mut self) -> Option<(Address, Vec<u8>)> {
+            self.net.state().ports.get_mut(self.port)?.inbox.pop_front()
+        }
+
+        fn reached(&self) -> Vec<DeviceId> {
+            let s = self.net.state();
+            if !s.ports.get(self.port).is_some_and(|p| p.up) {
+                return Vec::new();
+            }
+            let others = s.ports.iter().enumerate().filter(|(at, p)| *at != self.port && p.up);
+            others.map(|(_, p)| p.device).collect()
+        }
+    }
+}

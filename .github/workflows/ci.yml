@@ -339,7 +339,7 @@ jobs:
           if [ -f cov/cover-go-all.out ]; then
             for f in cov/cover-go*.out; do set -- "$@" -go "$f"; done
           fi
-          [ -f cov/coverage-rust.json ] && set -- "$@" -llvm rust-core=cov/coverage-rust.json -llvm rust-member=cov/coverage-rust.json
+          [ -f cov/coverage-rust.json ] && set -- "$@" -llvm rust-core=cov/coverage-rust.json -llvm rust-bus=cov/coverage-rust.json -llvm rust-member=cov/coverage-rust.json
           [ -f cov/coverage-rust-service.json ] && set -- "$@" -llvm rust-service=cov/coverage-rust-service.json
           [ -f cov/coverage-swift-kit.json ] && set -- "$@" -llvm swift-kit=cov/coverage-swift-kit.json
           [ -f cov/jacocoTestReport.xml ] && set -- "$@" -jacoco kotlin-kit=cov/jacocoTestReport.xml
@@ -3482,6 +3482,7 @@ jobs:
           cargo clippy --locked -p cbb-core --features tls --target riscv32imac-unknown-none-elf -- -D warnings
           cargo build --locked -p cbb-core --release --target riscv32imac-unknown-none-elf
           cargo build --locked -p cbb-core --features tls --release --target riscv32imac-unknown-none-elf
+          cargo clippy --locked -p cbb-bus --target riscv32imac-unknown-none-elf -- -D warnings # the second level on the bus, without std
       - name: what each part of the core costs in a small device's flash (tools/size), against its baseline
         run: |
           set -o pipefail

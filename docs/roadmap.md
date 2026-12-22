@@ -358,11 +358,11 @@ documentation describes them.
   - CI visual gallery across platforms, states, and languages alongside CLI output,
     pseudo-localization, review checklist, heuristic review, and tap-count task walkthroughs.
 - **70.** **Planned for 0.7.** The core moves onto the Ciphered Private Bus (CPB), a separate
-  project with its own specification, models, proofs and audit, which CBB takes in released
-  versions and never changes on its own side. On top of it go the CBB profile (copies, secrets,
-  commands, hubs and admins written in the bus's channels, calls and rights) and the host adapters
-  (transport, storage, keys, randomness, time); the service and the apps reach the profile only
-  through the client API. 0.7 freezes CPB v1 and the CBB profile v1 and starts the promise of one
+  project with its own specification, models, proofs and audit, which CBB takes as it is
+  ([D-160](decisions/0160-the-core-stands-on-the-bus.md)). The first step is there: texts between
+  the devices of a ready group ([On the bus](bus.md)). Next come a transport over the local network
+  and records on a disk, images, files and secrets, one server for the internet, and, once the bus
+  creates groups and admits devices, the service and the apps. 0.7 starts the promise of one
   release back (D-131); 0.6 groups are set up again. See [The core in 0.7](#the-core-in-07).
 - **71.** **Planned for 0.7.** Release-gating soak runs: a seven-day `tools/soak` run on the
   release candidate build on the bench's Raspberry Pi 4 (calm and load stands side by side,
@@ -678,36 +678,20 @@ guides, translations, and moving this specification to [Design](design.md).
 ## The core in 0.7
 
 0.6 runs on CBB's own core in `core/` and `member/`, whose binary format and records stay
-preliminary (D-131). In 0.7 the core is the Ciphered Private Bus (CPB, item 70), in three layers:
+preliminary (D-131). In 0.7 the core stands on the Ciphered Private Bus (CPB, item 70), in three
+levels:
 
-| Layer | What | Where |
+| Level | What | Where |
 |---|---|---|
-| 1. The bus | Format, membership, pairing, keys, channels, calls, streams, relays | CPB's own repository and crate; whatever CBB needs from the bus goes to CPB as a request |
-| 2. The CBB profile and host adapters | Copies, secrets, commands, hubs and admins in the bus's terms (a copy is a channel one deep, the secrets' readers are the root's list, a hub holds the right to relay, an admin the right to accept requests); transport (TLS, VLESS, AmneziaWG), atomic storage, hardware keys, randomness, time | `core/`, which shrinks to this |
-| 3. The service and the apps | Interface only, through the client API | `member/`, `apps/`, `cbb-helper` |
+| 1. The bus | Devices, keys, sessions, rights, transfers between two devices | CPB's own repository |
+| 2. The core | Only what the bus cannot do: messages, the current copy, secrets, the sealed copy for a sleeping device, commands, waking, servers; memory, records, keys and transports for the bus | `bus/`, which takes over from `core/` |
+| 3. The service and the apps | Interface only, through the [app API](api.md) | `member/`, `apps/`, `cbb-helper` |
 
-Only the group's root signs membership; an admin holds rights, not a signing key of the group: it
-takes a new device's request and passes it to the root. A group's bus is made only on a device
-whose key is in hardware. In pairing, the person compares the digits both screens show, which 0.6
-leaves out (its QR code carries the secret).
+Only the owner of the group changes who is in it, on the host, a device with keys in hardware. An
+admin carries a new device's code to the host, where the owner confirms it.
 
-The order:
-
-1. The CBB profile as a document: every CBB function in the bus's primitives, and every gap as a
-   request to CPB.
-2. A small model of the profile's own rules, where it has any (who reads secrets, copy lifetimes).
-3. The profile in code, not before CPB has passed its gate G2 (a frozen format, vectors, two
-   decoders): first on CPB's simulator, then the app API ([App API](api.md)) and the apps on it.
-   The apps keep the one API they use in 0.6; only the engine behind it changes, and a fake
-   engine answers their tests.
-4. The host adapters against the Rust interface of CPB's crate: every part of CBB that calls the
-   bus is Rust (the service, the engine in `ffi/`, the ESP32 board), and the apps reach only the
-   engine, so CBB needs no C interface of CPB. They are checked on CPB's deterministic simulator
-   and on real devices, the ESP32 board among them.
-5. CPB's core in place of the simulator; the contract and profile tests stay the same.
-6. One release moves over, with no two cores side by side: 0.6 groups are set up again, and 0.7
-   freezes CPB v1 and the profile v1.
-7. An external audit by people in two stages: CPB's core first, then the profile and the adapters.
+Old code leaves in the change that brings its replacement, and no two cores run side by side. An
+external audit by people covers CPB's core first, then the second level.
 
 0.7 ships once CPB has passed its gate G3 (the core built to its model). If the bus is late, 0.7
 waits; CBB's own format is not frozen in its place.
@@ -723,8 +707,8 @@ Beside the core, 0.7 brings:
 - **Updates that keep the group.** From 0.7 on a device of one release works with devices of the
   release before it (D-92), and CI updates the last release's members to the new build.
 
-The 0.6 core stays in the repository as a reference core, outside the releases: a source of
-scenarios and adversarial cases for the profile and the adapters. Its waves, built for 0.6:
+The core of 0.6 leaves the repository as the second level replaces it
+([D-160](decisions/0160-the-core-stands-on-the-bus.md)). Its waves, built for 0.6:
 
 1. **Wave 1 — Core hardening without format changes**: CI firmware size tracking
    (`tools/size`), saved copy clock mark, memory zeroization of secrets, external X-Wing vector,

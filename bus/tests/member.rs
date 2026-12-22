@@ -1,0 +1,505 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! Devices of a group exchange a text copy over the real bus: the group of
+//! bus/testdata, with a network and a clock of the test.
+
+mod group;
+
+use cbb_bus::error::{Error, Kind};
+use cbb_bus::member::{Event, Waiting};
+use cbb_bus::memory::{Memory, Plan, Room};
+use cbb_bus::message::MAX_TEXT;
+use cbb_bus::records::{RecordError, RecordName};
+use cpb::device::names::{KeyLocation, Role};
+use group::{Group, HOST, ONE, OUTSIDE, TWO};
+
+#[test]
+fn two_members_and_the_host_start_and_a_copy_reaches_both_others() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    for d in [HOST, ONE, TWO] {
+        let standing = g.member(d).standing();
+        assert_eq!(standing.role, if d == HOST { Role::Host } else { Role::Member });
+        assert!(standing.ready, "the host's certificate came to device {d}");
+        assert_eq!(standing.boots, 1);
+        assert_eq!(g.member(d).waiting(), None);
+        let devices = g.member(d).devices();
+        assert_eq!(devices.len(), 2);
+        assert!(devices.iter().all(|(p, near)| *near && p.host == (p.id == g.ids[HOST])));
+    }
+    for (from, text) in [(ONE, "Grüße, 世界"), (HOST, "from the host"), (TWO, "")] {
+        let id = g.copy(from, text);
+        assert_eq!(g.shown(from).as_deref(), Some(text), "its own clipboard has it at once");
+        g.settle();
+        for d in [HOST, ONE, TWO].into_iter().filter(|d| *d != from) {
+            assert_eq!(g.shown(d).as_deref(), Some(text));
+            assert_eq!(g.arrived(d), [id], "it arrives once");
+            let source = g.member(d).current().unwrap().source;
+            assert_eq!(source, g.ids[from]);
+        }
+        assert!(g.arrived(from).is_empty());
+        g.now += 1_000;
+    }
+}
+
+#[test]
+fn the_group_owners_names_of_the_devices_come() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let ids = g.ids;
+    for d in [HOST, ONE, TWO] {
+        for (p, _) in g.member(d).devices() {
+            let line = ids.iter().position(|i| *i == p.id).unwrap();
+            assert_eq!(p.name, format!("device {line}"));
+        }
+    }
+}
+
+#[test]
+fn a_device_whose_key_is_held_outside_takes_part() {
+    let mut g = Group::with(&[HOST, ONE, OUTSIDE]);
+    g.copy(OUTSIDE, "signed outside");
+    g.settle();
+    for d in [HOST, ONE] {
+        assert_eq!(g.shown(d).as_deref(), Some("signed outside"));
+    }
+    let secret = g.records[OUTSIDE].secret();
+    assert_eq!(secret, [RecordName::Bus { kind: 2, index: 0 }], "its records hold the random seed and no key");
+}
+
+#[test]
+fn the_longest_text_goes_whole_and_a_longer_one_is_refused() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let long = "é".repeat(MAX_TEXT / 2);
+    g.copy(ONE, &long);
+    g.settle();
+    assert_eq!(g.shown(TWO), Some(long.clone()));
+    let now = g.now;
+    let e = g.member(ONE).copy(now, (long + "x").into()).unwrap_err();
+    assert_eq!((e.code().as_str(), e.kind()), ("clip/too_long", Kind::Refused));
+    assert_eq!(e.details(), "65537 bytes, at most 65536");
+}
+
+#[test]
+fn packets_that_come_in_the_opposite_order_or_not_at_all_do_no_harm() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let long = "0123456789abcdef".repeat(2_000);
+    g.net.hold();
+    let id = g.copy(ONE, &long);
+    g.net.release(true);
+    g.settle();
+    // A data packet before its setup packet is discarded, so the copy comes
+    // with the second try.
+    g.pass(6_000);
+    assert_eq!(g.shown(TWO), Some(long));
+    assert_eq!(g.arrived(TWO), [id]);
+
+    g.arrived(HOST);
+    for lost in 1..12 {
+        let text = format!("without {lost} messages");
+        g.net.lose(lost);
+        let id = g.copy(ONE, &text);
+        g.settle();
+        g.pass(60_000);
+        for d in [HOST, TWO] {
+            assert_eq!(g.shown(d).as_deref(), Some(text.as_str()));
+            assert_eq!(g.arrived(d), [id]);
+        }
+    }
+}
+
+#[test]
+fn two_copies_at_almost_the_same_moment_end_with_the_last_that_arrived() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.net.hold();
+    let one = g.copy(ONE, "one");
+    g.now += 40;
+    let two = g.copy(TWO, "two");
+    g.net.release(false);
+    g.settle();
+    // Each of the two has the other's; the rest has what came last.
+    assert_eq!((g.shown(ONE).as_deref(), g.shown(TWO).as_deref()), (Some("two"), Some("one")));
+    assert_eq!(g.shown(HOST).as_deref(), Some("two"));
+    assert_eq!(g.arrived(HOST), [one, two]);
+    // It stays so, and the next copy ends it.
+    g.pass(100_000);
+    assert_eq!((g.shown(ONE).as_deref(), g.shown(TWO).as_deref()), (Some("two"), Some("one")));
+    g.copy(HOST, "three");
+    g.settle();
+    assert!([HOST, ONE, TWO].into_iter().all(|d| g.shown(d).as_deref() == Some("three")));
+}
+
+#[test]
+fn a_copy_that_comes_late_does_not_return_an_old_clipboard() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.net.hold();
+    g.copy(ONE, "first");
+    g.now += 10;
+    g.copy(ONE, "second");
+    g.net.release(true);
+    g.pass(120_000);
+    for d in [HOST, TWO] {
+        assert_eq!(g.shown(d).as_deref(), Some("second"));
+    }
+}
+
+#[test]
+fn an_answer_that_is_lost_brings_the_copy_again_and_it_is_taken_once() {
+    let mut g = Group::with(&[HOST, ONE]);
+    let now = g.now;
+    let id = g.copy(ONE, "once");
+    // The host takes it and answers; its answer, a setup and a data packet,
+    // is lost.
+    g.net.lose(2);
+    g.member(HOST).drive(now).unwrap();
+    g.settle();
+    assert_eq!(g.shown(HOST).as_deref(), Some("once"));
+    let sent = g.net.sent();
+    g.pass(5_100);
+    assert!(g.net.sent() > sent, "the copy went again");
+    let sent = g.net.sent();
+    g.pass(60_000);
+    assert_eq!(g.net.sent(), sent, "and no more after the answer");
+    assert_eq!(g.arrived(HOST), [id]);
+}
+
+#[test]
+fn a_device_that_was_away_gets_the_groups_copy() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.copy(ONE, "while two was off");
+    g.settle();
+    g.pass(100_000);
+    g.start(TWO).unwrap();
+    g.settle();
+    assert_eq!(g.shown(TWO).as_deref(), Some("while two was off"));
+    assert_eq!(g.arrived(TWO).len(), 1);
+    // It took the age with it: it ends with the others' and not later.
+    g.pass(199_000);
+    assert!(g.shown(TWO).is_some());
+    g.pass(2_000);
+    for d in [HOST, ONE, TWO] {
+        assert_eq!(g.shown(d), None, "device {d}");
+    }
+}
+
+#[test]
+fn a_copy_made_without_a_path_goes_later_only_when_the_group_copied_nothing_new() {
+    // The group copied nothing: the copy goes, though it is unsent.
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.copy(HOST, "before");
+    g.settle();
+    g.path(ONE, false);
+    g.settle();
+    g.copy(ONE, "made alone");
+    g.pass(60_000);
+    let now = g.now;
+    assert!(g.member(ONE).unsent(now));
+    g.path(ONE, true);
+    g.settle();
+    for d in [HOST, TWO] {
+        assert_eq!(g.shown(d).as_deref(), Some("made alone"));
+    }
+    assert!(!g.member(ONE).unsent(now));
+
+    // The group copied something: that stays, though it is older.
+    g.path(ONE, false);
+    g.settle();
+    g.copy(TWO, "the group's");
+    g.settle();
+    g.now += 10_000;
+    g.copy(ONE, "too late");
+    g.pass(60_000);
+    g.path(ONE, true);
+    g.settle();
+    for d in [HOST, ONE, TWO] {
+        assert_eq!(g.shown(d).as_deref(), Some("the group's"), "device {d}");
+    }
+}
+
+#[test]
+fn a_device_that_starts_again_exchanges_and_brings_nothing_old_back() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.copy(ONE, "old");
+    g.settle();
+    g.now += 1_000;
+    g.copy(ONE, "current");
+    g.settle();
+    g.arrived(TWO);
+    g.start(TWO).unwrap();
+    assert_eq!(g.member(TWO).standing().boots, 2);
+    g.settle();
+    assert_eq!(g.shown(TWO).as_deref(), Some("current"), "the group gives it back");
+    // The sender's numbers go on after its own start.
+    g.start(ONE).unwrap();
+    g.settle();
+    assert_eq!(g.shown(ONE).as_deref(), Some("current"));
+    g.now += 1_000;
+    g.copy(ONE, "after the start");
+    g.settle();
+    for d in [HOST, TWO] {
+        assert_eq!(g.shown(d).as_deref(), Some("after the start"), "device {d}");
+    }
+    // The host starts again too.
+    g.start(HOST).unwrap();
+    g.settle();
+    g.pass(1_000);
+    g.copy(TWO, "with the host back");
+    g.settle();
+    for d in [HOST, ONE] {
+        assert_eq!(g.shown(d).as_deref(), Some("with the host back"), "device {d}");
+    }
+}
+
+#[test]
+fn without_the_host_nothing_goes_and_the_reason_shows() {
+    let mut g = Group::with(&[ONE, TWO]);
+    g.copy(ONE, "waits");
+    g.pass(20_000);
+    for d in [ONE, TWO] {
+        assert_eq!(g.member(d).waiting(), Some(Waiting::Host));
+        assert!(!g.member(d).standing().ready);
+    }
+    assert_eq!(g.shown(TWO), None);
+    g.start(HOST).unwrap();
+    g.settle();
+    for d in [ONE, TWO] {
+        assert_eq!(g.member(d).waiting(), None);
+        assert!(g.events[d].contains(&Event::Standing));
+    }
+    for d in [HOST, TWO] {
+        assert_eq!(g.shown(d).as_deref(), Some("waits"), "device {d}");
+    }
+    // Once begun, the exchange goes on without the host.
+    g.stop(HOST);
+    g.settle();
+    g.copy(TWO, "without the host");
+    g.settle();
+    assert_eq!(g.shown(ONE).as_deref(), Some("without the host"));
+}
+
+#[test]
+fn a_copy_ends_after_five_minutes_everywhere() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let id = g.copy(ONE, "short");
+    g.settle();
+    g.pass(299_000);
+    assert!([HOST, ONE, TWO].into_iter().all(|d| g.shown(d).is_some()));
+    g.pass(1_001);
+    for d in [HOST, ONE, TWO] {
+        assert_eq!(g.shown(d), None);
+        assert!(g.events[d].contains(&Event::Ended(id)));
+    }
+}
+
+#[test]
+fn a_start_whose_record_cannot_be_written_announces_nothing_and_says_why() {
+    let mut g = Group::with(&[HOST, TWO]);
+    g.records[ONE].fail(Some(28));
+    let sent = g.net.sent();
+    let e = g.start(ONE).unwrap_err();
+    let error = RecordError { code: 28, doing: "write" };
+    assert_eq!(e, Error::Record { name: RecordName::Bus { kind: 2, index: 0 }, error });
+    assert_eq!((e.code().as_str(), e.kind()), ("bus/record", Kind::Failed));
+    assert_eq!(e.details(), "record 2.0 of the bus: write, code 28");
+    assert!(g.log(ONE).contains("bus/record"), "{}", g.log(ONE));
+    assert_eq!(g.net.sent(), sent, "nothing went out");
+    g.records[ONE].fail(None);
+    g.start(ONE).unwrap();
+    g.settle();
+    g.copy(ONE, "it works again");
+    g.settle();
+    assert_eq!(g.shown(HOST).as_deref(), Some("it works again"));
+}
+
+#[test]
+fn a_copy_whose_number_cannot_be_written_does_not_go() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.copy(ONE, "before");
+    g.settle();
+    g.records[ONE].fail(Some(5));
+    let now = g.now;
+    let sent = g.net.sent();
+    let e = g.member(ONE).copy(now, String::from("lost").into()).unwrap_err();
+    assert_eq!(e.details(), "record of the copies: write, code 5");
+    g.settle();
+    assert_eq!(g.net.sent(), sent);
+    assert_eq!(g.shown(ONE).as_deref(), Some("before"));
+    // A copy that comes is taken all the same; the app hears of the record.
+    g.now += 1_000;
+    g.copy(HOST, "comes");
+    g.settle();
+    assert_eq!(g.shown(ONE).as_deref(), Some("comes"));
+    assert!(g.events[ONE].iter().any(|e| matches!(e, Event::Problem(Error::Record { .. }))));
+}
+
+#[test]
+fn a_record_of_the_bus_that_does_not_read_is_named() {
+    use cbb_bus::records::Records;
+    let mut g = Group::new();
+    let name = RecordName::Bus { kind: 3, index: 0 };
+    g.records[ONE].clone().write(name, false, b"nonsense").unwrap();
+    let e = g.start(ONE).unwrap_err();
+    assert_eq!(e.code(), "bus/invalid_record");
+    assert_eq!(e.kind(), Kind::Bug);
+    assert!(e.details().starts_with("give a record back: CPB_STATUS_INVALID_RECORD (21), check "), "{}", e.details());
+    assert!(g.log(ONE).contains("record 3.0 of the bus"), "{}", g.log(ONE));
+}
+
+#[test]
+fn a_record_of_the_copies_that_does_not_read_is_named() {
+    use cbb_bus::records::Records;
+    // What breaks, and the map that breaks it.
+    let cases: [(&str, &[u8]); 3] =
+        [("copies/cbor", b"nonsense"), ("copies/version", &[0xA1, 0, 2]), ("copies/number", &[0xA1, 0, 1])];
+    for (rule, bytes) in cases {
+        let mut g = Group::new();
+        g.records[ONE].clone().write(RecordName::Copies, false, bytes).unwrap();
+        let e = g.start(ONE).unwrap_err();
+        assert_eq!((e.code().as_str(), e.kind()), ("bus/broken_record", Kind::Bug));
+        assert_eq!(e.details(), format!("breaks {rule}"));
+    }
+}
+
+#[test]
+fn the_memory_follows_the_devices_and_the_host_takes_more() {
+    let size = |devices, host| {
+        let room = Room { host, ..Room::group(devices) };
+        Memory::new(Plan::new(room, KeyLocation::InLibrary).unwrap()).unwrap().size()
+    };
+    assert!(size(4, false) < size(4, true));
+    assert!(size(4, true) < size(64, true));
+}
+
+#[test]
+fn the_records_with_keys_and_seeds_are_kept_apart() {
+    let g = Group::with(&[HOST, ONE]);
+    let secret = [RecordName::Bus { kind: 1, index: 0 }, RecordName::Bus { kind: 2, index: 0 }];
+    assert_eq!(g.records[ONE].secret(), secret);
+}
+
+#[test]
+fn nothing_of_a_copy_is_in_the_log() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.net.lose(3);
+    g.copy(ONE, "never-in-a-log");
+    g.pass(120_000);
+    for d in [HOST, ONE, TWO] {
+        assert!(!g.log(d).contains("never-in-a-log"));
+        // The devices are named "device 0" to "device 3".
+        let named = g.log(d).split([',', '\n']).any(|part| part.trim().len() == 8 && part.contains("device "));
+        assert!(!named, "no name of a device: {}", g.log(d));
+    }
+}
+
+#[test]
+fn devices_at_rest_send_nothing() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.copy(ONE, "x");
+    g.settle();
+    let sent = g.net.sent();
+    g.pass(600_000);
+    assert_eq!(g.net.sent(), sent);
+}
+
+#[test]
+fn a_message_whose_packets_stop_gives_its_place_back() {
+    let mut g = Group::with(&[HOST, ONE]);
+    let long = "0123456789abcdef".repeat(2_000);
+    let now = g.now;
+    g.net.hold();
+    g.copy(ONE, &long);
+    g.net.release(false);
+    g.net.lose(1);
+    g.member(HOST).drive(now).unwrap();
+    // The setup packet and most of the text came, the rest never does.
+    g.net.hold();
+    g.copy(ONE, &long);
+    g.net.drop_held(5);
+    g.net.release(false);
+    g.settle();
+    g.pass(40_000);
+    assert!(g.log(HOST).contains("its packets stopped coming"), "{}", g.log(HOST));
+    assert_eq!(g.shown(HOST), Some(long));
+}
+
+#[test]
+fn the_exchange_goes_on_when_the_sessions_end() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    for hour in 1..5 {
+        g.pass(3_600_000);
+        let text = format!("hour {hour}");
+        g.copy(ONE, &text);
+        g.settle();
+        for d in [HOST, TWO] {
+            assert_eq!(g.shown(d).as_deref(), Some(text.as_str()), "device {d}");
+        }
+    }
+    assert!(g.member(ONE).standing().boots > 1, "a session ended and a new one began");
+    // Without the host the next session does not begin the exchange.
+    g.stop(HOST);
+    g.pass(2 * 3_600_000);
+    assert_eq!(g.member(ONE).waiting(), Some(Waiting::Host));
+}
+
+/// The core of the bus makes each message of a session once. Whichever of them
+/// is lost, it goes again, and the device joins the exchange.
+#[test]
+fn a_lost_message_of_the_bus_goes_again() {
+    for lost in 1..=16 {
+        let mut g = Group::with(&[HOST, TWO]);
+        g.net.lose(lost);
+        g.start(ONE).unwrap();
+        g.pass(130_000);
+        assert_eq!(g.member(ONE).waiting(), None, "{lost} lost: {}", g.log(ONE));
+        g.copy(ONE, "after the loss");
+        g.settle();
+        for d in [HOST, TWO] {
+            assert_eq!(g.shown(d).as_deref(), Some("after the loss"), "{lost} lost, device {d}");
+        }
+    }
+}
+
+/// Loss, separations, starts and copies in any order: nothing breaks, the
+/// devices come to rest, and the next copy with all of them there reaches
+/// everybody.
+#[test]
+fn any_order_of_troubles_ends_with_the_last_copy_everywhere() {
+    for seed in 1..=60u64 {
+        let mut random = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut next = move |n: u64| {
+            random ^= random << 13;
+            random ^= random >> 7;
+            random ^= random << 17;
+            random % n
+        };
+        let mut g = Group::with(&[HOST, ONE, TWO]);
+        for step in 0..40 {
+            let d = [HOST, ONE, TWO][next(3) as usize];
+            match next(8) {
+                0 | 1 => {
+                    g.copy(d, &format!("{seed} {step}"));
+                }
+                2 => g.path(d, next(2) == 0),
+                3 => g.start(d).unwrap(),
+                4 => g.net.lose(next(6) as usize),
+                5 => g.net.hold(),
+                6 => g.net.release(next(2) == 0),
+                _ => g.pass(next(70_000)),
+            }
+            if next(2) == 0 {
+                g.settle();
+            }
+        }
+        g.net.lose(0);
+        g.net.release(false);
+        for d in [HOST, ONE, TWO] {
+            g.path(d, true);
+        }
+        g.pass(130_000);
+        let from = [HOST, ONE, TWO][next(3) as usize];
+        g.copy(from, "the last");
+        g.pass(70_000);
+        for d in [HOST, ONE, TWO] {
+            assert_eq!(g.shown(d).as_deref(), Some("the last"), "seed {seed}, device {d}: {}", g.log(d));
+        }
+    }
+}

@@ -427,6 +427,8 @@
   "no: it sees only the addresses, timing and sizes of the encrypted packets it passes to your hub": "नहीं: यह आपके हब तक पहुँचाए गए एन्क्रिप्टेड पैकेटों के सिर्फ़ पते, समय और आकार देखता है",
   "the apps": "ऐप",
   "yours: the main device or an admin, a computer or router on the local network": "आपका: मुख्य डिवाइस या कोई एडमिन, लोकल नेटवर्क पर मौजूद कंप्यूटर या राउटर",
+  "On the bus": "बस पर",
+  "The core's second level on the Ciphered Private Bus: its parts, its messages and the rule of the current copy.": "Ciphered Private Bus पर कोर का दूसरा स्तर: इसके हिस्से, इसके संदेश और मौजूदा कॉपी का नियम।",
   "The app API": "ऐप API",
   "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "ऐप की स्क्रीनों और उसके इंजन के बीच Protobuf संदेश (इंजन `cbb` सेवा में, `ffi/` के ज़रिए ऐप के भीतर, या नकली), त्रुटियाँ, संगतता और अनुबंध वेक्टर।",
   "What the phone apps may use": "फ़ोन ऐप्स किन चीज़ों का उपयोग कर सकते हैं",

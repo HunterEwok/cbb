@@ -427,6 +427,8 @@
   "no: it sees only the addresses, timing and sizes of the encrypted packets it passes to your hub": "нет: он видит только адреса, время и размеры зашифрованных пакетов, которые передаёт вашему хабу",
   "the apps": "приложения",
   "yours: the main device or an admin, a computer or router on the local network": "ваш: главное устройство или администратор, компьютер или роутер в локальной сети",
+  "On the bus": "На шине",
+  "The core's second level on the Ciphered Private Bus: its parts, its messages and the rule of the current copy.": "Второй уровень ядра на шине Ciphered Private Bus: из чего он состоит, его сообщения и правило текущей копии.",
   "The app API": "API приложений",
   "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "Сообщения Protobuf между экранами приложения и его движком (в службе `cbb`, в самом приложении через `ffi/` или поддельным), ошибки, совместимость и векторы договора.",
   "What the phone apps may use": "Что могут использовать приложения на телефоне",

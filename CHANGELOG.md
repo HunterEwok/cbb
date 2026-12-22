@@ -7,6 +7,8 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md), D-160): the
+  crate `cbb-bus` exchanges texts between the devices of a ready group. No program uses it yet.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:

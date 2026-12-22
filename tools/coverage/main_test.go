@@ -135,16 +135,17 @@ func TestLLVMAndJaCoCo(t *testing.T) {
 {"filename":"/w/core/src/certs.rs","summary":{"lines":{"count":10,"covered":9}}},
 {"filename":"/w/core/src/third_party/cpace.rs","summary":{"lines":{"count":10,"covered":0}}},
 {"filename":"/w/core/src/verdicts.rs","summary":{"lines":{"count":10,"covered":0}}},
+{"filename":"/w/bus/src/node.rs","summary":{"lines":{"count":5,"covered":4}}},
 {"filename":"/w/member/src/main.rs","summary":{"lines":{"count":4,"covered":1}}}]}]}`)
 	jacoco := write(t, "kit.xml", `<?xml version="1.0"?><!DOCTYPE report PUBLIC "-//JACOCO//DTD Report 1.1//EN" "report.dtd">
 <report name="kit"><package name="p"><sourcefile name="A.kt"><counter type="LINE" missed="1" covered="1"/></sourcefile>
 <counter type="LINE" missed="1" covered="1"/></package><counter type="INSTRUCTION" missed="5" covered="5"/><counter type="LINE" missed="3" covered="7"/></report>`)
 	var out strings.Builder
-	err := run(options{llvmFiles: []string{"rust-core=" + llvm, "rust-member=" + llvm}, jacocoFiles: []string{"kotlin-kit=" + jacoco}, slack: 1}, &out)
+	err := run(options{llvmFiles: []string{"rust-core=" + llvm, "rust-bus=" + llvm, "rust-member=" + llvm}, jacocoFiles: []string{"kotlin-kit=" + jacoco}, slack: 1}, &out)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"| rust-core | lines | 9 | 10 | 90.0 |", "| rust-member | lines | 1 | 4 | 25.0 |", "| kotlin-kit | lines | 7 | 10 | 70.0 |"} {
+	for _, want := range []string{"| rust-core | lines | 9 | 10 | 90.0 |", "| rust-bus | lines | 4 | 5 | 80.0 |", "| rust-member | lines | 1 | 4 | 25.0 |", "| kotlin-kit | lines | 7 | 10 | 70.0 |"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("no %q in\n%s", want, out.String())
 		}

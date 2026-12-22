@@ -133,6 +133,9 @@ var llvmParts = map[string]func(file string) bool{
 		return strings.Contains(f, "/core/src/") && !strings.Contains(f, "/third_party/") && !strings.Contains(f, "/tests/") &&
 			!testOnly(f)
 	},
+	"rust-bus": func(f string) bool {
+		return strings.Contains(f, "/bus/src/") && !strings.Contains(f, "/tests/")
+	},
 	"rust-member": inMember,
 	// rust-service is member/src again, measured with Go's tests of the
 	// service run against the instrumented cbb as well (the service job).

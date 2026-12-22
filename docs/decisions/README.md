@@ -178,6 +178,7 @@ among the replaced decisions and names a decision that exists.
 | [D-157](0157-one-app-state-from-the-scenario.md) | One app state from the scenario | accepted |
 | [D-158](0158-restore-a-group-without-joining.md) | Restore a group with its recovery key without joining | accepted |
 | [D-159](0159-every-computer-is-a-hub-by-its-setting.md) | Every computer is a hub by its own setting | accepted |
+| [D-160](0160-the-core-stands-on-the-bus.md) | The core stands on the Ciphered Private Bus | accepted |
 
 ## Replaced decisions
 

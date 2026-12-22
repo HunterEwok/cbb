@@ -427,6 +427,8 @@
   "no: it sees only the addresses, timing and sizes of the encrypted packets it passes to your hub": "hapana: huona tu anwani, nyakati na ukubwa wa pakiti zilizosimbwa inazopitisha kwa kitovu chako",
   "the apps": "programu",
   "yours: the main device or an admin, a computer or router on the local network": "chako: kifaa kikuu au msimamizi, kompyuta au kipanga njia kwenye mtandao wa karibu",
+  "On the bus": "Juu ya basi",
+  "The core's second level on the Ciphered Private Bus: its parts, its messages and the rule of the current copy.": "Ngazi ya pili ya kiini juu ya Ciphered Private Bus: sehemu zake, ujumbe wake na kanuni ya nakala ya sasa.",
   "The app API": "API ya programu",
   "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "Ujumbe wa Protobuf kati ya skrini za programu na injini yake (katika huduma ya `cbb`, ndani ya programu kupitia `ffi/`, au injini bandia), makosa, utangamano na vekta za mkataba.",
   "What the phone apps may use": "Programu za simu zinaweza kutumia nini",

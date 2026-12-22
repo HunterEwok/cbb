@@ -1,0 +1,132 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# On the bus
+
+For engineers who work on the core. The core stands on the
+[Ciphered Private Bus](https://github.com/HunterEwok/ciphered-private-bus) (CPB): the crate
+`cbb-bus` (`bus/`) is the second of three levels, and the only one that calls the bus. It holds a
+group that exists already and exchanges texts in it. The service and the apps run on the records of
+0.6 ([protocol](protocol.md)) until the bus creates groups and admits devices.
+
+## Three levels
+
+| Level | Does |
+|---|---|
+| 1. The bus | Proves who is in the group and who may send to whom, makes the keys of each session, carries transfers between two devices. It keeps nothing, repeats nothing and confirms nothing. |
+| 2. `cbb-bus` | Gives the bus memory, records, time, random bytes and a transport; adds messages, the rule of the current copy, and sending again. |
+| 3. The service and the apps | Talk to level 2 through the [app API](api.md), never to the bus. |
+
+The bus comes from its repository at one commit, with one cipher suite, `0x0003`: ML-DSA-65 for
+devices, ML-DSA-87 for the owner of the group, X-Wing, ChaCha20-Poly1305 and SHA-256. CBB calls its
+Rust interface; no C is built.
+
+## Parts of `cbb-bus`
+
+| Module | Holds |
+|---|---|
+| `memory` | The tables and bytes the bus works in, sized for the devices of the group. |
+| `records` | The trait `Records`: what a device keeps between starts. |
+| `transport` | The trait `Transport`: how messages of the bus travel. |
+| `node` | Drives the bus: gives it what came and gives out what it has, turns transfers into whole messages. |
+| `message` | The messages of CBB. |
+| `clip` | The rule of the current copy, without input or output. |
+| `member` | One device: its meetings, its copy, what waits for an answer. |
+| `error` | One error, with the cause under it. |
+
+The crate needs an allocator and no operating system. Its feature `std` adds a network and a store
+in memory, which the tests use.
+
+- **Records.** The bus gives a record to write, and sends nothing that depends on it before the
+  store confirms it. A `secret` record holds a private key or a random seed: the store seals it with
+  a key of the system. No record goes into a backup: a device started from an older copy looks like a
+  copied key, and stops. One record is CBB's own, `Copies`: the numbers and the IDs of copies.
+- **The device's key** is in the records, or outside behind the trait `Signer`: in a secure element,
+  where a signature may wait for a person.
+- **Time** is a monotonic clock in milliseconds that the caller passes in. No two clocks are
+  compared.
+- **Errors** carry the status of the bus, the rule, the section of its specification and the place in
+  its source ([errors](reference/errors.md)). `Diagnostics` says whether the log has every step of
+  the bus or only errors and refused messages. A line of the log holds no key, no text of a copy and
+  no name of a device.
+
+## Joining the exchange
+
+A device exchanges only after the host answered in this session. Until then `Member::waiting` says
+`Host`; it also names a suspension by the host and the reason of a final stop.
+
+The bus makes each message of a session once: the announcement, the answer to another device's, and
+the certificate of the host. If one is lost, the two devices never have common keys.
+
+So `node` keeps these messages for each device until that device answers under the keys of both
+sessions. `member` sends them again when a path to the device comes back. After that it waits
+5 seconds, then twice as long each time, up to 60. The bus takes each message once, however often it
+comes.
+
+## Messages
+
+One transfer carries one message: a map in the [CBOR profile](format.md) with integer keys. A packet
+of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF000` (control) and
+128 of `0xF001` (copies), and the bus refuses the rest before it arrives.
+
+| Key | Field | Meaning |
+|---|---|---|
+| 0 | version | 1 |
+| 1 | kind | below |
+| 2 | ID | 16 random bytes, new for each message |
+| 3 | answers | The ID of the message this one answers; absent otherwise. |
+
+| Kind | Name | Protocol | Fields | Answer |
+|---|---|---|---|---|
+| 1 | `ok` | the request's | none | none |
+| 2 | `refused` | the request's | 4 the reason in a word | none |
+| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes | `hello` |
+| 4 | `copy` | copies | 4 ID of the copy, 5 number, 6 the device it was copied on, 7 age in seconds, 8 its items, 9 the text | `ok` or `refused` |
+
+- **The last copy** in `hello`: 0 its ID, 1 its age in seconds, 2 its state (0 lives, 1 a secret,
+  2 over, 3 unsent), 3 the group's copy the device had when it made this one.
+- **What a device takes**: 0 copies, 1 secrets, 2 pastes, 3 actions; each 0 or 1.
+- **An item** of a copy: 0 its type, 2 its size, 3 its SHA-256. A text of up to 64 KiB is in the
+  message.
+- **The number** of a copy is the sender's own and grows with each one it gives. In `hello` it is
+  the number up to which nothing more comes to this receiver, so a copy still on its way is not
+  taken for a repeated one.
+- A field nobody knows is passed over. A message of an unknown kind or version is answered
+  `refused` with `unsupported`, unless it is an answer itself.
+- The sender is the device the bus names; no message states it.
+- A device remembers the last 1,024 message IDs of each sender and gives a repeated message the
+  answer it gave.
+
+## The current copy
+
+What arrives last is on the clipboard. A copy goes at once to every device there is a path to.
+Without an answer it goes again after the same times.
+
+A device refuses a copy that is over, one it had before, one with a number this sender used already,
+and one older than the copy it has. A copy lives 5 minutes, counted by each device from the age in
+the message.
+
+**A meeting.** Two devices that have a path to each other and keys send `hello`, and both come to the
+same winner:
+
+1. The copy of one side only, or the same copy on both, stands.
+2. An unsent copy, one that reached nobody for 30 seconds, yields to the group's copy. It wins when
+   its device had the group's copy before it made this one, or made the group's copy itself: then
+   the group copied nothing meanwhile.
+3. Of two others the younger wins; of two of one age, the greater ID.
+
+The winner goes to the other side under a new number. A device that got a copy in a meeting meets
+the others again, so that the copy comes to all.
+
+After a start a device keeps its numbers and the IDs it saw, not the copy: the group gives it back.
+
+## Not built
+
+Creating a group, admission, removal, a change of the host and the recovery key; the sealed copy for
+a sleeping device; secrets, images and files, texts over 64 KiB; commands, pushes and servers; a
+transport over a real network, and records on a disk.
+
+## Tests
+
+`bus/tests/member.rs` runs whole devices on the real bus, with a network and a clock of the test. It
+covers loss, order, restarts, a host that is off, and records that fail; 60 random runs mix them. The
+group is made beforehand
+([bus/testdata](../bus/testdata/README.md)).

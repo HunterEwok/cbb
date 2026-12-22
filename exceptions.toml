@@ -206,6 +206,13 @@ review = 2027-06-01
 [[exception]]
 kind = "deny-git"
 file = "deny.toml"
+what = "https://github.com/HunterEwok/ciphered-private-bus"
+reason = "the bus the core stands on, the project's own, pinned to a commit (bus/Cargo.toml) until it has releases (D-160)"
+review = 2027-06-01
+
+[[exception]]
+kind = "deny-git"
+file = "deny.toml"
 what = "https://github.com/HunterEwok/gotatun"
 reason = "GotaTun 0.10.3 with the two changes that let it build for watchOS, pinned to a commit of the project's fork (Cargo.toml) until a GotaTun release carries them (mullvad/gotatun#243)"
 review = 2027-03-01

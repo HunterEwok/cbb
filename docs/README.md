@@ -66,6 +66,7 @@ implementers, and security reviewers.
 | [Design](design.md) | System architecture (arc42): goals, context, building blocks, runtime, deployment, cross-cutting concepts, quality, and risks. |
 | [Architecture decisions](decisions/README.md) | Numbered register of active architecture decisions and replaced historical decisions. |
 | [Threat model](threat-model.md) | Assets, adversaries, trust boundaries, threats with defences and source locations, and residual risks. |
+| [On the bus](bus.md) | The core's second level on the Ciphered Private Bus: its parts, its messages and the rule of the current copy. |
 | [Protocol](protocol.md) | Normative protocol specification: messages, records, rules, and registries. |
 | [Wire format](format.md) | Byte-by-byte binary wire encoding of messages, records, commands, credentials, and copies. |
 | [The core's entry point](core-api.md) | Byte-in/byte-out ABI (`cbb_core::api` through `ffi/`) used by phone apps and external bindings, plus error codes. |

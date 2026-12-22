@@ -428,6 +428,8 @@
   "no: it sees only the addresses, timing and sizes of the encrypted packets it passes to your hub": "לא: הוא רואה רק את הכתובות, הזמנים והגדלים של המנות המוצפנות שהוא מעביר לרכזת שלכם",
   "the apps": "האפליקציות",
   "yours: the main device or an admin, a computer or router on the local network": "שלכם: המכשיר הראשי או מנהל, מחשב או נתב ברשת המקומית",
+  "On the bus": "על האפיק",
+  "The core's second level on the Ciphered Private Bus: its parts, its messages and the rule of the current copy.": "השכבה השנייה של הליבה מעל Ciphered Private Bus: חלקיה, ההודעות שלה והכלל של ההעתק הנוכחי.",
   "The app API": "ה-API של האפליקציות",
   "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "הודעות Protobuf בין המסכים של אפליקציה למנוע שלה (בשירות `cbb`, בתוך האפליקציה דרך `ffi/`, או מנוע מדומה), שגיאות, תאימות ווקטורי החוזה.",
   "What the phone apps may use": "במה אפליקציות הטלפון עשויות להשתמש",

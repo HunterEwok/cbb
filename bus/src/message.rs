@@ -1,0 +1,469 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! CBB's messages between the devices of a group (docs/bus.md): one map in
+//! the strict CBOR profile per transfer. Every message starts with the
+//! version, the kind, a random ID and, in an answer, the ID of what it
+//! answers. The sender is the device the bus names; a message never states
+//! its own.
+
+use alloc::string::{String, ToString};
+use alloc::vec;
+use alloc::vec::Vec;
+use core::fmt;
+
+use cbb_core::format::cbor::{self, Value};
+use cbb_core::format::{Rule, sha256};
+use zeroize::Zeroizing;
+
+use crate::DeviceId;
+
+/// The version of the messages.
+pub const VERSION: u64 = 1;
+
+/// The application protocols of the bus CBB uses, from its range for
+/// private use. The bus limits what a device takes by them.
+pub mod protocol {
+    /// State, settings, notices.
+    pub const CONTROL: u16 = 0xF000;
+    /// The announcement of a copy, with a small text inside.
+    pub const COPY: u16 = 0xF001;
+}
+
+/// What a phone or a computer takes of each protocol, in packets of 1,024
+/// bytes. A protocol that is not here is refused before it arrives.
+pub const LIMITS: [(u16, u32); 2] = [(protocol::CONTROL, 256), (protocol::COPY, 128)];
+
+/// The longest text inside `copy`, in bytes.
+pub const MAX_TEXT: usize = 64 << 10;
+/// The longest `hello`, in bytes.
+pub const MAX_HELLO: usize = 4 << 10;
+/// The type of a text.
+pub const TEXT: &str = "text/plain;charset=utf-8";
+
+/// A random ID, of a message or of a copy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Id(pub [u8; 16]);
+
+impl Id {
+    /// A new one.
+    pub fn random() -> Result<Id, crate::error::Error> {
+        let mut id = [0; 16];
+        getrandom::fill(&mut id).map_err(|e| crate::error::Error::Random(e.to_string()))?;
+        Ok(Id(id))
+    }
+}
+
+/// What a device says of its last copy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum State {
+    /// It lives and may be offered.
+    Live,
+    /// A secret: it lives and is never offered.
+    Secret,
+    /// Its lifetime ended.
+    Gone,
+    /// It reached nobody.
+    Unsent,
+}
+
+impl State {
+    const ALL: [State; 4] = [State::Live, State::Secret, State::Gone, State::Unsent];
+
+    fn number(self) -> u64 {
+        match self {
+            State::Live => 0,
+            State::Secret => 1,
+            State::Gone => 2,
+            State::Unsent => 3,
+        }
+    }
+}
+
+/// The last copy of a device, as its `hello` says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Last {
+    /// The copy.
+    pub id: Id,
+    /// Its age in seconds when the message was made.
+    pub age: u64,
+    /// Its state.
+    pub state: State,
+    /// The group's copy the device had when it made this one.
+    pub after: Option<Id>,
+}
+
+/// What a device takes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Takes {
+    /// Copies.
+    pub copies: bool,
+    /// Secrets.
+    pub secrets: bool,
+    /// Remote paste.
+    pub paste: bool,
+    /// Quick actions.
+    pub actions: bool,
+}
+
+/// `hello`: what a device is and what its clipboard holds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Hello {
+    /// The version of its app.
+    pub version: String,
+    /// What it is: "phone", "laptop" and so on, as `Device.form` of the app
+    /// API names it.
+    pub form: String,
+    /// Its last copy.
+    pub last: Option<Last>,
+    /// The number up to which nothing more of it comes to this receiver.
+    pub number: u64,
+    /// The number of the group settings it holds; 0 for none.
+    pub settings: u64,
+    /// What it takes.
+    pub takes: Takes,
+}
+
+/// `copy`: a copy given to a device.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Copy {
+    /// The copy.
+    pub id: Id,
+    /// The sender's number of it.
+    pub number: u64,
+    /// The device it was copied on.
+    pub source: DeviceId,
+    /// Its age in seconds when the message was made.
+    pub age: u64,
+    /// Its text.
+    pub text: Zeroizing<String>,
+}
+
+/// Why a device refused, in a word.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Refused {
+    /// The word.
+    pub code: String,
+}
+
+/// What a message says.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Body {
+    /// It arrived.
+    Ok,
+    /// It was refused.
+    Refused(Refused),
+    /// Who a device is; answered with the receiver's own.
+    Hello(Hello),
+    /// A copy; answered with `ok` or `refused`.
+    Copy(Copy),
+    /// A kind or a version this device does not know. Only read, never
+    /// written.
+    Unknown,
+}
+
+/// One message.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Message {
+    /// Its ID.
+    pub id: Id,
+    /// The message it answers.
+    pub re: Option<Id>,
+    /// What it says.
+    pub body: Body,
+}
+
+const K_VERSION: u16 = 0;
+const K_KIND: u16 = 1;
+const K_ID: u16 = 2;
+const K_RE: u16 = 3;
+
+const OK: u64 = 1;
+const REFUSED: u64 = 2;
+const HELLO: u64 = 3;
+const COPY: u64 = 4;
+
+/// The rule a message breaks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Malformed {
+    /// A rule of the CBOR profile.
+    Cbor(Rule),
+    /// A field that is missing or not what it has to be.
+    Field(&'static str),
+}
+
+impl From<Rule> for Malformed {
+    fn from(r: Rule) -> Malformed {
+        Malformed::Cbor(r)
+    }
+}
+
+impl fmt::Display for Malformed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Malformed::Cbor(r) => write!(f, "{r}"),
+            Malformed::Field(name) => f.write_str(name),
+        }
+    }
+}
+
+type Fields<'a> = Vec<(u16, Value<'a>)>;
+
+fn flag(on: bool) -> Value<'static> {
+    Value::Uint(u64::from(on))
+}
+
+fn uint(v: Option<&Value<'_>>, field: &'static str) -> Result<u64, Malformed> {
+    v.and_then(Value::as_uint).ok_or(Malformed::Field(field))
+}
+
+fn text(v: Option<&Value<'_>>, field: &'static str) -> Result<String, Malformed> {
+    v.and_then(Value::as_text).map(String::from).ok_or(Malformed::Field(field))
+}
+
+fn id(v: &Value<'_>, field: &'static str) -> Result<Id, Malformed> {
+    v.as_bytes().and_then(|b| b.try_into().ok()).map(Id).ok_or(Malformed::Field(field))
+}
+
+fn an_id(v: Option<&Value<'_>>, field: &'static str) -> Result<Id, Malformed> {
+    v.ok_or(Malformed::Field(field)).and_then(|v| id(v, field))
+}
+
+fn last_value(l: &Last) -> Value<'_> {
+    let mut m: Fields<'_> =
+        vec![(0, Value::Bytes(&l.id.0)), (1, Value::Uint(l.age)), (2, Value::Uint(l.state.number()))];
+    m.extend(l.after.as_ref().map(|a| (3, Value::Bytes(&a.0))));
+    Value::Map(m)
+}
+
+fn read_last(v: &Value<'_>) -> Result<Last, Malformed> {
+    let state = uint(v.get(2), "hello/last/state")?;
+    Ok(Last {
+        id: an_id(v.get(0), "hello/last/id")?,
+        age: uint(v.get(1), "hello/last/age")?,
+        state: State::ALL.into_iter().find(|s| s.number() == state).ok_or(Malformed::Field("hello/last/state"))?,
+        after: v.get(3).map(|a| id(a, "hello/last/after")).transpose()?,
+    })
+}
+
+impl Message {
+    /// Its bytes. They hold the text of a copy, so they erase themselves.
+    pub fn encode(&self) -> Zeroizing<Vec<u8>> {
+        let kind = match &self.body {
+            Body::Ok | Body::Unknown => OK,
+            Body::Refused(_) => REFUSED,
+            Body::Hello(_) => HELLO,
+            Body::Copy(_) => COPY,
+        };
+        let mut m: Fields<'_> =
+            vec![(K_VERSION, Value::Uint(VERSION)), (K_KIND, Value::Uint(kind)), (K_ID, Value::Bytes(&self.id.0))];
+        m.extend(self.re.as_ref().map(|r| (K_RE, Value::Bytes(&r.0))));
+        let digest;
+        match &self.body {
+            Body::Ok | Body::Unknown => {}
+            Body::Refused(r) => m.push((4, Value::Text(&r.code))),
+            Body::Hello(h) => {
+                m.extend([(4, Value::Text(&h.version)), (5, Value::Text(&h.form))]);
+                m.extend(h.last.as_ref().map(|l| (6, last_value(l))));
+                m.extend([(7, Value::Uint(h.number)), (8, Value::Uint(h.settings))]);
+                let t = &h.takes;
+                m.push((
+                    9,
+                    Value::Map(vec![
+                        (0, flag(t.copies)),
+                        (1, flag(t.secrets)),
+                        (2, flag(t.paste)),
+                        (3, flag(t.actions)),
+                    ]),
+                ));
+            }
+            Body::Copy(c) => {
+                digest = sha256(&[c.text.as_bytes()]);
+                let size = u64::try_from(c.text.len()).unwrap_or(u64::MAX);
+                m.extend([
+                    (4, Value::Bytes(&c.id.0)),
+                    (5, Value::Uint(c.number)),
+                    (6, Value::Bytes(&c.source.0)),
+                    (7, Value::Uint(c.age)),
+                    (
+                        8,
+                        Value::Array(vec![Value::Map(vec![
+                            (0, Value::Text(TEXT)),
+                            (2, Value::Uint(size)),
+                            (3, Value::Bytes(&digest)),
+                        ])]),
+                    ),
+                    (9, Value::Text(&c.text)),
+                ]);
+            }
+        }
+        Zeroizing::new(Value::Map(m).encode())
+    }
+
+    /// Reads a message. A field nobody knows is passed over; a kind or a
+    /// version nobody knows is [`Body::Unknown`].
+    pub fn decode(bytes: &[u8]) -> Result<Message, Malformed> {
+        let m = cbor::decode(bytes)?;
+        if m.as_map().is_none() {
+            return Err(Malformed::Field("message/map"));
+        }
+        let version = uint(m.get(K_VERSION), "message/version")?;
+        let kind = uint(m.get(K_KIND), "message/kind")?;
+        let message = an_id(m.get(K_ID), "message/id")?;
+        let re = m.get(K_RE).map(|r| id(r, "message/re")).transpose()?;
+        let body = match kind {
+            _ if version != VERSION => Body::Unknown,
+            OK => Body::Ok,
+            REFUSED => Body::Refused(Refused { code: text(m.get(4), "refused/code")? }),
+            HELLO if bytes.len() > MAX_HELLO => return Err(Malformed::Field("hello/length")),
+            HELLO => Body::Hello(read_hello(&m)?),
+            COPY => match read_copy(&m)? {
+                Some(c) => Body::Copy(c),
+                None => Body::Unknown,
+            },
+            _ => Body::Unknown,
+        };
+        Ok(Message { id: message, re, body })
+    }
+}
+
+fn read_hello(m: &Value<'_>) -> Result<Hello, Malformed> {
+    let takes = m.get(9).filter(|t| t.as_map().is_some()).ok_or(Malformed::Field("hello/takes"))?;
+    let on = |key| takes.get(key).and_then(Value::as_uint) == Some(1);
+    Ok(Hello {
+        version: text(m.get(4), "hello/version")?,
+        form: text(m.get(5), "hello/form")?,
+        last: m.get(6).map(read_last).transpose()?,
+        number: uint(m.get(7), "hello/number")?,
+        settings: uint(m.get(8), "hello/settings")?,
+        takes: Takes { copies: on(0), secrets: on(1), paste: on(2), actions: on(3) },
+    })
+}
+
+/// A copy of one text; None for one that lists other content, which this
+/// device cannot fetch.
+fn read_copy(m: &Value<'_>) -> Result<Option<Copy>, Malformed> {
+    let items = m.get(8).and_then(Value::as_array).ok_or(Malformed::Field("copy/items"))?;
+    let [item] = items else { return Ok(None) };
+    if item.get(0).and_then(Value::as_text) != Some(TEXT) {
+        return Ok(None);
+    }
+    let Some(inside) = m.get(9) else { return Ok(None) };
+    let inside = inside.as_text().ok_or(Malformed::Field("copy/text"))?;
+    if inside.len() > MAX_TEXT {
+        return Err(Malformed::Field("copy/text/length"));
+    }
+    if item.get(2).and_then(Value::as_uint) != u64::try_from(inside.len()).ok()
+        || item.get(3).and_then(Value::as_bytes) != Some(sha256(&[inside.as_bytes()]).as_slice())
+    {
+        return Err(Malformed::Field("copy/text/hash"));
+    }
+    let source = m.get(6).and_then(Value::as_bytes).and_then(DeviceId::from_reference);
+    Ok(Some(Copy {
+        id: an_id(m.get(4), "copy/id")?,
+        number: uint(m.get(5), "copy/number")?,
+        source: source.ok_or(Malformed::Field("copy/source"))?,
+        age: uint(m.get(7), "copy/age")?,
+        text: Zeroizing::new(inside.into()),
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hello() -> Hello {
+        Hello {
+            version: "0.7.0".into(),
+            form: "phone".into(),
+            last: Some(Last { id: Id([7; 16]), age: 12, state: State::Unsent, after: Some(Id([8; 16])) }),
+            number: 40,
+            settings: 0,
+            takes: Takes { copies: true, ..Takes::default() },
+        }
+    }
+
+    fn copy(text: &str) -> Copy {
+        Copy { id: Id([1; 16]), number: 3, source: DeviceId([2; 32]), age: 0, text: Zeroizing::new(text.into()) }
+    }
+
+    fn message(body: Body) -> Message {
+        Message { id: Id([9; 16]), re: None, body }
+    }
+
+    #[test]
+    fn every_message_reads_back() {
+        let mut empty = hello();
+        empty.last = None;
+        for (re, body) in [
+            (Some(Id([1; 16])), Body::Ok),
+            (Some(Id([1; 16])), Body::Refused(Refused { code: "older".into() })),
+            (None, Body::Hello(hello())),
+            (Some(Id([1; 16])), Body::Hello(empty)),
+            (None, Body::Copy(copy("Grüße, 世界"))),
+            (None, Body::Copy(copy(""))),
+            (None, Body::Copy(copy(&"x".repeat(MAX_TEXT)))),
+        ] {
+            let m = Message { id: Id([9; 16]), re, body };
+            assert_eq!(Message::decode(&m.encode()), Ok(m));
+        }
+    }
+
+    #[test]
+    fn the_bytes_of_a_message_stay_the_same() {
+        // The map of 4 entries: v 1, kind ok, id, re.
+        let ok = Message { id: Id([0xAA; 16]), re: Some(Id([0xBB; 16])), body: Body::Ok };
+        let mut want = vec![0xA4, 0x00, 0x01, 0x01, 0x01, 0x02, 0x50];
+        want.extend([0xAA; 16]);
+        want.extend([0x03, 0x50]);
+        want.extend([0xBB; 16]);
+        assert_eq!(*ok.encode(), want);
+    }
+
+    /// The message with its field `key` replaced or added.
+    fn with(m: &Message, key: u16, v: Value<'_>) -> Vec<u8> {
+        let bytes = m.encode();
+        let Value::Map(mut fields) = cbor::decode(&bytes).unwrap() else { panic!("a map") };
+        fields.retain(|(k, _)| *k != key);
+        fields.push((key, v));
+        Value::Map(fields).encode()
+    }
+
+    #[test]
+    fn unknown_fields_are_passed_over_and_unknown_kinds_named() {
+        let m = message(Body::Hello(hello()));
+        assert_eq!(Message::decode(&with(&m, 900, Value::Uint(1))), Ok(m.clone()));
+        assert_eq!(Message::decode(&with(&m, K_KIND, Value::Uint(900))).unwrap().body, Body::Unknown);
+        assert_eq!(Message::decode(&with(&m, K_VERSION, Value::Uint(2))).unwrap().body, Body::Unknown);
+    }
+
+    #[test]
+    fn a_copy_of_other_content_is_not_understood_and_not_misread() {
+        let m = message(Body::Copy(copy("x")));
+        let image = Value::Array(vec![Value::Map(vec![(0, Value::Text("image/png"))])]);
+        assert_eq!(Message::decode(&with(&m, 8, image)).unwrap().body, Body::Unknown);
+    }
+
+    #[test]
+    fn broken_messages_are_refused() {
+        let m = message(Body::Copy(copy("x")));
+        for (key, value, rule) in [
+            (9, Value::Text("y"), "copy/text/hash"),
+            (4, Value::Bytes(&[1; 15]), "copy/id"),
+            (6, Value::Bytes(&[1; 31]), "copy/source"),
+            (K_ID, Value::Uint(1), "message/id"),
+        ] {
+            assert_eq!(Message::decode(&with(&m, key, value)), Err(Malformed::Field(rule)));
+        }
+        let long = "x".repeat(MAX_TEXT + 1);
+        assert_eq!(
+            Message::decode(&message(Body::Copy(copy(&long))).encode()),
+            Err(Malformed::Field("copy/text/length"))
+        );
+        let mut wide = hello();
+        wide.version = "x".repeat(MAX_HELLO);
+        assert_eq!(Message::decode(&message(Body::Hello(wide)).encode()), Err(Malformed::Field("hello/length")));
+        assert!(Message::decode(&[]).is_err());
+        assert!(Message::decode(&[0x01]).is_err());
+    }
+}

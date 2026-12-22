@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# The second level of cbb on the Ciphered Private Bus (docs/bus.md): the only
+# crate that calls the bus. The bus proves who is in the group and carries
+# transfers between its devices; this crate gives it memory, records, time,
+# randomness and a transport, and adds what the bus leaves to an application:
+# CBB's messages and the rule of the current copy.
+[package]
+name = "cbb-bus"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+description = "The second level of cbb on the Ciphered Private Bus: messages and the current copy"
+publish = false
+
+[lib]
+name = "cbb_bus"
+
+[features]
+# std adds the transport and the records in memory that threads share, for
+# tests; without it the crate needs only an allocator.
+std = ["getrandom/std"]
+
+[dependencies]
+# The strict CBOR profile of our messages (format::cbor).
+cbb-core = { path = "../core", default-features = false }
+# The bus, pinned to a commit, with the one cipher suite CBB uses:
+# ML-DSA-65 for devices, ML-DSA-87 for the owner, X-Wing, ChaCha20-Poly1305.
+cpb = { git = "https://github.com/HunterEwok/ciphered-private-bus", rev = "cdbe59cc8394a31afd2d0090349880e905ebc7b9", default-features = false, features = ["suite-0x0003"] }
+getrandom = { version = "0.4", default-features = false }
+zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+cbb-bus = { path = ".", features = ["std"] }
