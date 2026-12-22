@@ -16,7 +16,7 @@ resolver = "3"
 # The Ciphered Private Bus, pinned to a commit, with the one cipher suite CBB
 # uses: ML-DSA-65 for devices, ML-DSA-87 for the owner, X-Wing,
 # ChaCha20-Poly1305. Only bus/ calls it; the tests of engine/ run its test group.
-cpb = { git = "https://github.com/HunterEwok/ciphered-private-bus", rev = "cdbe59cc8394a31afd2d0090349880e905ebc7b9", default-features = false, features = ["suite-0x0003"] }
+cpb = { git = "https://github.com/HunterEwok/ciphered-private-bus", rev = "da5325198a8cf3eb2b2b16532804db8fc4f3d9d8", default-features = false, features = ["suite-0x0003"] }
 
 [profile.release]
 # Small devices: a small binary matters more than the last bit of speed.

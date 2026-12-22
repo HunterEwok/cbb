@@ -62,6 +62,16 @@ sessions. `member` sends them again when a path to the device comes back. After 
 5 seconds, then twice as long each time, up to 60. The bus takes each message once, however often it
 comes.
 
+## The end of a group and a new owner key
+
+- **A closed group.** Every device says that the group ended (`Stopped`, `GroupClosed`), also after a
+  start, and exchanges nothing more. The bus on the host goes on only to tell the devices that were
+  away.
+- **A new owner key** begins an epoch of the group. A device in the new epoch waits for its host,
+  which gives it the group state of that epoch. The host brings along a device that slept through up
+  to 16 of them; one that missed more joins again. A move of the host takes two.
+- **Another host.** A device that is the host no longer goes on as a member.
+
 ## Messages
 
 One transfer carries one message: a map in the [CBOR profile](protocol.md#conventions) with integer keys. A packet

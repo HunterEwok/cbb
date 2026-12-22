@@ -12,8 +12,8 @@ use cbb_bus::member::{About, Event, Met, Waiting};
 use cbb_bus::memory::{Memory, Plan, Room};
 use cbb_bus::message::MAX_TEXT;
 use cbb_bus::records::{RecordError, RecordName, Records};
-use cpb::device::names::{KeyLocation, Role};
-use group::{Group, HOST, ONE, OUTSIDE, TWO};
+use cpb::device::names::{KeyLocation, Role, StopReason};
+use group::{EPOCH, Group, HOST, ONE, OUTSIDE, TWO};
 
 #[test]
 fn two_members_and_the_host_start_and_a_copy_reaches_both_others() {
@@ -277,6 +277,52 @@ fn without_the_host_nothing_goes_and_the_reason_shows() {
     g.copy(TWO, "without the host");
     g.settle();
     assert_eq!(g.shown(ONE).as_deref(), Some("without the host"));
+}
+
+/// The group owner closes the group while a device is off: every device
+/// says that it ended, also after a start, and the host still tells the one
+/// that comes later.
+#[test]
+fn a_closed_group_exchanges_nothing_and_everybody_learns_it() {
+    let closed = Some(Waiting::Stopped(StopReason::GroupClosed));
+    let mut g = Group::with(&[HOST, ONE]);
+    g.copy(ONE, "before");
+    g.settle();
+    let closure = g.closure();
+    g.give(HOST, &closure);
+    g.settle();
+    for d in [HOST, ONE] {
+        assert_eq!(g.member(d).waiting(), closed, "device {d}: {}", g.log(d));
+        assert!(g.events[d].contains(&Event::Standing));
+    }
+    g.copy(HOST, "after");
+    g.pass(20_000);
+    assert_eq!(g.shown(ONE).as_deref(), Some("before"));
+    g.start(HOST).unwrap();
+    g.start(TWO).unwrap();
+    g.pass(20_000);
+    for d in [HOST, TWO] {
+        assert_eq!(g.member(d).waiting(), closed, "device {d}: {}", g.log(d));
+    }
+    assert_eq!(g.shown(TWO), None);
+}
+
+/// A device in the next epoch alone waits for its host, which gives it the
+/// group state of that epoch.
+#[test]
+fn a_new_epoch_makes_the_device_wait_for_the_host() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.stop(HOST);
+    let update = g.next_epoch();
+    g.give(ONE, &update);
+    g.settle();
+    assert_eq!(g.member(ONE).standing().group.0, EPOCH + 1, "{}", g.log(ONE));
+    assert_eq!(g.member(ONE).waiting(), Some(Waiting::Host));
+    assert!(g.events[ONE].contains(&Event::Standing));
+    g.copy(ONE, "in the new epoch");
+    g.pass(20_000);
+    assert_eq!(g.shown(TWO), None);
+    assert_eq!(g.member(TWO).standing().group.0, EPOCH);
 }
 
 #[test]

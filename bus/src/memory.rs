@@ -58,6 +58,10 @@ const LOG_RECORDS: u32 = 64;
 const MESSAGE_PART: u32 = 4096;
 /// The transport addresses a core remembers of a device.
 const ADDRESSES: u32 = 4;
+/// Changes of the group's owner key after which its host still brings along a
+/// device that slept through them; one that missed more joins again. A move
+/// of the host takes two.
+const KEPT_EPOCHS: u32 = 16;
 /// Copied keys a core keeps the evidence of.
 const COPIED_KEYS: u32 = 4;
 
@@ -82,7 +86,10 @@ impl Plan {
             max_queued_outputs: QUEUED_OUTPUTS,
             max_log_records: LOG_RECORDS,
             max_addresses_per_peer: ADDRESSES,
-            // Changing the group (new epochs, admission) is not built yet.
+            // A device that may become the host keeps them before it is.
+            kept_owner_key_updates: if room.host { KEPT_EPOCHS } else { 0 },
+            max_hosted_epochs: if room.host { KEPT_EPOCHS } else { 0 },
+            // Admitting a device is not built yet.
             ..Limits::default()
         };
         Config::new(&[SUITE], limits, key, 0)

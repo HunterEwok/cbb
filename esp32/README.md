@@ -84,7 +84,7 @@ again after the connection drops.
 ## Joining a group
 
 The board cannot join a group yet, and `status` says so. A device of a group runs the bus
-([docs/bus.md](../docs/bus.md)), whose keys and exchange need at least 375 KiB of memory at
+([docs/bus.md](../docs/bus.md)), whose keys and exchange need at least 387 KiB of memory at
 their peak; what the board has left for it beside Wi-Fi is to be measured on the board first.
 A place in a group of CBB 0.6 that the board still holds is erased at the first start.
 

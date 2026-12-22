@@ -247,6 +247,7 @@ dependencies = [
  "block-buffer",
  "crypto-common",
  "inout",
+ "zeroize",
 ]
 
 [[package]]
@@ -264,9 +265,11 @@ checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
 [[package]]
 name = "cpb"
 version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=cdbe59cc8394a31afd2d0090349880e905ebc7b9#cdbe59cc8394a31afd2d0090349880e905ebc7b9"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=da5325198a8cf3eb2b2b16532804db8fc4f3d9d8#da5325198a8cf3eb2b2b16532804db8fc4f3d9d8"
 dependencies = [
+ "chacha20",
  "chacha20poly1305",
+ "cipher",
  "hmac",
  "ml-dsa",
  "ml-kem",

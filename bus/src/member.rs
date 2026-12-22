@@ -16,7 +16,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use cpb::device::names::StopReason;
+use cpb::device::names::{Role, StopReason};
 use zeroize::Zeroizing;
 
 use crate::DeviceId;
@@ -311,6 +311,9 @@ impl<'m> Member<'m> {
         let standing = self.node.standing();
         let waiting = match self.waiting {
             Some(Waiting::Stopped(r)) => Some(Waiting::Stopped(r)),
+            // The group ended. The bus on its host goes on, only to tell the
+            // others.
+            _ if standing.role == Role::HostAfterClosure => Some(Waiting::Stopped(StopReason::GroupClosed)),
             _ if !standing.ready => Some(Waiting::Host),
             _ if standing.suspended => Some(Waiting::Suspended),
             _ => None,

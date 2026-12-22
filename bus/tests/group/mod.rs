@@ -14,11 +14,14 @@ use cbb_bus::memory::{Room, SUITE};
 use cbb_bus::message::Id;
 use cbb_bus::node::{DeviceKey, Diagnostics, Parts, Signer};
 use cbb_bus::records::{MemoryRecords, RecordName, Records};
-use cbb_bus::transport::Network;
-use cpb::codec::label;
-use cpb::codec::{RefHashInput, RefHashValue};
+use cbb_bus::transport::{Network, To, Transport};
+use cpb::codec::{
+    Element as Encoded, EncodeError, Group as Epoch, GroupClosure, NextOwnerKey, OWN_MINOR_VERSION, OwnerKeyUpdate,
+    Place, RefHashInput, RefHashValue, Sink, label,
+};
 use cpb::crypto::schedule::ref_hash;
 use cpb::crypto::{Signer as Whose, suite_crypto};
+use cpb::signed::sign_signed;
 use zeroize::Zeroizing;
 
 const FILE: &[u8] = include_bytes!("../../testdata/group-of-four.bin");
@@ -93,6 +96,61 @@ impl Signer for Element {
 
     fn ready(&mut self) -> Option<(u32, Option<Vec<u8>>)> {
         self.ready.pop()
+    }
+}
+
+/// The epoch of the group.
+pub const EPOCH: u16 = 2;
+
+/// The group owner's keys, made as the bus's own tests make them: another
+/// one in every epoch, each naming the next.
+struct Owner {
+    private: Vec<u8>,
+    public: Vec<u8>,
+}
+
+struct Written(Vec<u8>);
+
+impl Sink for Written {
+    fn put(&mut self, bytes: &[u8], _: Place) -> Result<(), EncodeError> {
+        self.0.extend_from_slice(bytes);
+        Ok(())
+    }
+}
+
+impl Owner {
+    fn of(epoch: u16) -> Owner {
+        let crypto = suite_crypto(SUITE).unwrap();
+        let lengths = crypto.private_lengths().signature(Whose::Owner);
+        let mut candidate = vec![1; lengths.candidate];
+        for (byte, epoch) in candidate[1..3].iter_mut().zip((epoch - EPOCH).to_be_bytes()) {
+            *byte ^= epoch;
+        }
+        let (mut private, mut public) = (vec![0; lengths.private_key], vec![0; SUITE.lengths().owner_key]);
+        crypto.signature_key_pair(Whose::Owner, &candidate, &mut private, &mut public).unwrap();
+        Owner { private, public }
+    }
+
+    fn revealed(&self) -> NextOwnerKey<'_> {
+        NextOwnerKey { cipher_suite: SUITE, owner_key: &self.public }
+    }
+
+    /// The hash by which the epoch before names this key.
+    fn named(&self) -> [u8; 32] {
+        let mut key = Written(Vec::new());
+        Encoded::write(&self.revealed(), SUITE, &mut key).unwrap();
+        let input = RefHashInput { label: label::NEXT_OWNER_KEY, value: RefHashValue::Bytes(&key.0) };
+        let mut hash = [0; 32];
+        ref_hash(suite_crypto(SUITE).unwrap(), &input, &mut hash).unwrap();
+        hash
+    }
+
+    fn sign(&self, epoch: &Epoch<'_>, content: &[u8]) -> Vec<u8> {
+        let crypto = suite_crypto(SUITE).unwrap();
+        let randomness = vec![7; crypto.private_lengths().signature(Whose::Owner).randomness];
+        let mut signature = vec![0; SUITE.lengths().owner_signature];
+        sign_signed(crypto, Whose::Owner, &self.private, epoch, content, &randomness, &mut signature).unwrap();
+        signature
     }
 }
 
@@ -194,6 +252,61 @@ impl Group {
     /// The path of a device is there or not, while the device stays on.
     pub fn path(&mut self, device: usize, up: bool) {
         self.net.set(self.ids[device], up);
+    }
+
+    /// The group owner closes the group: the message, as the bus takes it
+    /// from anybody.
+    pub fn closure(&self) -> Vec<u8> {
+        let (now, next) = (Owner::of(EPOCH), Owner::of(EPOCH + 1));
+        let group = Epoch { owner_key: &now.public, epoch: EPOCH, next_owner_key_hash: &next.named() };
+        let unsigned = vec![0; SUITE.lengths().owner_signature];
+        let mut m = GroupClosure {
+            minor_version: OWN_MINOR_VERSION,
+            cipher_suite: SUITE,
+            group,
+            closing_key: next.revealed(),
+            tail: &[],
+            owner_signature: &unsigned,
+        };
+        let mut content = Written(Vec::new());
+        m.write_to_be_signed(&mut content).unwrap();
+        let signature = next.sign(&group, &content.0);
+        m.owner_signature = &signature;
+        let mut whole = Written(Vec::new());
+        Encoded::write(&m, SUITE, &mut whole).unwrap();
+        whole.0
+    }
+
+    /// The group owner's next key takes over: the message that begins the
+    /// next epoch.
+    pub fn next_epoch(&self) -> Vec<u8> {
+        let [now, next, after] = [0, 1, 2].map(|n| Owner::of(EPOCH + n));
+        let group = Epoch { owner_key: &now.public, epoch: EPOCH, next_owner_key_hash: &next.named() };
+        let unsigned = vec![0; SUITE.lengths().owner_signature];
+        let named = after.named();
+        let mut m = OwnerKeyUpdate {
+            minor_version: OWN_MINOR_VERSION,
+            cipher_suite: SUITE,
+            group,
+            new_owner_key: next.revealed(),
+            next_owner_key_hash: &named,
+            tail: &[],
+            owner_signature: &unsigned,
+        };
+        let mut content = Written(Vec::new());
+        m.write_to_be_signed(&mut content).unwrap();
+        let signature = next.sign(&group, &content.0);
+        m.owner_signature = &signature;
+        let mut whole = Written(Vec::new());
+        Encoded::write(&m, SUITE, &mut whole).unwrap();
+        whole.0
+    }
+
+    /// Somebody on the network gives `message` to a device.
+    pub fn give(&mut self, device: usize, message: &[u8]) {
+        let nobody = DeviceId([9; 32]);
+        self.net.join(nobody).send(To::Device(self.ids[device], None), message).unwrap();
+        self.net.set(nobody, false);
     }
 
     /// Drives every device until nothing more goes between them.

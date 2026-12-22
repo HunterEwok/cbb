@@ -117,7 +117,8 @@ pub enum Happened {
     Session(DeviceId),
     /// The group owner's name of `device` came.
     Name(DeviceId, String),
-    /// A new group state: who is in the group or what they may do changed.
+    /// The group changed: who is in it, what they may do, its host, or its
+    /// epoch; or it ended, and this host only tells the others.
     Group,
     /// The host suspended this device, or let it go on.
     Suspended(bool),
@@ -595,7 +596,12 @@ impl<'m> Node<'m> {
                 let name = String::from_utf8_lossy(self.core.event_bytes(name)).into_owned();
                 self.happened.extend(id(&device).map(|d| Happened::Name(d, name)));
             }
-            BusEvent::GroupStateAccepted { .. } => self.happened.push_back(Happened::Group),
+            // What it is in the group now is in the standing, also after the
+            // next start.
+            BusEvent::GroupStateAccepted { .. }
+            | BusEvent::EpochChanged { .. }
+            | BusEvent::HostLost
+            | BusEvent::GroupClosed => self.happened.push_back(Happened::Group),
             BusEvent::SuspensionChanged { device, suspended } => {
                 if id(&device) == self.standing().me {
                     self.happened.push_back(Happened::Suspended(suspended));
