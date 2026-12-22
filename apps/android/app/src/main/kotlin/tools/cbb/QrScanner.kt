@@ -28,6 +28,8 @@ import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import java.util.concurrent.Executors
 
+private const val TAG = "cbb"
+
 /**
  * Finds QR codes in camera frames with ZXing, which needs no Google Play
  * services: the luminance plane of each frame, as CameraX gives it.
@@ -94,7 +96,7 @@ fun QrScanner(onCode: (String) -> Unit, modifier: Modifier = Modifier, onError: 
             }
         }, ContextCompat.getMainExecutor(context))
         onDispose {
-            if (future.isDone) runCatching { future.get().unbindAll() }
+            if (future.isDone) runCatching { future.get().unbindAll() }.onFailure { Log.w(TAG, "releasing the camera", it) }
             executor.shutdown()
         }
     }

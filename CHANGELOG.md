@@ -437,6 +437,16 @@ All notable changes to cbb are documented in this file. The format follows
   Android builds resolve every dependency to the versions in their lock files
   (`gradle.lockfile`), and their verification metadata covers the parent POMs and BOMs read
   with an empty Gradle cache.
+- Dependencies: rustls 0.23.48, sha2 0.11.3, slh-dsa 0.2.0 (the version the bus pins), mdns-sd
+  0.22.1 and windows-sys 0.101.0 (Rust); Kotlin 2.5.0, Gradle 9.9.4, Compose BOM 2026.12.00,
+  Firebase BOM 35.3.0, Roborazzi 1.82.0 and org.json 20261213 for the Android apps;
+  swift-protobuf 1.42.1, whose generator writes the iPhone kit's API types again; protobuf
+  7.37.0 and grpcio-tools 1.86.0 for the API generators; cryptography 51.0.1 for the format's
+  test vectors; cargo-zigbuild 0.25.0, typos 1.53.0, CodeQL's actions 4.39.6, Gradle's
+  wrapper validation 6.5.0 and freebsd-vm 1.6.1.
+- The Android app logs every failure it used to drop without a word (Kotlin 2.5.0 refuses an
+  unused result): Bluetooth keyboard, NFC and USB YubiKey, network search, sync mode, keys
+  and the engine's calls.
 
 ### Fixed
 - A device that leaves its group, or that the group removed, no longer writes the group's file

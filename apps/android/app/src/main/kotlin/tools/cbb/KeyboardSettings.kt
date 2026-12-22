@@ -38,6 +38,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import tools.cbb.kit.Keyboard
 
+private const val TAG = "cbb"
+
 /**
  * This phone as a Bluetooth keyboard (BluetoothKeyboard): the switch, the
  * host among the paired devices, the host's layout and the typing speed,
@@ -114,7 +116,7 @@ internal fun KeyboardSection(keyboard: BluetoothKeyboard, details: Boolean) {
                     }
                 }) { Text(stringResource(R.string.keyboard_allow), color = palette.accent) }
                 BluetoothKeyboard.State.BluetoothOff -> TextButton(onClick = {
-                    runCatching { system.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
+                    runCatching { system.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }.onFailure { Log.w(TAG, "asking to turn Bluetooth on", it) }
                 }) { Text(stringResource(R.string.keyboard_turn_on_bluetooth), color = palette.accent) }
                 else -> {}
             }
@@ -131,6 +133,7 @@ internal fun KeyboardSection(keyboard: BluetoothKeyboard, details: Boolean) {
             onClick = {
                 // The host finds the phone and pairs with it from its own Bluetooth settings.
                 runCatching { system.launch(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120)) }
+                    .onFailure { Log.w(TAG, "asking to make the phone visible", it) }
             },
             modifier = Modifier.padding(horizontal = Tokens.spacingSmall),
         ) { Text(stringResource(R.string.keyboard_discoverable), color = palette.accent) }

@@ -6,6 +6,7 @@ package tools.cbb
 import android.app.Activity
 import android.content.ClipDescription
 import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
@@ -77,6 +78,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+
+private const val TAG = "cbb"
 
 /**
  * A part of Settings, which a big screen's sidebar lists and opens beside
@@ -188,7 +191,7 @@ internal fun TabletHome(model: AppModel, open: (HomePage) -> Unit) {
         if (section is TabletSection.Collection && model.collection(section.id) == null) choose(TabletSection.All)
         if (section == TabletSection.Attention && model.devices.none { it.needsAttention }) choose(TabletSection.All)
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() }.onFailure { Log.w(TAG, "focusing the text field", it) } }
     val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 2f)
     val sidebarWidth = 300.dp * fontScale.coerceAtMost(1.3f)
     val devicesWidth = 360.dp * fontScale

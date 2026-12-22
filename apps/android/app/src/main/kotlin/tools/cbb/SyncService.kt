@@ -13,6 +13,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.util.Log
+
+private const val TAG = "cbb"
 
 /**
  * Keeps the app running while there is a group, so that its connections to
@@ -42,7 +45,7 @@ class SyncService : Service() {
         /** Starts the service when there is a group; from the app in front, or at boot. */
         fun start(context: Context) {
             if (!(context.applicationContext as CBBApp).model.group.hasGroup) return
-            runCatching { context.startForegroundService(Intent(context, SyncService::class.java)) }
+            runCatching { context.startForegroundService(Intent(context, SyncService::class.java)) }.onFailure { Log.w(TAG, "starting the sync service", it) }
         }
 
         /** Stops the service, once the phone left its group. */

@@ -79,7 +79,10 @@ class CopyWatcher : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
-        if (!tv) runCatching { accessibilityButtonController.unregisterAccessibilityButtonCallback(button) }
+        if (!tv) {
+            runCatching { accessibilityButtonController.unregisterAccessibilityButtonCallback(button) }
+                .onFailure { Log.w(TAG, "unregistering the accessibility button", it) }
+        }
         removeOverlay()
         scope.cancel()
         super.onDestroy()
@@ -147,12 +150,14 @@ class CopyWatcher : AccessibilityService() {
     private fun removeOverlay() {
         val v = overlay ?: return
         overlay = null
-        runCatching { getSystemService(WindowManager::class.java).removeView(v) }
+        runCatching { getSystemService(WindowManager::class.java).removeView(v) }.onFailure { Log.w(TAG, "removing the overlay", it) }
     }
 
     private fun send(text: String) {
         val model = (application as CBBApp).model
-        scope.launch { runCatching { withContext(Dispatchers.IO) { model.group.send(text) } } }
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { model.group.send(text) } }.onFailure { Log.w(TAG, "sending the copy", it) }
+        }
     }
 
     companion object {

@@ -1322,7 +1322,7 @@ nonisolated extension Cbb_Api_V1_Tile: SwiftProtobuf.Message, SwiftProtobuf._Mes
         var hadOneofValue = false
         if let current = self.tile {
           hadOneofValue = true
-          if case .collection(let m) = current {v = m}
+          if case .collection(let m) = current {v = m; self.tile = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1416,7 +1416,7 @@ nonisolated extension Cbb_Api_V1_DevicesArrange: SwiftProtobuf.Message, SwiftPro
         var hadOneofValue = false
         if let current = self.op {
           hadOneofValue = true
-          if case .move(let m) = current {v = m}
+          if case .move(let m) = current {v = m; self.op = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1429,7 +1429,7 @@ nonisolated extension Cbb_Api_V1_DevicesArrange: SwiftProtobuf.Message, SwiftPro
         var hadOneofValue = false
         if let current = self.op {
           hadOneofValue = true
-          if case .into(let m) = current {v = m}
+          if case .into(let m) = current {v = m; self.op = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1442,7 +1442,7 @@ nonisolated extension Cbb_Api_V1_DevicesArrange: SwiftProtobuf.Message, SwiftPro
         var hadOneofValue = false
         if let current = self.op {
           hadOneofValue = true
-          if case .out(let m) = current {v = m}
+          if case .out(let m) = current {v = m; self.op = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1455,7 +1455,7 @@ nonisolated extension Cbb_Api_V1_DevicesArrange: SwiftProtobuf.Message, SwiftPro
         var hadOneofValue = false
         if let current = self.op {
           hadOneofValue = true
-          if case .new(let m) = current {v = m}
+          if case .new(let m) = current {v = m; self.op = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1468,7 +1468,7 @@ nonisolated extension Cbb_Api_V1_DevicesArrange: SwiftProtobuf.Message, SwiftPro
         var hadOneofValue = false
         if let current = self.op {
           hadOneofValue = true
-          if case .rename(let m) = current {v = m}
+          if case .rename(let m) = current {v = m; self.op = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1481,7 +1481,7 @@ nonisolated extension Cbb_Api_V1_DevicesArrange: SwiftProtobuf.Message, SwiftPro
         var hadOneofValue = false
         if let current = self.op {
           hadOneofValue = true
-          if case .ungroup(let m) = current {v = m}
+          if case .ungroup(let m) = current {v = m; self.op = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1494,7 +1494,7 @@ nonisolated extension Cbb_Api_V1_DevicesArrange: SwiftProtobuf.Message, SwiftPro
         var hadOneofValue = false
         if let current = self.op {
           hadOneofValue = true
-          if case .reset(let m) = current {v = m}
+          if case .reset(let m) = current {v = m; self.op = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {

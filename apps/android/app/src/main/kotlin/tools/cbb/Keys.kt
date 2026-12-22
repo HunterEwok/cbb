@@ -323,13 +323,14 @@ class KeystoreSigner(
         // each five minutes, so that a phone handed over unlocked signs
         // nothing without its owner.
         if (!window.isOpen(SystemClock.elapsedRealtime())) {
-            authorize(null)
+            // A timed key's prompt only opens the Keystore; it gives no Signature back.
+            val _ = authorize(null)
             window.opened(SystemClock.elapsedRealtime())
         }
         try {
             s.initSign(privateKey)
         } catch (e: UserNotAuthenticatedException) {
-            authorize(null)
+            val _ = authorize(null)
             window.opened(SystemClock.elapsedRealtime())
             s.initSign(privateKey)
         }
