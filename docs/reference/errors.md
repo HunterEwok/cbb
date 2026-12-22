@@ -19,7 +19,7 @@ details.
 | Part | Details shown by default | Switch to show or hide details | Where full details are always logged |
 |---|---|---|---|
 | `cbb` CLI | Debug builds (`cfg!(debug_assertions)`) | `-debug` before the command, or `CBB_DEBUG=1` (`true`, `yes`) to show / `CBB_DEBUG=0` (`false`, `no`) to hide (PowerShell: `$env:CBB_DEBUG = "1"`) | Service log ([Devices, ports and files](devices.md#files-and-logs)) |
-| `cbb service`, `cbb-forward`, `cbb-relay`, `cbb-push` | Never in user output (always in logs) | `CBB_DEBUG=1` in the service environment adds WireGuard tunnel messages, peer closes/resets, and periodic server counts | Service log |
+| `cbb service`, `cbb-push` | Never in user output (always in logs) | `CBB_DEBUG=1` in the service environment adds every step of the bus, and to `cbb-push` periodic counts | Service log |
 | iPhone app | Debug builds | Settings: tap the version seven times to reveal **Show error details**; launch argument `-ShowErrorDetails YES\|NO` | App log |
 | Android app | Debug builds | Settings: tap the version seven times to reveal **Show error details**; in debug builds, launch extra `--ez ShowErrorDetails true\|false` | App log |
 | Aurora OS and Sailfish OS app | Release off | Settings: tap the version seven times to reveal **Show error details** | App log |

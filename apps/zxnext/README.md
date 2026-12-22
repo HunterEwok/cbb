@@ -298,7 +298,7 @@ member on the local network, `-serve` the ESP's port for the phones and `cbb`'s 
 ESP8266"). While the network runs, the ESP's UART is at 19200 (`AT+UART_CUR`, not kept in its
 flash): the driver hands the Pi 2400 of its bytes a second, and the ESP has no flow control, so
 at its stock 115200 a burst would overflow the Next's 512-byte buffer; `.cbb net off` puts it
-back at 115200. `cbb` (`cbb service -peer 127.0.0.1:8769`) has to run on the Pi as well.
+back at 115200. `cbb` (`cbb service`) has to run on the Pi as well.
 While the network runs, the Pi's line is the driver's: `.cbb paste`, `copy` and `text` go
 through the driver (calls 7 and 8), and the link on the Pi runs their `cbb next paste` or
 `copy` as NextPi's shell would, so the network goes on. With an older driver, which has no
@@ -308,12 +308,9 @@ such calls, they stop the network for the Pi's shell and start it again after (s
 NextPi has no network of its own, so `.cbb pair` joins the group through the ESP, with the
 network's settings or their defaults. `sudo cbb pair` on a computer of the group opens a
 pairing window and shows its six digits, and `.cbb pair 123-456` on the Next joins with them:
-it finds the computer whose window is open (TXT `p=1`), with the window's ID (TXT `i`) and the
-hash of its member's key (TXT `f`), and starts the network to it with
-`cbb next link -join 123-456 -window ID -fp HASH`; the Pi's cbb joins with the six digits and
-that ID, and only the member with that key (docs/protocol.md, "Pairing in 0.6"), and the
-computer's `cbb pair` says when the Pi has joined. A group of 0.6 admits a device only through
-such a window (D-119), so `.cbb pair` without a code only says where the code comes from.
+it starts the network to that computer with `cbb next link -join 123-456`, and the Pi's `cbb`
+joins with the six digits. `.cbb pair` without a code only says where the code comes from.
+Joining is not built on the bus yet ([Not built](../../docs/bus.md#not-built)).
 `.cbb pair` first asks the Pi whether its state holds a group: a Pi in a group already does
 not join another, so the Next says so instead of waiting: `.cbb leave` first.
 

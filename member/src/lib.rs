@@ -15,139 +15,67 @@ mod l10n;
 
 mod actions;
 mod admin;
-mod admit_cli;
-pub mod admitting;
 mod agent;
-#[cfg(feature = "tunnel")]
-mod away;
-#[cfg(not(feature = "tunnel"))]
-#[path = "away_off.rs"]
-mod away;
-/// A forwarder as a hub command names it, which the phone's root names too.
-pub use away::forwarder_named;
-mod awaynet;
-#[cfg(feature = "tunnel")]
-mod awg;
 mod benchtime;
-pub mod board;
-#[cfg(feature = "tunnel")]
+#[cfg(feature = "web")]
 pub mod bugd;
 pub mod bugs;
-pub mod button;
 mod cli;
 mod clients;
-pub mod commands;
 mod confirm;
-pub mod content;
 pub mod control;
 mod copies;
-mod device;
 mod devices_cli;
-#[cfg(feature = "tunnel")]
+#[cfg(feature = "web")]
 pub mod digestd;
-pub mod discovery;
-mod entries;
-mod epochs;
 pub mod error;
-mod evidence;
-pub mod faces;
 pub mod files;
-#[cfg(feature = "tunnel")]
-mod forward;
-pub mod founding;
 #[cfg(any(feature = "fuzzing", test))]
 #[allow(clippy::expect_used, clippy::panic, reason = "a fuzz target reports a broken promise by panicking")]
 pub mod fuzzing;
-mod global_cli;
-pub mod hello;
+mod group_cli;
 mod helper;
-#[cfg(feature = "tunnel")]
-mod hub;
-pub mod huballow;
-mod hubport;
-mod identity;
-mod interfaces;
-mod inviter;
-pub mod join;
-pub mod joined;
-pub mod joining;
-mod keys;
-pub mod leave;
-mod link;
-pub mod live;
+mod install;
 mod logfile;
 mod media_cli;
-mod mesh;
-pub mod mute;
-#[cfg(all(test, feature = "tunnel"))]
-mod nettest;
-mod networks;
 mod next;
 mod nextimage;
 #[cfg(unix)]
 mod nextlink;
-pub mod notices;
-pub mod refusals;
 
-pub mod offered;
-pub mod orders;
-pub mod own;
-pub mod pair;
 #[cfg(unix)]
 mod pastehelper;
 mod peer;
 mod peripheral;
 pub mod piv;
-#[cfg(feature = "tunnel")]
-mod push;
-#[cfg(feature = "tunnel")]
+#[cfg(feature = "web")]
 pub mod pushd;
-#[cfg(feature = "tunnel")]
-mod pusher;
-mod records;
-#[cfg(feature = "tunnel")]
-mod relay;
-#[cfg(feature = "tunnel")]
-pub mod relayd;
 mod releases;
 mod remotepaste;
-pub mod restoring;
 mod rootless;
-pub mod roster;
-mod sealed;
 mod sekey;
-pub mod set;
 mod status_text;
-pub mod writers;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod third_party {
     pub mod pcsclite;
 }
-mod servers;
 mod service;
-mod settings;
-pub mod sync;
 mod sys;
 mod testbuild;
 pub mod tls;
-#[cfg(feature = "tunnel")]
-pub mod tunnel;
 mod update;
 mod update_os;
 pub mod uptime;
-pub mod view;
-#[cfg(feature = "tunnel")]
-pub mod vless;
-pub mod why;
-mod wire;
 
 use crate::sys::UnixStream;
 use std::io::{Read, Write};
-use std::net::{SocketAddr, ToSocketAddrs};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use cbb_core::{certs, clip};
+use cbb_core::clip;
+
+/// The longest a mute or sync turned off for a while lasts.
+pub(crate) const MAX_MUTE_MS: i64 = cbb_core::commands::orders::MAX_MUTE_MS as i64;
 use error::{Context, Error, Result};
 
 /// What cbb and cbb help print: the commands most people need, one line
@@ -194,10 +122,8 @@ Guide: https://cbb.tools/docs/
 fn help_advanced() -> &'static str {
     tr!("Admins (on the group's main device or an admin)
   admin <name or ID>      Make a phone or a computer an admin (on the main device).
-  keys [proven|hardware|files]
-                          Show or set which keys may be the main device, an admin or a hub
-                          (on the main device; hardware by default, files for a main device
-                          with a key in a file).
+  keys [proven|hardware]  Show or set which keys may be the main device or an admin (on the
+                          main device; hardware by default).
   ttl [copy [secret]]     Show or set how long a copy lives in the group: an ordinary
                           copy 1m to 1h (5m by default), a secret 5s to 1m (1m by
                           default); every device's copies then carry it; - keeps a
@@ -218,7 +144,7 @@ fn help_advanced() -> &'static str {
 
 Over the internet
   global [on|off]         Show, or turn on or off, sync over the internet on this device;
-                          cbb global -h lists the rest (hub, move, relay, allow, entries).
+                          cbb global -h lists the rest (hub, hubs, move, relay).
   global hub address:port Make this device the group's hub for sync over the internet.
   global relay address:port
                           Meet the group's other devices over the internet at a relay.
@@ -253,13 +179,10 @@ fn help_all_first() -> &'static str {
 
 Start
   new                     Create a group with this computer as its main device.
-  pair [-name NAME] [-caps LIST]
-                          In no group: show this device's code (a QR code here) for a phone
+  pair                    In no group: show this device's code (a QR code here) for a phone
                           of the group to scan on Add a device; this device then joins.
-  pair -code [ADDRESS:PORT] [-name NAME] [-caps LIST]
-                          In no group: join a pairing window by its six digits, typed here;
-                          -caps joins as a member that can do a comma-separated subset of
-                          admin,dials,hub (by default all three).
+  pair -code [ADDRESS:PORT]
+                          In no group: join a pairing window by its six digits, typed here.
   pair -invite FILE|- [-app FILE]
                           Join from afar with an invitation from cbb invite
                           (its file, or with - its text pasted on standard input);
@@ -314,10 +237,6 @@ Rarely needed
   global hubs <name or ID>...
                           Set the group's main hubs, in the order they serve, before the
                           others (on the main device, or an admin that may be a hub).
-  forward                 Run a forwarder for hubs that clients cannot reach directly
-                          (cbb-forward, beside cbb).
-  relay -group TAG        Run a blind relay for groups without a hub (cbb-relay, beside
-                          cbb).
   network                 Take the network this computer is on now as one where the group
                           is: it publishes itself and takes connections only on those.
   config [max-copy|max-copy-away SIZE]
@@ -333,9 +252,8 @@ Rarely needed
 The state directory is /var/lib/cbb (CBB_STATE), the control socket /run/cbb/control.sock
 (CBB_SOCKET); on OpenWrt /etc/cbb/state and /var/run/cbb/control.sock; installed without
 root (install.sh --rootless, CBB_ROOTLESS=1), ~/.local/state/cbb and
-$XDG_RUNTIME_DIR/cbb/control.sock. CBB_INTERFACES limits the member port and mDNS to the
-network devices it names. Before the command, -state DIR and -socket PATH set others, and
--debug, or CBB_DEBUG=1, shows the details of errors.
+$XDG_RUNTIME_DIR/cbb/control.sock. Before the command, -state DIR and -socket
+PATH set others, and -debug, or CBB_DEBUG=1, shows the details of errors.
 The commands that systems and installers start (service, agent, paste-helper, next) are in
 the command reference: https://cbb.tools/docs/
 ")
@@ -447,9 +365,8 @@ pub fn main() {
         Some(cmd) => {
             let rest = &args[1..];
             let res = match cmd {
-                "pair" if in_group(&g) => admit_cli::pair(&g, rest),
-                "pair" => join(&g, rest),
-                "invite" => admit_cli::invite(&g, rest),
+                "pair" => group_cli::pair(&g, rest),
+                "invite" => group_cli::invite(&g, rest),
                 "keyboard" => devices_cli::keyboard(&g, rest),
                 "recovery" => cli::recovery(&g, rest),
                 "remote" => devices_cli::remote(&g, rest),
@@ -460,8 +377,8 @@ pub fn main() {
                 "copy" => cmd_copy(&g, rest),
                 "paste" => cmd_paste(&g, rest),
                 "status" => cmd_status(&g, rest),
-                "leave" => cmd_leave(&g, rest),
-                "global" => global_cli::global(&g, rest),
+                "leave" => group_cli::leave(&g, rest),
+                "global" => group_cli::global(&g, rest),
                 "watch" => cmd_watch(&g, rest),
                 "sync" => cmd_sync(&g, rest),
                 "paste-receive" => cmd_paste_receive(&g, rest),
@@ -471,10 +388,8 @@ pub fn main() {
                 "update" => cmd_update(&g, rest),
                 "remove" => cli::remove(&g, rest),
                 "rename" => cli::rename(&g, rest),
-                "takeover" => cli::takeover(&g, rest),
                 "keys" => cli::keys(&g, rest),
                 "ttl" => cli::ttl(&g, rest),
-                "handover" => cli::handover(&g, rest),
                 "freeze" | "unfreeze" => cli::freeze(&g, rest, cmd == "freeze"),
                 "resolve" => cli::resolve(&g, rest),
                 "admin" => cli::admin(&g, rest),
@@ -482,8 +397,7 @@ pub fn main() {
                 "mute" | "unmute" => cli::mute(&g, rest, cmd == "unmute"),
                 "config" => cli::config(&g, rest),
                 "network" => cli::network(&g, rest),
-                "forward" | "relay" => servers::run(&g, cmd, rest),
-                "install" => servers::install(rest),
+                "install" => install::run(rest),
                 // Run by cbb itself as the administrator, through UAC.
                 "confirm-key" => confirm::register_cli(rest, &|q| {
                     request(&g, &control::Message::new(q, Vec::new())).map(|m| m.header)
@@ -552,450 +466,6 @@ pub(crate) fn host_name() -> String {
     if cbb_core::format::name_ok(&name) { name } else { "member".into() }
 }
 
-pub(crate) fn resolve(s: &str) -> Result<SocketAddr> {
-    s.to_socket_addrs()
-        .context(tr!("{} is not host:port", format!("{:?}", s)))?
-        .next()
-        .ok_or_else(|| Error::msg(tr!("{} has no address", format!("{:?}", s))))
-}
-
-/// What a member can do unless told otherwise, facts of this build outside
-/// a sandbox (docs/protocol.md, section 4, "Capabilities", D-148): it
-/// dials, and it may be a hub, on a computer, a Raspberry Pi or a router.
-fn default_caps() -> Vec<String> {
-    ["dials", "hub"].iter().map(|c| (*c).to_string()).collect()
-}
-
-/// Reads -caps: names of cbb_core::wire::CAPS joined by commas, or
-/// none for an empty list; sorted, each once.
-fn parse_caps(list: &str) -> Result<Vec<String>> {
-    let mut out = Vec::new();
-    for c in list.split(',').map(str::trim).filter(|c| !c.is_empty() && *c != "none") {
-        if !cbb_core::wire::CAPS.contains(&c) {
-            return Err(Error::msg(tr!("-caps: {} is none of admin, dials and hub", format!("{:?}", c))));
-        }
-        out.push(c.to_string());
-    }
-    out.sort();
-    out.dedup();
-    Ok(out)
-}
-
-/// The member port: 8764, or CBB_PORT from the environment or cbb.env.
-fn member_port() -> u16 {
-    settings::get("CBB_PORT").and_then(|p| p.trim().parse().ok()).unwrap_or(8764)
-}
-
-/// Why the only hub of a group does not stop without the user's word.
-pub(crate) const NO_OTHER_HUB: &str = cbb_core::en!(
-    "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes"
-);
-
-/// How a device in no group joins on 0.6: it dials a pairing window.
-fn join_by_window() -> &'static str {
-    tr!(
-        "to join a group, open a pairing window with cbb pair on a device of the group, then run cbb pair -code here and type the six digits it shows (or scan its QR code with a phone)"
-    )
-}
-
-/// Why an invitation of a group made before 0.6 joins nothing.
-pub(crate) const OLD_INVITATION: &str = cbb_core::en!(
-    "this invitation comes from a group made before 0.6, which a device joins only on the local network with cbb pair; ask for an invitation of a group of 0.6"
-);
-
-/// cbb pair's usage in no group.
-fn pair_use() -> &'static str {
-    tr!("cbb pair [-app FILE | -code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]")
-}
-
-/// Joins a group: by a pairing window's six digits (-code) or by a remote
-/// invitation (-invite).
-fn join(g: &Global, args: &[String]) -> Result<()> {
-    let mut name = host_name();
-    // -name and -caps as given, which a join through the running service
-    // takes in place of its own.
-    let (mut given_name, mut given_caps) = (None, None);
-    let mut code_addr = None;
-    let mut caps = default_caps();
-    let mut invite = None;
-    let mut app = None;
-    let mut i = 0;
-    while i < args.len() {
-        let next = || args.get(i + 1).cloned().ok_or_else(|| Error::msg(tr!("{} needs a value", args[i])));
-        match flag(&args[i]) {
-            Some("caps") => {
-                caps = parse_caps(&next()?)?;
-                given_caps = Some(caps.clone());
-            }
-            Some("name") => {
-                name = next()?;
-                given_name = Some(name.clone());
-            }
-            // -code [address:port], as Go's: the code from standard input,
-            // the address of the window when mDNS cannot find it.
-            Some("code") => match args.get(i + 1).filter(|a| !a.starts_with('-') && a.contains(':')) {
-                Some(a) => code_addr = Some(a.clone()),
-                None => {
-                    code_addr = Some(String::new());
-                    i += 1;
-                    continue;
-                }
-            },
-            Some("invite") => invite = Some(next()?),
-            // The desktop app's file: for a join by invitation, which shows
-            // the fingerprint while cbb waits, or by this computer's own
-            // code, which the app shows (D-154).
-            Some("app") => app = Some(next()?),
-            // A computer that waited for a phone to dial it (D-119).
-            Some("port" | "addr") => return Err(Error::msg(join_by_window())),
-            _ => return Err(cli::usage(pair_use())),
-        }
-        i += 2;
-    }
-    // The code comes from standard input, never from the command line, and
-    // an invitation brings its own way in.
-    if (invite.is_some() || app.is_some()) && code_addr.is_some() {
-        return Err(cli::usage(pair_use()));
-    }
-    // As Go's joinWithCode: the service joins, by the window that mDNS finds
-    // or at the address given, and keeps the identity it gets, with its own
-    // -name and -caps unless cbb pair gives them. With an address and no
-    // service running, cbb joins itself, into its state folder, before its
-    // service starts.
-    // A home window of 0.6: the six digits it shows, or its QR code's
-    // text, from standard input, never the command line, where other users
-    // could read them.
-    let code = match &code_addr {
-        Some(_) if invite.is_none() => Some(admit_cli::window_code()?),
-        _ => None,
-    };
-    if let Some(code) = &code
-        && code_addr.as_ref().is_some_and(|a| a.is_empty() || service_answers(g))
-    {
-        let h = control::Header {
-            op: "join".into(),
-            address: code_addr.unwrap_or_default(),
-            code: code.to_string(),
-            name: given_name.unwrap_or_default(),
-            caps: given_caps,
-            ..Default::default()
-        };
-        println!("{}", tr!("Looking for the computer with the pairing window..."));
-        std::io::stdout().flush().ok();
-        let (_w, mut r, mut m) = admit_cli::stream(g, h)?;
-        while !m.header.done {
-            m = check(admit_cli::next(&mut r)?)?;
-        }
-        println!("{}", tr!("Joined the group."));
-        session_allows_all();
-        return Ok(());
-    }
-    // With an address and no service running, cbb joins itself, into its
-    // state folder, before its service starts.
-    if let (Some(code), Some(a)) = (&code, &code_addr) {
-        let me = joining::Me {
-            name: &name,
-            os: cbb_core::format::print::os_number(admin::os_name()),
-            caps: roster::caps_number(&caps),
-        };
-        let (addrs, invitation, fp) = joining::window_of(code, Some(resolve(a)?))?;
-        let addr = addrs.first().copied().ok_or_else(|| Error::msg(tr!("no address to dial")))?;
-        joining::at_home(&g.state, addr, &me, invitation, fp)?;
-        println!("{}", tr!("Joined the group."));
-        session_allows_all();
-        return Ok(());
-    }
-    let invite = match invite {
-        Some(path) => Some(invite_consent(&path)?),
-        None => None,
-    };
-    if let Some((path, text)) =
-        invite.as_ref().filter(|(_, t)| t.trim_start().starts_with(cbb_core::join::invitation::PREFIX))
-    {
-        join_invited(g, &name, &caps, given_name, given_caps, text, app.as_deref())?;
-        // It is used up, and was a secret; nothing needs it any more.
-        if !path.is_empty() {
-            let _ = std::fs::remove_file(path);
-        }
-        println!("{}", tr!("Joined the group."));
-        session_allows_all();
-        wait_for_hub(g);
-        return Ok(());
-    }
-    if invite.is_some() {
-        // An invitation of a group made before 0.6, which joins only on the local network.
-        return Err(Error::msg(OLD_INVITATION));
-    }
-    // cbb pair alone (D-154): this computer shows its own code for a
-    // phone to scan, and dials the window the phone opens for it; through
-    // the service, which keeps the keys the code names.
-    if invite.is_none() && code_addr.is_none() && service_answers(g) {
-        return join_by_own_code(g, app.as_deref(), given_name, given_caps);
-    }
-    // A device in no group waits for no group to dial it on 0.6 (D-119):
-    // it dials a pairing window by its six digits.
-    Err(Error::msg(join_by_window()))
-}
-
-/// cbb pair in no group (D-154): shows this computer's own code as a QR
-/// code and its text, waits while a phone of the group scans it and opens
-/// a window for this computer's key, and joins by that window. Ctrl+C
-/// gives up; cbb pair -code takes the digits of a window instead. With app
-/// (cbb pair -app FILE, the desktop app's), the code also goes as one line
-/// of JSON into the file, `{code}`, rewritten with done once the computer
-/// joined; removing the file gives up.
-fn join_by_own_code(
-    g: &Global,
-    app: Option<&str>,
-    given_name: Option<String>,
-    given_caps: Option<Vec<String>>,
-) -> Result<()> {
-    let out = app.map(open_app_file).transpose()?;
-    let write = |out: &Option<std::fs::File>, line: serde_json::Value| -> Result<()> {
-        let Some(mut f) = out.as_ref() else { return Ok(()) };
-        f.set_len(0)
-            .and_then(|_| std::io::Seek::rewind(&mut f))
-            .and_then(|_| f.write_all(format!("{line}\n").as_bytes()))
-            .and_then(|_| f.sync_all())
-            .context(tr!("cannot write the code for the app"))
-    };
-    if let Some(app) = app {
-        watch_app_file(app.to_string());
-    }
-    let h = control::Header {
-        op: "join".into(),
-        kind: service::on_live::OWN_CODE.into(),
-        name: given_name.unwrap_or_default(),
-        caps: given_caps,
-        ..Default::default()
-    };
-    let (_w, mut r, mut m) = admit_cli::stream(g, h)?;
-    let mut code = String::new();
-    loop {
-        if m.header.kind == service::on_live::OWN_CODE && !m.header.invite.is_empty() {
-            code = m.header.invite.clone();
-            write(&out, serde_json::json!({ "code": code }))?;
-            println!("{}", tr!("Scan this code with the Add a device screen of a phone in the group:"));
-            print!("{}", qr(&m.header.invite));
-            println!("{}", m.header.invite);
-            println!(
-                "{}",
-                tr!("Waiting for the phone; press Ctrl+C to give up. Joining through a computer: cbb pair -code here.")
-            );
-            std::io::stdout().flush().ok();
-        }
-        if m.header.done {
-            write(&out, serde_json::json!({ "code": code, "done": true }))?;
-            println!("{}", tr!("Joined the group."));
-            session_allows_all();
-            return Ok(());
-        }
-        m = check(admit_cli::next(&mut r)?)?;
-    }
-}
-
-/// Joins a group of 0.6 by a remote invitation (cbb pair -invite): through
-/// the running service, with its own -name and -caps unless cbb pair gives
-/// them, or with no service running, into the state folder, before the
-/// service starts. Shows this device's key fingerprint, which the admin
-/// compares before admitting it; with app (cbb pair -app FILE), also as one
-/// line of JSON in the desktop app's file, `{fingerprint}`, rewritten with
-/// done once the device joined. Removing the file gives up.
-fn join_invited(
-    g: &Global,
-    name: &str,
-    caps: &[String],
-    given_name: Option<String>,
-    given_caps: Option<Vec<String>>,
-    text: &str,
-    app: Option<&str>,
-) -> Result<()> {
-    let out = app.map(open_app_file).transpose()?.map(std::sync::Mutex::new);
-    let write = |line: serde_json::Value| -> Result<()> {
-        let Some(out) = &out else { return Ok(()) };
-        let mut f = out.lock().unwrap_or_else(|e| e.into_inner());
-        f.set_len(0)
-            .and_then(|_| std::io::Seek::rewind(&mut *f))
-            .and_then(|_| f.write_all(format!("{line}\n").as_bytes()))
-            .and_then(|_| f.sync_all())
-            .context(tr!("cannot write the fingerprint for the app"))
-    };
-    let shown = |fp: &str| -> Result<()> {
-        let fp = fp.get(..23).unwrap_or(fp);
-        println!("{}", tr!("\nThis device's key fingerprint:  {}", fp));
-        println!("{}", tr!("Whoever invited you sees it on the hub and admits this device if it matches."));
-        println!("{}", tr!("Waiting for them; press Ctrl+C to give up."));
-        std::io::stdout().flush().ok();
-        write(serde_json::json!({ "fingerprint": fp }))
-    };
-    if let Some(app) = app {
-        watch_app_file(app.to_string());
-    }
-    if service_answers(g) {
-        let h = control::Header {
-            op: "join".into(),
-            invite: text.trim().to_string(),
-            consent: true,
-            name: given_name.unwrap_or_default(),
-            caps: given_caps,
-            ..Default::default()
-        };
-        let (_w, mut r, mut m) = admit_cli::stream(g, h)?;
-        let mut fp = String::new();
-        loop {
-            if !m.header.fingerprint.is_empty() {
-                fp = m.header.fingerprint.clone();
-                shown(&fp)?;
-            }
-            if m.header.done {
-                return write(serde_json::json!({ "fingerprint": fp.get(..23).unwrap_or(&fp), "done": true }));
-            }
-            m = check(admit_cli::next(&mut r)?)?;
-        }
-    }
-    let me =
-        joining::Me { name, os: cbb_core::format::print::os_number(admin::os_name()), caps: roster::caps_number(caps) };
-    std::fs::create_dir_all(&g.state).context(tr!("cannot create {}", g.state.display()))?;
-    let fp = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, own::Own::load(&g.state)?.hash().0);
-    shown(&fp)?;
-    let log: std::sync::Arc<dyn Fn(&str) + Send + Sync> = std::sync::Arc::new(|s: &str| eprintln!("{s}"));
-    live::invite::join(&g.state, &me, text, log)?;
-    write(serde_json::json!({ "fingerprint": fp.get(..23).unwrap_or(&fp), "done": true }))
-}
-
-/// After a join by invitation, waits a while for the service to hand this
-/// device's own tunnel key to the hub through the invitation's guest
-/// tunnel, and says how it went: the join is done either way, and the
-/// service keeps trying for a day.
-fn wait_for_hub(g: &Global) {
-    let status = control::Message::new(control::Header { op: "status".into(), ..Default::default() }, Vec::new());
-    println!("{}", tr!("Handing this device's tunnel key to the hub..."));
-    std::io::stdout().flush().ok();
-    let deadline = std::time::Instant::now() + Duration::from_secs(120);
-    let mut running = false;
-    while std::time::Instant::now() < deadline {
-        match request(g, &status) {
-            Ok(m) => {
-                running = true;
-                if m.header.status.as_ref().and_then(|s| s.away.as_ref()).is_some_and(|a| !a.hub_device.is_empty()) {
-                    println!("{}", tr!("The hub took it: this device syncs from afar now."));
-                    return;
-                }
-            }
-            Err(_) if !running => break,
-            Err(_) => {}
-        }
-        std::thread::sleep(Duration::from_millis(500));
-    }
-    if running {
-        println!("{}", tr!("The hub has not answered yet; the service keeps trying for a day."));
-    } else {
-        println!("{}", tr!("Start the service (cbb service) within a day: it hands this device's key to the hub."));
-    }
-}
-
-/// Opens the desktop app's file for cbb pair -app once, at the start: a
-/// regular file, the one the path named when cbb looked, and never one that
-/// a link put in its place since leads to, since cbb runs as the
-/// administrator and the file's folder may be the user's.
-pub(crate) fn open_app_file(path: &str) -> Result<std::fs::File> {
-    open_app_file_with(path, true)
-}
-
-/// As open_app_file, for reading what the app writes into it.
-pub(crate) fn open_app_file_read(path: &str) -> Result<std::fs::File> {
-    open_app_file_with(path, false)
-}
-
-fn open_app_file_with(path: &str, write: bool) -> Result<std::fs::File> {
-    let before = std::fs::symlink_metadata(path).context(tr!("cannot open {}", path))?;
-    if !before.file_type().is_file() {
-        return Err(Error::msg(tr!("{} is not a regular file", path)));
-    }
-    let mut o = std::fs::OpenOptions::new();
-    if write {
-        o.write(true);
-    } else {
-        o.read(true);
-    }
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::custom_flags(&mut o, libc::O_NOFOLLOW);
-    // FILE_FLAG_OPEN_REPARSE_POINT: a link opens as itself, not its target.
-    #[cfg(windows)]
-    std::os::windows::fs::OpenOptionsExt::custom_flags(&mut o, 0x0020_0000);
-    let f = o.open(path).context(tr!("cannot open {}", path))?;
-    let opened = f.metadata().context(tr!("cannot open {}", path))?;
-    #[cfg(unix)]
-    let same = {
-        use std::os::unix::fs::MetadataExt;
-        (before.dev(), before.ino()) == (opened.dev(), opened.ino())
-    };
-    #[cfg(not(unix))]
-    let same = true;
-    if !opened.file_type().is_file() || !same {
-        return Err(Error::msg(tr!("{} changed while cbb opened it", path)));
-    }
-    Ok(f)
-}
-
-/// Ends cbb pair -app once the app removes its file: the app closed its
-/// window, and the wait for the phone ends with it.
-pub(crate) fn watch_app_file(path: String) {
-    std::thread::spawn(move || {
-        loop {
-            std::thread::sleep(Duration::from_millis(200));
-            if std::fs::symlink_metadata(&path).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
-                eprintln!("{}", tr!("cbb: cancelled"));
-                std::process::exit(1);
-            }
-        }
-    });
-}
-
-/// Reads a remote invitation for cbb pair -invite, its file or with "-"
-/// its text (cbb://join#..., as a scanned code gives it) on the first
-/// line of standard input, and asks the user to agree that sync away from
-/// home goes on with the join; returns the path, empty for a text, and the
-/// invitation's text. The text itself is never taken on the command line,
-/// where other users of the computer and the system's log see it.
-fn invite_consent(path: &str) -> Result<(String, String)> {
-    use std::io::IsTerminal;
-    let (path, text) = if path == "-" {
-        if std::io::stdin().is_terminal() {
-            print!("{}", tr!("Paste the invitation: "));
-            std::io::stdout().flush().ok();
-        }
-        let mut line = String::new();
-        std::io::stdin().read_line(&mut line).context(tr!("cannot read the invitation"))?;
-        (String::new(), line.trim().to_string())
-    } else if path.trim_start().starts_with(cbb_core::join::invitation::PREFIX) {
-        return Err(Error::msg(tr!(
-            "the invitation is a secret, so cbb takes it from its file or, with cbb pair -invite -, pasted on standard input, never on the command line"
-        )));
-    } else {
-        (path.to_string(), std::fs::read_to_string(path).context(tr!("cannot read {}", path))?)
-    };
-    // An invitation carries no expiry: the hub refuses it once its time
-    // is over.
-    let inv = cbb_core::join::invitation::Invitation::parse(text.trim())
-        .map_err(|r| Error::msg(tr!("this is not an invitation: {}", r)))?;
-    live::invite::guest_path(&inv)?;
-    println!(
-        "{}",
-        tr!(
-            "A device that joins with an invitation syncs over the internet through the\ngroup's hub, so sync over the internet is turned on here.\n"
-        )
-    );
-    print!("{}", tr!("Type yes to join and turn sync over the internet on: "));
-    std::io::stdout().flush().ok();
-    let mut line = String::new();
-    std::io::stdin().read_line(&mut line).context(tr!("cannot read the answer"))?;
-    if !line.trim().eq_ignore_ascii_case("yes") {
-        return Err(Error::msg(tr!("nothing changed")));
-    }
-    Ok((path, text))
-}
-
 /// Draws text as a QR code with half blocks, black on white whatever the
 /// terminal's colors, as cbb pair does.
 pub(crate) fn qr(text: &str) -> String {
@@ -1028,11 +498,6 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         socket: g.socket.clone(),
         socket_name: g.socket_name.clone(),
         name: host_name(),
-        peers: Vec::new(),
-        mdns: true,
-        port: Some(member_port()),
-        tunnel_via: None,
-        caps: default_caps(),
     };
     let mut run_user = None;
     let mut i = 0;
@@ -1048,20 +513,6 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
                 cfg.socket_name = cfg.socket.display().to_string();
             }
             Some("user") => run_user = Some(next()?),
-            Some("peer") => cfg.peers.push(resolve(&next()?)?),
-            Some("tunnel-via") => cfg.tunnel_via = Some(resolve(&next()?)?),
-            Some("port") => cfg.port = Some(next()?.parse().context(tr!("the port is a number"))?),
-            Some("no-mdns") => {
-                cfg.mdns = false;
-                i += 1;
-                continue;
-            }
-            Some("no-listen") => {
-                cfg.port = None;
-                i += 1;
-                continue;
-            }
-            Some("caps") => cfg.caps = parse_caps(&next()?)?,
             _ => return Err(Error::msg(tr!("unknown argument {}; see cbb help", format!("{:?}", args[i])))),
         }
         i += 2;
@@ -1070,10 +521,6 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         return Err(Error::msg(tr!("the device name must be 1 to 64 bytes without control characters")));
     }
     if let Some(u) = run_user {
-        // Started as root: the mDNS sockets first, then the user.
-        if let Err(e) = discovery::preopen() {
-            eprintln!("{}", tr!("cbb: opening the mDNS sockets as root: {}", e));
-        }
         sys::run_as(&u)?;
     }
     // After the user: a change of user resets what a process lets others
@@ -1141,41 +588,11 @@ fn hint(systemd: bool, systemctl: &str) -> String {
     }
 }
 
-/// The member port of the running service, None when none answers.
-/// Whether a service answers on the control socket.
-fn service_answers(g: &Global) -> bool {
-    request(g, &control::Message::new(control::Header { op: "status".into(), ..Default::default() }, Vec::new()))
-        .is_ok()
-}
-
-/// Whether the service runs in a group: cbb pair then admits a device
-/// rather than joining.
-fn in_group(g: &Global) -> bool {
-    request(g, &control::Message::new(control::Header { op: "status".into(), ..Default::default() }, Vec::new()))
-        .is_ok_and(|m| m.header.status.is_some_and(|s| !s.group.is_empty()))
-}
-
 /// Sends one request to the service and returns its answer.
 pub(crate) fn request(g: &Global, m: &control::Message) -> Result<control::Message> {
     let mut m = m.clone();
     let conn = open(g, &mut m.header, &m.payload)?;
-    let res = send(conn, &m);
-    // Ending a mute another admin set is not this device's own matter: the
-    // service asks for the confirmation, which cbb gives and sends again.
-    match res {
-        Err(e)
-            if e.message() == confirm::UNAVAILABLE
-                && control::is_own_device_op(&m.header.op)
-                && m.header.auth.is_empty()
-                && confirm::supported() =>
-        {
-            confirm::prepare(&mut m.header, &m.payload, &|q| {
-                request(g, &control::Message::new(q, Vec::new())).map(|m| m.header)
-            })?;
-            send(connect(g)?, &m)
-        }
-        res => res,
-    }
+    send(conn, &m)
 }
 
 fn send(conn: UnixStream, m: &control::Message) -> Result<control::Message> {
@@ -1195,11 +612,6 @@ pub(crate) fn open(g: &Global, h: &mut control::Header, payload: &[u8]) -> Resul
     Ok(if control::needs_admin(h) {
         let path = control::admin_socket(&g.socket);
         match UnixStream::connect(&path) {
-            // Muting or unmuting this device itself the service also takes
-            // on the control socket, and says no there for another device.
-            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && control::is_own_device_op(&h.op) => {
-                connect(g)?
-            }
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && confirm::supported() => {
                 // Confirmed first: the service waits a short time only for
                 // a connection's first request.
@@ -1354,139 +766,15 @@ fn terminal_text(text: &str, all: bool) -> (String, usize) {
 }
 
 fn cmd_status(g: &Global, args: &[String]) -> Result<()> {
-    let relay = match args {
-        [] => false,
-        [a] if flag(a) == Some("relay") => true,
-        _ => return Err(cli::usage("cbb status [-relay]")),
-    };
+    if !args.is_empty() {
+        return Err(cli::usage("cbb status"));
+    }
     let ask = |op: &str| {
         request(g, &control::Message::new(control::Header { op: op.into(), ..Default::default() }, Vec::new()))
     };
     let s = ask("status")?.header.status.ok_or_else(|| Error::msg(tr!("the service sent no status")))?;
-    if relay {
-        // The group as a blind relay of the owner's lists it, alone, for
-        // `cbb relay -group` on the server.
-        if s.relay_group.is_empty() {
-            return Err(Error::msg(tr!("this device is in no group")));
-        }
-        println!("{}", s.relay_group);
-        return Ok(());
-    }
     let devs = if s.group.is_empty() { Vec::new() } else { ask("devices")?.header.devices };
-    let limit = awaynet::limit_note(&awaynet::Net::system(), s.away.as_ref());
-    print!("{}", status_text::write_status(&s, &devs, uptime::wall_ms(), &limit));
-    Ok(())
-}
-
-/// The question cbb leave asks before it deletes the keys.
-fn leave_question() -> &'static str {
-    tr!("This device leaves its group: its keys and the group's files here are deleted, remote paste
-and the quick actions are turned off, and the rest of the settings stay. It can then join this
-group again or another one (cbb pair). The group keeps listing it until an admin removes it.
-Leave the group? [y/N] ")
-}
-
-/// The question of a root's leave with -force: the devices it removes
-/// first, and what they learn.
-fn force_question(others: &[String], running: bool) -> String {
-    let list = others.join(", ");
-    if running {
-        tr!(
-            "This device is the group's root, so it removes every other device first: {}.
-Those connected now learn it at once; the others keep the group until each one leaves it.
-Then this device leaves: its keys and the group's files here are deleted.
-Remove them all and leave the group? [y/N] ",
-            list
-        )
-    } else {
-        tr!(
-            "This device is the group's root, and the service does not run, so no other device learns
-that it leaves: {}. Each keeps the group until it leaves it.
-This device's keys and the group's files here are deleted.
-Leave the group? [y/N] ",
-            list
-        )
-    }
-}
-
-/// The other devices a running service's leave removes, by its device
-/// list: every other device when this device is the root, as the
-/// service's own rule counts them (`leave::others_of_root`), so that the
-/// question names the devices the leave removes.
-fn others_by_service(g: &Global) -> Result<Vec<String>> {
-    let m =
-        request(g, &control::Message::new(control::Header { op: "devices".into(), ..Default::default() }, Vec::new()))?;
-    let root = m.header.devices.iter().any(|d| d.this && d.root);
-    Ok(if root { m.header.devices.iter().filter(|d| !d.this).map(|d| d.name.clone()).collect() } else { Vec::new() })
-}
-
-/// cbb leave (D-83): through the service, or by itself when the service
-/// does not run, as cbb pair joins. The group's root leaves alone, or with
-/// -force by removing every other device first (`leave::others_of_root`).
-fn cmd_leave(g: &Global, args: &[String]) -> Result<()> {
-    let (mut yes, mut force) = (false, false);
-    for a in args {
-        match flag(a) {
-            Some("yes") => yes = true,
-            Some("force") => force = true,
-            _ => return Err(cli::usage("cbb leave [-force] [-yes]")),
-        }
-    }
-    // In no group there is nothing to ask about; a state this user cannot
-    // read gets the question, and the service says what it can do.
-    if !leave::in_group(&g.state) {
-        return Err(Error::msg(leave::NOTHING_TO_LEAVE));
-    }
-    let running = UnixStream::connect(control::admin_socket(&g.socket))
-        .map(|_| true)
-        .or_else(|e| match e.kind() {
-            std::io::ErrorKind::NotFound | std::io::ErrorKind::ConnectionRefused => Ok(false),
-            _ => Err(e),
-        })
-        .unwrap_or(true);
-    let others = if running { others_by_service(g)? } else { leave::others_in(&g.state) };
-    if !others.is_empty() && !force {
-        return Err(Error::msg(leave::root_refusal(&others)));
-    }
-    if !yes {
-        let question = if others.is_empty() { leave_question().to_string() } else { force_question(&others, running) };
-        print!("{question}");
-        std::io::stdout().flush().ok();
-        let mut line = String::new();
-        std::io::stdin().read_line(&mut line).ok();
-        if !matches!(line.trim().to_lowercase().as_str(), "y" | "yes") {
-            println!("{}", tr!("Nothing changed. (cbb leave -yes leaves without the question.)"));
-            std::process::exit(1);
-        }
-    }
-    if running {
-        let h = control::Header { op: "leave".into(), force, ..Default::default() };
-        let m = request(g, &control::Message::new(h, Vec::new()))?;
-        let removed = &m.header.leave;
-        if !removed.is_empty() {
-            let missed: Vec<&str> =
-                removed.iter().filter(|n| !m.header.reached.contains(n)).map(String::as_str).collect();
-            if !m.header.reached.is_empty() {
-                println!("{}", tr!("Removed, and they learned it now: {}.", m.header.reached.join(", ")));
-            }
-            if !missed.is_empty() {
-                println!(
-                    "{}",
-                    tr!(
-                        "Removed, but not connected: they keep the group until each one leaves it: {}.",
-                        missed.join(", ")
-                    )
-                );
-            }
-        }
-        println!("{}", tr!("Left the group. The service restarts in no group: cbb pair joins one."));
-    } else {
-        if !leave::in_group(&g.state) {
-            return Err(Error::msg(leave::NOTHING_TO_LEAVE));
-        }
-        leave::leave_group(&g.state)?;
-        println!("{}", tr!("Left the group: cbb pair joins one."));
-    }
+    print!("{}", status_text::write_status(&s, &devs, uptime::wall_ms()));
     Ok(())
 }
 
@@ -1503,8 +791,8 @@ fn cmd_sync(g: &Global, args: &[String]) -> Result<()> {
             Some("for") => {
                 let d = it.next().ok_or_else(|| cli::usage(use_text()))?;
                 for_ms = go_duration_ms(d).ok_or_else(|| cli::usage(use_text()))?;
-                if for_ms == 0 || for_ms > mute::MAX_MS {
-                    return Err(cli::usage(tr!("-for is from 1ms to {}", cli::go_duration(mute::MAX_MS))));
+                if for_ms == 0 || for_ms > MAX_MUTE_MS {
+                    return Err(cli::usage(tr!("-for is from 1ms to {}", cli::go_duration(MAX_MUTE_MS))));
                 }
             }
             None if word.is_none() && (a == "on" || a == "off") => word = Some(a.clone()),
@@ -1538,22 +826,6 @@ fn cmd_sync(g: &Global, args: &[String]) -> Result<()> {
     }
     println!("{}", status_text::sync_line(&st));
     Ok(())
-}
-
-/// The tunnel address of a device (docs/protocol.md, section 11):
-/// fd00:cbb::/32 followed by the first 96 bits of its ID (32 lowercase hex
-/// characters). Builds without the tunnel take it too: an intro from away
-/// counts under it.
-pub(crate) fn tunnel_addr(id: &str) -> Option<std::net::Ipv6Addr> {
-    if !certs::is_id(id) {
-        return None;
-    }
-    let mut a = [0u8; 16];
-    a[0..4].copy_from_slice(&[0xfd, 0x00, 0x0c, 0xbb]);
-    for (i, b) in a[4..].iter_mut().enumerate() {
-        *b = u8::from_str_radix(&id[2 * i..2 * i + 2], 16).ok()?;
-    }
-    Some(std::net::Ipv6Addr::from(a))
 }
 
 /// Reads a duration as Go writes one, such as 0s, 90s, 15m, 72h or 1h30m,
@@ -1839,16 +1111,6 @@ fn own_command(name: &str, command: &[String]) -> Result<()> {
         };
     }
     actions::set_own_command(&dir.join("cbb"), name, command)
-}
-
-/// After a join, the session of the user who ran cbb pair allows Enter
-/// too, as the service does now (D-152): the user's own word, written as
-/// that user, beside the service's switch.
-fn session_allows_all() {
-    #[cfg(unix)]
-    if let Err(e) = own_paste_consent(actions::PasteConsent { enter: true, no_lock_check: false }) {
-        eprintln!("{}", tr!("cbb: remote paste will not press Enter in this session: {}", crate::l10n::error_text(&e)));
-    }
 }
 
 /// Writes what the user who runs cbb allows a remote paste in the user's
@@ -2648,157 +1910,25 @@ mod tests {
         g
     }
 
-    /// cbb pair -invite through the running service shows the fingerprint
-    /// the service gives, ends when it says done, and waits for the hub to
-    /// take this device's key.
+    /// cbb status asks the service for its status and the devices.
     #[cfg(unix)]
     #[test]
-    fn a_join_by_invitation_through_the_service() {
-        let joins = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-        let seen = joins.clone();
-        let g = fake_service("join", move |m| {
+    fn status_through_the_service() {
+        let g = fake_service("status", |m| {
             let h = control::Header::default;
             match m.header.op.as_str() {
                 "status" => {
-                    let away = control::Away { hub_device: "hub".into(), ..Default::default() };
-                    let status = control::Status { away: Some(away), ..Default::default() };
-                    vec![control::reply(control::Header { status: Some(status), ..h() }, Vec::new())]
-                }
-                "join" => {
-                    seen.lock().unwrap().push((m.header.invite.clone(), m.header.name.clone(), m.header.consent));
-                    let fp = control::Header { fingerprint: "AAAA BBBB CCCC DDDD EEEE FFFF".into(), ..h() };
-                    vec![control::partial(fp), control::reply(h(), Vec::new())]
-                }
-                _ => vec![control::failure(&super::Error::msg("unknown"))],
-            }
-        });
-        // The desktop app's file gets the fingerprint, and done at the end.
-        // The file stays: removing it while the test runs would give up.
-        let app = std::env::temp_dir().join(format!("cbb-join-app-{}.json", std::process::id()));
-        std::fs::write(&app, "").unwrap();
-        let app = app.to_string_lossy().into_owned();
-        super::join_invited(&g, "pi", &[], Some("desk".into()), None, " cbb://join#x \n", Some(&app)).unwrap();
-        assert_eq!(joins.lock().unwrap().as_slice(), [("cbb://join#x".to_string(), "desk".to_string(), true)]);
-        let line: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&app).unwrap()).unwrap();
-        assert_eq!(line, serde_json::json!({ "fingerprint": "AAAA BBBB CCCC DDDD EEE", "done": true }));
-        super::wait_for_hub(&g);
-        std::fs::remove_dir_all(&g.state).unwrap();
-
-        // A service that refuses the join says why.
-        let g = fake_service("join-refused", |m| match m.header.op.as_str() {
-            "status" => vec![control::reply(control::Header::default(), Vec::new())],
-            _ => vec![control::failure(&super::Error::msg("the invitation has expired"))],
-        });
-        let e = super::join_invited(&g, "pi", &[], None, None, "cbb://join#x", None).unwrap_err();
-        assert!(e.to_string().contains("expired"), "{e}");
-        std::fs::remove_dir_all(&g.state).unwrap();
-
-        // With no service the join goes into the state folder, where an
-        // invitation that is no invitation stops it.
-        let dir = std::env::temp_dir().join(format!("cbb-join-alone-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let g = super::Global::at(dir.join("state"), dir.join("gone").join("cbb.sock"));
-        assert!(super::join_invited(&g, "pi", &[], None, None, "cbb://join#not-one", None).is_err());
-        assert!(g.state.is_dir());
-        super::wait_for_hub(&g);
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    /// cbb status asks the service for its status and the devices, and
-    /// -relay prints the group's relay name alone; cbb leave -yes asks a
-    /// running service to leave, or leaves by itself without one.
-    #[cfg(unix)]
-    #[test]
-    fn status_and_leave_through_the_service() {
-        let left = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let seen = left.clone();
-        let g = fake_service("status", move |m| {
-            let h = control::Header::default;
-            match m.header.op.as_str() {
-                "status" => {
-                    let status =
-                        control::Status { group: "g".into(), relay_group: "a:b:c".into(), ..Default::default() };
+                    let status = control::Status { group: "g".into(), ..Default::default() };
                     vec![control::reply(control::Header { status: Some(status), ..h() }, Vec::new())]
                 }
                 "devices" => vec![control::reply(h(), Vec::new())],
-                "leave" => {
-                    seen.store(true, std::sync::atomic::Ordering::SeqCst);
-                    vec![control::reply(h(), Vec::new())]
-                }
                 _ => vec![control::failure(&super::Error::msg("unknown"))],
             }
         });
-        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         super::cmd_status(&g, &[]).unwrap();
-        super::cmd_status(&g, &a(&["-relay"])).unwrap();
-        assert!(super::cmd_status(&g, &a(&["-what"])).is_err());
-        // In no group there is nothing to leave.
-        let e = super::cmd_leave(&g, &a(&["-yes"])).unwrap_err();
-        assert_eq!(e.to_string(), super::leave::NOTHING_TO_LEAVE);
-        assert!(super::cmd_leave(&g, &a(&["-no"])).is_err());
-        std::fs::write(g.state.join(super::identity::FILE_NAME), b"{}").unwrap();
-        super::cmd_leave(&g, &a(&["-yes"])).unwrap();
-        assert!(left.load(std::sync::atomic::Ordering::SeqCst));
+        assert!(super::cmd_status(&g, &["-what".to_string()]).is_err_and(|e| super::cli::is_usage(&e)));
         std::fs::remove_dir_all(&g.state).unwrap();
-
-        // Without a service: it leaves by itself.
-        let dir = std::env::temp_dir().join(format!("cbb-leave-alone-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let g = super::Global::at(dir.clone(), dir.join("gone").join("cbb.sock"));
-        std::fs::write(dir.join(super::identity::FILE_NAME), b"{}").unwrap();
-        super::cmd_leave(&g, &a(&["-yes"])).unwrap();
-        assert!(!super::leave::in_group(&dir));
-        assert!(super::cmd_status(&g, &[]).is_err());
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    /// The group's root leaves only with -force while the group has other
-    /// devices, which the service removes first; the answer says who
-    /// learned it.
-    #[cfg(unix)]
-    #[test]
-    fn the_root_leaves_with_force() {
-        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::<control::Header>::new()));
-        let seen = asked.clone();
-        let g = fake_service("leave-root", move |m| {
-            let h = control::Header::default;
-            match m.header.op.as_str() {
-                "devices" => {
-                    let d = |name: &str, this, root, listed| control::Device {
-                        name: name.into(),
-                        this,
-                        root,
-                        listed,
-                        ..Default::default()
-                    };
-                    // The tv shows unlisted: the service's leave removes it
-                    // all the same, so the question names it too.
-                    let devices =
-                        vec![d("desk", true, true, true), d("phone", false, false, true), d("tv", false, false, false)];
-                    vec![control::reply(control::Header { devices, ..h() }, Vec::new())]
-                }
-                "leave" => {
-                    seen.lock().unwrap().push(m.header.clone());
-                    let answer = control::Header {
-                        leave: vec!["phone".into(), "tv".into()],
-                        reached: vec!["phone".into()],
-                        ..h()
-                    };
-                    vec![control::reply(answer, Vec::new())]
-                }
-                _ => vec![control::failure(&super::Error::msg("unknown"))],
-            }
-        });
-        std::fs::write(g.state.join(super::identity::FILE_NAME), b"{}").unwrap();
-        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        let e = super::cmd_leave(&g, &a(&["-yes"])).unwrap_err();
-        assert_eq!(e.to_string(), super::leave::root_refusal(&a(&["phone", "tv"])));
-        assert!(asked.lock().unwrap().is_empty(), "a refused leave asks nothing of the service");
-        super::cmd_leave(&g, &a(&["-force", "-yes"])).unwrap();
-        assert!(asked.lock().unwrap().iter().all(|h| h.force), "the leave goes with force");
-        assert_eq!(asked.lock().unwrap().len(), 1);
-        std::fs::remove_dir_all(&g.state).unwrap();
+        assert!(super::cmd_status(&super::Global::at(g.state.clone(), g.state.join("gone.sock")), &[]).is_err());
     }
 
     /// cbb sync and cbb paste-receive ask the service what their words say,
@@ -3039,24 +2169,5 @@ mod tests {
         }
         let w = super::action_warning(&act("backup", true, &[], false, &["/bin/b", "now"]));
         assert!(w.contains("run /bin/b now here as the user signed in"), "{w}");
-    }
-
-    /// What cbb leave asks before it deletes the keys, and a root's leave
-    /// with -force: whom it removes, and whether they learn it, which they
-    /// do only while the service runs.
-    #[test]
-    fn leave_asks_what_it_deletes_and_whom_it_removes() {
-        let q = super::leave_question();
-        assert!(q.contains("its keys and the group's files here are deleted"), "{q}");
-        assert!(q.ends_with("Leave the group? [y/N] "), "{q}");
-        let others = ["pi".to_string(), "phone".to_string()];
-        let q = super::force_question(&others, true);
-        assert!(q.contains("removes every other device first: pi, phone."), "{q}");
-        assert!(q.contains("Those connected now learn it at once"), "{q}");
-        assert!(q.ends_with("Remove them all and leave the group? [y/N] "), "{q}");
-        let q = super::force_question(&others, false);
-        assert!(q.contains("the service does not run, so no other device learns\nthat it leaves: pi, phone."), "{q}");
-        assert!(!q.contains("learn it at once"), "{q}");
-        assert!(q.ends_with("Leave the group? [y/N] "), "{q}");
     }
 }

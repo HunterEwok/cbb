@@ -5,15 +5,13 @@
 // scripts write out by hand, which Dependabot does not see (it covers the
 // actions, Go modules, crates, Gradle, npm and Swift packages): qemu, zig,
 // the ESP32 toolchain, z88dk, the cargo tools CI installs, the pinned
-// nightly Rust, Xray-core (whose tags are not versions Go modules accept,
-// so go.mod pins a tag's commit and names the tag in a comment), the Go
-// modules that go.mod pins at a commit and the code copied under
-// third_party, whose newer versions Dependabot never proposes, the ESP32
-// firmware's esp-hal commit, Vale and its Google style, lychee, and so on. For each pin it asks the tool's own registry or
-// release page for its latest stable version and prints one line; it
+// nightly Rust, the code copied under third_party, whose newer versions
+// Dependabot never proposes, the ESP32 firmware's esp-hal commit, Vale and
+// its Google style, lychee, and so on. For each pin it asks the tool's own
+// registry or release page for its latest stable version and prints one line; it
 // exits 1 when a pin is behind, when one tool is pinned at two versions,
-// when the pinned nightly Rust is older than -nightly-days, when a module or
-// copy is more than -lag-days behind a newer version upstream, or when the
+// when the pinned nightly Rust is older than -nightly-days, when a copy
+// is more than -lag-days behind a newer version upstream, or when the
 // esp-hal commit is older than -esp-days, so that the
 // weekly run of the pins workflow fails and mails the maintainer. As
 // Dependabot's cooldown, a version counts only once it has been out for
@@ -54,9 +52,6 @@ type pin struct {
 	// releases returns the stable versions, written as the pin writes
 	// them, each with when it was published.
 	releases func(ctx context.Context) ([]release, error)
-	// check, when set, makes sure the files pin what the version says
-	// (a commit pinned beside the tag it names).
-	check func(ctx context.Context, version string, paths []string) error
 }
 
 // release is a published version.
@@ -75,9 +70,7 @@ var files = []string{
 	"packaging/mips.sh",
 	"packaging/notices.sh",
 	"packaging/fdroid/*.yml",
-	"go.mod",
 	"esp32/Cargo.toml",
-	"internal/third_party/*/README.md",
 	"core/src/third_party/*/README.md",
 	"member/src/third_party/*/README.md",
 	"tools/strings/lint.go",
@@ -100,36 +93,22 @@ var pins = []pin{
 	{name: "XcodeGen", re: regexp.MustCompile(`(?m)^xcodegen_version=([0-9][0-9.]*)\s*$`), releases: githubRelease("yonaskolb/XcodeGen", "")},
 	{name: "Rust (rust-toolchain.toml)", re: regexp.MustCompile(`(?m)^channel = "([0-9][0-9.]*)"\s*$`), releases: githubRelease("rust-lang/rust", "")},
 	{name: "Rust (F-Droid build)", re: regexp.MustCompile(`--default-toolchain ([0-9][0-9.]*)`), releases: githubRelease("rust-lang/rust", "")},
-	{name: "Xray-core (go.mod)", re: xrayRe, releases: githubTag(xrayRepo, "v"), check: xrayCommit},
 	{name: "Vale (tools/strings, tools/docs)", re: regexp.MustCompile(`vale-cli/vale/v3/cmd/vale@v([0-9][0-9.]*)`), releases: githubRelease("vale-cli/vale", "v")},
 	{name: "Google's style for Vale (tools/docs/third_party)", re: regexp.MustCompile(`vale-cli/Google\)\s+release\s+v([0-9][0-9.]*)`), releases: githubRelease("vale-cli/Google", "v")},
 	{name: "lychee", re: regexp.MustCompile(`(?m)^\s+LYCHEE: "?lychee-v([0-9][0-9.]*)"?\s*$`), releases: githubRelease("lycheeverse/lychee", "lychee-v")},
 	{name: "rustup (F-Droid build)", re: regexp.MustCompile(`rustup@([0-9][0-9.]*)`), releases: githubTag("rust-lang/rustup", "")},
 }
 
-// xrayRepo is Xray-core's repository; xrayRe finds the tag that go.mod
-// names beside the commit it pins.
-const xrayRepo = "XTLS/Xray-core"
-
-var xrayRe = regexp.MustCompile(`(?m)^\s+github\.com/xtls/xray-core v\S+-([0-9a-f]{12}) // v([0-9][0-9.]*)\s*$`)
-
-// modulePins are Go modules whose pins Dependabot does not follow: the
-// direct requirements go.mod pins at a commit (a pseudo-version, as for a
-// project with no tagged versions), and the code copied under third_party,
-// whose README names the version it came from. The last group of each
-// pattern is the version. Go's module proxy gives the latest version and
-// when it came out; a pin is behind when that version is newer by more
-// than -lag-days and has been out for the cooldown. Only the lag counts,
-// not the pin's age: gVisor commits every day, amneziawg-go rarely.
-// gVisor's race build on ARM64 kept its network stack from sleeping until
-// a fix of August 2026, which a pin from January went without for months.
+// modulePins are the code copied from Go modules under third_party, whose
+// README names the version it came from; Dependabot does not follow it. The
+// last group of each pattern is the version. Go's module proxy gives the
+// latest version and when it came out; a copy is behind when that version
+// is newer by more than -lag-days and has been out for the cooldown. Only
+// the lag counts, not the copy's age.
 var modulePins = []struct {
 	name, module string
 	re           *regexp.Regexp
 }{
-	{"gVisor (go.mod)", "gvisor.dev/gvisor", regexp.MustCompile(`(?m)^\s+gvisor\.dev/gvisor (v\S+)\s*$`)},
-	{"amneziawg-go (go.mod, internal/third_party)", "github.com/amnezia-vpn/amneziawg-go/v3",
-		regexp.MustCompile(`(?m)^\s+github\.com/amnezia-vpn/amneziawg-go/v3 (v\S+)\s*$|^(v3\.[0-9]+\.[0-9]+\S*) \(module checksum`)},
 	{"go-libpcsclite (member/src/third_party)", "github.com/gballet/go-libpcsclite", regexp.MustCompile(`go-libpcsclite at (v\S+?)\.\s`)},
 	{"mote, for CPace (core/src/third_party)", "rsc.io/cmd/mote", regexp.MustCompile(`rsc\.io/cmd/mote\) (v[0-9.]*[0-9])`)},
 }
@@ -197,14 +176,6 @@ func main() {
 			fmt.Printf("FAIL %s: the latest version: %v\n", p.name, err)
 			bad = true
 			continue
-		}
-		if p.check != nil {
-			for _, v := range sortedKeys(f) {
-				if err := p.check(ctx, v, paths); err != nil {
-					fmt.Printf("FAIL %s: %v\n", p.name, err)
-					bad = true
-				}
-			}
 		}
 		due, newest := choose(rels, time.Now().Add(-time.Duration(*cooldown)*24*time.Hour))
 		latest := newest.version
@@ -582,28 +553,4 @@ func gitlabTag(project, prefix string) func(context.Context) ([]release, error) 
 		}
 		return out, nil
 	}
-}
-
-// xrayCommit checks that the commit go.mod pins for Xray-core is the one
-// of the tag its comment names, so that the comment cannot drift from the
-// pin it describes.
-func xrayCommit(ctx context.Context, version string, paths []string) error {
-	var c struct {
-		SHA string `json:"sha"`
-	}
-	if err := getJSON(ctx, "https://api.github.com/repos/"+xrayRepo+"/commits/v"+version, &c); err != nil {
-		return err
-	}
-	for _, p := range paths {
-		b, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		for _, m := range xrayRe.FindAllSubmatch(b, -1) {
-			if string(m[2]) == version && !strings.HasPrefix(c.SHA, string(m[1])) {
-				return fmt.Errorf("%s pins commit %s, but v%s is %s", p, m[1], version, c.SHA)
-			}
-		}
-	}
-	return nil
 }

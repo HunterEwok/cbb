@@ -55,25 +55,6 @@ object Bench {
     /** Starts another member in no group; its name. */
     fun add(): String = call("op" to "add").str("dev")!!
 
-    /**
-     * Starts another member in no group with a UDP port for a hub's tunnel,
-     * the same number on the emulator's host and in the member; its name and
-     * the port, which this emulator dials at 10.0.2.2.
-     */
-    fun addHub(): Pair<String, Int> {
-        val a = call("op" to "add", "udp" to true)
-        return a.str("dev")!! to a["port"]!!.jsonPrimitive.content.toInt()
-    }
-
-    /**
-     * Starts the run's forwarder, once; its address as this emulator dials
-     * it, which the members reach too, and its key.
-     */
-    fun forwarder(): Pair<String, String> {
-        val a = call("op" to "forwarder")
-        return a.str("addr")!! to a.str("out")!!
-    }
-
     /** This computer's loopback as the emulator dials it. */
     const val HOST = "10.0.2.2"
 

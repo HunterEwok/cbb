@@ -88,7 +88,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Sync clipboard | yes | not yet | yes (through Pi) | ESP32 Wi-Fi, USB, and BLE keyboard firmware is built; sync tracked in [Roadmap](roadmap.md) |
 | Accept connections from phones and Macs | yes | not yet | yes (through Pi) | |
 | Secrets (`copy -secret`) | yes | not yet | yes (`.cbb text -s`, `.cbb copy -s`) | |
-| Sync over the internet | yes (`member/tests/away_live.rs`) | not yet | yes (through Pi) | Excluded on 32-bit MIPS routers (no 64-bit atomics for GotaTun) |
+| Sync over the internet | not yet | not yet | not yet | Not built on the bus ([On the bus](bus.md#not-built)) |
 | Self-update | yes (`cbb update`, Linux and OpenWrt) | not yet | yes (`.cbb update` through Pi) | |
 | Error details switch | yes (`-debug`, `CBB_DEBUG=1`) | not yet | yes (`.cbb -d`) | |
 

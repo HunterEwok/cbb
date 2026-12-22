@@ -192,7 +192,7 @@ func Allowed(uid uint32) string {
 // remote paste to a desktop session of the user uid under grant whose keys
 // req may be pressed now (control.OpKeys); it says why not, or "".
 func AskService(uid uint32, req, grant string) string {
-	c, err := control.DialFor(control.OpKeys)
+	c, err := control.Dial(control.SocketPath())
 	if err != nil {
 		return "the keys helper cannot reach the service: " + err.Error()
 	}

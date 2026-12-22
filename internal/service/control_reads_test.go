@@ -11,56 +11,49 @@ import (
 	"github.com/HunterEwok/cbb/internal/control"
 )
 
-// TestControlReads asks a member's control socket what the apps and cbb
-// update read of it: the version it runs, in a group or not; the tiles to
-// draw and a change of their order; the signed release it holds, the way
-// to the mirror and a waiting bug report, none here.
+// TestControlReads asks the control socket what the apps and cbb update read
+// of it: the version it runs, in a group or not; the tiles to draw and a
+// change of their order, which a restart keeps; the signed release it holds
+// and a waiting bug report, none here.
 func TestControlReads(t *testing.T) {
-	var h hub
-	pi := startService(t, &h, "pi")
-	m, err := pi.do(t, control.Header{Op: "version"}, "")
-	if err != nil || m.Status == nil || m.Status.Version == "" || m.Status.Role != "member" {
-		t.Fatalf("version before a group: %+v, %v", m, err)
+	alone := startService(t, "pi")
+	if m := alone.must(t, control.Header{Op: "version"}, ""); m.Status == nil || m.Status.Version == "" || m.Status.Role != "member" {
+		t.Fatalf("version before a group: %+v", m)
 	}
-	if _, err := pi.do(t, control.Header{Op: control.OpView}, ""); err == nil {
+	if _, err := alone.do(t, control.Header{Op: control.OpView}, ""); err == nil {
 		t.Error("the tiles of no group")
 	}
-	if _, err := pi.do(t, control.Header{Op: control.OpNew}, ""); err != nil {
-		t.Fatal(err)
-	}
-	if m, err := pi.do(t, control.Header{Op: "version"}, ""); err != nil || m.Status.Version == "" {
-		t.Fatalf("version in a group: %+v, %v", m, err)
-	}
 
-	m, err = pi.do(t, control.Header{Op: control.OpView}, "")
-	if err != nil || len(m.View) == 0 {
-		t.Fatalf("view: %+v, %v", m, err)
+	pi := startInGroup(t, "pi")
+	if m := pi.must(t, control.Header{Op: "version"}, ""); m.Status.Version == "" {
+		t.Fatalf("version in a group: %+v", m)
 	}
-	var view map[string]any
-	if err := json.Unmarshal(m.View, &view); err != nil {
-		t.Fatalf("view %s: %v", m.View, err)
+	view := func() string {
+		t.Helper()
+		m := pi.must(t, control.Header{Op: control.OpView}, "")
+		var v map[string]any
+		if err := json.Unmarshal(m.View, &v); err != nil {
+			t.Fatalf("view %s: %v", m.View, err)
+		}
+		return string(m.View)
 	}
-	if !strings.Contains(string(m.View), pi.status(t).Device) {
-		t.Errorf("the view does not show this device: %s", m.View)
+	if v := view(); !strings.Contains(v, pi.status(t).Device) {
+		t.Errorf("the view does not show this device: %s", v)
 	}
 	newSet := json.RawMessage(`{"op":"new","name":"desk","devices":[]}`)
-	if m, err := pi.do(t, control.Header{Op: control.OpArrange, Arrange: newSet}, ""); err != nil || !strings.Contains(string(m.View), "desk") {
-		t.Errorf("arrange new: %+v, %v", m, err)
+	if m := pi.must(t, control.Header{Op: control.OpArrange, Arrange: newSet}, ""); !strings.Contains(string(m.View), "desk") {
+		t.Errorf("arrange new: %s", m.View)
 	}
-	if _, err := pi.do(t, control.Header{Op: control.OpArrange}, ""); err == nil || !strings.Contains(err.Error(), "which change") {
-		t.Errorf("arrange without a change: %v", err)
-	}
-	if _, err := pi.do(t, control.Header{Op: control.OpArrange, Arrange: json.RawMessage(`{"op":"fly"}`)}, ""); err == nil || !strings.Contains(err.Error(), "does not read") {
-		t.Errorf("arrange of an unknown change: %v", err)
+	pi.refused(t, control.Header{Op: control.OpArrange}, "", "which change")
+	pi.refused(t, control.Header{Op: control.OpArrange, Arrange: json.RawMessage(`{"op":"fly"}`)}, "", "does not read")
+	pi.refused(t, control.Header{Op: control.OpReleaseHeld}, "", "no signed release")
+	pi.refused(t, control.Header{Op: control.OpUpdateWay}, "", "cannot do this yet")
+	if m := pi.must(t, control.Header{Op: control.OpBug}, ""); len(m.Payload) != 0 {
+		t.Errorf("bug with none waiting: %+v", m)
 	}
 
-	if _, err := pi.do(t, control.Header{Op: control.OpReleaseHeld}, ""); err == nil || !strings.Contains(err.Error(), "no signed release") {
-		t.Errorf("release_held without one: %v", err)
-	}
-	if m, err := pi.do(t, control.Header{Op: control.OpUpdateWay}, ""); err != nil || len(m.Payload) != 0 {
-		t.Errorf("update_way without VLESS: %+v, %v", m, err)
-	}
-	if m, err := pi.do(t, control.Header{Op: control.OpBug}, ""); err != nil || len(m.Payload) != 0 {
-		t.Errorf("bug with none waiting: %+v, %v", m, err)
+	pi = restartService(t, pi)
+	if v := view(); !strings.Contains(v, "desk") {
+		t.Errorf("the view after a restart: %s", v)
 	}
 }

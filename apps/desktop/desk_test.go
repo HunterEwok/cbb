@@ -227,14 +227,14 @@ func TestDeskActions(t *testing.T) {
 		{func() { d.Leave(false) }, "leave -yes", "", "Left the group. This computer can join a group again."},
 		{func() { d.Leave(true) }, "leave -force -yes", "", "Left the group. Devices that were not connected keep the group until each one leaves it."},
 		{func() { d.SetRelay("off", "") }, "global relay off", "", "The group meets at no relay now."},
-		{func() { d.SetRelay("default", "") }, "global relay default -yes", "", "The group meets at the project's relay now."},
-		{func() { d.SetRelay("198.51.100.9:8765", "KEY") }, "global relay 198.51.100.9:8765 -key KEY -yes", "", "The group meets at this relay now."},
+		{func() { d.SetRelay("default", "") }, "global relay default", "", "The group meets at the project's relay now."},
+		{func() { d.SetRelay("198.51.100.9:8765", "KEY") }, "global relay 198.51.100.9:8765 KEY", "", "The group meets at this relay now."},
 		{func() { d.Freeze("mac") }, "freeze mac", "", "Frozen."},
 		{func() { d.Unfreeze("mac") }, "unfreeze mac", "", "Unfrozen."},
 		{func() { d.MakeHub("mac", false, true) }, "global hub -on mac -forward-only", "", "It is a hub now that only passes the copies on, and reads none of them."},
 		{func() { d.MakeHub("mac", false, false) }, "global hub -on mac", "", "It is a hub now."},
-		{func() { d.MakeHub("", true, false) }, "global hub -firewall no -away-on", "yes\n", "It is a hub now."},
-		{func() { d.MakeHub("", false, false) }, "global hub -firewall no", "", "It is a hub now."},
+		{func() { d.MakeHub("", true, false) }, "global on -yes; global hub", "", "It is a hub now."},
+		{func() { d.MakeHub("", false, false) }, "global hub", "", "It is a hub now."},
 		{func() { d.StopHub("") }, "global hub off -yes", "", "It is no hub any more."},
 		{func() { d.StopHub("srv") }, "global hub off -on srv -yes", "", "It is no hub any more."},
 		{d.Resolve, "resolve", "", "Both histories are void. The device signs its records again by itself."},
@@ -248,7 +248,11 @@ func TestDeskActions(t *testing.T) {
 	} {
 		runs = nil
 		c.do()
-		if len(runs) != 1 || strings.Join(runs[0].args, " ") != c.args || runs[0].input != c.input {
+		var lines []string
+		for _, r := range runs {
+			lines = append(lines, strings.Join(r.args, " "))
+		}
+		if strings.Join(lines, "; ") != c.args || runs[0].input != c.input {
 			t.Errorf("ran %+v, want cbb %s with %q", runs, c.args, c.input)
 		}
 		if d.message != c.says {

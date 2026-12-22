@@ -3,9 +3,7 @@
 
 // Package keyseal names a secret sealed by the device's hardware
 // (docs/protocol.md, section 17): by a TPM, or by a Mac's Secure Enclave.
-// It imports neither, so that a package that keeps such secrets in a file
-// (internal/tunnel, also in the phones' tunnel) does not pull in the code
-// that seals them.
+// It holds no code that seals: that is internal/group's Sealer.
 package keyseal
 
 import "github.com/HunterEwok/cbb/internal/tpmkey"

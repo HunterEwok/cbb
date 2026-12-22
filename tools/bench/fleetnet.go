@@ -132,3 +132,33 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		return err
 	})
 }
+
+// moveTo moves d from its network to net for good, as a computer taken
+// from home to another place.
+func moveTo(ctx context.Context, d *Device, net string) error {
+	if _, err := docker(ctx, "network", "connect", net, d.Container); err != nil {
+		return err
+	}
+	if _, err := docker(ctx, "network", "disconnect", d.Network, d.Container); err != nil {
+		return err
+	}
+	d.Network = net
+	return nil
+}
+
+// refusedSync checks that a copy on from does not reach to within wait.
+func refusedSync(ctx context.Context, g *benchGroup, from, to *Device, what string, wait time.Duration) error {
+	text := "cbb-bench " + g.run + " " + what
+	if err := Copy(ctx, from, text); err != nil {
+		return err
+	}
+	time.Sleep(wait)
+	got, err := Paste(ctx, to)
+	if err != nil {
+		return err
+	}
+	if got == text {
+		return fmt.Errorf("%s reached %s", what, to.Name)
+	}
+	return nil
+}

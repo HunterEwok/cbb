@@ -15,7 +15,7 @@ procedures, see [Test bench catalogue](testbench-catalogue.md),
 Before each release, an automated bench of real devices runs the user-facing and security cases
 that CI cannot cover and reports pass or fail with logs, without manual copy-and-paste.
 
-CI covers unit tests with `-race`, multi-member Docker end-to-end tests, headless Wayland and X11
+CI covers unit tests with `-race`, the service with a ready-made group, headless Wayland and X11
 clipboard tests, platform installers, cross-implementation tests across Go, Rust, Swift, and
 Kotlin, and `cbb` without `cbb-helper`. The hardware bench covers what CI cannot:
 
@@ -64,14 +64,10 @@ Devices are identified by role; the private inventory (section 13) maps each rol
 | `router` | OpenWrt router reachable as root over SSH | Home router | `procd` service on the `lan` zone, dynamic `fw4` rules, and optional router hub. |
 | `bsd` | FreeBSD host or VM with passwordless `sudo` | LAN (bridged) | `rc.d` service and `pf` or `ipfw` rules; headless member and optional hub. |
 | `remote` | Linux server with a public address | Internet | Headless away member with public IPv4/IPv6 and no NAT; also exercises `cbb copy` and `cbb paste` without a desktop. |
-| `relay` | Linux server with a public address | Internet | Runs `cbb forward` and `cbb relay -open`; serves as packet capture point; never joins a group. |
 
 The Android emulator sits behind its own NAT: it reaches host loopback as `10.0.2.2` and LAN
 addresses, sees no local mDNS, accepts no direct incoming connections without forwarding, and scans
-QR codes only via injected images. In the `phone` suite, the harness builds and pushes
-`tools/bench/udprelay` onto the emulator and tunnels datagrams over TCP through `adb forward` so
-fleet members can reach UDP ports opened by the Android app (because the emulator console's UDP
-redirect does not reach Wi-Fi-only Android images). Features that require physical phones (live
+QR codes only via injected images. Features that require physical phones (live
 mDNS discovery, real battery optimization, hardware security chips, and accessibility overlays)
 are tracked in [Platform parity](../parity.md#on-real-devices).
 
@@ -90,7 +86,6 @@ The bench tests two group layouts:
 | N1 | Single LAN with mDNS | The local network in its normal state. |
 | N2 | Two subnets (LAN + IoT) | Existing secondary subnet with OpenWrt firewall rules toggled between open, LAN-to-IoT only, and closed. |
 | N3 | Internet: one device on an external network | Isolated router VLAN/Wi-Fi with internet access and no route to LAN/IoT (`desktop` moves there and back), or `remote` on a public server with no NAT. |
-| N4 | Internet through a forwarder | Same as N3, with the hub reachable only through `cbb forward`. |
 | N5 | Degraded network | `tc netem` on Linux devices (latency, packet loss, reordering, bandwidth cap), always paired with an automatic revert timer. |
 | N6 | Network outage | Firewall rules dropping the member port or tunnel port temporarily, always paired with an automatic revert timer; never switches Wi-Fi on `small`. |
 | N7 | IPv4-only or IPv6-only tunnel | Address family chosen per run in `cbb global hub` addresses. |
@@ -164,8 +159,7 @@ devices converge on the same text.
 - **Removing an ordinary member**: Removing any non-admin member leaves the group intact with no
   re-pairing required.
 - **Upgrades**: Upgrading devices one by one follows the compatibility rules in
-  [Versions and compatibility](../reference/compatibility.md) (`tools/e2e/upgrade.sh` tests
-  upgrades in CI).
+  [Versions and compatibility](../reference/compatibility.md).
 - **Uninstall**: Removing `cbb` leaves no service, agent, or firewall rules, preserves keys without
   `--purge` / `-Purge`, and removes all state with `--purge` / `-Purge`.
 
@@ -311,7 +305,7 @@ Available suites:
   every selected device.
 - `reset`: with `-build DIR`, performs a full purge and reinstall (`R1`) of release archives from
   `DIR`; with `-quick`, keeps installs and wipes service state only.
-- `smoke`, `full`, `faults`, `desktop`, `away`, `relay`: real-device suites (see [Suites](#suites)).
+- `smoke`, `full`, `faults`, `desktop`: real-device suites (see [Suites](#suites)).
 - `fleet`, `time`, `phone`: self-contained suites that run locally using Docker (and `adb` for
   `phone`) without requiring a device inventory.
 - `all`: runs `check`, then each real-device suite separated by a quick reset, plus `fleet` (when
@@ -330,9 +324,8 @@ Key flags (`tools/bench/main.go`):
 | `-timeout DUR` | `20s` | Maximum wait for a copy to arrive. |
 | `-build DIR` | *(none)* | Directory of release archives and `SHA256SUMS` for `reset`. |
 | `-quick` | `false` | For `reset`: wipe state only without reinstalling. |
-| `-stop-forwarder` | `false` | For `away`: include F7 (stops and restarts the configured forwarder). |
 | `-disruptive` | `false` | For `desktop`: enable screen lock, sleep/wake, reboot, and macOS firewall toggling (Q3, I18, H7, H8). |
-| `-cbb FILE` | *(none)* | Linux `cbb` binary for `fleet`, `phone`, and `all` (`cbb-helper`, `cbb-forward`, and `cbb-relay` in the same directory are mounted automatically when present). |
+| `-cbb FILE` | *(none)* | Linux `cbb` binary for `fleet`, `phone`, and `all` (`cbb-helper` in the same directory is mounted automatically when present). |
 | `-cbb-time FILE` | *(none)* | Time-scaled Linux `cbb` binary (`--features benchtime`) for `time` and `all`. |
 | `-fleet-size N` | `16` | Member count for `E3-many` in `fleet`. |
 | `-scenario LIST` | *(all)* | Comma-separated scenario names to run in `fleet` or `time` (for example `T2-tmux,K6-clock`). |
@@ -419,23 +412,24 @@ repository because they contain local network addresses.
 
 ### Suites
 
+The suites make their groups by pairing, which the bus cannot do yet
+([On the bus](../bus.md#not-built)): they run again when it can.
+
 | Suite | What it runs | Typical time | When to run |
 |---|---|---|---|
 | `check` | SSH reachability, clock skew (≤ 2 s), `cbb version`, and group state on every selected device (`U1`). | < 1 min | Before any real-device run |
 | `smoke` | Forms a layout A group and sends one text from every member on the local network to every other (`G3`, `G23`, `U1`). | ~10 min | After changes to `cbb` |
 | `full` | Sync matrix `C1`–`C5`, `C7`, `C8` across all local pairs; `F1` (`SIGKILL` recovery); `P35` (container lockdown, restart, recreate); `P34` (sync on/off); `C6`/`S10` (secret copy off disk and 60 s expiry); `S11` (local socket access); `S16` (state permissions); and `S15` (clean logs). | ~2 h | Before each release candidate |
-| `away` | `P11` (invitation join through forwarder, bidirectional sync, `cbb global off`/`on`); `F6` (hub stopped); `P37` (hub move to an admin, refused for container/MIPS); `P36` (multiple-hub failover and failback); and `F7` (forwarder stopped, only with `-stop-forwarder`). | ~15 min | Before each release; after tunnel changes |
-| `relay` | `P12`: members meet via the blind relay, sync both ways, and reject a wrong relay key. | ~5 min | Before each release; after relay changes |
 | `faults` | `E7` (`tc netem` 30% loss, 300 ms delay, reordering on hub); `E8` (member port blocked 1 min); `E11`/`U6` (`SIGSTOP` hung service); `U5` (stopped service errors in both modes); and `U7` (truncated `identity.json`). Every fault installs a `systemd-run` revert timer on the target. | ~15 min | Before each release |
 | `desktop` | Live desktop clipboard, agent, and paste cases on Linux, macOS, and Windows: echo and clipboard-history suppression (`Y24`, `Y25`), password manager marks (`Y31`), received secret marks and expiry (`Y32`), deliberate `cbb copy` with sync off and on (`M2`), Linux agent lifecycle (`H2`), `tmux` copy/paste (`H3`), large-copy fetch progress (`O13`), log rotation (`I21`), Linux primary selection (`Y26`), HTML and PNG transfers (`O1`, `O4`), Wayland/XWayland session check (`H1`), `uinput` keys helper (`T15`), console `tmux` (`H4`), TPM key listing (`K13`), Flatpak portals (`O12`), and Windows remote paste/type, secret hygiene, and paste log (`T3`, `T5`, `T11`, `T12`). With `-disruptive`, also tests quick actions (`Q3`), sleep/wake (`I18`), Windows lock (`H7`), and macOS firewall modes (`H8`). | ~15 min | Before each release; after agent or desktop changes |
-| `fleet` | 76 containerized scenarios (`FleetSuite` in `tools/bench/fleetsuite.go`) covering pairing windows and limits, admin roles, freezing, removal, renaming, group isolation, partitions and multi-hop forwarding, sync/mute/TTL settings, discovery/mDNS/dial rules/heartbeats/handshakes/queues/junk, remote paste and TV remotes (via `tools/bench/forge`), quick actions, internet-sync hubs/forwarder/relay/AmneziaWG/VLESS/only-CBB egress checks, end-to-end sealed copies and commands, installer/update/feed/cache/ufw/systemd-hardening cases, packet-capture confidentiality checks (`S1`, `S2`, `S9`, `S18`), protocol fuzzing (`S20`, duration `-fuzz-for`), latency/throughput/large-transfer/many-member load tests (`E1`–`E6`, `E9`, `E12`), random walk (`G40`, repeatable with `CBB_BENCH_SEED`), and optional soak (`E10-soak`, `-soak-for`). Run individual scenarios with `-scenario NAME,...`. | ~60 min | Before each release; weekly via `weekly.sh` |
-| `time` | Five time-scaled and clock-shifted scenarios (`TimeSuite` in `tools/bench/timesuite.go`) using `-cbb-time`: `K1-renewal` (certificate renewal `K1`/`K7`, credential periods `W39`, and expiry `K4`), `K6-clock` (1970, +1 h, +3 h, +2 d, +10 d, +3 y, clock mark `Y14`, command clock checks `T8`), `W12-hub-key` (hub WireGuard key handover), `K5-ca-end` (certificates capped at CA expiry), and `W46-xhttp` (VLESS over XHTTP behind a web server and mirror updates `W47`). | ~15 min | Before each release; weekly via `weekly.sh` |
-| `phone` | Android instrumented tests (`apps/android/app/src/androidTest`) on an `adb` emulator paired with fleet containers over `10.0.2.2`, `adb forward`, and `tools/bench/udprelay`: pairing by 6-digit code, send/fetch, background receive, send-mode isolation, remote paste, quick-action response, rename/remove notifications, tile/widget send, file sharing, sensitive secrets, and the hub tunnel for sync over the internet (`A1`, `A6`, `A12`, `M7`, `O11`, `Q8`, `T16`, `W5`, `W42`, `Y35`). Runs in CI's `Android app on an emulator` job. | ~15 min | Every pull request touching Android or `cbb` |
+| `fleet` | Containerized scenarios (`FleetSuite` in `tools/bench/fleetsuite.go`) covering pairing windows and limits, admin roles, freezing, removal, renaming, group isolation, partitions and multi-hop forwarding, sync/mute/TTL settings, discovery/mDNS/dial rules/heartbeats/handshakes/queues/junk, remote paste and TV remotes (via `tools/bench/forge`), quick actions, end-to-end sealed copies and commands, installer/update/feed/cache/ufw/systemd-hardening cases, protocol fuzzing (`S20`, duration `-fuzz-for`), latency/throughput/large-transfer/many-member load tests (`E1`–`E6`, `E9`, `E12`), random walk (`G40`, repeatable with `CBB_BENCH_SEED`), and optional soak (`E10-soak`, `-soak-for`). Run individual scenarios with `-scenario NAME,...`. | ~60 min | Before each release; weekly via `weekly.sh` |
+| `time` | Two time-scaled and clock-shifted scenarios (`TimeSuite` in `tools/bench/timesuite.go`) using `-cbb-time`: `K1-renewal` and `K6-clock` (1970, +1 h, +3 h, +2 d, +10 d, +3 y, clock mark `Y14`, command clock checks `T8`). | ~10 min | Before each release; weekly via `weekly.sh` |
+| `phone` | Android instrumented tests (`apps/android/app/src/androidTest`) on an `adb` emulator paired with fleet containers over `10.0.2.2`, and `adb forward`: pairing by 6-digit code, send/fetch, background receive, send-mode isolation, remote paste, quick-action response, rename/remove notifications, tile/widget send, file sharing, and sensitive secrets (`A1`, `A6`, `A12`, `M7`, `O11`, `Q8`, `T16`, `Y35`). Runs in CI's `Android app on an emulator` job. | ~15 min | Every pull request touching Android or `cbb` |
 
 In addition to `tools/bench`, CI UI and platform jobs count toward catalogue coverage under the
 `ci` suite in `tools/bench/catalogue.go`: headless browser tests for the tray app (`apps/desktop`),
 XCUITest for the iPhone and Mac apps (`apps/ios/CBBUITests`, `apps/macos/CBBMacUITests`),
-Robolectric tests for Android (`ScreensTest`), OpenWrt/FreeBSD/F-Droid/upgrade jobs, and
+Robolectric tests for Android (`ScreensTest`), OpenWrt/FreeBSD/F-Droid jobs, and
 `release-check`.
 
 Security cases run inside `full` (real-device `S10`, `S11`, `S15`, `S16`) and `fleet` (`S1`–`S9`,
@@ -449,12 +443,11 @@ where noted in [Test bench cases](testbench-cases.md). Soak runs through `fleet 
 
 - Every selected device in the inventory is reachable over SSH.
 - Binaries under test come from a green CI run (`ci-ok`).
-- `relay` runs the forwarder and blind relay from the same commit.
 - Every device clock is within 2 s of `controller` (`check` enforces `maxSkew = 2s`).
 
 **Exit criteria** (required before publishing a release):
 
-- All applicable automated suites (`smoke`, `full`, `faults`, `desktop`, `away`, `relay`, `fleet`,
+- All applicable automated suites (`smoke`, `full`, `faults`, `desktop`, `fleet`,
   `time`, and `phone`) pass on the release candidate.
 - Every security test passes (section 9 and catalogue `S1`–`S26`); security failures have no
   exceptions.
@@ -510,23 +503,13 @@ setup = "~/cbb/tools/bench/setup-docker.sh"
 os = "linux"
 ssh = "user@remote.example.net"
 clipboard = "none"
-roles = ["away"]         # away only: joins by invitation in the away suite
+roles = ["away"]
 firewall = "no"
 
 [router]
 ssh = "root@router.lan"
 kind = "openwrt"
 away_network = "bench_away"
-
-[forwarder]
-address = "relay.example.net:8764"
-key = "<key>"            # cbb forward -show-key on the server
-ssh = "user@relay.example.net" # for F7 (-stop-forwarder)
-service = "cbb-forward"
-
-[relay]
-address = "relay.example.net:8765"
-key = "<key>"            # cbb relay -show-key on the server
 ```
 
 Inventory field rules (`tools/bench/inventory.go`):
@@ -568,7 +551,6 @@ each from a checkout of the repository:
 | Controller SSH to localhost | `controller` | `sh tools/bench/setup-controller.sh setup [KEY]` | `sh tools/bench/setup-controller.sh teardown` |
 | Bench build-signing key (for macOS) | `controller` | `ssh-keygen -t ed25519 -N '' -f ~/.ssh/cbb_bench_sign -C cbbbench` | Delete `~/.ssh/cbb_bench_sign` and `~/.ssh/cbb_bench_sign.pub` |
 | Mac root helper (`cbbbench-root`) | Mac | `sudo sh tools/bench/setup-mac.sh setup -signer cbb_bench_sign.pub` | `sudo sh tools/bench/setup-mac.sh teardown` |
-| Open blind relay (`relay` suite) | Server alongside forwarder | `sudo sh tools/bench/setup-relay.sh setup [PORT]` (open `PORT` TCP/UDP in provider firewall too) | `sudo sh tools/bench/setup-relay.sh teardown [--purge]` |
 
 On macOS, `setup-mac.sh` installs `/usr/local/libexec/cbbbench/cbbbench-root` and a sudoers rule
 (`/etc/sudoers.d/cbbbench-root`) allowing the bench user passwordless `sudo` for `cbbbench-root`

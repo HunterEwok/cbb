@@ -20,7 +20,7 @@ func fileKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	if r.Do(p+"start", func() error {
 		for i := range ds {
 			var err error
-			if ds[i], err = f.Add(ctx, adminInFile+"=no"); err != nil {
+			if ds[i], err = f.Add(ctx); err != nil {
 				return err
 			}
 		}

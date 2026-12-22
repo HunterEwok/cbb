@@ -4,7 +4,7 @@
 //! What a computer says about itself to its group, how long a quick action
 //! may take, and whether it may hold the keys of the group's root or an
 //! admin (docs/design.md, "Full members, admins and the operating
-//! system"); the writers of the records are `crate::writers`.
+//! system").
 
 use std::time::Duration;
 
@@ -17,6 +17,33 @@ pub fn os_name() -> &'static str {
         "windows" => "windows",
         _ => "linux",
     }
+}
+
+/// What kind of computer this is, where it is not an ordinary one: "board"
+/// for a small one such as a Raspberry Pi or a router.
+pub(crate) fn form() -> &'static str {
+    if std::path::Path::new("/proc/device-tree/model").exists() { "board" } else { "" }
+}
+
+/// The system's version, as a person names it; empty where nothing says.
+pub(crate) fn os_version() -> String {
+    os_release(&std::fs::read_to_string("/etc/os-release").unwrap_or_default())
+}
+
+/// The pretty name of os-release, or its name and version when that is too
+/// long.
+fn os_release(text: &str) -> String {
+    let get = |key: &str| {
+        text.lines()
+            .find_map(|l| l.strip_prefix(key).and_then(|v| v.strip_prefix('=')))
+            .map(|v| v.trim_matches(|c| c == '"' || c == '\'').to_string())
+            .unwrap_or_default()
+    };
+    let pretty = get("PRETTY_NAME");
+    if !pretty.is_empty() && pretty.len() <= 32 {
+        return pretty;
+    }
+    format!("{} {}", get("NAME"), get("VERSION_ID")).trim().to_string()
 }
 
 /// How long a quick action may take on its device, as Go's actionWait.
@@ -47,4 +74,23 @@ pub(crate) fn keys_allowed() -> Result<()> {
         )));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn os_release_names() {
+        assert_eq!(
+            os_release(
+                "NAME=\"Raspbian GNU/Linux\"\nVERSION_ID=\"13\"\nPRETTY_NAME=\"Raspbian GNU/Linux 13 (trixie)\"\n"
+            ),
+            "Raspbian GNU/Linux 13 (trixie)"
+        );
+        assert_eq!(
+            os_release("NAME=SteamOS\nVERSION_ID=3.7\nPRETTY_NAME=\"SteamOS Holo with a very long pretty name\"\n"),
+            "SteamOS 3.7"
+        );
+    }
 }

@@ -4,9 +4,8 @@
 For engineers who work on the core. The core stands on the
 [Ciphered Private Bus](https://github.com/HunterEwok/ciphered-private-bus) (CPB): the crate
 `cbb-bus` (`bus/`) is the second of three levels, and the only one that calls the bus. It holds a
-group that exists already and exchanges texts in it. The phones' apps run on it
-([app API](api.md), "The engine on the bus"); the service runs on the records of
-[the protocol](protocol.md).
+group that exists already and exchanges texts in it. The service and the phones' apps run on it
+([app API](api.md), "The engine on the bus").
 
 ## Three levels
 
@@ -142,7 +141,12 @@ this table.
 - images, files and secrets, and texts over 64 KiB, by `get` and `range`;
 - group settings and admins;
 - commands: paste, actions, mute;
-- turning the exchange off on this device, and leaving a group;
+- turning the exchange off on this device, for good or for a while, and leaving a group;
+- a device's name at joining, and everything allowed on it by default (D-152);
+- the port and the interfaces of this device, which `CBB_PORT` and `CBB_INTERFACES` set;
+- releases that one device of the group fetches for the others;
+- an action that another program of the same user follows or answers;
+- a TPM's seal over the records on the disk;
 - the proof that a device's key is in its hardware;
 - the way over the internet;
 - the apps' words for the reason `host_silent` (the host did not answer yet);

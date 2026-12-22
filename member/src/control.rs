@@ -117,69 +117,25 @@ pub struct Header {
     pub on: Option<bool>,
     /// The answer to sync and muted: where sync and the mute stand.
     #[serde(flatten, default, skip_serializing_if = "Option::is_none")]
-    pub standing: Option<crate::sync::Standing>,
+    pub standing: Option<Standing>,
     /// In rename, the device's new name.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub new_name: String,
-    /// In pair and join: the code; in pair by QR code, the joiner's
-    /// addresses and its certificate's fingerprint.
+    /// In remote code: the code a TV shows.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub code: String,
+    /// In away hub: the hub's addresses on the internet.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub addrs: Vec<String>,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub fingerprint: String,
-    /// In the answer to pair: the seconds the window stays open, and an
-    /// address of this member for a joiner whose network has no multicast.
+    /// In invite: how many seconds the invitation is valid.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub expires: i64,
+    /// In remote add: the TV's address.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub address: String,
-    /// In join: the capabilities cbb pair -caps gave, in place of the
-    /// service's (name, if not empty, is cbb pair -name's in place of the
-    /// service's -name).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub caps: Option<Vec<String>>,
-    /// In join: wait for a member to dial this device, rather than dial
-    /// the member whose code it was given.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub listen: bool,
-    /// In away hub: the UDP port (0 for the member port), the forwarder and
-    /// its key, AmneziaWG, VLESS, and to keep the hub's settings where the
-    /// message gives none; in away hub-off, to stop the group's only hub.
-    #[serde(default, skip_serializing_if = "is_zero_i")]
-    pub port: i64,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub forwarder: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub forwarder_key: String,
-    /// away relay: the relay's address, with its key's pin or `default`.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub relay: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub relay_key: String,
-    /// away relay: the relays after the first, each its address and its
-    /// key's pin with a space between, which only the root of a group of
-    /// 0.6 takes (cbb global relay with several).
+    /// In away relay: the relays' addresses; none for no relay.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub relays: Vec<String>,
-    /// away hub: AmneziaWG on, for networks that block VPNs. A hub
-    /// serves plain WireGuard unless asked; one set again keeps what it
-    /// had where the request says neither this nor obfuscate_off.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub obfuscate_on: bool,
-    /// away hub: plain WireGuard, AmneziaWG off; VLESS goes off with it.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub obfuscate_off: bool,
-    /// away hub: VLESS at the forwarder on, for networks that let only the
-    /// web through; it carries AmneziaWG, which goes on with it.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub vless_on: bool,
-    /// away hub: no VLESS at the forwarder.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub vless_off: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub keep: bool,
     /// In leave, on the group's root: remove every other device first
     /// (D-83); in away hub-off: go on although it is the last hub.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -193,10 +149,6 @@ pub struct Header {
     /// device IDs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub leave: Vec<String>,
-    /// In the answer to leave with force: the devices connected then that
-    /// took their removal (`leave` names every device removed).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub reached: Vec<String>,
     /// In an inject to a desktop session, the grant its desktop connector
     /// hands the uinput helper, which asks with keys whether it may press
     /// the paste's keys.
@@ -213,12 +165,6 @@ pub struct Header {
     /// empty for a preset.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub command: Vec<String>,
-    /// The text of a remote invitation: made by invite, used by join.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub invite: String,
-    /// In invite: a device to confirm, before it is admitted.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub joining: Option<Joining>,
 }
 
 impl core::fmt::Debug for Header {
@@ -262,20 +208,8 @@ impl core::fmt::Debug for Header {
             .field("code", &cbb_core::secret::Redacted(self.code.len()))
             .field("addrs", &self.addrs)
             .field("leave", &self.leave)
-            .field("fingerprint", &self.fingerprint)
             .field("expires", &self.expires)
             .field("address", &self.address)
-            .field("listen", &self.listen)
-            .field("port", &self.port)
-            .field("forwarder", &self.forwarder)
-            .field("forwarder_key", &self.forwarder_key)
-            .field("relay", &self.relay)
-            .field("relay_key", &self.relay_key)
-            .field("obfuscate_on", &self.obfuscate_on)
-            .field("obfuscate_off", &self.obfuscate_off)
-            .field("vless_on", &self.vless_on)
-            .field("vless_off", &self.vless_off)
-            .field("keep", &self.keep)
             .field("force", &self.force)
             .field("forward_only", &self.forward_only)
             .field("hubs", &self.hubs)
@@ -283,21 +217,36 @@ impl core::fmt::Debug for Header {
             .field("keyboard", &self.keyboard)
             .field("act", &self.act)
             .field("command", &self.command)
-            .field("invite", &cbb_core::secret::Redacted(self.invite.len()))
-            .field("joining", &self.joining)
             .finish()
     }
 }
 
-/// A device that used a remote invitation, for the admin to confirm, as
-/// Go's control.Joining.
-#[derive(Serialize, Deserialize, Default, Debug, Clone)]
-pub struct Joining {
-    pub id: String,
-    pub name: String,
-    pub os: String,
-    pub fingerprint: String,
+/// Where this device's sync stands (docs/design.md, "Sync on and off"): the
+/// answer to sync and muted.
+#[derive(Serialize, Deserialize, Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Standing {
+    /// Sync is off here for sync_off_ms more, 0 for until it is turned on.
+    pub sync_off: bool,
+    pub sync_off_ms: i64,
+    /// An admin muted this device for muted_ms more, 0 for until an admin
+    /// unmutes it.
+    pub muted: bool,
+    pub muted_ms: i64,
 }
+
+/// An error of the engine as the cause of a request's: it keeps the code,
+/// which the app API's answers and `why` carry.
+#[derive(Debug)]
+pub struct EngineError(pub cbb_api::v1::Error);
+
+impl core::fmt::Display for EngineError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let e = &self.0;
+        if e.details.is_empty() { f.write_str(&e.code) } else { write!(f, "{}: {}", e.code, e.details) }
+    }
+}
+
+impl core::error::Error for EngineError {}
 
 /// A part of a copy of images or files on the socket, as Go's
 /// control.Part: clipboard data of a type, or a file or folder at a path.
@@ -337,17 +286,8 @@ fn is_zero_us(n: &usize) -> bool {
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 pub struct Status {
     pub device: String,
-    /// The interfaces on networks this device has not met its group on,
-    /// where it does not publish itself (cbb network makes them known).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub quiet: Vec<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub group: String,
-    /// The group as a blind relay of the owner's lists it: its root key and
-    /// the two halves of its recovery key in hex, separated by colons, the
-    /// value of `cbb relay -group` (cbb status -relay); empty in no group.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub relay_group: String,
     pub role: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub os: String,
@@ -375,13 +315,10 @@ pub struct Status {
     pub muted: bool,
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub muted_until_ms: i64,
-    /// Sync over the internet; None while it is off.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub away: Option<Away>,
     /// Remote paste on this device; None when in no group.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paste: Option<Paste>,
-    /// The Hub setting (crate::huballow): on, this computer is one of the
+    /// The Hub setting: on, this computer is one of the
     /// group's hubs while sync over the internet is on here.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hub_allow: bool,
@@ -406,7 +343,7 @@ pub struct Status {
     /// This device's quick actions, the presets in their order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub actions: Vec<Action>,
-    /// How far the group's records stop the exchange: "secrets" or "full",
+    /// "full" while the group's records stop the exchange,
     /// empty when nothing stops (docs/protocol.md, section 10, "Stopping
     /// the exchange").
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -424,54 +361,17 @@ pub struct Status {
     /// root's and admins' keys, else hardware (D-151).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub key_level: String,
-    /// Why this device's own key is in a file although the machine has a
-    /// TPM or a Secure Enclave.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub key_problem: String,
     /// How long a copy lives in the group, by the root's word (D-129).
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub ttl_ms: i64,
     /// How long a secret lives in the group.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub secret_ttl_ms: i64,
-    /// The conflicts that stop the group until its root decides.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub conflicts: Vec<Conflict>,
-    /// How many records of a later version this member keeps.
-    #[serde(default, skip_serializing_if = "is_zero_u")]
-    pub newer: usize,
-    /// When this device's member certificate ends, in Unix milliseconds.
-    #[serde(default, skip_serializing_if = "is_zero_i")]
-    pub cert_ends_ms: i64,
-    /// The members on the local network that could not connect to this device and sync
-    /// with it only because it dials them back, as Go's Unreached.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub unreached: Vec<String>,
-    /// The member port, as Go's Port; 0 when this device does not listen.
-    #[serde(default, skip_serializing_if = "is_zero_i")]
-    pub port: i64,
     /// Why this device does not sync, the reason that stops the most first
     /// (cbb_core::why; docs/apps.md, "Why it does not sync"); empty when
     /// everything syncs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub why: Vec<cbb_core::why::Reason>,
-    /// The member's notices about the group (`crate::notices`; docs/apps.md,
-    /// "Notices"), as the phones' apps get them: `{id, kind, args,
-    /// dismissable}`; the op `dismiss` hides one whose dismissable is true.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub notices: Vec<serde_json::Value>,
-}
-
-/// A conflict of the group's records, as Go's control.Conflict: admins,
-/// fork, two_histories, admits or ids, and the signers' devices.
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
-pub struct Conflict {
-    pub kind: String,
-    pub devices: Vec<String>,
-}
-
-fn is_zero_u(n: &usize) -> bool {
-    *n == 0
 }
 
 /// A quick action as the device's user set it, with the names of the Go
@@ -505,100 +405,6 @@ pub struct Paste {
     pub targets: Vec<String>,
 }
 
-/// Sync over the internet on a client of the group's hub, with the names of
-/// the Go service's status.
-#[derive(Serialize, Deserialize, Default, Debug, Clone)]
-pub struct Away {
-    /// This device is one of the group's hubs; standby while a hub above
-    /// it serves; its UDP port and the clients it admitted.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub hub: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub standby: bool,
-    #[serde(default, skip_serializing_if = "is_zero_i")]
-    pub port: i64,
-    #[serde(default, skip_serializing_if = "is_zero_i")]
-    pub clients: i64,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub obfuscated: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub vless: bool,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub endpoints: Vec<String>,
-    /// The hub; empty until it offered its tunnel.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub hub_device: String,
-    /// Connected to the hub through the tunnel now.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub through: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub keys_in_file: bool,
-    /// On the hub, its forwarder; None without one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub forwarder: Option<Forwarder>,
-    /// On a device that meets the others at a relay, its link to it; None
-    /// without one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub relay: Option<Relay>,
-    /// What went wrong last, for the user.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub error: String,
-    /// The underlying error, for debugging.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub detail: String,
-    /// The group's servers the service may reach beyond the local network:
-    /// its hub, forwarder and relay, which cbb global lets through the
-    /// system's limit.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub allow: Vec<String>,
-}
-
-/// A hub's registration with its forwarder, as Go's control.Forwarder.
-#[derive(Serialize, Deserialize, Default, Debug, Clone)]
-pub struct Forwarder {
-    #[serde(default)]
-    pub endpoint: String,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub registered: bool,
-    /// Where the forwarder reaches the hub's port.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub seen: String,
-    /// The project's forwarder does not answer and this device holds no
-    /// signed entry points that have not expired, so a new list may be what
-    /// it needs (docs/protocol.md, section 16).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub entries_stale: bool,
-    /// The project's own forwarder, which the apps name.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub project: bool,
-    /// Why the hub is not registered, and the underlying error.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub error: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub detail: String,
-}
-
-/// A device's link to its blind relay, as Go's control.Relay.
-#[derive(Serialize, Deserialize, Default, Debug, Clone)]
-pub struct Relay {
-    #[serde(default)]
-    pub endpoint: String,
-    /// Registered, with its tunnel.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub connected: bool,
-    /// The other devices of the group on the relay.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub online: Vec<String>,
-    /// The project's own relay, which the apps name.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub project: bool,
-    /// Why it is not connected, and the underlying error.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub error: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub detail: String,
-}
-
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 pub struct Device {
     pub id: String,
@@ -606,18 +412,12 @@ pub struct Device {
     pub name: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub role: String,
-    /// What a member can do, from its record, or from its hello while no
-    /// record lists it.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub caps: Vec<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub os: String,
     /// Where its keys live: file, hardware, proven or rootless; empty when
     /// the member does not say.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub store: String,
-    #[serde(default, skip_serializing_if = "is_zero_i")]
-    pub skew_ms: i64,
     /// What its hello says about its device; empty when it says nothing or
     /// is not connected.
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -626,8 +426,6 @@ pub struct Device {
     pub os_version: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub version: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub mac: String,
     /// Its sync mode, as its hello says.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub mode: String,
@@ -655,9 +453,6 @@ pub struct Device {
     pub this: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub listed: bool,
-    /// The records let it be a hub.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub may_hub: bool,
     /// A hub that only passes the copies on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub forward_only: bool,
@@ -665,19 +460,6 @@ pub struct Device {
     /// hub, or a hub whose offer it keeps.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hub: bool,
-    /// Its place in the group's order of hubs, from 1, which every member
-    /// derives from the records alone (docs/protocol.md, section 11,
-    /// "Several hubs"); 0 when it may not serve.
-    #[serde(default, skip_serializing_if = "is_zero_us")]
-    pub hub_rank: usize,
-    /// It offered an admin key when it joined and is no admin yet, so the
-    /// root may make it one (`cbb_member::offered`).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub offers_admin: bool,
-    /// Online only through a connected member that reaches it (protocol.md,
-    /// section 4, "Reach"), a hub as a rule; `online` is set with it.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub through_hub: bool,
     /// What this device may do to it now (`roster::actions`), so that the
     /// apps show these actions and no others.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -865,9 +647,10 @@ pub fn partial(header: Header) -> Message {
     Message::new(Header { op: "reply".into(), done: false, ..header }, Vec::new())
 }
 
-/// A failed request.
+/// A failed request, with the word a device refused a command with.
 pub fn failure(e: &Error) -> Message {
-    let why = e.find::<crate::commands::Refuse>().map(|r| r.0.to_string()).unwrap_or_default();
+    let word = |e: &EngineError| e.0.code.strip_prefix("command/").filter(|w| *w != "refused").map(str::to_owned);
+    let why = e.find::<EngineError>().and_then(word).unwrap_or_default();
     reply(Header { error: e.message().to_string(), details: e.details(), why, ..Default::default() }, Vec::new())
 }
 
@@ -877,11 +660,8 @@ pub fn failure(e: &Error) -> Message {
 pub mod op {
     pub const NEW: &str = "new";
     pub const LEAVE: &str = "leave";
-    pub const TAKE_OVER: &str = "take_over";
     pub const RECOVER: &str = "recover";
-    pub const HAND_OVER: &str = "hand_over";
     pub const KEY_LEVEL: &str = "key_level";
-    pub const TAKEOVER_DELAY: &str = "takeover_delay";
     pub const MAKE_ADMIN: &str = "make_admin";
     pub const TAKE_ADMIN: &str = "take_admin";
 }
@@ -938,19 +718,12 @@ pub fn is_admin(op: &str) -> bool {
     )
 }
 
-/// Whether the service takes the request h only on its admin socket, as
-/// Go's NeedsAdmin: is_admin of its operation, except turning this device's
+/// Whether the service takes the request h only on its admin socket:
+/// is_admin of its operation, except turning this device's
 /// own sync on or off, which changes nothing for the group (design.md,
 /// "Sync on or off").
 pub fn needs_admin(h: &Header) -> bool {
     !(h.op == "sync" && h.device.is_empty()) && !(h.op == "hub_allow" && h.name.is_empty()) && is_admin(&h.op)
-}
-
-/// Whether op, done on this device itself, is one the service also takes
-/// on its control socket (Service::own_device_op): muting it or ending its
-/// mute.
-pub fn is_own_device_op(op: &str) -> bool {
-    matches!(op, "mute" | "unmute")
 }
 
 /// Whether op answers this device's bug report: on the control socket the
@@ -962,7 +735,7 @@ pub fn is_consent_op(op: &str) -> bool {
 /// The admin socket next to the control socket at `socket`.
 pub fn admin_socket(socket: &std::path::Path) -> std::path::PathBuf {
     // On Windows it sits in a folder of its own, whose access list lets
-    // only the service and the administrators in (Go's adminSocketName).
+    // only the service and the administrators in.
     if cfg!(windows) { socket.with_file_name("admin").join("admin.sock") } else { socket.with_file_name("admin.sock") }
 }
 
@@ -1037,9 +810,9 @@ mod tests {
         let v = json(&Header { seq: 3, ttl_ms: -1, len: 2, ..Default::default() });
         assert_eq!((v["seq"].as_u64(), v["ttl_ms"].as_i64(), v["len"].as_u64()), (Some(3), Some(-1), Some(2)));
         let s = serde_json::to_value(Status::default()).unwrap();
-        assert!(s.get("newer").is_none(), "{s}");
-        let s = serde_json::to_value(Status { newer: 4, ..Default::default() }).unwrap();
-        assert_eq!(s["newer"].as_u64(), Some(4));
+        assert!(s.get("ttl_ms").is_none(), "{s}");
+        let s = serde_json::to_value(Status { ttl_ms: 4, ..Default::default() }).unwrap();
+        assert_eq!(s["ttl_ms"].as_i64(), Some(4));
     }
 
     fn round_trip(m: &Message) -> Result<Option<Message>> {
@@ -1121,9 +894,13 @@ mod tests {
     /// the caller says in its language what to turn on.
     #[test]
     fn a_refusals_word_goes_with_its_failure() {
-        let f = failure(&crate::commands::refuse_as(cbb_core::wire::why::PASTE_OFF, "paste is off"));
-        assert_eq!((f.header.error.as_str(), f.header.why.as_str()), ("paste is off", cbb_core::wire::why::PASTE_OFF));
-        assert_eq!(failure(&crate::commands::refuse("no")).header.why, "");
+        let refused = |why: &str| {
+            let e = cbb_engine::error::command_refused(why, "paste is off");
+            failure(&Error::with("desk: paste is off", EngineError(e))).header
+        };
+        let h = refused(cbb_core::wire::why::PASTE_OFF);
+        assert_eq!((h.error.as_str(), h.why.as_str()), ("desk: paste is off", cbb_core::wire::why::PASTE_OFF));
+        assert_eq!(refused("").why, "");
         assert_eq!(failure(&Error::msg("broke")).header.why, "");
     }
 
@@ -1156,24 +933,13 @@ mod tests {
         assert_eq!((m.header.op.as_str(), m.payload.as_slice()), ("status", &b"ab"[..]));
     }
 
-    #[test]
-    fn this_devices_own_requests() {
-        assert!(is_own_device_op("mute") && is_own_device_op("unmute"));
-        assert!(!is_own_device_op("sync") && !is_own_device_op("remove"));
-    }
-
-    /// The debug form names the fields but never shows a pairing code or
-    /// an invitation.
+    /// The debug form names the fields but never shows a TV's code or a
+    /// confirmation's proof.
     #[test]
     fn the_debug_form_keeps_the_secrets_out() {
-        let h = Header {
-            op: "invite".into(),
-            code: "123456".into(),
-            invite: "cbb://join#secret-part".into(),
-            ..Default::default()
-        };
+        let h = Header { op: "remote".into(), code: "123456".into(), auth: "secret-part".into(), ..Default::default() };
         let d = format!("{h:?}");
-        assert!(d.starts_with("Header {") && d.contains(r#"op: "invite""#), "{d}");
+        assert!(d.starts_with("Header {") && d.contains(r#"op: "remote""#), "{d}");
         assert!(!d.contains("123456") && !d.contains("secret-part"), "{d}");
     }
 }

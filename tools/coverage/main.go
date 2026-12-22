@@ -98,23 +98,19 @@ var testFakes = []string{
 	"internal/blekeyboard/bluetest",
 	"internal/ei/eitest",
 	"internal/mdns",
-	"internal/relay",
-	"internal/testnet",
 	"internal/tpmkey/tpmtest",
 	"internal/tvremote/androidtv/atvtest",
 	"internal/tvremote/appletv/atvtest",
-	"internal/vless/vlesstest",
 }
 
 // rustTestOnly are the files and directories of core/src and member/src
 // that only tests compile (a #[cfg(test)] module under a name of its own,
 // which llvm-cov does not leave out as it does tests.rs): the interop
 // vectors' checks, the verdicts of tools/difffuzz, the simulation, the
-// long rule checks, the power-loss checks, the tests' kit and mutants, and
-// the service's network tests.
+// long rule checks, the power-loss checks, and the tests' kit and mutants.
 var rustTestOnly = []string{
 	"/core/src/vectors.rs", "/core/src/verdicts.rs", "/core/src/sim/", "/core/src/longrules.rs",
-	"/core/src/powerloss.rs", "/core/src/testkit.rs", "/core/src/msg/mutants.rs", "/member/src/nettest/",
+	"/core/src/powerloss.rs", "/core/src/testkit.rs", "/core/src/msg/mutants.rs",
 }
 
 // testOnly tells a file that only tests compile.

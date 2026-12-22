@@ -7,15 +7,16 @@
 
 use std::collections::HashMap;
 use std::io::Write;
+use std::net::{Ipv6Addr, SocketAddr, ToSocketAddrs};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use super::apns::{Apns, Key};
+use super::keys::Keys;
 use super::{Budgets, Config, Platform, Service};
 use crate::error::{Error, Result};
-use crate::relayd::keys::Keys;
 
 const USAGE: &str = "usage: cbb-push [-listen ADDRESS] [-key FILE] [-state FILE] [-new-state] -apns-team ID [-apns-key FILE -apns-key-id ID] [-apns-sandbox-key FILE -apns-sandbox-key-id ID] [-fcm-account FILE] [-vapid-key FILE [-vapid-contact URL]] [-roots FILE] [-show-key]
   -listen ADDRESS            the address to listen on, TCP (default :8767)
@@ -45,6 +46,18 @@ struct Flags {
     vapid_contact: String,
     roots: PathBuf,
     show_key: bool,
+}
+
+/// The address to listen on: ":port" for every address.
+fn listen_addr(s: &str) -> Result<SocketAddr> {
+    if let Some(port) = s.strip_prefix(':') {
+        let port = port.parse::<u16>().map_err(|_| Error::msg(format!("{s:?} is not an address to listen on")))?;
+        return Ok(SocketAddr::from((Ipv6Addr::UNSPECIFIED, port)));
+    }
+    s.to_socket_addrs()
+        .ok()
+        .and_then(|mut a| a.next())
+        .ok_or_else(|| Error::msg(format!("{s:?} is not an address to listen on")))
 }
 
 fn state_dir() -> PathBuf {
@@ -177,7 +190,7 @@ pub fn command(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) 
         let _ = writeln!(stdout, "{pin}");
         return 0;
     }
-    let listen = match crate::relayd::command::listen_addr(&f.listen) {
+    let listen = match listen_addr(&f.listen) {
         Ok(a) => a,
         Err(e) => return fail(stderr, e),
     };
@@ -240,6 +253,13 @@ mod tests {
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let code = command(&args, &mut out, &mut err);
         (code, String::from_utf8_lossy(&out).into(), String::from_utf8_lossy(&err).into())
+    }
+
+    #[test]
+    fn addresses_to_listen_on() {
+        assert_eq!(listen_addr(":8764").unwrap(), "[::]:8764".parse().unwrap());
+        assert_eq!(listen_addr("127.0.0.1:0").unwrap(), "127.0.0.1:0".parse().unwrap());
+        assert!(listen_addr("nowhere").is_err());
     }
 
     /// cbb-push makes its key on the first run and prints its pin; it does

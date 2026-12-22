@@ -98,102 +98,71 @@ func (s *releaseSigner) signArchive(t *testing.T, version string, seq uint64, da
 	return &control.Release{Keys: keys, Channel: ch, Release: rel}
 }
 
-// TestReleaseSpreads hands a signed release to one member, as cbb update
-// does: a member connected then and one that joins later get it, keep it
-// across a restart, and take no older or forged one.
+// TestReleaseSpreads: the service takes the signed release cbb update hands
+// it, keeps it across a restart, and takes no older or forged one, nor one
+// under other roots.
 func TestReleaseSpreads(t *testing.T) {
 	signer := newReleaseSigner(t)
-	var h hub
-	pi := startEnv(t, &h, "pi", signer.rootsEnv(t))
-	pc := startEnv(t, &h, "pc", signer.rootsEnv(t))
-	pairWith(t, pi, pc)
-	waitFor(t, "pc is connected", func() bool { return len(pi.status(t).Peers) == 1 })
-
-	if _, err := pi.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.sign(t, "0.6.1", 2))); err != nil {
+	pi := startInGroup(t, "pi", signer.rootsEnv(t))
+	hand := func(r *control.Release) error {
+		_, err := pi.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, r))
+		return err
+	}
+	if err := hand(signer.sign(t, "0.6.1", 2)); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, "pc holds 0.6.1", func() bool { return pc.status(t).Release == "0.6.1" })
 	if st := pi.status(t); st.Release != "0.6.1" || st.Update != "" {
 		// A development build is offered nothing.
 		t.Errorf("pi holds %q, offers %q", st.Release, st.Update)
 	}
-
-	if _, err := pc.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.sign(t, "0.6.0", 1))); err == nil {
-		t.Error("pc took an older channel file")
+	if err := hand(signer.sign(t, "0.6.0", 1)); err == nil {
+		t.Error("pi took an older channel file")
 	}
 	forged := signer.sign(t, "0.6.2", 3)
 	forged.Release.Sigs[1].Sig[len(forged.Release.Sigs[1].Sig)-1] ^= 1
-	if _, err := pc.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, forged)); err == nil {
-		t.Error("pc took a forged release")
+	if err := hand(forged); err == nil {
+		t.Error("pi took a forged release")
 	}
-	other := newReleaseSigner(t)
-	if _, err := pc.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, other.sign(t, "0.6.2", 3))); err == nil {
-		t.Error("pc took a release under other roots")
+	if err := hand(newReleaseSigner(t).sign(t, "0.6.2", 3)); err == nil {
+		t.Error("pi took a release under other roots")
 	}
-	if got := pc.status(t).Release; got != "0.6.1" {
-		t.Errorf("pc holds %q after the refused ones", got)
-	}
-
-	mac := startEnv(t, &h, "mac", signer.rootsEnv(t))
-	pairWith(t, pi, mac)
-	waitFor(t, "mac, joining later, holds 0.6.1", func() bool { return mac.status(t).Release == "0.6.1" })
-
-	pc.stop()
-	pc = restartService(t, &h, pc)
-	if got := pc.status(t).Release; got != "0.6.1" {
-		t.Errorf("pc holds %q after a restart", got)
+	pi = restartService(t, pi)
+	if got := pi.status(t).Release; got != "0.6.1" {
+		t.Errorf("pi holds %q after the refused ones and a restart", got)
 	}
 }
 
-// A release under a newer keys.json, which only a root signs, is newer
-// than the one held whatever its channel file's seq, so a channel file
-// signed as far ahead as a device takes holds the group only until the
-// root signs keys.json again.
+// TestReleaseUnderNewKeys: a release under a newer keys.json, which only a
+// root signs, is newer than the one held whatever its channel file's seq, so
+// a channel file signed as far ahead as a device takes holds it only until
+// the root signs keys.json again.
 func TestReleaseUnderNewKeys(t *testing.T) {
 	signer := newReleaseSigner(t)
-	var h hub
-	pi := startEnv(t, &h, "pi", signer.rootsEnv(t))
-	pc := startEnv(t, &h, "pc", signer.rootsEnv(t))
-	pairWith(t, pi, pc)
-	waitFor(t, "pc is connected", func() bool { return len(pi.status(t).Peers) == 1 })
-
-	if _, err := pi.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.sign(t, "0.6.1", release.MaxSeqStep))); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, "pc holds 0.6.1", func() bool { return pc.status(t).Release == "0.6.1" })
+	pi := startInGroup(t, "pi", signer.rootsEnv(t))
+	pi.must(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.sign(t, "0.6.1", release.MaxSeqStep)))
 	signer.keysSeq = 2
-	if _, err := pi.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.sign(t, "0.6.2", 1))); err != nil {
-		t.Fatalf("pi refused a release under a newer keys.json: %v", err)
+	pi.must(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.sign(t, "0.6.2", 1)))
+	if got := pi.status(t).Release; got != "0.6.2" {
+		t.Errorf("pi holds %q under a newer keys.json", got)
 	}
-	waitFor(t, "pc holds 0.6.2", func() bool { return pc.status(t).Release == "0.6.2" })
 	signer.keysSeq = 1
-	if _, err := pc.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.sign(t, "0.6.3", release.MaxSeqStep+1))); err == nil {
-		t.Error("pc took a release under an older keys.json")
+	if _, err := pi.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.sign(t, "0.6.3", release.MaxSeqStep+1))); err == nil {
+		t.Error("pi took a release under an older keys.json")
 	}
 }
 
-// TestReleaseArchives passes an archive of the held release through the
-// group, as cbb update hands it over and asks for it: the member that
-// installed it serves it, another fetches it from there, a file the
-// release does not list is refused, and a newer release drops it.
+// TestReleaseArchives: the service keeps the archive cbb update installed
+// and hands it out again; a file the release does not list and a short one
+// are refused, and a newer release drops it.
 func TestReleaseArchives(t *testing.T) {
 	signer := newReleaseSigner(t)
-	var h hub
-	pi := startEnv(t, &h, "pi", signer.rootsEnv(t))
-	pc := startEnv(t, &h, "pc", signer.rootsEnv(t))
-	pairWith(t, pi, pc)
-	waitFor(t, "pc is connected", func() bool { return len(pi.status(t).Peers) == 1 })
-
+	pi := startInGroup(t, "pi", signer.rootsEnv(t))
 	data := bytes.Repeat([]byte("cbb 0.6.1 "), 300_000) // three chunks of the control socket
 	sum := hexSum(data)
-	if _, err := pi.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.signArchive(t, "0.6.1", 2, data))); err != nil {
-		t.Fatal(err)
+	pi.must(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.signArchive(t, "0.6.1", 2, data)))
+	if _, err := getArchive(t, pi, sum); err == nil {
+		t.Fatal("pi gave an archive it does not hold")
 	}
-	waitFor(t, "pc holds 0.6.1", func() bool { return pc.status(t).Release == "0.6.1" })
-	if _, err := getArchive(t, pc, sum); err == nil {
-		t.Fatal("pc got an archive no member holds")
-	}
-
 	if err := putArchive(t, pi, hexSum([]byte("other")), []byte("other")); err == nil {
 		t.Error("pi took a file the release does not list")
 	}
@@ -203,22 +172,17 @@ func TestReleaseArchives(t *testing.T) {
 	if err := putArchive(t, pi, sum, data); err != nil {
 		t.Fatal(err)
 	}
-	got, err := getArchive(t, pc, sum)
+	got, err := getArchive(t, pi, sum)
 	if err != nil || !bytes.Equal(got, data) {
-		t.Fatalf("pc got %d bytes, %v", len(got), err)
+		t.Fatalf("pi gave %d bytes, %v", len(got), err)
 	}
-	if _, err := os.Stat(filepath.Join(pc.dir, releaseFilesDir, sum)); err != nil {
-		t.Errorf("pc does not keep the archive it fetched: %v", err)
+	if m := pi.must(t, control.Header{Op: control.OpReleaseWant}, ""); string(m.Payload) != "null" {
+		t.Errorf("pi wants %q", m.Payload)
 	}
-
-	if _, err := pi.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.sign(t, "0.6.2", 3))); err != nil {
-		t.Fatal(err)
+	pi.must(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.sign(t, "0.6.2", 3)))
+	if left, err := os.ReadDir(filepath.Join(pi.dir, "release-files")); err != nil || len(left) != 0 {
+		t.Errorf("pi keeps %v of 0.6.1, %v", left, err)
 	}
-	waitFor(t, "pi and pc drop the archive of 0.6.1", func() bool {
-		_, err1 := os.Stat(filepath.Join(pi.dir, releaseFilesDir, sum))
-		_, err2 := os.Stat(filepath.Join(pc.dir, releaseFilesDir, sum))
-		return os.IsNotExist(err1) && os.IsNotExist(err2)
-	})
 }
 
 // putArchive hands s an archive as cbb update does after an install.
@@ -271,23 +235,4 @@ func releaseJSON(t *testing.T, r *control.Release) string {
 		t.Fatal(err)
 	}
 	return string(data)
-}
-
-// A hub asks for the archives its members update from that it lacks, and
-// only the release lists; a member that is no hub asks for none.
-func TestWantedReleaseFiles(t *testing.T) {
-	signer := newReleaseSigner(t)
-	var h hub
-	pi := startEnv(t, &h, "pi", signer.rootsEnv(t))
-	// The Rust service takes releases in a group only.
-	if _, err := pi.do(t, control.Header{Op: control.OpNew}, ""); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pi.do(t, control.Header{Op: control.OpRelease}, releaseJSON(t, signer.sign(t, "0.6.1", 2))); err != nil {
-		t.Fatal(err)
-	}
-	m, err := pi.do(t, control.Header{Op: control.OpReleaseWant}, "")
-	if err != nil || string(m.Payload) != "null" {
-		t.Fatalf("a member that is no hub wants %q: %v", m.Payload, err)
-	}
 }

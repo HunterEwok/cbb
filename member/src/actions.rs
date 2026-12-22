@@ -111,11 +111,6 @@ impl Settings {
         }
     }
 
-    /// The actions that are on.
-    pub fn on(&self) -> Vec<String> {
-        self.actions.iter().filter(|a| a.on).map(|a| a.name.clone()).collect()
-    }
-
     /// Every preset as it stands, then the user's own, for cbb action.
     pub fn all(&self) -> Vec<Action> {
         PRESETS.iter().map(|p| self.get(p)).chain(self.own()).collect()
@@ -496,6 +491,11 @@ mod tests {
         assert!(parse_kinds("admin").is_err());
     }
 
+    /// The names of the actions that are on.
+    fn on(s: &Settings) -> Vec<String> {
+        s.all().into_iter().filter(|a| a.on).map(|a| a.name).collect()
+    }
+
     #[test]
     fn keeps_settings_and_log() {
         let dir = temp("settings");
@@ -505,11 +505,11 @@ mod tests {
         s.set(Action { name: REBOOT.into(), on: true, by: vec!["phone".into()], ..Default::default() });
         save(&dir, &s).unwrap();
         let s = load(&dir).unwrap();
-        assert_eq!(s.on(), [REBOOT, RESTART], "the presets keep their order");
+        assert_eq!(on(&s), [REBOOT, RESTART], "the presets keep their order");
         assert!(!s.get(CANCEL).on);
         let mut off = s.clone();
         off.all_off();
-        assert!(off.on().is_empty() && off.get(REBOOT).by == ["phone"]);
+        assert!(on(&off).is_empty() && off.get(REBOOT).by == ["phone"]);
         // The user's own actions come after the presets, and saving keeps
         // them as they were.
         std::fs::write(
@@ -519,7 +519,7 @@ mod tests {
         .unwrap();
         let mut s = load(&dir).unwrap();
         assert!(s.get(REBOOT).any_key);
-        assert_eq!(s.on(), [REBOOT, "backup"]);
+        assert_eq!(on(&s), [REBOOT, "backup"]);
         assert!(s.has("backup") && s.has(LOCK) && !s.has("backups"));
         assert_eq!(s.all().last().unwrap().name, "backup");
         s.set(Action { name: RESTART.into(), on: true, ..Default::default() });

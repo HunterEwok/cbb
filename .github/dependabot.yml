@@ -16,7 +16,7 @@
 # (.github/tools/package.json), as pip covers its Python ones (.github/tools/*requirements.txt).
 # swift covers the iPhone kit's packages. Versions written out by hand in the workflows (qemu,
 # zig, the ESP32 toolchain, the cargo tools CI installs) are checked weekly by tools/pins, as are
-# the Go modules go.mod pins at a commit (gVisor, amneziawg-go), the code copied under third_party
+# the code copied under third_party
 # and the age of the esp-hal commit: Dependabot proposes none of them.
 # The cooldown waits a week after a release before proposing it, so a compromised release
 # has time to be noticed and pulled.
@@ -90,12 +90,6 @@ updates:
       # request, and CI's firmware build tells whether it fits esp-radio by then.
       - dependency-name: "trouble-host"
         versions: ["0.8.x"]
-      # libc 0.2.190 and 0.2.191 drop SYSPROTO_CONTROL and UTUN_OPT_IFNAME on iOS, which nix
-      # (GotaTun's utun) needs, so the phones' Rust library does not build for the iPhone. Only
-      # those versions are skipped; CI's job test and build (macOS), which builds the
-      # iPhone's libraries with the latest Rust, tells whether a newer one has them.
-      - dependency-name: "libc"
-        versions: [">= 0.2.190, <= 0.2.191"]
     groups:
       cargo:
         patterns: ["*"]

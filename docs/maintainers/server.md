@@ -150,15 +150,7 @@ act as a general-purpose proxy to arbitrary destinations:
   local release mirror, ignoring the client's requested destination.
 - A hub's in-process network stack opens only the member port and forwards nothing else.
 
-Automated tests verify these invariants by dialing arbitrary TCP/UDP IPv4, IPv6, hostname, and
-loopback targets and asserting failure:
-
-- VLESS over XHTTP: `internal/vless/onlycbb_test.go`.
-- Hub tunnel: `internal/tunnel/onlycbb_test.go` and `member/src/hub.rs`
-  (`a_client_reaches_only_the_member_listener`).
-- Blind relay: `member/src/nettest/relayd.rs` (`a_dial_reaches_no_address`).
-- `cbb` tunnel: `member/src/tunnel.rs` (`link_reaches_nothing_from_the_tunnel`).
-- Forwarder packet routing: `internal/forward` (`FuzzForwardWire`).
+The servers run release 0.6, whose own tests verify these invariants.
 
 After any server configuration change on `cbb.tools`, run this read-only audit and record the
 output in the private runbook:

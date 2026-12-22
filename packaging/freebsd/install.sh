@@ -140,12 +140,8 @@ install -m 0755 "$bin" /usr/local/bin/cbb
 if [ -f "$(dirname "$bin")/cbb-helper" ]; then
 	install -m 0755 "$(dirname "$bin")/cbb-helper" /usr/local/bin/cbb-helper
 fi
-# The servers, which cbb forward and cbb relay run.
-for server in cbb-forward cbb-relay; do
-	if [ -f "$(dirname "$bin")/$server" ]; then
-		install -m 0755 "$(dirname "$bin")/$server" "/usr/local/bin/$server"
-	fi
-done
+# Two servers that an install of 0.6 left there and nothing runs any more.
+rm -f /usr/local/bin/cbb-forward /usr/local/bin/cbb-relay
 install -d -m 0755 /usr/local/etc/rc.d /usr/local/share/cbb /usr/local/etc/cbb
 # A running service is stopped by the rc.d script that started it, before
 # the new one replaces it: the two may keep the pid file in different places.
@@ -217,6 +213,8 @@ if [ -z "$appliance" ]; then
 	install -m 0644 "$here/cbb-desktop.desktop" /usr/local/etc/xdg/autostart/cbb-desktop.desktop
 fi
 sh /usr/local/share/cbb/firewall.sh setup "$firewall" "$port"
+# The service is no hub: a port opened for one is closed.
+sh /usr/local/share/cbb/firewall.sh hub-close
 if [ "$port" != 8764 ]; then
 	say "CBB uses TCP port %s instead of 8764." "$port"
 fi

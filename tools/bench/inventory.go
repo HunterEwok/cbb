@@ -19,8 +19,6 @@ type Inventory struct {
 	Controller string             `toml:"controller"`
 	Device     map[string]*Device `toml:"device"`
 	Router     *Host              `toml:"router"`
-	Forwarder  *Host              `toml:"forwarder"`
-	Relay      *Host              `toml:"relay"`
 }
 
 // Device is one device under test.
@@ -47,15 +45,10 @@ type VM struct {
 	Snapshot string `toml:"snapshot"`
 }
 
-// Host is a machine that is not a member: the router, the forwarder or the
-// blind relay.
+// Host is a machine that is not a member: the router.
 type Host struct {
-	SSH         string `toml:"ssh"`
-	Kind        string `toml:"kind"`
-	AwayNetwork string `toml:"away_network"` // the router's network for the away device
-	Address     string `toml:"address"`      // the forwarder's or relay's address:port
-	Key         string `toml:"key"`          // its key, as cbb forward -show-key or cbb relay -show-key prints it
-	Service     string `toml:"service"`      // its systemd unit, which F7 stops and starts
+	SSH  string `toml:"ssh"`
+	Kind string `toml:"kind"`
 }
 
 // netnsName is a name a namespace's member may have: it ends up in an

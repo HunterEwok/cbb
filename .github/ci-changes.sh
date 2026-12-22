@@ -51,7 +51,7 @@ for f in $files; do
 	core/*) rust=true; ios=true; android=true; silica=true; harmony=true; model=true ;;
 	ffi/* | Cargo.toml | Cargo.lock) rust=true; ios=true; android=true; silica=true; harmony=true ;;
 	# The computers' cbb, which the kits' interop tests run as the computer.
-	member/* | ring-shim/*) rust=true; ios=true; android=true; harmony=true ;;
+	member/*) rust=true; ios=true; android=true; harmony=true ;;
 	esp32/* | .cargo/* | deny.toml | rustfmt.toml) rust=true ;;
 	apps/ios/*) ios=true; macos=true ;;
 	apps/macos/*) macos=true ;;

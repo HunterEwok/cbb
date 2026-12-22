@@ -17,9 +17,10 @@ use cbb_core::format::sig::LABEL_CREDENTIAL;
 use p256::ecdsa::SigningKey;
 
 use super::*;
-use crate::push::{Client, ServerKey};
-use crate::relayd::keys::Keys;
-use cbb_core::format::Value;
+mod client;
+
+use super::keys::Keys;
+use client::{Client, ServerKey};
 
 /// What the fake platform was handed.
 #[derive(Clone, Debug)]
@@ -137,7 +138,6 @@ fn point(k: &SigningKey) -> Vec<u8> {
 }
 
 fn cred(by: &SigningKey, kind: u64, tag: [u8; 16], version: u64, list: &[[u8; 32]]) -> Vec<u8> {
-    use cbb_core::format::Value;
     let pk = point(by);
     let expires = now_ms() + 3_600_000;
     let mut m = vec![
@@ -344,6 +344,7 @@ fn a_listed_member_gets_each_copy_through_once() {
     let mut c2 = Client::connect(w.service.addr(), w.pin, key2, &refs(&creds2)).unwrap();
     assert_eq!(send(&mut c2, &phone, push::ENV_APNS, &token, 1, &body(0)).status, push::SENT_REPEAT);
     assert_eq!(w.fake.bodies(), 1);
+    assert_eq!(w.fake.got.lock().unwrap()[0].env, push::ENV_APNS);
     // The same body to another token is no repeat.
     assert_eq!(send(&mut c2, &send_key(4), push::ENV_APNS, &[8; 32], 1, &body(0)).status, push::SENT);
     // A body not of its env's size, and an env the service has no way to.
@@ -884,241 +885,6 @@ fn live_push_to_a_phone() {
     assert_eq!(sent.status, push::SENT);
 }
 
-// ------------------------------------------------------------ the sender
-
-use crate::pusher::{self, Face, Faces, Role, Saved};
-use cbb_core::records::key::{DeviceId, GroupId};
-
-struct OneFace {
-    addr: SocketAddr,
-    pin: [u8; 32],
-    tag: [u8; 16],
-}
-
-impl Faces for OneFace {
-    fn faces(&self, _: &GroupId) -> Vec<Face> {
-        let (key, credentials) = member(self.tag, 1, "period", 1, true);
-        vec![Face { addr: self.addr, pin: self.pin, key, credentials, tag: self.tag, expires_ms: u64::MAX }]
-    }
-}
-
-#[derive(Default)]
-struct Kept(Mutex<Vec<(DeviceId, bool)>>);
-
-impl Saved for Kept {
-    fn save(&self, _: &GroupId, d: &DeviceId, r: Option<&push::Registration>) {
-        self.0.lock().unwrap().push((*d, r.is_some()));
-    }
-}
-
-/// The phone's registration frame under the face `[face; 16]`, signed
-/// with its send key `send_key(1)`.
-fn registration(face: u8, seq: u64, kinds: u64, key: [u8; 32]) -> Vec<u8> {
-    registration_in(SLOT, [face; 16], seq, kinds, key)
-}
-
-fn registration_in(slot: [u8; 16], face: [u8; 16], seq: u64, kinds: u64, key: [u8; 32]) -> Vec<u8> {
-    let token = vec![5; 32];
-    let (send_key, send_sig) = signed_by(&send_key(1), push::ENV_APNS, &token, slot, face, seq, None);
-    push::Registration {
-        seq,
-        kinds,
-        on: (kinds != 0).then(|| push::On {
-            token,
-            env: push::ENV_APNS,
-            key: zeroize::Zeroizing::new(key),
-            send_key,
-            send_sig,
-            slot,
-            face,
-            challenge: None,
-        }),
-    }
-    .write()
-    .unwrap()
-}
-
-fn read_reg(f: &[u8]) -> Value<'_> {
-    frame::read(f, 1 << 16).unwrap().map
-}
-
-fn wait_for(what: impl Fn() -> bool) -> bool {
-    let until = Instant::now() + Duration::from_secs(10);
-    while Instant::now() < until {
-        if what() {
-            return true;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    false
-}
-
-fn sender(w: &World, tag: u8) -> (pusher::Sender, Arc<Kept>) {
-    let kept = Arc::new(Kept::default());
-    let faces = Arc::new(OneFace { addr: w.service.addr(), pin: w.pin, tag: [tag; 16] });
-    (pusher::Sender::start(faces, kept.clone(), Vec::new(), Arc::new(|_| {})), kept)
-}
-
-const PHONE: u64 = cbb_core::records::body::ROLE_PHONE;
-
-#[test]
-fn the_sender_wakes_a_phone_once_and_never_one_that_is_connected() {
-    let w = world(Budgets::default());
-    let (s, kept) = sender(&w, 50);
-    let (g, phone, laptop) = (DeviceId([1; 16]), DeviceId([2; 16]), DeviceId([3; 16]));
-    let pk = [8u8; 32];
-    let t0 = now_seq(0);
-    let f = registration(50, t0, push::KIND_COPIES | push::KIND_EVENTS, pk);
-    s.registration(&g, &phone, PHONE, &read_reg(&f));
-    assert_eq!(s.held(), 1);
-    assert_eq!(kept.0.lock().unwrap().as_slice(), &[(phone, true)]);
-    // A copy this laptop made: the phone gets the hint that it waits; the
-    // laptop, a reader without a registration, nothing.
-    let id = [9u8; 16];
-    let waits = |_: &DeviceId| Some(push::Body::Waits { id, origin: [3; 16] });
-    s.copy(&g, Role::Origin, &[phone, laptop], None, &waits);
-    assert!(wait_for(|| w.fake.bodies() == 1), "nothing sent");
-    let g0 = w.fake.got.lock().unwrap()[0].clone();
-    assert_eq!((g0.env, g0.token, g0.body), (push::ENV_APNS, vec![5; 32], Some(push::MAX_BODY)));
-    // A hub received the same copy and made the same body: the service
-    // drops the repeat (its answer read, nothing reached the platform).
-    let done = s.handled();
-    s.copy(&g, Role::Hub, &[phone], None, &waits);
-    s.wait_handled(done + 1);
-    assert_eq!(w.fake.bodies(), 1);
-    // The phone's app is open: nothing goes, and a body queued before it
-    // connected is dropped.
-    s.copy(&g, Role::Origin, &[phone], None, &|_| Some(push::Body::Unknown(9)));
-    s.connected(&phone);
-    assert_eq!(s.waiting(), 0);
-    s.copy(&g, Role::Origin, &[phone], None, &|_| Some(push::Body::Unknown(9)));
-    assert_eq!(s.waiting(), 0);
-    s.left(&phone);
-    // Neither origin nor hub: nothing. A copy not sealed to the phone:
-    // nothing either.
-    s.copy(&g, Role::Neither, &[phone], None, &|_| Some(push::Body::Unknown(9)));
-    s.copy(&g, Role::Origin, &[phone], None, &|_| None);
-    assert_eq!(s.waiting(), 0);
-    // An event: the phone hears of a removal.
-    s.event(&g, None, &[13; 16], push::EVENT_REMOVED, Some(laptop), true, Some(1));
-    assert!(wait_for(|| w.fake.bodies() == 2));
-    // A device that does not send events sends none.
-    s.event(&g, None, &[14; 16], push::EVENT_REMOVED, Some(laptop), false, Some(1));
-    assert_eq!(s.waiting(), 0);
-    // An older registration changes nothing; push off drops it.
-    s.registration(&g, &phone, PHONE, &read_reg(&registration(50, t0, 0, pk)));
-    assert_eq!(s.held(), 1);
-    s.registration(&g, &phone, PHONE, &read_reg(&registration(50, t0 + 1, 0, pk)));
-    assert_eq!(s.held(), 0);
-    assert_eq!(kept.0.lock().unwrap().last(), Some(&(phone, false)));
-    s.stop();
-    w.service.stop();
-}
-
-#[test]
-fn every_device_but_a_light_one_registers_and_only_for_the_kinds_it_asks() {
-    use cbb_core::records::body::{ROLE_LEAF, ROLE_MEMBER};
-    let w = world(Budgets::default());
-    let (s, _) = sender(&w, 52);
-    let (g, phone) = (DeviceId([1; 16]), DeviceId([2; 16]));
-    let f = registration(52, 1, push::KIND_EVENTS, [8; 32]);
-    s.registration(&g, &phone, ROLE_LEAF, &read_reg(&f));
-    assert_eq!(s.held(), 0, "a light device registered");
-    s.registration(&g, &phone, ROLE_MEMBER, &read_reg(&f));
-    assert_eq!(s.held(), 1);
-    // It asked for events only: a copy wakes nothing, an event does.
-    s.copy(&g, Role::Origin, &[phone], None, &|_| Some(push::Body::Unknown(9)));
-    assert_eq!(s.waiting(), 0);
-    s.event(&g, None, &[1; 16], push::EVENT_JOINED, None, true, Some(5));
-    assert_eq!(s.waiting(), 1);
-    // A newer registration drops what waited under the older one.
-    s.registration(&g, &phone, ROLE_MEMBER, &read_reg(&registration(52, 2, push::KIND_COPIES, [9; 32])));
-    assert_eq!(s.waiting(), 0);
-    s.event(&g, None, &[2; 16], push::EVENT_JOINED, None, true, Some(5));
-    assert_eq!(s.waiting(), 0);
-    // A message that is not a registration changes nothing.
-    s.registration(&g, &phone, ROLE_MEMBER, &Value::Map(vec![]));
-    assert_eq!(s.held(), 1);
-    s.stop();
-    w.service.stop();
-}
-
-#[test]
-fn a_removed_or_frozen_device_is_forgotten() {
-    let w = world(Budgets::default());
-    let (s, kept) = sender(&w, 53);
-    let (g, other, phone) = (DeviceId([1; 16]), DeviceId([9; 16]), DeviceId([2; 16]));
-    s.registration(&g, &phone, PHONE, &read_reg(&registration(53, 1, push::KIND_COPIES, [8; 32])));
-    s.registration(&other, &phone, PHONE, &read_reg(&registration(53, 1, push::KIND_COPIES, [8; 32])));
-    s.copy(&g, Role::Origin, &[phone], None, &|_| Some(push::Body::Unknown(9)));
-    assert_eq!((s.held(), s.waiting()), (2, 1));
-    s.forget(&g, &phone);
-    assert_eq!((s.held(), s.waiting()), (1, 0), "only the group's registration goes");
-    assert_eq!(kept.0.lock().unwrap().last(), Some(&(phone, false)));
-    s.stop();
-    w.service.stop();
-}
-
-#[test]
-fn the_sender_drops_a_send_the_service_finds_stale() {
-    let w = world(Budgets::default());
-    let (s, _) = sender(&w, 54);
-    let (g, phone) = (DeviceId([1; 16]), DeviceId([2; 16]));
-    // A registration whose signature is over another seq than its own.
-    let token = vec![5; 32];
-    let (send_key, send_sig) = signed(&send_key(1), push::ENV_APNS, &token, [54; 16], 2);
-    let r = push::Registration {
-        seq: 3,
-        kinds: push::KIND_COPIES,
-        on: Some(push::On {
-            token,
-            env: push::ENV_APNS,
-            key: zeroize::Zeroizing::new([8; 32]),
-            send_key,
-            send_sig,
-            slot: SLOT,
-            face: [54; 16],
-            challenge: None,
-        }),
-    };
-    s.registration(&g, &phone, PHONE, &read_reg(&r.write().unwrap()));
-    let done = s.handled();
-    s.copy(&g, Role::Origin, &[phone], None, &|_| Some(push::Body::Unknown(9)));
-    assert_eq!(s.waiting(), 1);
-    // The service answered (its tag is held) and the job did not come back.
-    s.wait_handled(done + 1);
-    assert_eq!(w.service.stats().0, 1);
-    assert_eq!(s.waiting(), 0);
-    assert!(w.fake.got.lock().unwrap().is_empty());
-    assert_eq!(s.held(), 1, "the registration is kept");
-    // The phone is asked to register again, once, when it next connects.
-    let renew = s.renewals(&phone);
-    assert_eq!(renew.len(), 1);
-    assert_eq!(renew[0].0, g);
-    let m = frame::read(&renew[0].1, 1 << 16).unwrap();
-    assert_eq!(push::read_renew(&m.map), Ok((SLOT, false)));
-    assert!(s.renewals(&phone).is_empty());
-    s.stop();
-    w.service.stop();
-}
-
-#[test]
-fn the_sender_drops_a_token_the_platform_says_is_gone() {
-    let w = world(Budgets::default());
-    *w.fake.answer.lock().unwrap() = Some(Outcome::Gone);
-    let kept = Arc::new(Kept::default());
-    let faces = Arc::new(OneFace { addr: w.service.addr(), pin: w.pin, tag: [51; 16] });
-    let (g, phone) = (DeviceId([1; 16]), DeviceId([2; 16]));
-    let loaded = push::Registration::read(&read_reg(&registration(51, now_seq(0), 1, [7; 32]))).unwrap();
-    let s = pusher::Sender::start(faces, kept.clone(), vec![(g, phone, loaded)], Arc::new(|_| {}));
-    assert_eq!(s.held(), 1, "the saved registration is back after a restart");
-    s.copy(&g, Role::Origin, &[phone], Some(1), &|_| Some(push::Body::Unknown(9)));
-    assert!(wait_for(|| s.held() == 0), "the gone token is still held");
-    assert_eq!(kept.0.lock().unwrap().last(), Some(&(phone, false)));
-    s.stop();
-    w.service.stop();
-}
-
 fn conn(w: &World, tag: u8, secret: u8) -> Client {
     let (key, creds) = member([tag; 16], secret, &format!("period {tag}"), 1, true);
     Client::connect(w.service.addr(), w.pin, key, &refs(&creds)).unwrap()
@@ -1404,120 +1170,6 @@ fn a_journal_write_that_fails_is_not_answered_sent() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Rule S-1 at a member: the service answers a number more than a day
-/// past its clock `ahead`; the sender asks the phone with `push-renew`'s
-/// `ahead`, and takes the phone's next registration in that group whatever
-/// its number, once, and only from that phone.
-#[test]
-fn after_ahead_the_sender_takes_the_phones_next_registration_once() {
-    let w = world(Budgets::default());
-    let (s, _) = sender(&w, 55);
-    let (g, phone, other) = (DeviceId([1; 16]), DeviceId([2; 16]), DeviceId([3; 16]));
-    let t0 = now_seq(0);
-    let ahead = t0 + 3 * push::MAX_SEQ_AHEAD_MS;
-    s.registration(&g, &phone, PHONE, &read_reg(&registration(55, ahead, push::KIND_COPIES, [8; 32])));
-    s.registration(&g, &other, PHONE, &read_reg(&registration(55, ahead, push::KIND_COPIES, [8; 32])));
-    let done = s.handled();
-    s.copy(&g, Role::Origin, &[phone], None, &|_| Some(push::Body::Unknown(9)));
-    // The answer is read after the job leaves the queue: done with it.
-    s.wait_handled(done + 1);
-    assert_eq!((w.service.stats().0, s.waiting()), (1, 0));
-    assert!(w.fake.got.lock().unwrap().is_empty());
-    // Before the renewal is given, a lower number is not taken.
-    s.registration(&g, &phone, PHONE, &read_reg(&registration(55, t0, push::KIND_COPIES, [9; 32])));
-    assert!(s.needs_face(&g, &[55; 16]));
-    let renew = s.renewals(&phone);
-    assert_eq!(renew.len(), 1);
-    let m = frame::read(&renew[0].1, 1 << 16).unwrap();
-    assert_eq!(push::read_renew(&m.map), Ok((SLOT, true)));
-    // Another phone's lower registration is still not taken.
-    s.registration(&g, &other, PHONE, &read_reg(&registration(55, t0, push::KIND_COPIES, [9; 32])));
-    // The phone's next, numbered by its clock: taken, and it sends.
-    s.registration(&g, &phone, PHONE, &read_reg(&registration(55, t0, push::KIND_COPIES, [10; 32])));
-    s.copy(&g, Role::Origin, &[phone], None, &|_| Some(push::Body::Unknown(10)));
-    assert!(wait_for(|| w.fake.bodies() == 1), "the registration after ahead was not taken");
-    // Once: a lower one after it is not taken.
-    s.registration(&g, &phone, PHONE, &read_reg(&registration(55, t0 - 10, push::KIND_COPIES, [11; 32])));
-    s.copy(&g, Role::Origin, &[phone], None, &|_| Some(push::Body::Unknown(11)));
-    assert!(wait_for(|| w.fake.bodies() == 2), "the held registration stopped sending");
-    let last = w.fake.got.lock().unwrap().last().cloned().unwrap();
-    assert_eq!(last.body, Some(push::MAX_BODY));
-    s.stop();
-    w.service.stop();
-}
-
-/// The current face and the previous one, whose expiry a test moves.
-struct TwoFaces {
-    addr: SocketAddr,
-    pin: [u8; 32],
-    current: [u8; 16],
-    previous: [u8; 16],
-    previous_expires: Mutex<u64>,
-}
-
-impl Faces for TwoFaces {
-    fn faces(&self, _: &GroupId) -> Vec<Face> {
-        let face = |tag: [u8; 16], expires_ms| {
-            let (key, credentials) = member(tag, 1, &format!("period {}", tag[0]), 1, true);
-            Face { addr: self.addr, pin: self.pin, key, credentials, tag, expires_ms }
-        };
-        vec![face(self.current, u64::MAX), face(self.previous, *self.previous_expires.lock().unwrap())]
-    }
-}
-
-/// A removal starts a new period. A member keeps the previous face for
-/// push only: a send to a remaining phone under it wakes the phone, which
-/// registers under the new face; the removed device's registration is
-/// dropped and nothing goes to it; once the previous face expires, nothing
-/// goes under it and the phone is asked to register again.
-#[test]
-fn the_previous_face_serves_push_only_until_the_phone_registers_again() {
-    let w = world(Budgets::default());
-    let faces = Arc::new(TwoFaces {
-        addr: w.service.addr(),
-        pin: w.pin,
-        current: [61; 16],
-        previous: [60; 16],
-        previous_expires: Mutex::new(u64::MAX),
-    });
-    let kept = Arc::new(Kept::default());
-    let s = pusher::Sender::start(faces.clone(), kept, Vec::new(), Arc::new(|_| {}));
-    let (g, phone, removed) = (DeviceId([1; 16]), DeviceId([2; 16]), DeviceId([3; 16]));
-    let t0 = now_seq(0);
-    // Both registered in the previous period.
-    s.registration(&g, &phone, PHONE, &read_reg(&registration(60, t0, push::KIND_EVENTS, [8; 32])));
-    s.registration(&g, &removed, PHONE, &read_reg(&registration_in([2; 16], [60; 16], t0, push::KIND_EVENTS, [7; 32])));
-    // The removal: its registration goes, and the event wakes the phone
-    // under the previous face.
-    s.forget(&g, &removed);
-    s.event(&g, None, &[1; 16], push::EVENT_REMOVED, Some(removed), true, Some(5));
-    assert!(wait_for(|| w.fake.bodies() == 1), "the remaining phone was not woken");
-    assert_eq!(w.fake.got.lock().unwrap().len(), 1, "something went to the removed device");
-    assert!(s.needs_face(&g, &[60; 16]));
-    // The phone registers under the new face: the previous one is needed
-    // no more, and sends go under the new one.
-    s.registration(&g, &phone, PHONE, &read_reg(&registration(61, t0 + 1, push::KIND_EVENTS, [9; 32])));
-    assert!(!s.needs_face(&g, &[60; 16]));
-    s.event(&g, None, &[2; 16], push::EVENT_JOINED, None, true, Some(6));
-    assert!(wait_for(|| w.fake.bodies() == 2));
-    // A phone still on the previous face once it expired: nothing goes,
-    // and it is asked to register again.
-    let late = DeviceId([4; 16]);
-    s.registration(&g, &late, PHONE, &read_reg(&registration_in([3; 16], [60; 16], t0, push::KIND_EVENTS, [6; 32])));
-    *faces.previous_expires.lock().unwrap() = 1;
-    let done = s.handled();
-    s.event(&g, None, &[3; 16], push::EVENT_JOINED, None, true, Some(7));
-    // A body for each phone: the one on the current face sent, the late
-    // one's dropped for its face.
-    s.wait_handled(done + 2);
-    assert_eq!(s.waiting(), 0);
-    assert_eq!(w.fake.bodies(), 3, "only the phone on the current face got the event");
-    let renew = s.renewals(&late);
-    assert_eq!(renew.len(), 1);
-    s.stop();
-    w.service.stop();
-}
-
 /// A challenge and the binding filed for it are of one generation, however
 /// long the platform takes: the phone's first registration over its first
 /// challenge confirms its key even when a second passed in between.
@@ -1637,7 +1289,11 @@ fn a_first_send_whose_platform_panics_holds_no_generation() {
         s(&phone, push::ENV_APNS, &token, now_seq(0)).send(&mut c, &body(1))
     }));
     assert!(r.is_err(), "the connection's send failed with the platform");
-    assert!(wait_for(|| w.service.inner.lock().first_born.is_empty()), "the hold outlived the send");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !w.service.inner.lock().first_born.is_empty() {
+        assert!(Instant::now() < deadline, "the hold outlived the send");
+        std::thread::sleep(Duration::from_millis(5));
+    }
     w.fake.panics.store(false, Ordering::SeqCst);
     w.service.stop();
 }
@@ -1665,146 +1321,6 @@ fn the_quiet_pass_is_one_bucket_for_each_payer_and_token() {
     w.service.stop();
 }
 
-/// A push service that never gives a send its own answer, however much
-/// else it sends, holds the sender only until the answer's deadline: the
-/// connection is given up, a try is counted, and the next body goes.
-#[test]
-fn a_service_that_never_answers_holds_the_sender_only_until_the_deadline() {
-    let keys = Keys::new().unwrap();
-    let pin = cbb_core::certs::Cert::parse(&keys.cert).unwrap().key_hash();
-    let clock: cbb_core::tls::Clock = Arc::new(crate::forward::SystemClock);
-    let tls = Arc::new(cbb_core::tls::registration_server(&keys.cert, &keys.key, push::ALPN, &clock).unwrap());
-    let tcp = TcpListener::bind("127.0.0.1:0").unwrap();
-    let addr = tcp.local_addr().unwrap();
-    let sends = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-    let seen = sends.clone();
-    std::thread::spawn(move || {
-        for c in tcp.incoming() {
-            let Ok(c) = c else { continue };
-            let (tls, seen) = (tls.clone(), seen.clone());
-            std::thread::spawn(move || {
-                let Ok(conn) = ServerConnection::new(tls) else { return };
-                let mut s = StreamOwned::new(conn, c);
-                while s.conn.is_handshaking() {
-                    if s.conn.complete_io(&mut s.sock).is_err() {
-                        return;
-                    }
-                }
-                if read_frame(&mut s).is_err() || write_frame(&mut s, &push::ready(100)).is_err() {
-                    return;
-                }
-                let Ok(f) = read_frame(&mut s) else { return };
-                let Ok(m) = frame::read(&f, 1 << 16) else { return };
-                let n = m.map.get(2).and_then(Value::as_uint).unwrap_or(0);
-                seen.fetch_add(1, Ordering::SeqCst);
-                // Another send's answer every half second, never this one's.
-                while write_frame(&mut s, &push::sent(n + 1000, push::SENT, None)).is_ok() {
-                    std::thread::sleep(Duration::from_millis(500));
-                }
-            });
-        }
-    });
-    let faces = Arc::new(OneFace { addr, pin, tag: [50; 16] });
-    let s = pusher::Sender::start(faces, Arc::new(Kept::default()), Vec::new(), Arc::new(|_| {}));
-    let (g, phone, phone2) = (DeviceId([1; 16]), DeviceId([2; 16]), DeviceId([3; 16]));
-    let t0 = now_seq(0);
-    s.registration(&g, &phone, PHONE, &read_reg(&registration(50, t0, push::KIND_COPIES, [8; 32])));
-    s.registration(&g, &phone2, PHONE, &read_reg(&registration_in([2; 16], [50; 16], t0, push::KIND_COPIES, [7; 32])));
-    s.copy(&g, Role::Origin, &[phone], None, &|_| Some(push::Body::Unknown(9)));
-    assert!(wait_for(|| sends.load(Ordering::SeqCst) == 1));
-    s.copy(&g, Role::Origin, &[phone2], None, &|_| Some(push::Body::Unknown(10)));
-    // The deadline is short in tests (crate::push::ANSWER_WITHIN): the
-    // second phone's body reaches the service on a new connection.
-    let until = Instant::now() + crate::push::ANSWER_WITHIN * 3 + pusher::WAIT;
-    while sends.load(Ordering::SeqCst) < 2 && Instant::now() < until {
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    assert!(sends.load(Ordering::SeqCst) >= 2, "the sender stayed held by one send");
-    s.stop();
-}
-
-/// A fake push service on a pinned key that says ready and then gives each
-/// send its own answer one byte a second.
-fn a_service_that_answers_a_byte_a_second() -> (SocketAddr, [u8; 32]) {
-    let keys = Keys::new().unwrap();
-    let pin = cbb_core::certs::Cert::parse(&keys.cert).unwrap().key_hash();
-    let clock: cbb_core::tls::Clock = Arc::new(crate::forward::SystemClock);
-    let tls = Arc::new(cbb_core::tls::registration_server(&keys.cert, &keys.key, push::ALPN, &clock).unwrap());
-    let tcp = TcpListener::bind("127.0.0.1:0").unwrap();
-    let addr = tcp.local_addr().unwrap();
-    std::thread::spawn(move || {
-        for c in tcp.incoming() {
-            let Ok(c) = c else { continue };
-            let tls = tls.clone();
-            std::thread::spawn(move || {
-                let Ok(conn) = ServerConnection::new(tls) else { return };
-                let mut s = StreamOwned::new(conn, c);
-                while s.conn.is_handshaking() {
-                    if s.conn.complete_io(&mut s.sock).is_err() {
-                        return;
-                    }
-                }
-                if read_frame(&mut s).is_err() || write_frame(&mut s, &push::ready(100)).is_err() {
-                    return;
-                }
-                let Ok(f) = read_frame(&mut s) else { return };
-                let Ok(m) = frame::read(&f, 1 << 16) else { return };
-                let n = m.map.get(2).and_then(Value::as_uint).unwrap_or(0);
-                for b in push::sent(n, push::SENT, None) {
-                    std::thread::sleep(Duration::from_secs(1));
-                    if s.write_all(&[b]).and_then(|()| s.flush()).is_err() {
-                        return;
-                    }
-                }
-            });
-        }
-    });
-    (addr, pin)
-}
-
-#[test]
-fn an_answer_that_comes_a_byte_at_a_time_holds_a_send_only_until_the_deadline() {
-    let (addr, pin) = a_service_that_answers_a_byte_a_second();
-    let (key, creds) = member([50; 16], 1, "period", 1, true);
-    let mut c = Client::connect(addr, pin, key, &refs(&creds)).unwrap();
-    let (phone, token, t0) = (send_key(1), [5u8; 32], now_seq(0));
-    let (k, sig) = signed_by(&phone, push::ENV_APNS, &token, SLOT, c.face, t0, None);
-    let start = Instant::now();
-    let r = c.send(push::Send {
-        n: 0,
-        token: &token,
-        env: push::ENV_APNS,
-        body: &body(7),
-        ttl: None,
-        key: k,
-        sig: &sig,
-        seq: t0,
-        slot: SLOT,
-        challenge: None,
-        silent: false,
-    });
-    let took = start.elapsed();
-    assert!(r.is_err(), "a send whose answer trickles in past the deadline is given up");
-    assert!(took < crate::push::ANSWER_WITHIN + Duration::from_secs(2), "the send was held {took:?}");
-}
-
-#[test]
-fn a_service_that_never_says_ready_holds_a_connect_only_until_the_deadline() {
-    // It takes the connection and never answers, not even the handshake.
-    let tcp = TcpListener::bind("127.0.0.1:0").unwrap();
-    let addr = tcp.local_addr().unwrap();
-    std::thread::spawn(move || {
-        let held: Vec<_> = tcp.incoming().take(1).collect();
-        std::thread::sleep(Duration::from_secs(60));
-        drop(held);
-    });
-    let (key, creds) = member([50; 16], 1, "period", 1, true);
-    let start = Instant::now();
-    assert!(Client::connect(addr, [0; 32], key, &refs(&creds)).is_err());
-    let took = start.elapsed();
-    assert!(took < crate::push::ANSWER_WITHIN + Duration::from_secs(2), "the connect was held {took:?}");
-}
-
 /// One request a fake platform took: its header block and its body.
 pub(super) type Taken = Arc<Mutex<Vec<(Vec<u8>, Vec<u8>)>>>;
 
@@ -1821,7 +1337,7 @@ pub(super) fn platform(
     answer: impl Fn(&[u8], &[u8]) -> (u16, Vec<u8>) + Send + Sync + 'static,
 ) -> (super::h2::Reach, Taken) {
     let keys = Keys::new().unwrap();
-    let clock: cbb_core::tls::Clock = Arc::new(crate::forward::SystemClock);
+    let clock = crate::tls::clock();
     let server = Arc::new(cbb_core::tls::registration_server(&keys.cert, &keys.key, b"h2", &clock).unwrap());
     let (mut client, _) = cbb_core::tls::pair_client(&keys.cert, &keys.key, &clock).unwrap();
     client.alpn_protocols = vec![b"h2".to_vec()];
@@ -1906,7 +1422,7 @@ fn h2_serve(s: &mut (impl Read + Write), per_conn: usize, seen: &Taken, answer: 
 /// A way to a closed port: every dial fails.
 pub(super) fn nowhere() -> super::h2::Reach {
     let keys = Keys::new().unwrap();
-    let clock: cbb_core::tls::Clock = Arc::new(crate::forward::SystemClock);
+    let clock = crate::tls::clock();
     let (client, _) = cbb_core::tls::pair_client(&keys.cert, &keys.key, &clock).unwrap();
     let addr = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
     super::h2::Reach::at(Arc::new(client), addr)

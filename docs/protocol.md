@@ -8,11 +8,13 @@ repository stays under the GNU AGPL v3.0 only ([LICENSE](../LICENSE)).
 
 This document specifies protocol version 1 of Connect Beyond Borders as the code in this
 repository implements it, so that another implementation can interoperate with it. Four
-implementations follow it: Go (`cbb-helper`, the forwarder, and the references the tests check against), Rust
+implementations follow it: Go (`cbb-helper` and the references the tests check against), Rust
 (`cbb` on the computers and small devices, `core/`), Swift
 (`CBBKit`) and Kotlin (`apps/android/kit`), with shared test vectors in `testdata/interop`.
-The phones run [on the bus](bus.md) and speak none of the member protocol of section 4; the
-computers follow. [design.md](design.md) explains why the protocol
+The service and the phones run [on the bus](bus.md) and speak none of the network protocols of
+sections 3 to 16. The programs of release 0.6 speak them; paths under `member/` and `internal/`
+in those sections name [its sources](https://github.com/HunterEwok/cbb/tree/v0.6.3). The core
+(`core/`) still holds their formats. [design.md](design.md) explains why the protocol
 is the way it is; this document only says what it is, and the threats it answers are in the
 [threat model](threat-model.md).
 
@@ -1141,7 +1143,7 @@ Next to it the service listens on the **admin socket** `admin.sock` (on Windows
 socket's and makes again at each start unless the system, the administrators or the service owns
 it), with mode 0600: only root and the
 service's user (on Windows the system, administrators and the service's account) can
-connect. `CBB_ADMIN_SOCKET` overrides its path for clients. The control socket takes only
+connect. The control socket takes only
 `copy`, `paste`, `copy_media`, `copied_media`, `paste_media` (with their `part` and `data`), `config`, `status`, `version`, `devices`, `view`, `arrange`, `muted`, `dismiss`, `sync` without `device`, `release`, `release_get`, `release_held`, `entries`, `entries_get`, `keys` (from root only), `confirm`, `bug`, `bug_allow` and `bug_cancel` (the last two from the user at the screen only), and `watch` (with
 the watcher's `copied`, `clipboard`, `answer`, `reply`, `write`, `inject`, `injected`, `act` and `acted`), and every other operation only once the user at the screen
 confirmed it with the system's prompt, which the service checks itself (below); the admin socket takes them

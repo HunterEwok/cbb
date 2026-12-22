@@ -7,6 +7,10 @@ along with how it runs and any hardware, account, or dependency it requires. Cas
 hardware, account, or dependency is absent stay in the catalogue and list the requirement in the
 **Needs** column so coverage reports track them as skipped with a reason.
 
+The cases over the internet (forwarder, blind relay, AmneziaWG, VLESS) are those of release 0.6. The
+way over the internet on the bus is not built ([On the bus](../bus.md#not-built)), so no suite runs
+them.
+
 Product functions mapped to these cases live in [testbench-functions.md](testbench-functions.md).
 `go run ./tools/bench coverage` parses both documents and reports how many functions have a case,
 how many cases run automatically, and how many the harness currently executes, by area (section 17).
@@ -87,7 +91,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | I24 | Windows binaries carry a valid Authenticode signature; `cbb update` checks it; SmartScreen lets the installer run | real | signing |
 | I25 | The installers' errors: a failed step names its exit status; `CBB_ERROR_DETAILS=1` shows every command and the full Windows error record | real | |
 | I26 | Incompatible prior-format group migration: a group from an older incompatible record format is left on first start, reported in `cbb status`, local settings stay intact, a new group works, and a peer still on the older format cannot connect | real, fleet | |
-| I27 | Cross-version interoperability between compatible releases (D-131): the previous release's `cbb` (`tools/e2e/previous.sh`) and the current build join one group, sync both ways, accept records for newly admitted devices, and honor removals (`TestPreviousRelease` in CI) | fleet | |
+| I27 | Cross-version interoperability between compatible releases (D-131): the previous release's `cbb` and the current build join one group, sync both ways, accept records for newly admitted devices, and honor removals | fleet | |
 
 ## 2. Groups, pairing and roles (G)
 

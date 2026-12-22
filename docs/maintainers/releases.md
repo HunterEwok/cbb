@@ -62,8 +62,7 @@ so `releases/latest/download/` URLs stay fixed for `get.sh` and `get.ps1`. Each 
 `cbb/` directory with:
 
 - `cbb` (`cbb.exe` and windowless `cbbw.exe` on Windows);
-- `cbb-helper`, `cbb-forward`, and `cbb-relay` on every target except MIPS routers (where `cbb`
-  runs alone);
+- `cbb-helper` on every target except MIPS routers (where `cbb` runs alone);
 - `cbb-push` and `cbb-bug` on Linux targets except MIPS;
 - the tray app `cbb-desktop` on Linux `amd64`/`arm64` and `cbb-desktop.exe` on Windows;
 - `LICENSE`, `THIRD_PARTY_NOTICES` (Rust crate licenses from `packaging/notices.sh`, followed by
@@ -97,7 +96,7 @@ Test-only builds—Rust features `benchtime`, `testhooks`, and `fuzzing`, and Go
 UUID serial numbers derived from content) listed in `SHA256SUMS` and `release.json`:
 
 - `sbom-go.cdx.json`: Go modules embedded in every Go binary inside the release archives
-  (`cbb-helper`, `cbb-forward`, and `cbb-desktop` / `cbb-desktop.exe`) and the Go standard library.
+  (`cbb-helper` and `cbb-desktop` / `cbb-desktop.exe`) and the Go standard library.
 - `sbom-member.cdx.json`: crates compiled into `cbb-member` across all release targets (excluding
   dev and build dependencies), with checksums from `Cargo.lock`.
 - `sbom-phone-core.cdx.json`: crates compiled into `cbb-ffi` across iOS and Android targets.

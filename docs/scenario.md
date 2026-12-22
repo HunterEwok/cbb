@@ -459,8 +459,7 @@ One scenario; the kind of device changes only the layout and which branches exis
 
 ## The console
 
-The console `cbb` runs the rows with commands ([cli](reference/cli.md)); the tests in
-`member/tests/console_scenario.rs` carry the row in their names.
+The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 
 | Rows | Command |
 |---|---|

@@ -51,10 +51,6 @@ Each verdict line has one of four values:
 - **Nightly differential run** (`.github/workflows/nightly.yml`, `differential` job): Runs
   `.github/differential.sh` with a fresh timestamp seed (logged for replay) and 200,000 bodies.
 - **Nightly Go fuzz targets** (`go-fuzz` job, 10 minutes each):
-  - `FuzzForwardWire` and `FuzzRegister` (`internal/forward`): Hub registration and forwarder
-    responses (`cbb-forward/3`), seeded from `testdata/format/messages3.json`.
-  - `FuzzCredential` (`internal/blind`): Forwarder parser for the CBOR profile, frames, and server
-    credentials, seeded from `testdata/format/credentials.json` and `testdata/format/frames.json`.
   - `FuzzDecodeDIB` (`internal/pasteboard`): Windows DIB image decoding.
   - `FuzzUnpack` and `FuzzDecodePlist` (`internal/tvremote/appletv/wire`): Apple TV Companion
     protocol framing and binary plist decoding.
@@ -81,8 +77,6 @@ Each verdict line has one of four values:
 - **Nightly Rust service fuzz targets** (`cargo-fuzz-service` job, `member/fuzz`, 10 minutes each):
   - `control`: Local control socket and `cbb-helper` channel framing (round-trip stability).
   - `next_frames`: ZX Spectrum Next UART frames and character-set conversion.
-  - `relay_wire`: Blind relay protocol (`cbb-relay/3`) registrations and notes (round-trip
-    stability).
 
 Manifests follow the canonical signed-body rules and fail the differential run on disagreement like
 other kinds. `tools/difffuzz compare -report-only KIND` prints disagreements for a kind without

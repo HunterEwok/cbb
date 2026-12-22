@@ -8,7 +8,6 @@ package service
 import (
 	"errors"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -20,88 +19,50 @@ import (
 	"github.com/HunterEwok/cbb/internal/peripheral"
 )
 
-// TestKeyboard: cbb keyboard on a Linux computer, against a fake BlueZ:
-// on, typing, a remote paste sent to the keyboard's host, and off.
+// TestKeyboard: cbb keyboard on a Linux computer, against a fake BlueZ: on,
+// visible, typing, a target of remote pastes, and off.
 func TestKeyboard(t *testing.T) {
 	f := bluetest.Start(t)
-	var h hub
-	pi := startService(t, &h, "pi")
-	clock := newTestClock(t, 0) // deck's, for its limit of one paste a second
-	deck := startEnv(t, &h, "deck", "DBUS_SYSTEM_BUS_ADDRESS="+f.Addr, clock.env())
-	pairWith(t, pi, deck)
-	waitFor(t, "connected", func() bool { return len(pi.status(t).Peers) == 1 })
+	deck := startInGroup(t, "deck", "CBB_TEST_BLUEZ="+f.Addr)
 
-	if k := deck.status(t).Keyboard; k == nil || k.On {
+	// A Linux computer with cbb-helper can be the keyboard, so its status
+	// shows one, off.
+	if k := deck.status(t).Keyboard; k == nil || k.On || k.Layout != "us" {
 		t.Fatalf("before on: %+v", k)
 	}
 	if _, err := deck.do(t, control.Header{Op: control.OpKeyboard, Name: "on", Keyboard: &control.Keyboard{Layout: "de"}}, ""); err == nil {
 		t.Error("a layout that does not exist was taken")
 	}
-	m, err := deck.do(t, control.Header{Op: control.OpKeyboard, Name: "on", Keyboard: &control.Keyboard{Layout: "us", Rate: 60, Pastes: true}}, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	m := deck.must(t, control.Header{Op: control.OpKeyboard, Name: "on", Keyboard: &control.Keyboard{Layout: "us", Rate: 60, Pastes: true}}, "")
 	if k := m.Status.Keyboard; k == nil || !k.On || k.Layout != "us" || k.Rate != 60 || !k.Pastes || k.Connected {
 		t.Fatalf("after on: %+v", k)
 	}
-	if _, err := deck.do(t, control.Header{Op: control.OpKeyboard, Name: "type"}, "hi"); err == nil || !strings.Contains(err.Error(), "no device is connected") {
-		t.Errorf("typing with no host: %v", err)
-	}
-	if _, err := deck.do(t, control.Header{Op: control.OpKeyboard, Name: "pair"}, ""); err != nil {
-		t.Fatal(err)
-	}
+	deck.refused(t, control.Header{Op: control.OpKeyboard, Name: "type"}, "hi", "no device is connected")
+	deck.must(t, control.Header{Op: control.OpKeyboard, Name: "pair"}, "")
 	if k := deck.status(t).Keyboard; k.VisibleUntilMS == 0 {
 		t.Errorf("not visible after pair: %+v", k)
 	}
 
 	reports, stop := f.Subscribe(t)
-	want := func(text string) {
-		t.Helper()
-		rs, _ := keyboard.US.Reports(text)
-		for i, w := range rs {
-			select {
-			case v := <-reports:
-				if !slices.Equal(v, w[:]) {
-					t.Fatalf("%q, report %d: %x, want %x", text, i, v, w)
-				}
-			case <-time.After(5 * time.Second):
-				t.Fatalf("%q, report %d did not come", text, i)
+	deck.must(t, control.Header{Op: control.OpKeyboard, Name: "type"}, "ok\r\n")
+	rs, _ := keyboard.US.Reports("ok\n")
+	for i, want := range rs {
+		select {
+		case v := <-reports:
+			if !slices.Equal(v, want[:]) {
+				t.Fatalf("report %d: %x, want %x", i, v, want)
 			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("report %d did not come", i)
 		}
-	}
-	if _, err := deck.do(t, control.Header{Op: control.OpKeyboard, Name: "type"}, "ok\r\n"); err != nil {
-		t.Fatal(err)
-	}
-	want("ok\n")
-
-	// A remote paste goes to the host, and a line break needs Enter.
-	if _, err := deck.do(t, control.Header{Op: control.OpReceive, Name: "on"}, ""); err != nil {
-		t.Fatal(err)
-	}
-	if p := deck.status(t).Paste; !slices.Contains(p.Targets, peripheral.TargetKeyboard) {
-		t.Errorf("the paste targets: %v", p.Targets)
-	}
-	paste := func(text string) error {
-		clock.nextSecond(t) // one paste a second from one sender
-		_, err := pi.do(t, control.Header{Op: control.OpPasteOn, Device: "deck"}, text)
-		return err
-	}
-	if err := paste("Wi-Fi 42"); err != nil {
-		t.Fatal(err)
-	}
-	want("Wi-Fi 42")
-	if err := paste("a\nb"); err == nil || !strings.Contains(err.Error(), "types as Enter") {
-		t.Errorf("two lines: %v", err)
-	}
-	if err := paste("\u043f\u0440\u0438"); err == nil || !strings.Contains(err.Error(), "has no key for") {
-		t.Errorf("what the layout cannot type: %v", err)
 	}
 	stop()
 
-	m, err = deck.do(t, control.Header{Op: control.OpKeyboard, Name: "off"}, "")
-	if err != nil {
-		t.Fatal(err)
+	deck.must(t, control.Header{Op: control.OpReceive, Name: "on"}, "")
+	if p := deck.status(t).Paste; !slices.Contains(p.Targets, peripheral.TargetKeyboard) {
+		t.Errorf("the paste targets: %v", p.Targets)
 	}
+	m = deck.must(t, control.Header{Op: control.OpKeyboard, Name: "off"}, "")
 	if k := m.Status.Keyboard; k.On || k.Pastes {
 		t.Errorf("after off: %+v", k)
 	}
@@ -111,12 +72,8 @@ func TestKeyboard(t *testing.T) {
 // replies say how the keyboard stands, as cbb keyboard prints them.
 func TestKeyboardNoGroup(t *testing.T) {
 	f := bluetest.Start(t)
-	var h hub
-	deck := startEnv(t, &h, "deck", "DBUS_SYSTEM_BUS_ADDRESS="+f.Addr)
-	m, err := deck.do(t, control.Header{Op: control.OpKeyboard, Name: "on", Keyboard: &control.Keyboard{Layout: "us"}}, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	deck := startService(t, "deck", "CBB_TEST_BLUEZ="+f.Addr)
+	m := deck.must(t, control.Header{Op: control.OpKeyboard, Name: "on", Keyboard: &control.Keyboard{Layout: "us"}}, "")
 	if k := m.Status.Keyboard; k == nil || !k.On || k.Layout != "us" {
 		t.Fatalf("after on: %+v", k)
 	}

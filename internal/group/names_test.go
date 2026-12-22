@@ -4,35 +4,9 @@
 package group
 
 import (
-	"bytes"
-	"crypto/x509"
 	"strings"
 	"testing"
 )
-
-// TestServerCertificate checks the certificate a device registers with on
-// a server: its server key only, with no device and no group.
-func TestServerCertificate(t *testing.T) {
-	key, _ := NewKey()
-	c, err := ServerCertificate(key)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(c.Leaf.DNSNames) != 0 || c.Leaf.Subject.CommonName != ServerCertificateName {
-		t.Errorf("the server certificate names %v %v", c.Leaf.Subject, c.Leaf.DNSNames)
-	}
-	if len(c.Certificate) != 1 {
-		t.Error("a chain follows")
-	}
-	spki, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
-	if !bytes.Equal(c.Leaf.RawSubjectPublicKeyInfo, spki) {
-		t.Error("another key")
-	}
-	h := KeyHashOf(c.Leaf)
-	if s := h.String(); len(s) != 44 || !strings.HasSuffix(s, "=") {
-		t.Errorf("a key hash in base64 is %q", s)
-	}
-}
 
 // TestNames checks a quick action's name and a new device ID.
 func TestNames(t *testing.T) {

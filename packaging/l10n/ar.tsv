@@ -112,7 +112,6 @@ New member and admin keys of this device go into its TPM.	تُحفظ مفاتي�
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	يستخدم CBB منفذ TCP %s بدلًا من 8764. إذا كان جدار حماية في الشبكة يقيّد الاتصالات الواردة، اسمح بـ TCP %s من الشبكة المحلية.
 the uinput helper did not start; see journalctl -u cbb-uinput	لم يبدأ مساعد uinput؛ راجع journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	لم يُعِد وكيل سطح المكتب الخاص بـ %s التشغيل؛ سيبدأ عند تسجيل دخوله التالي
-cbb global allow failed; run sudo cbb global allow once the service runs.	فشل cbb global allow؛ شغّل sudo cbb global allow بعد أن تعمل الخدمة.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	يعمل CBB على منفذ TCP %s. لإزالته: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	التالي: افتح نافذة الاقتران على جهاز من المجموعة، ثم شغّل هنا sudo -u cbb %s pair -code واكتب الأرقام الستة التي تعرضها.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	أُزيل CBB. تبقى مفاتيحه في %s/cbb لإعادة التثبيت؛ ويحذفها --purge.
@@ -133,7 +132,6 @@ the service did not answer within 40 s: %s	لم تستجب الخدمة خلال
 see logread -e cbb	راجع logread -e cbb
 CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/uninstall.sh	يعمل CBB على منفذ TCP %s، في منطقة lan. لإزالته: sh /usr/share/cbb/uninstall.sh
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	الترقية المُساعَدة (ASU، owut) تستبعد الحزم التي ليست من مستودعات OpenWrt: ثبّته مرة أخرى بعد الترقية.
-Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	التالي: افتح نافذة الاقتران على جهاز من المجموعة، ثم شغّل هنا cbb pair -code -name router واكتب الأرقام الستة التي تعرضها.
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	أُزيل CBB. تبقى مفاتيحه في /etc/cbb لإعادة التثبيت؛ ويحذفها --purge.
 This device is in no group yet. On a phone of the group, tap Add a device and scan the code shown here (--no-pair skips this).	هذا الجهاز ليس في أي مجموعة بعد. على هاتف من المجموعة، اضغط «إضافة جهاز» وامسح الرمز المعروض هنا (‎--no-pair يتخطى ذلك).
 could not record how CBB was installed; cbb update takes it as get.sh	تعذّر تسجيل طريقة تثبيت CBB؛ سيعدّها cbb update تثبيتًا عبر get.sh
@@ -187,7 +185,7 @@ narrowing %s	تقييد صلاحيات %s
 allowing cbb in Windows Firewall	السماح لـ cbb في جدار حماية Windows
 the local subnet	الشبكة الفرعية المحلية
 the local subnet and 100.64.0.0/10	الشبكة الفرعية المحلية و100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	يضيف CBB أيضًا قاعدة صادرة تحصر خدمته في الشبكة المحلية، ومع cbb global on في خوادم مجموعته أيضًا.
+CBB also adds an outbound rule that keeps its service on the local network.	يضيف CBB أيضًا قاعدة صادرة تحصر خدمته في الشبكة المحلية.
 keeping the service on the local network	حصر الخدمة في الشبكة المحلية
 starting the service	تشغيل الخدمة
 starting the agent with every sign-in	تشغيل الوكيل عند كل تسجيل دخول
@@ -200,8 +198,6 @@ adding CBB to the Start menu	إضافة CBB إلى قائمة ابدأ
 registering the uninstaller	تسجيل برنامج إلغاء التثبيت
 waiting for the service	انتظار الخدمة
 the service does not answer; its log is %s	الخدمة لا تستجيب؛ سجلّها في %s
-writing the outbound rule for what the service reaches now	كتابة القاعدة الصادرة لما تصل إليه الخدمة الآن
-cbb global allow exited with %s	انتهى cbb global allow بالرمز %s
 recording how CBB was installed	تسجيل طريقة تثبيت CBB
 Could not record how CBB was installed; cbb update takes it as get.ps1.	تعذّر تسجيل طريقة تثبيت CBB؛ سيعدّها cbb update تثبيتًا عبر get.ps1.
 setting automatic updates	ضبط التحديثات التلقائية

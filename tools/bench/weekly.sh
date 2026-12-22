@@ -9,8 +9,8 @@
 #
 # DIR holds a checkout of the repository in DIR/cbb, which the run brings
 # to origin/main and builds (Go and cargo): the bench, the Rust cbb under
-# test (the fleet's computers and small devices) with cbb-helper,
-# cbb-forward and cbb-relay beside it, and its time-scaled build
+# test (the fleet's computers and small devices) with cbb-helper
+# beside it, and its time-scaled build
 # (--features benchtime).
 # Each run's reports go to DIR/reports/DATE/fleet and DIR/reports/DATE/time, each compared with the newest earlier run's
 # metrics.json (-baseline). It keeps the last 12 runs, writes DIR/last.txt
@@ -37,17 +37,14 @@ echo "weekly.sh: $date, main at $commit"
 
 go build -o "$bin/bench" ./tools/bench
 # The Rust cbb with what it runs beside it (tools/bench/fleet.go), and its
-# time-scaled build in a directory of its own with the same helpers.
+# time-scaled build in a directory of its own with the same helper.
 cargo build -q --locked --release --bin cbb
 cargo build -q --locked --release --bin cbb --features benchtime --target-dir target/benchtime
 mkdir -p "$bin/time"
 cp target/release/cbb "$bin/cbb"
 cp target/benchtime/release/cbb "$bin/time/cbb"
-[ ! -f target/release/cbb-relay ] || cp target/release/cbb-relay "$bin/cbb-relay"
-for p in cbb-helper cbb-forward; do
-	CGO_ENABLED=0 go build -trimpath -o "$bin/$p" "./cmd/$p"
-	cp "$bin/$p" "$bin/time/$p"
-done
+CGO_ENABLED=0 go build -trimpath -o "$bin/cbb-helper" ./cmd/cbb-helper
+cp "$bin/cbb-helper" "$bin/time/cbb-helper"
 
 # baseline SUITE: the newest earlier run's metrics.json of SUITE, if any.
 baseline() {

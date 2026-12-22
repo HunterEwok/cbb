@@ -8,8 +8,8 @@ All notable changes to cbb are documented in this file. The format follows
 
 ### Added
 - The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md), D-160): the
-  crate `cbb-bus` exchanges texts between the devices of a ready group, and the phones' engine runs
-  on it. What the bus cannot do yet, creating a group and joining among it, answers "CBB cannot do
+  crate `cbb-bus` exchanges texts between the devices of a ready group, and the engine of the
+  phones and of the computers' service runs on it. What the bus cannot do yet, creating a group and joining among it, answers "CBB cannot do
   this yet." and names what it waits for.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
@@ -458,8 +458,18 @@ All notable changes to cbb are documented in this file. The format follows
   `cbb_window_*`, `cbb_joiner_*`, `cbb_invite_*`, `cbb_group_new` and `cbb_piv`, the features of
   `ffi/`, the example `phone-on-linux`, the watch's requests for the tunnel, and the apps' screen
   about a group from before 0.6. A phone makes, joins and changes no group until the bus can.
+- The computers' member on the records of 0.6, with its pairing windows, invitations, admins, group
+  settings, recovery and sealed copies. A computer makes, joins and changes no group until the bus
+  can: these commands answer "CBB cannot do this yet."
+- The way over the internet of 0.6: the WireGuard and AmneziaWG tunnel, hubs, the VLESS transport,
+  the forwarder `cbb forward` and the blind relay `cbb-relay`, in Rust and in Go, with their
+  packages, settings and test hooks. Servers of 0.6 stay on release 0.6.3.
+- The options that nothing reads any more: `cbb pair -name`, `cbb service -peer`, `-no-listen`,
+  `-tunnel-via`, `cbb next link -window` and `-fp`.
 
 ### Fixed
+- A copy that a program writes while another program starts to watch the clipboard gets its answer
+  at once; it stayed without one until the next copy.
 - A device that leaves its group, or that the group removed, no longer writes the group's file
   again after deleting it, when a record from a device still connected comes at that moment.
 - Builds use Go 1.27.5 and golang.org/x/net 0.64.0, which fix excessive CPU use in HTTP/2

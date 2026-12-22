@@ -141,8 +141,6 @@ $binHelper = Join-Path (Split-Path $Bin) 'cbb-helper.exe'
 if (-not (Test-Path $binHelper)) {
 	$binHelper = ''
 }
-# The servers, which cbb forward and cbb relay run, when the archive has them.
-$binServers = @('cbb-forward.exe', 'cbb-relay.exe') | Where-Object { Test-Path (Join-Path (Split-Path $Bin) $_) }
 $version = (exe $Bin @('version')).Trim()
 if ($version -notmatch 'windows/') {
 	throw (T '%s is not built for Windows: %s' $Bin $version)
@@ -189,7 +187,7 @@ for ($try = 1; ; $try++) {
 		Get-ChildItem -Path $programDir -Filter 'cbb*.exe.*.old' -ErrorAction SilentlyContinue |
 			Remove-Item -Force -ErrorAction SilentlyContinue
 		if ($parent) {
-			foreach ($f in @('cbb.exe', 'cbbw.exe', 'cbb-desktop.exe', 'cbb-helper.exe', 'cbb-forward.exe', 'cbb-relay.exe')) {
+			foreach ($f in @('cbb.exe', 'cbbw.exe', 'cbb-desktop.exe', 'cbb-helper.exe')) {
 				$prog = Join-Path $programDir $f
 				if (Test-Path $prog) {
 					Move-Item $prog "$prog.$([DateTime]::UtcNow.Ticks).old"
@@ -204,8 +202,12 @@ for ($try = 1; ; $try++) {
 		if ($binHelper) {
 			Copy-Item -Force $binHelper (Join-Path $programDir 'cbb-helper.exe')
 		}
-		foreach ($f in $binServers) {
-			Copy-Item -Force (Join-Path (Split-Path $Bin) $f) (Join-Path $programDir $f)
+		# Two servers that an install of 0.6 left there and nothing runs any more.
+		foreach ($f in @('cbb-forward.exe', 'cbb-relay.exe')) {
+			$old = Join-Path $programDir $f
+			if (Test-Path $old) {
+				Remove-Item -Force $old
+			}
 		}
 		break
 	} catch {
@@ -380,9 +382,9 @@ foreach ($inside in @(Get-ChildItem -LiteralPath $dataDir -Force)) {
 
 $step = T 'allowing cbb in Windows Firewall'
 # Every rule carries the group cbb, so these lines and
-# uninstall.ps1 remove exactly the rules added here. The outbound rules
-# and the hub's port (cbb-hub) stay as cbb global left them.
-$ours = @(Get-NetFirewallRule -Group $name -ErrorAction SilentlyContinue | Where-Object { [string]$_.Direction -eq 'Inbound' -and $_.Name -ne "$name-hub" })
+# uninstall.ps1 remove exactly the rules added here, and a port opened for
+# a hub, which the service is not.
+$ours = @(Get-NetFirewallRule -Group $name -ErrorAction SilentlyContinue | Where-Object { [string]$_.Direction -eq 'Inbound' })
 $ours | Remove-NetFirewallRule
 $on = @(Get-NetFirewallProfile | Where-Object { [string]$_.Enabled -eq 'True' } | ForEach-Object { $_.Name })
 # With -HomeCgnat on, 100.64.0.0/10 is the local network too.
@@ -444,7 +446,7 @@ if ($managed) {
 	Write-Host (T 'Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.')
 }
 if ($fwOn) {
-	Write-Host (T 'CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group''s servers.')
+	Write-Host (T 'CBB also adds an outbound rule that keeps its service on the local network.')
 }
 
 $step = T 'keeping the service on the local network'
@@ -454,27 +456,19 @@ $step = T 'keeping the service on the local network'
 # whatever the answer above. Allowed are loopback, private IPv4,
 # link-local, multicast and broadcast, and unique-local, link-local and
 # multicast IPv6, and with -HomeCgnat on 100.64.0.0/10; the rule lists the
-# rest. cbb global lets the service reach its group's hub, forwarder and
-# relay too (cmd/cbb/awaynet.go, which keeps the same list), and a
-# reinstall keeps what it allowed; while it allows nothing (no AwayAllow),
-# every run writes the home-only rule again for the current setting.
-$granted = Get-ItemProperty -Path $serviceKey -Name AwayAllow -ErrorAction SilentlyContinue
-$rule = Get-NetFirewallRule -Name "$name-home-only" -ErrorAction SilentlyContinue
-if (-not $rule -or -not $granted) {
-	$middle = if ($cgnat) { @('11.0.0.0-100.63.255.255', '100.128.0.0-126.255.255.255') } else { @('11.0.0.0-126.255.255.255') }
-	$outside = @('0.0.0.0-9.255.255.255') + $middle + @(
-		'128.0.0.0-169.253.255.255',
-		'169.255.0.0-172.15.255.255', '172.32.0.0-192.167.255.255', '192.169.0.0-223.255.255.255',
-		'::2-fbff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', 'fe00::-fe7f:ffff:ffff:ffff:ffff:ffff:ffff:ffff',
-		'fec0::-feff:ffff:ffff:ffff:ffff:ffff:ffff:ffff')
-	Get-NetFirewallRule -Group $name -ErrorAction SilentlyContinue | Where-Object { [string]$_.Direction -eq 'Outbound' } | Remove-NetFirewallRule
-	Remove-ItemProperty -Path $serviceKey -Name AwayAllow -ErrorAction SilentlyContinue
-	New-NetFirewallRule -Name "$name-home-only" -Group $name -DisplayName 'CBB: only the local network' `
-		-Direction Outbound -Action Block -Program $cbb -Service $name -RemoteAddress $outside -Profile Any `
-		-Description 'The CBB service reaches only the local network and its group''s servers; cbb global changes this rule.' | Out-Null
-}
-# Whatever the rule allowed before (another -HomeCgnat), cbb global allow
-# writes it for what the service asks for now, once the service answers.
+# rest. Every run writes the rule again for the current setting, and takes
+# away addresses on the internet that it allowed before (AwayAllow).
+$middle = if ($cgnat) { @('11.0.0.0-100.63.255.255', '100.128.0.0-126.255.255.255') } else { @('11.0.0.0-126.255.255.255') }
+$outside = @('0.0.0.0-9.255.255.255') + $middle + @(
+	'128.0.0.0-169.253.255.255',
+	'169.255.0.0-172.15.255.255', '172.32.0.0-192.167.255.255', '192.169.0.0-223.255.255.255',
+	'::2-fbff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', 'fe00::-fe7f:ffff:ffff:ffff:ffff:ffff:ffff:ffff',
+	'fec0::-feff:ffff:ffff:ffff:ffff:ffff:ffff:ffff')
+Get-NetFirewallRule -Group $name -ErrorAction SilentlyContinue | Where-Object { [string]$_.Direction -eq 'Outbound' } | Remove-NetFirewallRule
+Remove-ItemProperty -Path $serviceKey -Name AwayAllow -ErrorAction SilentlyContinue
+New-NetFirewallRule -Name "$name-home-only" -Group $name -DisplayName 'CBB: only the local network' `
+	-Direction Outbound -Action Block -Program $cbb -Service $name -RemoteAddress $outside -Profile Any `
+	-Description 'The CBB service reaches only the local network.' | Out-Null
 
 $step = T 'starting the service'
 Start-Service -Name $name
@@ -564,11 +558,6 @@ for ($i = 0; $i -lt 20; $i++) {
 }
 if (-not $ok) {
 	throw (T 'the service does not answer; its log is %s' (Join-Path $dataDir 'logs\service.log'))
-}
-$step = T 'writing the outbound rule for what the service reaches now'
-& $cbb global allow
-if ($LASTEXITCODE -ne 0) {
-	throw (T 'cbb global allow exited with %s' $LASTEXITCODE)
 }
 
 # How this copy came, kept for cbb update: winget's own folder, else the

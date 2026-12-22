@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // The program TestNotReadInAProgram builds: it prints the hook
-// CBB_TEST_RESOLVE as it reads it.
+// CBB_TEST_CLOCK as it reads it.
 package main
 
 import (
@@ -11,4 +11,4 @@ import (
 	"github.com/HunterEwok/cbb/internal/testhook"
 )
 
-func main() { fmt.Print(testhook.Getenv("CBB_TEST_RESOLVE")) }
+func main() { fmt.Print(testhook.Getenv("CBB_TEST_CLOCK")) }

@@ -2,7 +2,9 @@
 # Running your own servers
 
 For administrators who want to run their own **forwarder** or **blind relay** on a Linux server
-with a public address.
+with a public address. Both are programs of release 0.6: take them from
+[that release](https://github.com/HunterEwok/cbb/releases/tag/v0.6.3). The server with mailboxes
+that takes their place is not built ([On the bus](../bus.md#not-built)).
 
 Connect Beyond Borders needs no server on the local network: one of your own computers acts as the hub. A server
 on the internet helps in two cases:
@@ -35,12 +37,12 @@ Run the server in Docker or as a systemd service. Do not install the computer me
 ### With Docker
 
 The official image `ghcr.io/hunterewok/cbb` is published with each release. The repository's
-[compose.server.yaml](../../packaging/docker/compose.server.yaml) runs a forwarder:
+[compose.server.yaml](https://github.com/HunterEwok/cbb/blob/v0.6.3/packaging/docker/compose.server.yaml) runs a forwarder:
 
 1. Download the compose file:
 
    ```sh
-   curl -fsSLO https://raw.githubusercontent.com/HunterEwok/cbb/main/packaging/docker/compose.server.yaml
+   curl -fsSLO https://raw.githubusercontent.com/HunterEwok/cbb/v0.6.3/packaging/docker/compose.server.yaml
    ```
 
 2. Start the container:
@@ -68,7 +70,7 @@ and volume details, see the [Docker image README](../../packaging/docker/README.
    binaries into `/usr/local/bin/`:
 
    ```sh
-   curl -fsSLO https://github.com/HunterEwok/cbb/releases/latest/download/cbb-linux-amd64.tar.gz
+   curl -fsSLO https://github.com/HunterEwok/cbb/releases/download/v0.6.3/cbb-linux-amd64.tar.gz
    tar -xzf cbb-linux-amd64.tar.gz
    sudo install -m 755 cbb/cbb cbb/cbb-forward cbb/cbb-relay /usr/local/bin/
    ```
@@ -262,7 +264,7 @@ A blind relay serves either a fixed list of groups (`-group`) or any group that 
    ```
 
    To run an open relay that serves any registering group within per-group and per-network limits
-   ([Protocol](../protocol.md), section 14; [Limits and lifetimes](../reference/limits.md#servers)),
+   ([Protocol](../protocol.md), section 14),
    set `CBB_RELAY_FLAGS=-open` instead of `-group`.
 
 3. On your group's **main device** (*root*), configure the relay in the group's settings:

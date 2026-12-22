@@ -4,8 +4,7 @@
 #
 # CI's build for each target, as a release builds it: build-targets.sh
 # DIR TARGET... builds cbb, the Rust program
-# (packaging/build.sh) with cbb-relay, the relay in Rust, and beside
-# them the Go programs cbb-helper and cbb-forward for each TARGET,
+# (packaging/build.sh), and beside it the Go program cbb-helper for each TARGET,
 # GOOS/GOARCH with /N for GOARM and /vet to run go vet first, into
 # DIR/GOOS-ARCH, makes the release archive in DIR/dist with
 # packaging/archive.sh, and checks what the archive holds. CGO_ENABLED comes
@@ -51,13 +50,13 @@ EOF
 	rust=$(sh packaging/build.sh "$os/$arch${arm:+/$arm}")
 	sh packaging/notices.sh "$(basename "$(dirname "$rust")")" >"$out/rust-notices"
 	# The target's programs by the release's own list
-	# (.github/release-programs.sh): cbb, cbb-relay and the Go programs
+	# (.github/release-programs.sh): cbb and cbb-helper
 	# beside it, cbbw.exe (cbb without a console window) on Windows; on the
 	# routers (MIPS) cbb alone.
 	for p in $(sh .github/release-programs.sh rust "$os" "$arch"); do
 		cp "$rust/$p" "$out/"
 	done
-	# The Go programs by the release's own script, under a tag of CI's own
+	# The Go program by the release's own script, under a tag of CI's own
 	# with a pre-release part, as an rc's.
 	sh .github/release-go.sh "$out" v0.0.0-rc.1
 	# The release workflow's check that no program carries the test hooks,
@@ -68,7 +67,7 @@ EOF
 		(cd apps/desktop && go build -trimpath -ldflags=-H=windowsgui -o "$out/cbb-desktop.exe" .)
 		RUST_NOTICES=$out/rust-notices sh packaging/archive.sh "$out/cbb.exe" "$os" "$name" "$dir/dist"
 		unzip -Z1 "$dir/dist/cbb-$os-$name.zip" >"$out/list"
-		for f in cbb.exe cbbw.exe cbb-desktop.exe cbb-helper.exe cbb-forward.exe cbb-relay.exe packaging/windows/install.ps1 packaging/windows/uninstall.ps1; do
+		for f in cbb.exe cbbw.exe cbb-desktop.exe cbb-helper.exe packaging/windows/install.ps1 packaging/windows/uninstall.ps1; do
 			grep -qx "cbb/$f" "$out/list" || { echo "build-targets.sh: no $f in the $os/$name archive" >&2; exit 1; }
 		done
 		file "$out/cbb.exe" | grep -q '(console)'

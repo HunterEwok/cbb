@@ -3,10 +3,10 @@
 
 # The Rust workspace: the core (core/), its second level on the Ciphered
 # Private Bus (bus/), the member's program cbb (member/), the core's C functions
-# (ffi/), the ring stand-in (ring-shim/). The ESP32 firmware (esp32/) and the fuzz
+# (ffi/). The ESP32 firmware (esp32/) and the fuzz
 # targets (core/fuzz/) are workspaces of their own.
 [workspace]
-members = ["api", "bus", "core", "engine", "ffi", "member", "ring-shim", "tools/size"]
+members = ["api", "bus", "core", "engine", "ffi", "member", "tools/size"]
 exclude = ["esp32", "core/fuzz", "member/fuzz"]
 # A cargo build or run without -p or --workspace means the program cbb.
 default-members = ["member"]
@@ -17,14 +17,6 @@ resolver = "3"
 # uses: ML-DSA-65 for devices, ML-DSA-87 for the owner, X-Wing,
 # ChaCha20-Poly1305. Only bus/ calls it; the tests of engine/ run its test group.
 cpb = { git = "https://github.com/HunterEwok/ciphered-private-bus", rev = "cdbe59cc8394a31afd2d0090349880e905ebc7b9", default-features = false, features = ["suite-0x0003"] }
-
-# GotaTun's AEAD on RustCrypto instead of ring's C and assembly (ring-shim/src/lib.rs).
-# GotaTun 0.10.3 with two changes that let it build for watchOS (CLOCK_MONOTONIC there,
-# constant_time_eq 0.6.2 for arm64_32), from a branch of a fork pinned to its commit, until
-# a GotaTun release carries them (the clock is mullvad/gotatun#243).
-[patch.crates-io]
-ring = { path = "ring-shim" }
-gotatun = { git = "https://github.com/HunterEwok/gotatun", rev = "e7e8a3e1ec12301d6fefab86ace18dc33ff96d3b" }
 
 [profile.release]
 # Small devices: a small binary matters more than the last bit of speed.

@@ -106,28 +106,6 @@ what = "RUSTSEC-2026-0582"
 reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
 review = 2027-01-27
 
-[[exception]]
-kind = "osv"
-file = "member/fuzz/osv-scanner.toml"
-what = "RUSTSEC-2026-0620"
-reason = "curve25519-dalek 4.1.3 through GotaTun; only its AVX-512 backend of nightly builds, cbb builds on stable"
-review = 2027-02-28
-
-[[exception]]
-kind = "osv"
-file = "osv-scanner.toml"
-what = "GHSA-qwgh-2vcv-g2f7"
-reason = "block-buffer 0.10 through GotaTun; panics abort, nothing catches one"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "osv-scanner.toml"
-what = "RUSTSEC-2026-0620"
-reason = "curve25519-dalek 4.1.3 through GotaTun; only its AVX-512 backend of nightly builds, cbb builds on stable"
-review = 2027-02-28
-
-
 # Dependencies held back
 
 [[exception]]
@@ -142,13 +120,6 @@ kind = "dependabot"
 file = ".github/dependabot.yml"
 what = "github.com/godbus/dbus/v5"
 reason = "godbus 5.2.0 to 5.2.4 panics on an array of file descriptors; only those versions are held"
-review = 2027-06-01
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
-what = "libc"
-reason = "libc 0.2.190 and 0.2.191 drop constants that nix needs on iOS, so the iPhone library does not build; only those versions are held"
 review = 2027-06-01
 
 [[exception]]
@@ -209,13 +180,6 @@ file = "deny.toml"
 what = "https://github.com/HunterEwok/ciphered-private-bus"
 reason = "the bus the core stands on, the project's own, pinned to a commit (bus/Cargo.toml) until it has releases (D-160)"
 review = 2027-06-01
-
-[[exception]]
-kind = "deny-git"
-file = "deny.toml"
-what = "https://github.com/HunterEwok/gotatun"
-reason = "GotaTun 0.10.3 with the two changes that let it build for watchOS, pinned to a commit of the project's fork (Cargo.toml) until a GotaTun release carries them (mullvad/gotatun#243)"
-review = 2027-03-01
 
 [[exception]]
 kind = "deny-git"
@@ -483,7 +447,7 @@ kind = "go-skip"
 file = "internal/connector/connector_test.go"
 what = "startService"
 reason = "needs the built Rust cbb with cbb-helper beside it"
-runs = "CI jobs service, gocover, asan, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+runs = "CI jobs service and gocover (ci.yml), asan and unstable (nightly.yml)"
 review = 2027-06-01
 
 [[exception]]
@@ -732,276 +696,18 @@ review = 2027-06-01
 
 [[exception]]
 kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestAloneKeysGrant"
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestAloneMember"
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestAloneMemberAwayXHTTP"
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestAloneQuickActions"
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestAloneRemotePaste"
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestAloneRootless"
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
 file = "internal/service/aloneagent_test.go"
 what = "TestAloneAgent"
-count = 3
 reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only; needs an X server and its tools, which a plain runner has not"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneflags_test.go"
-what = "TestAloneServiceFlags"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneinvite_test.go"
-what = "aloneBin"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "TestAloneForwardOnly"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "TestAloneHubCredential"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "TestAloneHubForwarder"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "TestAloneHubVLESS"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "TestAloneNetwork"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "TestAloneRelay"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "TestAloneRelayProject"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "TestAloneRelayRoot"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "TestAloneRoot"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "TestAloneRootWindow"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "cbbCLI"
-reason = "needs the built Rust cbb with cbb-helper beside it"
-runs = "CI jobs service, gocover, asan, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/aloneroot_test.go"
-what = "runRelay"
-reason = "needs the built cbb-relay"
-runs = "CI job service (ci.yml), with cbb-relay beside cbb"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alonesteady_test.go"
-what = "TestAloneSteadyPeers"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/clients_test.go"
-what = "TestAloneClients"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/compat_test.go"
-what = "TestPreviousRelease"
-count = 2
-reason = "needs the last published release beside this build (tools/e2e/previous.sh finds it); needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI job service (ci.yml), with CBB_PREVIOUS and CBB_TEST_ALONE; CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/entries_test.go"
-what = "TestAloneEntries"
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/helper_test.go"
-what = "TestAloneHelper"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/helper_test.go"
-what = "TestAloneTPM"
-count = 2
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/leave_test.go"
-what = "TestAloneLeave"
-reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
-runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/realforwarder_test.go"
-what = "TestAwayThroughRealForwarder"
-reason = "reaches a live forwarder on the internet, which CI does not"
-runs = "by hand against cbb.tools: CBB_REAL_FORWARDER=cbb.tools:8764 (docs/reference/config.md)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/rustcli_test.go"
-what = "TestRustCommandLine"
-reason = "needs the built Rust cbb with cbb-helper beside it"
-runs = "CI jobs service, gocover, asan, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+runs = "CI jobs service and rustmips (ci.yml), asan and unstable (nightly.yml)"
 review = 2027-06-01
 
 [[exception]]
 kind = "go-skip"
 file = "internal/service/service_test.go"
-what = "newTestClock"
-reason = "needs the built Rust cbb with cbb-helper beside it"
-runs = "CI jobs service, gocover, asan, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/service_test.go"
-what = "startIn"
-reason = "needs the built Rust cbb with cbb-helper beside it"
-runs = "CI jobs service, gocover, asan, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+what = "rustService"
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
+runs = "CI jobs service and rustmips (ci.yml), asan and unstable (nightly.yml)"
 review = 2027-06-01
 
 [[exception]]
@@ -1018,14 +724,6 @@ file = "internal/tpmkey/tpmtest/tpmtest.go"
 what = "Start"
 reason = "needs the swtpm software TPM"
 runs = "CI jobs test, service, gocover, asan and rust (ci.yml), which install swtpm"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/tunnel/bind_test.go"
-what = "TestBindSkipsICMPReports"
-reason = "only Windows reports ICMP messages as receive errors"
-runs = "CI job test on windows-latest (ci.yml)"
 review = 2027-06-01
 
 [[exception]]
@@ -1085,6 +783,14 @@ file = "apps/android/app/src/androidTest/kotlin/tools/cbb/GroupTest.kt"
 what = "show"
 reason = "needs the bench's phone suite, which passes the helper's address"
 runs = "tools/bench phone suite on mi3 with a phone (tools/bench/phone.go)"
+review = 2027-06-01
+
+[[exception]]
+kind = "kotlin-skip"
+file = "apps/android/app/src/androidTest/kotlin/tools/cbb/StartTest.kt"
+what = "alone"
+reason = "a phone in the bench's group is not on the Start screen"
+runs = "CI's androidemu job, on every pull request that changes the app"
 review = 2027-06-01
 
 [[exception]]
@@ -1564,13 +1270,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
-file = "engine/src/v06/convert.rs"
-what = "clippy::unwrap_used"
-reason = "a test module: an unwrap or index that fails is the test failing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
 file = "esp32/src/ble.rs"
 what = "dead_code"
 reason = "the GATT battery and device-information services answer the host by themselves, so their fields are never read"
@@ -1634,59 +1333,9 @@ review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
-file = "member/src/away/serve.rs"
-what = "dead_code"
-reason = "kept for the hub's credential once over the internet runs on the group (roadmap); until then unused"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/commands.rs"
-what = "clippy::too_many_arguments"
-reason = "each argument is one input of the act; a struct for one caller would only rename them"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
 file = "member/src/confirm.rs"
 what = "unused_variables"
 reason = "each system uses some of the arguments: the payload only Windows"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/discovery.rs"
-what = "clippy::too_many_arguments"
-reason = "each argument is one input of the act; a struct for one caller would only rename them"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/hub.rs"
-what = "clippy::too_many_arguments"
-reason = "each argument is one input of the act; a struct for one caller would only rename them"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/hub.rs"
-what = "unreachable_patterns"
-reason = "only IPv6 runs in the tunnel; the arm stays for smoltcp builds with IPv4"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/joining.rs"
-what = "clippy::too_many_arguments"
-reason = "each argument is one input of the act; a struct for one caller would only rename them"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/keys.rs"
-what = "unreachable_code"
-count = 2
-reason = "the Mac's Secure Enclave path returns early; other systems fall through to the helper"
 review = 2027-06-01
 
 [[exception]]
@@ -1705,20 +1354,6 @@ review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
-file = "member/src/live/through.rs"
-what = "clippy::too_many_arguments"
-reason = "each argument is one input of the act; a struct for one caller would only rename them"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/mute.rs"
-what = "clippy::cast_possible_wrap"
-reason = "30 days fits an i64 with room to spare"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
 file = "member/src/nextlink/esp.rs"
 what = "dead_code"
 reason = "the ESP link's UDP dial waits for sync over the internet on the Next (roadmap)"
@@ -1733,56 +1368,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
-file = "member/src/push.rs"
-what = "dead_code"
-count = 2
-reason = "what the service answered, kept beside the face; what the service answered, which the tests check"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/push.rs"
-what = "kept beside the face\""
-reason = "what the service answered, kept beside the face"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/push.rs"
-what = "which the tests check\""
-reason = "what the service answered, which the tests check"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/pusher.rs"
-what = "clippy::too_many_arguments"
-reason = "each argument is one input of the act; a struct for one caller would only rename them"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/relayd/limits.rs"
-what = "clippy::unnecessary_cast"
-reason = "rlim_t is u64 on Linux and macOS, i64 on FreeBSD"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/sealed.rs"
-what = "dead_code"
-reason = "why it is old, for its Debug and the tests"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/sealed.rs"
-what = "for its Debug and the tests\""
-reason = "why it is old, for its Debug and the tests"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
 file = "member/src/service.rs"
 what = "dead_code"
 reason = "the operations that need Go come in the next steps of the Rust service"
@@ -1790,30 +1375,9 @@ review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
-file = "member/src/service/on_live.rs"
-what = "clippy::too_many_arguments"
-reason = "each argument is one input of the act; a struct for one caller would only rename them"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/tunnel.rs"
-what = "clippy::too_many_arguments"
-reason = "each argument is one input of the act; a struct for one caller would only rename them"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/tunnel.rs"
-what = "clippy::type_complexity"
-reason = "the key slots and their sealed blobs, read once"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/writers.rs"
-what = "clippy::too_many_arguments"
-reason = "the parts of one act"
+file = "member/src/service/testgroup.rs"
+what = "dead_code"
+reason = "the ready-made group of bus/'s tests, of which the service's use a part"
 review = 2027-12-01
 
 [[exception]]
@@ -2243,14 +1807,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "tools/e2e/e2e.sh"
-what = "shellcheck SC2046"
-count = 2
-reason = "mounts prints several flags"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "tools/e2e/openwrt.sh"
 what = "shellcheck SC2016"
 reason = "the single quotes are meant: the text is for another shell, awk or sed, which expands it there"
@@ -2261,28 +1817,6 @@ kind = "lint"
 file = "tools/e2e/openwrt.sh"
 what = "shellcheck SC2086"
 reason = "$opts is words"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "tools/e2e/parallel.sh"
-what = "shellcheck SC2016"
-count = 2
-reason = "the container's shell expands it"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "tools/e2e/parallel.sh"
-what = "shellcheck SC2317,SC2329"
-reason = "called by the trap"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "tools/e2e/upgrade.sh"
-what = "shellcheck SC2086"
-reason = "several mounts"
 review = 2027-06-01
 
 [[exception]]
@@ -2376,37 +1910,9 @@ review = 2027-06-01
 
 [[exception]]
 kind = "workaround"
-file = "member/src/faces.rs"
-what = "for now"
-reason = "the servers a face is made for follow the group's servers; more uses come with the client API (roadmap)"
-review = 2027-06-01
-
-[[exception]]
-kind = "workaround"
-file = "member/src/live.rs"
-what = "for now"
-reason = "the 0.6 limit that a device on records of 0.6 syncs on the local network only; told to the person as it is"
-review = 2027-06-01
-
-[[exception]]
-kind = "workaround"
-file = "packaging/linux/install.sh"
-what = "for now"
-reason = "not a workaround: what the service asks at this moment"
-review = 2027-06-01
-
-[[exception]]
-kind = "workaround"
 file = "packaging/release-notes.sh"
 what = "for now"
 reason = "the MIPS build has no cbb-helper, so it syncs on the local network only; told in the release notes"
-review = 2027-06-01
-
-[[exception]]
-kind = "workaround"
-file = "packaging/windows/install.ps1"
-what = "for now"
-reason = "not a workaround: what the service asks at this moment"
 review = 2027-06-01
 
 # Integer conversions that gosec (G115) cannot see are in range
@@ -2416,38 +1922,6 @@ kind = "lint"
 file = "internal/attest/android.go"
 what = "nolint:gosec"
 reason = "the length of a field of a certificate, which is far below 64 KiB"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/blind/blind_test.go"
-what = "nolint:gosec"
-count = 2
-reason = "test values below 64 KiB"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/blind/cbor.go"
-what = "nolint:gosec"
-count = 7
-reason = "the CBOR head takes the bytes of a number whose width the branch chose"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/blind/frame.go"
-what = "nolint:gosec"
-count = 3
-reason = "counts and lengths of a frame, which the frame limit keeps far below 4 GiB"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/budget/budget_test.go"
-what = "nolint:gosec"
-count = 2
-reason = "test addresses: each value is below 256 by construction"
 review = 2027-06-01
 
 [[exception]]
@@ -2508,43 +1982,6 @@ kind = "lint"
 file = "internal/ei/eitest/eitest.go"
 what = "nolint:gosec"
 reason = "a test string far below 4 GiB"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/forward/budget_test.go"
-what = "nolint:gosec"
-count = 7
-reason = "test addresses and counts within range by construction"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/forward/forward_test.go"
-what = "nolint:gosec"
-reason = "a port fits 16 bits"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/forward/messages.go"
-what = "nolint:gosec"
-count = 3
-reason = "each number was checked against its range just before"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/forward/provider_test.go"
-what = "nolint:gosec"
-reason = "test addresses: each value is below 256 by construction"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/forward/state_test.go"
-what = "nolint:gosec"
-reason = "test addresses: each byte takes its bits on purpose"
 review = 2027-06-01
 
 [[exception]]
@@ -2632,20 +2069,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "internal/service/alone_test.go"
-what = "nolint:gosec"
-reason = "a port fits 16 bits"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/service/tunnel_test.go"
-what = "nolint:gosec"
-reason = "a port fits 16 bits"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "internal/tpmkey/attest.go"
 what = "nolint:gosec"
 reason = "NV sizes and offsets that the TPM gave as 16 bits"
@@ -2656,22 +2079,6 @@ kind = "lint"
 file = "internal/tpmkey/tpmtest/ek.go"
 what = "nolint:gosec"
 reason = "a test certificate far below 64 KiB"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/tunnel/obfuscation.go"
-what = "nolint:gosec"
-count = 2
-reason = "q is 0 to 3 and num below 1<<29, so the sum fits 32 bits"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/tunnel/tunnel_test.go"
-what = "nolint:gosec"
-count = 2
-reason = "a port fits 16 bits"
 review = 2027-06-01
 
 [[exception]]
@@ -2751,13 +2158,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "internal/vless/out.go"
-what = "nolint:gosec"
-reason = "a read size below the buffer, far below 2 GiB"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "internal/wl/wl.go"
 what = "nolint:gosec"
 count = 2
@@ -2781,13 +2181,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "tools/bench/fleetprojectrelay.go"
-what = "nolint:gosec"
-reason = "a positive test sequence number"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "tools/bench/forge/fuzz.go"
 what = "nolint:gosec"
 reason = "random bytes: the low eight bits on purpose"
@@ -2795,31 +2188,9 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "tools/bench/forge/invite.go"
-what = "nolint:gosec"
-count = 2
-reason = "the CBOR head takes the bytes of a number whose width the branch chose"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "tools/bench/phone.go"
-what = "nolint:gosec"
-reason = "a datagram below 64 KiB"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "tools/bench/remote.go"
 what = "nolint:gosec"
 reason = "UTF-16 code units: each byte takes its bits on purpose"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "tools/bench/udprelay/main.go"
-what = "nolint:gosec"
-reason = "a datagram below 64 KiB"
 review = 2027-06-01
 
 [[exception]]
@@ -2854,52 +2225,10 @@ reason = "random test bytes below 256"
 review = 2027-06-01
 
 [[exception]]
-kind = "goleak"
-file = "internal/leakcheck/leakcheck.go"
-what = "github.com/xtls/xray-core/common/mux.init.0.func1"
-reason = "Xray's XUDP session sweeper, started once by the package's init and kept for the program's life by design."
-review = 2027-06-01
-
-[[exception]]
-kind = "goleak"
-file = "internal/leakcheck/leakcheck.go"
-what = "github.com/xtls/xray-core/transport/internet/splithttp.(*requestHandler).upsertSession.func1"
-reason = "XHTTP's session reaper: sleeps 30 seconds, then drops a session whose download never came; it ends by itself."
-review = 2027-06-01
-
-[[exception]]
-kind = "goleak"
-file = "internal/leakcheck/leakcheck.go"
-what = "github.com/xtls/xray-core/transport/internet/splithttp.(*requestHandler).upsertSession.func2"
-reason = "The waiter beside XHTTP's session reaper: ends when the session connects or the reaper fires."
-review = 2027-06-01
-
-[[exception]]
-kind = "goleak"
-file = "internal/leakcheck/leakcheck.go"
-what = "github.com/xtls/xray-core/transport/internet/splithttp.(*uploadQueue).Push"
-reason = "An XHTTP upload waiting in its session's queue; the session reaper closes the queue within 30 seconds."
-review = 2027-06-01
-
-[[exception]]
-kind = "goleak"
-file = "internal/leakcheck/leakcheck.go"
-what = "github.com/xtls/xray-core/common/buf.(*TimeoutWrapperReader).ReadMultiBufferTimeout.func2"
-reason = "The timer of a read with a timeout: it sleeps out the timeout after the read is done and holds nothing."
-review = 2027-06-01
-
-[[exception]]
 kind = "mobsf"
 file = "apps/android/app"
 what = "binary lib/*/libcbb_ffi.so stack_canary"
 reason = "The Rust core: stable Rust has no stack protector, and MobSF looks for __stack_chk_fail. Its code is memory-safe Rust; its few unsafe blocks are listed and fuzzed (docs/testing.md, \"Unsafe code\")."
-review = 2027-06-01
-
-[[exception]]
-kind = "mobsf"
-file = "apps/android/app"
-what = "binary lib/*/libgotatun.so stack_canary"
-reason = "gotatun, the WireGuard library in Rust beside the core: no stack protector on stable Rust, as the core."
 review = 2027-06-01
 
 [[exception]]
@@ -2910,13 +2239,6 @@ reason = "JNA's own native dispatch library, prebuilt in its AAR, through which 
 review = 2027-03-01
 
 # Documentation pages longer than 500 lines
-
-[[exception]]
-kind = "long-page"
-file = "CONTRIBUTING.md"
-what = "lines"
-reason = "the rules and every part's build and test commands; the commands (Development) move to a page of their own"
-review = 2027-01-15
 
 [[exception]]
 kind = "long-page"

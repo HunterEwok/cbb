@@ -13,6 +13,10 @@ section 9), and `Soak` (long run, section 10). Devices are named by bench role (
 [testbench.md](testbench.md)); real addresses and credentials live only in the controller's
 private inventory.
 
+The cases over the internet (forwarder, blind relay, AmneziaWG, VLESS) are those of release 0.6. The
+way over the internet on the bus is not built ([On the bus](../bus.md#not-built)), so no suite runs
+them.
+
 **Runs** indicates how each case executes:
 
 - **auto**: executed by the named `tools/bench` suite (or CI job).
@@ -211,7 +215,7 @@ Fail: it expires or sync stops.
 4. Turn the hub on; on it `cbb remove WIN`.
 Pass: each step works; after step 4 nothing re-pairs. Fail: an admin cannot admit, or a non-admin can.
 
-**L6. Move the group (layout A).** Runs: manual (CI covers recovery drills via `tools/e2e/drills.sh`).
+**L6. Move the group (layout A).** Runs: manual.
 1. Turn the hub (main device) off.
 2. On the replacement computer run `cbb recovery -leave HUB` and provide the recovery key printed
    by `cbb new` (D-117; `cbb takeover` returns an error pointing to `cbb recovery`).
@@ -225,7 +229,7 @@ refused by every member. Fail: any member follows the old main device.
 1. On the main device remove a Linux member, the Windows member, and the Mac in turn.
 Pass: the group stays, the others keep syncing, and no device re-pairs.
 
-**L9. Upgrade from the previous release.** Runs: auto (`fleet`: `I8-update`; CI: `tools/e2e/upgrade.sh`); manual before each release.
+**L9. Upgrade from the previous release.** Runs: auto (`fleet`: `I8-update`); manual before each release.
 1. Put every device on the previous release in one group; copy a marker.
 2. Update one device at a time to the candidate; after each, copy from an old and from a new one.
 3. When all run the candidate, check `cbb status` on each and copy once more.

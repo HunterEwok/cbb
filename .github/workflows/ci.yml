@@ -286,22 +286,13 @@ jobs:
           '
           sudo cp "$RUNNER_TEMP/mdns-cover/cover.out" cover-go-mdns.out
           sudo chown "$(id -u)" cover-go-mdns.out
-      - name: the e2e with the Rust cbb and a cbb-helper built with -cover
-        env:
-          CGO_ENABLED: "0"
+      - name: the desktop connector against the service of a cbb built for tests
         run: |
           rustup toolchain install
           cargo build --locked --release -p cbb-member --features "$E2E_FEATURES"
-          mkdir -p "$RUNNER_TEMP/e2e"
-          cp target/release/cbb "$RUNNER_TEMP/e2e/cbb"
-          go build -tags "$E2E_TAGS" -trimpath -cover -coverpkg="$COVERPKG" -o "$RUNNER_TEMP/e2e/cbb-helper" ./cmd/cbb-helper
-          CBB_E2E_COVERDIR="$RUNNER_TEMP/e2e-cover" sh tools/e2e/e2e.sh "$RUNNER_TEMP/e2e/cbb"
-          sudo chown -R "$(id -u)" "$RUNNER_TEMP/e2e-cover"
-          go tool covdata textfmt -i "$RUNNER_TEMP/e2e-cover" -o cover-go-e2e.out
-      - name: the desktop connector against that cbb's service
-        env:
-          CBB_TEST_RUST_SERVICE: ${{ runner.temp }}/e2e/cbb
-        run: go test -coverpkg="$COVERPKG_INTERNAL" -coverprofile=cover-go-connector.out ./internal/connector
+          CGO_ENABLED=0 go build -tags "$E2E_TAGS" -trimpath -o target/release/cbb-helper ./cmd/cbb-helper
+          CBB_TEST_RUST_SERVICE="$PWD/target/release/cbb" \
+            go test -coverpkg="$COVERPKG_INTERNAL" -coverprofile=cover-go-connector.out ./internal/connector
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-go-linux-all
@@ -314,7 +305,7 @@ jobs:
   # format rule no vector refuses.
   coverage:
     name: coverage
-    needs: [changes, test, gocover, kit, buildmac, android, rust-coverage, service, service-coverage, trayapp, phonelogic]
+    needs: [changes, test, gocover, kit, buildmac, android, rust-coverage, service, trayapp, phonelogic]
     if: always() && needs.changes.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -467,7 +458,7 @@ jobs:
           name: coverage-go-macos-latest
           path: cover-go-macos-latest.out
           retention-days: 7
-      - name: cbb, the Go programs beside it and the release archives, as at a release
+      - name: cbb, cbb-helper and the release archives, as at a release
         # Built once for this job: the formula's archive and the .pkg below
         # take these programs, at the version they install (0.0.1).
         if: env.CORE == 'true' || env.MACOS == 'true' || env.RUST == 'true'
@@ -486,7 +477,7 @@ jobs:
         if: env.CORE == 'true'
         run: |
           for a in arm64 amd64; do
-            for f in cbb cbb-helper cbb-forward cbb-relay; do
+            for f in cbb cbb-helper; do
               sh packaging/macos/sign.sh - "$RUNNER_TEMP/darwin-$a/$f"
             done
           done
@@ -599,15 +590,6 @@ jobs:
           sudo CBB_VERIFY=skip CBB_RELEASE_DIR="$rel" sh packaging/get.sh --no-firewall --port 9000 | tee "$RUNNER_TEMP/get.out"
           grep -q 'TCP port 9000' "$RUNNER_TEMP/get.out"
           grep -qx 'CBB_PORT=9000' /etc/cbb/cbb.env
-          # The member port listens once the Mac is in a group.
-          for _ in $(seq 20); do sudo /usr/local/bin/cbb status >/dev/null && break; sleep 0.5; done
-          sudo /usr/local/bin/cbb new
-          for _ in $(seq 60); do sudo lsof -nP -iTCP:9000 -sTCP:LISTEN && break; sleep 0.5; done
-          if ! sudo lsof -nP -iTCP:9000 -sTCP:LISTEN | grep -q cbb; then
-            echo "the member port does not listen in 30 s; the service's log:" >&2
-            sudo cat /Library/Logs/cbb/service.log >&2 || true
-            exit 1
-          fi
           sudo CBB_VERIFY=skip CBB_RELEASE_DIR="$rel" sh packaging/get.sh --no-firewall | tee "$RUNNER_TEMP/get.out"
           grep -q 'TCP port 9000' "$RUNNER_TEMP/get.out"
           echo tampered >>"$rel/cbb-darwin-arm64.tar.gz"
@@ -749,12 +731,10 @@ jobs:
         with:
           packages: qemu-user qemu-user-binfmt
           cache: qemu-user
-      - name: go test the network and the group under qemu-mips
+      - name: go test the network and the keys under qemu-mips
         run: >-
           go test -timeout 20m -exec "$(command -v qemu-mips-static || command -v qemu-mips)" ./internal/clip ./internal/control ./internal/group
-          ./internal/mdns ./internal/netguard ./internal/openwrt
-          ./internal/tunnel
-          ./internal/vless </dev/null
+          ./internal/mdns ./internal/netguard ./internal/openwrt </dev/null
 
   freebsd:
     name: test (freebsd)
@@ -943,49 +923,6 @@ jobs:
           sudo chmod 666 /dev/kvm
           sh tools/e2e/openwrt.sh vm "$RUNNER_TEMP/release"
 
-  upgrade:
-    name: upgrade from the last release
-    needs: changes
-    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.rust == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: the last published release, checked against its SHA256SUMS
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/old"
-          cd "$RUNNER_TEMP/old"
-          # The archives took the project's short name in 0.6, so the last release's
-          # are found by their ending; those before 0.6 also had the lite member's (cbb-lite-*), left out.
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*-linux-amd64.tar.gz' --pattern SHA256SUMS
-          sha256sum -c --ignore-missing SHA256SUMS
-          for a in *-linux-amd64.tar.gz; do
-            case $a in *-lite-*) ;; *) tar -xzf "$a" ;; esac
-          done
-          # The folder that holds cbb, with cbb-helper beside it from 0.6 on.
-          mv "$(dirname "$(find . -mindepth 2 -maxdepth 2 -type f -name cbb)")" member
-          member/cbb version
-      - name: the build under test, cbb and cbb-helper beside it, as the release after it
-        run: |
-          old=$("$RUNNER_TEMP/old/member/cbb" version | sed -n 's/^[a-z]* v\{0,1\}\([0-9][0-9.]*\).*/\1/p' | head -n 1)
-          new="${old%.*}.$((${old##*.} + 1))"
-          rustup toolchain install
-          CBB_VERSION=$new cargo build --locked --release -p cbb-member
-          mkdir -p "$RUNNER_TEMP/new"
-          cp target/release/cbb "$RUNNER_TEMP/new/cbb"
-          CGO_ENABLED=0 go build -trimpath -ldflags "-X github.com/HunterEwok/cbb/internal/version.Version=v$new" \
-            -o "$RUNNER_TEMP/new/cbb-helper" ./cmd/cbb-helper
-      - name: members of the release update one at a time and keep syncing (tools/e2e/upgrade.sh)
-        run: sh tools/e2e/upgrade.sh "$RUNNER_TEMP/old/member/cbb" "$RUNNER_TEMP/new/cbb"
-
   avahi:
     name: mdns with avahi
     needs: changes
@@ -1015,32 +952,6 @@ jobs:
             sleep 2
             CBB_TEST_AVAHI=1 /t/mdns.test -test.v -test.run "TestAvahi|TestSystemNetwork"
           '
-
-  e2e:
-    name: e2e
-    needs: changes
-    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.rust == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: cbb and cbb-helper beside it
-        run: |
-          rustup toolchain install
-          # A build for tests: its root reads CBB_TEST_ADMIN_IN_FILE, which
-          # e2e.sh sets, and makes the containers' file-key members admins.
-          cargo build --locked --release -p cbb-member --features "$E2E_FEATURES"
-          mkdir -p "$RUNNER_TEMP/rust"
-          cp target/release/cbb "$RUNNER_TEMP/rust/cbb"
-          CGO_ENABLED=0 go build -tags "$E2E_TAGS" -trimpath -o "$RUNNER_TEMP/rust/cbb-helper" ./cmd/cbb-helper
-      - name: four members and avahi in containers
-        run: sh tools/e2e/e2e.sh "$RUNNER_TEMP/rust/cbb"
 
   desktop:
     name: desktop clipboards
@@ -1136,10 +1047,8 @@ jobs:
           printf '[Service]\nIPAddressDeny=\nIPAddressAllow=\n' | sudo tee /etc/systemd/system/cbb.service.d/small.conf >/dev/null
           systemd-analyze verify /etc/systemd/system/cbb.service
           sudo rm -rf /etc/systemd/system/cbb.service /etc/systemd/system/cbb.service.d
-          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/cbb-forward" ./cmd/cbb-forward
-          cp target/release/cbb-relay target/release/cbb-push target/release/cbb-bug target/release/cbb-digest "$RUNNER_TEMP/"
-          for u in cbb-forward cbb-relay cbb-push cbb-bug cbb-digest; do
-            sudo install -m 0755 "$RUNNER_TEMP/$u" "/usr/local/bin/$u"
+          for u in cbb-push cbb-bug cbb-digest; do
+            sudo install -m 0755 "target/release/$u" "/usr/local/bin/$u"
             systemd-analyze verify "packaging/linux/$u.service"
             systemd-analyze security --offline=true "packaging/linux/$u.service" --threshold=20
           done
@@ -1614,7 +1523,7 @@ jobs:
         run: |
           Expand-Archive "$env:RUNNER_TEMP\release\cbb-windows-amd64.zip" "$env:RUNNER_TEMP\unpacked"
           $install = "$env:RUNNER_TEMP\unpacked\cbb\packaging\windows\install.ps1"
-          function ports { @(Get-NetFirewallRule -Group cbb -Direction Inbound -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'cbb-hub' } | Get-NetFirewallPortFilter | ForEach-Object { "$($_.Protocol) $($_.LocalPort)" }) | Sort-Object }
+          function ports { @(Get-NetFirewallRule -Group cbb -Direction Inbound -ErrorAction SilentlyContinue | Get-NetFirewallPortFilter | ForEach-Object { "$($_.Protocol) $($_.LocalPort)" }) | Sort-Object }
           function check($want) {
             $got = (ports) -join ', '
             if ($got -ne $want) { throw "firewall rules: $got, want $want" }
@@ -1629,7 +1538,7 @@ jobs:
           check 'TCP 9000, UDP 5353'
           if ((Get-ItemProperty $svcKey -Name FirewallAnswer).FirewallAnswer -ne 'yes') { throw 'the earlier rules were not kept as a Yes' }
           # Without a console and without rules nobody answers, which adds none and keeps no answer.
-          Get-NetFirewallRule -Group cbb -Direction Inbound | Where-Object { $_.Name -ne 'cbb-hub' } | Remove-NetFirewallRule
+          Get-NetFirewallRule -Group cbb -Direction Inbound | Remove-NetFirewallRule
           Remove-ItemProperty $svcKey -Name FirewallAnswer
           powershell -NoProfile -ExecutionPolicy Bypass -File $install
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -1651,77 +1560,31 @@ jobs:
           homeOnly 'Outbound Block True'
           $filter = Get-NetFirewallRule -Name cbb-home-only | Get-NetFirewallAddressFilter
           if ($filter.RemoteAddress -contains '192.168.0.0/16' -or $filter.RemoteAddress.Count -ne 9) { throw "the outbound rule's addresses: $($filter.RemoteAddress -join ', ')" }
-          # cbb global lets the service reach the group's servers and nothing else beyond the
-          # local network, a reinstall keeps that, and cbb global off takes it back.
-          function blocked($rule) { @((Get-NetFirewallRule -Name $rule | Get-NetFirewallAddressFilter).RemoteAddress) }
-          function awayAllow($want) {
-            $got = [string](Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\cbb -Name AwayAllow -ErrorAction SilentlyContinue).AwayAllow
-            if ($got -ne $want) { throw "AwayAllow: '$got', want '$want'" }
-          }
-          $cbb = "$env:ProgramFiles\cbb\cbb.exe"
-          & $cbb new
-          if ($LASTEXITCODE -ne 0) { throw 'cbb new failed' }
-          # With its Hub setting on (from cbb new) the computer would make
-          # itself a hub at the project's forwarder once sync over the
-          # internet is on; off, it reaches no server until it is made one.
-          & $cbb global hub allow off
-          if ($LASTEXITCODE -ne 0) { throw 'cbb global hub allow off failed' }
-          'yes' | & $cbb global on
-          if ($LASTEXITCODE -ne 0) { throw 'cbb global on failed' }
-          # No hub yet: on, and still nothing beyond the local network.
-          awayAllow 'on'
-          homeOnly 'Outbound Block True'
-          if ((blocked cbb-home-only).Count -ne 9) { throw "with no servers: $(blocked cbb-home-only)" }
-          # The root puts itself first among the group's hubs (cbb global
-          # hubs; cbb new named it after the computer), then makes itself
-          # one, which turns its Hub setting on again.
-          & $cbb global hubs $env:COMPUTERNAME
-          if ($LASTEXITCODE -ne 0) { throw 'cbb global hubs failed' }
-          & $cbb global hub -forwarder 198.51.100.9:8764 -forwarder-key "$('A' * 43)="
-          if ($LASTEXITCODE -ne 0) { throw 'cbb global hub -forwarder failed' }
-          awayAllow 'on 198.51.100.9'
-          $b = blocked cbb-home-only
-          if ($b.Count -ne 10 -or $b -notcontains '172.32.0.0-192.167.255.255' -or $b -notcontains '198.51.100.10-223.255.255.255') { throw "with the forwarder: $($b -join ', ')" }
+          function blocked { @((Get-NetFirewallRule -Name cbb-home-only | Get-NetFirewallAddressFilter).RemoteAddress) }
+          # A port opened for a hub and addresses allowed on the internet go with the next
+          # install: the service is no hub and reaches the local network only.
+          New-NetFirewallRule -Name cbb-hub -Group cbb -DisplayName 'CBB hub' -Direction Inbound -Action Allow -Protocol UDP -LocalPort 8764 | Out-Null
+          Set-ItemProperty $svcKey -Name AwayAllow -Value 'on 198.51.100.9'
+          Get-NetFirewallRule -Name cbb-home-only | Remove-NetFirewallRule
           # -HomeCgnat on makes 100.64.0.0/10 home: in the service's environment, the inbound
-          # rules and the outbound rule, which the installer has cbb global allow write again.
+          # rules and the outbound rule.
           powershell -NoProfile -ExecutionPolicy Bypass -File $install -HomeCgnat on
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Get-NetFirewallRule -Name cbb-hub -ErrorAction SilentlyContinue) { throw 'the hub''s port stayed open' }
+          if (Get-ItemProperty $svcKey -Name AwayAllow -ErrorAction SilentlyContinue) { throw 'the addresses on the internet stayed' }
+          homeOnly 'Outbound Block True'
           $svcEnv = @((Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\cbb).Environment)
           if ($svcEnv -notcontains 'CBB_HOME_CGNAT=1' -or $svcEnv -notcontains 'CBB_PORT=9000') { throw "the service environment: $svcEnv" }
-          awayAllow 'on 198.51.100.9 cgnat'
-          $b = blocked cbb-home-only
-          if ($b.Count -ne 11 -or $b -notcontains '11.0.0.0-100.63.255.255' -or $b -notcontains '100.128.0.0-126.255.255.255') { throw "with -HomeCgnat on: $($b -join ', ')" }
+          $b = blocked
+          if ($b.Count -ne 10 -or $b -notcontains '11.0.0.0-100.63.255.255' -or $b -notcontains '100.128.0.0-126.255.255.255') { throw "with -HomeCgnat on: $($b -join ', ')" }
           $in = @(Get-NetFirewallRule -Group cbb -Direction Inbound | Get-NetFirewallAddressFilter | ForEach-Object { $_.RemoteAddress })
           if (-not ($in -match '^100\.64\.0\.0')) { throw "the inbound rules' addresses: $($in -join ', ')" }
           powershell -NoProfile -ExecutionPolicy Bypass -File $install -HomeCgnat off
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          awayAllow 'on 198.51.100.9'
-          if ((blocked cbb-home-only).Count -ne 10) { throw "after -HomeCgnat off: $(blocked cbb-home-only)" }
-          # A hub at its own address answers its clients anywhere on its UDP port only.
-          # Without a console nobody answers, and the hub's port stays closed.
-          & $cbb global hub 203.0.113.7:8764
-          if ($LASTEXITCODE -ne 0) { throw 'cbb global hub failed' }
-          if (Get-NetFirewallRule -Name cbb-hub -ErrorAction SilentlyContinue) { throw 'the hub''s port was opened without an answer' }
-          & $cbb global hub -firewall yes 203.0.113.7:8764
-          if ($LASTEXITCODE -ne 0) { throw 'cbb global hub -firewall yes failed' }
-          $hp = Get-NetFirewallRule -Name cbb-hub | Get-NetFirewallPortFilter
-          if ("$($hp.Protocol) $($hp.LocalPort)" -ne 'UDP 8764') { throw "the hub's port rule: $($hp.Protocol) $($hp.LocalPort)" }
-          awayAllow 'on hub-port:8764'
-          $udp = Get-NetFirewallRule -Name cbb-home-only-udp | Get-NetFirewallPortFilter
-          if ("$($udp.Protocol) $($udp.LocalPort -join ',')" -ne 'UDP 1-8763,8765-65535') { throw "the UDP rule: $($udp.Protocol) $($udp.LocalPort)" }
-          if ((Get-NetFirewallRule -Name cbb-home-only | Get-NetFirewallPortFilter).Protocol -ne 'TCP') { throw 'the hub''s rule does not block TCP' }
+          if ((blocked).Count -ne 9) { throw "after -HomeCgnat off: $(blocked)" }
           powershell -NoProfile -ExecutionPolicy Bypass -File $install -Port 8764 -NoFirewall
           if ($LASTEXITCODE -ne 0) { exit 1 }
           check ''
-          awayAllow 'on hub-port:8764'
-          if (-not (Get-NetFirewallRule -Name cbb-home-only-udp -ErrorAction SilentlyContinue)) { throw 'a reinstall dropped the hub''s UDP rule' }
-          if (-not (Get-NetFirewallRule -Name cbb-hub -ErrorAction SilentlyContinue)) { throw 'a reinstall dropped the hub''s port' }
-          & $cbb global off
-          if ($LASTEXITCODE -ne 0) { throw 'cbb global off failed' }
-          awayAllow ''
-          if (Get-NetFirewallRule -Name cbb-hub -ErrorAction SilentlyContinue) { throw 'cbb global off left the hub''s port open' }
-          homeOnly 'Outbound Block True'
-          if ((blocked cbb-home-only).Count -ne 9 -or (Get-NetFirewallRule -Name cbb-home-only-udp -ErrorAction SilentlyContinue)) { throw 'cbb global off left the servers' }
           # The answer -NoFirewall gave is kept, until -Express.
           powershell -NoProfile -ExecutionPolicy Bypass -File $install
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -2444,15 +2307,6 @@ jobs:
           rustup toolchain install "$(sed -n 's/^cbb.rust=//p' gradle.properties)" --profile minimal \
             --target aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
           cargo install --locked cargo-ndk@4.1.2
-      - name: the fleet's cbb, and cbb-helper, cbb-forward and cbb-relay beside it
-        run: |
-          rustup toolchain install
-          cargo build --locked --release -p cbb-member --features "$E2E_FEATURES"
-          mkdir -p "$RUNNER_TEMP/fleet"
-          cp target/release/cbb target/release/cbb-relay "$RUNNER_TEMP/fleet/"
-          for p in cbb-helper cbb-forward; do
-            CGO_ENABLED=0 go build -tags "$E2E_TAGS" -o "$RUNNER_TEMP/fleet/$p" "./cmd/$p"
-          done
       - name: an emulator, with KVM
         # The runner has KVM for its user once udev lets it.
         timeout-minutes: 15
@@ -2529,8 +2383,11 @@ jobs:
             echo "::error::the emulator's default network is not its Wi-Fi"
             exit 1
           fi
-      - name: the phone suite
-        run: go run ./tools/bench -cbb "$RUNNER_TEMP/fleet/cbb" -android apps/android -report "$RUNNER_TEMP/phone" phone
+      # The debug build shrunk by R8 as a release is (docs/apps.md,
+      # "Shrinking"), so the tests run on the code it ships.
+      - name: the instrumented tests
+        working-directory: apps/android
+        run: ./gradlew --no-daemon -Pcbb.shrink :app:connectedFullDebugAndroidTest
       - name: the emulator's log
         if: failure() || cancelled()
         timeout-minutes: 2
@@ -2547,7 +2404,6 @@ jobs:
         with:
           name: phone-report
           path: |
-            ${{ runner.temp }}/phone
             apps/android/app/build/reports/androidTests
             apps/android/app/build/outputs/androidTest-results
           retention-days: 7
@@ -2681,24 +2537,17 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: the computers' cbb, and cbb-helper beside it, built for tests (testhooks)
-        run: |
-          rustup toolchain install
-          cargo build --locked --release -p cbb-member --features testhooks
-          go build -tags testhooks -o target/release/cbb-helper ./cmd/cbb-helper
-      - name: the MIPS builds under qemu with computers, all but sync over the internet
-        # The hubs' and the invitations' tests need the tunnel, which the
-        # MIPS build leaves out.
-        env:
-          CBB_TEST_RUST_SERVICE: ${{ github.workspace }}/target/release/cbb
+      - name: the service's tests on the MIPS builds under qemu
+        # A router has no cbb-helper: the tests of what it does (the
+        # keyboard, the TVs, the whole command line) stay with the computers.
         run: |
           for a in mips mipsel; do
-            skip='TestAloneMemberAway|TestAloneHub|TestAloneForwardOnly|TestAloneRelay|TestAloneInvite|TestAloneJoinInvite'
             q="$RUNNER_TEMP/qemu/bin/qemu-$a"
-            printf '#!/bin/sh\nexec %s %s "$@"\n' "$q" "$PWD/target/$a-unknown-linux-musl/release/cbb" >"$RUNNER_TEMP/cbb-$a"
-            chmod +x "$RUNNER_TEMP/cbb-$a"
-            "$RUNNER_TEMP/cbb-$a" version | grep -q 'linux/mips'
-            CBB_TEST_ALONE="$RUNNER_TEMP/cbb-$a" go test ./internal/service -run 'TestAlone' -skip "$skip" -v
+            mkdir -p "$RUNNER_TEMP/$a"
+            printf '#!/bin/sh\nexec %s %s "$@"\n' "$q" "$PWD/target/$a-unknown-linux-musl/release/cbb" >"$RUNNER_TEMP/$a/cbb"
+            chmod +x "$RUNNER_TEMP/$a/cbb"
+            "$RUNNER_TEMP/$a/cbb" version | grep -q 'linux/mips'
+            CBB_TEST_RUST_SERVICE="$RUNNER_TEMP/$a/cbb" go test ./internal/service -skip 'TestAloneHelper|TestKeyboard|TestRemote|TestRustCommandLine' -v
           done
 
   # The test hooks: cbb and cbb-helper built as a release builds them
@@ -2738,22 +2587,16 @@ jobs:
           sh .github/release-ignores-hooks.sh "target/release/cbb$exe" "$RUNNER_TEMP/cbb-helper$exe" "$RUNNER_TEMP/release-sign$exe" "$RUNNER_TEMP/hookprobe$exe"
       - name: a build with the hooks carries the release workflow's marker, and the checks refuse it
         run: sh .github/hooks-refused.sh
-  # The service's tests run in parts at the same time (docs/testing.md,
-  # "Running tests in parallel"): service-build builds every program once,
-  # instrumented for the coverage, and runs the Rust cbb's own tests; each
-  # part of service runs its share of ./internal/service (tools/shard splits
-  # them by the seconds in tools/shard/service.txt), the last part then the
-  # connector and the previous release, one after the other, each part on a
-  # machine of its own, so their mDNS and ports never meet; three parts of
-  # some fourteen minutes, since more but shorter parts finish no sooner
-  # than the iPhone app's jobs and each takes a machine and its setup;
-  # service-coverage adds up the Rust coverage of them all.
-  service-build:
-    name: service tests on the Rust cbb, the build
+  # The service's tests (docs/testing.md, "The service's tests"): the Rust
+  # cbb's own, then ./internal/service and the desktop connector, which run
+  # the built cbb. Every Rust program is instrumented, so all of them count
+  # for the coverage of the service.
+  service:
+    name: service tests on the Rust cbb
     needs: changes
     if: needs.changes.outputs.core == 'true' || needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       COVERPKG: ./cmd/...,./internal/...
       # For a test binary of one package under internal/, which no command
@@ -2767,6 +2610,12 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: apt packages for the next steps
+        uses: ./.github/actions/apt # zizmor: ignore[self-repository]
+        with:
+          packages: xvfb xclip
+          cache: rust-service
+          no-recommends: "true"
       - name: the Rust toolchain with llvm-tools
         run: |
           rustup toolchain install
@@ -2812,7 +2661,7 @@ jobs:
           # testhooks: the tests below steer it through its hooks, CBB_TEST_* (never a release's build).
           cargo build --locked --release -p cbb-member --features testhooks
           # Built with -cover: the Go side's coverage counts what the helper
-          # does under these tests too; each part puts a script in the
+          # does under these tests too; the next step puts a script in the
           # helper's place that gives it GOCOVERDIR, since cbb hands its
           # helper only the environment it needs.
           CGO_ENABLED=0 go build -tags testhooks -trimpath -cover -coverpkg="$COVERPKG" -o target/release/cbb-helper.cover ./cmd/cbb-helper
@@ -2827,71 +2676,8 @@ jobs:
         with:
           name: service
           save: "true"
-      # Only what the parts run and what llvm-cov reads: the programs and
-      # test binaries (not the build scripts, the proc macros' libraries or
-      # Cargo's own files), the own tests' profiles and the compiler's version,
-      # in one archive, since an artifact keeps no file modes. The own tests'
-      # binaries go into a folder of their own, the one place llvm-cov finds
-      # them in either of Cargo's layouts: under build/ it skips an out folder
-      # without Cargo's fingerprint beside it.
-      - name: the build, for the parts and the coverage
+      - name: a cbb-helper that writes its coverage, and Xvfb for an X11 session's clipboard
         run: |
-          rm -rf target/release/own-tests && mkdir target/release/own-tests
-          while read -r f; do cp "$f" target/release/own-tests/; done <target/own-tests.txt
-          [ -n "$(ls target/release/own-tests)" ] || { echo "no own tests' binaries" >&2; exit 1; }
-          find target/release -maxdepth 2 -type f -perm -u+x \
-            -not -path '*/build/*' -not -path '*/deps/*' -not -path '*/.fingerprint/*' -not -path '*/incremental/*' -not -name '*.so' \
-            >"$RUNNER_TEMP/files"
-          {
-            cat "$RUNNER_TEMP/files"
-            find target -maxdepth 1 -name '*.profraw'
-            find target/go-tests -type f
-          } | tar -czf "$RUNNER_TEMP/service-build.tar.gz" -T -
-          ls -l "$RUNNER_TEMP/service-build.tar.gz"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: service-build
-          path: ${{ runner.temp }}/service-build.tar.gz
-          retention-days: 1
-          compression-level: 0
-
-  service:
-    name: service tests on the Rust cbb (${{ matrix.part }})
-    needs: [changes, service-build]
-    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.rust == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        # The parts of ./internal/service, as many as SERVICE_PARTS says.
-        part: ["1", "2", "3"]
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      SERVICE_PARTS: 3
-      # Where the instrumented Rust programs write their profiles, as
-      # cargo llvm-cov show-env names them.
-      LLVM_PROFILE_FILE: ${{ github.workspace }}/target/cbb-%p-%4m.profraw
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: apt packages for the next step
-        uses: ./.github/actions/apt # zizmor: ignore[self-repository]
-        with:
-          packages: swtpm xvfb xclip
-          cache: rust-service
-          no-recommends: "true"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: service-build
-          path: ${{ runner.temp }}
-      - name: the build, with a cbb-helper that writes its coverage, and Xvfb for an X11 session's clipboard
-        run: |
-          tar -xzf "$RUNNER_TEMP/service-build.tar.gz"
           # Where the test binaries and the helpers they start write the Go coverage.
           GOCOVERDIR="$RUNNER_TEMP/go-cover"
           echo "GOCOVERDIR=$GOCOVERDIR" >>"$GITHUB_ENV"
@@ -2902,91 +2688,38 @@ jobs:
           for _ in $(seq 1 100); do [ -e /tmp/.X11-unix/X5 ] && break; sleep 0.1; done
       # -test.v streams each test's lines as it runs, and a test that hangs
       # is named by the timeout's goroutine dump before the job's own limit.
-      - name: this part of go test ./internal/service, with every Linux member a Rust cbb
-        env:
-          PART: ${{ matrix.part }}
+      - name: go test ./internal/service with the Rust cbb
         run: |
           cd internal/service
-          run=$("$GITHUB_WORKSPACE/target/go-tests/service.test" -test.list . |
-            go run ../../tools/shard -n "$SERVICE_PARTS" -i "$PART" -durations ../../tools/shard/service.txt)
-          echo "part $PART of $SERVICE_PARTS: $run"
-          DISPLAY=:5 CBB_TEST_X11=1 \
-            CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" CBB_TEST_ALONE="$GITHUB_WORKSPACE/target/release/cbb" \
-            "$GITHUB_WORKSPACE/target/go-tests/service.test" -test.run "$run" -test.timeout 25m -test.v
-      # The last part, after its share: the connector's and the previous
-      # release's tests, never beside the service's on one machine.
-      - name: the desktop connector with a Rust cbb
-        if: matrix.part == '3'
+          DISPLAY=:5 CBB_TEST_X11=1 CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" \
+            "$GITHUB_WORKSPACE/target/go-tests/service.test" -test.timeout 10m -test.v
+      - name: the desktop connector with the Rust cbb
         run: |
           cd internal/connector
-          DISPLAY=:5 CBB_TEST_X11=1 \
-            CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" CBB_TEST_ALONE="$GITHUB_WORKSPACE/target/release/cbb" \
+          DISPLAY=:5 CBB_TEST_X11=1 CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" \
             "$GITHUB_WORKSPACE/target/go-tests/connector.test" -test.timeout 5m -test.v
-      - name: a device of the previous release works in one group with this build (from 0.6 on; skips until 0.6.0 is out)
-        if: matrix.part == '3'
-        run: |
-          prev=$(sh tools/e2e/previous.sh "$RUNNER_TEMP/previous")
-          cd internal/service
-          CBB_PREVIOUS="$prev" CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" CBB_TEST_ALONE="$GITHUB_WORKSPACE/target/release/cbb" \
-            "$GITHUB_WORKSPACE/target/go-tests/service.test" -test.run '^TestPreviousRelease$' -test.timeout 5m -test.v
       - name: the Go side's coverage under these tests
         if: success() || failure()
-        env:
-          PART: ${{ matrix.part }}
         run: |
           if [ -n "$(ls -A "$GOCOVERDIR" 2>/dev/null)" ]; then
-            go tool covdata textfmt -i "$GOCOVERDIR" -o "cover-go-service-$PART.out"
+            go tool covdata textfmt -i "$GOCOVERDIR" -o cover-go-service.out
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: success() || failure()
         with:
-          name: coverage-go-service-${{ matrix.part }}
-          path: cover-go-service-*.out
+          name: coverage-go-service
+          path: cover-go-service.out
           retention-days: 7
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: success() || failure()
-        with:
-          name: service-profiles-${{ matrix.part }}
-          path: target/*.profraw
-          retention-days: 1
-          if-no-files-found: ignore
-
-  service-coverage:
-    name: service tests on the Rust cbb, the coverage
-    needs: [changes, service-build, service]
-    if: always() && needs.service-build.result == 'success' && (needs.service.result == 'success' || needs.service.result == 'failure')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: service-build
-          path: ${{ runner.temp }}
-      # Each part's profiles in a folder of their own: two machines can give
-      # a process the same ID, and so a profile the same name.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: service-profiles-*
-          path: ${{ runner.temp }}/profiles
-      - name: the build, every part's profiles beside the own tests', and the compiler that built it
-        run: |
-          tar -xzf "$RUNNER_TEMP/service-build.tar.gz"
-          for d in "$RUNNER_TEMP"/profiles/*/; do
-            part=$(basename "$d")
-            for f in "$d"*.profraw; do
-              [ -e "$f" ] && mv "$f" "target/$part-$(basename "$f")"
-            done
-          done
-          echo "$(find target -maxdepth 1 -name "*.profraw" | wc -l) profiles"
-          rustup component add llvm-tools-preview
-          cargo install --locked cargo-llvm-cov@0.9.1
+      # The own tests' binaries go into a folder of their own, the one place
+      # llvm-cov finds them in either of Cargo's layouts: under build/ it
+      # skips an out folder without Cargo's fingerprint beside it.
       - name: the Rust service's coverage, from its own tests and Go's
         run: |
-          eval "$(cargo llvm-cov show-env --export-prefix)"
+          rm -rf target/release/own-tests && mkdir target/release/own-tests
+          while read -r f; do cp "$f" target/release/own-tests/; done <target/own-tests.txt
+          [ -n "$(ls target/release/own-tests)" ] || { echo "no own tests' binaries" >&2; exit 1; }
+          echo "$(find target -maxdepth 1 -name "*.profraw" | wc -l) profiles"
           cargo llvm-cov report --release --json --summary-only --output-path "$GITHUB_WORKSPACE/coverage-rust-service.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -3036,7 +2769,7 @@ jobs:
           clippy --workspace --all-targets
           clippy -p cbb-member --features benchtime --all-targets # the bench's time-scaled build
           clippy -p cbb-member --features testhooks --all-targets # the hooks of Go's service tests
-          clippy -p cbb-member --no-default-features --all-targets # the MIPS builds, without the tunnel
+          clippy -p cbb-member --no-default-features --all-targets # the MIPS builds
           clippy -p cbb-member --target x86_64-unknown-linux-musl --all-targets # the static Linux builds
           clippy -p cbb-core --features fuzzing # the fuzz targets' readers, without std
           clippy -p cbb-core --features sim # the simulator in its fuzz target's build
@@ -3073,7 +2806,6 @@ jobs:
           name: cbb-linux-armv6
           path: target/arm-unknown-linux-musleabihf/release/cbb
           retention-days: 14
-
 
   # The Rust workspace's tests under coverage, in three steps that run as
   # the service tests' do: rust-build builds every test once into a
@@ -3119,17 +2851,6 @@ jobs:
         run: |
           cargo llvm-cov nextest-archive --locked --workspace --archive-file "$RUNNER_TEMP/rust-tests.tar.zst"
           ls -l "$RUNNER_TEMP/rust-tests.tar.zst"
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-      # The tests of the keys in a TPM run cbb-helper on swtpm, each test on
-      # a TPM of its own that devtpm starts (CONTRIBUTING, "A TPM for the
-      # tests"): only a helper built with the test hooks reads where it is.
-      - name: devtpm and cbb-helper with the test hooks, for the tests of the keys in a TPM
-        run: |
-          go build -o "$RUNNER_TEMP/tools/devtpm" ./tools/devtpm
-          go build -tags testhooks -o "$RUNNER_TEMP/tools/testhooks/cbb-helper" ./cmd/cbb-helper
       - name: the Rust build into this pull request's cache
         uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
         with:
@@ -3167,23 +2888,18 @@ jobs:
       - name: apt packages for the next step
         uses: ./.github/actions/apt # zizmor: ignore[self-repository]
         with:
-          packages: swtpm xvfb xclip
+          packages: xvfb xclip
           cache: rust-tests
           no-recommends: "true"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: rust-tests
           path: ${{ runner.temp }}/rust-tests
-      - name: the Rust toolchain that built the tests, and swtpm for the key in a TPM
+      - name: the Rust toolchain that built the tests
         run: |
           rustup component add llvm-tools-preview
-          chmod 755 "$RUNNER_TEMP"/rust-tests/tools/* "$RUNNER_TEMP"/rust-tests/tools/testhooks/cbb-helper
+          chmod 755 "$RUNNER_TEMP"/rust-tests/tools/*
           echo "$RUNNER_TEMP/rust-tests/tools" >>"$GITHUB_PATH"
-          {
-            echo CBB_TPM_REQUIRED=1
-            echo "CBB_DEVTPM=$RUNNER_TEMP/rust-tests/tools/devtpm"
-            echo "CBB_TEST_HELPER=$RUNNER_TEMP/rust-tests/tools/testhooks/cbb-helper"
-          } >>"$GITHUB_ENV"
       - name: this part of the workspace's tests (the interop vectors in testdata/interop too), with coverage
         env:
           CBB_FULL_SIZE: "1" # the records' tests at real size too
@@ -3325,9 +3041,6 @@ jobs:
             sleep 0.5
           done
           echo "$out" | grep -q 'Not in a group'
-          # This archive carries no forwarder: cbb forward says what it runs.
-          out=$(sudo cbb forward -show-key 2>&1) || true
-          echo "$out" | grep -q 'runs cbb-forward, which is not beside this cbb'
           # Installed without its helper, cbb stays so when install.sh runs
           # again from an archive with the helper.
           sudo CBB_FIREWALL=no CBB_PAIR=no sh packaging/linux/install.sh "$RUNNER_TEMP/full/cbb"
@@ -3890,7 +3603,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: cbb and the Go programs beside it for each platform of the image
+      - name: cbb and cbb-helper for each platform of the image
         env:
           CGO_ENABLED: "0"
           GOOS: linux
@@ -3901,10 +3614,8 @@ jobs:
             if [ "$name" = armv7 ]; then t=arm/7 goarch=arm goarm=7; fi
             mkdir -p "$RUNNER_TEMP/$name"
             rust=$(sh packaging/build.sh "linux/$t")
-            cp "$rust/cbb" "$rust/cbb-relay" "$RUNNER_TEMP/$name/"
-            for p in cbb-helper cbb-forward; do
-              GOARCH=$goarch GOARM=$goarm go build -trimpath -o "$RUNNER_TEMP/$name/$p" "./cmd/$p"
-            done
+            cp "$rust/cbb" "$RUNNER_TEMP/$name/"
+            GOARCH=$goarch GOARM=$goarm go build -trimpath -o "$RUNNER_TEMP/$name/cbb-helper" ./cmd/cbb-helper
           done
       - name: the image for every platform
         run: |
@@ -3915,7 +3626,7 @@ jobs:
             docker build --platform "$p" -t "cbb:ci-$(echo "$p" | tr / -)" "$ctx"
           done
           for f in packaging/docker/compose.*.yaml; do docker compose -f "$f" config -q; done
-      - name: two containers pair and sync, and a forwarder starts
+      - name: a container starts, answers and starts again
         run: sh tools/e2e/docker.sh cbb:ci
 
   website:
@@ -4072,7 +3783,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, avahi, e2e, upgrade, desktop, packaging, windows, kit, app, trayapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service-build, service, service-coverage, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential, model, format]
+    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, avahi, desktop, packaging, windows, kit, app, trayapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential, model, format]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

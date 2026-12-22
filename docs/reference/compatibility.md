@@ -53,10 +53,5 @@ each device again ([Quick start](../guide/quickstart.md) or
 
 ## Automated compatibility checks
 
-- **Upgrade check (`tools/e2e/upgrade.sh`)**: Starts members on the previous published release and
-  upgrades them to the build under test, verifying that pre-0.6 groups leave cleanly with settings
-  intact and that new groups sync.
-- **Previous-release check (`TestPreviousRelease`, `tools/e2e/previous.sh`)**: Runs a member from
-  the previous compatible 0.6 patch release alongside the build under test in one group.
 - **Release signatures**: Every release is signed; devices install only verified releases and
   reject downgrades ([Protocol](../protocol.md), section 16).

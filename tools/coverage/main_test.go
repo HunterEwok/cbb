@@ -202,16 +202,15 @@ func TestTestOnlyFiles(t *testing.T) {
 		"/w/core/src/sim/mod.rs":          true,
 		"/w/core/src/vectors.rs":          true,
 		"/w/core/src/msg/mutants.rs":      true,
-		"/w/member/src/nettest/relay.rs":  true,
 		"/w/core/src/msg/mod.rs":          false,
 		"/w/core/src/simple.rs":           false,
-		"/w/member/src/relayd/command.rs": false,
+		"/w/member/src/service/orders.rs": false,
 	} {
 		if testOnly(f) != want {
 			t.Errorf("testOnly(%q) = %v", f, !want)
 		}
 	}
-	if llvmParts["rust-core"]("/w/core/src/sim/mod.rs") || llvmParts["rust-member"]("/w/member/src/nettest/relay.rs") {
+	if llvmParts["rust-core"]("/w/core/src/sim/mod.rs") {
 		t.Error("a test-only file counts")
 	}
 	if !llvmParts["rust-member"]("/w/member/src/lib.rs") {

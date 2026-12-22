@@ -263,10 +263,8 @@ In the user interface, the device that holds the group's root key is called the 
      settings**), **Group** (admins: **Copy lifetime** and **Secret lifetime**, D-129; main device:
      **Require attestation**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
-   - **Over the internet and blind relay:** The Rust member (`member/src/live/away.rs`) manages tunnel
-     keys, hub offers, and blind relay connections in user space inside the app process, trying
-     AmneziaWG over UDP before VLESS over HTTPS, and exposes state through `away_status`
-     ([core-api.md](core-api.md)). The main device configures the group's blind relay (`relay`
+   - **Over the internet and blind relay:** The core has no way over the internet yet
+     ([On the bus](bus.md#not-built)), so these screens say so. The main device configures the group's blind relay (`relay`
      manage action) after displaying what a relay observes; other devices show the relay status
      read-only.
    - **Server credentials renewal:** Group server credentials rotate every 30 days
@@ -301,7 +299,7 @@ dialogs.
 
 ### Notices
 
-The member produces a list of active group notices (`member/src/notices.rs`), exposed through
+The engine produces the list of the group's active notices, exposed through
 `notices` on phones ([core-api.md](core-api.md)) and `cbb status` on desktop apps. Home displays
 each notice above the device list (under alerts on macOS and the tray app):
 
@@ -393,7 +391,7 @@ which the tray app shows as `cbb` prints it.
 
 On the refusing computer, a refusal its own user can lift (remote paste, Enter, the console, an
 app that was closed, a hub it may not become, a quick action that is off) is a notice of kind
-`refused` for an hour (`member/src/refusals.rs`, one per word and sender, at most 16). The Mac
+`refused` for an hour (one per word and sender, at most 16). The Mac
 and tray apps show it with **Allow**, which turns the switch on (the service asks the user to
 confirm), and post it once as a system notification with the same **Allow**; turning the switch
 on, or **Hide**, ends it. Other refusals and every command carried out tell only the sender: an
@@ -1229,7 +1227,7 @@ Users can reorder device tiles and organize devices into **collections** (D-72)â
   pickers.
 
 `cbb_core::arrange` (`core/src/arrange.rs`, verified by `testdata/arrangement/vectors.json`) defines
-the rules, and `member/src/view.rs` persists the JSON:
+the rules and the JSON:
 
 ```json
 {"v": 1, "group": "<group tag>", "items": [

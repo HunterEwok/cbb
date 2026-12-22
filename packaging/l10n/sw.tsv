@@ -112,7 +112,6 @@ New member and admin keys of this device go into its TPM.	Funguo mpya za mwanach
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB inatumia mlango wa TCP %s badala ya 8764. Ikiwa firewall kwenye mtandao inazuia miunganisho inayoingia, ruhusu TCP %s kutoka mtandao wa karibu.
 the uinput helper did not start; see journalctl -u cbb-uinput	msaidizi wa uinput haukuanza; angalia journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	wakala wa eneo-kazi wa %s haukuanza tena; utaanza watakapoingia tena
-cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow imeshindwa; endesha sudo cbb global allow huduma ikishaanza.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB inaendeshwa kwenye mlango wa TCP %s. Kuiondoa: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	Kinachofuata: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha endesha sudo -u cbb %s pair -code hapa na uandike tarakimu sita zinazoonyeshwa.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika %s/cbb kwa usakinishaji upya; --purge huziondoa.
@@ -133,7 +132,6 @@ the service did not answer within 40 s: %s	huduma haikujibu ndani ya sekunde 40:
 see logread -e cbb	angalia logread -e cbb
 CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/uninstall.sh	CBB inaendeshwa kwenye mlango wa TCP %s, katika eneo la lan. Kuiondoa: sh /usr/share/cbb/uninstall.sh
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	Vifurushi vilivyo nje ya vyanzo vya OpenWrt huachwa na attended sysupgrade (ASU, owut): isakinishe tena baada ya uboreshaji huo.
-Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	Kinachofuata: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha endesha cbb pair -code -name router hapa na uandike tarakimu sita zinazoonyeshwa.
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika /etc/cbb kwa usakinishaji upya; --purge huziondoa.
 This device is in no group yet. On a phone of the group, tap Add a device and scan the code shown here (--no-pair skips this).	Kifaa hiki bado hakiko kwenye kikundi. Kwenye simu ya kikundi, gusa Ongeza kifaa na uchanganue msimbo unaoonyeshwa hapa (--no-pair huruka hatua hii).
 could not record how CBB was installed; cbb update takes it as get.sh	imeshindwa kurekodi jinsi CBB ilivyosakinishwa; cbb update itaichukulia kama get.sh
@@ -187,7 +185,7 @@ narrowing %s	inabana %s
 allowing cbb in Windows Firewall	inaruhusu cbb katika Windows Firewall
 the local subnet	subnet ya ndani
 the local subnet and 100.64.0.0/10	subnet ya ndani na 100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB pia huongeza kanuni ya kutoka inayoweka huduma yake kwenye mtandao wa karibu na, cbb global ikiwa imewashwa, kwenye seva za kikundi chake.
+CBB also adds an outbound rule that keeps its service on the local network.	CBB pia huongeza kanuni ya kutoka inayoweka huduma yake kwenye mtandao wa karibu.
 keeping the service on the local network	inaweka huduma kwenye mtandao wa karibu
 starting the service	inaanzisha huduma
 starting the agent with every sign-in	inaweka wakala kuanza kila unapoingia
@@ -200,8 +198,6 @@ adding CBB to the Start menu	inaongeza CBB kwenye menyu ya Start
 registering the uninstaller	inasajili kiondoa-usakinishaji
 waiting for the service	inasubiri huduma
 the service does not answer; its log is %s	huduma haijibu; kumbukumbu yake ni %s
-writing the outbound rule for what the service reaches now	inaandika kanuni ya kutoka kwa kile huduma inachofikia sasa
-cbb global allow exited with %s	cbb global allow imetoka na %s
 recording how CBB was installed	inarekodi jinsi CBB ilivyosakinishwa
 Could not record how CBB was installed; cbb update takes it as get.ps1.	Imeshindwa kurekodi jinsi CBB ilivyosakinishwa; cbb update itaichukulia kama get.ps1.
 setting automatic updates	inaweka masasisho ya kiotomatiki

@@ -34,14 +34,6 @@ const permissionHint = "add your user to the " + Group + " group (install.ps1 ad
 // startHint tells a user whose service is not running how to start it.
 const startHint = "start it with: Start-Service cbb, in a terminal opened as administrator"
 
-// adminSocketName is the admin socket's place next to the control socket:
-// in a directory of its own, whose access list lets only the service and
-// administrators in.
-var adminSocketName = filepath.Join("admin", "admin.sock")
-
-// adminHint tells a user without access to the admin socket what to do.
-const adminHint = "run it from a terminal opened as administrator"
-
 // readPoll is how long a read on a connection to the service waits before
 // it asks again (wakeConn): a read on an AF_UNIX socket may miss the close
 // of the other end on Windows, and a client would wait for ever on a

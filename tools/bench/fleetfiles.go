@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -401,131 +400,6 @@ func freshness(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return syncs(ctx, g, c, b, "from the new address", time.Minute)
 	})
-}
-
-// removedAway (W21, W40): a client removed from the group drops off the
-// hub at once and gets nothing more; the forwarder's and the relay's
-// files and logs name no address, device or group.
-func removedAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/W21-removed/"
-	a := newAwayGroup(ctx, r, f, "fleet/W21-removed", 2)
-	if a == nil {
-		return
-	}
-	c1 := a.join(ctx, r, p+"c1-invited")
-	c2 := a.join(ctx, r, p+"c2-invited")
-	if c1 == nil || c2 == nil {
-		return
-	}
-	clients := func() (int, error) {
-		out, err := Run(ctx, a.hub, "cbb global", "")
-		if err != nil {
-			return 0, err
-		}
-		m := regexp.MustCompile(`for (\d+) devices`).FindStringSubmatch(out)
-		if m == nil {
-			return 0, fmt.Errorf("cbb global on the hub names no clients: %q", firstLine(out))
-		}
-		return strconv.Atoi(m[1])
-	}
-	if r.Do(p+"connected", func() error {
-		for _, c := range []*Device{c1, c2} {
-			if err := connected(ctx, c, 3*time.Minute); err != nil {
-				return err
-			}
-		}
-		return syncs(ctx, a.benchGroup, a.members[1], c1, "to the client", 2*timeout)
-	}) != nil {
-		return
-	}
-	r.Case("fleet/W21-key-dropped", func() error {
-		n, err := clients()
-		if err != nil {
-			return err
-		}
-		if _, err := Run(ctx, a.hub, "cbb remove "+c2.Name, ""); err != nil {
-			return err
-		}
-		return eventually(ctx, 10*time.Second, func() error {
-			m, err := clients()
-			if err == nil && m != n-1 {
-				err = fmt.Errorf("the hub serves %d clients after a removal, not %d", m, n-1)
-			}
-			return err
-		})
-	})
-	r.Case("fleet/W21-gets-nothing", func() error {
-		if err := cutOff(ctx, c2, time.Minute); err != nil {
-			return err
-		}
-		text := "cbb-bench " + a.run + " after the client's removal"
-		if err := Copy(ctx, a.hub, text); err != nil {
-			return err
-		}
-		if err := arrives(ctx, c1, text, 2*timeout); err != nil {
-			return err
-		}
-		if got, _ := Paste(ctx, c2); strings.Contains(got, text) {
-			return fmt.Errorf("%s got a copy after its removal", c2.Name)
-		}
-		return nil
-	})
-	// S6: the removed client reaches no one: what it copies arrives
-	// nowhere, on the local network or away.
-	r.Case("fleet/S6-removed-reaches-no-one", func() error {
-		text := "cbb-bench " + a.run + " from the removed client"
-		if err := Copy(ctx, c2, text); err != nil {
-			return err
-		}
-		time.Sleep(timeout)
-		for _, d := range a.members {
-			if d == c2 {
-				continue
-			}
-			if got, err := Paste(ctx, d); err != nil {
-				return err
-			} else if strings.Contains(got, text) {
-				return fmt.Errorf("%s got a copy from the removed client", d.Name)
-			}
-		}
-		return nil
-	})
-	r.Case("fleet/W40-forwarder-keeps-nothing", func() error {
-		var secrets []string
-		for _, d := range a.members {
-			id, err := deviceOf(ctx, d)
-			if err != nil {
-				return err
-			}
-			ip, err := fleetIP(ctx, d)
-			if err != nil {
-				return err
-			}
-			secrets = append(secrets, id, ip)
-		}
-		return keepsNothing(ctx, a.fwd, fwdState, secrets)
-	})
-}
-
-// keepsNothing checks that no file a server made since it started (its key
-// in dir being the oldest), nor its log, holds one of secrets: the group's
-// device IDs and addresses (W40).
-func keepsNothing(ctx context.Context, d *Device, dir string, secrets []string) error {
-	out, err := Run(ctx, d, "find / -xdev -type f -newer "+dir+"/forwarder.pem ! -path '/proc/*' ! -path '/sys/*' ! -path '/usr/local/bin/*'", "")
-	if err != nil {
-		return err
-	}
-	files := append(strings.Fields(out), dir+"/log")
-	for _, s := range secrets {
-		if s == "" {
-			continue
-		}
-		hit, _ := Run(ctx, d, "grep -lF -- "+shellQuote(s)+" "+strings.Join(files, " ")+" 2>/dev/null; true", "")
-		if strings.TrimSpace(hit) != "" {
-			return fmt.Errorf("%s keeps %q in %s", d.Name, s, strings.Join(strings.Fields(hit), ", "))
-		}
-	}
-	return nil
 }
 
 // controlSocket (U11): what no cbb sends on the control socket: junk, a

@@ -63,8 +63,10 @@
 pub mod apns;
 pub mod binding;
 pub mod command;
+mod deadline;
 pub mod fcm;
 pub mod h2;
+mod keys;
 mod saved;
 mod shares;
 pub mod unifiedpush;
@@ -927,7 +929,7 @@ impl Inner {
         // The TLS handshake and the hello within HELLO_WAIT in all, however
         // the bytes trickle in: a stranger holds a slot no longer.
         let conn = ServerConnection::new(self.tls.clone()).context("TLS")?;
-        let mut s = StreamOwned::new(conn, crate::relayd::wire::Deadline::new(tcp, self.cfg.budgets.hello_wait));
+        let mut s = StreamOwned::new(conn, deadline::Deadline::new(tcp, self.cfg.budgets.hello_wait));
         while s.conn.is_handshaking() {
             s.conn.complete_io(&mut s.sock).context("TLS handshake")?;
         }
@@ -1013,7 +1015,7 @@ fn write_frame(s: &mut impl Write, f: &[u8]) -> Result<()> {
 
 impl Service {
     pub fn start(cfg: Config) -> Result<Service> {
-        let clock: cbb_core::tls::Clock = Arc::new(crate::forward::SystemClock);
+        let clock = crate::tls::clock();
         let tls = cbb_core::tls::registration_server(&cfg.cert, &cfg.key, push::ALPN, &clock)?;
         let loaded = match &cfg.state {
             Some(path) => saved::load(path, cfg.new_state)?,

@@ -8,6 +8,13 @@ requirements and the risks. The wire format is in [protocol.md](protocol.md), wh
 next in [roadmap.md](roadmap.md), the decisions in [decisions.md](decisions/README.md), and the
 threats with their defences in [threat-model.md](threat-model.md).
 
+**On the bus.** The service and the phones run on the [Ciphered Private Bus](bus.md), which proves
+who is in the group and seals what passes between two devices. The parts below
+about discovery, member connections, records, pairing, sync over the internet and pushes describe
+release 0.6, whose servers run at `cbb.tools`; their paths under `member/` and `internal/` name
+[its sources](https://github.com/HunterEwok/cbb/tree/v0.6.3). What takes their place and is not
+built yet is in [On the bus](bus.md#not-built).
+
 ## 1. Introduction and goals
 
 Connect Beyond Borders gives one person's devices one clipboard, without a cloud. This part says

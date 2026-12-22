@@ -339,9 +339,9 @@ func (d *Desk) MakeHub(id string, awayOn, forwardOnly bool) {
 	case id != "":
 		d.admin([]string{"global", "hub", "-on", id}, false, "It is a hub now.")
 	case awayOn:
-		d.admin([]string{"global", "hub", "-firewall", "no", "-away-on"}, true, "It is a hub now.")
+		d.adminAll("", "It is a hub now.", []string{"global", "on", "-yes"}, []string{"global", "hub"})
 	default:
-		d.admin([]string{"global", "hub", "-firewall", "no"}, false, "It is a hub now.")
+		d.admin([]string{"global", "hub"}, false, "It is a hub now.")
 	}
 }
 
@@ -356,30 +356,6 @@ func (d *Desk) StopHub(id string) {
 	d.admin(args, false, "It is no hub any more.")
 }
 
-// SetHub sets how this hub's tunnel hides (plain WireGuard, as a hub
-// serves by default, obfuscate for AmneziaWG, vless for VLESS at its
-// forwarder over AmneziaWG) and,
-// when fwd is given, its forwarder ("default" for the project's), keeping
-// its addresses and port: cbb global hub -keep.
-func (d *Desk) SetHub(tunnel, fwd, key string) {
-	args := []string{"global", "hub", "-keep", "-firewall", "no"}
-	switch tunnel {
-	case "plain":
-		args = append(args, "-no-obfuscate", "-no-vless")
-	case "obfuscate":
-		args = append(args, "-obfuscate", "-no-vless")
-	case "vless":
-		args = append(args, "-vless")
-	}
-	if fwd != "" {
-		args = append(args, "-forwarder", fwd)
-		if key != "" {
-			args = append(args, "-forwarder-key", key)
-		}
-	}
-	d.admin(args, false, "The hub's settings are saved.")
-}
-
 // SetRelay sets the group's blind relay, on the main device: "off" for
 // none, "default" for the project's, else addr with its key (cbb global
 // relay). The person read what a relay learns before.
@@ -388,9 +364,9 @@ func (d *Desk) SetRelay(addr, key string) {
 	case "off":
 		d.admin([]string{"global", "relay", "off"}, false, "The group meets at no relay now.")
 	case "default":
-		d.admin([]string{"global", "relay", "default", "-yes"}, false, "The group meets at the project's relay now.")
+		d.admin([]string{"global", "relay", "default"}, false, "The group meets at the project's relay now.")
 	default:
-		d.admin([]string{"global", "relay", addr, "-key", key, "-yes"}, false, "The group meets at this relay now.")
+		d.admin([]string{"global", "relay", addr + " " + key}, false, "The group meets at this relay now.")
 	}
 }
 
@@ -520,11 +496,17 @@ func (d *Desk) admin(args []string, yes bool, done string) {
 }
 
 // adminWith runs cbb as the administrator with input as its standard input.
-func (d *Desk) adminWith(args []string, input, done string) {
+func (d *Desk) adminWith(args []string, input, done string) { d.adminAll(input, done, args) }
+
+// adminAll is adminWith for several commands, one after the other: one that
+// fails ends them.
+func (d *Desk) adminAll(input, done string, runs ...[]string) {
 	details := d.showDetails()
 	d.act(func() (string, error) {
-		if err := adminRun(args, input, details); err != nil {
-			return "", err
+		for _, args := range runs {
+			if err := adminRun(args, input, details); err != nil {
+				return "", err
+			}
 		}
 		return d.T(done), nil
 	})

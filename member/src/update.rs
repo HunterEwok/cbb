@@ -113,6 +113,13 @@ pub fn method_command(method: &str) -> Option<&'static str> {
     })
 }
 
+/// The command that updates this copy when cbb update does not; empty when
+/// it does.
+pub(crate) fn install_command() -> String {
+    let st = load_state(&paths().0).unwrap_or_default();
+    method_command(&method(&st)).unwrap_or_default().to_string()
+}
+
 /// What updates a copy that came from method, as a person names it: "This
 /// copy is updated by Homebrew: ...".
 pub fn method_name(method: &str) -> &'static str {
@@ -182,12 +189,6 @@ pub fn due(st: &State, now_ms: i64) -> bool {
 
 pub fn now_ms() -> i64 {
     crate::uptime::wall_ms()
-}
-
-/// The release's archive for this device
-/// (update_os::archive_name); None for a system it does not build for.
-pub fn archive_name() -> Option<String> {
-    crate::update_os::archive_name()
 }
 
 /// Where the release files come from: a server, or a folder for tests.
@@ -280,17 +281,14 @@ impl std::fmt::Display for Source {
 /// tool writes to a pipe, so that no more than max bytes reach the disk
 /// (the RAM on OpenWrt), and it is stopped after FETCH_TIME.
 fn fetch(url: &str, path: &Path, max: u64) -> Result<()> {
-    fetch_via(url, path, max, None, None, FETCH_TIME)
+    fetch_within(url, path, max, FETCH_TIME)
 }
 
-/// As fetch, within time; with resolve (`host:port:address`) only curl,
-/// which can be told to reach the host at that address, and which then
-/// takes ca (a file of certificates) as the only roots when it is given:
-/// only a test's mirror is given one (lists_mirror).
-fn fetch_via(url: &str, path: &Path, max: u64, resolve: Option<&str>, ca: Option<&str>, time: Duration) -> Result<()> {
+/// As fetch, within time.
+fn fetch_within(url: &str, path: &Path, max: u64, time: Duration) -> Result<()> {
     let max_s = max.to_string();
     let time_s = time.as_secs().to_string();
-    let mut curl = vec![
+    let curl = vec![
         "-fsSL",
         "-g",
         "--proto",
@@ -303,16 +301,10 @@ fn fetch_via(url: &str, path: &Path, max: u64, resolve: Option<&str>, ca: Option
         &time_s,
         "-A",
         "cbb",
+        url,
     ];
-    if let Some(r) = resolve {
-        curl.extend(["--resolve", r]);
-        if let Some(ca) = ca {
-            curl.extend(["--cacert", ca]);
-        }
-    }
-    curl.push(url);
     let mut tools: Vec<(&str, Vec<&str>)> = vec![("curl", curl)];
-    if resolve.is_none() && !crate::openwrt() {
+    if !crate::openwrt() {
         // GNU wget can be told https only, also after a redirect; BusyBox's
         // cannot. What it fetches is signed either way. OpenWrt's wget is
         // uclient-fetch, which gives up on a header line longer than about
@@ -332,59 +324,11 @@ fn fetch_via(url: &str, path: &Path, max: u64, resolve: Option<&str>, ca: Option
             Ok(child) => return fetch_with(tool, url, child, path, max),
         }
     }
-    if resolve.is_some() {
-        return Err(Error::msg(cbb_core::en!(
-            "fetching the signed lists from the relay's server needs curl, which this system has not"
-        )));
-    }
     if crate::openwrt() {
         return Err(Error::msg(cbb_core::en!("downloading needs curl, which this router has not: apk add curl")));
     }
     Err(Error::msg(cbb_core::en!("downloading needs curl or wget, and this system has neither")))
 }
-
-/// Fetches keys.json and entries.json from the mirror reached at the
-/// address at, the project's relay's server, where the mirror is too, as
-/// Go's fetchProjectLists: `{keys, entries}`, which the node checks.
-#[cfg(feature = "tunnel")]
-pub fn fetch_lists_at(at: std::net::IpAddr, work: &Path) -> Result<Box<serde_json::value::RawValue>> {
-    let host = MIRROR.trim_start_matches("https://");
-    let ip = match at {
-        std::net::IpAddr::V6(v6) => format!("[{v6}]"),
-        v4 => v4.to_string(),
-    };
-    let (port, ca) = lists_mirror()?;
-    let resolve = format!("{host}:{port}:{ip}");
-    let base = if port == 443 { MIRROR.to_string() } else { format!("{MIRROR}:{port}") };
-    let mut got = Vec::new();
-    for name in ["keys.json", "entries.json"] {
-        let path = work.join(format!(".{name}.relay.part"));
-        let data = fetch_via(&format!("{base}/{name}"), &path, MAX_MANIFEST, Some(&resolve), ca.as_deref(), LISTS_TIME)
-            .and_then(|()| fs::read(&path).context(cbb_core::en!("cannot read the downloaded {}", name)));
-        let _ = fs::remove_file(&path);
-        got.push(data?);
-    }
-    // The files as fetched, which the node reads as every reader does.
-    crate::entries::set_of(&[("keys", &got[0]), ("entries", &got[1])])
-}
-
-/// The port the mirror on the relay's server is reached at and the roots
-/// its certificate is checked against: 443 and the system's, or in a build
-/// with the test hooks those CBB_TEST_LISTS_MIRROR gives ("PORT CAFILE"), a
-/// test's mirror beside its relay.
-#[cfg(feature = "tunnel")]
-fn lists_mirror() -> Result<(u16, Option<String>)> {
-    let Some(v) = crate::testbuild::env_os("CBB_TEST_LISTS_MIRROR") else { return Ok((443, None)) };
-    let v = v.to_string_lossy();
-    let (port, ca) =
-        v.split_once(' ').ok_or_else(|| Error::msg(cbb_core::en!("CBB_TEST_LISTS_MIRROR is not \"PORT CAFILE\"")))?;
-    let port = port.parse().map_err(|_| Error::msg(cbb_core::en!("CBB_TEST_LISTS_MIRROR's port is not a number")))?;
-    Ok((port, Some(ca.to_string())))
-}
-
-/// The longest fetching the signed lists from the relay's server may take.
-#[cfg(feature = "tunnel")]
-const LISTS_TIME: Duration = Duration::from_secs(60);
 
 /// The longest a download may take.
 const FETCH_TIME: Duration = Duration::from_secs(30 * 60);
@@ -857,39 +801,6 @@ pub fn read_roots(path: &Path) -> Result<Vec<release::Key>> {
     release::parse_roots(&text).map_err(|e| Error::msg(format!("{}: {}", path.display(), e.message())))
 }
 
-/// Reads the public keys of a PEM file (SubjectPublicKeyInfos, DER), for
-/// tests (CBB_TEST_ATTEST_ROOTS), closed to others' writing as read_roots's.
-#[cfg(feature = "tunnel")]
-pub fn read_public_keys(path: &Path) -> Result<Vec<Vec<u8>>> {
-    #[derive(Deserialize)]
-    struct Der(#[serde(with = "cbb_core::bytes::b64")] Vec<u8>);
-    closed_to_others(path)?;
-    let text = fs::read_to_string(path).context(cbb_core::en!("cannot read {}", path.display()))?;
-    let mut keys = Vec::new();
-    let mut body: Option<String> = None;
-    for line in text.lines().map(str::trim) {
-        match line {
-            "-----BEGIN PUBLIC KEY-----" => body = Some(String::new()),
-            "-----END PUBLIC KEY-----" => {
-                if let Some(b) = body.take() {
-                    let Der(der) = serde_json::from_str(&format!("\"{b}\""))
-                        .context(cbb_core::en!("a PUBLIC KEY is not base64"))?;
-                    keys.push(der);
-                }
-            }
-            l => {
-                if let Some(b) = body.as_mut() {
-                    b.push_str(l);
-                }
-            }
-        }
-    }
-    if keys.is_empty() {
-        return Err(Error::msg(cbb_core::en!("{} holds no PUBLIC KEY", path.display())));
-    }
-    Ok(keys)
-}
-
 /// Refuses a file that another user than this one or root may change.
 fn closed_to_others(path: &Path) -> Result<()> {
     #[cfg(unix)]
@@ -1195,37 +1106,6 @@ mod tests {
         d
     }
 
-    /// The tests' attestation roots (CBB_TEST_ATTEST_ROOTS) are the PUBLIC
-    /// KEY blocks of a PEM file closed to others' writing, as the release
-    /// roots: each block's DER; a file with none, a block that is not
-    /// base64, or a file others may change, is refused.
-    #[cfg(all(feature = "tunnel", unix))]
-    #[test]
-    fn public_keys_of_a_pem_file() {
-        use std::os::unix::fs::PermissionsExt;
-        let dir = tmp("public-keys");
-        let write = |name: &str, text: &str, mode: u32| {
-            let p = dir.join(name);
-            fs::write(&p, text).unwrap();
-            fs::set_permissions(&p, fs::Permissions::from_mode(mode)).unwrap();
-            p
-        };
-        let two = write(
-            "two.pem",
-            "a note\n-----BEGIN PUBLIC KEY-----\nAQID\nBA==\n-----END PUBLIC KEY-----\n-----BEGIN PUBLIC KEY-----\nBQY=\n-----END PUBLIC KEY-----\n",
-            0o600,
-        );
-        assert_eq!(read_public_keys(&two).unwrap(), vec![vec![1, 2, 3, 4], vec![5, 6]]);
-        let none = write("none.pem", "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n", 0o600);
-        assert!(read_public_keys(&none).unwrap_err().message().contains("holds no PUBLIC KEY"));
-        let broken = write("broken.pem", "-----BEGIN PUBLIC KEY-----\n*\n-----END PUBLIC KEY-----\n", 0o600);
-        assert!(read_public_keys(&broken).is_err());
-        let open = write("open.pem", &fs::read_to_string(&two).unwrap(), 0o666);
-        assert!(read_public_keys(&open).unwrap_err().message().contains("another user"));
-        assert!(read_public_keys(&dir.join("missing.pem")).is_err());
-        let _ = fs::remove_dir_all(&dir);
-    }
-
     /// The service in the tests: it holds the release in dir and its
     /// archive, and notes what cbb update hands it.
     struct FakeGroup {
@@ -1241,7 +1121,7 @@ mod tests {
         }
         fn held(&self) -> Result<Box<serde_json::value::RawValue>> {
             let read = |n: &str| fs::read(self.dir.join(n)).unwrap();
-            crate::entries::set_of(&[
+            crate::releases::set_of(&[
                 ("keys", &read("keys.json")),
                 ("channel", &read("stable.json")),
                 ("release", &read("release.json")),
@@ -1598,7 +1478,7 @@ mod tests {
         let m = Source::mirror("https://example.org/cbb/").unwrap();
         assert_eq!(m.url("release.json", "0.6.1"), "https://example.org/cbb/v0.6.1/release.json");
         assert!(Source::mirror("http://example.org").is_err() && Source::mirror("https://x/?a").is_err());
-        assert!(archive_name().is_some());
+        assert!(crate::update_os::archive_name().is_some());
     }
 
     #[test]
@@ -1705,18 +1585,8 @@ mod tests {
     fn a_refused_download_fails() {
         let dir = tmp("refused");
         let path = dir.join("out");
-        let e =
-            fetch_via("https://127.0.0.1:1/release.json", &path, 1000, None, None, Duration::from_secs(5)).unwrap_err();
+        let e = fetch_within("https://127.0.0.1:1/release.json", &path, 1000, Duration::from_secs(5)).unwrap_err();
         assert!(!e.for_log().is_empty());
-        let e = fetch_via("https://127.0.0.1:1/r", &path, 1000, Some("x:443:127.0.0.1"), None, Duration::from_secs(5))
-            .unwrap_err();
-        assert!(!e.for_log().is_empty());
-        #[cfg(feature = "tunnel")]
-        {
-            assert!(fetch_lists_at(std::net::IpAddr::from([127, 0, 0, 1]), &dir).is_err());
-            assert!(fetch_lists_at("::1".parse().unwrap(), &dir).is_err());
-            assert!(!dir.join(".keys.json.relay.part").exists());
-        }
     }
 
     #[test]

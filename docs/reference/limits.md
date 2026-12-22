@@ -79,15 +79,3 @@ For normative wire bounds, see [Protocol](../protocol.md).
 | Clients per hub | 256 |
 | Entries per server credential | 256 members, 64 admins, 256 hubs |
 | Known local networks per computer | 64 |
-
-## Servers
-
-Default limits of [Running your own servers](../admin/self-hosting.md):
-
-| What | Forwarder (`cbb forward`) | Blind relay (`cbb relay`) |
-|---|---|---|
-| Groups at once | 100,000 hubs | 4,096 with `-open`; unlimited for groups listed in `-group` |
-| Clients / devices per group | 16 client addresses (64 pending handshakes) | 64 devices at once (16 concurrent calls) |
-| Concurrent tunnel connections (all groups) | Bounded by memory and OS limits | 8,192 with `-open` (scaled down if OS open-file limit is lower) |
-| Registrations per IP / network (`/24` IPv4 or `/64` IPv6) / wide network (`/16` IPv4 or `/48` IPv6) / IPv6 provider (`/32`) | 16, 64, 256, 1,024 (1,024 over VLESS) | 16, 64, 256, 1,024 with `-open` |
-| Traffic per group (both ways combined) | 1,000 packets/s and 2 MiB/s | 1 MiB/s with `-open` |

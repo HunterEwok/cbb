@@ -7,6 +7,8 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use sha2::{Digest, Sha256};
+
 use crate::error::{Error, Result};
 
 /// Writes data to path with the given mode, through a temporary file in the
@@ -40,10 +42,32 @@ pub fn write_atomic(path: &Path, data: &[u8], mode: u32) -> Result<()> {
         let _ = fs::remove_file(&tmp);
         return Err(fail(e));
     }
-    if let Ok(d) = fs::File::open(dir) {
+    // Miri syncs files, never a folder.
+    if !cfg!(miri)
+        && let Ok(d) = fs::File::open(dir)
+    {
         let _ = d.sync_all();
     }
     Ok(())
+}
+
+/// A file's size and SHA-256.
+pub fn sum(path: &Path) -> Result<(u64, [u8; 32])> {
+    use std::io::Read;
+    let fail = |e| Error::with(cbb_core::en!("cannot read {}", path.display()), e);
+    let mut f = fs::File::open(path).map_err(fail)?;
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 1 << 16];
+    let mut n = 0u64;
+    loop {
+        let got = f.read(&mut buf).map_err(fail)?;
+        if got == 0 {
+            break;
+        }
+        h.update(&buf[..got]);
+        n += got as u64;
+    }
+    Ok((n, h.finalize().into()))
 }
 
 /// A file written in pieces that appears at its path only whole: the

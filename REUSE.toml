@@ -16,16 +16,10 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 # Code copied from other projects, each under its own license (CONTRIBUTING,
 # "Copied code"); the maintainer's changes are listed in each README.
 [[annotations]]
-path = ["internal/third_party/cpace/**", "core/src/third_party/cpace/**"]
+path = "core/src/third_party/cpace/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2026 The Go Authors", "2026 HunterEwok"]
 SPDX-License-Identifier = "BSD-3-Clause"
-
-[[annotations]]
-path = ["internal/third_party/amneziawg-go/**", "internal/third_party/netstack/**"]
-precedence = "aggregate"
-SPDX-FileCopyrightText = ["2017-2025 WireGuard LLC", "The amneziawg-go authors", "2026 HunterEwok"]
-SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = "member/src/third_party/pcsclite/**"

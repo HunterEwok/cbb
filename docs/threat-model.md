@@ -7,6 +7,11 @@ Items not yet implemented are marked **open**. For the security audit plan, see
 [Security audit](maintainers/security-audit.md); for the normative wire specification, see
 [Protocol](protocol.md); for vulnerability reporting, see [SECURITY.md](../SECURITY.md).
 
+**On the bus.** The service and the phones run on the [Ciphered Private Bus](bus.md), which proves
+who is in the group and seals what passes between two devices. The defences of
+the network and the internet below are those of release 0.6; paths that are not in this repository
+name [its sources](https://github.com/HunterEwok/cbb/tree/v0.6.3).
+
 ## Assets
 
 | Asset | Why it matters |

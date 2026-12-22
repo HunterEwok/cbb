@@ -42,11 +42,5 @@ var startHint = func() string {
 	return "start it with: sudo systemctl start cbb"
 }()
 
-// adminSocketName is the admin socket's name next to the control socket.
-const adminSocketName = "admin.sock"
-
-// adminHint tells a user without access to the admin socket what to do.
-const adminHint = "run it with sudo"
-
 // readPoll is zero: a read here sees the other end close (wakeConn).
 const readPoll = 0

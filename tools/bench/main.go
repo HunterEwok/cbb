@@ -4,7 +4,7 @@
 // Command bench runs the hardware test bench of docs/maintainers/testbench.md: it drives
 // real devices over SSH from the bench's controller and reports what passed.
 //
-//	go run ./tools/bench [-inventory FILE] [-report DIR] [-only a,b] check|smoke|full|away|relay
+//	go run ./tools/bench [-inventory FILE] [-report DIR] [-only a,b] check|smoke|full
 //	go run ./tools/bench [-only a,b] -build DIR reset
 //	go run ./tools/bench [-only a,b] -quick reset
 //
@@ -13,9 +13,7 @@
 // with -quick only wipes the devices' state; smoke makes a
 // group of the devices and sends one text from each device to all the
 // others; full runs the sync matrix and the failure, mode and security
-// cases on top; away adds the devices that connect over the internet by invitation through
-// the hub and its forwarder (with -stop-forwarder also F7, which stops the
-// forwarder); relay meets the group at the blind relay. The inventory lives on the controller, never in the repository
+// cases on top. The inventory lives on the controller, never in the repository
 // (docs/maintainers/testbench.md, section 13). Devices must be in no group before smoke;
 // the bench never removes a group it did not make.
 //
@@ -47,7 +45,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	reportDir := fs.String("report", "", "write report.xml (JUnit) and report.txt here")
 	only := fs.String("only", "", "comma-separated devices to use instead of all of them")
 	timeout := fs.Duration("timeout", 20*time.Second, "how long a text may take to arrive")
-	stopForwarder := fs.Bool("stop-forwarder", false, "away: also stop and start the forwarder (F7), which other groups may use")
 	buildDir := fs.String("build", "", "reset: the directory with the release archives (and SHA256SUMS) to install")
 	quick := fs.Bool("quick", false, "reset: keep each device's install and only remove its state")
 	cbb := fs.String("cbb", "", "fleet, phone, all: the Linux cbb of the build under test for this computer's CPU (cargo build --release --bin cbb), which the fleet's containers run, computers and small devices alike")
@@ -158,16 +155,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		Smoke(ctx, r, inv, devices, *timeout)
 	case "full":
 		Full(ctx, r, devices, *timeout)
-	case "away":
-		Away(ctx, r, inv, devices, *timeout, *stopForwarder)
-	case "relay":
-		Relay(ctx, r, inv, devices, *timeout)
 	case "faults":
 		Faults(ctx, r, devices, *timeout)
 	case "desktop":
 		Desktop(ctx, r, devices, *timeout)
 	case "all":
-		All(ctx, r, inv, devices, *timeout, *stopForwarder, *cbb, *cbbTime, *fleetSize)
+		All(ctx, r, inv, devices, *timeout, *cbb, *cbbTime, *fleetSize)
 	case "reset":
 		var b *Build
 		if *buildDir != "" {

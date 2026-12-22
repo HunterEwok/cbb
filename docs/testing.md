@@ -18,9 +18,9 @@ and test commands, see [Contributing](../CONTRIBUTING.md#development). For the f
 | Frozen format vectors | Binary CBOR format, envelopes, records, commands, grants, credentials, copies, and push payloads match deterministic generators and independent readers | `testdata/format`, `the frozen format (testdata/format)` job | Every pull request in CI |
 | Formal model | Record evaluation rules satisfy safety invariants in Quint | `docs/model/records-v3.qnt`, `model of the records' rules (Quint)` job | Pull requests touching the core or model |
 | Differential fuzzing | Go and the Rust core produce identical verdicts on mutated inputs | `differential (Go, Rust)` job; nightly `differential, a fresh seed` | Every relevant pull request; nightly |
-| Cross tests | Implementations interoperate over real connections | Go service tests starting `cbb`, phone kit tests joining groups through `cbb_core` | Every pull request in CI |
-| Service tests | Full multi-member groups running real services over loopback or local networks | `internal/service`, `member/tests` | Every pull request in CI |
-| System tests | Built binaries on real operating systems: containers, sockets, clipboards, installers, upgrades, and hook isolation | `e2e`, `mdns with avahi`, `desktop clipboards`, `packaging`, `windows installer`, `OpenWrt`, `upgrade from the last release`, `test (freebsd)`, `test (linux/mips under qemu)`, `docker image`, `cbb (Rust), the optimized builds and the installers`, `a release build ignores the test hooks` | Every pull request in CI |
+| Cross tests | The apps and the core agree through the real library | Phone kit tests through `cbb_core` and `ffi` | Every pull request in CI |
+| Service tests | The real service with the ready-made group | `internal/service`, `member/tests` | Every pull request in CI |
+| System tests | Built binaries on real operating systems: containers, sockets, clipboards, installers, and hook isolation | `mdns with avahi`, `desktop clipboards`, `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`, `test (linux/mips under qemu)`, `docker image`, `cbb (Rust), the optimized builds and the installers`, `a release build ignores the test hooks` | Every pull request in CI |
 | App and firmware builds and tests | Phone, watch, desktop, and embedded targets build and pass automated tests on simulators, emulators, QEMU, and runners | `phone kit (Linux)`, `iPhone app`, `tray app`, `Android app`, `Android app on an emulator`, `F-Droid build reproduces`, `Aurora app`, `HarmonyOS app (native module)`, `Aurora and HarmonyOS apps' code on the computer`, `phone core`, `the core on the ESP32`, `ZX Spectrum Next`, and the Mac app part of `test and build (macOS), homebrew, Mac app` | Every pull request in CI |
 | Nightly deep checks | Native fuzzers, deterministic group simulation, slow tests, Miri, AddressSanitizer, mutation testing, reproducible builds, branch coverage, and flakiness repeats | `.github/workflows/nightly.yml` | Nightly |
 | Bench scenarios | Physical devices sync real copies over real networks | [Test bench](maintainers/testbench.md) and [Test bench catalogue](maintainers/testbench-catalogue.md) | Before each release |
@@ -43,8 +43,7 @@ protection; skipped jobs count as passed because `main` already tested those unc
   race-detector issues can surface on only one platform.
 - **Clock injection**: Go code takes time from the caller (`now time.Time`), so unit tests exercise
   lifetimes and renewals at exact boundaries without sleeping.
-- **System integrations**: TPM tests run against `swtpm` (`internal/tpmkey`; the Rust tests through
-  `tools/devtpm`, CONTRIBUTING, "A TPM for the tests"), the `ei` remote-input
+- **System integrations**: TPM tests run against `swtpm` (`internal/tpmkey`), the `ei` remote-input
   protocol runs against a test EIS server (`internal/ei/eitest`), and Linux clipboard tests run
   against `wl-clipboard` under headless Sway and `xclip` under Xvfb.
 - **Rust core and firmware**: `cbb_core` is `no_std`. Its unit tests run on the host, and the
@@ -97,74 +96,33 @@ permanent vector.
   `apps/ios/CBBKit/Tests/CBBKitTests`) and the Kotlin kit (`CoreMemberTest`, `CorePairingTest` in
   `apps/android/kit/src/test/kotlin/tools/cbb/kit`) join groups and sync through `cbb_core` and the
   Rust member.
-- **Standalone `cbb` interoperability**: `TestAloneMember`, `TestAloneRemotePaste`,
-  `TestAloneQuickActions`, and `TestAloneMemberAwayXHTTP` in `internal/service/alone_test.go` run
-  the built `cbb` binary without `cbb-helper` (`CBB_TEST_ALONE`) alongside full-computer members.
-- **Internet-sync live tests**: `member/tests/away_live.rs` and `member/tests/away_hubs.rs` (with
-  `--features testhooks`) run real Rust members syncing through hub tunnels.
 
 ## Service and system tests
 
-- **Go multi-member service tests (`internal/service`)**: Start real `cbb` and `cbb-helper`
-  processes to test syncing, pairing, remote paste, quick actions, recovery, and sync over the internet
-  through a hub, a forwarder (`TestAwayThroughForwarder`), a blind relay (`TestAwayThroughRelay`),
-  and obfuscated tunnels (`TestAwayObfuscated`).
-- **Rust service integration tests (`member/tests`)**: Run `cbb service` on loopback without mDNS
-  and exercise the control and admin sockets with plain JSON (`member/tests/common/mod.rs`):
+- **Go service tests (`internal/service`)**: Start the built `cbb` with `cbb-helper` beside it as the
+  host of the ready-made group of `bus/testdata` (`CBB_TEST_GROUP=1`, which only a build with the
+  feature `testhooks` reads) and test the clipboard, secrets, quick actions, remote paste, updates
+  and the control socket through real programs. `internal/connector` tests the desktop's clipboards
+  against the same service.
+- **Rust service tests (`member/tests`)**: Run `cbb service` and exercise the control and admin
+  sockets with plain JSON (`member/tests/common/mod.rs`):
   - `control_contract.rs`: Verifies every operation replies once on the expected socket and that a
     broken client cannot stop the service.
-  - `control_admin.rs`: Exercises admitting, renaming, removing, freezing, promoting admins,
-    handover, and moving the group.
-  - `remote_commands.rs`: Delivers remote paste and quick actions through member watchers.
-  - `helper_faults.rs`: Runs a fake `cbb-helper` that crashes, hangs, writes garbage, or emulates a
-    TPM.
+  - `helper_faults.rs`: Runs a fake `cbb-helper` that crashes, hangs, or writes garbage.
   - `cli_commands.rs`: Exercises CLI commands against a fake service.
   - `next_link.rs`: Exercises `cbb next link` UART framing against a real echo server.
-- **Container e2e (`tools/e2e/e2e.sh`)**: Runs the built `cbb` (a build with the feature
-  `testhooks`), and `cbb-helper` when present, as
-  three members (`a`, `b`, `c`) plus a fourth member (`d`) and an `avahi-browse` container on a
-  Docker network to test mDNS discovery, pairing with codes, clipboard and secret sync, and wrong
-  pairing codes.
-- **Installer and upgrade jobs**: `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`,
-  `cbb (Rust), the optimized builds and the installers`, `upgrade from the last release`, and the
+- **Docker image (`tools/e2e/docker.sh`)**: Starts two containers of the image, checks that a
+  container makes no group without `CBB_KEYS_IN_FILE`, and that each stops cleanly and starts again.
+- **Installer jobs**: `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`,
+  `cbb (Rust), the optimized builds and the installers`, and the
   macOS installer steps in `test and build (macOS), homebrew, Mac app` install, start, verify,
   update, and cleanly uninstall the service on each target platform.
 
 ## Running tests in parallel
 
 Go runs packages in `go test ./...` concurrently, and Cargo runs tests within each test binary
-concurrently. Tests in `internal/service` cannot run in parallel inside one process because each
-test starts live member services that discover each other over mDNS on the same network. CI splits them
-across runners instead:
-
-- `service tests on the Rust cbb, the build`: Builds instrumented binaries once (`cbb`,
-  `cbb-helper` with `-cover`, and the `service.test` and `connector.test` Go test
-  binaries), runs the Rust member's own tests, and uploads one archive (`service-build`). The
-  programs those tests ran are built with the tests' features, so the archive keeps copies of them
-  (`<program>-0`, a name `cargo llvm-cov` reads) for the profiles they wrote.
-- `service tests on the Rust cbb (1)` to `(3)`: Each job runs one shard of `internal/service`;
-  shard `3` also runs `internal/connector` and `TestPreviousRelease`. Each shard uploads its Go
-  coverage (`cover-go-service-PART.out`) and Rust `.profraw` profiles.
-- `service tests on the Rust cbb, the coverage`: Merges the Rust profiles from the build job and
-  all three shards into `coverage-rust-service.json` (the `rust-service` coverage row).
-
-`tools/shard` computes balanced shards by reading test names from `service.test -test.list .` and
-assigning them longest-first using durations recorded in `tools/shard/service.txt`. Every test
-lands in exactly one shard; new tests default to the median duration until recorded. After test
-durations shift, refresh `tools/shard/service.txt` from a full `-v` run:
-
-```sh
-go run ./tools/shard -record tools/shard/service.txt <service-test.log
-```
-
-On a machine with Docker, `tools/e2e/parallel.sh` builds the binaries in one container and runs the
-shards concurrently, each in its own container and isolated Docker network. `IMAGE` must provide Go,
-Rust, `swtpm`, `Xvfb`, and `xclip`:
-
-```sh
-sh tools/e2e/parallel.sh -n 6 IMAGE              # all tests in internal/service
-sh tools/e2e/parallel.sh -run 'Takeover' IMAGE   # only tests matching the regexp
-```
+concurrently. The tests of `internal/service` run one after another: each starts a service of its
+own.
 
 Other long CI jobs also split across runners where splitting shortens wall-clock time:
 
@@ -228,10 +186,8 @@ wall-clock waits:
   recovery-key root changes regardless of clock skew.
 - **Rust service (`member/src/uptime.rs`)**: The service reads wall time only through
   `uptime::wall_ms()` and running time through `uptime::now()`. `tools/repocheck` rejects direct
-  `SystemTime::now()` calls elsewhere in `member/src` outside allowed non-rule files. Service tests
-  in `internal/service/time_test.go` (`TestPairingWindowCloses`, `TestSetWallClockMovesNoRunningTime`)
-  shift both clocks via `CBB_TEST_AHEAD_FILE` using `testClock.set` (wall clock only) and
-  `testClock.run` (both wall clock and running time). `cbb-helper` reads no clock.
+  `SystemTime::now()` calls elsewhere in `member/src` outside allowed non-rule files. A test build moves both
+  clocks by the file `CBB_TEST_AHEAD_FILE` names. `cbb-helper` reads no clock.
 
 ## Power loss
 
@@ -356,22 +312,6 @@ tracing of comparisons it takes about 0.27 s, against about 0.45 s for a seed in
 build. A freeze of an admin key and its thaw, which the seeds reach and code coverage alone did
 not lead the search to, are among its extra counters.
 
-## Recovery drills
-
-Recovery tests in `internal/service` exercise complete recovery flows across real services:
-
-- `TestRecovery` (`internal/service/recovery_test.go`): A lost main device is recovered with the
-  recovery key on a computer, then handed over to an admin.
-- `TestDrillRestoreFromYesterday` (`internal/service/drill_test.go`): A device restored from an
-  older backup rejoins an active group.
-- `TestDrillRemovedStaysOut` (`internal/service/drill_test.go`): A removed device restored from a
-  pre-removal backup remains rejected.
-
-`sh tools/e2e/drills.sh [COUNT]` builds `cbb` and `cbb-helper` and runs all three
-drills, with the environment variables they need (`CBB_TEST_RUST_SERVICE`, `CBB_TEST_ALONE`). Real
-iPhone Secure Enclave and Face ID recovery steps are verified manually on the
-[test bench](maintainers/testbench.md).
-
 ## Soak
 
 `tools/soak/soak.sh` runs a local loopback (`127.0.0.1`) group of `cbb` and `cbb-helper` processes
@@ -402,9 +342,8 @@ after a 1-hour warm-up following start or restart), while single-sample metrics 
 `verdict` (and `stop`) reports `PASS` only when all fixed bounds hold:
 
 - Zero missed copies (a checked text copy must reach all members within 60 s; a file within 240 s),
-  including copies sent immediately after a kill. These timeouts reflect the member reconnect
-  backoff (`FIRST_WAIT` of 1 s up to `MAX_WAIT` of 30 s in `member/src/discovery.rs`) and the 15 s
-  silent-peer `TIMEOUT` in `member/src/mesh.rs`.
+  including copies sent immediately after a kill. These bounds cover the time a
+  member takes to connect again.
 - Zero broken restarts.
 - Delivery `p95` at most 10 s (`10000 ms`).
 - No member's RSS floor grows by more than 1 MiB (`calm`) or 4 MiB (`load`) over its first window's
@@ -540,8 +479,7 @@ Targets above the floors emit warnings without failing CI:
 
 Floors only rise as coverage improves, locking in gains. Test-only Rust modules compiled under
 `#[cfg(test)]` (listed in `rustTestOnly` in `tools/coverage/main.go`, including `sim/`,
-`vectors.rs`, `verdicts.rs`, `longrules.rs`, `powerloss.rs`, `testkit.rs`, `msg/mutants.rs`, and
-`member/src/nettest/`) are excluded from product line totals.
+`vectors.rs`, `verdicts.rs`, `longrules.rs`, `powerloss.rs`, `testkit.rs`, and `msg/mutants.rs`) are excluded from product line totals.
 
 Branch rows appear as `PART/branches` where the toolchain reports them: JaCoCo for Kotlin,
 `llvm-cov` for Swift, and the nightly `rust core, branch coverage` job for `cbb_core` (which
@@ -563,13 +501,13 @@ Below the coverage table, `tools/coverage` enforces three hard gates that fail C
 
 | Part | What counts | Measured by |
 |---|---|---|
-| `go` | Statements in `cmd/` and `internal/`, excluding `third_party/` and test-fake packages listed in `testFakes` (`tools/coverage/main.go`) | `go coverage` (cross-package `-coverpkg`, desktop clipboards under Sway and Xvfb, `uinput`, Avahi mDNS, e2e `cbb-helper` built with `-cover`, desktop connector), `service tests on the Rust cbb` shards (`cover-go-service-PART.out`), and per-OS profiles from `test` and macOS `go test` |
+| `go` | Statements in `cmd/` and `internal/`, excluding `third_party/` and test-fake packages listed in `testFakes` (`tools/coverage/main.go`) | `go coverage` (cross-package `-coverpkg`, desktop clipboards under Sway and Xvfb, `uinput`, Avahi mDNS, desktop connector), `service tests on the Rust cbb` (`cover-go-service.out`), and per-OS profiles from `test` and macOS `go test` |
 | `go-core` | Statements in `internal/group` and `internal/clip` | Same profiles as `go` |
 | `go-tray` | Statements in `apps/desktop` | `go test -coverprofile` in `tray app (ubuntu-latest)` (including `TestWindow` in headless Chrome) |
 | `rust-core` | Lines in `core/src`, excluding `third_party/` and `rustTestOnly` | `cargo llvm-cov nextest` across the two `cbb (Rust)` shards, merged by `cbb (Rust), the coverage` |
 | `rust-bus` | Lines in `bus/src` | Same as `rust-core` |
 | `rust-member` | Lines in `member/src`, excluding `rustTestOnly` (Rust tests alone) | Same as `rust-core` |
-| `rust-service` | Lines in `member/src` from Rust member tests and Go service/connector/phone-tunnel tests combined | `cargo llvm-cov` in `service tests on the Rust cbb, the coverage` |
+| `rust-service` | Lines in `member/src` from Rust member tests and Go service and connector tests combined | `cargo llvm-cov` in `service tests on the Rust cbb` |
 | `swift-kit` | Lines (and branches) in `apps/ios/CBBKit/Sources`, excluding the generated app API messages (`Sources/CBBAPI`) | `swift test --enable-code-coverage` in `test and build (macOS), homebrew, Mac app` |
 | `kotlin-kit` | Lines (and branches) in `apps/android/kit`, excluding the generated app API messages (`src/generated`) | JaCoCo in `Android app` |
 | `kotlin-watch` | Lines (and branches) in `apps/android/shared` (`WatchState` and shared design) | `createDebugUnitTestCoverageReport` (JaCoCo) in `Android app` |
@@ -598,29 +536,16 @@ go test -coverpkg=./cmd/...,./internal/... -coverprofile=cover.out ./cmd/... ./i
 go run ./tools/coverage -go cover.out -floor tools/coverage/floor.json
 ```
 
-To measure `rust-service` coverage locally on Linux (requires a network interface with a private
-home address for mDNS):
+To measure `rust-service` coverage locally on Linux:
 
 ```sh
 eval "$(cargo llvm-cov show-env --sh)"
 cargo llvm-cov clean --workspace
 cargo test --release -p cbb-member && cargo build --release -p cbb-member --features testhooks
 CGO_ENABLED=0 go build -tags testhooks -o target/release/cbb-helper ./cmd/cbb-helper
-CBB_TEST_RUST_SERVICE=$PWD/target/release/cbb CBB_TEST_ALONE=$PWD/target/release/cbb go test ./internal/service
+CBB_TEST_RUST_SERVICE=$PWD/target/release/cbb go test ./internal/service
 cargo llvm-cov report --release --json --summary-only --output-path service.json
 go run ./tools/coverage -llvm rust-service=service.json -floor tools/coverage/floor.json
-```
-
-Because members discover peers only on private, link-local, or unique-local home addresses, run
-`internal/service` inside an isolated network namespace with a private bridge if your container has
-only a public IP address (requires root and `iproute2`):
-
-```sh
-unshare -n sh -c 'ip link set lo up && ip link add home0 type bridge &&
-  ip link set home0 multicast on && ip addr add 10.77.0.2/24 dev home0 &&
-  ip link set home0 up && ip route add default dev home0 && exec "$@"' _ \
-  env CBB_TEST_RUST_SERVICE=$PWD/target/release/cbb CBB_TEST_ALONE=$PWD/target/release/cbb \
-  go test ./internal/service
 ```
 
 ## Firmware size
@@ -647,8 +572,8 @@ only in `member/src` (OS syscalls) and `ffi/src` (C ABI entry points) and is che
 `.github/workflows/nightly.yml`:
 
 - **Miri (`miri (the C functions of ffi)`)**: Runs
-  `cargo +nightly miri test --locked -p cbb-ffi --lib -- --skip engine::phone` to validate FFI
-  pointer handling; the engine on the bus uses files, which Miri does not run.
+  `cargo +nightly miri test --locked -p cbb-ffi --lib` with Miri's isolation off, as the phone's
+  engine keeps files, to validate FFI pointer handling.
 - **AddressSanitizer (`address sanitizer (the Rust cbb and ffi)`)**: Runs Rust tests for
   `cbb-member` and `cbb-ffi` and runs `go test -timeout 60m ./internal/service`
   against an ASan-instrumented `cbb` binary, covering OS syscalls that Miri cannot execute.
@@ -662,11 +587,8 @@ every value or has a `default`), `bodyclose` (every HTTP response body is closed
 `G115` (a narrowing integer conversion is bounded first, or carries `//nolint:gosec // G115:` with
 the reason). Each such comment is listed in [`exceptions.toml`](../exceptions.toml).
 
-The service (with the relay it runs), the forwarder, the tunnel and the VLESS transport fail their
-tests when a goroutine outlives them: their `TestMain` runs
-[`internal/leakcheck`](../internal/leakcheck/leakcheck.go), which uses `goleak`. It lets pass only
-Xray's own goroutines that end by themselves or live for the program by design, each listed in
-`exceptions.toml`.
+The tests of `internal/service` fail when a goroutine outlives them: their `TestMain` runs
+[`internal/leakcheck`](../internal/leakcheck/leakcheck.go), which uses `goleak`.
 
 ## Mutation testing
 
@@ -677,10 +599,7 @@ dropped checks, boundary shifts like `<` to `<=`, or early returns). The nightly
 - `mutants-rust`: Mutates `core/src/strict.rs` across 8 shards.
 - `mutants-service`: Mutates `core/src/seal.rs` (`--lib`) and `member/src/control.rs` across 4
   shards each.
-- `mutants-go`: `gremlins` mutates the Go readers of network and clipboard input (`internal/blind`,
-  `internal/mdns`, `internal/pasteboard` and the TV remotes' wire code). The forwarder's reader is
-  left to its fuzz targets: most of its mutants hang the package's network tests until they time
-  out, which tells nothing. Each package has a floor for the share of its mutants the tests
+- `mutants-go`: `gremlins` mutates the Go readers of network and clipboard input (`internal/mdns`, `internal/pasteboard` and the TV remotes' wire code). Each package has a floor for the share of its mutants the tests
   catch (its efficacy), set just under what they catch today; falling below it fails the job. Raise
   a floor when new tests catch more.
 
@@ -696,7 +615,7 @@ cargo mutants --in-place -p cbb-core -f core/src/strict.rs
 cargo mutants --in-place -p cbb-core -f core/src/seal.rs --cargo-test-arg=--lib
 cargo mutants --in-place -p cbb-member -f member/src/control.rs
 tools/mutants/check.sh mutants.out/missed.txt tools/mutants/missed.txt
-GOFLAGS=-count=1 go tool -modfile=.github/tools/go/go.mod gremlins unleash --workers 2 --timeout-coefficient 30 ./internal/blind
+GOFLAGS=-count=1 go tool -modfile=.github/tools/go/go.mod gremlins unleash --workers 2 --timeout-coefficient 30 ./internal/mdns
 ```
 
 `GOFLAGS=-count=1` keeps gremlins' first, timed run out of the test cache: every mutant's run is
@@ -712,8 +631,8 @@ finding. [`tools/mobsf`](../tools/mobsf/main.go) uploads each
 APK through MobSF's API, keeps the report and scorecard as the job's artifact `mobsf-reports`, and
 fails on a finding of high severity that [`exceptions.toml`](../exceptions.toml) does not list
 (kind `mobsf`), or on a listed one no APK shows any more. Each listed finding says why it stays;
-today all three are in native libraries built without a stack protector: the Rust core,
-gotatun (Rust) and JNA's. To run it locally:
+today both are in native libraries built without a stack protector: the Rust core
+and JNA's. To run it locally:
 
 ```sh
 docker run -d -p 8000:8000 -e MOBSF_API_KEY=local opensecurity/mobile-security-framework-mobsf:v4.6.9
@@ -796,9 +715,8 @@ No steps are currently marked as known failures.
 ## Unstable tests
 
 An intermittent failure is a real bug (a race condition, an overly tight timeout, or an assumed
-ordering). The nightly workflow runs `unstable tests (service)` and `unstable tests (alone)`
-(10 repetitions each of `internal/service` and `internal/tunnel` against `cbb` with and without
-`cbb-helper`) and `unstable tests (tray app)` (10 repetitions of `apps/desktop`), summarizing every
+ordering). The nightly workflow runs `unstable tests` (10
+repetitions of `internal/service` against `cbb` with `cbb-helper`) and `unstable tests (tray app)` (10 repetitions of `apps/desktop`), summarizing every
 failing test and failure count. The hardware test bench also detects flakes via
 `go run ./tools/bench -repeat 5 -scenario NAME fleet`, recording intermittent cases in `flaky.txt`
 ([Test bench automation](maintainers/testbench.md#11-automation)).
@@ -807,5 +725,4 @@ Track any test observed failing intermittently in the table below until its root
 
 | Test | Where | Observed rate | Known details |
 |---|---|---|---|
-| `TestSeveralHubs` | `internal/service` | ~1 in 6 runs | Cause not yet identified |
 | `TestWindow` | `apps/desktop` (Linux, Windows) | Rarely (~1 in 300 runs on Linux) | Chrome starts but does not expose its DevTools port within 30 s; on Linux the last log line appears ~5 s after launch following failed desktop-portal D-Bus calls. The test logs startup timing to the job summary and keeps the last 200 lines of Chrome `--v=1` output for diagnosis |

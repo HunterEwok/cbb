@@ -16,7 +16,7 @@
 // "manifest RULE COMPONENT", "network DESCRIPTION", "certificate TITLE" and
 // "binary LIBRARY CHECK", where LIBRARY is the library's path with its
 // processor as * and without the hash Cargo puts in a name
-// ("lib/*/libgotatun.so"), so that one key covers the four processors and
+// ("lib/*/libcbb_ffi.so"), so that one key covers the four processors and
 // a new build.
 package main
 

@@ -2,10 +2,11 @@
 // Copyright (C) 2026 HunterEwok
 
 //! Real `cbb service` processes for the tests: each runs in a folder of its
-//! own, without mDNS, listening on a free port of the loopback, and the
-//! tests talk to it over its control and admin sockets as the command line
-//! does (docs/protocol.md, section 8), with the headers as plain JSON, so
-//! that they check the wire contract rather than the crate's own types.
+//! own, in no group, and the tests talk to it over its control and admin
+//! sockets as the command line does (docs/protocol.md, section 8), with the
+//! headers as plain JSON, so that they check the wire contract rather than
+//! the crate's own types. What a service does in a group is tested on the
+//! ready-made group (src/service/world.rs).
 
 #![cfg(unix)]
 #![allow(dead_code, reason = "each test file uses its own part of the harness")]
@@ -158,16 +159,10 @@ impl Svc {
             .arg(self.dir.join("s"))
             .arg("-socket")
             .arg(self.socket(false))
-            .args(["service", "-name", &self.name, "-no-mdns", "-port", "0"])
+            .args(["service", "-name", &self.name])
             .args(extra)
             .env("CBB_HELPER", "")
             .env("CBB_DEBUG", "1")
-            // The tests' computers keep their keys in files, which a root
-            // never makes admins (D-151); a test build's root does here.
-            .env("CBB_TEST_ADMIN_IN_FILE", "yes")
-            // A test makes its hubs itself: no computer of a test build makes
-            // itself one at the project's forwarder (D-159).
-            .env("CBB_TEST_AUTO_HUB", "off")
             .env_remove("CBB_CONTAINER")
             .env_remove("CBB_ROOTLESS")
             .env_remove("CBB_STATE")
@@ -267,119 +262,13 @@ impl Svc {
         m.error().to_string()
     }
 
-    /// The status, once the group that cbb new or a join made started.
     pub fn status(&self) -> Value {
-        wait_for(
-            &format!("{} answers its status", self.name),
-            || {
-                let m = self.ask(false, json!({"op": "status"}), b"");
-                if m.error().contains("still starting") {
-                    return None;
-                }
-                assert!(m.error().is_empty(), "status: {:?}\n{}", m.h, self.log());
-                Some(m.h["status"].clone())
-            },
-            || self.log(),
-        )
-    }
-
-    /// The member port it listens on, once its group started.
-    pub fn port(&self) -> u16 {
-        wait_for(
-            &format!("{} listens on its port", self.name),
-            || self.status()["port"].as_u64().filter(|p| *p > 0).map(|p| p as u16),
-            || self.log(),
-        )
-    }
-
-    pub fn addr(&self) -> String {
-        format!("127.0.0.1:{}", self.port())
-    }
-
-    pub fn device(&self) -> String {
-        self.status()["device"].as_str().unwrap_or("").to_string()
-    }
-
-    /// Makes a group with this member as its root.
-    pub fn new_group(&self) -> Value {
-        let st = self.ok(true, json!({"op": "new"})).h["status"].clone();
-        // The group starts behind the answer.
-        self.port();
-        st
-    }
-
-    /// Opens a home window here: its six digits, and the link of its QR
-    /// code with this member's loopback address, for a joiner here.
-    pub fn window(&self) -> (UnixStream, BufReader<UnixStream>, String, String) {
-        let (wconn, mut r) = self.open(true, &json!({"op": "pair"}), b"");
-        let opened = read(&mut r).unwrap_or_else(|| panic!("no window:\n{}", self.log()));
-        assert!(opened.error().is_empty(), "the window: {}\n{}", opened.error(), self.log());
-        assert_eq!(opened.s("kind"), "home-window", "{:?}", opened.h);
-        let digits = opened.s("code").to_string();
-        assert_eq!(digits.len(), 6, "{:?}", opened.h);
-        let mut link = cbb_core::join::invitation::WindowLink::parse(opened.s("invite"))
-            .unwrap_or_else(|| panic!("no QR code text: {:?}", opened.h));
-        link.addrs = vec![self.addr()];
-        (wconn, r, digits, link.text())
-    }
-
-    /// Admits joiner through a home window here, the joiner dialing this
-    /// member's port with the window's link (its six digits, ID and key);
-    /// returns the name the window reports.
-    pub fn admit(&self, joiner: &Svc) -> String {
-        let (_wconn, mut r, _, link) = self.window();
-        let (_jconn, mut jr) = joiner.open(true, &json!({"op": "join", "code": link}), b"");
-        let joined = read(&mut jr).unwrap_or_else(|| panic!("the join did not end:\n{}", joiner.log()));
-        assert!(
-            joined.error().is_empty() && joined.done(),
-            "join: {}\n{}\n{}",
-            joined.error(),
-            joiner.log(),
-            self.log()
-        );
-        let closed = read(&mut r).unwrap_or_else(|| panic!("the window did not close:\n{}", self.log()));
-        assert!(closed.error().is_empty(), "the window: {}", closed.error());
-        joiner.port();
-        closed.s("name").to_string()
-    }
-
-    /// Waits until f holds of this member's status.
-    pub fn wait(&self, what: &str, f: impl Fn(&Value) -> bool) -> Value {
-        wait_for(what, || Some(self.status()).filter(&f), || self.log())
-    }
-
-    /// Waits until the devices list shows name connected.
-    pub fn wait_peer(&self, name: &str) {
-        // A peer the status lists is connected, and says so.
-        self.wait(&format!("{} sees {name}", self.name), |st| {
-            st["peers"].as_array().is_some_and(|ps| ps.iter().any(|p| p["name"] == name && p["online"] == true))
-        });
-    }
-
-    /// The devices this member lists.
-    pub fn devices(&self) -> Vec<Value> {
-        self.ok(false, json!({"op": "devices"})).h["devices"].as_array().cloned().unwrap_or_default()
-    }
-
-    pub fn find(&self, name: &str) -> Option<Value> {
-        self.devices().into_iter().find(|d| d["name"] == name)
+        self.ok(false, json!({"op": "status"})).h["status"].clone()
     }
 
     /// Whether the process still runs.
     pub fn running(&mut self) -> bool {
         self.child.as_mut().is_some_and(|c| matches!(c.try_wait(), Ok(None)))
-    }
-
-    /// Waits for the process to exit by itself, as after cbb leave.
-    pub fn wait_exit(&mut self, within: Duration) -> std::process::ExitStatus {
-        let until = Instant::now() + within;
-        loop {
-            if let Some(st) = self.child.as_mut().unwrap().try_wait().unwrap() {
-                return st;
-            }
-            assert!(Instant::now() < until, "{} did not stop:\n{}", self.name, self.log());
-            std::thread::sleep(Duration::from_millis(50));
-        }
     }
 
     /// Stops the process with SIGTERM, as systemd does, and waits.
@@ -418,25 +307,6 @@ impl Drop for Svc {
     }
 }
 
-/// A free UDP port of the loopback for a hub to serve on, from below the
-/// systems' ranges of ephemeral ports (Linux 32768-60999, macOS and the
-/// BSDs 49152-65535): a port the system handed out once can go to another
-/// socket of the test, such as a tunnel's, while its hub is stopped, and
-/// the hub could not serve on it again when it starts. Each call in a
-/// process tries ports of its own, so tests running at once do not share one.
-pub fn free_udp() -> u16 {
-    static NEXT_UDP: AtomicUsize = AtomicUsize::new(0);
-    const FIRST: usize = 20000;
-    const COUNT: usize = 12000;
-    let start = std::process::id() as usize * 211;
-    loop {
-        let port = (FIRST + (start + NEXT_UDP.fetch_add(1, Ordering::Relaxed)) % COUNT) as u16;
-        if std::net::UdpSocket::bind(("127.0.0.1", port)).is_ok() {
-            return port;
-        }
-    }
-}
-
 /// Polls get until it gives a value, for up to 90 seconds.
 pub fn wait_for<T>(what: &str, get: impl Fn() -> Option<T>, log: impl Fn() -> String) -> T {
     let until = Instant::now() + Duration::from_secs(90);
@@ -446,57 +316,6 @@ pub fn wait_for<T>(what: &str, get: impl Fn() -> Option<T>, log: impl Fn() -> St
         }
         assert!(Instant::now() < until, "timed out: {what}\n{}", log());
         std::thread::sleep(Duration::from_millis(100));
-    }
-}
-
-/// A root and the members it admitted, all connected to the root.
-pub fn group(names: &[&str]) -> Vec<Svc> {
-    group_with(names, &[])
-}
-
-/// A group whose members (not the root) run with the environment env.
-pub fn group_with(names: &[&str], env: &[(&str, &str)]) -> Vec<Svc> {
-    let root = Svc::start(names[0], &[], &[]);
-    root.new_group();
-    let mut all = vec![root];
-    for name in &names[1..] {
-        let addr = all[0].addr();
-        let m = Svc::start(name, &["-peer", &addr], env);
-        let got = all[0].admit(&m);
-        assert_eq!(got, *name);
-        all.push(m);
-    }
-    for m in &all[1..] {
-        all[0].wait_peer(&m.name);
-        m.wait_peer(&all[0].name);
-    }
-    // A build without the tests' hooks reads no CBB_TEST_AUTO_HUB: every
-    // member turns its Hub setting off, so that only the hubs a test makes
-    // serve (D-159).
-    for m in &all {
-        m.ok(true, json!({"op": "hub_allow", "name": "off"}));
-    }
-    settle(&all);
-    all
-}
-
-/// Waits until no member has connected or lost a connection for two
-/// seconds: right after a join both sides dial, and one of the two
-/// connections closes, which a command sent then may meet.
-pub fn settle(all: &[Svc]) {
-    let count = || -> usize {
-        all.iter().map(|s| s.log().lines().filter(|l| l.contains("connect") || l.contains("goodbye")).count()).sum()
-    };
-    let mut last = count();
-    let mut quiet = Instant::now();
-    let until = Instant::now() + Duration::from_secs(30);
-    while quiet.elapsed() < Duration::from_secs(2) && Instant::now() < until {
-        std::thread::sleep(Duration::from_millis(100));
-        let n = count();
-        if n != last {
-            last = n;
-            quiet = Instant::now();
-        }
     }
 }
 

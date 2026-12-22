@@ -3,8 +3,8 @@
 # Copyright (C) 2026 HunterEwok
 
 # Lays out the build context of the cbb image in DIR: the
-# Dockerfile, the static cbb of each platform with the programs beside it
-# (cbb-helper, cbb-forward, cbb-relay), in the folder the Dockerfile wants
+# Dockerfile, the static cbb of each platform with cbb-helper
+# beside it, in the folder the Dockerfile wants
 # for it (bin-amd64, bin-arm64, bin-armv7), and the few directories and files
 # the service needs in an image built from scratch, with LICENSE and, given
 # notices=FILE, a release archive's THIRD_PARTY_NOTICES in
@@ -41,9 +41,7 @@ for a in "$@"; do
 	esac
 	mkdir -p "$dir/bin-$arch"
 	cp "$bin" "$dir/bin-$arch/cbb"
-	for f in cbb-helper cbb-forward cbb-relay; do
-		[ ! -f "$(dirname "$bin")/$f" ] || cp "$(dirname "$bin")/$f" "$dir/bin-$arch/$f"
-	done
+	[ ! -f "$(dirname "$bin")/cbb-helper" ] || cp "$(dirname "$bin")/cbb-helper" "$dir/bin-$arch/cbb-helper"
 	chmod 0755 "$dir/bin-$arch/"*
 done
 

@@ -10,11 +10,9 @@ registering group without accounts. To protect existing groups against resource 
 state allocation and unit of work is charged to its source across multiple network-prefix levels,
 and full caps reject new requests without evicting existing groups.
 
-The forwarder (Go) implements this accounting in `internal/budget` (`budget.Count` for held state,
-`budget.Rates` for per-second work with burst). The relay (Rust) implements the same model in
-`member/src/relayd/budget.rs` (`Count`, `Rates`). Wire protocols are specified in
-[Protocol](protocol.md), sections 13 and 14; user-facing server limits are summarized in
-[Limits and lifetimes](reference/limits.md#servers).
+The project's servers run release 0.6, which does this accounting. The server with mailboxes that
+takes their place is not built ([On the bus](bus.md#not-built)); it keeps the same rules. The wire
+protocols of 0.6 are in [Protocol](protocol.md), sections 13 and 14.
 
 ## Payers
 
@@ -85,7 +83,7 @@ devices or calls) or per VLESS user ID (its handshakes).
   even if the peer keeps TCP alive. Worst-case memory is `(9,472 + 2 × 4,096)` sockets of two
   64 KiB buffers (~2.2 GiB plus bridge queues) and ~57,600 file descriptors. At startup, the relay
   raises its soft `RLIMIT_NOFILE` to the hard limit (`LimitNOFILE=65536` in
-  `packaging/linux/cbb-relay.service`, `ulimits` in `packaging/docker/compose.server.yaml`) and
+  the relay's systemd unit, `ulimits` in its Compose file) and
   scales down tunnel connections and device caps if the OS grants fewer (`limits_fit_the_open_files`).
   Unrecognized loopback connections to the tunnel stream port are closed immediately: only one
   from 127.0.0.1, by the relay's own user, from a port the hub noted for its dial
@@ -146,7 +144,7 @@ refuses all unlisted groups.
 VLESS over XHTTP behind a front-end web server (`cbb forward -vless-xhttp`) can queue uploads in
 Xray before identifying the VLESS user and retain unopened sessions for 30 s. Because the front-end
 web server connects over loopback, it passes the client IP in `X-Real-IP`, and the forwarder's
-HTTP front (`internal/vless/front.go`) enforces upload budgets before forwarding to Xray:
+HTTP front enforces upload budgets before forwarding to Xray:
 
 | Resource | Limit | Enforced by |
 |---|---|---|
@@ -158,8 +156,8 @@ HTTP front (`internal/vless/front.go`) enforces upload budgets before forwarding
 
 Uploads to a session whose `GET` download stream is already open drain immediately and cost
 nothing. Unopened-session uploads are capped at `(512 + 30 × 256) × 32 KiB ≈ 256 MiB` across all
-sources—fitting within `GOMEMLIMIT=768MiB` and `MemoryMax=1G` in
-`packaging/linux/cbb-forward.service`. A single IP or network can hold at most ~30 MiB, and filling
+sources—fitting within `GOMEMLIMIT=768MiB` and `MemoryMax=1G` in the
+forwarder's systemd unit. A single IP or network can hold at most ~30 MiB, and filling
 the global share requires at least 2 wide networks or 2 IPv6 providers. Legitimate clients open
 their `GET` download on startup and send uploads of at most 32 KiB, so floods delay at most their
 initial few uploads.
@@ -219,37 +217,3 @@ group names, enforcement is scoped strictly to refusing the reported group tag:
   `period TAG` refusal lasts until that period ends.
 - Refused tags and abuse reports remain private with the maintainer and are never committed to the
   repository.
-
-Refused-list handling is tested by `TestRefusedGroups` (`internal/forward`), `refused_groups`
-(`member/src/relayd/tests.rs`), `internal/refused`, and `member/src/relayd/refused.rs`.
-
-## Tests
-
-The forwarder's guarantees are tested in Go (`internal/budget`, `internal/forward`,
-`internal/vless`) and the relay's in Rust (`member/src/relayd/tests.rs`,
-`member/src/nettest/relayd.rs`, `member/src/hub.rs`):
-
-- **Clean refusals**: `a_refused_registration_leaves_nothing` (relay),
-  `TestRefusedRegistrationLeavesForwarder` (forwarder).
-- **Property tests across payers (fixed seed)**: `TestCountProperty`, `open_relay_budget_property`,
-  `TestVersionsBudgetProperty`.
-- **Bounded memory and state cleanup**: `open_relay_forgets_strangers`,
-  `TestVersionsMemoryBounded`, `TestRegistrationKeepsNoRecords`.
-- **Per-level payer caps and client isolation**: `TestCountProvider`,
-  `TestVersionsWideNetworkLeavesRoom`, `TestVersionsProviderLeavesRoom`,
-  `registrations_bound_by_provider`, `TestRegistrationsBoundByEveryLevel`,
-  `requests_bound_by_wide_network`, `TestVLESSUsersLeaveTheScanBudget`,
-  `TestKnownClientKeepsItsGroup`.
-- **Relay tunnel sockets, open files, and handshake CPU limits**:
-  `a_closed_connection_is_not_held_open`, `open_connections_are_shared_by_source`,
-  `call_connections_bound_by_source_and_group`, `registrations_bound_by_the_tunnel`,
-  `connections_are_held_per_client`, `half_open_connections_hold_a_client_s_share_only`,
-  `a_full_hub_still_takes_each_client_s_few`, `TestManyDevicesThroughRelay`,
-  `limits_fit_the_open_files`, `stream_port_knows_only_the_hub_s_connections`,
-  `initiations_are_checked_before_the_hub_pays_for_them`, `handshakes_are_shared_by_source`,
-  `garbage_does_not_put_the_hub_under_load`.
-- **XHTTP and VLESS budgets**: `TestXHTTPHoldsLittleForStrangers`, `TestFrontUploadsPayBySource`,
-  `TestFrontClientAddress`, `TestRegistrationStream`, `TestRegistrationsOverVLESSPayBySource`.
-
-Add every new server limit to this document and to `internal/budget` /
-`member/src/relayd/budget.rs` together so adjacent states cannot bypass it.

@@ -7,28 +7,22 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/HunterEwok/cbb/internal/control"
 )
 
-// TestAloneServiceFlags: the Rust service takes -state and -socket after the
+// TestAloneServiceFlags: the service takes -state and -socket after the
 // command, as launchd's plist, FreeBSD's rc script and OpenWrt's init script
-// pass them to the Go service, and -user only as root.
+// pass them, and -user only as root.
 func TestAloneServiceFlags(t *testing.T) {
-	bin := os.Getenv("CBB_TEST_ALONE")
-	if bin == "" {
-		t.Skip("CBB_TEST_ALONE is not set")
-	}
-	if runtime.GOOS != "linux" {
-		t.Skip("the Rust member's tests run on Linux")
-	}
+	bin := rustService(t)
 	dir := t.TempDir()
 	socket := filepath.Join(dir, "c.sock")
-	cmd := exec.Command(bin, "service", "-state", filepath.Join(dir, "state"), "-socket", socket, "-no-mdns", "-no-listen")
-	cmd.Stdout, cmd.Stderr = testWriter{t, "small: ", nil}, testWriter{t, "small: ", nil}
+	s := &testService{name: "small"}
+	cmd := exec.Command(bin, "service", "-state", filepath.Join(dir, "state"), "-socket", socket)
+	cmd.Stdout, cmd.Stderr = testWriter{t, "small: ", s}, testWriter{t, "small: ", s}
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

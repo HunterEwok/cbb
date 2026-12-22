@@ -480,7 +480,7 @@ func syncWord(mode string) string {
 
 // adminCmd runs cbb for a command that changes the group. Such commands go
 // to the admin socket, which only root and the service's own account reach
-// (internal/control, IsAdmin): on Linux and macOS the bench user runs them
+// (member/src/control.rs, is_admin): on Linux and macOS the bench user runs them
 // with sudo, without a password (docs/maintainers/testbench.md, section 13). In the
 // container cbb runs as the service's user; on Windows the SSH user is an
 // administrator.
@@ -531,16 +531,6 @@ func adminCmd(d *Device) string {
 	return cbbCmd(d)
 }
 
-// noTunnel tells whether the device runs a build of cbb without the tunnel
-// (MIPS), which can neither be the hub nor sync over the internet.
-func noTunnel(ctx context.Context, d *Device) bool {
-	if d.OS != "linux" && d.OS != "openwrt" {
-		return false
-	}
-	out, err := Run(ctx, d, machineCmd(d), "")
-	return err == nil && strings.Contains(strings.ToLower(out), "mips")
-}
-
 // sudoRefused tells whether a command failed because sudo wanted a
 // password: the device lacks the bench's sudoers rule.
 func sudoRefused(err error) bool {
@@ -565,7 +555,7 @@ func noSudo(d *Device, err error) error {
 // controller's containers, the time suite on its time-scaled build, and a
 // last quick reset, so the devices end in no group. One report holds them
 // all.
-func All(ctx context.Context, r *Report, inv *Inventory, devices []*Device, timeout time.Duration, stopForwarder bool, cbb, cbbTime string, fleetSize int) {
+func All(ctx context.Context, r *Report, inv *Inventory, devices []*Device, timeout time.Duration, cbb, cbbTime string, fleetSize int) {
 	Check(ctx, r, devices)
 	if r.Failed() > 0 {
 		r.Skip("all", "check failed; the other suites need a healthy bench")
@@ -607,10 +597,6 @@ func All(ctx context.Context, r *Report, inv *Inventory, devices []*Device, time
 			Faults(ctx, r, devices, timeout)
 		case "desktop":
 			Desktop(ctx, r, devices, timeout)
-		case "away":
-			Away(ctx, r, inv, devices, timeout, stopForwarder)
-		case "relay":
-			Relay(ctx, r, inv, devices, timeout)
 		}
 	}
 	reset("after")

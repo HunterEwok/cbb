@@ -29,7 +29,7 @@ use super::frame::{self, Decoder};
 use crate::error::{Context, Error, Result};
 
 pub const USAGE: &str = cbb_core::en!(
-    "usage: cbb next link -to host:port [-port port] [-serve esp-port:local-port] [-udp local-port:host:port] [-zone +hh:mm] [-join code [-window id -fp hash]] [-paste on|on-enter|off] [-log file] [-trace]"
+    "usage: cbb next link -to host:port [-port port] [-serve esp-port:local-port] [-udp local-port:host:port] [-zone +hh:mm] [-join code] [-paste on|on-enter|off] [-log file] [-trace]"
 );
 
 /// The line the link writes once the UART is raw, which `.cbb net on`
@@ -90,8 +90,7 @@ struct Conn {
 }
 
 /// A local UDP port that leads, through one UDP connection of the ESP, to
-/// a fixed peer: the hub, or the forwarder, for the tunnel of sync away
-/// from home (`cbb service -tunnel-via`).
+/// a fixed peer.
 pub struct Udp {
     sock: UdpSocket,
     target: (String, u16),
@@ -743,10 +742,7 @@ fn set_clock(secs: i64, log: &mut dyn FnMut(&str)) {
         unsafe { libc::clock_settime(libc::CLOCK_REALTIME, &ts) == 0 }
     };
     if set {
-        log(&cbb_core::said!(
-            "set the clock from the Next's: {}",
-            crate::global_cli::utc_date(secs.saturating_mul(1000))
-        ));
+        log(&cbb_core::said!("set the clock from the Next's: {}", crate::stamp(secs.saturating_mul(1000))));
     } else {
         log(&cbb_core::said!("cannot set the clock: {}", std::io::Error::last_os_error()));
     }
@@ -798,44 +794,12 @@ impl crate::pastehelper::Target for NextKeys {
 
 /// Runs the link on standard input and output until the driver quits or
 /// the UART closes; it takes remote pastes through the service at socket.
-/// Joins, over sock, which the Next's ESP carries to the computer at -to,
-/// a group of 0.6 by its home window, whose ID (and member key) the Next
-/// found by mDNS and the six digits the person typed (`.cbb pair CODE`).
-/// Gives what the log says.
-fn join_window(
-    g: &crate::Global,
-    sock: TcpStream,
-    code: &str,
-    window: Option<[u8; 16]>,
-    fp: Option<cbb_core::format::KeyHash>,
-) -> Result<String> {
-    let Some(id) = window else {
-        drop(sock);
-        return Err(Error::msg(cbb_core::en!(
-            "no pairing window of a group of 0.6 was found on the network: open one with cbb pair on a device of the group, then type its six digits (.cbb pair 123456)"
-        )));
-    };
-    // The Next shows a code as 123-456 and takes it so.
-    let digits: String = code.chars().filter(|c| *c != '-' && !c.is_whitespace()).collect();
-    let invitation = cbb_core::join::invitation::Invitation::typed(id, &digits)
-        .ok_or_else(|| Error::msg(cbb_core::en!("type the six digits the pairing window shows (.cbb pair 123456)")))?;
-    let name = crate::host_name();
-    let me = crate::joining::Me {
-        name: &name,
-        os: cbb_core::format::print::os_number(crate::admin::os_name()),
-        caps: cbb_core::records::body::CAP_DIALS | cbb_core::records::body::CAP_HUB,
-    };
-    crate::joining::over(&g.state, sock, "the computer", &me, invitation, fp)?;
-    Ok(format!("joined a group of 0.6 as {name}"))
-}
-
 pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
     let socket: &Path = &g.socket;
     let (mut target, mut port, mut zone_s, mut log_path, mut serve) = (None, PORT, 0i64, None::<String>, None);
     let mut trace = false;
     let mut udp = None;
     let mut join = None;
-    let (mut window, mut fp) = (None, None);
     let mut paste = None;
     let mut i = 0;
     while i < args.len() {
@@ -859,20 +823,6 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
                 ));
             }
             Some("join") => join = Some(value()?),
-            // The home window that the Next found by mDNS: its ID (TXT i)
-            // and the hash of its member's key (TXT f).
-            Some("window") => {
-                window = Some(
-                    cbb_core::join::invitation::hex_bytes::<16>(&value()?)
-                        .ok_or_else(|| Error::msg(cbb_core::en!("-window is the window's ID, 32 hex digits")))?,
-                )
-            }
-            Some("fp") => {
-                fp =
-                    Some(cbb_core::format::KeyHash(cbb_core::join::invitation::hex_bytes::<32>(&value()?).ok_or_else(
-                        || Error::msg(cbb_core::en!("-fp is the hash of the window's member key, 64 hex digits")),
-                    )?))
-            }
             Some("paste") => {
                 paste = Some(match value()?.as_str() {
                     "on" => (true, false),
@@ -919,7 +869,6 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
         }
         None => None,
     };
-    let udp_port = udp.as_ref().map(|u| u.2);
     let _raw = crate::next::RawTerminal::new(1, true);
     // Tells .cbb net on that the link runs and the UART is raw, so it may
     // turn the driver on: before that the shell's echo and its flow control
@@ -988,20 +937,12 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
     if let Some((a, b)) = serve {
         link.serve(a, b);
     }
-    // The service starts once the Pi's clock is right, for its
-    // certificates' dates, or after SERVICE_WAIT without the Next's; with
-    // -join, once this member is in the group: it joins with the code from
-    // cbb pair on the full member at -to, through a connection to the
-    // link's own port, which the ESP carries there.
-    let mut service_at = join.is_none().then(|| Instant::now() + SERVICE_WAIT);
-    let mut join_at = join.as_ref().map(|_| Instant::now() + SERVICE_WAIT);
-    let (joined_tx, joined) = mpsc::channel::<bool>();
+    // The service starts once the Pi's clock is right, or after
+    // SERVICE_WAIT without the Next's.
+    let mut service_at = Some(Instant::now() + SERVICE_WAIT);
     let mut command: Option<(std::process::ChildStdin, u32)> = None;
     while !link.quit {
         let now = Instant::now();
-        if joined.try_recv() == Ok(true) {
-            service_at = Some(now);
-        }
         match rx.recv_timeout(Duration::from_millis(200)) {
             Ok(m) => link.handle(m, now),
             Err(mpsc::RecvTimeoutError::Timeout) => link.tick(now),
@@ -1050,27 +991,10 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
         if let Some(secs) = clock {
             set_clock(secs, &mut *link.log);
         }
-        // The join checks certificates' dates too, so it waits as the
-        // service does.
-        if join_at.is_some_and(|at| clock.is_some() || now >= at) {
-            join_at = None;
-            let (g, log, done, code) = (g.clone(), tx.clone(), joined_tx.clone(), join.clone().unwrap_or_default());
-            std::thread::spawn(move || {
-                let res = TcpStream::connect(("127.0.0.1", port))
-                    .context(cbb_core::en!("cannot reach the link's port"))
-                    .and_then(|s| join_window(&g, s, &code, window, fp));
-                let line = match &res {
-                    Ok(joined) => joined.clone(),
-                    Err(e) => format!("cannot join: {}", e.for_user()),
-                };
-                log.send(Msg::Log(line)).ok();
-                done.send(res.is_ok()).ok();
-            });
-        }
         if service_at.is_some_and(|at| clock.is_some() || now >= at) {
             // And again a while later: a service that stopped starts again.
             service_at = Some(now + SERVICE_CHECK);
-            match start_service(g, port, udp_port, log_path.as_deref()) {
+            match start_service(g, log_path.as_deref()) {
                 Ok(true) => (link.log)(&cbb_core::said!("started the service")),
                 Ok(false) => {}
                 Err(e) => (link.log)(&cbb_core::said!("cannot start the service: {}", e.for_user())),
@@ -1078,6 +1002,10 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
             if let Some((on, enter)) = paste.take() {
                 let (g, log) = (g.clone(), tx.clone());
                 std::thread::spawn(move || set_paste(&g, on, enter, &log));
+            }
+            if let Some(code) = join.take() {
+                let (g, log) = (g.clone(), tx.clone());
+                std::thread::spawn(move || join_group(&g, code, &log));
             }
         }
         for (id, use_, mut s) in std::mem::take(&mut link.readers) {
@@ -1128,24 +1056,40 @@ fn set_paste(g: &crate::Global, on: bool, enter: bool, log: &mpsc::Sender<Msg>) 
     log.send(Msg::Log(format!("cannot set remote paste: {last}"))).ok();
 }
 
+/// Asks the service to join a group with the code of `.cbb pair` (-join),
+/// once it answers: it may still be starting.
+fn join_group(g: &crate::Global, code: String, log: &mpsc::Sender<Msg>) {
+    for _ in 0..30 {
+        if std::os::unix::net::UnixStream::connect(&g.socket).is_ok() {
+            break;
+        }
+        std::thread::sleep(Duration::from_secs(2));
+    }
+    let h = crate::control::Header { op: "join".into(), code, ..Default::default() };
+    let line = match crate::request(g, &crate::control::Message::new(h, Vec::new())) {
+        Ok(_) => "joined the group".to_string(),
+        Err(e) => format!("cannot join: {}", e.for_user()),
+    };
+    log.send(Msg::Log(line)).ok();
+}
+
 /// The wait after a failed dial of -to that follows wait; away is whether
 /// the tunnel's hub answered lately.
 fn next_dial_wait(wait: Duration, away: bool) -> Duration {
     (wait * 2).clamp(DIAL_BACKOFF.0, if away { DIAL_BACKOFF_AWAY } else { DIAL_BACKOFF.1 })
 }
 
-/// Starts `cbb service` when none answers at the control socket, dialling
-/// the link's port for the peer and, with `-udp`, its tunnel through the
-/// link's UDP port; it outlives the link, and logs where the link does.
-/// Tells whether it started one.
-fn start_service(g: &crate::Global, port: u16, udp: Option<u16>, log: Option<&str>) -> Result<bool> {
+/// Starts `cbb service` when none answers at the control socket; it
+/// outlives the link, and logs where the link does. Tells whether it
+/// started one.
+fn start_service(g: &crate::Global, log: Option<&str>) -> Result<bool> {
     if std::os::unix::net::UnixStream::connect(&g.socket).is_ok() {
         return Ok(false);
     }
     let mut cmd =
         std::process::Command::new(std::env::current_exe().context(cbb_core::en!("cannot find this program"))?);
     cmd.arg("-state").arg(&g.state).arg("-socket").arg(&g.socket);
-    cmd.args(service_args(port, udp));
+    cmd.arg("service");
     let out = match log {
         Some(p) => std::process::Stdio::from(
             std::fs::OpenOptions::new()
@@ -1164,66 +1108,10 @@ fn start_service(g: &crate::Global, port: u16, udp: Option<u16>, log: Option<&st
     Ok(true)
 }
 
-/// The arguments of the service the link starts.
-fn service_args(port: u16, udp: Option<u16>) -> Vec<String> {
-    let mut a = vec!["service".to_string(), "-peer".into(), format!("127.0.0.1:{port}")];
-    if let Some(u) = udp {
-        a.extend(["-tunnel-via".into(), format!("127.0.0.1:{u}")]);
-    }
-    a
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::nextlink::frame::{Frame, encode};
-
-    /// `.cbb pair 123-456`: the link joins a home window of 0.6 by the ID
-    /// and member key the Next found by mDNS, over a connection the ESP
-    /// would carry; wrong digits and another key are refused.
-    #[test]
-    fn the_link_joins_a_home_window() {
-        use std::sync::Mutex;
-        let desk = crate::admitting::tests_support::root_mesh("nextlink");
-        let ln = TcpListener::bind("127.0.0.1:0").unwrap();
-        let addr = ln.local_addr().unwrap();
-        let (tx, rx) = mpsc::channel();
-        let tx = Mutex::new(tx);
-        let d2 = desk.clone();
-        let (open, digits) =
-            crate::admitting::home_window(crate::admitting::home_window_ms(), Duration::from_secs(300));
-        let id = open.invitation.id;
-        let open = Mutex::new(open);
-        desk.on_pair(Some(Box::new(move |p| {
-            let got = crate::admitting::at_home(&d2, p, &mut open.lock().unwrap());
-            let _ = tx.lock().unwrap().send(got.map(|i| i.name));
-        })));
-        let d3 = desk.clone();
-        std::thread::spawn(move || {
-            for sock in ln.incoming().take(4).flatten() {
-                let _ = d3.accept_port(sock);
-            }
-        });
-        let state = std::env::temp_dir().join(format!("cbb-nextlink-pi-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&state);
-        let g = crate::Global::at(state.clone(), state.join("sock"));
-        let dial = || TcpStream::connect(addr).unwrap();
-        let code = format!("{}-{}", &digits[..3], &digits[3..]);
-        let e = join_window(&g, dial(), &code, Some(id), Some(cbb_core::format::KeyHash([7; 32]))).unwrap_err();
-        assert!(e.message().contains("the computer is not the window's member"), "{e:?}");
-        // It closed before its first frame: the window heard of no attempt,
-        // and the next answer the window gives is the next dial's.
-        let wrong = if digits == "000000" { "000-001" } else { "000-000" };
-        assert!(join_window(&g, dial(), wrong, Some(id), None).is_err());
-        assert!(rx.recv_timeout(Duration::from_secs(10)).unwrap().is_err());
-        assert!(join_window(&g, dial(), "12345", Some(id), None).unwrap_err().message().contains("six digits"));
-        let said = join_window(&g, dial(), &code, Some(id), Some(desk.own().hash())).unwrap();
-        assert!(said.starts_with("joined a group of 0.6 as "), "{said}");
-        assert_eq!(rx.recv_timeout(Duration::from_secs(10)).unwrap().unwrap(), crate::host_name());
-        assert!(crate::set::load(&state, &crate::set::local_key(&state).unwrap()).unwrap().is_some());
-        desk.close();
-        let _ = std::fs::remove_dir_all(&state);
-    }
 
     #[test]
     fn away_the_home_peer_is_dialled_rarely() {
@@ -1288,15 +1176,6 @@ mod tests {
         assert!(matches!(k.inject("", "type", false, false), Err(Fail::Refused { .. })));
         drop(rx);
         assert!(matches!(k.inject("x", "paste", false, false), Err(Fail::Failed(_))));
-    }
-
-    #[test]
-    fn the_service_dials_the_links_ports() {
-        assert_eq!(service_args(8769, None), ["service", "-peer", "127.0.0.1:8769"]);
-        assert_eq!(
-            service_args(8769, Some(8770)),
-            ["service", "-peer", "127.0.0.1:8769", "-tunnel-via", "127.0.0.1:8770"]
-        );
     }
 
     /// The driver's side of the wire, with the ESP behind it.
@@ -1715,8 +1594,6 @@ mod tests {
             (&["-to", "pc:8763", "-serve", "80:x"], "the local port is a number"),
             (&["-to", "pc:8763", "-udp", "x:pc:9"], "the local UDP port is a number"),
             (&["-to", "pc:8763", "-udp", "9000:pc"], "host:port"),
-            (&["-to", "pc:8763", "-window", "abc"], "32 hex digits"),
-            (&["-to", "pc:8763", "-fp", "abc"], "64 hex digits"),
         ] {
             let got = run_with(args);
             assert!(got.contains(want), "{args:?}: {got}");

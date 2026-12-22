@@ -26,8 +26,6 @@ pub const FILES_DIR: &str = "release-files";
 /// The largest release taken: its three files, each at most as large as
 /// any reader takes a release file, and the JSON around them.
 const MAX: usize = 3 * release::MAX_FILE + 64;
-/// The most archives a hub asks cbb update for at a time.
-pub const MAX_WANTED: usize = 16;
 
 #[derive(Deserialize)]
 struct Set {
@@ -100,15 +98,6 @@ impl Releases {
         Ok(Held { set: v.to_owned(), seen: next, version: r.version, files: r.files, expires_ms: c.expires_ms })
     }
 
-    /// The keys.json and channel seqs of the release held, which a hello
-    /// names; (0, 0) for none, or once its channel file has expired.
-    pub fn order(&self, now_ms: i64) -> (u64, u64) {
-        match self.held.lock().unwrap().as_ref() {
-            Some(h) if now_ms < h.expires_ms => (h.seen.keys_seq, h.seen.channel_seq),
-            _ => (0, 0),
-        }
-    }
-
     /// The release held, `{keys, channel, release}`, while its channel file
     /// has not expired.
     pub fn current(&self, now_ms: i64) -> Option<Box<RawValue>> {
@@ -126,30 +115,6 @@ impl Releases {
         held.as_ref().filter(|h| now_ms < h.expires_ms)?.files.iter().find(|f| f.sha256 == sha).cloned()
     }
 
-    /// The archives of the release held, while it has not expired.
-    pub fn files(&self, now_ms: i64) -> Vec<Asset> {
-        self.held
-            .lock()
-            .unwrap()
-            .as_ref()
-            .filter(|h| now_ms < h.expires_ms)
-            .map(|h| h.files.clone())
-            .unwrap_or_default()
-    }
-
-    /// The archives of the release held that are named in `names` (the
-    /// ones the group's devices update from) and not held whole here, at
-    /// most `MAX_WANTED`, in the release's order: what a hub's cbb update
-    /// downloads for the group.
-    pub fn wanted(&self, names: &[String], now_ms: i64) -> Vec<String> {
-        self.files(now_ms)
-            .into_iter()
-            .filter(|a| names.contains(&a.name) && self.held(&a.sha256, now_ms).is_none())
-            .map(|a| a.name)
-            .take(MAX_WANTED)
-            .collect()
-    }
-
     /// Where the archive with the SHA-256 sha is kept once held whole.
     pub fn path_of(&self, sha: &str) -> PathBuf {
         self.dir.join(FILES_DIR).join(sha)
@@ -163,30 +128,13 @@ impl Releases {
         std::fs::metadata(self.path_of(sha)).ok().filter(|m| m.is_file() && m.len() == size).map(|_| size)
     }
 
-    /// Reads up to len bytes of the archive whose SHA-256 is sum from
-    /// offset, for a peer; None when it is not held whole.
-    pub fn read(&self, sum: &[u8], offset: u64, len: usize, now_ms: i64) -> Option<Vec<u8>> {
-        use std::io::{Read, Seek, SeekFrom};
-        let sha = hex(sum);
-        let size = self.held(&sha, now_ms)?;
-        if offset >= size {
-            return Some(Vec::new());
-        }
-        let mut f = std::fs::File::open(self.path_of(&sha)).ok()?;
-        f.seek(SeekFrom::Start(offset)).ok()?;
-        let mut out = vec![0u8; len.min(usize::try_from(size - offset).unwrap_or(usize::MAX))];
-        f.read_exact(&mut out).ok()?;
-        Some(out)
-    }
-
     /// Takes the archive at tmp, whole, as the archive sha of the release
     /// held: it must be listed, of the listed size and match the hash.
     pub fn keep_file(&self, sha: &str, tmp: &Path, now_ms: i64) -> Result<()> {
         let a = self
             .file(sha, now_ms)
             .ok_or_else(|| Error::msg(cbb_core::en!("the release this device holds lists no such file")))?;
-        let (size, sum) =
-            crate::content::file_sum(tmp).map_err(|e| e.context(cbb_core::en!("cannot read the archive")))?;
+        let (size, sum) = crate::files::sum(tmp).map_err(|e| e.context(cbb_core::en!("cannot read the archive")))?;
         if i64::try_from(size).ok() != Some(a.size) {
             return Err(Error::msg(cbb_core::en!("{} is {} bytes, not as said", a.name, size)));
         }
@@ -238,6 +186,26 @@ impl Releases {
     }
 }
 
+/// A set of signed files, `{"NAME": FILE, ...}`, of the bytes of each file
+/// as fetched, which must each be one JSON value; the readers check them.
+#[cfg(test)]
+pub(crate) fn set_of(files: &[(&str, &[u8])]) -> Result<Box<RawValue>> {
+    let mut out = String::from("{");
+    for (i, (name, data)) in files.iter().enumerate() {
+        let text = std::str::from_utf8(data).map_err(|_| Error::msg(cbb_core::en!("{} is not UTF-8", name)))?;
+        let one: &RawValue =
+            serde_json::from_str(text).map_err(|_| Error::msg(cbb_core::en!("{} does not decode", name)))?;
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&serde_json::to_string(name).map_err(|_| Error::msg(cbb_core::en!("cannot encode a name")))?);
+        out.push(':');
+        out.push_str(one.get());
+    }
+    out.push('}');
+    RawValue::from_string(out).map_err(|_| Error::msg(cbb_core::en!("cannot encode the signed files")))
+}
+
 /// sum in lowercase hex.
 pub fn hex(sum: &[u8]) -> String {
     sum.iter().map(|b| format!("{b:02x}")).collect()
@@ -277,7 +245,7 @@ mod tests {
         let c = &v["vectors"][0];
         assert_eq!(c["name"], "valid");
         let file = |n: &str| v["files"][c[n].as_u64().unwrap() as usize].to_string();
-        let set = crate::entries::set_of(&[
+        let set = set_of(&[
             ("keys", file("keys").as_bytes()),
             ("channel", file("channel").as_bytes()),
             ("release", file("release").as_bytes()),
@@ -288,28 +256,6 @@ mod tests {
         let r = Releases::open(dir, roots, now, &|_| {});
         assert!(r.take(&set, now).unwrap());
         (r, now)
-    }
-
-    // A hub wants the archives of the release held that its devices update
-    // from, until it holds each whole; never a file no device names, and
-    // nothing once the release expired.
-    #[test]
-    fn a_hub_wants_the_archives_its_devices_update_from() {
-        let dir = std::env::temp_dir().join(format!("cbb-releases-wanted-{}", std::process::id()));
-        let (r, now) = held_vector(&dir);
-        let archive = "cbb_0.6.0_linux_amd64.tar.gz".to_string();
-        assert!(r.wanted(&[], now).is_empty(), "no device names an archive");
-        let names = vec![archive.clone(), "SHA256SUM".into(), "cbb-windows-arm64.zip".into()];
-        assert_eq!(r.wanted(&names, now), vec![archive.clone()]);
-        assert!(r.wanted(&names, i64::MAX).is_empty(), "an expired release");
-        let a = r.files(now).into_iter().find(|a| a.name == archive).unwrap();
-        // Part of it is not held: still wanted.
-        std::fs::create_dir_all(dir.join(FILES_DIR)).unwrap();
-        std::fs::write(r.path_of(&a.sha256), vec![0u8; 10]).unwrap();
-        assert_eq!(r.wanted(&names, now), vec![archive]);
-        std::fs::write(r.path_of(&a.sha256), vec![0u8; usize::try_from(a.size).unwrap()]).unwrap();
-        assert!(r.wanted(&names, now).is_empty(), "held whole");
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -323,12 +269,7 @@ mod tests {
         let file = |n: &str| v["files"][c[n].as_u64().unwrap() as usize].clone();
         let (keys, channel, rel) = (file("keys").to_string(), file("channel").to_string(), file("release"));
         let set = |rel: &str| {
-            crate::entries::set_of(&[
-                ("keys", keys.as_bytes()),
-                ("channel", channel.as_bytes()),
-                ("release", rel.as_bytes()),
-            ])
-            .unwrap()
+            set_of(&[("keys", keys.as_bytes()), ("channel", channel.as_bytes()), ("release", rel.as_bytes())]).unwrap()
         };
         let dir = std::env::temp_dir().join(format!("cbb-releases-canonical-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -340,7 +281,7 @@ mod tests {
         }
         let escaped = format!(r#"{{"k\u0065ys":{keys},"channel":{channel},"release":{rel}}}"#);
         assert!(r.take(&RawValue::from_string(escaped).unwrap(), now).is_err());
-        assert_eq!(r.order(now), (0, 0));
+        assert!(r.version(now).is_none(), "none of them is held");
         let good = set(&rel.to_string());
         assert!(r.take(&good, now).unwrap());
         assert_eq!(std::fs::read(dir.join(FILE)).unwrap(), good.get().as_bytes());
@@ -353,10 +294,13 @@ mod tests {
     /// kept in the folder is held again when the member opens it, and one
     /// that does not decode is dropped, and said.
     #[test]
-    fn an_archive_is_kept_whole_and_served_by_ranges() {
+    fn an_archive_is_kept_only_whole() {
         let dir = std::env::temp_dir().join(format!("cbb-releases-keep-{}", std::process::id()));
         let (r, now) = held_vector(&dir);
-        let a = r.files(now).into_iter().find(|a| a.name == "cbb_0.6.0_linux_amd64.tar.gz").unwrap();
+        let a = {
+            let held = r.held.lock().unwrap();
+            held.as_ref().unwrap().files.iter().find(|a| a.name == "cbb_0.6.0_linux_amd64.tar.gz").unwrap().clone()
+        };
         let size = usize::try_from(a.size).unwrap();
         let tmp = dir.join("download");
         let err = |sha: &str| r.keep_file(sha, &tmp, now).unwrap_err().to_string();
@@ -372,13 +316,8 @@ mod tests {
         r.files_dir().unwrap();
         let body: Vec<u8> = (0..size).map(|i| (i % 251) as u8).collect();
         std::fs::write(r.path_of(&a.sha256), &body).unwrap();
-        let sum: Vec<u8> =
-            (0..a.sha256.len()).step_by(2).map(|i| u8::from_str_radix(&a.sha256[i..i + 2], 16).unwrap()).collect();
-        assert_eq!(r.read(&sum, 0, 4, now).unwrap(), body[..4]);
-        assert_eq!(r.read(&sum, a.size as u64 - 2, 10, now).unwrap(), body[size - 2..], "cut at the end");
-        assert_eq!(r.read(&sum, a.size as u64, 10, now).unwrap(), Vec::<u8>::new());
-        assert_eq!(r.read(&[0u8; 32], 0, 4, now), None, "not held");
-        assert_eq!(r.read(&sum, 0, 4, i64::MAX), None, "an expired release");
+        assert_eq!(r.held(&a.sha256, now), Some(a.size as u64));
+        assert_eq!(r.held(&a.sha256, i64::MAX), None, "an expired release");
 
         // Opened again from its folder.
         let lines = std::sync::Mutex::new(Vec::<String>::new());

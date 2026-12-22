@@ -3,24 +3,15 @@
 
 // Package group holds what Go's parts share about a device of a cbb group:
 // its keys in a file, the TPM or the Secure Enclave (keys.go), the names a
-// device's role, key store and system take, the key hash that names a
-// key, a quick action's name, and the certificate a device registers with
-// on a forwarder or a relay. The group's state itself is the Rust core's.
+// device's role, key store and system take, and a quick
+// action's name. The group's state itself is the Rust core's.
 package group
 
 import (
-	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
-	"crypto/sha256"
-	"crypto/tls"
-	"crypto/x509"
-	"crypto/x509/pkix"
-	"encoding/base64"
 	"encoding/hex"
-	"math/big"
-	"time"
 )
 
 // Device roles: a member (a computer, a board or a router with the
@@ -61,16 +52,6 @@ const (
 	OSNone      = "none" // firmware without an operating system
 )
 
-// A KeyHash names a key: SHA-256 over a SubjectPublicKeyInfo.
-type KeyHash [sha256.Size]byte
-
-// String returns the key hash in standard base64, as a forwarder's pin
-// shows it.
-func (h KeyHash) String() string { return base64.StdEncoding.EncodeToString(h[:]) }
-
-// KeyHashOf returns the key hash of a certificate's key.
-func KeyHashOf(cert *x509.Certificate) KeyHash { return sha256.Sum256(cert.RawSubjectPublicKeyInfo) }
-
 // A DeviceID identifies a device: 128 random bits as 32 lowercase hex
 // characters, which fit in a DNS label.
 type DeviceID string
@@ -103,37 +84,4 @@ func ValidActionName(name string) bool {
 		}
 	}
 	return true
-}
-
-// ServerCertificateName is the subject of the certificate a device
-// registers with on a server when it has the group's credentials: it names
-// no device and no group.
-const ServerCertificateName = "cbb server"
-
-// ServerCertificate returns the certificate a device registers with on a
-// forwarder or a relay when it has the group's credentials
-// (docs/protocol.md, section 18): one of its server key, signed by that
-// key, that names neither a device nor a group.
-func ServerCertificate(key crypto.Signer) (tls.Certificate, error) {
-	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 127))
-	if err != nil {
-		return tls.Certificate{}, err
-	}
-	tmpl := &x509.Certificate{
-		SerialNumber: serial,
-		Subject:      pkix.Name{CommonName: ServerCertificateName},
-		NotBefore:    time.Unix(0, 0).UTC(),
-		NotAfter:     time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC),
-		KeyUsage:     x509.KeyUsageDigitalSignature,
-		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth},
-	}
-	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, key.Public(), key)
-	if err != nil {
-		return tls.Certificate{}, err
-	}
-	leaf, err := x509.ParseCertificate(der)
-	if err != nil {
-		return tls.Certificate{}, err
-	}
-	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key, Leaf: leaf}, nil
 }

@@ -1,21 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Images and files on the control socket, as on a full member
-//! (docs/protocol.md, section 8): copy-media and copied-media bring a copy's
-//! parts in part and data messages after the request, paste-media gives
-//! them back the same way, and config sets this device's largest copy at
-//! home and over the internet (max-copy, max-copy-away).
+//! This device's largest copy of images or files, on the local network and
+//! over the internet (`cbb config max-copy`, `max-copy-away`), and sizes as
+//! people write them.
 
-use std::fs::File;
-use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use cbb_core::media::{MAX_ALT_TEXT, MAX_MEDIA, MAX_PARTS, Part};
+use cbb_core::media::MAX_MEDIA;
 use serde::{Deserialize, Serialize};
 
-use crate::content::Source;
-use crate::control::{self, Header, Message, Reader};
 use crate::error::{Context, Error, Result};
 
 /// The file of this device's limits in its state, as Go's.
@@ -23,9 +17,6 @@ const LIMITS_FILE: &str = "limits";
 const DEFAULT_MAX: i64 = 100 << 20;
 const DEFAULT_MAX_AWAY: i64 = 25 << 20;
 const MIN_MAX: i64 = 1 << 20;
-
-/// How many bytes of a part go in one data message.
-const CHUNK: usize = 1 << 20;
 
 /// This device's largest copy of images or files, in bytes.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -145,110 +136,6 @@ pub fn size_text(n: i64) -> String {
     }
 }
 
-/// A copy's parts as they came on the socket, in files of a folder that
-/// goes with it.
-pub struct Received {
-    pub text: String,
-    pub parts: Vec<(Part, Source)>,
-    dir: PathBuf,
-}
-
-impl Drop for Received {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.dir);
-    }
-}
-
-/// Reads the parts of copy-media or copied-media, which follow its request
-/// whose payload is the plain-text alternative, into files in a new folder
-/// under tmp: each part's description, then its bytes in data messages,
-/// until a part message with done. A copy larger than limit is refused.
-pub fn receive<R: Read>(r: &mut Reader<R>, alt: &[u8], limit: i64, tmp: &Path) -> Result<Received> {
-    if alt.len() > MAX_ALT_TEXT {
-        return Err(Error::msg(cbb_core::en!("the text that goes with the copy is larger than 256 KiB")));
-    }
-    let text =
-        String::from_utf8(alt.to_vec()).context(cbb_core::en!("the text that goes with the copy is not UTF-8"))?;
-    let dir = tmp.join(format!("copy-{}", crate::files::random_name()));
-    std::fs::create_dir_all(&dir).context(cbb_core::en!("cannot make a folder for the copy"))?;
-    let mut got = Received { text, parts: Vec::new(), dir };
-    let mut total: i64 = 0;
-    loop {
-        let m = r.read()?.ok_or_else(|| Error::msg(cbb_core::en!("the copy ended before its last part")))?;
-        if m.header.op != "part" {
-            return Err(Error::msg(cbb_core::en!("expected a part, got {}", format!("{:?}", m.header.op))));
-        }
-        if m.header.done {
-            break;
-        }
-        let p = m.header.part.ok_or_else(|| Error::msg(cbb_core::en!("a part without its description")))?;
-        if p.size < 0 {
-            return Err(Error::msg(cbb_core::en!("a part without its description")));
-        }
-        if got.parts.len() == MAX_PARTS {
-            return Err(Error::msg(cbb_core::en!("a copy has at most {} files and folders", MAX_PARTS)));
-        }
-        total = total.saturating_add(p.size);
-        if total > limit {
-            return Err(Error::msg(cbb_core::en!(
-                "the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB",
-                size_text(limit)
-            )));
-        }
-        let part = Part { kind: p.kind, path: p.path, dir: p.dir, size: p.size, sha256: None };
-        if part.dir {
-            got.parts.push((part, Source::Dir));
-            continue;
-        }
-        let path = got.dir.join(format!("part-{}", got.parts.len()));
-        let mut f = File::create(&path).context(cbb_core::en!("cannot keep a part of the copy"))?;
-        let mut left = p.size;
-        while left > 0 {
-            let d = r.read()?.ok_or_else(|| Error::msg(cbb_core::en!("the bytes of a part did not come as said")))?;
-            let n = d.payload.len() as i64;
-            if d.header.op != "data" || n == 0 || n > left {
-                return Err(Error::msg(cbb_core::en!("the bytes of a part did not come as said")));
-            }
-            f.write_all(&d.payload).context(cbb_core::en!("cannot keep a part of the copy"))?;
-            left -= n;
-        }
-        got.parts.push((part, Source::File(path)));
-    }
-    if got.parts.is_empty() {
-        return Err(Error::msg(cbb_core::en!("the copy has no parts")));
-    }
-    Ok(got)
-}
-
-/// Sends a copy's images or files in answer to paste-media: its plain-text
-/// alternative with kind media, then each part and its bytes, then done.
-pub fn send(out: &mut impl Write, text: &str, parts: &[(Part, PathBuf)]) -> Result<()> {
-    let reply = |h: Header, payload: Vec<u8>| Message::new(Header { op: "reply".into(), ..h }, payload);
-    control::write(out, &reply(Header { kind: "media".into(), ..Default::default() }, text.as_bytes().to_vec()))?;
-    let mut buf = vec![0; CHUNK];
-    for (p, path) in parts {
-        let part = control::Part { kind: p.kind.clone(), path: p.path.clone(), dir: p.dir, size: p.size };
-        control::write(out, &reply(Header { part: Some(part), ..Default::default() }, Vec::new()))?;
-        if p.dir {
-            continue;
-        }
-        let mut f = File::open(path).context(cbb_core::en!("a part of the copy is gone"))?;
-        let mut sent: i64 = 0;
-        loop {
-            let n = f.read(&mut buf).context(cbb_core::en!("cannot read a part of the copy"))?;
-            if n == 0 {
-                break;
-            }
-            sent += n as i64;
-            control::write(out, &reply(Header::default(), buf[..n].to_vec()))?;
-        }
-        if sent != p.size {
-            return Err(Error::msg(cbb_core::en!("a part of the copy changed its size")));
-        }
-    }
-    control::write(out, &reply(Header { done: true, ..Default::default() }, Vec::new()))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -279,54 +166,5 @@ mod tests {
         assert!(Limits::set(&dir, "max-copy", "1KiB").is_err());
         assert!(Limits::set(&dir, "colour", "1MiB").is_err());
         std::fs::remove_dir_all(&dir).unwrap();
-    }
-
-    /// The parts read from the socket are what paste-media sends back.
-    #[test]
-    fn parts_round_trip() {
-        let mut wire = Vec::new();
-        let part = |p: control::Part| {
-            Message::new(Header { op: "part".into(), part: Some(p), ..Default::default() }, Vec::new())
-        };
-        let data = |b: &[u8]| Message::new(Header { op: "data".into(), ..Default::default() }, b.to_vec());
-        for m in [
-            part(control::Part { kind: "image/png".into(), size: 5, ..Default::default() }),
-            data(b"he"),
-            data(b"llo"),
-            part(control::Part { path: "trip".into(), dir: true, ..Default::default() }),
-            Message::new(Header { op: "part".into(), done: true, ..Default::default() }, Vec::new()),
-        ] {
-            control::write(&mut wire, &m).unwrap();
-        }
-        let tmp = std::env::temp_dir();
-        let got = receive(&mut Reader::new(wire.as_slice()), b"alt", 1 << 20, &tmp).unwrap();
-        assert_eq!(got.text, "alt");
-        assert_eq!(got.parts.len(), 2);
-        let (p, Source::File(path)) = &got.parts[0] else { panic!("not a file") };
-        assert_eq!((p.kind.as_str(), p.size), ("image/png", 5));
-        assert_eq!(std::fs::read(path).unwrap(), b"hello");
-        assert!(matches!(got.parts[1].1, Source::Dir));
-
-        let mut out = Vec::new();
-        let parts = vec![(got.parts[0].0.clone(), path.clone()), (got.parts[1].0.clone(), PathBuf::new())];
-        send(&mut out, "alt", &parts).unwrap();
-        let mut r = Reader::new(out.as_slice());
-        let first = r.read().unwrap().unwrap();
-        assert_eq!((first.header.kind.as_str(), first.payload.as_slice()), ("media", &b"alt"[..]));
-        assert_eq!(r.read().unwrap().unwrap().header.part.unwrap().size, 5);
-        assert_eq!(r.read().unwrap().unwrap().payload, b"hello");
-        assert!(r.read().unwrap().unwrap().header.part.unwrap().dir);
-        assert!(r.read().unwrap().unwrap().header.done);
-
-        // Bytes that do not match the part, or too large a copy, are refused.
-        let dir = got.dir.clone();
-        drop(got);
-        assert!(!dir.exists());
-        let mut bad = Vec::new();
-        control::write(&mut bad, &part(control::Part { kind: "image/png".into(), size: 2, ..Default::default() }))
-            .unwrap();
-        control::write(&mut bad, &data(b"abc")).unwrap();
-        assert!(receive(&mut Reader::new(bad.as_slice()), b"", 1 << 20, &tmp).is_err());
-        assert!(receive(&mut Reader::new(wire.as_slice()), b"", 4, &tmp).is_err());
     }
 }

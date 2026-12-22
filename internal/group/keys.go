@@ -200,7 +200,7 @@ func loadTPMKey(b *tpmkey.Blob) (crypto.Signer, error) {
 	return t.LoadKey(*b)
 }
 
-// Sealer seals secrets, as the WireGuard key, with the TPM or the Secure
+// Sealer seals secrets with the TPM or the Secure
 // Enclave that would hold new device keys; where new keys go into a file,
 // Seal returns nil, nil and the secret stays in its file too.
 type Sealer struct{}

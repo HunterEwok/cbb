@@ -10,7 +10,7 @@ func TestCheckClock(t *testing.T) {
 	if got := checkClock("member/src/node.rs", read); len(got) != 1 {
 		t.Errorf("a wall clock read past uptime: %q", got)
 	}
-	for _, name := range []string{"member/src/uptime.rs", "member/src/relayd/tests.rs", "core/src/x.rs", "member/src/a.go"} {
+	for _, name := range []string{"member/src/uptime.rs", "member/src/service/tests.rs", "core/src/x.rs", "member/src/a.go"} {
 		if got := checkClock(name, read); len(got) != 0 {
 			t.Errorf("%s: %q", name, got)
 		}

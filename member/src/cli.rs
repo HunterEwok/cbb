@@ -121,25 +121,6 @@ pub(crate) fn rename(g: &Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// cbb takeover and cbb takeover -delay. On the records of 0.6 the root
-/// changes only with the recovery key (D-117): the service answers both
-/// with an error that points to cbb recovery, which is what they print.
-pub(crate) fn takeover(g: &Global, args: &[String]) -> Result<()> {
-    if args.first().is_some_and(|a| a == "-delay") {
-        let [d] = &args[1..] else {
-            return Err(usage(tr!("cbb takeover -delay <duration>, from 0s to 168h, as 72h")));
-        };
-        if help_flag(d) {
-            return Err(usage(tr!("cbb takeover -delay <duration>, from 0s to 168h, as 72h")));
-        }
-        ask(g, Header { value: d.clone(), ..header("takeover_delay") })?;
-        return Ok(());
-    }
-    let name = one_device(args, tr!("cbb takeover <name or device ID of the lost root>; cbb status shows it"))?;
-    ask(g, Header { device: name.into(), ..header("take_over") })?;
-    Ok(())
-}
-
 /// This device's status, or an error in no group.
 fn status_in_group(g: &Global) -> Result<crate::control::Status> {
     let m = ask(g, header("status"))?;
@@ -157,7 +138,7 @@ pub(crate) fn ttl(g: &Global, args: &[String]) -> Result<()> {
         [a, ..] if help_flag(a) => return Err(usage(use_text())),
         [_] | [_, _] => {
             let value = args.join(" ");
-            crate::service::on_live::ttl_values(&value).map_err(|e| usage(format!("{}: {e}", use_text())))?;
+            crate::service::group::ttl_values(&value).map_err(|e| usage(format!("{}: {e}", use_text())))?;
             ask(g, Header { value, ..header("ttl") })?;
         }
         _ => return Err(usage(use_text())),
@@ -315,14 +296,6 @@ pub(crate) fn resolve(g: &Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// cbb handover: like cbb takeover, the service answers it with an error
-/// that points to cbb recovery (D-117).
-pub(crate) fn handover(g: &Global, args: &[String]) -> Result<()> {
-    let name = one_device(args, tr!("cbb handover <name or device ID of an admin>; cbb status shows it"))?;
-    ask(g, Header { device: name.into(), ..header("hand_over") })?;
-    Ok(())
-}
-
 /// cbb mute and cbb unmute, on an admin.
 pub(crate) fn mute(g: &Global, args: &[String], unmute: bool) -> Result<()> {
     let use_ = if unmute { "cbb unmute -on DEVICE" } else { "cbb mute -on DEVICE [-for DURATION]" };
@@ -334,8 +307,8 @@ pub(crate) fn mute(g: &Global, args: &[String], unmute: bool) -> Result<()> {
             Some("for") if !unmute => {
                 let d = it.next().ok_or_else(|| usage(use_))?;
                 for_ms = crate::go_duration_ms(d).ok_or_else(|| usage(use_))?;
-                if !(1..=crate::mute::MAX_MS).contains(&for_ms) {
-                    return Err(usage(tr!("-for is from 1ms to {}", go_duration(crate::mute::MAX_MS))));
+                if !(1..=crate::MAX_MUTE_MS).contains(&for_ms) {
+                    return Err(usage(tr!("-for is from 1ms to {}", go_duration(crate::MAX_MUTE_MS))));
                 }
             }
             _ => return Err(usage(use_)),
@@ -416,9 +389,6 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
                 "Its root key is a file here: guard this computer, since whoever copies the file can act as the group's root. A group made on a phone keeps its root key in the phone's hardware."
             )
         );
-    }
-    if !s.key_problem.is_empty() {
-        println!("{}", tr!("This computer's own key is in a file too, although it has a TPM: {}.", s.key_problem));
     }
     if let Some(sheet) = sheet {
         println!();
@@ -623,9 +593,6 @@ mod tests {
             seen.lock().unwrap().push(m.header.clone());
             let named = Header { name: m.header.device.clone(), ..Default::default() };
             match m.header.op.as_str() {
-                "take_over" | "hand_over" | "takeover_delay" => {
-                    vec![control::failure(&Error::msg("the root changes only with the recovery key: cbb recovery"))]
-                }
                 "key_level" => vec![control::reply(Header::default(), Vec::new())],
                 "status" => {
                     let s = Status { group: "home".into(), key_level: "hardware".into(), ..Default::default() };
@@ -637,12 +604,7 @@ mod tests {
                     vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())]
                 }
                 "new" => {
-                    let s = Status {
-                        group: "home".into(),
-                        key_level: "hardware".into(),
-                        key_problem: "the TPM refused".into(),
-                        ..Default::default()
-                    };
+                    let s = Status { group: "home".into(), key_level: "hardware".into(), ..Default::default() };
                     let sheet =
                         br#"{"sheet":"AAAA BBBB\nCCCC DDDD","qr":"cbb-recovery:x","root_in_file":true}"#.to_vec();
                     vec![control::reply(Header { status: Some(s), ..Default::default() }, sheet)]
@@ -691,26 +653,6 @@ mod tests {
         for args in [&[][..], &["pi", "tv"], &["-allow-file-key", "pi"], &["-other", "pi"]] {
             refused(admin(&g, &a(args)));
         }
-
-        // cbb takeover and cbb handover are unavailable: the service's
-        // error points to cbb recovery (D-117).
-        for r in [takeover(&g, &a(&["root"])), takeover(&g, &a(&["-delay", "72h"])), handover(&g, &a(&["pi"]))] {
-            let e = r.unwrap_err();
-            assert!(!is_usage(&e) && e.to_string().contains("cbb recovery"), "{e}");
-        }
-        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.device, h.value)).collect();
-        assert_eq!(
-            ops,
-            [
-                ("take_over".to_string(), "root".to_string(), String::new()),
-                ("takeover_delay".into(), String::new(), "72h".into()),
-                ("hand_over".into(), "pi".into(), String::new()),
-            ]
-        );
-        for args in [&[][..], &["-delay"], &["-delay", "-h"], &["-delay", "1h", "2h"], &["--help"], &["a", "b"]] {
-            refused(takeover(&g, &a(args)));
-        }
-        refused(handover(&g, &a(&[])));
 
         // cbb resolve, cbb network and cbb new take no arguments.
         resolve(&g, &[]).unwrap();

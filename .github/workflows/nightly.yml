@@ -62,9 +62,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { package: ./internal/forward, target: FuzzForwardWire }
-          - { package: ./internal/forward, target: FuzzRegister }
-          - { package: ./internal/blind, target: FuzzCredential }
           - { package: ./internal/pasteboard, target: FuzzDecodeDIB }
           - { package: ./internal/tvremote/appletv/wire, target: FuzzUnpack }
           - { package: ./internal/tvremote/appletv/wire, target: FuzzDecodePlist }
@@ -240,7 +237,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [control, next_frames, relay_wire]
+        target: [control, next_frames]
     defaults:
       run:
         working-directory: member/
@@ -382,7 +379,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { package: ./internal/blind, floor: 75 }
           - { package: ./internal/mdns, floor: 60 }
           - { package: ./internal/pasteboard, floor: 70 }
           - { package: ./internal/tvremote/appletv/wire, floor: 70 }
@@ -447,7 +443,7 @@ jobs:
     if: github.event.schedule != '41 3 * * 1'
     name: miri (the C functions of ffi)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -455,9 +451,11 @@ jobs:
       - name: the nightly toolchain with Miri
         run: rustup toolchain install nightly --profile minimal --component miri,rust-src
       - name: cargo miri test
-        # The phone's engine works on files and a member's crates, which Miri
-        # does not run; its C functions are tested with the fake engine.
-        run: cargo +nightly miri test --locked -p cbb-ffi --lib -- --skip engine::phone
+        # The phone's engine keeps files and asks the clock, which Miri runs
+        # only with its isolation off.
+        env:
+          MIRIFLAGS: -Zmiri-disable-isolation
+        run: cargo +nightly miri test --locked -p cbb-ffi --lib
 
   asan:
     if: github.event.schedule != '41 3 * * 1'
@@ -477,11 +475,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: the nightly toolchain, and swtpm for the keys in a TPM
-        run: |
-          rustup toolchain install nightly --profile minimal --component rust-src
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends swtpm
+      - name: the nightly toolchain
+        run: rustup toolchain install nightly --profile minimal --component rust-src
       - name: the Rust tests
         run: |
           cargo +nightly test --locked -Zbuild-std --target x86_64-unknown-linux-gnu -p cbb-member
@@ -491,7 +486,7 @@ jobs:
           cargo +nightly build --locked -Zbuild-std --target x86_64-unknown-linux-gnu --release -p cbb-member --features testhooks
           bin="$PWD/target/x86_64-unknown-linux-gnu/release"
           CGO_ENABLED=0 go build -tags testhooks -trimpath -o "$bin/cbb-helper" ./cmd/cbb-helper
-          CBB_TEST_RUST_SERVICE="$bin/cbb" CBB_TEST_ALONE="$bin/cbb" go test -timeout 60m ./internal/service
+          CBB_TEST_RUST_SERVICE="$bin/cbb" go test -timeout 20m ./internal/service
 
   # The Rust core's branches, which only a nightly compiler counts
   # (docs/testing.md, "Coverage"): the row rust-core/branches of the table,
@@ -525,18 +520,14 @@ jobs:
           if-no-files-found: ignore
 
   # A test that fails one run in ten never shows on a pull request's single run
-  # until it blocks one. Each test of the members runs ten times here, against
-  # the Rust service with its helper and alone, and the summary lists every test that
+  # until it blocks one. Each test of the service runs ten times here, against
+  # the Rust cbb with its helper, and the summary lists every test that
   # failed and how often; docs/testing.md, "Unstable tests", keeps the list.
   unstable:
     if: github.event.schedule != '41 3 * * 1'
-    name: unstable tests (${{ matrix.member }})
+    name: unstable tests
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        member: [service, alone]
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -552,23 +543,15 @@ jobs:
           cargo build --locked --release -p cbb-member --features testhooks
           CGO_ENABLED=0 go build -tags testhooks -trimpath -o target/release/cbb-helper ./cmd/cbb-helper
       - name: each test ten times
-        env:
-          MEMBER: ${{ matrix.member }}
         run: |
-          export CBB_TEST_ALONE="$PWD/target/release/cbb"
-          if [ "$MEMBER" = alone ]; then
-            set -- ./internal/service -run 'TestAlone'
-          else
-            export CBB_TEST_RUST_SERVICE="$PWD/target/release/cbb"
-            set -- ./internal/service ./internal/tunnel -skip 'TestAlone'
-          fi
-          go test -json -count=10 -timeout 100m "$@" >"$RUNNER_TEMP/tests.json" || true
+          CBB_TEST_RUST_SERVICE="$PWD/target/release/cbb" \
+            go test -json -count=10 -timeout 40m ./internal/service >"$RUNNER_TEMP/tests.json" || true
           jq -r 'select(.Action == "fail" and .Test != null) | "\(.Package) \(.Test)"' "$RUNNER_TEMP/tests.json" |
             sort | uniq -c | sort -rn >"$RUNNER_TEMP/failed.txt"
           jq -r 'select(.Action == "fail" and .Test == null) | .Package' "$RUNNER_TEMP/tests.json" |
             sort -u >"$RUNNER_TEMP/packages.txt"
           {
-            echo "### Unstable tests ($MEMBER), failures in 10 runs"
+            echo "### Unstable tests, failures in 10 runs"
             echo '```'
             if [ -s "$RUNNER_TEMP/failed.txt" ]; then cat "$RUNNER_TEMP/failed.txt"; else echo "(none)"; fi
             echo '```'
@@ -582,7 +565,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unstable-${{ matrix.member }}
+          name: unstable
           path: ${{ runner.temp }}/tests.json
           if-no-files-found: ignore
 

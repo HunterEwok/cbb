@@ -4,8 +4,7 @@
 # What every engine of the app API shares (docs/api.md, "Engines"): the
 # dispatcher that decodes a request, checks it and encodes the answer, the
 # errors, the engine on the bus (src/cpb.rs), which the phones' apps run in
-# ffi/, and the fake engine. The service's engine on the core 0.6 lives in
-# member/.
+# ffi/ and the computers' service in member/, and the fake engine.
 [package]
 name = "cbb-engine"
 version = "0.1.0"
@@ -31,9 +30,6 @@ zeroize = { version = "1.9", features = ["alloc"], optional = true }
 cpb = ["json", "dep:cbb-bus", "dep:zeroize"]
 # json: reading the answers of the core's JSON entry point (src/json.rs).
 json = ["dep:cbb-core", "dep:serde_json"]
-# v06: what the service's engine on the core 0.6 needs of the API
-# (src/v06.rs); it goes with the core 0.6.
-v06 = ["json"]
 
 [dev-dependencies]
 # The test group of four devices (bus/tests/group), which the tests of the

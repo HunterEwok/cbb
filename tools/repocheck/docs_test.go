@@ -223,7 +223,7 @@ func TestCheckPorts(t *testing.T) {
 	files := map[string][]byte{
 		"internal/mdns/mdns.go":       []byte("const Port = 5353\n"),
 		"internal/service/service.go": []byte("const (\n\tMemberPort = 8764\n\tbacklog = 32\n)\n"),
-		"cmd/cbb-forward/main.go":     []byte(`v := fs.String("vless-listen", ":443", "")`),
+		"cmd/cbb-helper/main.go":      []byte(`v := fs.String("listen", ":443", "")`),
 		"member/src/tunnel.rs":        []byte("const MEMBER_PORT: u16 = 8765;\n"),
 		"internal/third_party/x/x.go": []byte("const Port = 9999\n"),
 		"internal/service/x_test.go":  []byte("const testPort = 1234\n"),

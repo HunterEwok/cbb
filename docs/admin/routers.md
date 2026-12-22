@@ -100,7 +100,7 @@ Supported on FreeBSD 15 (`amd64` and `arm64`) and OPNsense running on FreeBSD 15
 
 | Component | Location and behavior |
 |---|---|
-| Program | `/usr/local/bin/cbb` (with `cbb-helper`, `cbb-forward`, and `cbb-relay` beside it) |
+| Program | `/usr/local/bin/cbb` (with `cbb-helper` beside it) |
 | Service | `/usr/local/etc/rc.d/cbb`, running through `daemon(8)` with `cbb_enable="YES"` in `/etc/rc.conf` |
 | Settings | `/usr/local/etc/cbb/cbb.env` |
 | Keys and group state | `/var/db/cbb` |

@@ -29,7 +29,7 @@ for n in 1 2; do
 	dir=$(cd "$tmp/src$n" && CARGO_HOME=$home CBB_RELEASE_BUILD=1 CBB_VERSION=$version CBB_SOURCE=reproducible \
 		sh packaging/build.sh "$target")
 	mkdir -p "$tmp/out$n"
-	for f in cbb cbb-relay cbb.exe cbbw.exe cbb-relay.exe; do
+	for f in cbb cbb.exe cbbw.exe; do
 		[ ! -f "$tmp/src$n/$dir/$f" ] || cp "$tmp/src$n/$dir/$f" "$tmp/out$n/"
 	done
 	(cd "$tmp/src$n" && GOOS=${target%%/*} GOARCH=${target#*/} go build -trimpath \

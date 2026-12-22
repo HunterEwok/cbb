@@ -3,26 +3,6 @@
   "id": "cbb-audit-1",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/content.rs",
-    "name": "prune_keeps_the_newest"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/paste_test.go",
-    "name": "TestCommandSignedBeforeStart"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/commands/tests.rs",
-    "name": "the_root_commands_a_member_once"
-   },
-   {
     "lang": "rust",
     "file": "member/src/service.rs",
     "name": "paste_goes_to_the_user_at_the_screen"
@@ -67,26 +47,6 @@
  {
   "id": "cbb-audit-2",
   "tests": [
-   {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/content.rs",
-    "name": "prune_keeps_the_newest"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/paste_test.go",
-    "name": "TestCommandSignedBeforeStart"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/commands/tests.rs",
-    "name": "the_root_commands_a_member_once"
-   },
    {
     "lang": "rust",
     "file": "member/src/service.rs",
@@ -133,26 +93,6 @@
   "id": "cbb-audit-4",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/content.rs",
-    "name": "prune_keeps_the_newest"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/paste_test.go",
-    "name": "TestCommandSignedBeforeStart"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/commands/tests.rs",
-    "name": "the_root_commands_a_member_once"
-   },
-   {
     "lang": "rust",
     "file": "member/src/service.rs",
     "name": "paste_goes_to_the_user_at_the_screen"
@@ -197,26 +137,6 @@
  {
   "id": "cbb-audit-5",
   "tests": [
-   {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/content.rs",
-    "name": "prune_keeps_the_newest"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/paste_test.go",
-    "name": "TestCommandSignedBeforeStart"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/commands/tests.rs",
-    "name": "the_root_commands_a_member_once"
-   },
    {
     "lang": "rust",
     "file": "member/src/service.rs",
@@ -268,16 +188,6 @@
     "name": "TestStrictManifests"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestRegistrationUnderFirstPeriodKey"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestVLESSScansApart"
-   },
-   {
     "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "strict"
@@ -291,16 +201,6 @@
     "lang": "go",
     "file": "internal/clip/media_test.go",
     "name": "TestStrictManifests"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestRegistrationUnderFirstPeriodKey"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestVLESSScansApart"
    },
    {
     "lang": "rust",
@@ -318,16 +218,6 @@
     "name": "TestStrictManifests"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestRegistrationUnderFirstPeriodKey"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestVLESSScansApart"
-   },
-   {
     "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "strict"
@@ -343,16 +233,6 @@
     "name": "TestStrictManifests"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestRegistrationUnderFirstPeriodKey"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestVLESSScansApart"
-   },
-   {
     "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "strict"
@@ -362,11 +242,6 @@
  {
   "id": "cbb-audit-10",
   "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/nettest/relay.rs",
-    "name": "notes_of_the_watch"
-   },
    {
     "lang": "rust",
     "file": "core/src/vectors.rs",
@@ -379,11 +254,6 @@
   "tests": [
    {
     "lang": "rust",
-    "file": "member/src/nettest/relay.rs",
-    "name": "notes_of_the_watch"
-   },
-   {
-    "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "hlc_ahead"
    }
@@ -392,11 +262,6 @@
  {
   "id": "cbb-audit-12",
   "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/nettest/relay.rs",
-    "name": "notes_of_the_watch"
-   },
    {
     "lang": "rust",
     "file": "core/src/vectors.rs",
@@ -409,11 +274,6 @@
   "tests": [
    {
     "lang": "rust",
-    "file": "member/src/nettest/relay.rs",
-    "name": "notes_of_the_watch"
-   },
-   {
-    "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "hlc_ahead"
    }
@@ -424,11 +284,6 @@
   "tests": [
    {
     "lang": "rust",
-    "file": "member/src/nettest/relay.rs",
-    "name": "notes_of_the_watch"
-   },
-   {
-    "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "hlc_ahead"
    }
@@ -437,26 +292,6 @@
  {
   "id": "cbb-audit-15",
   "tests": [
-   {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/content.rs",
-    "name": "prune_keeps_the_newest"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/paste_test.go",
-    "name": "TestCommandSignedBeforeStart"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/commands/tests.rs",
-    "name": "the_root_commands_a_member_once"
-   },
    {
     "lang": "rust",
     "file": "member/src/service.rs",
@@ -503,26 +338,6 @@
   "id": "cbb-audit-16",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/content.rs",
-    "name": "prune_keeps_the_newest"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/paste_test.go",
-    "name": "TestCommandSignedBeforeStart"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/commands/tests.rs",
-    "name": "the_root_commands_a_member_once"
-   },
-   {
     "lang": "rust",
     "file": "member/src/service.rs",
     "name": "paste_goes_to_the_user_at_the_screen"
@@ -567,26 +382,6 @@
  {
   "id": "cbb-audit-17",
   "tests": [
-   {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/content.rs",
-    "name": "prune_keeps_the_newest"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/paste_test.go",
-    "name": "TestCommandSignedBeforeStart"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/commands/tests.rs",
-    "name": "the_root_commands_a_member_once"
-   },
    {
     "lang": "rust",
     "file": "member/src/service.rs",
@@ -633,26 +428,6 @@
   "id": "cbb-audit-18",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/content.rs",
-    "name": "prune_keeps_the_newest"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/paste_test.go",
-    "name": "TestCommandSignedBeforeStart"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/commands/tests.rs",
-    "name": "the_root_commands_a_member_once"
-   },
-   {
     "lang": "rust",
     "file": "member/src/service.rs",
     "name": "paste_goes_to_the_user_at_the_screen"
@@ -698,26 +473,6 @@
   "id": "cbb-audit-27",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/content.rs",
-    "name": "prune_keeps_the_newest"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/paste_test.go",
-    "name": "TestCommandSignedBeforeStart"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/commands/tests.rs",
-    "name": "the_root_commands_a_member_once"
-   },
-   {
     "lang": "rust",
     "file": "member/src/service.rs",
     "name": "paste_goes_to_the_user_at_the_screen"
@@ -762,26 +517,6 @@
  {
   "id": "cbb-audit-28",
   "tests": [
-   {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/content.rs",
-    "name": "prune_keeps_the_newest"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/paste_test.go",
-    "name": "TestCommandSignedBeforeStart"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/commands/tests.rs",
-    "name": "the_root_commands_a_member_once"
-   },
    {
     "lang": "rust",
     "file": "member/src/service.rs",
@@ -870,142 +605,12 @@
   ]
  },
  {
-  "id": "cbb-audit-49",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestRegistrationKeepsNoRecords"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestRegistrationRemembersVersions"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsKeepsGroupsAgainstNewTags"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsKeepsTheLongestExpiry"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsBoundsAnEntrysLife"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsWriteLeavesTheLock"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsWideNetworkLeavesRoom"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestRefusedRegistrationLeavesForwarder"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-50",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestRegistrationKeepsNoRecords"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestRegistrationRemembersVersions"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsKeepsGroupsAgainstNewTags"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsKeepsTheLongestExpiry"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsBoundsAnEntrysLife"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsWriteLeavesTheLock"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-51",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestRegistrationKeepsNoRecords"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestRegistrationRemembersVersions"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsKeepsGroupsAgainstNewTags"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsKeepsTheLongestExpiry"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsBoundsAnEntrysLife"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsWriteLeavesTheLock"
-   }
-  ]
- },
- {
   "id": "cbb-audit-52",
   "tests": [
    {
     "lang": "go",
     "file": "internal/attest/android_test.go",
     "name": "TestCheckAndroidIssuers"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
    },
    {
     "lang": "rust",
@@ -1033,11 +638,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -1046,11 +646,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
    }
   ]
  },
@@ -1063,21 +658,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
-   },
-   {
     "lang": "rust",
     "file": "core/src/wire.rs",
     "name": "reasons_are_cleaned"
@@ -1103,11 +683,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -1116,11 +691,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
    }
   ]
  },
@@ -1133,21 +703,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
-   },
-   {
     "lang": "rust",
     "file": "core/src/wire.rs",
     "name": "reasons_are_cleaned"
@@ -1173,11 +728,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -1186,11 +736,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
    }
   ]
  },
@@ -1203,21 +748,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
-   },
-   {
     "lang": "rust",
     "file": "core/src/wire.rs",
     "name": "reasons_are_cleaned"
@@ -1243,11 +773,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -1256,11 +781,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
    }
   ]
  },
@@ -1273,21 +793,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
-   },
-   {
     "lang": "rust",
     "file": "core/src/wire.rs",
     "name": "reasons_are_cleaned"
@@ -1313,11 +818,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -1326,11 +826,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
    }
   ]
  },
@@ -1343,21 +838,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
-   },
-   {
     "lang": "rust",
     "file": "core/src/wire.rs",
     "name": "reasons_are_cleaned"
@@ -1383,11 +863,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -1396,11 +871,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
    }
   ]
  },
@@ -1413,21 +883,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
-   },
-   {
     "lang": "rust",
     "file": "core/src/wire.rs",
     "name": "reasons_are_cleaned"
@@ -1453,11 +908,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -1466,11 +916,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
    }
   ]
  },
@@ -1483,21 +928,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
-   },
-   {
     "lang": "rust",
     "file": "core/src/wire.rs",
     "name": "reasons_are_cleaned"
@@ -1523,11 +953,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -1536,11 +961,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
    }
   ]
  },
@@ -1553,21 +973,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
-   },
-   {
     "lang": "rust",
     "file": "core/src/wire.rs",
     "name": "reasons_are_cleaned"
@@ -1593,11 +998,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -1606,11 +1006,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
    }
   ]
  },
@@ -1623,21 +1018,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
-   },
-   {
     "lang": "rust",
     "file": "core/src/wire.rs",
     "name": "reasons_are_cleaned"
@@ -1663,11 +1043,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -1676,11 +1051,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
    }
   ]
  },
@@ -1693,21 +1063,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
-   },
-   {
     "lang": "rust",
     "file": "core/src/wire.rs",
     "name": "reasons_are_cleaned"
@@ -1733,11 +1088,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -1746,11 +1096,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
    }
   ]
  },
@@ -1773,11 +1118,6 @@
   "id": "cbb-audit-69",
   "tests": [
    {
-    "lang": "rust",
-    "file": "member/src/nettest/relayd.rs",
-    "name": "a_refused_registration_leaves_nothing"
-   },
-   {
     "lang": "go",
     "file": "internal/pasteboard/dib_test.go",
     "name": "TestImageBytesCoverDecoding"
@@ -1801,126 +1141,6 @@
     "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "strict"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
-   },
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestCount"
-   },
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestCountProperty"
-   },
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestRates"
-   },
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestPayers"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestRefusedRegistrationLeavesForwarder"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsWideNetworkLeavesRoom"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsBudgetProperty"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestRegistrationKeepsNoRecords"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsMemoryBounded"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersLeaveTheScanBudget"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestKnownClientKeepsItsGroup"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-70",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestCount"
-   },
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestCountProperty"
-   },
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestRates"
-   },
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestPayers"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestRefusedRegistrationLeavesForwarder"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsWideNetworkLeavesRoom"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsBudgetProperty"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestRegistrationKeepsNoRecords"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsMemoryBounded"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersLeaveTheScanBudget"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestKnownClientKeepsItsGroup"
    }
   ]
  },
@@ -1928,11 +1148,6 @@
   "id": "cbb-audit-72",
   "tests": [
    {
-    "lang": "rust",
-    "file": "member/src/nettest/relayd.rs",
-    "name": "a_refused_registration_leaves_nothing"
-   },
-   {
     "lang": "go",
     "file": "internal/pasteboard/dib_test.go",
     "name": "TestImageBytesCoverDecoding"
@@ -1956,11 +1171,6 @@
     "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "strict"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
    }
   ]
  },
@@ -1968,11 +1178,6 @@
   "id": "cbb-audit-73",
   "tests": [
    {
-    "lang": "rust",
-    "file": "member/src/nettest/relayd.rs",
-    "name": "a_refused_registration_leaves_nothing"
-   },
-   {
     "lang": "go",
     "file": "internal/pasteboard/dib_test.go",
     "name": "TestImageBytesCoverDecoding"
@@ -1996,11 +1201,6 @@
     "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "strict"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
    }
   ]
  },
@@ -2008,11 +1208,6 @@
   "id": "cbb-audit-74",
   "tests": [
    {
-    "lang": "rust",
-    "file": "member/src/nettest/relayd.rs",
-    "name": "a_refused_registration_leaves_nothing"
-   },
-   {
     "lang": "go",
     "file": "internal/pasteboard/dib_test.go",
     "name": "TestImageBytesCoverDecoding"
@@ -2036,11 +1231,6 @@
     "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "strict"
-   },
-   {
-    "lang": "go",
-    "file": "internal/service/media_away_test.go",
-    "name": "TestMediaAway"
    }
   ]
  },
@@ -2051,21 +1241,6 @@
     "lang": "go",
     "file": "internal/attest/android_test.go",
     "name": "TestCheckAndroidIssuers"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersScanApart"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestSourceTablesKeepNewClients"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/link/tests.rs",
-    "name": "the_rounds_are_bounded"
    },
    {
     "lang": "rust",
@@ -2093,11 +1268,6 @@
     "name": "TestImageDIBV5SubImage"
    },
    {
-    "lang": "rust",
-    "file": "member/src/relayd/wire3.rs",
-    "name": "frames_are_read_exactly"
-   },
-   {
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestSeqStepFromNothing"
@@ -2106,151 +1276,6 @@
     "lang": "go",
     "file": "internal/release/release_test.go",
     "name": "TestLifetimeInRange"
-   },
-   {
-    "lang": "go",
-    "file": "internal/vless/vless_test.go",
-    "name": "TestUserOfEachClient"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-77",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestRegistrationKeepsNoRecords"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestRegistrationRemembersVersions"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsKeepsGroupsAgainstNewTags"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsKeepsTheLongestExpiry"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsBoundsAnEntrysLife"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestVersionsWriteLeavesTheLock"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-78",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestCount"
-   },
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestCountProperty"
-   },
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestRates"
-   },
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestPayers"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestRefusedRegistrationLeavesForwarder"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsWideNetworkLeavesRoom"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsBudgetProperty"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestRegistrationKeepsNoRecords"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsMemoryBounded"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestVLESSUsersLeaveTheScanBudget"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/scan_sources_test.go",
-    "name": "TestKnownClientKeepsItsGroup"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-80",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/nettest/relayd.rs",
-    "name": "a_device_left_out_goes"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/nettest/relayd.rs",
-    "name": "credentials_it_refuses"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-87",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/budget/budget_test.go",
-    "name": "TestCountProvider"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsProviderLeavesRoom"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-91",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/tunnel/conn_test.go",
-    "name": "TestConnKeepsItsAddresses"
-   },
-   {
-    "lang": "go",
-    "file": "internal/tunnel/conn_test.go",
-    "name": "TestAcceptSkipsAClosedConn"
    }
   ]
  },
@@ -2266,21 +1291,6 @@
     "lang": "rust",
     "file": "core/src/records/tests/recovery.rs",
     "name": "a_head_naming_an_earlier_root_is_void"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-97",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/service/evidence_tpm_test.go",
-    "name": "TestRootKeyLevelFollowsItsStore"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/service/on_live/tests.rs",
-    "name": "a_computer_pairs_with_the_window_of_a_new_group"
    }
   ]
  },
@@ -2301,11 +1311,6 @@
     "lang": "rust",
     "file": "core/src/format/tests.rs",
     "name": "a_document_holds_a_bounded_number_of_items"
-   },
-   {
-    "lang": "go",
-    "file": "internal/blind/blind_test.go",
-    "name": "TestItemsInAll"
    }
   ]
  },
@@ -2395,117 +1400,12 @@
   ]
  },
  {
-  "id": "cbb-audit-108",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/hub.rs",
-    "name": "a_clients_handshakes_keep_the_index_table_bounded"
-   }
-  ]
- },
- {
   "id": "cbb-audit-109",
   "tests": [
    {
     "lang": "rust",
     "file": "member/src/pushd/tests.rs",
     "name": "a_trickled_handshake_is_cut_at_the_hello_deadline"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-110",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/mesh/tests.rs",
-    "name": "few_unknown_keys_wait_for_their_intro_at_once"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/mesh/tests.rs",
-    "name": "an_intro_frame_is_bounded_by_the_widest_intro"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-111",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/hub.rs",
-    "name": "only_the_hubs_own_dial_names_a_tunnel_address"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-112",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/relayd/tests.rs",
-    "name": "an_away_groups_period_keeps_its_key"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-113",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/mesh/tests.rs",
-    "name": "a_halted_group_only_exchanges_records"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-114",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/mesh/tests.rs",
-    "name": "a_tunneled_connection_is_of_the_device_of_its_tunnel_address"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-115",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/mesh/tests.rs",
-    "name": "a_copy_with_images_brings_its_blob_and_it_opens"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-116",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/tunnel.rs",
-    "name": "a_udp_sender_is_this_users_by_the_table"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-117",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/hub.rs",
-    "name": "an_initiation_pays_for_each_tunnel_it_is_tried_in"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-118",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/relayd/tests.rs",
-    "name": "an_admins_highest_version_does_not_lock_the_root_out"
    }
   ]
  },
@@ -2529,23 +1429,8 @@
   "tests": [
    {
     "lang": "rust",
-    "file": "member/src/mesh/tests.rs",
-    "name": "a_result_counts_only_from_the_device_commanded"
-   },
-   {
-    "lang": "rust",
     "file": "member/src/pushd/h2.rs",
     "name": "a_long_header_block_is_kept_to_a_frame"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-121",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/service/api/tests.rs",
-    "name": "a_process_belongs_to_the_user_who_opened_it"
    }
   ]
  },
@@ -2576,26 +1461,6 @@
     "lang": "go",
     "file": "internal/mediafile/send_test.go",
     "name": "TestSaveRefuses"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-124",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestDroppedRegistrationLeavesNoClients"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-125",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/forward/budget_test.go",
-    "name": "TestVersionsUnknownSourceLeavesRoom"
    }
   ]
  },
@@ -2680,16 +1545,6 @@
   ]
  },
  {
-  "id": "cbb-audit-132",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/mesh/tests.rs",
-    "name": "the_member_port_takes_members_and_pairings"
-   }
-  ]
- },
- {
   "id": "cbb-audit-134",
   "tests": [
    {
@@ -2732,11 +1587,6 @@
  {
   "id": "cbb-audit-138",
   "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/set.rs",
-    "name": "an_apps_key_wraps_the_local_key"
-   },
    {
     "lang": "swift",
     "file": "apps/ios/CBBKit/Tests/CBBKitTests/EngineTests.swift",
@@ -2815,21 +1665,6 @@
   ]
  },
  {
-  "id": "cbb-audit-145",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/discovery.rs",
-    "name": "a_loss_stops_only_an_unrecorded_member"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/discovery.rs",
-    "name": "dials_at_most_max_found"
-   }
-  ]
- },
- {
   "id": "cbb-audit-146",
   "tests": [
    {
@@ -2870,42 +1705,12 @@
   ]
  },
  {
-  "id": "cbb-audit-150",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestRegistrationEndsWhenTheHubSendsMore"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-151",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestAcceptFailures"
-   }
-  ]
- },
- {
   "id": "cbb-audit-152",
   "tests": [
    {
     "lang": "go",
     "file": "internal/tvremote/appletv/wire/wire_test.go",
     "name": "TestPlist"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-153",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/forward/state_test.go",
-    "name": "TestKeepChecksAgain"
    }
   ]
  },
@@ -2946,31 +1751,6 @@
     "lang": "ets",
     "file": "apps/harmony/entry/src/ohosTest/ets/test/Model.test.ets",
     "name": "decodes_only_images_that_fit"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-157",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestHelloTakesNoOnesAddress"
-   },
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestForgedHandshakesSpareAClient"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-158",
-  "tests": [
-   {
-    "lang": "go",
-    "file": "internal/forward/forward_test.go",
-    "name": "TestSessionLimits"
    }
   ]
  },

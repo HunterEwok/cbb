@@ -65,7 +65,7 @@ All C functions beside `cbb_call` and the engine's return JSON answers in the fo
 `{"error": {"message": "...", "details": "..."}}` (without an `abi` field), except caught panics
 which return the standard code `5` panic envelope.
 
-The Go programs (`cbb-helper`, `cbb-forward`, and the end-to-end tests) do not link the Rust core
+The Go programs (`cbb-helper` and the end-to-end tests) do not link the Rust core
 and keep no group state of their own. `internal/clip` defines the clipboard kinds and manifests
 shared between the helper and the desktop tray app, and `internal/group` holds only shared key and
 name helpers.
@@ -89,71 +89,74 @@ app draws its codes with it, since watchOS has no QR code filter (D-155).
 
 A computer's control socket ([Protocol](protocol.md), section 8) takes these operations. Text and
 binary payloads follow the JSON header according to `len`, and multi-message responses mark the
-final message with `done`.
+final message with `done`. What is about the group and its clipboard, the engine answers
+([The app API](api.md), "The engine on the bus"). An operation that waits for the bus ends with the
+error `bus/not_built`, one that CBB has not written with `engine/not_written`; in no group most end
+with `group/none` ([On the bus](bus.md), "Not built").
+
+An operation that changes the group or another device goes on the admin socket, or on the control
+socket once the person at the screen confirms it.
 
 | `op` | `args` | `ok` |
 |---|---|---|
-| `copy` | the text as the payload, `kind` (`text`, the default, or `secret`), `via` (`copy`, the default, `phone`, or `universal-clipboard`) | `{}`. Always creates a clipboard event and writes to the member's own clipboard. |
-| `copy_media` | The payload is the optional plain-text alternative, followed by `{"op":"part", part}` (`part` = `{type?, path?, dir?, size?}`), `{"op":"data"}` chunks (at most 1 MiB each, totaling `size` bytes), and a closing `{"op":"part", done: true}`. | `{}`. Seals and caches the parts, broadcasts a `media` copy ([Wire format](format.md), section 10.3), and writes to the member's own clipboard. Fails if the copy exceeds this device's size limit, the manifest is invalid, or the byte stream does not match. |
-| `sync` | `on` (required boolean), `for_ms` (only with `on: false`, `1` to `2 592 000 000` ms / 30 days; `0` or omitted for indefinite), `device` (admin socket only: target device by name or ID, without `for_ms`) | `{"sync_off", "sync_off_ms", "muted", "muted_ms"}` (same as `muted`). Persists the sync state in `sync.json` and announces it in the next hello. With `device`: `{}` once the target answers `done` to the `mode` command ([Protocol](protocol.md), section 15), or an error. Without `device`, allowed on the control socket without admin confirmation. |
-| `muted` | none | `{"sync_off", "sync_off_ms", "muted", "muted_ms"}`: `sync_off` and `sync_off_ms` report whether sync is off and for how long; `muted` and `muted_ms` report whether an admin mute is active and for how long (`0` for until lifted). |
+| `status` | none | `{status}` (`control::Status`): `{device, group?, role, os?, peers?, version, left_old_group?, mode?, bug?, paste?, hub_allow?, keyboard?, release?, update?, update_command?, tvs?, actions?, stop?, removed?, media?, key_level?, ttl_ms?, secret_ttl_ms?, why?}`. |
+| `version` | none | `{status}` with `role`, `os`, and `version` set. Works whether or not the computer is in a group. |
+| `devices` | none | `{"devices"}`: this device first, then every device it has exchanged with since it started, `[{id, name, role, os, os_version, form, version, mode, muted, muted_until_ms, admin, root, frozen, online, last_seen_ms, self, listed, actions, forward_only, hub}]` (`control::Device`; empty or zero fields omitted). `root` marks the host of the bus, `actions` what this device may do to it. |
+| `view` | none | `{"view": {"tiles", "online", "others", "custom", "warnings"}}`: ordered tiles and collections (`{"device"}` or `{"collection": {id, name, devices}}`), online and total peer counts, whether a custom order exists, and `warnings` matching `why` when syncing is impaired ([App specification](apps.md)). |
+| `arrange` | `arrange` (`{"op": "move"|"into"|"out"|"new"|"rename"|"ungroup"|"reset", ...}`, as in `testdata/arrangement/vectors.json`) | Same as `view`, after saving the updated arrangement in `arrangement.json`. Rejects invalid edits atomically. |
+| `copy` | the text as the payload, `kind` (`text`, the default, or `secret`), `via` (`copy`, the default, `phone`, or `universal-clipboard`) | `{}`. Sends the text to the group and writes it to this computer's clipboard. A secret is not written yet. |
+| `paste` | none | `{kind}` plus UTF-8 payload of the text in this computer's clipboard. Errors with `the clipboard is empty` if none is available. |
+| `copy_media` | none | Sends images or files, whose stream follows. Not written yet. |
+| `copied_media` | none | A watcher's report of images or files in the clipboard. Not written yet. |
+| `paste_media` | none | Reads the images or files of the clipboard. Not written yet. |
+| `watch` | `kind`, `via`, `inject` (`desktop`, `tmux`, or `console`), `paste_only`, `act`, `images`, `files`, `html` + initial clipboard payload | `{}` (without `done`), then enters the watcher stream protocol ([Protocol](protocol.md), section 8). |
+| `sync` | `on` (required boolean), `for_ms` (only with `on: false`, up to 30 days; `0` or omitted for indefinite), `device` (another device, by name or ID, without `for_ms`) | The same as `muted`. Not written yet. |
+| `muted` | none | `{"standing": {sync_off, sync_off_ms, muted, muted_ms}}`: whether sync is off here, whether another device muted this one, and for how long (`0` for until lifted). |
+| `mute` | `device` (another device, by name or ID), `for_ms`? (`0` or absent for indefinite) | `{name}`. That device then neither sends its copies nor takes the group's. Not written yet. |
+| `unmute` | `device` | `{name}`. Ends the mute. Not written yet. |
+| `paste_on` | `device`, `method`?, `enter`?, `kind`? (`text` or `secret`) + UTF-8 payload | `{name}` once `device` pasted it ([Protocol](protocol.md), section 15). Text is sanitized before it is sent. Not written yet. |
+| `paste_receive` | `name` (`on` or `off`), `enter`?, `console`?, `no_lock_check`?, `device`?, `all`? | `{status}`. `on` saves local remote-paste settings (`no_lock_check` permits pasting when session lock status cannot be queried); `off` disables it here, or on `device` or on `all`, which is not written yet. Admin socket only. |
+| `keys` | `name` (`paste` or `enter`), `value` (user ID), `keys` (inject grant token) | `{}` when the grant matches an active `desktop` inject for that user on its first paste or permitted Enter press. Accepted only from root on the control socket (used by the uinput helper). |
+| `action_set` | `actions`: single-element array `[{name, on?, by?, any_key?, command?}]` | `{status}`. Configures a preset or custom quick action locally ([Protocol](protocol.md), section 15). Admin socket only. |
+| `action_remove` | `name` | `{status}`. Removes a custom quick action (presets can only be turned off). Admin socket only. |
+| `action_on` | `name`, `device` | `{name}` once `device` ran the action. Not written yet. |
+| `actions_off` | `device` or `all` | `{status}`. Turns every quick action off here, or on `device` or on `all`, which is not written yet. Admin socket only. |
+| `keyboard` | `name`? (`on`, `off`, `pair`, `type`, or empty for status), `keyboard`? (`{layout?, rate?, pastes?}`) + payload for `type` | `{status}`. Manages the Linux BlueZ Bluetooth HID keyboard (`pair` stays discoverable for 2 minutes). Admin socket only. |
+| `remote` | `name`? (`add`, `code`, `cancel`, `remove`, `pastes`, `type`, or empty), `address`?, `value`?, `new_name`?, `consent`?, `code`?, `device`? + payload for `type` | `{status}` with `status.tvs` (`[{name?, kind, host, pastes?, pairing?}]`). Pairs and drives Android TV / Google TV and Roku (`value: "roku"`, requires `consent`) devices on the local network. Admin socket only. |
+| `new` | none | Makes a new group with this computer as its host. Waits for the bus. |
+| `pair` | none | Adds a device to the group. The host only. Waits for the bus. |
+| `join` | none | Joins a group. Waits for the bus. |
+| `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Waits for the bus. |
+| `leave` | optional `force` (bool) | `{}`. Leaves the group; on the host, with `force`, closes it for everybody. The host waits for the bus, a member's leave is not written yet. |
+| `recover` | none | Makes this computer the group's host with the recovery key. Waits for the bus. |
+| `remove` | `device` (name or device ID, case-insensitive) | `{name}`, of the removed device. The host only. Waits for the bus. |
+| `rename` | `device` (name or ID), `name` (new name) | `{}`. The host only. Waits for the bus. |
+| `make_admin` | `device` | `{name}`. The host only. Not written yet. |
+| `take_admin` | `device` | `{name}`. The host only; the device stays in the group. Not written yet. |
+| `freeze` | `device` | `{name}`. Freezes a device. Not written yet. |
+| `thaw` | `device` | `{name}`. Ends the freeze. Not written yet. |
+| `resolve` | none | `{}`. Not written yet. |
+| `key_level` | `value` (`proven` or `hardware`) | `{}`. The host only. Not written yet. |
+| `ttl` | `value`: `"COPY [SECRET]"` durations (`1m`–`1h` for copies, `5s`–`1m` for secrets, `-` to keep a value) | `{}`. The host only. Not written yet. |
+| `dismiss` | `value`: the notice's ID | `{}`. Hides a notice on this device; allowed on the control socket without admin confirmation. |
+| `network` | none | Marks the networks this computer is on as known. Not written yet. |
+| `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `hub` or `hub-off` with `device`?, `move` with `device`, `relay` with `relays` and `consent`) | `{}`. Sync over the internet, the computer that serves it, and the relays. Changing it is not written yet. |
+| `hub_allow` | `name`? (`on` or `off`; none reads it) | `{status}` with `hub_allow`: whether this computer may serve the group over the internet. Setting it is not written yet. |
+| `hubs` | `hubs`: names or device IDs in priority order | `{}`. Which computers serve the group over the internet. Not written yet. |
+| `config` | `name`? (`max-copy` or `max-copy-away`), `value`? (size string such as `200MiB`) | `{status}` with `status.media` (`{max_copy, max_copy_away, failed?}` in bytes). Saves the setting first when `name` is given. |
+| `release` | payload: JSON `{keys, channel, release}` ([Protocol](protocol.md), section 16) | `{}`. Verifies the signed release and keeps it if newer. It does not go to the other devices yet. |
+| `release_held` | none | Payload: held release JSON `{keys, channel, release}`, or error if none is held. |
+| `release_file` | `value` (archive SHA-256), `part` (with `size`), followed by `data` chunks | `{}`. Keeps a verified release archive. Admin socket only. |
+| `release_get` | `value` (archive SHA-256) | Streams `{part}`, raw archive chunks, and closing `{done}` from the archives kept here. |
+| `release_want` | none | Payload: the archives the group's devices want from this one, `null` for none, as releases do not pass in the group yet. Admin socket only. |
+| `entries` | payload: signed entry points JSON `{keys, entries}` ([Protocol](protocol.md), section 16) | Keeps the entry points and passes them on. Not written yet. |
+| `entries_get` | none | The entry points kept here. Not written yet. |
+| `update_way` | none | How `cbb update` reaches the mirror through the group. Not written yet. |
 | `bug` | none | Payload containing the filtered bug report JSON from a panic before the last restart (empty if none waits); see [Bug reports](#bug-reports). |
 | `bug_allow` | payload `{"always"}` (boolean) | `{}`. Sends the pending bug report and optionally enables automatic sending. |
 | `bug_cancel` | none | `{}`. Discards the pending bug report without sending. |
-| `dismiss` | `value`: notice `id` (base64 record ID) | `{}`. Hides a dismissable notice from `status.notices` on this device; allowed on the control socket without admin confirmation. |
-| `devices` | none | `{"devices"}`: list of group devices `[{id, name, role, caps, os, store, skew_ms, form, os_version, version, mac, mode, muted, muted_until_ms, admin, root, frozen, online, last_seen_ms, self, listed, may_hub, forward_only, hub, hub_rank, offers_admin, through_hub}]` (`control::Device`; empty or zero fields omitted). Combines group records with connected peers' hellos (`mode` is `shared` or `own`; `muted_until_ms` and `last_seen_ms` are Unix milliseconds, `0` for indefinite mute), followed by connected unlisted peers (`listed: false`). `hub` indicates whether the device is a hub as known locally: itself while it is one; another device as it last said in `hubs` (t 16), else as this device holds its offer (with sync over the internet on or turned off again) or the `hubs` record lists it; `hub_rank` is the 1-based hub priority order ([Protocol](protocol.md), section 11). `offers_admin` marks a device that offered an admin key at pairing and is no admin yet; `through_hub` marks a device that is online only through a connected member that reaches it ([Protocol](protocol.md), section 4, "Reach"), with `online` set. |
-| `view` | none | `{"view": {"tiles", "online", "others", "custom", "warnings?"}}`: ordered tiles and collections (`{"device"}` or `{"collection": {id, name, devices}}`), online and total peer counts, whether a custom order exists, and `warnings` matching `why` when syncing is impaired (`member/src/view.rs`; [App specification](apps.md)). |
-| `arrange` | `arrange` (`{"op": "move"|"into"|"out"|"new"|"rename"|"ungroup"|"reset", ...}`, as in `testdata/arrangement/vectors.json`) | Same as `view`, after saving the updated arrangement in `arrangement.json`. Rejects invalid edits atomically. |
-| `version` | none | `{status}` with `role`, `os`, and `version` set. Works whether or not the computer is in a group. |
-| `paste` | none | `{kind}` plus UTF-8 payload of the member's own clipboard text (or the group's current text while sync is off). Errors with `the clipboard is empty` if none is available, or points to `cbb paste -o DIR` for media without text. |
-| `copied_media` | Same stream as `copy_media` | `{}`. Watcher report of a clipboard image or file change: sends to the group according to sync rules ([Protocol](protocol.md), section 5) without writing back to the local clipboard. |
-| `paste_media` | `value` (optional event ID for a remote paste copy) | Streams `{kind: "media"}` plus plain-text alternative payload, then `{part}` and data chunks (up to 1 MiB each), ending with `{}`. Fetches missing parts first when reading the clipboard. |
-| `config` | `name`? (`max-copy` or `max-copy-away`), `value`? (size string such as `200MiB`) | `{status}` with `status.media` (`{max_copy, max_copy_away, fetching?, fetched?, from?, failed?}` in bytes). Saves the setting first when `name` is given. |
-| `status` | none | `{status}` (`member/src/control.rs`): `{device, quiet?, group?, relay_group?, role, os?, peers?, version, left_old_group?, mode?, sync_until_ms?, bug?, muted?, muted_until_ms?, away?, paste?, keyboard?, release?, update?, tvs?, actions?, stop?, removed?, frozen?, media?, key_level?, key_problem?, ttl_ms?, secret_ttl_ms?, conflicts?, newer?, cert_ends_ms?, unreached?, port?, why?, notices?}`. When sync over the internet is on, `away` carries `{hub?, standby?, port?, clients?, obfuscated?, vless?, endpoints?, hub_device?, through?, keys_in_file?, forwarder?, relay?, error?, detail?, allow?}`, where `forwarder` is `{endpoint, registered?, seen?, entries_stale?, error?, detail?}` and `relay` is `{endpoint, connected?, online?, error?, detail?}`. |
-| `leave` | optional `force` (bool) | `{leave, reached}`: the devices removed first, and those of them that took their removal. Deletes keys and group files, disables remote paste and quick actions, and restarts in no group. On the root while other devices remain it is refused unless `force` is set, which removes every other device first and hands the removals to the devices connected then (D-138); accepted when the group file is damaged. |
-| `new` | none | `{status}`. Creates a new group with this computer as its root. Only valid when in no group. |
-| `pair` | none (`admins` is accepted for compatibility and has no effect; the root promotes devices with `make_admin`) | Opens a 5-minute home pairing window on the member port ([Protocol](protocol.md), section 6): streams `{code, invite, address, expires}`, optional `{refused}` entries on failed attempts (three wrong codes close the window), and `{name, done: true}` on success. Root or admin only; closing the connection closes the window. |
-| `join` | `{code, address?}` or `{invite, consent}` | Joins by home window six-digit `code` (browsing mDNS for `p=1` if `address` is empty) or by remote `invite` (`cbb://join#...`, requiring `consent`, streaming `{fingerprint}` before `{}`). Requests with `listen` or a `pair` carrying `code`, `addrs`, or `fingerprint` are refused. Closing the connection cancels. |
-| `invite` | `expires`? (seconds, default `3600`, maximum `86 400`) | Hub with admission authority only. Streams `{invite, expires}`, then `joining` (`{id, name, os, fingerprint}`) for each candidate (client replies with `{"op": "answer", consent}`), and finishes with `{name}`. Closing the connection cancels. |
-| `mute` | `device` (name or device ID), `for_ms`? (`1` to `2 592 000 000` ms; `0` or absent for indefinite) | `{}` or error. On an unfrozen admin, sends a signed `mute` command to `device`, or mutes this computer directly (saved in `mute.json`). Admin socket (or control socket for this device itself). |
-| `unmute` | `device` | `{}` or error. Sends a signed `unmute` command to `device`, or clears this computer's own mute (only an admin can clear a mute placed by another admin). |
-| `paste_on` | `device`, `method`?, `enter`?, `kind`? + UTF-8 payload (omitted when `kind` is `media`) | `{}` once `device` answers `done` to the signed `paste` command ([Protocol](protocol.md), section 15). Text is sanitized before signing. Admin socket only. |
-| `paste_receive` | `name` (`on` or `off`), `enter`?, `console`?, `no_lock_check`?, `device`?, `all`? | `{status}`. `on` saves local remote-paste settings (`no_lock_check` permits pasting when session lock status cannot be queried); `off` disables locally or sends `paste-off` to `device` or `all`. Admin socket only. |
-| `keyboard` | `name`? (`on`, `off`, `pair`, `type`, or empty for status), `keyboard`? (`{layout?, rate?, pastes?}`) + payload for `type` | `{status}`. Manages the Linux BlueZ Bluetooth HID keyboard (`pair` stays discoverable for 2 minutes). Admin socket only. |
-| `remote` | `name`? (`add`, `code`, `cancel`, `remove`, `pastes`, `type`, or empty), `address`?, `value`?, `new_name`?, `consent`?, `code`?, `device`? + payload for `type` | `{status}` with `status.tvs` (`[{name?, kind, host, pastes?, pairing?}]`). Pairs and drives Android TV / Google TV and Roku (`value: "roku"`, requires `consent`) devices on the local network. Admin socket only. |
-| `rename` | `device` (name or ID), `name` (new name) | `{name}` (previous name). Signs a new `device` record with the updated name. Admin socket only. |
-| `network` | none | `{status}`. Marks currently connected interfaces as trusted networks so the service advertises and accepts connections on them. Admin socket only. |
-| `answer` | `consent`? (boolean) | None. Responds to an interactive prompt on an open `invite` connection. |
-| `action_set` | `actions`: single-element array `[{name, on?, by?, any_key?, command?}]` | `{status}`. Configures a preset or custom quick action locally ([Protocol](protocol.md), section 15). Admin socket only. |
-| `action_remove` | `name` | `{status}`. Removes a custom quick action (presets can only be turned off). Admin socket only. |
-| `action_on` | `name`, `device` | `{}` once `device` completes the signed `action` command. Admin socket only. |
-| `actions_off` | `device` or `all` | `{status}`. Disables all quick actions locally or via signed commands to `device` or `all`. Admin socket only. |
-| `release` | payload: JSON `{keys, channel, release}` ([Protocol](protocol.md), section 16) | `{}`. Verifies the signed release, keeps it if newer, and relays it to peers. |
-| `release_file` | `value` (archive SHA-256), `part` (with `size`), followed by `data` chunks | `{}`. Stores a verified release archive to serve peers. Admin socket only. |
-| `keys` | `name` (`paste` or `enter`), `value` (user ID), `keys` (inject grant token) | `{}` when the grant matches an active `desktop` inject for that user on its first paste or permitted Enter press. Accepted only from root on the control socket (used by the uinput helper). |
-| `release_held` | none | Payload: held release JSON `{keys, channel, release}`, or error if none is held. |
-| `entries` | payload: signed entry points JSON `{keys, entries}` ([Protocol](protocol.md), section 16) | `{}`. Verifies, stores if newer, and relays to peers. |
-| `entries_get` | none | Payload: held signed entry points JSON `{keys, entries}`, or error if none or expired. |
-| `release_want` | none | Payload: JSON array of up to 16 archive names requested by peers' hellos that this hub lacks, or `null` on non-hubs. Admin socket only. |
-| `update_way` | none | Payload: JSON VLESS settings with the group's VLESS user ID for `cbb update`, or empty if VLESS is unavailable. Admin socket only. |
 | `confirm` | `value` (operation name), `name`?, `device`? | `{name, value}`. On Windows, returns `kept` (within 5-minute window), `register` (no Windows Hello key registered), or `sign` with a 32-byte base64 challenge valid for 120 seconds. Returns an error on other platforms ([Protocol](protocol.md), section 8). |
 | `confirm_key` | `name` (user SID), `value` (base64 PKCS #1 `RSAPublicKey`) | `{}`. Registers a Windows Hello public key for confirming admin actions. Admin socket only. |
-| `release_get` | `value` (archive SHA-256) | Streams `{part}`, raw archive chunks, and closing `{}` from local cache or peers. |
-| `watch` | `kind`, `via`, `inject` (`desktop`, `tmux`, or `console`), `paste_only`, `act`, `images`, `files`, `html` + initial clipboard payload | `{}` (without `done`), then enters the watcher stream protocol ([Protocol](protocol.md), section 8). |
-| `away` | `name`: `on` (`consent`), `off` (`device`?), `hub` (`addrs`, `port`, `forwarder`, `forwarder_key`, `obfuscate_on`?, `obfuscate_off`?, `vless_on`?, `vless_off`?, `keep`?, `consent`?; or with `device`, `forward_only`?), `hub-off` (`device`?, `force`?), `move` (`device`, `forwarder`?, `forwarder_key`?, `addrs`?), or `relay` (`relay`, `relay_key`, `relays`?, `consent`) | `{status}` (or `{relays}` when the root configures relays). Manages the tunnels for sync over the internet, hubs, forwarders, and relays ([Protocol](protocol.md), sections 11, 13, 14, and 15). Admin socket only. |
-| `remove` | `device` (name or device ID, case-insensitive) | `{name}` (removed device's name). Root or admin with required removal powers; refuses removing this device or the root. Admin socket only. |
-| `make_admin` | `device` | `{name}`. Root only; promotes a device using the admin key it offered when pairing with this root (`offered.json`). Admin socket only. |
-| `take_admin` | `device` | `{name}`. Root only; takes an admin's rights back, and the device stays in the group. Admin socket only. |
-| `take_over` | `device` | Always returns an error directing the user to `recover` (the root changes only with the recovery key). |
-| `takeover_delay` | `value` | Always returns an error directing the user to `recover`. |
-| `key_level` | `value` (`proven` or `hardware`) | `{}`. Root only; signs a `settings` record. Admin socket only. |
-| `ttl` | `value`: `"COPY [SECRET]"` durations (`1m`–`1h` for copies, `5s`–`1m` for secrets, `-` to keep a value) | `{}`. Root or admin; signs a `copies` record ([Protocol](protocol.md), section 10). Admin socket only. |
-| `hubs` | `hubs`: 1 to 16 names or device IDs in priority order | `{}`. Root or admin with hub power; signs a `hubs` record. Admin socket only. |
-| `freeze` | `device` | `{name}`. Unfrozen admin; freezes another admin computer (never the root or an admin phone). Admin socket only. |
-| `thaw` | `device` | `{name}`. Root only; ends all freezes on `device`. Admin socket only. |
-| `resolve` | none | `{name}` (comma-separated device names). Root only; voids both forked histories of every key that signed two. Admin socket only. |
-| `recover` | payload: recovery sheet text or QR code (or `name: "yubikey"` with YubiKey PIN as payload), optional `leave` (names or device IDs to exclude) | `{done: true}`. Promotes this computer to the group's root via the recovery key, excluding devices in `leave`, and restarts. Refuses if already the root. Admin socket only. |
-| `hand_over` | `device` | Always returns an error directing the user to `recover`. |
 
 ## Operations
 
@@ -268,10 +271,8 @@ period under a given send key, and requests a new endpoint after applying a devi
 
 ### Member sender and push service
 
-Computers and hubs send pushes through `member/src/pusher.rs` (`member/src/mesh/push.rs` wires the
-record set to it) to the `cbb-push` service (`member/src/pushd`).
-
-The sync layer interacts with `pusher.rs` solely through its seam:
+Computers and hubs of release 0.6 send pushes to the `cbb-push` service (`member/src/pushd`). The
+service on the bus sends none yet ([On the bus](bus.md#not-built)). The sender's parts are:
 
 - `registration`: records a `push` message (t 28) received on a device's own connection.
 - `connected` / `left`: tracks connected peers so connected phones receive no pushes.
@@ -571,21 +572,21 @@ directly:
 
 | Entry | Purpose | Callers |
 |---|---|---|
-| `sheet::text`, `sheet::qr` | Formats a recovery sheet's 4-line text and QR URI from the 32-byte recovery secret and group ID ([Protocol](protocol.md), section 9). | `member/src/founding.rs`, `ffi/src/found.rs` |
-| `sheet::read` | Parses typed or scanned recovery input (at most `sheet::MAX_INPUT`, 512 bytes) into `sheet::Read` or a `sheet::Reason` with `.message()`. | `member/src/founding.rs`, `member/src/service/on_live.rs`, `ffi/src/found.rs`, `ffi/src/member/live.rs` |
+| `sheet::text`, `sheet::qr` | Formats a recovery sheet's 4-line text and QR URI from the 32-byte recovery secret and group ID ([Protocol](protocol.md), section 9). | None: the core of 0.6 keeps it |
+| `sheet::read` | Parses typed or scanned recovery input (at most `sheet::MAX_INPUT`, 512 bytes) into `sheet::Read` or a `sheet::Reason` with `.message()`. | None: the core of 0.6 keeps it |
 | `sheet::check` | Verifies a parsed recovery sheet against the group ID and recovery key before signing. | Same as `sheet::read` |
 | `sheet::yubikey::seal`, `open`, `read`, `is_ours`, `ecdh`, `check`, `container`, `read_container`, `is_tag` | Encodes, seals, opens, and verifies YubiKey recovery objects via ECDH with the card's key (card I/O stays in the caller). | `member/src/piv/recovery.rs`, `ffi/src/piv.rs` |
-| `tls::bykey::pairing_exporter` | Extracts a `join::PairExporter` from a completed `cbb-pair/3` TLS handshake. | `member/src/joining.rs`, `member/src/mesh.rs`, `ffi/src/joiner.rs` |
-| `join::PairExporter::exported_by_platform_tls` | Constructs a `PairExporter` from 32 bytes exported by platform TLS with label `EXPERIMENTAL-cbb-pair-v3` and empty context. | `ffi/src/pair06.rs` (unit tests) |
-| `join::invitation::Invitation::home`, `typed`, `home_secret` | Creates a home window's ID and six-digit code, and reconstructs the same invitation from scanned or typed digits. | `member/src/admitting.rs`, `member/src/join.rs`, `member/src/joining.rs`, `ffi/src/joiner.rs`, `ffi/src/pair06.rs` |
-| `join::welcome::Welcome::build`, `part_message` | Builds a Welcome message and any continuation parts needed when the record set exceeds one frame. | `member/src/admitting.rs`, `member/src/link.rs`, `ffi/src/pair06.rs` |
-| `join::session::JoinerSession`, `MemberSession` | Runs the complete pairing state machine (messages 64–69) without I/O, encapsulating CPace, attempt counting on `invitation::Open`, Welcome assembly, and final verification (`Joined::Done`). | `member/src/join.rs`, `member/src/admitting.rs`, `ffi/src/joiner.rs`, `ffi/src/pair06.rs`, `ffi/src/window.rs` |
+| `tls::bykey::pairing_exporter` | Extracts a `join::PairExporter` from a completed `cbb-pair/3` TLS handshake. | None: the core of 0.6 keeps it |
+| `join::PairExporter::exported_by_platform_tls` | Constructs a `PairExporter` from 32 bytes exported by platform TLS with label `EXPERIMENTAL-cbb-pair-v3` and empty context. | None: the core of 0.6 keeps it |
+| `join::invitation::Invitation::home`, `typed`, `home_secret` | Creates a home window's ID and six-digit code, and reconstructs the same invitation from scanned or typed digits. | None: the core of 0.6 keeps it |
+| `join::welcome::Welcome::build`, `part_message` | Builds a Welcome message and any continuation parts needed when the record set exceeds one frame. | None: the core of 0.6 keeps it |
+| `join::session::JoinerSession`, `MemberSession` | Runs the complete pairing state machine (messages 64–69) without I/O, encapsulating CPace, attempt counting on `invitation::Open`, Welcome assembly, and final verification (`Joined::Done`). | None: the core of 0.6 keeps it |
 | `bounds::BOUNDS` | Central registry of every format limit, its rule, refusal reason, and test vector ([Protocol](protocol.md), section 19). | Tests and documentation checks |
-| `records::RecordSet::for_peer`, `lists_for_peer`, `parts_for_peer` | Selects records and root-change lists to send to a peer, and splits them into single-frame parts for sync and Welcome messages. | `member/src/link.rs` |
-| `records::RecordSet::digest` | Computes the set digest carried in hellos and sync rounds. | `member/src/link.rs` |
-| `records::RecordSet::missing` | Returns missing record IDs to request in the current round; gives up on an ID after `records::set::MISSING_ROUNDS` (`16`) rounds. | `member/src/link.rs` |
-| `records::RecordSet::change_arriving` | Reports when a root change waits for initial records (`State::first_missing`) or its device list (`State::list_missing`). | `member/src/notices.rs` |
-| `records::RecordSet::room_of`, `root_room`, `root_room_waiting` | Reports a signer key's room tier, fixed cap, used units, and remaining space (`full_for(units)`), plus root room consumption by waiting removals. | `member/src/notices.rs` (`root_room_waiting`), `core/` tests (`room_of`, `root_room`) |
+| `records::RecordSet::for_peer`, `lists_for_peer`, `parts_for_peer` | Selects records and root-change lists to send to a peer, and splits them into single-frame parts for sync and Welcome messages. | None: the core of 0.6 keeps it |
+| `records::RecordSet::digest` | Computes the set digest carried in hellos and sync rounds. | None: the core of 0.6 keeps it |
+| `records::RecordSet::missing` | Returns missing record IDs to request in the current round; gives up on an ID after `records::set::MISSING_ROUNDS` (`16`) rounds. | None: the core of 0.6 keeps it |
+| `records::RecordSet::change_arriving` | Reports when a root change waits for initial records (`State::first_missing`) or its device list (`State::list_missing`). | None: the core of 0.6 keeps it |
+| `records::RecordSet::room_of`, `root_room`, `root_room_waiting` | Reports a signer key's room tier, fixed cap, used units, and remaining space (`full_for(units)`), plus root room consumption by waiting removals. | `core/` tests (`room_of`, `root_room`) |
 | `records::RecordSet::would_take` | Simulates inserting a record on a copy to report whether room limits accept, evict newer records from the same key, or reject it without mutating the set. | `core/` tests (available for writers and UI error reporting) |
 | `records::RecordSet::removal_warning` | Computes which devices would leave the group or lose admin keys if a removal is signed (evaluates the removal alone, without any preceding root checkpoint). | `core/` tests (available for admin confirmation prompts) |
 

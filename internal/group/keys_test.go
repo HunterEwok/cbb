@@ -4,14 +4,12 @@
 package group
 
 import (
+	"bytes"
 	"crypto"
-	"os"
-	"path/filepath"
-	"strings"
+	"encoding/json"
 	"testing"
 
 	"github.com/HunterEwok/cbb/internal/tpmkey/tpmtest"
-	"github.com/HunterEwok/cbb/internal/tunnel"
 )
 
 // useTPM points the package at the TPM that tpmtest started, for one test.
@@ -54,67 +52,23 @@ func TestKeysInTPM(t *testing.T) {
 	}
 }
 
-// TestTunnelKeySealed checks that the WireGuard key in the tunnel state is
-// sealed by the TPM, that a key from the file moves there, and that the
-// state loads again with the same key.
-func TestTunnelKeySealed(t *testing.T) {
+// TestSealedInTPM checks that the TPM seals the bytes of a key, that they
+// come back the same, and that the sealed form does not hold them.
+func TestSealedInTPM(t *testing.T) {
 	useTPM(t)
-	old := tunnel.KeySealer
-	t.Cleanup(func() { tunnel.KeySealer = old })
-	dir := t.TempDir()
-	path := filepath.Join(dir, tunnel.StateFile)
-
-	// A state written without a sealer keeps the key in the file.
-	tunnel.KeySealer = nil
-	st, err := tunnel.LoadState(dir)
+	key := []byte("thirty-two bytes of a secret key")
+	b, err := (Sealer{}).Seal(key)
+	if err != nil || b == nil || b.TPM == nil {
+		t.Fatalf("Seal = %+v, %v", b, err)
+	}
+	held, err := json.Marshal(b)
 	if err != nil {
 		t.Fatal(err)
 	}
-	key := st.Key
-	data, _ := os.ReadFile(path)
-	if !strings.Contains(string(data), `"key":`) || strings.Contains(string(data), "key_tpm") {
-		t.Fatalf("without a sealer: %s", data)
+	if bytes.Contains(held, key) {
+		t.Fatal("the sealed form holds the key")
 	}
-
-	// With one, loading moves it into the TPM.
-	tunnel.KeySealer = Sealer{}
-	if st, err = tunnel.LoadState(dir); err != nil {
-		t.Fatal(err)
-	}
-	data, _ = os.ReadFile(path)
-	if strings.Contains(string(data), `"key":`) || !strings.Contains(string(data), "key_tpm") {
-		t.Fatalf("with a sealer: %s", data)
-	}
-	if st.Key != key {
-		t.Fatal("the key changed when it was sealed")
-	}
-	if st, err = tunnel.LoadState(dir); err != nil || st.Key != key {
-		t.Fatalf("loading the sealed key: %v", err)
-	}
-
-	// A new key is sealed again.
-	n, err := tunnel.NewState()
-	if err != nil {
-		t.Fatal(err)
-	}
-	st.Key = n.Key
-	if err := st.Save(dir); err != nil {
-		t.Fatal(err)
-	}
-	if st, err = tunnel.LoadState(dir); err != nil || st.Key != n.Key {
-		t.Fatalf("loading the new key: %v", err)
-	}
-
-	// Without the TPM, the sealed state does not load.
-	tunnel.KeySealer = nil
-	if _, err := tunnel.LoadState(dir); err == nil {
-		t.Error("a sealed key loaded without the TPM")
-	}
-
-	// CBB_TPM=off keeps it in the file.
-	tunnel.KeySealer = Sealer{}
-	t.Setenv(TPMEnv, "off")
-	if b, err := (Sealer{}).Seal(key[:]); b != nil || err != nil {
-		t.Errorf("Seal with CBB_TPM=off = %v, %v", b, err)
+	if got, err := (Sealer{}).Unseal(b); err != nil || !bytes.Equal(got, key) {
+		t.Fatalf("Unseal = %q, %v", got, err)
 	}
 }

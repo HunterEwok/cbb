@@ -7,7 +7,6 @@ import (
 	"errors"
 	"net"
 	"os"
-	"path/filepath"
 	"time"
 )
 
@@ -18,67 +17,6 @@ func SocketPath() string {
 		return p
 	}
 	return DefaultSocket
-}
-
-// AdminSocketPath returns the admin socket to use: $CBB_ADMIN_SOCKET, or
-// the admin socket next to SocketPath.
-func AdminSocketPath() string {
-	if p := os.Getenv("CBB_ADMIN_SOCKET"); p != "" {
-		return p
-	}
-	return AdminSocketFor(SocketPath())
-}
-
-// AdminSocketFor returns where the service whose control socket is at path
-// listens for the operations that change the group (IsAdmin).
-func AdminSocketFor(path string) string {
-	return filepath.Join(filepath.Dir(path), adminSocketName)
-}
-
-// IsAdmin reports whether an operation changes the group or this device's
-// place in it, so that only the administrator of the computer may ask for
-// it: on the admin socket, which only root (Administrators on Windows) and
-// the service's own account may reach. The clipboard and the status stay on
-// the control socket for the members of the service's group.
-func IsAdmin(op string) bool {
-	switch op {
-	case OpCopy, OpPaste, OpCopyMedia, OpPasteMedia, OpCopiedMedia, OpPart, OpData, OpConfig, OpStatus, OpDevices, OpMuted, OpWatch, OpCopied, OpClipboard, OpAnswer, OpReply, OpWrite, OpInject, OpInjected, OpAct, OpActed, OpRelease, OpReleaseGet, OpReleaseHeld, OpEntries, OpEntriesGet, OpConfirm, OpKeys, OpBug, OpBugAllow, OpBugCancel, OpDismiss, OpView, OpArrange:
-		return false
-	}
-	return true
-}
-
-// NeedsAdmin reports whether the service takes the request h only on its
-// admin socket: IsAdmin of its operation, except turning this device's own
-// sync on or off, which changes nothing for the group (design.md, "Sync on
-// or off").
-func NeedsAdmin(h Header) bool {
-	if h.Op == OpSync && h.Device == "" {
-		return false
-	}
-	return IsAdmin(h.Op)
-}
-
-// DialFor connects to the socket that takes the operation op: the admin
-// socket for an operation that changes the group, the control socket for
-// the others.
-func DialFor(op string) (*Client, error) {
-	if IsAdmin(op) {
-		return dialAdmin(AdminSocketPath())
-	}
-	return Dial(SocketPath())
-}
-
-// DialAt is DialFor for the service whose control socket is at path.
-func DialAt(path, op string) (*Client, error) {
-	if IsAdmin(op) {
-		return dialAdmin(AdminSocketFor(path))
-	}
-	return Dial(path)
-}
-
-func dialAdmin(path string) (*Client, error) {
-	return dial(path, "this command changes the group, so only the administrator may run it; "+adminHint)
 }
 
 // A Client is a connection to the service.

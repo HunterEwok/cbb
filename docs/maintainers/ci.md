@@ -28,13 +28,12 @@ areas skip their jobs while `ci-ok` still counts them as passed. The jobs are:
 - **test and build (macOS), homebrew, Mac app** (`buildmac`): runs `CBBKit` tests, `go test -race`, macOS release builds with ad hoc hardened-runtime signing and hook
   checks, Homebrew formula install test (`packaging/homebrew/formula.sh`), Mac app tests and
   unsigned `.pkg` install/uninstall test, and iOS Rust core build.
-- **test (linux/mips under qemu)** and **cbb for MIPS (no tunnel)** (`rustmips`): big-endian and
-  little-endian softfloat MIPS Go tests under QEMU and Rust router builds without the tunnel.
+- **test (linux/mips under qemu)** and **cbb for MIPS** (`rustmips`): big-endian and
+  little-endian softfloat MIPS Go tests under QEMU and Rust router builds.
 - **test (freebsd)** and **OpenWrt**: FreeBSD tests inside a VM and OpenWrt rootfs and apk feed
   install/remove tests (`tools/e2e/openwrt.sh`).
-- **upgrade from the last release**: tests upgrading from the previous release (`tools/e2e/upgrade.sh`).
-- **mdns with avahi**, **e2e**, and **desktop clipboards**: real-socket mDNS tests beside
-  `avahi-daemon`, three-member Docker e2e tests (`tools/e2e/e2e.sh`), and Wayland (headless sway)
+- **mdns with avahi** and **desktop clipboards**: real-socket mDNS tests beside
+  `avahi-daemon`, and Wayland (headless sway)
   and X11 (Xvfb) clipboard tests.
 - **packaging** and **windows installer**: `systemd-analyze verify` and `security`, desktop entry
   validation, OPNsense hook check, `get.sh` and `cbb update` verification against signed test

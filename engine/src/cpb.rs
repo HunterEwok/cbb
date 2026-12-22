@@ -17,6 +17,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
+pub use cbb_api::v1::command_send::Command;
 use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
 use cbb_bus::error::Kind;
 use cbb_bus::group::Missing;
@@ -54,6 +55,20 @@ pub trait Place: Send + Sync {
 
     /// Keeps the arrangement of the tiles.
     fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error>;
+
+    /// Carries out what another device of the group tells this one to do.
+    /// The engine sends no commands yet (docs/bus.md, "Not built").
+    fn command(&self, _from: &Commander, _command: Command) -> Result<(), api::Error> {
+        Err(error::unavailable("commands: this device carries out none"))
+    }
+}
+
+/// The device that sent a command, as the group knows it.
+#[derive(Clone, Debug)]
+pub struct Commander {
+    pub device: api::DeviceRef,
+    /// It is the bus's host.
+    pub host: bool,
 }
 
 /// What the engine is told of the device it runs on.

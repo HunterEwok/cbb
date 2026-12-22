@@ -34,10 +34,6 @@ func forgeHost(ctx context.Context, f *Fleet, m *Device, signers ...*Device) (*D
 	return forgeHostOn(ctx, f, f.net, m, signers...)
 }
 
-// forgeDeviceFile is where forgeHost leaves a copied state's device ID,
-// which forge reads (tools/bench/forge/tunnel.go).
-const forgeDeviceFile = "bench-device-id"
-
 // forgeHostOn is forgeHost with the container on the network net.
 func forgeHostOn(ctx context.Context, f *Fleet, net string, m *Device, signers ...*Device) (*Device, error) {
 	dir, err := os.MkdirTemp("", "cbbfleet-forge")
@@ -59,15 +55,6 @@ func forgeHostOn(ctx context.Context, f *Fleet, net string, m *Device, signers .
 			return nil, err
 		}
 		if _, err := docker(ctx, "cp", d.Container+":/var/lib/cbb/.", sd); err != nil {
-			return nil, err
-		}
-		// The forge's tunnel cases need the device ID, which the copied
-		// state keeps sealed.
-		id, err := deviceOf(ctx, d)
-		if err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(filepath.Join(sd, forgeDeviceFile), []byte(id), 0o600); err != nil {
 			return nil, err
 		}
 		if _, err := docker(ctx, "cp", sd, h.Container+":/tmp/"+d.Name); err != nil {
