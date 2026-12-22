@@ -479,7 +479,9 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   Command-1, portrait layout, Arabic right-to-left card placement, and largest-text clipping.
 - **iPhone Home (`PhoneHomeUITests`, skipped on iPad)**: Launches the same `-showcase` group with
   the tiles in every language and opens a device's card in English, attaching each screen
-  (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots.
+  (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots. It also checks
+  that Home's header keeps one layout from the smallest text size to the largest: the audit steps
+  through the sizes, and reports a text whose view a change of layout replaced as clipped.
 - **Apple Watch (`-showcase`)**: The watch app's debug build launched with `-showcase` lists the
   same made-up group without a paired iPhone, for the App Store's watch screenshots.
 - **Android store pictures (`StoreScreenshotsTest`, `TvStoreScreenshotsTest`,

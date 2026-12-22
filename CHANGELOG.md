@@ -448,6 +448,9 @@ All notable changes to cbb are documented in this file. The format follows
   and USB YubiKey, network search, sync mode, keys and the engine's calls.
 
 ### Fixed
+- Home's header on the iPhone and iPad keeps the count of devices online above the switches at every
+  text size and width. It stood beside them where both fitted, so the layout changed between two
+  text sizes, and the accessibility audit reported its texts, at random, as clipped.
 - CI writes the Android and Apple apps' messages of the app API again from the schema, as it did
   the Aurora OS and HarmonyOS apps', and fails when the committed files differ; the Android ones
   lacked a field and two comments of the schema.
