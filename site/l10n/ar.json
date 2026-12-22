@@ -441,5 +441,7 @@
   "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "الإشعارات والعمل في الخلفية: لعرض ما يحدث في مجموعتك ومواصلة المزامنة والتطبيق مغلق.",
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "الطباعة، على HarmonyOS: لطباعة بطاقة الاسترداد عندما تطلب ذلك.",
   "The app scenario": "سيناريو التطبيق",
-  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "ما يراه الشخص ويفعله على كل شاشة في كل تطبيق وفي وحدة التحكم، في صفوف مرقّمة تتبعها واجهة البرمجة واختبارات السيناريو."
+  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "ما يراه الشخص ويفعله على كل شاشة في كل تطبيق وفي وحدة التحكم، في صفوف مرقّمة تتبعها واجهة البرمجة واختبارات السيناريو.",
+  "The server with mailboxes": "الخادم ذو صناديق البريد",
+  "The requests and answers between a device and the server.": "الطلبات والردود بين الجهاز والخادم."
 }

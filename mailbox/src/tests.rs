@@ -1,0 +1,483 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The tests of the whole server. A small client speaks the format of
+//! docs/mailbox.md over real TLS; the clock is the tests' own, and nothing
+//! waits for a fixed time.
+
+mod boxes;
+mod live;
+mod program;
+mod requests;
+mod times;
+
+use std::io::{Read, Write};
+use std::net::TcpStream;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use cbb_core::bytes::{hex, sha256};
+use cbb_core::cbor::{Value, decode};
+use cbb_core::certs::Cert;
+use cbb_core::tls::Session;
+
+use crate::Log;
+use crate::boxes::Openers;
+use crate::clock::testing::Hand;
+use crate::disk::tests::Folder;
+use crate::limits::{Slot, Tier, Times, Totals};
+use crate::lock;
+use crate::names::{Token, name_of, put_token_of};
+use crate::server::{Config, Front, Server};
+use crate::tls::Keys;
+
+pub const ENTRY: [u8; 32] = [0xe1; 32];
+
+/// Headers as a test names them.
+pub type Headers<'a> = &'a [(&'a str, &'a str)];
+
+/// The owner of one mailbox.
+#[derive(Clone, Copy)]
+pub struct Owner(pub u8);
+
+impl Owner {
+    pub fn secret(self) -> Token {
+        Token::new([self.0; 32])
+    }
+
+    pub fn put_token(self) -> Token {
+        put_token_of(&self.secret())
+    }
+
+    pub fn path(self) -> String {
+        format!("/cbb/1/box/{}", hex(&name_of(&self.secret()).0))
+    }
+
+    pub fn item(self, slot: Slot, tag: u8) -> String {
+        format!("{}/items/{}/{}", self.path(), slot.text(), hex(&[tag; 16]))
+    }
+}
+
+/// A server's surroundings: they stay when it stops.
+pub struct World {
+    pub folder: Folder,
+    pub clock: Arc<Hand>,
+    pub said: Arc<Mutex<Vec<String>>>,
+    pub front: Front,
+    pub openers: Openers,
+    pub tiers: Vec<Tier>,
+    pub totals: Totals,
+    pub times: Times,
+    pub debug: bool,
+}
+
+impl World {
+    pub fn hub() -> World {
+        World {
+            folder: Folder::new(),
+            clock: Arc::default(),
+            said: Arc::default(),
+            front: Front::Tls(Keys::Own),
+            openers: Openers::Group(sha256(&ENTRY)),
+            tiers: vec![Tier::HUB],
+            totals: Totals::HUB,
+            times: Times { tick: Duration::from_millis(5), ..Times::PAGE },
+            debug: true,
+        }
+    }
+
+    /// A server for everybody, behind a web server, so that each request can
+    /// name its source.
+    pub fn open() -> World {
+        World {
+            front: Front::Behind("x-source".into()),
+            openers: Openers::Anyone,
+            tiers: vec![Tier::NO_PASS],
+            totals: Totals::OTHER,
+            ..World::hub()
+        }
+    }
+
+    pub fn log(&self) -> Log {
+        let said = self.said.clone();
+        Arc::new(move |s: &str| lock(&said).push(s.to_string()))
+    }
+
+    pub fn config(&self) -> Config {
+        Config {
+            listen: "127.0.0.1:0".parse().unwrap(),
+            dir: self.folder.0.clone(),
+            front: self.front.clone(),
+            openers: self.openers,
+            tiers: self.tiers.clone(),
+            totals: self.totals,
+            times: self.times,
+            debug: self.debug,
+            clock: self.clock.clone(),
+            log: self.log(),
+        }
+    }
+
+    pub fn start(&self) -> Server {
+        Server::start(self.config()).unwrap()
+    }
+}
+
+#[derive(Debug)]
+pub struct Reply {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+}
+
+impl Reply {
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+    }
+
+    pub fn cbor(&self) -> Value<'_> {
+        decode(&self.body).unwrap()
+    }
+
+    /// The code of an error; nothing for an answer that is none.
+    pub fn code(&self) -> &str {
+        if self.status < 400 {
+            return "";
+        }
+        self.cbor().get(0).unwrap().as_text().unwrap()
+    }
+
+    /// The error's key, as a number.
+    pub fn number(&self, key: u16) -> Option<u64> {
+        self.cbor().get(key).and_then(Value::as_uint)
+    }
+
+    #[track_caller]
+    pub fn ok(self) -> Reply {
+        assert!(self.status < 300, "{} {}", self.status, self.code());
+        self
+    }
+
+    pub fn etag(&self) -> String {
+        self.header("etag").unwrap().to_string()
+    }
+}
+
+/// A client of the format, on one connection.
+pub struct Client {
+    pub tcp: TcpStream,
+    tls: Option<Session>,
+    buf: Vec<u8>,
+    /// What each request says of its source, behind a web server.
+    pub source: Option<String>,
+}
+
+/// Date of TLS, which nobody checks here.
+#[derive(Debug)]
+struct NoDate;
+
+impl rustls::time_provider::TimeProvider for NoDate {
+    fn current_time(&self) -> Option<rustls::pki_types::UnixTime> {
+        Some(rustls::pki_types::UnixTime::since_unix_epoch(Duration::from_secs(1_700_000_000)))
+    }
+}
+
+pub fn session(protocol: &[u8]) -> Session {
+    let key = cbb_core::certs::new_key().unwrap();
+    let cert = cbb_core::certs::self_signed("client", &cbb_core::certs::signing_key(&key).unwrap()).unwrap();
+    let clock: cbb_core::tls::Clock = Arc::new(NoDate);
+    let cfg = cbb_core::tls::client(&cert, &key, protocol, &clock).unwrap();
+    Session::client(Arc::new(cfg), cbb_core::tls::server_name()).unwrap()
+}
+
+impl Client {
+    pub fn to(s: &Server) -> Client {
+        let tcp = TcpStream::connect(("127.0.0.1", s.port())).unwrap();
+        tcp.set_nodelay(true).unwrap();
+        // Only a test that would hang for ever meets it.
+        tcp.set_read_timeout(Some(Duration::from_secs(60))).unwrap();
+        let mut c = Client { tcp, tls: s.key().map(|_| session(b"http/1.1")), buf: Vec::new(), source: None };
+        if let Some(key) = s.key() {
+            assert!(c.shake(), "the handshake ended");
+            let t = c.tls.as_ref().unwrap();
+            assert_eq!(Cert::parse(&t.peer_certificates().unwrap()[0]).unwrap().key_hash(), key);
+            assert_eq!(t.alpn_protocol(), Some(&b"http/1.1"[..]));
+        } else {
+            c.source = Some("192.0.2.1".into());
+        }
+        c
+    }
+
+    pub fn from(mut self, source: &str) -> Client {
+        self.source = Some(source.into());
+        self
+    }
+
+    /// Does the handshake; false when the server ends the connection.
+    fn shake(&mut self) -> bool {
+        loop {
+            let t = self.tls.as_mut().unwrap();
+            let out = t.take_outgoing();
+            self.tcp.write_all(&out).unwrap();
+            let t = self.tls.as_mut().unwrap();
+            if !t.is_handshaking() {
+                return true;
+            }
+            let mut b = [0u8; 8192];
+            let n = self.tcp.read(&mut b).unwrap_or(0);
+            if n == 0 || t.feed(&b[..n]).is_err() {
+                return false;
+            }
+        }
+    }
+
+    /// Sends bytes as they are; an error when the server is gone.
+    pub fn raw(&mut self, b: &[u8]) -> std::io::Result<()> {
+        match &mut self.tls {
+            None => self.tcp.write_all(b),
+            Some(t) => {
+                t.write(b).unwrap();
+                let out = t.take_outgoing();
+                self.tcp.write_all(&out)
+            }
+        }
+    }
+
+    /// Reads more; false at the end of the connection.
+    fn more(&mut self) -> bool {
+        let mut b = [0u8; 16384];
+        loop {
+            let n = match self.tcp.read(&mut b) {
+                Ok(n) => n,
+                Err(e) if e.kind() == std::io::ErrorKind::ConnectionReset => 0,
+                Err(e) if e.kind() == std::io::ErrorKind::ConnectionAborted => 0,
+                Err(e) => panic!("the server says nothing: {e}"),
+            };
+            if n == 0 {
+                return false;
+            }
+            let Some(t) = &mut self.tls else {
+                self.buf.extend_from_slice(&b[..n]);
+                return true;
+            };
+            t.feed(&b[..n]).unwrap();
+            let before = self.buf.len();
+            loop {
+                let n = t.read(&mut b);
+                if n == 0 {
+                    break;
+                }
+                self.buf.extend_from_slice(&b[..n]);
+            }
+            if self.buf.len() > before {
+                return true;
+            }
+            if t.peer_closed() {
+                return false;
+            }
+        }
+    }
+
+    /// Waits for the end of the connection, and returns what came before.
+    pub fn rest(&mut self) -> Vec<u8> {
+        while self.more() {}
+        std::mem::take(&mut self.buf)
+    }
+
+    /// Sends the head of a request; the body follows with raw.
+    pub fn head(&mut self, line: &str, headers: Headers<'_>) -> std::io::Result<()> {
+        let mut s = format!("{line} HTTP/1.1\r\nHost: test\r\n");
+        if let Some(a) = &self.source {
+            s += &format!("X-Source: {a}\r\n");
+        }
+        for (n, v) in headers {
+            s += &format!("{n}: {v}\r\n");
+        }
+        self.raw((s + "\r\n").as_bytes())
+    }
+
+    /// Reads the head of an answer; None when the connection ended.
+    pub fn reply_head(&mut self) -> Option<Reply> {
+        let at = loop {
+            if let Some(at) = self.buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                break at;
+            }
+            if !self.more() {
+                return None;
+            }
+        };
+        let text = String::from_utf8(self.buf.drain(..at + 4).collect()).unwrap();
+        let mut lines = text.trim_end().split("\r\n");
+        let status = lines.next().unwrap().split(' ').nth(1).unwrap().parse().unwrap();
+        let headers = lines.map(|l| l.split_once(": ").unwrap()).map(|(n, v)| (n.into(), v.into())).collect();
+        let r = Reply { status, headers, body: Vec::new() };
+        assert_eq!(r.header("cache-control").or((status == 100).then_some("no-store")), Some("no-store"));
+        Some(r)
+    }
+
+    pub fn reply(&mut self) -> Option<Reply> {
+        let mut r = self.reply_head()?;
+        let n = r.header("content-length").map_or(0, |n| n.parse().unwrap());
+        while self.buf.len() < n {
+            if !self.more() {
+                return None;
+            }
+        }
+        r.body = self.buf.drain(..n).collect();
+        Some(r)
+    }
+
+    pub fn try_ask(&mut self, line: &str, token: Option<&Token>, headers: Headers<'_>, body: &[u8]) -> Option<Reply> {
+        let (auth, n) = (token.map(|t| format!("Bearer {}", hex(&**t))), body.len().to_string());
+        let mut all = headers.to_vec();
+        if let Some(a) = &auth {
+            all.push(("Authorization", a));
+        }
+        if !body.is_empty() {
+            all.push(("Content-Length", &n));
+        }
+        // The server may refuse before the body, and close.
+        let _ = self.head(line, &all).and_then(|()| self.raw(body));
+        self.reply()
+    }
+
+    #[track_caller]
+    pub fn ask(&mut self, line: &str, token: Option<&Token>, headers: Headers<'_>, body: &[u8]) -> Reply {
+        self.try_ask(line, token, headers, body).expect("an answer")
+    }
+
+    // The requests of the page.
+
+    pub fn open(&mut self, o: Owner) -> Reply {
+        self.open_with(o, &ENTRY)
+    }
+
+    pub fn open_with(&mut self, o: Owner, entry: &[u8; 32]) -> Reply {
+        self.ask(&format!("PUT {}", o.path()), Some(&o.secret()), &[("CBB-Entry", &hex(entry))], &[])
+    }
+
+    pub fn close(&mut self, o: Owner) -> Reply {
+        self.ask(&format!("DELETE {}", o.path()), Some(&o.secret()), &[], &[])
+    }
+
+    pub fn put(&mut self, o: Owner, slot: Slot, tag: u8, life: u64, body: &[u8]) -> Reply {
+        self.ask(&format!("PUT {}", o.item(slot, tag)), Some(&o.put_token()), &[("CBB-Life", &life.to_string())], body)
+    }
+
+    pub fn get(&mut self, o: Owner, slot: Slot, tag: u8) -> Reply {
+        self.ask(&format!("GET {}", o.item(slot, tag)), Some(&o.secret()), &[], &[])
+    }
+
+    pub fn delete(&mut self, o: Owner, slot: Slot, tag: u8, etag: &str) -> Reply {
+        self.ask(&format!("DELETE {}", o.item(slot, tag)), Some(&o.secret()), &[("If-Match", etag)], &[])
+    }
+
+    /// Slot, tag, size, how long it lay and how long it is still kept.
+    pub fn list(&mut self, o: Owner) -> Vec<(String, u8, u64, u64, u64)> {
+        let r = self.ask(&format!("GET {}/items", o.path()), Some(&o.secret()), &[], &[]).ok();
+        let v = r.cbor();
+        let n = |i: &Value<'_>, k| i.get(k).unwrap().as_uint().unwrap();
+        let of = |i: &Value<'_>| {
+            let tag = i.get(1).unwrap().as_bytes().unwrap()[0];
+            (i.get(0).unwrap().as_text().unwrap().to_string(), tag, n(i, 3), n(i, 4), n(i, 5))
+        };
+        v.get(0).unwrap().as_array().unwrap().iter().map(of).collect()
+    }
+
+    pub fn send(&mut self, o: Owner, body: &[u8]) -> Reply {
+        self.ask(&format!("POST {}/live", o.path()), Some(&o.put_token()), &[], body)
+    }
+
+    /// Asks for the live connection; its first frame is not read yet.
+    pub fn live(mut self, o: Owner) -> LiveClient {
+        let t = format!("Bearer {}", hex(&*o.secret()));
+        self.head(&format!("GET {}/live", o.path()), &[("Authorization", &t)]).unwrap();
+        let r = self.reply_head().expect("an answer");
+        assert_eq!((r.status, r.header("transfer-encoding")), (200, Some("chunked")));
+        LiveClient { c: self, body: Vec::new() }
+    }
+}
+
+/// The frames of a live connection.
+#[derive(Debug, PartialEq, Eq, Clone)]
+pub enum Frame {
+    Ready(u64),
+    Message(Vec<u8>),
+    Kept,
+    Ping,
+    End(u64),
+}
+
+pub struct LiveClient {
+    pub c: Client,
+    body: Vec<u8>,
+}
+
+impl LiveClient {
+    /// The next frame, pings too; None at the end of the connection.
+    pub fn any(&mut self) -> Option<Frame> {
+        loop {
+            if self.body.len() >= 4 {
+                let n = u32::from_be_bytes(self.body[..4].try_into().unwrap()) as usize;
+                if self.body.len() >= 4 + n {
+                    let map: Vec<u8> = self.body.drain(..4 + n).skip(4).collect();
+                    let v = decode(&map).unwrap();
+                    let key = |k| v.get(k).unwrap();
+                    return Some(match key(0).as_uint().unwrap() {
+                        1 => Frame::Ready(key(1).as_uint().unwrap()),
+                        2 => Frame::Message(key(1).as_bytes().unwrap().to_vec()),
+                        3 => Frame::Kept,
+                        4 => Frame::Ping,
+                        5 => Frame::End(key(1).as_uint().unwrap()),
+                        k => panic!("a frame of kind {k}"),
+                    });
+                }
+            }
+            // The next chunk of HTTP's body.
+            let line = loop {
+                if let Some(at) = self.c.buf.windows(2).position(|w| w == b"\r\n") {
+                    break at;
+                }
+                if !self.c.more() {
+                    return None;
+                }
+            };
+            let n = usize::from_str_radix(std::str::from_utf8(&self.c.buf[..line]).unwrap(), 16).unwrap();
+            while self.c.buf.len() < line + 2 + n + 2 {
+                assert!(self.c.more(), "a chunk broke off");
+            }
+            let chunk: Vec<u8> = self.c.buf.drain(..line + 2 + n + 2).skip(line + 2).take(n).collect();
+            if n == 0 {
+                assert!(!self.c.more(), "something after the last chunk");
+                return None;
+            }
+            self.body.extend(chunk);
+        }
+    }
+
+    /// The next frame that is no ping.
+    pub fn next(&mut self) -> Option<Frame> {
+        loop {
+            match self.any() {
+                Some(Frame::Ping) => {}
+                f => return f,
+            }
+        }
+    }
+
+    #[track_caller]
+    pub fn ready(mut self) -> LiveClient {
+        assert!(matches!(self.next(), Some(Frame::Ready(_))));
+        self
+    }
+}
+
+/// Waits until it holds, however long the machine needs.
+#[track_caller]
+pub fn until(what: &str, mut holds: impl FnMut() -> bool) {
+    let start = std::time::Instant::now();
+    while !holds() {
+        assert!(start.elapsed() < Duration::from_secs(60), "never: {what}");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}

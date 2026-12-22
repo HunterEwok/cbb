@@ -2,11 +2,11 @@
 # Copyright (C) 2026 HunterEwok
 
 # The Rust workspace: the core on the Ciphered Private Bus (core/), the app
-# API and its engines (api/, engine/), the program cbb (member/), the phones'
-# library (ffi/). The ESP32 firmware (esp32/) and the fuzz
-# targets (core/fuzz/) are workspaces of their own.
+# API and its engines (api/, engine/), the program cbb (member/), the server
+# with mailboxes (mailbox/), the phones' library (ffi/). The ESP32 firmware
+# (esp32/) and the fuzz targets (core/fuzz/) are workspaces of their own.
 [workspace]
-members = ["api", "core", "engine", "ffi", "member", "tools/size"]
+members = ["api", "core", "engine", "ffi", "mailbox", "member", "tools/size"]
 exclude = ["esp32", "core/fuzz", "member/fuzz"]
 # A cargo build or run without -p or --workspace means the program cbb.
 default-members = ["member"]

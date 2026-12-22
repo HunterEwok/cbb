@@ -3,8 +3,8 @@
 
 For administrators who want to run their own **forwarder** or **blind relay** on a Linux server
 with a public address. Both are programs of release 0.6: take them from
-[that release](https://github.com/HunterEwok/cbb/releases/tag/v0.6.3). The server with mailboxes
-that takes their place is not built ([On the bus](../bus.md#not-built)).
+[that release](https://github.com/HunterEwok/cbb/releases/tag/v0.6.3). The [server with
+mailboxes](../mailbox.md) takes their place; the devices do not use it yet.
 
 Connect Beyond Borders needs no server on the local network: one of your own computers acts as the hub. A server
 on the internet helps in two cases:

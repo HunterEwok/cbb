@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# The server with mailboxes (docs/mailbox.md): the program cbb-mailbox, and the
+# library that the service of a hub runs as a second process. It holds no key
+# of a group and calls no bus: the format on that page is all that ties it to
+# the devices.
+[package]
+name = "cbb-mailbox"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+description = "The server with mailboxes of cbb: it keeps sealed items for devices that sleep"
+publish = false
+
+[lib]
+name = "cbb_mailbox"
+
+[[bin]]
+name = "cbb-mailbox"
+path = "src/main.rs"
+
+[dependencies]
+# TLS, the CBOR profile, certificates and errors.
+cbb-core = { path = "../core", features = ["std", "tls"] }
+hmac = { version = "0.13", default-features = false }
+rustls = { version = "0.23.46", default-features = false, features = ["std"] }
+sha2 = { version = "0.11", default-features = false }
+zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
+
+# The clock since boot, poll, the limit of open files and the signals (src/sys.rs).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.189"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_System_SystemInformation"] }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }

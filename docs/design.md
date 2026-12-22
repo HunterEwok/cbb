@@ -663,6 +663,14 @@ the clipboard when the app opens and while it is on screen asks the person to al
 unless they allowed CBB to paste from other apps in Settings, so the app explains that
 setting.
 
+### The server with mailboxes
+
+`mailbox/` is a Rust library and the program `cbb-mailbox`. Only the [format](mailbox.md) ties it to
+the core: it links nothing of the group's code. A blocking thread serves each connection, and the
+long *live* ones move to a few poll loops. `Gate` charges everything to its source, `Boxes` keeps
+the mailboxes and the items on the disk, and `beside` runs the server for the service of a hub over
+standard input and output.
+
 ### Build
 
 - `cbb` is Rust (`member/` on `core/`). `packaging/build.sh` builds it for each target of a

@@ -440,5 +440,7 @@
   "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "Уведомления и работа в фоне: чтобы показывать, что происходит в группе, и продолжать синхронизацию, когда приложение закрыто.",
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "Печать, на HarmonyOS: чтобы распечатать карточку восстановления, когда вы попросите.",
   "The app scenario": "Сценарий приложения",
-  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "Что человек видит и делает на каждом экране каждого приложения и в консоли: пронумерованные строки, по которым строятся API и тесты сценария."
+  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "Что человек видит и делает на каждом экране каждого приложения и в консоли: пронумерованные строки, по которым строятся API и тесты сценария.",
+  "The server with mailboxes": "Сервер с ящиками",
+  "The requests and answers between a device and the server.": "Запросы и ответы между устройством и сервером."
 }

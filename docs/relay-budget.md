@@ -10,8 +10,8 @@ registering group without accounts. To protect existing groups against resource 
 state allocation and unit of work is charged to its source across multiple network-prefix levels,
 and full caps reject new requests without evicting existing groups.
 
-The project's servers run release 0.6, which does this accounting. The server with mailboxes that
-takes their place is not built ([On the bus](bus.md#not-built)); it keeps the same rules. The wire
+The project's servers run release 0.6, which does this accounting. The [server with
+mailboxes](mailbox.md#shares-of-a-source) takes their place and keeps the same rules. The wire
 protocols of 0.6 are in [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), sections 13 and 14.
 
 ## Payers

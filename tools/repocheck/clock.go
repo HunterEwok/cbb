@@ -8,23 +8,27 @@ import (
 	"strings"
 )
 
-// clockReaders are the files of the Rust service that may read the system's
-// wall clock themselves: the one clock (uptime.rs, which the tests move),
-// the bench's clock, and reads that decide no rule (a scratch file's name, a
-// trace line's time of day, the Next's link that sets the system clock,
-// tests). Every other file asks uptime::wall_ms(), so that a
-// test that moves the clock moves it everywhere (docs/testing.md, "Time").
+// clockReaders are the files of the Rust service and of the server with
+// mailboxes that may read the system's wall clock themselves: the one clock
+// of each (uptime.rs and clock.rs, which the tests move), the bench's clock,
+// and reads that decide no rule (a scratch file's name, a trace line's time
+// of day, the Next's link that sets the system clock, a certificate file's
+// age, tests). Every other file asks its one clock, so that a test that moves
+// the clock moves it everywhere (docs/testing.md, "Time").
 var clockReaders = map[string]bool{
 	"member/src/uptime.rs":        true,
 	"member/src/benchtime.rs":     true,
 	"member/src/files.rs":         true,
 	"member/src/nextlink/link.rs": true,
+	"mailbox/src/clock.rs":        true,
+	"mailbox/src/tls.rs":          true,
 }
 
-// checkClock reports a file of the Rust service that reads the wall clock
-// past the service's one clock.
+// checkClock reports a file of the Rust service or of the server that reads
+// the wall clock past its one clock.
 func checkClock(name string, data []byte) []string {
-	if !strings.HasPrefix(name, "member/src/") || !strings.HasSuffix(name, ".rs") || clockReaders[name] ||
+	if !strings.HasPrefix(name, "member/src/") && !strings.HasPrefix(name, "mailbox/src/") ||
+		!strings.HasSuffix(name, ".rs") || clockReaders[name] ||
 		strings.HasSuffix(name, "/tests.rs") || strings.HasSuffix(name, "_tests.rs") {
 		return nil
 	}
@@ -36,7 +40,7 @@ func checkClock(name string, data []byte) []string {
 			inTests = true
 		}
 		if !inTests && strings.Contains(line, "SystemTime::now(") {
-			problems = append(problems, fmt.Sprintf("%s:%d: reads the wall clock itself; ask crate::uptime::wall_ms(), the clock the tests move", name, i+1))
+			problems = append(problems, fmt.Sprintf("%s:%d: reads the wall clock itself; ask the one clock that the tests move (crate::uptime, crate::clock)", name, i+1))
 		}
 	}
 	return problems

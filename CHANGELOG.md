@@ -28,6 +28,10 @@ All notable changes to cbb are documented in this file. The format follows
   port and announces itself only while its app is on the screen and its exchange is on.
 - The exchange of a device turns off and on again, for good or for a while, and stays so over a
   restart ([docs/bus.md](docs/bus.md), "The switch"). What is copied there meanwhile stays there.
+- The server with mailboxes ([docs/mailbox.md](docs/mailbox.md)): the program `cbb-mailbox` passes
+  sealed messages between the devices of a group over the internet and keeps sealed items for a
+  device that sleeps. It holds no key of a group. Its settings say what a mailbox may hold, in
+  tiers. The devices do not use it yet, and it does not keep the copy of a group yet.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:

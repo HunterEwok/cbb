@@ -1396,6 +1396,11 @@
     "lang": "rust",
     "file": "member/src/pushd/apns.rs",
     "name": "sends_at_once_never_wait_on_each_other"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/live.rs",
+    "name": "a_slow_client_holds_nobody_up"
    }
   ]
  },
@@ -1816,6 +1821,266 @@
     "lang": "kotlin",
     "file": "apps/android/app/src/test/kotlin/tools/cbb/SendAsSecretTest.kt",
     "name": "theIconsShortcutSendsAsASecret"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-49",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "the_hub_remembers_one_entry"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "a_refused_request_charges_nothing"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-50",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "the_hub_remembers_one_entry"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "a_refused_request_charges_nothing"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-51",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "the_hub_remembers_one_entry"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "a_refused_request_charges_nothing"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-70",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "shares_leave_room"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "work_is_paid_by_its_source"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/gate.rs",
+    "name": "the_charge_ends_with_the_thing"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "a_refused_request_charges_nothing"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "work_forgets_strangers"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-77",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "the_hub_remembers_one_entry"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "a_refused_request_charges_nothing"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-78",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "shares_leave_room"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "work_is_paid_by_its_source"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/gate.rs",
+    "name": "the_charge_ends_with_the_thing"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "a_refused_request_charges_nothing"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "work_forgets_strangers"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-80",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "an_old_entry_opens_nothing"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-87",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "a_provider_leaves_room"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-109",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/times.rs",
+    "name": "a_trickled_handshake_is_cut"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/times.rs",
+    "name": "trickled_headers_are_cut"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/times.rs",
+    "name": "a_trickled_body_is_cut"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-112",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "a_name_belongs_to_its_secret"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-118",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "only_the_service_changes_the_entry"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-124",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/live.rs",
+    "name": "a_dropped_live_leaves_only_the_mailbox"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-125",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "unknown_sources_pay_as_one_network"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-150",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/live.rs",
+    "name": "a_byte_from_the_owner_ends_live"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-151",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/times.rs",
+    "name": "accept_goes_on_after_a_failure"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-153",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/boxes.rs",
+    "name": "an_opening_under_way_is_checked_again"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-157",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/requests.rs",
+    "name": "the_source_header_counts_from_loopback_only"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/live.rs",
+    "name": "a_stranger_ends_no_live"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-158",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/live.rs",
+    "name": "one_live_for_a_mailbox"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/live.rs",
+    "name": "live_connections_are_bounded"
    }
   ]
  }
