@@ -986,6 +986,20 @@ public class ProcessState(
       schemaIndex = 0,
     )
     public val name: String = "",
+    /**
+     * A change of the main device on a device in no group, which restores
+     * the group with its recovery key, looks for a device of the group at
+     * home. A host that browses itself (EngineConfig.no_mdns) finds the
+     * members that announce this group's tag (TXT g; any member when it
+     * is empty) and hands each with process.answer found.
+     */
+    @field:WireField(
+      tag = 2,
+      adapter = "cbb.api.v1.ProcessState${'$'}Connecting${'$'}Browse#ADAPTER",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 1,
+    )
+    public val browse: Browse? = null,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Connecting, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -999,6 +1013,7 @@ public class ProcessState(
       if (other !is Connecting) return false
       if (unknownFields != other.unknownFields) return false
       if (name != other.name) return false
+      if (browse != other.browse) return false
       return true
     }
 
@@ -1007,6 +1022,7 @@ public class ProcessState(
       if (result == 0) {
         result = unknownFields.hashCode()
         result = result * 37 + name.hashCode()
+        result = result * 37 + (browse?.hashCode() ?: 0)
         super.hashCode = result
       }
       return result
@@ -1015,10 +1031,15 @@ public class ProcessState(
     override fun toString(): String {
       val result = mutableListOf<String>()
       result += """name=${sanitize(name)}"""
+      if (browse != null) result += """browse=$browse"""
       return result.joinToString(prefix = "Connecting{", separator = ", ", postfix = "}")
     }
 
-    public fun copy(name: String = this.name, unknownFields: ByteString = this.unknownFields): Connecting = Connecting(name, unknownFields)
+    public fun copy(
+      name: String = this.name,
+      browse: Browse? = this.browse,
+      unknownFields: ByteString = this.unknownFields,
+    ): Connecting = Connecting(name, browse, unknownFields)
 
     public companion object {
       @JvmField
@@ -1035,6 +1056,9 @@ public class ProcessState(
           if (value.name != "") {
             size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.name)
           }
+          if (value.browse != null) {
+            size += Browse.ADAPTER.encodedSizeWithTag(2, value.browse)
+          }
           return size
         }
 
@@ -1042,11 +1066,17 @@ public class ProcessState(
           if (value.name != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 1, value.name)
           }
+          if (value.browse != null) {
+            Browse.ADAPTER.encodeWithTag(writer, 2, value.browse)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Connecting) {
           writer.writeBytes(value.unknownFields)
+          if (value.browse != null) {
+            Browse.ADAPTER.encodeWithTag(writer, 2, value.browse)
+          }
           if (value.name != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 1, value.name)
           }
@@ -1054,24 +1084,125 @@ public class ProcessState(
 
         override fun decode(reader: ProtoReader): Connecting {
           var name: String = ""
+          var browse: Browse? = null
           val unknownFields = reader.forEachTag { tag ->
             when (tag) {
               1 -> name = ProtoAdapter.STRING.decode(reader)
+              2 -> browse = decodeMessageOrMerge(Browse.ADAPTER, reader, browse)
               else -> reader.readUnknownField(tag)
             }
           }
           return Connecting(
             name = name,
+            browse = browse,
             unknownFields = unknownFields
           )
         }
 
         override fun redact(`value`: Connecting): Connecting = value.copy(
+          browse = value.browse?.let(Browse.ADAPTER::redact),
           unknownFields = ByteString.EMPTY
         )
       }
 
       private const val serialVersionUID: Long = 0L
+    }
+
+    public class Browse(
+      @field:WireField(
+        tag = 1,
+        adapter = "com.squareup.wire.ProtoAdapter#STRING",
+        label = WireField.Label.OMIT_IDENTITY,
+        schemaIndex = 0,
+      )
+      public val group: String = "",
+      unknownFields: ByteString = ByteString.EMPTY,
+    ) : Message<Browse, Nothing>(ADAPTER, unknownFields) {
+      @Deprecated(
+        message = "Shouldn't be used in Kotlin",
+        level = DeprecationLevel.HIDDEN,
+      )
+      override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+      override fun equals(other: Any?): Boolean {
+        if (other === this) return true
+        if (other !is Browse) return false
+        if (unknownFields != other.unknownFields) return false
+        if (group != other.group) return false
+        return true
+      }
+
+      override fun hashCode(): Int {
+        var result = super.hashCode
+        if (result == 0) {
+          result = unknownFields.hashCode()
+          result = result * 37 + group.hashCode()
+          super.hashCode = result
+        }
+        return result
+      }
+
+      override fun toString(): String {
+        val result = mutableListOf<String>()
+        result += """group=${sanitize(group)}"""
+        return result.joinToString(prefix = "Browse{", separator = ", ", postfix = "}")
+      }
+
+      public fun copy(group: String = this.group, unknownFields: ByteString = this.unknownFields): Browse = Browse(group, unknownFields)
+
+      public companion object {
+        @JvmField
+        public val ADAPTER: ProtoAdapter<Browse> = object : ProtoAdapter<Browse>(
+          FieldEncoding.LENGTH_DELIMITED,
+          Browse::class,
+          "type.googleapis.com/cbb.api.v1.ProcessState.Connecting.Browse",
+          PROTO_3,
+          null,
+          "cbb/api/v1/process.proto"
+        ) {
+          override fun encodedSize(`value`: Browse): Int {
+            var size = value.unknownFields.size
+            if (value.group != "") {
+              size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.group)
+            }
+            return size
+          }
+
+          override fun encode(writer: ProtoWriter, `value`: Browse) {
+            if (value.group != "") {
+              ProtoAdapter.STRING.encodeWithTag(writer, 1, value.group)
+            }
+            writer.writeBytes(value.unknownFields)
+          }
+
+          override fun encode(writer: ReverseProtoWriter, `value`: Browse) {
+            writer.writeBytes(value.unknownFields)
+            if (value.group != "") {
+              ProtoAdapter.STRING.encodeWithTag(writer, 1, value.group)
+            }
+          }
+
+          override fun decode(reader: ProtoReader): Browse {
+            var group: String = ""
+            val unknownFields = reader.forEachTag { tag ->
+              when (tag) {
+                1 -> group = ProtoAdapter.STRING.decode(reader)
+                else -> reader.readUnknownField(tag)
+              }
+            }
+            return Browse(
+              group = group,
+              unknownFields = unknownFields
+            )
+          }
+
+          override fun redact(`value`: Browse): Browse = value.copy(
+            unknownFields = ByteString.EMPTY
+          )
+        }
+
+        private const val serialVersionUID: Long = 0L
+      }
     }
   }
 

@@ -540,7 +540,8 @@ public class ProcessAnswer(
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Found, Nothing>(ADAPTER, unknownFields) {
     /**
-     * Where the window listens, host:port each.
+     * Where the window, or a member a restore looks for, listens,
+     * host:port each.
      */
     @field:WireField(
       tag = 1,

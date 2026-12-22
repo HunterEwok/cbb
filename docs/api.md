@@ -397,5 +397,15 @@ CBB_API_WRITE=1 cargo test -p cbb-api   # write src/v1.rs and the vectors
 cargo test -p cbb-api                   # check them
 ```
 
+The apps' messages are generated from the same schema and committed too, and CI writes each again
+and fails when a file differs:
+
+| App | Written by | Where | CI job |
+|---|---|---|---|
+| Android | `./gradlew -p kit generateMainProtos` in `apps/android` | `apps/android/kit/src/generated` | `android` |
+| iPhone, iPad, Watch, Mac | `apps/ios/CBBKit/api/gen.sh` | `apps/ios/CBBKit/Sources/CBBAPI` | `kit` |
+| Aurora OS | `apps/silica/api/gen.sh` | `apps/silica/src/api` | `phonelogic` |
+| HarmonyOS | `apps/harmony/api/gen.sh` | `apps/harmony/entry/src/main/ets/api` | `phonelogic` |
+
 A changed vector is a changed contract: a field's number or type changed, which breaks the apps
 that use it.

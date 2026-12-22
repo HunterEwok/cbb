@@ -448,6 +448,9 @@ All notable changes to cbb are documented in this file. The format follows
   and USB YubiKey, network search, sync mode, keys and the engine's calls.
 
 ### Fixed
+- CI writes the Android and Apple apps' messages of the app API again from the schema, as it did
+  the Aurora OS and HarmonyOS apps', and fails when the committed files differ; the Android ones
+  lacked a field and two comments of the schema.
 - `testdata/format/push_gen.py` writes `push.json` as it is committed: it left out the field
   `silent` of `push/send`. CI's `format` job runs it again and compares, as it does `gen.py`.
 - A device that leaves its group, or that the group removed, no longer writes the group's file
