@@ -205,8 +205,9 @@ release-sign pq-new -key file:/etc/cbb-attest/status-key.pem -out - -public /etc
 Certify both halves in `keys.json` with `-status mirror=status.pem`. A daily systemd timer
 (`site/deploy/cbb-attest.service` and `site/deploy/cbb-attest.timer`, 04:00 UTC, running as user
 `cbb-attest`) runs `/usr/local/bin/attest-status` into `/srv/cbb.tools/attest`, which signs the
-list again on every daily run for 8 days, and copies `keys.json` beside it from `/srv/cbb.tools/channel`. If Google's list removes a
-previously revoked serial number, `attest-status` stops safely; verify Google's list and run
+list again on every daily run for 8 days, and copies `keys.json` beside it from `/srv/cbb.tools/channel`. Google removes
+serial numbers from its list from time to time: `attest-status` follows it and logs the removed
+ones. If more than half of the last list is gone, it stops; verify Google's list and run
 `attest-status` once with `-allow-drop`.
 
 ## TPM makers' certificates

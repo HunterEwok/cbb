@@ -35,8 +35,8 @@ fails when:
   `cbb-mirror.timer`), `cbb.tools/channel/stable.json` or `dl.cbb.tools/stable.json` within
   **5 days** (check `cbb-channel.timer` or `cbb-mirror.timer`), or
   `cbb.tools/attest/attest-status.json` within **5 days** (check `cbb-attest.service`: it stops
-  when Google's list drops serial numbers that the last list revoked, until the maintainer runs it
-  once with `-allow-drop`).
+  when Google's list lacks more than half of the serial numbers that the last list revoked, until
+  the maintainer runs it once with `-allow-drop`).
 - Rolling 24-hour traffic in `https://cbb.tools/status/traffic.json` exceeds 1 TB (half the
   hosting plan's 2 TB throttle threshold) or the file is older than 2 hours (`cbb-traffic.timer`
   stopped). See [The servers' budget: money and traffic](../relay-budget.md#money-and-traffic) for

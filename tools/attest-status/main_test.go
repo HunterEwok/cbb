@@ -87,12 +87,21 @@ func TestMirror(t *testing.T) {
 	if s, _ = mirror(); s.Seq != 2 || s.ExpiresMS != now().Add(8*24*time.Hour).UnixMilli() {
 		t.Errorf("the next day's run did not sign the same list again: %+v", s)
 	}
-	// A list that drops a serial number needs -allow-drop.
+	// Google took a1b off its list: the mirror follows at once.
 	body = `{"entries":{"3":{"status":"REVOKED"},"ff":{"status":"REVOKED"}}}`
-	if _, err := mirror(); err == nil {
-		t.Error("a list that drops a1b was taken")
+	if s, err = mirror(); err != nil || strings.Join(s.AndroidRevoked, ",") != "3,ff" || s.Seq != 3 {
+		t.Errorf("a list without a1b: %+v, %v", s, err)
 	}
-	if s, err = mirror("-allow-drop"); err != nil || strings.Join(s.AndroidRevoked, ",") != "3,ff" || s.Seq != 3 {
+	// Half of the list may go, and more than half needs -allow-drop.
+	body = `{"entries":{"3":{"status":"REVOKED"}}}`
+	if s, err = mirror(); err != nil || strings.Join(s.AndroidRevoked, ",") != "3" || s.Seq != 4 {
+		t.Errorf("a list without half of the last: %+v, %v", s, err)
+	}
+	body = `{"entries":{}}`
+	if _, err := mirror(); err == nil {
+		t.Error("an empty list was taken")
+	}
+	if s, err = mirror("-allow-drop"); err != nil || len(s.AndroidRevoked) != 0 || s.Seq != 5 {
 		t.Errorf("-allow-drop: %+v, %v", s, err)
 	}
 	body = `{"entries":{"xyz":{"status":"REVOKED"}}}`

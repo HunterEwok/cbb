@@ -9,9 +9,10 @@
 //	attest-status -key status-key.pem[,status-pq.pem] -out DIR [-days 8] [-allow-drop]
 //
 // DIR holds the published files: it reads the attest-status.json there to
-// raise the sequence number, and refuses a list that drops a serial
-// number the last one revoked unless -allow-drop, since Google's list only
-// grows but for suspensions it lifts. A daily run signs the list again
+// raise the sequence number. Google takes serial numbers off its list from
+// time to time, so a list without some that the last one revoked is taken
+// and the log says how many went; one that lacks more than half of them
+// looks broken and is refused unless -allow-drop. A daily run signs the list again
 // even when Google's has not changed, so that it always has a week left;
 // only a run within resignAfter of the last file writes nothing.
 package main
@@ -64,7 +65,7 @@ func run(args []string) error {
 	keyPath := fs.String("key", "", "the status key's two halves, P-256 and SLH-DSA, in PEM files, comma-separated (or one file with both)")
 	out := fs.String("out", "", "the directory of the published files")
 	days := fs.Int("days", 8, "days until the list expires, at most 8")
-	allowDrop := fs.Bool("allow-drop", false, "take a list that drops serial numbers the last one revoked")
+	allowDrop := fs.Bool("allow-drop", false, "take a list that lacks more than half of the serial numbers the last one revoked")
 	_ = fs.Parse(args)
 	if *keyPath == "" || *out == "" {
 		return errors.New("-key and -out are needed")
@@ -84,12 +85,12 @@ func run(args []string) error {
 	if last, ok, err := readLast(path); err != nil {
 		return err
 	} else if ok {
-		if !*allowDrop {
-			for _, s := range last.AndroidRevoked {
-				if _, found := slices.BinarySearchFunc(revoked, s, compareSerials); !found {
-					return fmt.Errorf("the list from Google no longer revokes %s; check it and run again with -allow-drop", s)
-				}
-			}
+		gone := dropped(last.AndroidRevoked, revoked)
+		if len(gone) > len(last.AndroidRevoked)/2 && !*allowDrop {
+			return fmt.Errorf("the list from Google no longer revokes %d of %d serial numbers; check it and run again with -allow-drop", len(gone), len(last.AndroidRevoked))
+		}
+		if len(gone) > 0 {
+			fmt.Fprintf(os.Stderr, "attest-status: the list from Google no longer revokes %d of %d serial numbers: %s\n", len(gone), len(last.AndroidRevoked), strings.Join(gone, " "))
 		}
 		if slices.Equal(last.AndroidRevoked, revoked) && t.UnixMilli()-last.TimeMS < resignAfter.Milliseconds() {
 			return nil
@@ -105,6 +106,17 @@ func run(args []string) error {
 		return err
 	}
 	return atomicfile.Write(path, data, 0o644)
+}
+
+// dropped returns the serial numbers of last that revoked, in order, lacks.
+func dropped(last, revoked []string) []string {
+	var gone []string
+	for _, s := range last {
+		if _, found := slices.BinarySearchFunc(revoked, s, compareSerials); !found {
+			gone = append(gone, s)
+		}
+	}
+	return gone
 }
 
 func compareSerials(a, b string) int {
@@ -140,7 +152,7 @@ func fetch() ([]string, int64, error) {
 	if list.Entries == nil {
 		return nil, 0, errors.New("the list from Google has no entries")
 	}
-	var out []string
+	out := []string{} // an empty list is signed as [], never null
 	for serial, e := range list.Entries {
 		// Google counts a suspended certificate as revoked while it is.
 		if e.Status != "REVOKED" && e.Status != "SUSPENDED" {
