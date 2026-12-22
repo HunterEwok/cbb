@@ -29,8 +29,6 @@
     {"name": "away_waiting", "value": "Waiting for the hub: open the app once on the hub's local network."},
     {"name": "back", "value": "Back"},
     {"name": "background_reason", "value": "Finishing a copy on its way"},
-    {"name": "before06_body", "value": "This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave."},
-    {"name": "before06_title", "value": "A group from before 0.6"},
     {"name": "bug_allow", "value": "Allow"},
     {"name": "bug_always", "value": "Always allow"},
     {"name": "bug_broke_restarted", "value": "Something in CBB broke. It started again."},

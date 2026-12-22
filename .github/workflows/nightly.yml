@@ -455,7 +455,9 @@ jobs:
       - name: the nightly toolchain with Miri
         run: rustup toolchain install nightly --profile minimal --component miri,rust-src
       - name: cargo miri test
-        run: cargo +nightly miri test --locked -p cbb-ffi --features join --lib
+        # The phone's engine works on files and a member's crates, which Miri
+        # does not run; its C functions are tested with the fake engine.
+        run: cargo +nightly miri test --locked -p cbb-ffi --lib -- --skip engine::phone
 
   asan:
     if: github.event.schedule != '41 3 * * 1'
@@ -483,7 +485,7 @@ jobs:
       - name: the Rust tests
         run: |
           cargo +nightly test --locked -Zbuild-std --target x86_64-unknown-linux-gnu -p cbb-member
-          cargo +nightly test --locked -Zbuild-std --target x86_64-unknown-linux-gnu -p cbb-ffi --features member,tunnel
+          cargo +nightly test --locked -Zbuild-std --target x86_64-unknown-linux-gnu -p cbb-ffi
       - name: Go's tests of the service against the cbb built with it
         run: |
           cargo +nightly build --locked -Zbuild-std --target x86_64-unknown-linux-gnu --release -p cbb-member --features testhooks

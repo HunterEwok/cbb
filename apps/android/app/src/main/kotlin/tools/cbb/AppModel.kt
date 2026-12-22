@@ -35,8 +35,7 @@ import java.time.Instant
  * state is Compose state, changed on the main thread.
  */
 class AppModel(private val app: Context) {
-    /** BEFORE_06: the app's folder holds a group made before 0.6, which the person leaves first (D-126). */
-    enum class Phase { START, JOINING, HOME, BEFORE_06 }
+    enum class Phase { START, JOINING, HOME }
 
     /** One line about the last action, in plain words, and the error underneath when details are on. */
     data class Note(@StringRes val text: Int, val detail: String? = null, val error: Boolean = false, val args: List<String> = emptyList())
@@ -70,7 +69,7 @@ class AppModel(private val app: Context) {
     var bug by mutableStateOf<BugReports.Offer?>(null)
         private set
 
-    var phase by mutableStateOf(if (group.hasGroup) Phase.HOME else if (group.before06) Phase.BEFORE_06 else Phase.START)
+    var phase by mutableStateOf(if (group.hasGroup) Phase.HOME else Phase.START)
         private set
     private var listed by mutableStateOf(group.devices)
 
@@ -1437,7 +1436,6 @@ class AppModel(private val app: Context) {
             is LiveGroup.FileKey -> R.string.error_file_key
             is LiveGroup.BelowKeyLevel -> R.string.key_level_own_key
             is LiveGroup.Rootless -> R.string.error_rootless
-            is LiveGroup.Before06 -> R.string.before06_body
             is Keys.NoScreenLock -> R.string.error_no_screen_lock
             is Keys.NoBiometric -> R.string.error_no_biometric
             is Keys.OldKey -> R.string.error_old_key

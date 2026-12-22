@@ -201,14 +201,14 @@ final class LiveGroup: GroupController {
     static let memberPort: UInt32 = 8764
 
     let file: URL
-    /// The saved group was made before 0.6 (D-126): the app says a new
-    /// group is needed and offers Leave, which deletes its files.
-    private(set) var before06: Bool
     /// The engine; nil when it did not start (the log says why).
     private var engine: Engine?
     private let host = PhoneHost()
     /// Whether the engine runs a group.
-    private var inGroup = false
+    private var inGroup = false {
+        // Share opens no engine and reads it there.
+        didSet { Shared.hasGroup = inGroup }
+    }
     /// The group as the engine said it last; nil outside a group.
     private var snapshot: Cbb_Api_V1_GroupSnapshotResult?
     /// The group's devices as the engine listed them last, this phone among
@@ -254,9 +254,6 @@ final class LiveGroup: GroupController {
     init(file: URL = LiveGroup.defaultFile) {
         self.file = file
         modeBox = ModeBox(url: file.deletingLastPathComponent().appendingPathComponent("mode"))
-        // A group made before 0.6 kept a group file without a Group ID; one
-        // of 0.6 named it, and the engine keeps the group itself now.
-        before06 = (try? String(contentsOf: file, encoding: .utf8)).map { !$0.contains("\"group06\"") } ?? false
         let stream = host.events
         events = Task { @MainActor [weak self] in
             for await e in stream { self?.onEvent(e) }
@@ -269,7 +266,7 @@ final class LiveGroup: GroupController {
                                                object: nil, queue: nil) { _ in authorization.end() }
     }
 
-    var hasGroup: Bool { inGroup || before06 }
+    var hasGroup: Bool { inGroup }
 
     /// The group's tag, the first 8 bytes of its ID in hex; nil without a
     /// group.
@@ -376,9 +373,43 @@ final class LiveGroup: GroupController {
     /// clock's mark, the entry points and the copies with images or files.
     private var memberDir: URL { file.deletingLastPathComponent().appendingPathComponent("member", isDirectory: true) }
 
+    /// Deletes what a group of CBB 0.6, or of a version before it, left on
+    /// this phone beside the engine's folder, its keys too: the engine
+    /// erases its folder itself. Nothing of such a group is read.
+    private func eraseOldGroup() {
+        let files = FileManager.default
+        guard files.fileExists(atPath: file.path) || files.fileExists(atPath: memberDir.appendingPathComponent("group.cbor").path)
+        else { return }
+        deleteKeys()
+        deleteBesideEngine()
+        try? files.removeItem(at: file)
+        syncLog.notice("the group of CBB 0.6 is erased")
+    }
+
+    /// Deletes every key the phone made for its group.
+    private func deleteKeys() {
+        for label in [Self.caLabel, Self.adminLabel, Self.memberLabel] {
+            KeychainIdentity.removeKey(label: label)
+            KeychainIdentity.removePublicKeys(label: label)
+            KeychainIdentity.removeCertificates(label: label)
+            KeyPassword.remove(label: label)
+            UserDefaults.standard.removeObject(forKey: Self.watchKeepsKey(label))
+        }
+    }
+
+    /// Deletes what lies beside the engine's folder for the group: what
+    /// Share left for it, and an old group's files.
+    private func deleteBesideEngine() {
+        let dir = file.deletingLastPathComponent()
+        for name in ["credentials.json", "entries.json", "attest-status", "share-queue", "mute.json"] {
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
+        }
+    }
+
     /// Opens the engine on the app's folder and, when it runs a group,
     /// starts finding the computers.
     private func open() {
+        eraseOldGroup()
         let member: SecKeySigner
         do {
             member = try memberSigner()
@@ -424,7 +455,8 @@ final class LiveGroup: GroupController {
         let h = try? e.ask(.engineHello(hello), "engine.hello") { if case let .engineHello(h) = $0 { h } else { nil } }
         engine = e
         syncLog.notice("the engine is open, in a group: \(h?.inGroup == true, privacy: .public)")
-        if h?.inGroup == true { joined() }
+        inGroup = h?.inGroup == true
+        if inGroup { joined() }
     }
 
     /// The engine runs a group now, made or joined or kept from before: the
@@ -432,8 +464,7 @@ final class LiveGroup: GroupController {
     /// the push registration, finds the computers, and sends what Share
     /// left.
     private func joined() {
-        inGroup = true
-        before06 = false
+        if !inGroup { inGroup = true }
         PushSetup.shared.sink = { [weak self] frame in self?.sendPush(frame) }
         Task {
             await tellAbilities()
@@ -1416,23 +1447,21 @@ final class LiveGroup: GroupController {
     func leave(removingAll: Bool) async throws -> [String] {
         guard hasGroup else { throw Failure.noGroup }
         var missed: [String] = []
-        if inGroup {
-            do {
-                var l = Cbb_Api_V1_GroupLeave()
-                l.removeAll = removingAll
-                if removingAll {
-                    let r = try await asking(String(localized: "Remove every device and leave the group", bundle: .app)) {
-                        try await call(.groupLeave(l))
-                    }
-                    if case let .groupLeave(left)? = r {
-                        missed = left.removed.filter { !left.reached.contains($0) }
-                    }
-                } else {
+        do {
+            var l = Cbb_Api_V1_GroupLeave()
+            l.removeAll = removingAll
+            if removingAll {
+                let r = try await asking(String(localized: "Remove every device and leave the group", bundle: .app)) {
                     try await call(.groupLeave(l))
                 }
-            } catch let f as Engine.Failure where f.code == "group/root_leaves" {
-                throw Failure.rootLeaves(f.error.details.split(separator: "\n").map(String.init))
+                if case let .groupLeave(left)? = r {
+                    missed = left.removed.filter { !left.reached.contains($0) }
+                }
+            } else {
+                try await call(.groupLeave(l))
             }
+        } catch let f as Engine.Failure where f.code == "group/root_leaves" {
+            throw Failure.rootLeaves(f.error.details.split(separator: "\n").map(String.init))
         }
         browser?.stop()
         relay = nil
@@ -1442,21 +1471,11 @@ final class LiveGroup: GroupController {
         _ = try? await call(.hostGroupKey(.init()))
         engine?.close()
         engine = nil
-        for label in [Self.caLabel, Self.adminLabel, Self.memberLabel] {
-            KeychainIdentity.removeKey(label: label)
-            KeychainIdentity.removePublicKeys(label: label)
-            KeychainIdentity.removeCertificates(label: label)
-            KeyPassword.remove(label: label)
-            UserDefaults.standard.removeObject(forKey: Self.watchKeepsKey(label))
-        }
-        // What Share left for the group, and what a group from before 0.6
-        // kept beside the group's file.
-        let dir = file.deletingLastPathComponent()
-        for url in [file, memberDir] + ["credentials.json", "entries.json", "attest-status", "share-queue", "mute.json"].map(dir.appendingPathComponent) {
-            try? FileManager.default.removeItem(at: url)
-        }
+        deleteKeys()
+        deleteBesideEngine()
+        try? FileManager.default.removeItem(at: memberDir)
         authorization.end()
-        (inGroup, before06, snapshot, list, me, standing, notices, creating) = (false, false, nil, [], nil, nil, [], nil)
+        (inGroup, snapshot, list, me, standing, notices, creating) = (false, nil, [], nil, nil, [], nil)
         keysLog.notice("this phone left its group: its keys and the group's files are deleted")
         // A new device key for the next group: the engine opens again on it.
         open()

@@ -25,7 +25,7 @@ public final class Engine: @unchecked Sendable {
         func event(_ event: ApiEvent)
         /// Gets each line the engine logs.
         func log(_ line: String)
-        /// Carries bytes to a YubiKey (`recovery.card`), as cbb_piv does:
+        /// Carries bytes to a YubiKey (`recovery.card`):
         /// one APDU and its answer over NFC; on USB-C's CCID interface the
         /// bytes to write (answering nothing) or, with none, one read of at
         /// most `cap` bytes. Nil without a card.

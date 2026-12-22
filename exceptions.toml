@@ -780,79 +780,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestFFIJoiner"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestFFIJoinerAdmin"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestFFIJoinerMadeAdmin"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestFFIMember"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestFFIPhoneAway"
-count = 2
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build; the phone engine of this build has no tunnel to test"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh; CI job service (ci.yml), whose phone-on-linux has the feature tunnel"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestFFIPhoneReach"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestFFIPhoneRemoves"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestFFIPhoneRemovesAway"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/alone_test.go"
-what = "TestFFIPhoneRoot"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
 file = "internal/service/aloneagent_test.go"
 what = "TestAloneAgent"
 count = 3
@@ -1043,54 +970,6 @@ file = "internal/service/leave_test.go"
 what = "TestAloneLeave"
 reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
 runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/phone_attest_test.go"
-what = "TestFFIPhoneAttest"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/phone_attest_test.go"
-what = "TestFFIPhoneOwnEvidence"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/phone_invite_test.go"
-what = "TestFFIInviteThroughHub"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/phone_invite_test.go"
-what = "TestFFIJoinInvite"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/phone_servers_test.go"
-what = "phoneOnLinuxBin"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/service/phone_servers_test.go"
-what = "rootPhoneWithLaptopArgs"
-reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
-runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
 review = 2027-06-01
 
 [[exception]]
@@ -1699,56 +1578,49 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
-file = "ffi/examples/phone-on-linux.rs"
-what = "clippy::too_many_arguments"
-reason = "each argument is one input of the act; a struct for one caller would only rename them"
+file = "engine/tests/cpb.rs"
+what = "dead_code"
+reason = "the ready-made group of bus/tests/group is shared; each test file uses a part of it"
 review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
-file = "ffi/src/engine.rs"
+file = "ffi/src/engine/phone/tests.rs"
 what = "clippy::expect_used"
 reason = "a test module: an unwrap or index that fails is the test failing"
 review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
-file = "ffi/src/engine.rs"
-what = "clippy::unwrap_used"
-reason = "a test module: an unwrap or index that fails is the test failing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/engine/v06/tests.rs"
-what = "clippy::expect_used"
-reason = "a test module: an unwrap or index that fails is the test failing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/engine/v06/tests.rs"
+file = "ffi/src/engine/phone/tests.rs"
 what = "clippy::indexing_slicing"
 reason = "a test module: an unwrap or index that fails is the test failing"
 review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
-file = "ffi/src/engine/v06/tests.rs"
+file = "ffi/src/engine/phone/tests.rs"
 what = "clippy::unwrap_used"
 reason = "a test module: an unwrap or index that fails is the test failing"
 review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
-file = "ffi/src/found.rs"
+file = "ffi/src/engine/tests.rs"
 what = "clippy::expect_used"
 reason = "a test module: an unwrap or index that fails is the test failing"
 review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
-file = "ffi/src/found.rs"
+file = "ffi/src/engine/tests.rs"
+what = "clippy::indexing_slicing"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/engine/tests.rs"
 what = "clippy::unwrap_used"
 reason = "a test module: an unwrap or index that fails is the test failing"
 review = 2027-06-01
@@ -1757,79 +1629,8 @@ review = 2027-06-01
 kind = "rust-allow"
 file = "ffi/src/guard.rs"
 what = "clippy::panic"
-count = 2
 reason = "the wrappers' tests need one panic to catch"
 review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/joiner/tests.rs"
-what = "clippy::expect_used"
-reason = "a test module: an unwrap or index that fails is the test failing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/joiner/tests.rs"
-what = "clippy::indexing_slicing"
-reason = "a test module: an unwrap or index that fails is the test failing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/joiner/tests.rs"
-what = "clippy::unwrap_used"
-reason = "a test module: an unwrap or index that fails is the test failing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/lib.rs"
-what = "clippy::too_many_arguments"
-reason = "each argument is one input of the act; a struct for one caller would only rename them"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/member/live.rs"
-what = "clippy::expect_used"
-reason = "a test module: an unwrap or index that fails is the test failing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/member/live.rs"
-what = "clippy::indexing_slicing"
-reason = "a test module: an unwrap or index that fails is the test failing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/member/live.rs"
-what = "clippy::unwrap_used"
-reason = "a test module: an unwrap or index that fails is the test failing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/pair06.rs"
-what = "clippy::expect_used"
-reason = "a test module: an unwrap or index that fails is the test failing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/pair06.rs"
-what = "clippy::too_many_arguments"
-reason = "each is one input of the admission"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "ffi/src/pair06.rs"
-what = "clippy::unwrap_used"
-reason = "a test module: an unwrap or index that fails is the test failing"
-review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"

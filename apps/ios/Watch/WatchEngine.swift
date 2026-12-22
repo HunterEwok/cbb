@@ -10,11 +10,10 @@ import WatchKit
 private let log = Logger(subsystem: "tools.cbb.watch", category: "engine")
 
 /// The watch's own way to its group (D-146): the kit's engine on the
-/// wrist, with the watch's member key (WatchKey.memberKey) and its XHTTP
-/// through URLSession (WatchWeb). It runs only while the person turned the
-/// watch's own network on and its iPhone is out of reach, and stops as
-/// soon as the iPhone is back: the watch goes through its phone whenever
-/// it can (the owner, 2026-12-05).
+/// wrist, with the watch's member key (WatchKey.memberKey). It runs only
+/// while the person turned the watch's own network on and its iPhone is out
+/// of reach, and stops as soon as the iPhone is back: the watch goes
+/// through its phone whenever it can (the owner, 2026-12-05).
 @MainActor
 final class WatchEngine {
     static let shared = WatchEngine()
@@ -77,10 +76,6 @@ final class WatchEngine {
             return
         }
         host.member = member
-        guard WatchWeb.shared.install(true) else {
-            log.error("the core took no web: a library without the member's tunnel")
-            return
-        }
         var c = Cbb_Api_V1_EngineConfig()
         c.dir = Self.dir.path
         c.name = WKInterfaceDevice.current().name
@@ -123,7 +118,6 @@ final class WatchEngine {
         } catch {
             log.error("the engine did not start: \(String(reflecting: error), privacy: .public)")
             WatchBugs.tell(kind: "error", name: "engine_start", details: String(reflecting: error))
-            WatchWeb.shared.install(false)
         }
         changed?()
     }
@@ -134,7 +128,6 @@ final class WatchEngine {
         running = false
         app = nil
         host.admin = nil
-        WatchWeb.shared.install(false)
         log.notice("the watch goes through its iPhone again")
         changed?()
     }

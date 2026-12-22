@@ -66,9 +66,6 @@ protocol GroupController: AnyObject {
     func takeAdmin(_ id: String) async throws
     /// Whether this phone holds the group's root.
     var isRoot: Bool { get }
-    /// Whether the saved group was made before 0.6, which this version no
-    /// longer runs (D-126): the app offers only Leave.
-    var before06: Bool { get }
     /// Adds the paired watch to the group with the key it made, with the
     /// role watch; only the root phone does. Returns what the watch keeps.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission
@@ -263,7 +260,6 @@ extension GroupController {
     var removed: Bool { false }
     func leave(removingAll: Bool) async throws -> [String] { throw LiveGroup.Failure.noGroup }
     var isRoot: Bool { false }
-    var before06: Bool { false }
     var keyLevel: String? { nil }
     func setKeyLevel(_ level: String) async throws { throw LiveGroup.Failure.notRoot }
     var ttlMS: (copy: Int64, secret: Int64) { (Records.defaultTtlMS, Records.defaultSecretTtlMS) }
@@ -585,9 +581,6 @@ final class AppModel: ObservableObject {
         var to: String
         var seq: UInt64
     }
-    /// The saved group was made before 0.6 (D-126): the app shows that a
-    /// new group is needed and offers Leave.
-    @Published private(set) var before06 = false
     /// The group removed this phone. The app then leaves the group by
     /// itself (D-141): it deletes the group's keys and files and goes back
     /// to Start, ready to join again. The card on Home offers Leave only
@@ -1314,7 +1307,6 @@ final class AppModel: ObservableObject {
         // engine may not have told it yet, and a role changes later too.
         keep(\.isAdmin, group.isAdmin)
         keep(\.isRoot, group.isRoot)
-        keep(\.before06, group.before06)
         keep(\.removed, group.removed)
         leaveIfRemoved()
         keep(\.notices, group.notices)

@@ -8,8 +8,7 @@ import UIKit
 /// A group made up for screenshots and the UI tests of Home, in debug
 /// builds only: the app starts with it when launched with -showcase
 /// (docs/testing.md, "The apps' languages, accessibility and screenshots").
-/// With -showcaseAlerts too, Home also shows the cards about the group
-/// itself: a group from before 0.6 and the member's notices. With
+/// With -showcaseAlerts too, Home also shows the member's notices. With
 /// -showcaseNoDevices the group lists no devices, so that Home shows those
 /// cards with no tiles under them. Nothing leaves the app; every change
 /// only changes these devices.
@@ -22,7 +21,6 @@ final class ShowcaseGroup: GroupController {
     }
 
     init(alerts: Bool = false, noDevices: Bool = false) {
-        before06 = alerts
         notices = alerts ? Self.someNotices : []
         // Each run shows its notices from the first again.
         if alerts { UserDefaults.standard.removeObject(forKey: NoticesClosed.key) }
@@ -46,7 +44,6 @@ final class ShowcaseGroup: GroupController {
         return n
     }
 
-    let before06: Bool
     private(set) var notices: [Notice]
     func dismissNotice(_ id: String) async throws { notices.removeAll { $0.id == id } }
 

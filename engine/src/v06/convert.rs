@@ -7,10 +7,10 @@
 
 use crate::error;
 use cbb_api::v1 as api;
-use cbb_core::bytes::b64;
 use serde_json::{Value, json};
 
 use super::At;
+pub use crate::json::{b64_field, text};
 
 /// The bytes of a hex text; nothing when it is no hex.
 pub fn id_bytes(s: &str) -> Vec<u8> {
@@ -32,14 +32,6 @@ pub fn device_ref(id: &str, name: &str) -> api::DeviceRef {
 /// A device as manage's answers name it: `{device, name}`.
 pub fn named(v: &Value) -> api::DeviceRef {
     device_ref(&text(v.at("device")), &text(v.at("name")))
-}
-
-pub fn text(v: &Value) -> String {
-    v.as_str().unwrap_or_default().to_string()
-}
-
-pub fn b64_field(v: &Value) -> Vec<u8> {
-    v.as_str().and_then(b64::decode_str).unwrap_or_default()
 }
 
 fn int(v: &Value) -> u64 {

@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The engine inside an app (docs/api.md, "The engine inside the app"):
+//! `cbb_engine::cpb` for the group and the clipboard, and here what the app
+//! gives it, its folder for the bug reports and the order of the tiles, and
+//! its way to a YubiKey.
+//!
+//! The device is in no group until its records are kept on a disk and it
+//! has a way over the local network (docs/bus.md, "Not built").
+
+use std::path::PathBuf;
+use std::sync::{Mutex, PoisonError};
+
+use cbb_api::v1::{self as api, request::Op, response::Result as R};
+use cbb_core::bytes::b64;
+use cbb_engine::cpb::{Cpb, Place, Setup};
+use cbb_engine::error::{self, Details};
+use cbb_engine::json::{At, Kind, b64_field, json_answer, put};
+use cbb_engine::{Answer, Log, capability};
+use cbb_member::bugs::Bugs;
+use serde_json::{Value, json};
+
+use super::{Host, host};
+
+/// The order of the tiles, in the app's folder.
+const ARRANGEMENT: &str = "arrangement.json";
+
+/// An app as the engine's place.
+struct App {
+    dir: PathBuf,
+    host: Host,
+    log: Log,
+    bugs: Bugs,
+    os: String,
+    os_version: String,
+    version: String,
+    /// The key this device would sign a group's changes with.
+    group_key: Mutex<Vec<u8>>,
+    /// What the app says it provides (EngineConfig.host).
+    provides: Vec<String>,
+}
+
+fn group_key(key: Vec<u8>) -> Result<Vec<u8>, api::Error> {
+    if key.is_empty() || key.len() == 65 {
+        return Ok(key);
+    }
+    Err(error::refused("api/args", "A group key is a 65-byte point."))
+}
+
+pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error> {
+    if c.dir.is_empty() {
+        return Err(error::refused("api/args", "The engine needs the app's folder."));
+    }
+    let dir = PathBuf::from(&c.dir);
+    let log = host.log();
+    match cbb_engine::erase::group_of_0_6(&dir) {
+        Ok(false) => {}
+        Ok(true) => log("engine: the group of CBB 0.6 is erased"),
+        // The next start goes on with it.
+        Err(e) => log(&cbb_core::said!("engine: the group of CBB 0.6 is not erased yet: {}", e)),
+    }
+    let app = App {
+        bugs: Bugs::in_app(&dir),
+        dir,
+        host,
+        log: log.clone(),
+        os: c.os.clone(),
+        os_version: c.os_version.clone(),
+        version: c.version.clone(),
+        group_key: Mutex::new(group_key(c.group_key.clone())?),
+        provides: c.host.clone(),
+    };
+    // A report the person allowed always goes now, one the core would not
+    // make again stops waiting.
+    app.bugs.start(&[], &*log);
+    let setup = Setup {
+        place: "inapp",
+        name: c.name.clone(),
+        os: c.os.clone(),
+        os_version: c.os_version.clone(),
+        about: cbb_bus::member::About {
+            version: c.version.clone(),
+            form: if c.os == "watchos" { "watch" } else { "phone" }.into(),
+        },
+        events: host.events(),
+        log,
+    };
+    Cpb::open(setup, Box::new(app), None)
+}
+
+/// A bug report's file that could not be read or written.
+fn bug_error(e: cbb_member::error::Error) -> api::Error {
+    error::failed("bug/files", "The bug report could not be kept.").details(e.for_log())
+}
+
+impl Place for App {
+    fn call(&self, op: Op, names: &dyn Fn() -> Vec<String>) -> Answer {
+        let done = || Ok(R::Done(api::Done {}));
+        match op {
+            Op::EngineBug(_) => Ok(R::EngineBug(self.bugs.answer(&names()).map_err(bug_error)?)),
+            Op::EngineBugAnswer(a) if a.allow => {
+                self.bugs.allow(a.always, &names()).map_err(bug_error)?;
+                done()
+            }
+            Op::EngineBugAnswer(_) => {
+                self.bugs.cancel();
+                done()
+            }
+            Op::EngineBugReport(r) => {
+                self.file_bug(r, &names());
+                Ok(R::EngineBug(self.bugs.answer(&names()).map_err(bug_error)?))
+            }
+            Op::HostBugOutbox(_) => {
+                let posts = self.bugs.outbox().map_err(bug_error)?;
+                let post = |(fingerprint, version, url, body): (String, String, String, String)| {
+                    api::host_bug_outbox_result::Post { fingerprint, version, url, body: body.into_bytes() }
+                };
+                Ok(R::HostBugOutbox(api::HostBugOutboxResult { posts: posts.into_iter().map(post).collect() }))
+            }
+            Op::HostBugSent(b) => {
+                self.bugs.sent(&b.fingerprint, b.ok, &b.fixed_in).map_err(|e| {
+                    error::refused("bug/unknown", "No report with this fingerprint waits.").details(e.for_log())
+                })?;
+                done()
+            }
+            Op::SettingsGet(_) | Op::SettingsSet(_) => {
+                Err(error::unavailable("settings: on a phone the app keeps them"))
+            }
+            Op::HostGroupKey(k) => {
+                *self.group_key.lock().unwrap_or_else(PoisonError::into_inner) = group_key(k.key)?;
+                done()
+            }
+            Op::HostCard(c) => Ok(R::HostCard(self.card(c)?)),
+            op => host::call(op),
+        }
+    }
+
+    fn capabilities(&self) -> Vec<String> {
+        let key = !self.group_key.lock().unwrap_or_else(PoisonError::into_inner).is_empty();
+        let own = [capability::RECOVERY_CARD, capability::PRESENCE];
+        let own = own.into_iter().filter(|o| self.provides.iter().any(|p| p == o));
+        [capability::QR_READ]
+            .into_iter()
+            .chain(key.then_some(capability::GROUP_CREATE))
+            .chain(own)
+            .map(str::to_owned)
+            .collect()
+    }
+
+    fn bug_waits(&self) -> bool {
+        self.bugs.waiting()
+    }
+
+    fn arrangement(&self) -> Option<Vec<u8>> {
+        std::fs::read(self.dir.join(ARRANGEMENT)).ok()
+    }
+
+    fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error> {
+        cbb_member::files::write_atomic(&self.dir.join(ARRANGEMENT), bytes, 0o600).map_err(|e| {
+            error::failed("devices/arrange", "The order of the devices could not be kept.").details(e.for_log())
+        })
+    }
+}
+
+impl App {
+    /// Files a break's report (docs/api.md, "Bug reports"), as this app.
+    fn file_bug(&self, r: api::EngineBugReport, names: &[String]) {
+        let e = r.error.unwrap_or_default();
+        let input = json!({
+            "kind": r.kind, "name": e.code, "message": e.message, "details": e.details,
+            "app": if r.app.is_empty() { self.os.clone() } else { r.app }, "version": self.version, "build": r.build,
+            "os": self.os, "os_version": self.os_version, "model": r.model, "arch": r.arch,
+            "log": cbb_core::bug::recent(), "names": r.names,
+        });
+        match self.bugs.report(input) {
+            Ok(()) => self.bugs.start(names, &*self.log),
+            Err(err) => (self.log)(&cbb_core::said!("engine: a bug report not kept: {}", err.for_log())),
+        }
+    }
+
+    /// host.card: seals or opens the recovery secret on a YubiKey.
+    fn card(&self, c: api::HostCard) -> Result<api::HostCardResult, api::Error> {
+        use api::host_card::Op;
+        let mut req = match c.op.ok_or_else(|| error::refused("api/args", "Say whether to seal or open."))? {
+            Op::Seal(s) => {
+                let kind = if s.recovery.starts_with("CBBR") { "qr" } else { "text" };
+                json!({
+                    "op": "seal", "pin": s.pin, "recovery": { kind: s.recovery },
+                    "management": (!s.management.is_empty()).then(|| b64::encode(&s.management)),
+                })
+            }
+            Op::Open(o) => json!({ "op": "open", "pin": o.pin }),
+        };
+        put(&mut req, "group", json!(c.group));
+        put(&mut req, "transport", json!(if c.transport.is_empty() { "apdu" } else { &c.transport }));
+        let transmit =
+            self.host.transmit.ok_or_else(|| error::unavailable("recovery.card: the app has no card callback"))?;
+        let r: Value =
+            json_answer(&crate::piv::run(req.to_string().as_bytes(), transmit, self.host.ctx as usize), Kind::Failed)?;
+        Ok(api::HostCardResult {
+            slot: r.at("slot").as_u64().unwrap_or_default() as u32,
+            default_key: r.at("default_key").as_bool().unwrap_or(false),
+            secret: b64_field(r.at("secret")),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

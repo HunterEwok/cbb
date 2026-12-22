@@ -10,7 +10,7 @@
 #   sh tools/e2e/parallel.sh [-n PARTS] [-run REGEXP] IMAGE
 #
 # IMAGE is a Linux image with Go, Rust, swtpm, Xvfb and xclip. The first
-# container builds the Rust cbb, phone-on-linux, cbb-helper and the test
+# container builds the Rust cbb, cbb-helper and the test
 # binary into target/parallel (the Cargo and Go caches kept in the volumes
 # cbb-cargo and cbb-go); then the parts run, PARTS of them (6 by default),
 # split by tools/shard, and the run waits for all. -run narrows the tests
@@ -61,11 +61,9 @@ echo "building in $image"
 # shellcheck disable=SC2016 # the container's shell expands it
 run "$tag-build" --rm "$image" sh -ec '
 	cargo build --locked --release -p cbb-member --features testhooks
-	cargo build --locked --release -p cbb-ffi --features member,tunnel,testhooks --example phone-on-linux
 	b=target/parallel/bin
 	mkdir -p "$b"
 	cp target/parallel/cargo/release/cbb target/parallel/cargo/release/cbb-relay "$b/"
-	cp target/parallel/cargo/release/examples/phone-on-linux "$b/"
 	CGO_ENABLED=0 go build -tags testhooks -trimpath -o "$b/cbb-helper" ./cmd/cbb-helper
 	go test -c -o "$b/service.test" ./internal/service
 	go build -o "$b/shard" ./tools/shard
@@ -80,7 +78,6 @@ for i in $(seq 1 "$parts"); do
 	run "$tag-$i" -d --network "$tag-$i" -w /src/internal/service \
 		-e DISPLAY=:5 -e CBB_TEST_X11=1 \
 		-e CBB_TEST_RUST_SERVICE=/src/target/parallel/bin/cbb -e CBB_TEST_ALONE=/src/target/parallel/bin/cbb \
-		-e CBB_PHONE_ON_LINUX=/src/target/parallel/bin/phone-on-linux \
 		-e PART_RUN="$expr" "$image" sh -c '
 			Xvfb :5 -screen 0 640x480x24 -noreset >/tmp/xvfb.log 2>&1 &
 			for _ in $(seq 1 100); do [ -e /tmp/.X11-unix/X5 ] && break; sleep 0.1; done

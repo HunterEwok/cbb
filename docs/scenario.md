@@ -93,7 +93,6 @@ one line says so at the top.
 | ST5 | "Join with an invitation" | JI, after the "Before you join" sheet |
 | ST6 | Settings | SE, only look, language and About |
 | ST7 | A join or invitation link opened | JN or JI with the code filled in |
-| ST8 | Launch, the group's folder is of an old format | Instead of ST a sheet with one button, "Leave the group" |
 | ST9 | "Restore a group" | MV in no group: the recovery key, without joining the group first (MV9) |
 
 ### CR. Create a group

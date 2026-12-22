@@ -9,12 +9,10 @@ repository stays under the GNU AGPL v3.0 only ([LICENSE](../LICENSE)).
 This document specifies protocol version 1 of Connect Beyond Borders as the code in this
 repository implements it, so that another implementation can interoperate with it. Four
 implementations follow it: Go (`cbb-helper`, the forwarder, and the references the tests check against), Rust
-(`cbb` on the computers and small devices, `core/`, whose member the phones' apps run too,
-through `ffi/`), Swift
+(`cbb` on the computers and small devices, `core/`), Swift
 (`CBBKit`) and Kotlin (`apps/android/kit`), with shared test vectors in `testdata/interop`.
-The phones' kits keep pairing, restoring, the records they sign and the credentials; the
-member protocol of section 4 runs in the Rust core's member on every phone (docs/core-api.md,
-"The member"). [design.md](design.md) explains why the protocol
+The phones run [on the bus](bus.md) and speak none of the member protocol of section 4; the
+computers follow. [design.md](design.md) explains why the protocol
 is the way it is; this document only says what it is, and the threats it answers are in the
 [threat model](threat-model.md).
 
@@ -989,9 +987,7 @@ the connection and keeps nothing.
 In 0.6 the joiner always dials, and the device it joins through always waits: a member opens a
 pairing window and the new device connects to it. No device listens to join. A computer opens
 its window with `cbb pair` (`member/src/joining.rs` is the joiner, `member/src/admitting.rs`
-the member); a phone that may admit (the root phone, or a phone with an admin key that has
-`admit`) opens one with "Add a device" (`cbb_window_new`, `ffi/src/window.rs`), and a new phone
-joins with one Join button (`cbb_joiner_new`, `ffi/src/joiner.rs`).
+the member).
 
 - While the window is open the member takes pairing sessions (`cbb-pair/3`) on its member port,
   one at a time; a session that comes while another runs gets message 69 `busy`. A phone's
@@ -1068,8 +1064,7 @@ A restore counts against the intros' limits and waits at most 120 s for the chan
 ### The window's QR code (0.6)
 
 Source: `core/src/join/invitation.rs` (`WindowLink`, `WINDOW_PREFIX`, `MAX_WINDOW_TEXT`,
-`MAX_WINDOW_ADDRS`); the apps call it through `ffi/src/window.rs` and `ffi/src/joiner.rs`
-(`read_code`).
+`MAX_WINDOW_ADDRS`).
 
 The QR code a member shows while its pairing window is open (section 6, "The window and who
 dials"), which the new device scans:
@@ -1194,10 +1189,8 @@ request or a watcher's message is `{"op", "args", "len", "seq"}`, an answer `{"o
 "seq", "done"}` or, failed, `{"error", "detail", "why", "seq", "done"}`, where `why` is the word of
 the catalogue a device refused with (`cbb_core::wire::why`), for which `cbb` says what to turn
 on there; `len`, `seq` and `why` are omitted when empty. The operations, what goes in `args`
-and what comes back in `ok`, are in [core-api.md](core-api.md), "The member's operations": one
-list for this socket and the phones' `cbb_member_call`, with the same names and bodies. On the
-socket a text or other bytes travel as
-the payload after the header, `len` bytes, and `done` marks the last answer to a request. A client
+and what comes back in `ok`, are in [core-api.md](core-api.md), "The control socket's operations". A text or other bytes travel
+as the payload after the header, `len` bytes, and `done` marks the last answer to a request. A client
 reads an answer as op `reply`; `copy_media`, `copied_media` and `release_file` send their
 parts as `part` messages and their bytes as `data` messages, and `paste_media` and
 `release_get` answer the same way.
@@ -1556,7 +1549,7 @@ signature against the key (`identity::sign_external`). The watch reads the messa
 core before it signs (`describe_signed`: the label, the type, the group, the signer and the
 device a record or a command is about; a command's sealed orders stay unread), and signs nothing
 else. The phone carries the message to the watch and the signature back: the API's process
-`watch_sign` ([api](api.md)) or `cbb_member_manage_watch` ([core API](core-api.md)).
+`watch_sign` ([api](api.md)).
 
 #### A new admin key
 
@@ -2340,8 +2333,7 @@ invitation ([design.md](design.md), "Joining from another network"). Implemented
 `cbb`: the hub's side in `member/src/live/invite.rs` (the control operation `invite` in
 `member/src/service/on_live.rs`, `cbb invite`), an admin's through a hub in
 `member/src/live/through.rs`, the guest's keys in `member/src/inviter.rs`, the joiner in
-`member/src/joining.rs` (`cbb pair -invite`); on the phones through ffi (`cbb_invite_*`, and
-`cbb_joiner_*` with `invite`). The text is read by the Rust core
+`member/src/joining.rs` (`cbb pair -invite`). The text is read by the Rust core
 (`cbb_core::join::invitation`), and the apps' screen that accepts it asks the core's
 `read_invite` ([core-api.md](core-api.md)).
 
@@ -2438,24 +2430,6 @@ and silent at most 6 minutes, and closes one that comes while the admin is not c
 admin's window takes each passed connection as its own; once it admitted a device, the
 device's member connection through the guest tunnel reaches the hub's member listener, as on
 the hub's own invitation.
-
-### On a phone that joins
-
-The phone joins in its app: Start's Join with an invitation reads the QR code, the text or
-the file, and the invitation waits to be accepted or declined. Accepted, the core starts the
-guest tunnel in the app's process and dials the hub's guest address through it
-(`cbb_joiner_new` with `invite`); the phone is the TLS client of the pairing and shows the
-fingerprint the admin compares. Once admitted it keeps the set with the invitation, and its
-member, once started, reaches the hub through the guest tunnel and offers its own tunnel key
-until the hub's offer comes, as a computer that joined by an invitation does.
-
-### On a phone
-
-No phone is a hub (D-134). An admin phone makes its invitation through a hub of the group, as
-"Through the hub" says, with the window in its member (`cbb_invite_*`); the invitation shows
-as a QR code, and its file goes through the phone's share sheet. `TestFFIInviteThroughHub`
-runs it.
-
 
 ## 13. The forwarder
 
@@ -2928,11 +2902,7 @@ the last one it kept of that signer, so a command is carried out once, also acro
 A computer sends and carries out `mode`, `paste`, `paste-off`, `action`, `actions-off`,
 `away-off`, `mute`, `unmute` and `hub` (`member/src/service/on_live/orders.rs`). A `device`
 command is refused with "this device has no command NAME", since no computer or Pi defines
-commands of its own. The phones carry out `mode`, `mute` and `unmute` through their member in
-the core (`ffi/src/member/live.rs`), take `paste-off`, `actions-off` and `away-off` as done,
-since a phone has none of these on, refuse `action` and `device`, refuse `paste` with
-`live::NotYet` (a phone takes no remote paste), and refuse
-`hub`, since a phone is no hub (D-134).
+commands of its own. No phone is a hub (D-134).
 
 ### In the member protocol
 

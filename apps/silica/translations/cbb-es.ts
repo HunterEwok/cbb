@@ -673,14 +673,6 @@
         <translation>El teléfono no pudo borrar su clave.</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>El teléfono no pudo salir del grupo.</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>El teléfono no pudo leer los datos de su grupo.</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>El teléfono no pudo leer su clave.</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%1 de %2 en línea</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>Un grupo anterior a 0.6</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>Añadir un dispositivo</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>El teléfono aún no tiene clave. Desliza hacia abajo para comprobarlo de nuevo.</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>Este teléfono está en un grupo creado antes de 0.6, que esta versión ya no ejecuta. Sal de él en este teléfono y luego crea un grupo nuevo o únete a uno. No se borra nada hasta que salgas.</translation>
     </message>
     <message>
         <source>Turn Internet off</source>

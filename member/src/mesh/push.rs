@@ -232,11 +232,6 @@ fn resolve(address: &str) -> Option<SocketAddr> {
     if let Some(at) = *TEST_SERVICE.lock().unwrap() {
         return Some(at);
     }
-    // The tests' push service on loopback (member/tests/phone_push.rs), in
-    // a build that reads hooks only.
-    if let Some(at) = crate::testbuild::env("CBB_TEST_PUSH_AT").and_then(|v| v.parse().ok()) {
-        return Some(at);
-    }
     address.to_socket_addrs().ok()?.next()
 }
 

@@ -18,8 +18,14 @@ use prost::Message;
 
 use error::Details;
 
+#[cfg(feature = "cpb")]
+pub mod cpb;
+#[cfg(feature = "cpb")]
+pub mod erase;
 pub mod error;
 pub mod fake;
+#[cfg(feature = "json")]
+pub mod json;
 pub mod state;
 #[cfg(feature = "v06")]
 pub mod v06;

@@ -4,15 +4,13 @@
 // Where the phone keeps its group: the engine's folder, group/ in the app's
 // data folder, which the engine keeps itself and empties when the phone
 // leaves (group.leave), while the keys stay in the key store and cbb.log
-// beside it. The phones of 0.6 before the engine kept the group's files in
-// the data folder itself, with member.json naming the group: the app moves
-// them into group/ once. A group made before 0.6, which this version no
-// longer runs (D-126), stays where it was until the phone leaves it.
+// beside it. A group of CBB 0.6, or of a version before it, is erased at
+// the start and never read: the engine erases its own folder, the app the
+// keys and what lies in the data folder itself.
 #pragma once
 
-#include "errors.h"
-
 #include <QString>
+#include <QStringList>
 
 namespace Membership {
 
@@ -21,19 +19,12 @@ QString directory();
 // The engine's folder in it.
 QString engineDirectory();
 
-// Whether the saved group was made before 0.6: a member.json that names no
-// group of 0.6.
-bool before06();
+// Whether the phone keeps a group of CBB 0.6 or before.
+bool oldGroup();
 
-// Moves the files of a group of 0.6 kept before the engine into the
-// engine's folder, and member.json last; nothing when there are none.
-// False with failure set when a file does not move: the next start tries
-// again.
-bool moveToEngine(Failure *failure);
-
-// Leaves a group made before 0.6: deletes every file its member kept, then
-// member.json, so that a leave cut short still shows the group and can be
-// done again.
-bool removeBefore06(Failure *failure);
+// Deletes that group's files in the data folder, member.json last, so that
+// an erasing cut short goes on at the next start. Gives the names that did
+// not go.
+QStringList eraseOldGroup();
 
 } // namespace Membership

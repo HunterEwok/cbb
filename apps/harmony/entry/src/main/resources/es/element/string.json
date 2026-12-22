@@ -28,8 +28,6 @@
     {"name": "away_waiting", "value": "Esperando al hub: abre la app una vez en la red local del hub."},
     {"name": "back", "value": "Atrás"},
     {"name": "background_reason", "value": "Terminando una copia en camino"},
-    {"name": "before06_body", "value": "Este teléfono está en un grupo creado antes de 0.6, que esta versión ya no ejecuta. Sal de él en este teléfono y luego crea un grupo nuevo o únete a uno. No se borra nada hasta que salgas."},
-    {"name": "before06_title", "value": "Un grupo anterior a 0.6"},
     {"name": "bug_allow", "value": "Permitir"},
     {"name": "bug_always", "value": "Permitir siempre"},
     {"name": "bug_broke_restarted", "value": "Algo se rompió en CBB. Se ha vuelto a iniciar."},

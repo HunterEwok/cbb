@@ -89,7 +89,7 @@ const devices = [
 
 describe('the phone and its HarmonyOS watch', () => {
   it('the state the watch shows, from the app', () => {
-    app.membership = Membership.of06(ME, 'g', true);
+    app.membership = Membership.of(ME, 'g', true);
     app.member.devices = devices;
     app.member.paused = true;
     app.member.awayOn = true;
@@ -122,7 +122,7 @@ describe('the phone and its HarmonyOS watch', () => {
   });
 
   it('tells a linked watch the group when it changes, once', async () => {
-    app.membership = Membership.of06(ME, 'g', false);
+    app.membership = Membership.of(ME, 'g', false);
     app.member.devices = devices;
     const { w, link } = watch();
     w.start({});
@@ -159,7 +159,7 @@ describe('the phone and its HarmonyOS watch', () => {
       awaySet: () => ({ away: {} }),
       awayStatus: () => ({ away: {} }),
     });
-    app.membership = Membership.of06(ME, 'g', false);
+    app.membership = Membership.of(ME, 'g', false);
     const { w, link } = watch();
     w.start({});
     await until(() => link.onData !== null);
@@ -187,7 +187,7 @@ describe('the phone and its HarmonyOS watch', () => {
     script({
       devicesAddWatch: (r) => { added.push([r.name, r.os, Buffer.from(r.key).length]); return { devicesAddWatch: { device: { id: Buffer.from(WATCH, 'hex') } } }; },
     });
-    app.membership = Membership.of06(ME, 'ab'.repeat(16), true);
+    app.membership = Membership.of(ME, 'ab'.repeat(16), true);
     const { w, link } = watch();
     w.start({});
     await until(() => w.linked);
@@ -232,7 +232,7 @@ describe('the phone and its HarmonyOS watch', () => {
 
   it('says why the watch did not become an admin', async () => {
     script({ devicesAddWatch: () => new Failure('Refused.', 'watch: refused', 'group/refused') });
-    app.membership = Membership.of06(ME, 'g', true);
+    app.membership = Membership.of(ME, 'g', true);
     // Not linked: not reachable.
     const off = watch(false);
     off.w.start({});
@@ -262,7 +262,7 @@ describe('the phone and its HarmonyOS watch', () => {
     await making;
     assert.match(app.error, /no key in time/);
     // Not the root: nothing.
-    app.membership = Membership.of06(ME, 'g', false);
+    app.membership = Membership.of(ME, 'g', false);
     app.error = '';
     await w.makeAdmin();
     assert.strictEqual(app.error, '');

@@ -673,14 +673,6 @@
         <translation>Simu haikuweza kufuta ufunguo wake.</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>Simu imeshindwa kuondoka kwenye kikundi.</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>Simu imeshindwa kusoma data ya kikundi chake.</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>Simu imeshindwa kusoma ufunguo wake.</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%1 kati ya %2 mtandaoni</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>Kikundi cha kabla ya 0.6</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>Ongeza kifaa</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>Simu bado haina ufunguo. Vuta chini ili kuangalia tena.</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>Simu hii iko katika kikundi kilichoundwa kabla ya 0.6, ambacho toleo hili halikiendeshi tena. Ondoka kwenye kikundi hicho kwenye simu hii, kisha unda kikundi kipya au ujiunge na kimoja. Hakuna kinachofutwa hadi uondoke.</translation>
     </message>
     <message>
         <source>Turn Internet off</source>

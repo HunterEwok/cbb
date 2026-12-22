@@ -315,16 +315,10 @@ sh ffi/bind.sh host /tmp/cbb-core
 cd apps/ios/CBBKit && swift test -Xlinker -L/tmp/cbb-core
 ```
 
-The phones' sync over the internet is the Live member's own tunnel (`member/src/live/away.rs`),
-which the feature `tunnel` builds into the Rust core's library (`ffi/bind.sh` builds it for
-every app); `cargo test --workspace` and the service tests (`TestFFIPhoneAway`,
-`TestFFIPhoneHub`) run it.
-
-The group rules of the records of 0.6 (docs/protocol.md, section 10) reach the phones from the Rust core:
-`ffi/` exports the core's one entry point (`cbb_core::api`, docs/core-api.md) as the C
-functions of `ffi/include/cbb_core.h`, which the Swift kit links as its module `CCbbCore`
-and the Kotlin kit calls through JNA (`Core.swift`, `Core.kt`). Its `bind.sh` builds the
-libraries; the Android app's `bindCore` task and the Kotlin kit's tests build them
+The phones' engine runs on the bus (docs/bus.md): `ffi/` exports it and the core's one entry point
+(docs/api.md, docs/core-api.md) as the C functions of `ffi/include/cbb_core.h`, which the
+Swift kit links as its module `CCbbCore` and the Kotlin kit calls through JNA (`Core.swift`,
+`Core.kt`). Its `bind.sh` builds the libraries; the Android app's `bindCore` task and the Kotlin kit's tests build them
 themselves, and CI builds them with the latest Rust (`phone core (android)`, and the
 `phone kit (macos-latest)` job for the iPhone's):
 

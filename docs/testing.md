@@ -120,8 +120,6 @@ permanent vector.
     TPM.
   - `cli_commands.rs`: Exercises CLI commands against a fake service.
   - `next_link.rs`: Exercises `cbb next link` UART framing against a real echo server.
-  - `phone_push.rs`: Runs `phone-on-linux` with `pushd` and real computer members to verify push
-    registration, sealed push delivery, and re-registration requests.
 - **Container e2e (`tools/e2e/e2e.sh`)**: Runs the built `cbb` (a build with the feature
   `testhooks`), and `cbb-helper` when present, as
   three members (`a`, `b`, `c`) plus a fourth member (`d`) and an `avahi-browse` container on a
@@ -140,7 +138,7 @@ test starts live member services that discover each other over mDNS on the same 
 across runners instead:
 
 - `service tests on the Rust cbb, the build`: Builds instrumented binaries once (`cbb`,
-  `phone-on-linux`, `cbb-helper` with `-cover`, and the `service.test` and `connector.test` Go test
+  `cbb-helper` with `-cover`, and the `service.test` and `connector.test` Go test
   binaries), runs the Rust member's own tests, and uploads one archive (`service-build`). The
   programs those tests ran are built with the tests' features, so the archive keeps copies of them
   (`<program>-0`, a name `cargo llvm-cov` reads) for the profiles they wrote.
@@ -364,17 +362,13 @@ Recovery tests in `internal/service` exercise complete recovery flows across rea
 
 - `TestRecovery` (`internal/service/recovery_test.go`): A lost main device is recovered with the
   recovery key on a computer, then handed over to an admin.
-- `TestFFIPhoneChangeRoot` (`internal/service/recovery_test.go`) and `TestFFIPhoneYubiKey`
-  (`internal/service/phone_yubikey_test.go`): A phone member (`phone-on-linux`) moves the group
-  using the recovery sheet or a YubiKey-sealed secret.
 - `TestDrillRestoreFromYesterday` (`internal/service/drill_test.go`): A device restored from an
   older backup rejoins an active group.
 - `TestDrillRemovedStaysOut` (`internal/service/drill_test.go`): A removed device restored from a
   pre-removal backup remains rejected.
 
-`sh tools/e2e/drills.sh [COUNT]` builds `cbb`, `cbb-helper`, and `phone-on-linux` and runs all
-five drills, with the environment variables they need (`CBB_TEST_RUST_SERVICE`, `CBB_TEST_ALONE`,
-`CBB_PHONE_ON_LINUX`). Real
+`sh tools/e2e/drills.sh [COUNT]` builds `cbb` and `cbb-helper` and runs all three
+drills, with the environment variables they need (`CBB_TEST_RUST_SERVICE`, `CBB_TEST_ALONE`). Real
 iPhone Secure Enclave and Face ID recovery steps are verified manually on the
 [test bench](maintainers/testbench.md).
 
@@ -653,10 +647,10 @@ only in `member/src` (OS syscalls) and `ffi/src` (C ABI entry points) and is che
 `.github/workflows/nightly.yml`:
 
 - **Miri (`miri (the C functions of ffi)`)**: Runs
-  `cargo +nightly miri test --locked -p cbb-ffi --features join --lib` to validate FFI pointer
-  handling.
+  `cargo +nightly miri test --locked -p cbb-ffi --lib -- --skip engine::phone` to validate FFI
+  pointer handling; the engine on the bus uses files, which Miri does not run.
 - **AddressSanitizer (`address sanitizer (the Rust cbb and ffi)`)**: Runs Rust tests for
-  `cbb-member` and `cbb-ffi --features member,tunnel` and runs `go test -timeout 60m ./internal/service`
+  `cbb-member` and `cbb-ffi` and runs `go test -timeout 60m ./internal/service`
   against an ASan-instrumented `cbb` binary, covering OS syscalls that Miri cannot execute.
 
 ## Go linters

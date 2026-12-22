@@ -130,7 +130,6 @@ These variables do not affect standard installations. See
 | `CBB_NFC` | `apps/ios/device.sh` | `1` signs local iOS builds with `Nfc.entitlements` for YubiKey NFC support. |
 | `CBB_OS_RELEASE` | Linux `install.sh` | Alternate `/etc/os-release` path for testing (for example simulating `ID=steamos`). |
 | `CBB_PF_CONF` | FreeBSD firewall script | Alternate `pf.conf` path instead of `/etc/pf.conf` for testing. |
-| `CBB_PHONE_ON_LINUX` | `TestFFIJoiner` | Path to the `ffi/` `phone-on-linux` example binary (built with `member` and `testhooks`). |
 | `CBB_PI` | ZX Spectrum Next `drvtest` install tests | Alternate Pi binary path in place of `build/PIBRIDGE`. |
 | `CBB_PREVIOUS` | Go service compatibility tests (`TestPreviousRelease`) | Path to the previous release's `cbb` binary (as printed by `tools/e2e/previous.sh`). |
 | `CBB_PUSH_LIVE_ADDR` | Manual `cbb-push` live test (`live_push_to_a_phone`) | Address of a running `cbb-push` instance. |
@@ -176,7 +175,6 @@ These variables do not affect standard installations. See
 | `CBB_TEST_MDNS_USERS` | Go mDNS tests | Enables root-only multi-user mDNS session tests. |
 | `CBB_TEST_MOVE_LINGER` | `cbb` (`testhooks` build only) | Seconds a retiring hub continues serving clients after `cbb global move` (default 300). Ignored in release builds. |
 | `CBB_TEST_OWN_EVIDENCE` | `cbb` (`testhooks` build only) | Path to a JSON array of attestation evidence sent by the member on every connection (`TestEvidence`). Ignored in release builds. |
-| `CBB_TEST_PUSH_AT` | `cbb` and phone member (`testhooks` build only) | `ip:port` overriding the push service address from `keys.json` (`member/tests/phone_push.rs`). Ignored in release builds. |
 | `CBB_TEST_REFETCH_EVERY` | `cbb` (`testhooks` build only) | Milliseconds between signed-list refetch attempts on relay failure (default 10 minutes). Ignored in release builds. |
 | `CBB_TEST_RENEW_EVERY` | `cbb` (`testhooks` build only) | Milliseconds between sealing-key rotation checks (default 1 hour). Ignored in release builds. |
 | `CBB_TEST_RESOLVE` | `cbb` (`testhooks` build only) | Comma-separated `host=ip` overrides for resolving project relay hostnames from `entries.json`. Ignored in release builds. |

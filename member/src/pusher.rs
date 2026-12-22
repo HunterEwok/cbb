@@ -42,11 +42,8 @@
 //! and none while it is connected; each body opens under its
 //! registration; after it registers again with a higher seq, a send under
 //! the old one is answered `stale` and the sender asks it to register
-//! again. The same test with the phones' app (an e2e test of
-//! internal/service with `phone-on-linux`) follows once the phones run on
-//! the records of 0.6 (D-122); until then the phone side is tried on a
-//! real iPhone with the test tool in src/pushd/tests.rs
-//! (`live_push_to_a_phone`).
+//! again. The phone side is tried on a real iPhone with the test tool in
+//! src/pushd/tests.rs (`live_push_to_a_phone`).
 //!
 //! Who sends: the copy's origin, once while it runs, and every device with
 //! the `hub` right that received it. Every one of them makes the same

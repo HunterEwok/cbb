@@ -29,8 +29,7 @@ import (
 // TestComputerAdmin checks a computer that the group's root makes an
 // admin: it offered its admin key when it paired with the root, then admits
 // a computer and removes it, which the other members follow, and refuses to
-// remove the root. On the records of 0.6 the root here is a computer; a
-// root phone's side is the phones' (the TestFFI tests).
+// remove the root. On the records of 0.6 the root here is a computer.
 func TestComputerAdmin(t *testing.T) {
 	var h hub
 	root := startService(t, &h, "root")

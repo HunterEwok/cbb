@@ -8,7 +8,7 @@ mod group;
 
 use cbb_bus::error::{Error, Kind};
 use cbb_bus::group::{self as making, Came, Meet, Missing, Recovery};
-use cbb_bus::member::{Event, Waiting};
+use cbb_bus::member::{About, Event, Met, Waiting};
 use cbb_bus::memory::{Memory, Plan, Room};
 use cbb_bus::message::MAX_TEXT;
 use cbb_bus::records::{RecordError, RecordName, Records};
@@ -26,7 +26,9 @@ fn two_members_and_the_host_start_and_a_copy_reaches_both_others() {
         assert_eq!(g.member(d).waiting(), None);
         let devices = g.member(d).devices();
         assert_eq!(devices.len(), 2);
-        assert!(devices.iter().all(|(p, near)| *near && p.host == (p.id == g.ids[HOST])));
+        assert!(devices.iter().all(|d| d.near && d.peer.host == (d.peer.id == g.ids[HOST])));
+        let about = About { version: "0.7.0".into(), form: "laptop".into() };
+        assert!(devices.iter().all(|d| d.about.as_ref() == Some(&about)), "each said what it is");
     }
     for (from, text) in [(ONE, "Grüße, 世界"), (HOST, "from the host"), (TWO, "")] {
         let id = g.copy(from, text);
@@ -48,9 +50,9 @@ fn the_group_owners_names_of_the_devices_come() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
     let ids = g.ids;
     for d in [HOST, ONE, TWO] {
-        for (p, _) in g.member(d).devices() {
-            let line = ids.iter().position(|i| *i == p.id).unwrap();
-            assert_eq!(p.name, format!("device {line}"));
+        for Met { peer, .. } in g.member(d).devices() {
+            let line = ids.iter().position(|i| *i == peer.id).unwrap();
+            assert_eq!(peer.name, format!("device {line}"));
         }
     }
 }

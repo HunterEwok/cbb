@@ -45,12 +45,12 @@ impl Missing {
     /// What was asked for, and the function of the bus it waits for.
     fn words(self) -> (&'static str, &'static str) {
         match self {
-            Missing::Create => ("create a group", "cpb_tool_create_group"),
+            Missing::Create => ("create a group", "cpb_core_create_group"),
             Missing::Join => ("join a group", "cpb_core_start_bootstrapping"),
             Missing::Code => ("add a device", "cpb_core_issue_bootstrapping_code"),
-            Missing::Change => ("change the group", "cpb_tool_approve_draft"),
-            Missing::Close => ("close the group", "cpb_tool_close_group"),
-            Missing::Move => ("move the group to this device", "cpb_tool_update_owner_key"),
+            Missing::Change => ("change the group", "cpb_core_approve_draft"),
+            Missing::Close => ("close the group", "cpb_core_sign_group_closure"),
+            Missing::Move => ("move the group to this device", "cpb_core_take_group_copy"),
         }
     }
 

@@ -8,7 +8,7 @@ import XCTest
 
 /// The engine inside the app (Engine): the fake engine answers the API,
 /// the tools engine makes push keys, many threads call at once, and a phone
-/// makes a group on the core 0.6 with its keys signing through the host.
+/// hears what the bus cannot do yet.
 final class EngineTests: XCTestCase {
     private final class Quiet: Engine.Host, @unchecked Sendable {
         private let lock = NSLock()
@@ -114,7 +114,7 @@ final class EngineTests: XCTestCase {
     func testTheToolsEngineHasNoGroupAndMakesPushKeys() throws {
         let h = try hello(Tools.engine)
         XCTAssertFalse(h.inGroup)
-        XCTAssertEqual(h.core, "0.6")
+        XCTAssertEqual(h.core, "cpb")
         XCTAssertFalse(h.capabilities.contains("group.create"), "an engine of no group's key makes no group")
         let a = try Push.newKeys(Tools.engine), b = try Push.newKeys(Tools.engine)
         XCTAssertEqual(a.key.count, 32)
@@ -158,59 +158,26 @@ final class EngineTests: XCTestCase {
     /// SubjectPublicKeyInfo, as the engine names keys.
     private func point(_ s: SoftwareSigner) -> Data { s.publicKeyDER.suffix(65) }
 
-    /// A phone makes a group on the core 0.6 through the engine, with its
-    /// keys signing through the host's sign as the app's keychain does
-    /// (SoftwareSigner standing in for it): the group's root is this device.
-    func testAPhoneMakesAGroupWithItsKeys() throws {
+    /// A phone with a key for a new group may make one, and hears from the
+    /// core what the bus cannot do yet (docs/bus.md, "Not built").
+    func testAPhoneHearsWhatTheBusCannotDoYet() throws {
         let device = SoftwareSigner(engine: Tools.engine), root = SoftwareSigner(engine: Tools.engine)
-        final class Keys: Engine.Host, @unchecked Sendable {
-            let keys: [Data: SoftwareSigner]
-            private let lock = NSLock()
-            private var _signed = 0
-            var signed: Int { lock.withLock { _signed } }
-            init(_ keys: [Data: SoftwareSigner]) { self.keys = keys }
-            func sign(key: Data, digest: Data) throws -> Data {
-                lock.withLock { _signed += 1 }
-                guard let s = keys[key] else { throw Engine.Failure(code: "test/no_key", message: "no such key") }
-                return try s.signature(digest: digest)
-            }
-            func event(_: ApiEvent) {}
-            func log(_: String) {}
-            func transmit(_: Data, cap _: Int) -> Data? { nil }
-        }
-        let host = Keys([point(device): device, point(root): root])
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-kit-group-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         var c = Cbb_Api_V1_EngineConfig()
-        (c.dir, c.name, c.os, c.version) = (dir.path, "iPhone", "ios", "0.6.0")
+        (c.dir, c.name, c.os, c.version) = (dir.path, "iPhone", "ios", "0.7.0")
         (c.deviceKey, c.groupKey, c.noMdns) = (point(device), point(root), true)
-        let e = try Engine.open(c, host: host)
+        let e = try Engine.open(c, host: Quiet())
         defer { e.close() }
         XCTAssertTrue(try hello(e).capabilities.contains("group.create"))
         var open = Cbb_Api_V1_ProcessOpen()
         open.createGroup = .init()
-        let o = try e.ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-        guard case .showRecovery? = o.state.state else { return XCTFail("the recovery sheet comes first: \(o.state)") }
-        var a = Cbb_Api_V1_ProcessAnswer()
-        (a.process, a.saved) = (o.process, true)
-        try e.call(.processAnswer(a))
-        var st = o.state
-        while true {
-            switch st.state {
-            case .done?, .failed?, .closed?: break
-            default:
-                var n = Cbb_Api_V1_ProcessNext()
-                (n.process, n.version, n.timeoutMs) = (o.process, st.version, 30000)
-                st = try e.ask(.processNext(n), "process.next") { if case let .processState(s) = $0 { s } else { nil } }
-                continue
-            }
-            break
+        XCTAssertThrowsError(try e.call(.processOpen(open))) { err in
+            let f = err as? Engine.Failure
+            XCTAssertEqual(f?.code, "bus/not_built")
+            XCTAssertFalse(f?.error.details.isEmpty ?? true, "the details name what it waits for")
         }
-        guard case .done? = st.state else { return XCTFail("the group is not made: \(st)") }
-        let h = try hello(e)
-        XCTAssertTrue(h.inGroup)
-        XCTAssertEqual(h.role, .root)
-        XCTAssertGreaterThan(host.signed, 0, "the keys signed through the host")
+        XCTAssertFalse(try hello(e).inGroup)
     }
 }

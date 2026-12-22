@@ -4,8 +4,9 @@
 For engineers who work on the core. The core stands on the
 [Ciphered Private Bus](https://github.com/HunterEwok/ciphered-private-bus) (CPB): the crate
 `cbb-bus` (`bus/`) is the second of three levels, and the only one that calls the bus. It holds a
-group that exists already and exchanges texts in it. The service and the apps run on the records of
-0.6 ([protocol](protocol.md)) until the bus creates groups and admits devices.
+group that exists already and exchanges texts in it. The phones' apps run on it
+([app API](api.md), "The engine on the bus"); the service runs on the records of
+[the protocol](protocol.md).
 
 ## Three levels
 
@@ -128,12 +129,12 @@ this table.
 
 | Call | Waits for |
 |---|---|
-| `create`: a group, its owner key and its recovery key | `cpb_tool_create_group` |
+| `create`: a group, its owner key and its recovery key | `cpb_core_create_group` |
 | `join`: a new device shows its code or digits, or takes the host's code | `cpb_core_start_bootstrapping` |
 | `make_code`, `take_code`: the host's side of the same | `cpb_core_issue_bootstrapping_code` |
-| `admit`, `remove`, `rename`: a change that the group owner signs | `cpb_tool_approve_draft` |
-| `close`: the group ends for everybody | `cpb_tool_close_group` |
-| `move_here`: another host, with the recovery key and the copy of the group | `cpb_tool_update_owner_key` |
+| `admit`, `remove`, `rename`: a change that the group owner signs | `cpb_core_approve_draft` |
+| `close`: the group ends for everybody | `cpb_core_sign_group_closure` |
+| `move_here`: another host, with the recovery key and the copy of the group | `cpb_core_take_group_copy` |
 
 **CBB has not written it yet.** This waits for nothing outside:
 
@@ -141,6 +142,10 @@ this table.
 - images, files and secrets, and texts over 64 KiB, by `get` and `range`;
 - group settings and admins;
 - commands: paste, actions, mute;
+- turning the exchange off on this device, and leaving a group;
+- the proof that a device's key is in its hardware;
+- the way over the internet;
+- the apps' words for the reason `host_silent` (the host did not answer yet);
 - the sealed copy for a sleeping device, pushes and waking;
 - the server with mailboxes.
 

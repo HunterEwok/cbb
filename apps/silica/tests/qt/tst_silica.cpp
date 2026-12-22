@@ -116,52 +116,34 @@ private slots:
         QVERIFY(text.contains("second"));
     }
 
-    // The files of a group of 0.6 kept before the engine move into its
-    // folder once, member.json last; a group made before 0.6 stays until
-    // the phone leaves it, which takes its files and member.json.
-    void membershipMovesToEngine()
+    // A group of CBB 0.6 goes at the start, from the data folder and marked
+    // in the engine's own; what is not the group's stays.
+    void membershipErasesAnOldGroup()
     {
-        Failure failure;
-        QVERIFY(!Membership::before06());
-        QVERIFY(Membership::moveToEngine(&failure)); // nothing to move
-        QVERIFY(failure.isNull());
+        QVERIFY(!Membership::oldGroup());
+        QVERIFY(Membership::eraseOldGroup().isEmpty()); // nothing to erase
 
-        writeFile(QStringLiteral("member.json"), R"({"v":1,"device":"d","group06":"0123"})");
+        writeFile(QStringLiteral("member.json"), R"({"v":1,"device":"d"})");
         writeFile(QStringLiteral("group.cbor"), "g");
+        writeFile(QStringLiteral("seal.key"), "k");
         QDir(Membership::directory()).mkpath(QStringLiteral("content/sub"));
         writeFile(QStringLiteral("content/sub/a"), "a");
         writeFile(QStringLiteral("cbb.log"), "");
-        QVERIFY(!Membership::before06());
-        QVERIFY(Membership::moveToEngine(&failure));
-        QVERIFY2(failure.isNull(), qPrintable(failure.details));
-        const QString group = Membership::engineDirectory();
-        QVERIFY(QFileInfo::exists(group + QStringLiteral("/group.cbor")));
-        QVERIFY(QFileInfo::exists(group + QStringLiteral("/content/sub/a")));
-        for (const char *gone : {"group.cbor", "content", "member.json"})
+        QVERIFY(Membership::oldGroup());
+        QCOMPARE(Membership::eraseOldGroup(), QStringList());
+        for (const char *gone : {"group.cbor", "seal.key", "content", "member.json"})
             QVERIFY2(!QFileInfo::exists(dataFile(QString::fromLatin1(gone))), gone);
         QVERIFY(QFileInfo::exists(dataFile(QStringLiteral("cbb.log"))));
+        QVERIFY(!Membership::oldGroup());
 
-        // A file the engine already has stops the move, which the next
-        // start tries again.
-        writeFile(QStringLiteral("member.json"), R"({"group06":"0123"})");
-        writeFile(QStringLiteral("group.cbor"), "again");
-        QVERIFY(!Membership::moveToEngine(&failure));
-        QCOMPARE(failure.message, QStringLiteral("The phone could not read its group."));
-        QVERIFY(failure.details.contains(QStringLiteral("cannot move group.cbor")));
-        QVERIFY(QFileInfo::exists(dataFile(QStringLiteral("member.json"))));
-
-        // Made before 0.6: member.json names no group of 0.6.
-        writeFile(QStringLiteral("member.json"), R"({"v":1,"device":"old"})");
-        writeFile(QStringLiteral("seal.key"), "k");
-        QVERIFY(Membership::before06());
-        failure = Failure();
-        QVERIFY(Membership::removeBefore06(&failure));
-        QVERIFY(failure.isNull());
-        for (const char *gone : {"group.cbor", "seal.key", "member.json"})
-            QVERIFY2(!QFileInfo::exists(dataFile(QString::fromLatin1(gone))), gone);
-        QVERIFY(QFileInfo::exists(dataFile(QStringLiteral("cbb.log"))));
-        QVERIFY(!Membership::before06());
-        QVERIFY(Membership::removeBefore06(&failure));
+        // The engine erases its own folder; the app looks there for the keys.
+        const QString mark = Membership::engineDirectory() + QStringLiteral("/group.cbor");
+        writeFile(QStringLiteral("group/group.cbor"), "g");
+        QVERIFY(Membership::oldGroup());
+        QVERIFY(Membership::eraseOldGroup().isEmpty());
+        QVERIFY(QFileInfo::exists(mark));
+        QVERIFY(QFile::remove(mark));
+        QVERIFY(!Membership::oldGroup());
     }
 
     // What changed between two looks, by name, removals last.
@@ -431,18 +413,13 @@ private slots:
         c.os = QStringLiteral("aurora");
         c.host = QStringList{QStringLiteral("recovery.card")};
         c.keysInFile = true;
-        // The core the tests link is built without the member (cbb-ffi's
-        // feature member, which the app's build takes): its group engine
-        // refuses to start, and says why.
         QScopedPointer<Engine> group(Engine::open(c, &failure));
-        if (!group) {
-            QVERIFY2(failure.details.startsWith(QStringLiteral("engine: engine/unavailable (unavailable)")), qPrintable(failure.details));
-        } else {
-            cbb_api_v1_Request hello = Api::request(cbb_api_v1_Request_engine_hello_tag);
-            Api::Response r(cbb_api_v1_Response_fields);
-            QVERIFY2(group->call(hello, r, &failure), qPrintable(failure.details));
-            QVERIFY(!r->result.engine_hello.in_group);
-        }
+        QVERIFY2(group, qPrintable(failure.details));
+        cbb_api_v1_Request asked = Api::request(cbb_api_v1_Request_engine_hello_tag);
+        Api::Response r(cbb_api_v1_Response_fields);
+        QVERIFY2(group->call(asked, r, &failure), qPrintable(failure.details));
+        QVERIFY(!r->result.engine_hello.in_group);
+        QCOMPARE(Api::text(r->result.engine_hello.core), QStringLiteral("cpb"));
 
         failure = Failure();
         QScopedPointer<Engine> member(fake(QStringLiteral("member")));

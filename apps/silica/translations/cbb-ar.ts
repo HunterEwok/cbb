@@ -673,14 +673,6 @@
         <translation>تعذّر على الهاتف حذف مفتاحه.</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>تعذّر على الهاتف مغادرة المجموعة.</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>تعذّر على الهاتف قراءة بيانات مجموعته.</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>تعذّر على الهاتف قراءة مفتاحه.</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%1 من %2 متصل</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>مجموعة من قبل الإصدار 0.6</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>إضافة جهاز</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>لا يملك الهاتف مفتاحًا بعد. اسحب للأسفل للتحقق مرة أخرى.</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>هذا الهاتف في مجموعة أُنشئت قبل الإصدار 0.6، وهذا الإصدار لم يعد يشغّلها. غادرها على هذا الهاتف، ثم أنشئ مجموعة جديدة أو انضم إلى واحدة. لا يُحذف شيء حتى تغادر.</translation>
     </message>
     <message>
         <source>Turn Internet off</source>

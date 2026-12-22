@@ -49,7 +49,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `admin.confirm` | The system confirms admin operations (the service engine). |
 | `presence` | A key that needs the person (Face ID, a fingerprint, a PIN) confirms dangerous commands. |
 | `group.create` | This device can create a group and hold it. |
-| `group.admins` | Core 0.6: admins, freezing and thawing them, and resolving two histories (`admins.*`). |
+| `group.admins` | The service's core: admins, freezing and thawing them, and resolving two histories (`admins.*`). |
 
 An engine inside the app adds what the host itself provides (`EngineConfig.host`: `push`,
 `attest`, `recovery.card`, `presence`).
@@ -94,11 +94,7 @@ each callable from any thread with its `ctx`, also briefly after `cbb_engine_clo
   the app made to create a group or to become the main device); the keys stay in the platform's
   key store, and the host asks the person first when the key needs it.
 - `event` gets each encoded `Event`; `log` each log line.
-- `host.group_key` with `offer` hands a member phone's admin key over to be offered to the root
-  (D-142): `admin/taken_back` when the root took that key back (the app makes a new one),
-  `admin/locked` when the key did not sign the offer because its person has not allowed it yet,
-  `admin/not_offered` for another cause in its details. The key is set in every case.
-- `transmit` carries APDUs to a YubiKey (`recovery.card`), as `cbb_piv` does.
+- `transmit` carries APDUs to a YubiKey (`recovery.card`).
 - `host.near` names the devices the app reaches now over a link of its own that wakes their
   app, beside the group's connections: on Apple's devices WatchConnectivity, an iPhone's own
   watch while the watch's app is open and a watch's own iPhone while it is in reach. Online
@@ -106,23 +102,40 @@ each callable from any thread with its `ctx`, also briefly after `cbb_engine_clo
   it is connected through the group or near, and `Device.near` when only the app's link reaches
   it; a device that only a push would wake is offline. Each call replaces the last list.
 
-`EngineConfig.fake` starts the fake engine. Otherwise the engine runs on the core 0.6, only in
-a library built with the feature `member` (`ffi/src/engine/v06.rs`); without it the answer is
-`engine/unavailable`. It translates each operation into the core's own calls (`cbb_member_*`,
-`cbb_window_*`, `cbb_joiner_*`, `cbb_invite_*`, `cbb_group_new`, `cbb_piv`, `cbb_qr_read`) and
-keeps the group in `EngineConfig.dir`; `keys_in_file` tells the group that the host keeps its
-keys in a file, not in a hardware key store; `folder_key`, 32 bytes the host keeps in its key
-store for this device only, wraps the local key of `local.json` that the folder's files are
-sealed under (one kept in the clear is wrapped at the next open), so that the folder alone
-opens nothing. The iPhone app also keeps its folders out of the device's backups. Its `engine.hello` names core `0.6` and place
-`inapp`, with `media.send`, `media.receive`, `group.admins`, `qr.read`, `group.create` when the
-app gave a key for the main device, and what the host provides. A refusal of the core 0.6
-arrives as `core/refused`, a failure as `core/failed`, with the core's message in `details`; a
-change of the group the group's rules refuse (an admin action the records do not allow now)
-arrives as `group/refused`, so that the app does not take it for a refused pairing;
-operations a phone does not have on this core (settings, join requests, quick actions, the
-computer's own functions) answer `engine/unavailable`. It keeps its bug reports in
-`EngineConfig.dir` and hands their posts to the app ([Bug reports](#bug-reports)).
+`EngineConfig.fake` starts the fake engine. Otherwise the engine runs [on the bus](bus.md): the app
+is the program around it (`ffi/src/engine/phone.rs`), which has the app's folder, its keys, the
+YubiKey, the camera and the bug reports.
+
+- `EngineConfig.dir` is the app's folder. At the first start the engine erases the group of CBB 0.6
+  it finds there, unread; the app's settings beside it stay, and the app erases the keys it made for
+  that group. The iPhone app keeps its folders out of the device's backups.
+- `engine.hello` names core `cpb` and place `inapp`, with `qr.read`, what the host provides, and
+  `group.create` when the app gave a key for a group.
+- The engine keeps its bug reports in `EngineConfig.dir` and hands their posts to the app
+  ([Bug reports](#bug-reports)).
+
+## The engine on the bus
+
+`engine/src/cpb.rs` translates each operation into calls of the crate `cbb-bus`, on a thread of its
+own. The program around it implements `Place`: it answers what the bus knows nothing of, and says
+what this device can do.
+
+| Code | When |
+|---|---|
+| `group/none` | The operation is about a group, and this device is in none. |
+| `bus/not_built` | The bus cannot do it yet: creating a group, joining, admitting, removing, renaming, closing and moving the group. `details` names the function of the bus. |
+| `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
+| `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
+
+[On the bus](bus.md), "Not built", lists both. In the state:
+
+- The main device is the group's host. Its key signs the group's state, so no other device holds its
+  rights.
+- `group` is a short tag of the group: the first bytes of the host's ID.
+- `devices.why` has the reason `host_silent` until the host answered in this session: no copy goes
+  before that.
+- Once an error stopped the group, every operation about it gives that error, and the event
+  `engine_bug` carries it.
 
 ## The engine in the service
 

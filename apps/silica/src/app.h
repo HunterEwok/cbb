@@ -44,10 +44,6 @@ class App : public QObject
     Q_PROPERTY(QString device READ device NOTIFY groupChanged)
     Q_PROPERTY(bool admin READ admin NOTIFY groupChanged)
     Q_PROPERTY(bool root READ root NOTIFY groupChanged)
-    // The saved group was made before 0.6, which this version no longer
-    // runs (D-126): Home says a new group is needed and offers Leave
-    // (Membership::before06).
-    Q_PROPERTY(bool before06 READ before06 NOTIFY groupChanged)
     Q_PROPERTY(Join *join READ join CONSTANT)
     // Pairing in a group of 0.6: the admin's window and the new phone's
     // joiner.
@@ -112,7 +108,6 @@ public:
     // Whether the group's records make this phone an admin, or its root.
     bool admin() const { return m_node.admin(); }
     bool root() const { return m_node.isRoot(); }
-    bool before06() const { return m_before06; }
     Join *join() { return &m_join; }
     PairWindow *window() { return &m_window; }
     Joiner *joiner() { return &m_joiner; }
@@ -318,7 +313,6 @@ private:
     QByteArray m_publicKey;
     // The key that wraps the engine folder's local key (KeyStore::folderKey).
     QByteArray m_folderKey;
-    bool m_before06 = false;
     Member m_node;
     Join m_join;
     PairWindow m_window;

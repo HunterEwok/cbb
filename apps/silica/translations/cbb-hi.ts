@@ -673,14 +673,6 @@
         <translation>फ़ोन अपनी कुंजी नहीं मिटा सका।</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>फ़ोन समूह नहीं छोड़ सका।</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>फ़ोन अपने समूह का डेटा नहीं पढ़ सका।</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>फ़ोन अपनी कुंजी नहीं पढ़ सका।</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%2 में से %1 ऑनलाइन</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>0.6 से पहले का समूह</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>डिवाइस जोड़ें</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>फ़ोन के पास अभी कोई कुंजी नहीं है। फिर से जाँचने के लिए नीचे खींचें।</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>यह फ़ोन 0.6 से पहले बने समूह में है, जिसे यह संस्करण अब नहीं चलाता। इस फ़ोन पर उससे बाहर निकलें, फिर नया समूह बनाएँ या किसी में शामिल हों। जब तक आप बाहर नहीं निकलते, कुछ भी नहीं हटता।</translation>
     </message>
     <message>
         <source>Turn Internet off</source>

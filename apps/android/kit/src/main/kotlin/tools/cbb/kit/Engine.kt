@@ -38,7 +38,7 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         fun log(line: String)
 
         /**
-         * Carries bytes to a YubiKey (`recovery.card`), as `cbb_piv` does:
+         * Carries bytes to a YubiKey (`recovery.card`):
          * one APDU and its answer over NFC; on USB-C's CCID interface the
          * bytes to write (answering nothing) or, with none, one read of at
          * most [cap] bytes. Null without a card.

@@ -586,8 +586,8 @@ func checkPorts(files map[string][]byte) []string {
 var controlOp = regexp.MustCompile(`(?m)^\tOp\w+\s+= "([a-z_-]+)"`)
 
 // checkOps reports the operations of the control socket that no row of
-// the members' one list of operations in docs/core-api.md, "The member's
-// operations", starts with, and the header fields that neither that list
+// the list in docs/core-api.md, "The control socket's operations", starts
+// with, and the header fields that neither that list
 // nor section 8 of docs/protocol.md, "Local control socket", names.
 func checkOps(files map[string][]byte) []string {
 	const src, ref, list = "internal/control/control.go", "docs/protocol.md", "docs/core-api.md"
@@ -607,9 +607,9 @@ func checkOps(files map[string][]byte) []string {
 		section = section[:end]
 	}
 	ops := string(api)
-	start = strings.Index(ops, "\n### The member's operations\n")
+	start = strings.Index(ops, "\n## The control socket's operations\n")
 	if start < 0 {
-		return []string{list + ":1: the members' operations are missing"}
+		return []string{list + ":1: the control socket's operations are missing"}
 	}
 	ops = ops[start+1:]
 	if end := strings.Index(ops, "\n#"); end >= 0 {
@@ -624,7 +624,7 @@ func checkOps(files map[string][]byte) []string {
 	for _, m := range controlOp.FindAllSubmatch(code, -1) {
 		op := string(m[1])
 		if !strings.Contains(ops, "\n| `"+op+"` |") && !strings.Contains(section, "`"+op+"`") {
-			problems = append(problems, fmt.Sprintf("%s:1: the control operation %s (%s) is not in the members' operations", list, op, src))
+			problems = append(problems, fmt.Sprintf("%s:1: the control operation %s (%s) is not in the control socket's operations", list, op, src))
 		}
 	}
 	return problems

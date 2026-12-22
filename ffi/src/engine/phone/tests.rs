@@ -1,0 +1,319 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The phone's engine through the engine's functions, as an app opens and
+//! asks it.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
+
+use std::path::Path;
+use std::sync::Mutex;
+
+use cbb_api::v1::{self as api, request::Op, response::Result as R};
+use cbb_core::identity::{ExternalKey, FileKey};
+use prost::Message;
+
+use crate::engine::{Engine, Host};
+
+fn host() -> Host {
+    Host { ctx: core::ptr::null_mut(), sign: None, event: None, log: None, transmit: None }
+}
+
+fn response(b: &[u8]) -> R {
+    api::Response::decode(b).unwrap().result.unwrap()
+}
+
+fn dir(tag: &str) -> String {
+    let d = std::env::temp_dir().join(format!("cbb-ffi-engine-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d.to_string_lossy().into_owned()
+}
+
+fn public_key() -> Vec<u8> {
+    FileKey::new(&cbb_core::identity::new_key().unwrap()).unwrap().public()
+}
+
+fn config(dir: &str) -> api::EngineConfig {
+    api::EngineConfig {
+        dir: dir.into(),
+        name: "iPhone".into(),
+        os: "ios".into(),
+        version: "0.7.0".into(),
+        device_key: public_key(),
+        folder_key: vec![0x5f; 32],
+        host: vec!["recovery.card".into(), "presence".into(), "push".into(), "attest".into()],
+        ..Default::default()
+    }
+}
+
+struct Calls {
+    e: Engine,
+    id: u64,
+}
+
+impl Calls {
+    fn open(cfg: api::EngineConfig) -> Calls {
+        let (e, a) = Engine::open(&cfg.encode_to_vec(), host());
+        assert!(matches!(response(&a), R::Done(_)));
+        Calls { e: e.unwrap(), id: 0 }
+    }
+
+    fn call(&mut self, op: Op) -> Result<R, api::Error> {
+        self.id += 1;
+        let req = api::Request { api: cbb_engine::API, id: self.id, op: Some(op), ..Default::default() };
+        let r = api::Response::decode(self.e.call(&req.encode_to_vec()).as_slice()).unwrap();
+        assert_eq!(r.id, self.id);
+        match r.result.unwrap() {
+            R::Error(e) => Err(e),
+            r => Ok(r),
+        }
+    }
+
+    fn ok(&mut self, op: Op) -> R {
+        self.call(op).unwrap_or_else(|e| panic!("{e:?}"))
+    }
+
+    fn code(&mut self, op: Op) -> String {
+        self.call(op).unwrap_err().code
+    }
+
+    fn hello(&mut self) -> api::EngineHelloResult {
+        match self.ok(Op::EngineHello(Default::default())) {
+            R::EngineHello(h) => h,
+            r => panic!("{r:?}"),
+        }
+    }
+
+    fn done(self) {
+        self.e.close();
+    }
+}
+
+fn process(kind: api::process_open::Kind) -> Op {
+    Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) })
+}
+
+#[test]
+fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
+    use api::process_open::Kind as K;
+    let d = dir("none");
+    let mut c = Calls::open(config(&d));
+    let h = c.hello();
+    assert_eq!((h.core.as_str(), h.place.as_str(), h.version.as_str(), h.in_group), ("cpb", "inapp", "0.7.0", false));
+    // What the app provides and nothing here takes is not listed.
+    assert_eq!(h.capabilities, ["qr.read", "recovery.card", "presence"]);
+    assert_eq!(c.code(Op::ClipSend(api::ClipSend { text: "x".into(), secret: false })), "group/none");
+    assert_eq!(c.code(Op::HostPushFace(Default::default())), "group/none");
+    for kind in [K::CreateGroup(Default::default()), K::Join(Default::default()), K::ChangeRoot(Default::default())] {
+        let e = c.call(process(kind)).unwrap_err();
+        assert_eq!((e.code.as_str(), e.message.as_str()), ("bus/not_built", "CBB cannot do this yet."));
+    }
+    let settings = c.call(Op::SettingsGet(Default::default())).unwrap_err();
+    assert_eq!((settings.code.as_str(), settings.kind), ("engine/unavailable", api::error::Kind::Unavailable as i32));
+    c.e.close();
+    assert_eq!(c.code(Op::EngineStatus(Default::default())), "engine/closed");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn an_app_with_a_key_for_a_group_may_make_one() {
+    let d = dir("key");
+    let mut c = Calls::open(config(&d));
+    let creates = |c: &mut Calls| c.hello().capabilities.iter().any(|c| c == "group.create");
+    assert!(!creates(&mut c));
+    assert_eq!(c.code(Op::HostGroupKey(api::HostGroupKey { key: vec![4; 3], offer: false })), "api/args");
+    c.ok(Op::HostGroupKey(api::HostGroupKey { key: public_key(), offer: false }));
+    assert!(creates(&mut c));
+    c.done();
+    let mut c = Calls::open(api::EngineConfig { group_key: public_key(), ..config(&d) });
+    assert!(creates(&mut c));
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn an_engine_needs_the_apps_folder() {
+    for cfg in [config(""), api::EngineConfig { group_key: vec![4; 10], ..config(&dir("badkey")) }] {
+        let (e, a) = Engine::open(&cfg.encode_to_vec(), host());
+        assert!(e.is_none());
+        assert!(matches!(response(&a), R::Error(err) if err.code == "api/args"));
+    }
+    let _ = std::fs::remove_dir_all(dir("badkey"));
+}
+
+#[test]
+fn the_first_start_erases_the_group_of_0_6() {
+    let d = dir("old");
+    let at = |name: &str| Path::new(&d).join(name);
+    for name in ["group.cbor", "local.json", "keys.json", "sync.json"] {
+        std::fs::write(at(name), b"\xff").unwrap();
+    }
+    let mut c = Calls::open(config(&d));
+    assert!(!c.hello().in_group);
+    c.done();
+    assert!(!at("group.cbor").exists() && !at("local.json").exists() && !at("keys.json").exists());
+    assert!(at("sync.json").exists());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn an_extension_opens_an_engine_without_keys() {
+    let d = dir("tools");
+    let mut c = Calls::open(api::EngineConfig { dir: d.clone(), ..Default::default() });
+    let R::HostPushKey(k) = c.ok(Op::HostPushKey(Default::default())) else { panic!() };
+    assert_eq!(k.slot.len(), 16);
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// A key and a signature, a QR code: what the core answers without a group.
+#[test]
+fn the_library_signs_and_reads_codes() {
+    let d = dir("lib");
+    let mut c = Calls::open(config(&d));
+    let R::HostNewDeviceKey(k) = c.ok(Op::HostNewDeviceKey(Default::default())) else { panic!() };
+    assert_eq!(k.public.len(), 65);
+    let R::HostSignDigest(s) =
+        c.ok(Op::HostSignDigest(api::HostSignDigest { pkcs8: k.pkcs8.clone(), digest: vec![7; 32] }))
+    else {
+        panic!()
+    };
+    assert!(!s.sig.is_empty());
+    assert_eq!(c.code(Op::HostSignDigest(api::HostSignDigest { pkcs8: vec![1], digest: vec![7; 32] })), "core/refused");
+    let white = api::HostQrRead { gray: vec![255; 64 * 64], width: 64, height: 64, stride: 64 };
+    let R::HostQrRead(q) = c.ok(Op::HostQrRead(white)) else { panic!() };
+    assert!(q.texts.is_empty());
+    let short = api::HostQrRead { gray: vec![255; 8], width: 64, height: 64, stride: 64 };
+    assert_eq!(c.code(Op::HostQrRead(short)), "core/refused");
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// A card that left the phone at the first byte.
+unsafe extern "C" fn gone(
+    _: *mut core::ffi::c_void,
+    _: *const u8,
+    _: usize,
+    _: *mut u8,
+    _: usize,
+    _: *mut usize,
+) -> i32 {
+    1
+}
+
+#[test]
+fn a_yubikey_is_reached_through_the_app() {
+    use api::host_card::{Op as Card, Open, Seal};
+    let d = dir("card");
+    let card =
+        |op: Option<Card>| Op::HostCard(api::HostCard { group: "00112233445566ff".into(), op, ..Default::default() });
+    let open = || card(Some(Card::Open(Open { pin: "123456".into() })));
+    let mut c = Calls::open(config(&d));
+    assert_eq!(c.code(card(None)), "api/args");
+    // This app gave no way to a card.
+    assert_eq!(c.code(open()), "engine/unavailable");
+    c.done();
+    let (e, _) = Engine::open(&config(&d).encode_to_vec(), Host { transmit: Some(gone), ..host() });
+    let mut c = Calls { e: e.unwrap(), id: 0 };
+    let left = c.call(open()).unwrap_err();
+    assert_eq!(left.code, "core/failed");
+    assert!(format!("{left:?}").contains("left the phone"), "{left:?}");
+    let seal = Seal { pin: "123456".into(), recovery: "not a sheet".into(), ..Default::default() };
+    assert_eq!(c.code(card(Some(Card::Seal(seal)))), "core/failed");
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_host_operations_without_a_group_answer() {
+    let d = dir("host");
+    let mut c = Calls::open(config(&d));
+
+    let R::HostPushKey(k) = c.ok(Op::HostPushKey(Default::default())) else { panic!() };
+    assert_eq!((k.key.len(), k.slot.len()), (32, 16));
+    assert!(!k.send_key.is_empty());
+    let R::HostPushLimits(l) = c.ok(Op::HostPushLimits(api::HostPushLimits { env: 1 })) else { panic!() };
+    assert!(l.token > 0 && l.kinds > 0);
+    let off = api::HostPushRegistration { now_ms: 1_762_646_400_000, kinds: 0, ..Default::default() };
+    let R::HostPushRegistration(r) = c.ok(Op::HostPushRegistration(off)) else { panic!() };
+    assert!(!r.frame.is_empty() && r.seq > 0);
+
+    // Bug reports: the app files its break, the person allows it, and the
+    // report waits for the app to post it to the robot.
+    let R::EngineStatus(st) = c.ok(Op::EngineStatus(Default::default())) else { panic!() };
+    assert!(!st.bug);
+    let report = api::EngineBugReport {
+        kind: "panic".into(),
+        error: Some(api::Error {
+            code: "app/panic".into(),
+            details: "panic: boom at CBB/App/X.swift:3".into(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    // The report takes the engine's recent lines, each without its values.
+    let _ = cbb_core::said!("engine: dialed {} for {}", "192.168.0.2:8764", "Kitchen");
+    // The builds carry the robot's key, so the person is asked.
+    let R::EngineBug(b) = c.ok(Op::EngineBugReport(report)) else { panic!() };
+    assert_eq!(b.action, "ask", "{b:?}");
+    assert!(b.report.contains("\"app\": \"ios\""), "{}", b.report);
+    assert!(b.report.contains("engine: dialed <...> for <...>"), "{}", b.report);
+    assert!(!b.report.contains("Kitchen") && !b.report.contains("192.168"), "{}", b.report);
+    let R::EngineStatus(st) = c.ok(Op::EngineStatus(Default::default())) else { panic!() };
+    assert!(st.bug);
+    assert!(matches!(c.ok(Op::EngineBugAnswer(api::EngineBugAnswer { allow: true, always: true })), R::Done(_)));
+    let R::EngineBug(none) = c.ok(Op::EngineBug(Default::default())) else { panic!() };
+    assert!(none.report.is_empty(), "{none:?}");
+    // The allowed report waits in the outbox until the app says it went.
+    let R::HostBugOutbox(out) = c.ok(Op::HostBugOutbox(Default::default())) else { panic!() };
+    assert_eq!(out.posts.len(), 1, "{out:?}");
+    assert_eq!(out.posts[0].url, cbb_core::bug::URL);
+    assert!(!out.posts[0].body.is_empty());
+    let went = api::HostBugSent { fingerprint: out.posts[0].fingerprint.clone(), ok: true, ..Default::default() };
+    assert!(matches!(c.ok(Op::HostBugSent(went)), R::Done(_)));
+    let R::HostBugOutbox(out) = c.ok(Op::HostBugOutbox(Default::default())) else { panic!() };
+    assert!(out.posts.is_empty(), "{out:?}");
+    let unknown = api::HostBugSent { fingerprint: "none".into(), ok: true, ..Default::default() };
+    assert_eq!(c.call(Op::HostBugSent(unknown)).unwrap_err().code, "bug/unknown");
+
+    let bad = api::HostReleaseCheck {
+        what: Some(api::host_release_check::What::Status(b"no".to_vec())),
+        keys: b"no".to_vec(),
+        now_ms: 1,
+        ..Default::default()
+    };
+    assert_eq!(c.call(Op::HostReleaseCheck(bad)).unwrap_err().code, "core/refused");
+
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn an_opened_push_event_keeps_its_number() {
+    let core = |_: serde_json::Value| -> Result<serde_json::Value, api::Error> {
+        Ok(serde_json::json!({ "kind": "event", "key_index": 1, "event": 4, "time_ms": 7 }))
+    };
+    let o = crate::engine::host::push_open(&core, api::HostPushOpen::default()).unwrap();
+    let Some(api::host_push_open_result::Kind::Event(e)) = o.kind else { panic!("{o:?}") };
+    assert_eq!((o.key_index, e.event, e.time_ms), (1, 4, 7));
+}
+
+#[test]
+fn a_release_check_passes_its_roots() {
+    let seen = Mutex::new(serde_json::Value::Null);
+    let core = |v: serde_json::Value| -> Result<serde_json::Value, api::Error> {
+        *seen.lock().unwrap() = v;
+        Ok(serde_json::json!({ "value": {}, "seen": {} }))
+    };
+    let root = api::host_release_check::Root { alg: 1, key: vec![1, 2], name: "r".into(), r#use: String::new() };
+    let c = api::HostReleaseCheck {
+        what: Some(api::host_release_check::What::Status(b"s".to_vec())),
+        roots: vec![root],
+        ..Default::default()
+    };
+    crate::engine::host::release_check(&core, c).unwrap();
+    let v = seen.lock().unwrap().clone();
+    assert_eq!(v["op"], "release_check_status");
+    assert_eq!(v["args"]["roots"], serde_json::json!([{ "alg": 1, "key": "AQI=", "name": "r", "use": "" }]));
+}

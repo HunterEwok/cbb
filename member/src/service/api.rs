@@ -7,7 +7,7 @@
 //! endian, and an encoded `Request`, each answered with a frame holding the
 //! `Response`; `events.subscribe` turns its connection into a stream of
 //! `Event` frames. Each operation runs as the JSON request of the same
-//! socket (docs/core-api.md, "The member's operations"), through the same
+//! socket (docs/core-api.md, "The control socket's operations"), through the same
 //! gate: on the control socket an operation that changes the group needs
 //! the person at the screen to confirm it (confirm.rs), with what
 //! `Request.auth` carries. Images and files go between a computer's

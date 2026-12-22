@@ -179,7 +179,7 @@ documentation describes them.
 - **57.** **Push notifications for closed phone apps**: Built in the repository—sealed push wire
   format (`core/src/push.rs`, `testdata/format/push.json`), push daemon (`member/src/pushd/` for
   APNs, FCM, and UnifiedPush; `packaging/linux/cbb-push.service`), member pusher
-  (`member/src/pusher.rs`, `member/tests/phone_push.rs`), iOS Notification Service Extension
+  (`member/src/pusher.rs`), iOS Notification Service Extension
   (`apps/ios/NotificationService/`, `apps/ios/CBB/App/PushSetup.swift`), and Android push platform
   (`apps/android/app/src/full/kotlin/tools/cbb/PushPlatform.kt`), with the push service running on
   `cbb.tools` and delivery checked on an iPhone and a Pixel. Remaining: the apps do not yet give

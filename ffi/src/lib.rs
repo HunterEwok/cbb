@@ -142,32 +142,12 @@ pub unsafe extern "C" fn cbb_test_panic(answer_len: *mut usize) -> *mut u8 {
     Box::into_raw(a).cast::<u8>()
 }
 
-#[cfg(feature = "member")]
-pub(crate) mod found;
-#[cfg(feature = "member")]
-pub mod invite;
-#[cfg(feature = "join")]
-pub mod join;
-#[cfg(feature = "member")]
-pub mod joiner;
-#[cfg(feature = "member")]
-pub mod member;
-#[cfg(feature = "member")]
-pub(crate) mod pair06;
-#[cfg(feature = "member")]
+mod answer;
 pub mod piv;
-#[cfg(feature = "join")]
 pub mod qr;
-#[cfg(feature = "member")]
-pub mod watch;
-#[cfg(feature = "tunnel")]
-pub mod web;
-#[cfg(feature = "member")]
-pub mod window;
 
 /// Hands an answer to C: its bytes, which the caller gives back with
 /// `cbb_free`, their length written to `answer_len` when not null.
-#[cfg(feature = "join")]
 fn to_c(answer: Vec<u8>, answer_len: *mut usize) -> *mut u8 {
     if answer_len.is_null() {
         return core::ptr::null_mut();
@@ -186,7 +166,6 @@ fn to_c(answer: Vec<u8>, answer_len: *mut usize) -> *mut u8 {
 ///
 /// `gray` must point to `stride * (height - 1) + width` readable bytes and
 /// `answer_len` to a writable `size_t`, for the time of the call.
-#[cfg(feature = "join")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn cbb_qr_read(
     gray: *const u8,
@@ -217,7 +196,6 @@ pub unsafe extern "C" fn cbb_qr_read(
 ///
 /// `text` must point to `len` readable bytes (or be null with `len` 0) and
 /// `answer_len` to a writable `size_t`, for the time of the call.
-#[cfg(feature = "join")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn cbb_qr_make(text: *const u8, len: usize, answer_len: *mut usize) -> *mut u8 {
     if text.is_null() && len != 0 {
@@ -233,535 +211,17 @@ pub unsafe extern "C" fn cbb_qr_make(text: *const u8, len: usize, answer_len: *m
 }
 
 /// What `cbb_qr_make` answers.
-#[cfg(feature = "join")]
 fn qr_make(text: &[u8]) -> Vec<u8> {
     #[derive(serde::Serialize)]
     struct Made {
         modules: Vec<String>,
     }
-    join::answer(
+    answer::answer(
         core::str::from_utf8(text)
             .map_err(|_| cbb_core::error::Error::msg("the text is not UTF-8"))
-            .and_then(join::modules)
+            .and_then(answer::modules)
             .map(|modules| Made { modules }),
     )
-}
-
-/// What `cbb_group_new` answers for a request without the app's folder.
-#[cfg(feature = "join")]
-const NEW_GROUP_NEEDS_DIR: &str = "a new group needs the app's folder (dir): groups are 0.6 only";
-
-/// Makes a group of 0.6 with the app's root key (src/found.rs): `request`
-/// names the app's `dir`, where the set is kept, and the answer is the
-/// group's and the phone's IDs and the recovery sheet. A request without
-/// `dir` is refused: groups are 0.6 only (D-126). `sign` is the root key's
-/// callback with `ctx`, called during this call only.
-///
-/// # Safety
-///
-/// `request` must point to `len` readable bytes and `answer_len` to a
-/// writable `size_t`, for the time of the call.
-#[cfg(feature = "join")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_group_new(
-    request: *const u8,
-    len: usize,
-    sign: join::SignFn,
-    ctx: *mut core::ffi::c_void,
-    answer_len: *mut usize,
-) -> *mut u8 {
-    if request.is_null() {
-        return core::ptr::null_mut();
-    }
-    // SAFETY: the caller gives len readable bytes at request.
-    let req = unsafe { core::slice::from_raw_parts(request, len) };
-    #[cfg(feature = "member")]
-    if found::on_06(req) {
-        return to_c(guard::answer(|| found::new_group(req, sign, ctx as usize)), answer_len);
-    }
-    let _ = (req, sign, ctx);
-    let refused: Result<(), cbb_core::error::Error> = Err(cbb_core::error::Error::msg(NEW_GROUP_NEEDS_DIR));
-    to_c(guard::answer(|| join::answer(refused)), answer_len)
-}
-
-/// Starts the member inside the app (src/member.rs): `request` is its
-/// JSON, `sign` the key's callback and `event` the callback for its events,
-/// both with `ctx`, which must stay valid, and callable from any thread,
-/// for the rest of the process: a thread of the member may still be in a
-/// call when `cbb_member_stop` returns. Writes the answer to `answer` and
-/// `answer_len` and returns the member, or null when the answer is an
-/// error.
-///
-/// # Safety
-///
-/// `request` must point to `len` readable bytes; `answer` and `answer_len`
-/// writable; `ctx` valid for both callbacks as said.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_member_start(
-    request: *const u8,
-    len: usize,
-    sign: join::SignFn,
-    event: member::EventFn,
-    ctx: *mut core::ffi::c_void,
-    answer: *mut *mut u8,
-    answer_len: *mut usize,
-) -> *mut member::Member {
-    if request.is_null() || answer.is_null() || answer_len.is_null() {
-        return core::ptr::null_mut();
-    }
-    // SAFETY: the caller gives len readable bytes at request.
-    let req = unsafe { core::slice::from_raw_parts(request, len) };
-    let (m, ans) = guard::or(|| (None, guard::panicked()), || member::Member::start(req, sign, event, ctx as usize));
-    // SAFETY: the caller gives a writable pointer at answer.
-    unsafe { answer.write(to_c(ans, answer_len)) };
-    m.map_or(core::ptr::null_mut(), |m| Box::into_raw(Box::new(m)))
-}
-
-/// Runs one step with the group's recovery key on a YubiKey (src/piv.rs):
-/// `request` is `{"op", ...}` (seal or open) and `transmit`
-/// with `ctx` carries each APDU to the card during this call only. Returns
-/// the answer, `{"ok"}` or `{"error"}`, with its length in `answer_len`.
-///
-/// # Safety
-///
-/// `request` must point to `len` readable bytes, `answer_len` must be
-/// writable, and `transmit` must be callable with `ctx` until it returns.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_piv(
-    request: *const u8,
-    len: usize,
-    transmit: piv::TransmitFn,
-    ctx: *mut core::ffi::c_void,
-    answer_len: *mut usize,
-) -> *mut u8 {
-    if request.is_null() || answer_len.is_null() {
-        return core::ptr::null_mut();
-    }
-    // SAFETY: the caller gives len readable bytes at request.
-    let req = unsafe { core::slice::from_raw_parts(request, len) };
-    to_c(guard::answer(|| piv::run(req, transmit, ctx as usize)), answer_len)
-}
-
-/// Asks the member: `request` is `{"op", "args"}` (src/member.rs,
-/// docs/core-api.md, "The member"), the answer `{"ok"}` or `{"error"}`.
-/// It may block: `fetch`, `command` and `wait` wait for the network, so the
-/// app calls them off its main thread.
-///
-/// # Safety
-///
-/// `m` must be a member of `cbb_member_start`, not stopped; `request` must
-/// point to `len` readable bytes and `answer_len` be writable.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_member_call(
-    m: *const member::Member,
-    request: *const u8,
-    len: usize,
-    answer_len: *mut usize,
-) -> *mut u8 {
-    // SAFETY: as the function's contract says.
-    let Some(m) = (unsafe { m.as_ref() }) else { return core::ptr::null_mut() };
-    if request.is_null() {
-        return core::ptr::null_mut();
-    }
-    // SAFETY: the caller gives len readable bytes at request.
-    let req = unsafe { core::slice::from_raw_parts(request, len) };
-    to_c(guard::answer(|| m.call(req)), answer_len)
-}
-
-/// Signs an admin's change to a device of the group, or a command for it
-/// (src/member.rs, manage): `request` is `{"action", "device", "name",
-/// "for_ms", "text", "mode", "kind", "enter", "public", "admin_ca",
-/// "timeout_ms"}` and `sign` with `ctx`
-/// signs with the key `public` names, during this call only. A command
-/// waits for its result, so the app calls it off its main thread.
-///
-/// # Safety
-///
-/// `m` must be a member of `cbb_member_start`, not stopped; `request` must
-/// point to `len` readable bytes, `answer_len` be writable, and `sign`
-/// work with `ctx` until the call returns.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_member_manage(
-    m: *const member::Member,
-    request: *const u8,
-    len: usize,
-    sign: join::SignFn,
-    ctx: *mut core::ffi::c_void,
-    answer_len: *mut usize,
-) -> *mut u8 {
-    // SAFETY: as the function's contract says.
-    let Some(m) = (unsafe { m.as_ref() }) else { return core::ptr::null_mut() };
-    if request.is_null() || answer_len.is_null() {
-        return core::ptr::null_mut();
-    }
-    // SAFETY: the caller gives len readable bytes at request.
-    let req = unsafe { core::slice::from_raw_parts(request, len) };
-    to_c(guard::answer(|| m.manage(req, sign, ctx as usize)), answer_len)
-}
-
-/// Does what the app's watch asked from the wrist (src/watch.rs; D-140):
-/// as `cbb_member_manage`, signed by the watch's admin key, which
-/// `sign_body` with `ctx` reaches over the app's link to the watch, shown
-/// each record's or command's message whole. `request` is as
-/// `cbb_member_manage`'s, its `public` the watch's admin key.
-///
-/// # Safety
-///
-/// As `cbb_member_manage`, with `sign_body` callable with `ctx` until the
-/// call returns.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_member_manage_watch(
-    m: *const member::Member,
-    request: *const u8,
-    len: usize,
-    sign_body: watch::SignBodyFn,
-    ctx: *mut core::ffi::c_void,
-    answer_len: *mut usize,
-) -> *mut u8 {
-    // SAFETY: as the function's contract says.
-    let Some(m) = (unsafe { m.as_ref() }) else { return core::ptr::null_mut() };
-    if request.is_null() || answer_len.is_null() {
-        return core::ptr::null_mut();
-    }
-    // SAFETY: the caller gives len readable bytes at request.
-    let req = unsafe { core::slice::from_raw_parts(request, len) };
-    #[derive(serde::Deserialize)]
-    struct Public {
-        #[serde(default, with = "cbb_core::bytes::b64")]
-        public: Vec<u8>,
-    }
-    let public = serde_json::from_slice::<Public>(req).map(|p| p.public).unwrap_or_default();
-    let key = watch::BodyKey { public, sign_body, ctx: ctx as usize };
-    to_c(guard::answer(|| m.manage_by(req, &key)), answer_len)
-}
-
-/// Puts the app's web (src/web.rs) under the member's ways over VLESS that
-/// start from now on, for an app that may not open connections itself (an
-/// Apple Watch's); NULL puts cbb's own TLS back. Returns 1, or 0 when web
-/// lacks a callback.
-///
-/// # Safety
-///
-/// web is NULL or points to a cbb_web whose callbacks may be called from
-/// any thread with its ctx for as long as the member runs.
-#[cfg(feature = "tunnel")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_member_set_web(web: *const web::CWeb) -> i32 {
-    // SAFETY: the caller gives a readable struct or NULL.
-    let web = unsafe { web.as_ref() };
-    std::panic::catch_unwind(|| web::set(web)).map_or(0, i32::from)
-}
-
-/// Makes a remote invitation as an admin of the group (src/invite.rs):
-/// `request` is `{"public", "admin_ca", "expires", "hub"}` and `sign` with
-/// `ctx` signs with the key `public` names until `cbb_invite_free`; a
-/// member of 0.6 needs no `admin_ca`, and the invitation names no kind of
-/// device (D-148). Writes
-/// the answer, `{"invite", "expires", "modules"}`, to `answer` and
-/// `answer_len` and returns the invitation, or null when the answer is an
-/// error. It waits for the hub's answer, so the app calls it off its main
-/// thread.
-///
-/// # Safety
-///
-/// `m` is a running member, `request` holds `len` readable bytes, `answer`
-/// and `answer_len` are writable; `sign` stays callable with `ctx` until
-/// `cbb_invite_free`.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_invite_new(
-    m: *const member::Member,
-    request: *const u8,
-    len: usize,
-    sign: join::SignFn,
-    ctx: *mut core::ffi::c_void,
-    answer: *mut *mut u8,
-    answer_len: *mut usize,
-) -> *mut invite::Invite {
-    if request.is_null() || answer.is_null() || answer_len.is_null() {
-        return core::ptr::null_mut();
-    }
-    // SAFETY: as the function's contract says.
-    let Some(m) = (unsafe { m.as_ref() }) else { return core::ptr::null_mut() };
-    // SAFETY: the caller gives len readable bytes at request.
-    let req = unsafe { core::slice::from_raw_parts(request, len) };
-    let (i, ans) = guard::or(|| (None, guard::panicked()), || m.invite(req, sign, ctx as usize));
-    // SAFETY: the caller gives a writable pointer at answer.
-    unsafe { answer.write(to_c(ans, answer_len)) };
-    i.map_or(core::ptr::null_mut(), |i| Box::into_raw(Box::new(i)))
-}
-
-/// Waits up to `timeout_ms` for the invitation's state to pass `version`
-/// and answers it: `{"version", "state", "joining", "name", "device",
-/// "error"}`, state open, joining (ask the user about `joining`: device,
-/// name, os, fingerprint), done or failed. It blocks, so the app calls it
-/// off its main thread.
-///
-/// # Safety
-///
-/// `i` must be an invitation of `cbb_invite_new`, not freed; `answer_len`
-/// writable.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_invite_next(
-    i: *const invite::Invite,
-    version: u64,
-    timeout_ms: u64,
-    answer_len: *mut usize,
-) -> *mut u8 {
-    // SAFETY: as the function's contract says.
-    let Some(i) = (unsafe { i.as_ref() }) else { return core::ptr::null_mut() };
-    to_c(guard::answer(|| i.next(version, timeout_ms)), answer_len)
-}
-
-/// Answers whether to admit the device the state's `joining` names, by
-/// its `fingerprint` (len bytes of UTF-8): `yes` non-zero admits it. An
-/// answer with another device's fingerprint admits no one.
-///
-/// # Safety
-///
-/// As `cbb_invite_next`; fingerprint points to len readable bytes.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_invite_answer(i: *const invite::Invite, yes: i32, fingerprint: *const u8, len: usize) {
-    if fingerprint.is_null() || len == 0 {
-        return;
-    }
-    // SAFETY: as the function's contract says: i is null or live, and
-    // fingerprint, not null, has len readable bytes.
-    let (Some(i), f) = (unsafe { i.as_ref() }, unsafe { core::slice::from_raw_parts(fingerprint, len) }) else {
-        return;
-    };
-    let f = String::from_utf8_lossy(f);
-    guard::or(|| (), || i.answer(yes != 0, &f));
-}
-
-/// Ends an invitation and frees it, once its window ended (a second at
-/// most, or until an admission that has started finishes); null does
-/// nothing.
-///
-/// # Safety
-///
-/// `i` must be null or an invitation of `cbb_invite_new`, not freed before,
-/// with no other call on it running.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_invite_free(i: *mut invite::Invite) {
-    if !i.is_null() {
-        // SAFETY: i is a box cbb_invite_new let go of.
-        guard::or(|| (), || drop(unsafe { Box::from_raw(i) }));
-    }
-}
-
-/// Opens a home window on a member of 0.6 (src/window.rs): `request` is
-/// `{"public", "addrs", "expires", "mdns"}`, `public` the admitting key (the
-/// phone's admin key or the root's), which `sign` with `ctx` signs with
-/// until `cbb_window_free`; `addrs` the phone's home addresses without a
-/// port. The member port must listen (the member's `listen`). Writes the
-/// answer, `{"qr", "digits", "id", "fingerprint", "expires", "port", "modules"}`, to `answer` and
-/// `answer_len` and returns the window, or null when the answer is an
-/// error.
-///
-/// # Safety
-///
-/// `m` is a running member, `request` holds `len` readable bytes, `answer`
-/// and `answer_len` are writable; `sign` stays callable with `ctx` until
-/// `cbb_window_free`.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_window_new(
-    m: *const member::Member,
-    request: *const u8,
-    len: usize,
-    sign: join::SignFn,
-    ctx: *mut core::ffi::c_void,
-    answer: *mut *mut u8,
-    answer_len: *mut usize,
-) -> *mut window::Window {
-    if request.is_null() || answer.is_null() || answer_len.is_null() {
-        return core::ptr::null_mut();
-    }
-    // SAFETY: as the function's contract says.
-    let Some(m) = (unsafe { m.as_ref() }) else { return core::ptr::null_mut() };
-    // SAFETY: the caller gives len readable bytes at request.
-    let req = unsafe { core::slice::from_raw_parts(request, len) };
-    let (w, ans) = guard::or(|| (None, guard::panicked()), || m.window(req, sign, ctx as usize));
-    // SAFETY: the caller gives a writable pointer at answer.
-    unsafe { answer.write(to_c(ans, answer_len)) };
-    w.map_or(core::ptr::null_mut(), |w| Box::into_raw(Box::new(w)))
-}
-
-/// Waits up to `timeout_ms` for the window's state to pass `version` and
-/// answers it: `{"version", "state", "joining", "name", "device",
-/// "error"}`, state open, joining (ask the person whether `joining.code`
-/// matches the device's screen; `joining` also names its device, name and
-/// os), done (a device joined), failed (that attempt failed; the window
-/// stays open) or closed (its time is up). It blocks, so the app calls it
-/// off its main thread.
-///
-/// # Safety
-///
-/// `w` must be a window of `cbb_window_new`, not freed; `answer_len`
-/// writable.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_window_next(
-    w: *const window::Window,
-    version: u64,
-    timeout_ms: u64,
-    answer_len: *mut usize,
-) -> *mut u8 {
-    // SAFETY: as the function's contract says.
-    let Some(w) = (unsafe { w.as_ref() }) else { return core::ptr::null_mut() };
-    to_c(guard::answer(|| w.next(version, timeout_ms)), answer_len)
-}
-
-/// Closes a window and frees it. Null does nothing.
-///
-/// # Safety
-///
-/// `w` must be null or a window of `cbb_window_new`, not freed before, with
-/// no other call on it running.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_window_free(w: *mut window::Window) {
-    if !w.is_null() {
-        // SAFETY: w is a box cbb_window_new let go of.
-        guard::or(|| (), || drop(unsafe { Box::from_raw(w) }));
-    }
-}
-
-/// Joins a group of 0.6 by a home window (src/joiner.rs): `request` is
-/// `{"dir", "qr", "digits", "name", "os", "public"}` (`qr` empty: `digits`,
-/// the six the person typed, with the one window announced by mDNS), `public` the
-/// phone's member key, which `sign` with `ctx` signs with until
-/// `cbb_joiner_free`. It dials on a thread of its own; the answer is the
-/// first state, as `cbb_joiner_next` gives it. Returns the joiner, or null
-/// when the answer is an error (a phone in a group already, a QR code that
-/// is not a window's, digits that are not six).
-///
-/// # Safety
-///
-/// `request` must point to `len` readable bytes; `answer` and `answer_len`
-/// writable; `ctx` valid for `sign` until `cbb_joiner_free`.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_joiner_new(
-    request: *const u8,
-    len: usize,
-    sign: join::SignFn,
-    ctx: *mut core::ffi::c_void,
-    answer: *mut *mut u8,
-    answer_len: *mut usize,
-) -> *mut joiner::Joiner {
-    if request.is_null() || answer.is_null() || answer_len.is_null() {
-        return core::ptr::null_mut();
-    }
-    // SAFETY: the caller gives len readable bytes at request.
-    let req = unsafe { core::slice::from_raw_parts(request, len) };
-    let (j, ans) = guard::or(|| (None, guard::panicked()), || joiner::Joiner::new(req, sign, ctx as usize, None));
-    // SAFETY: the caller gives a writable pointer at answer.
-    unsafe { answer.write(to_c(ans, answer_len)) };
-    j.map_or(core::ptr::null_mut(), |j| Box::into_raw(Box::new(j)))
-}
-
-/// As `cbb_joiner_new`, for a phone that offers its admin key: the request
-/// names `admin_public`, the admin key's public point, and `admin_sign`
-/// with `admin_ctx` signs the key's proof over the session with it. The
-/// group's root keeps the key and makes the phone an admin with it later.
-///
-/// # Safety
-///
-/// As `cbb_joiner_new`; `admin_ctx` valid for `admin_sign` as `ctx` is for
-/// `sign`.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-#[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn cbb_joiner_new_admin(
-    request: *const u8,
-    len: usize,
-    sign: join::SignFn,
-    ctx: *mut core::ffi::c_void,
-    admin_sign: join::SignFn,
-    admin_ctx: *mut core::ffi::c_void,
-    answer: *mut *mut u8,
-    answer_len: *mut usize,
-) -> *mut joiner::Joiner {
-    if request.is_null() || answer.is_null() || answer_len.is_null() {
-        return core::ptr::null_mut();
-    }
-    // SAFETY: the caller gives len readable bytes at request.
-    let req = unsafe { core::slice::from_raw_parts(request, len) };
-    let admin = Some((admin_sign, admin_ctx as usize));
-    let (j, ans) = guard::or(|| (None, guard::panicked()), || joiner::Joiner::new(req, sign, ctx as usize, admin));
-    // SAFETY: the caller gives a writable pointer at answer.
-    unsafe { answer.write(to_c(ans, answer_len)) };
-    j.map_or(core::ptr::null_mut(), |j| Box::into_raw(Box::new(j)))
-}
-
-/// Waits up to `timeout_ms` for the joiner's state to pass `version` and
-/// answers it: `{"version", "state", "group", "device", "name",
-/// "error"}`, state dialing, done (the set is kept in `dir`: start the
-/// member on it; `name` is the member that let the phone in) or failed. It blocks, so the app calls it off its main thread.
-///
-/// # Safety
-///
-/// `j` must be a joiner of `cbb_joiner_new`, not freed; `answer_len`
-/// writable.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_joiner_next(
-    j: *const joiner::Joiner,
-    version: u64,
-    timeout_ms: u64,
-    answer_len: *mut usize,
-) -> *mut u8 {
-    // SAFETY: as the function's contract says.
-    let Some(j) = (unsafe { j.as_ref() }) else { return core::ptr::null_mut() };
-    to_c(guard::answer(|| j.next(version, timeout_ms)), answer_len)
-}
-
-/// Ends joining and frees the joiner. Null does nothing.
-///
-/// # Safety
-///
-/// `j` must be null or a joiner of `cbb_joiner_new`, not freed before, with
-/// no other call on it running.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_joiner_free(j: *mut joiner::Joiner) {
-    if !j.is_null() {
-        // SAFETY: j is a box cbb_joiner_new let go of.
-        guard::or(|| (), || drop(unsafe { Box::from_raw(j) }));
-    }
-}
-
-/// Stops the member; null does nothing. The member stays valid for the rest
-/// of the process, as its callbacks' context does: another thread of the
-/// app may be in `cbb_member_call` with it right now, or about to be (an
-/// event's handler, as the member restarts), and a call after the stop
-/// answers that the member stopped. Freeing it here let such a call read
-/// freed memory, and the Android app crashed on a restart. Its callbacks may
-/// still run for a moment on threads that were in the middle of a call. The
-/// secret for sealed messages stays the first member's for the process.
-///
-/// # Safety
-///
-/// `m` must be null or a member of `cbb_member_start`; stopping it again
-/// does nothing.
-#[cfg(feature = "member")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_member_stop(m: *mut member::Member) {
-    if !m.is_null() {
-        // SAFETY: m is a box cbb_member_start let go of and nothing frees.
-        let m = unsafe { &*m };
-        guard::or(|| (), || m.stop());
-    }
 }
 
 /// Starts the app API's engine (src/engine.rs, docs/api.md): `config` is an
@@ -893,16 +353,11 @@ mod tests {
         }
     }
 
-    /// The C functions of a joiner and the QR reader read no byte past
+    /// The C functions of the QR codes read no byte past
     /// what they are given, refuse null pointers, and hand back answers
     /// that free cleanly; Miri runs this (docs/testing.md, "Unsafe code").
-    #[cfg(feature = "join")]
     #[test]
-    fn joiner_and_qr_through_c() {
-        #[cfg(feature = "member")]
-        unsafe extern "C" fn no_sign(_: *mut core::ffi::c_void, _: *const u8, _: *mut u8, _: *mut usize) -> i32 {
-            -1
-        }
+    fn qr_through_c() {
         let error = |p: *mut u8, n: usize| -> serde_json::Value {
             assert!(!p.is_null());
             // SAFETY: p is an answer of n bytes, freed once here.
@@ -949,32 +404,8 @@ mod tests {
             assert!(cbb_qr_make(core::ptr::null(), 1, &mut n).is_null());
             assert!(cbb_qr_make(text.as_ptr(), text.len(), core::ptr::null_mut()).is_null());
         }
-        // SAFETY: req, ans and n live for each call; null joiners do nothing.
+        // SAFETY: p is an answer of n bytes, freed once.
         unsafe {
-            #[cfg(feature = "member")]
-            {
-                let req = b"{not json";
-                let mut ans: *mut u8 = core::ptr::null_mut();
-                let j = cbb_joiner_new(req.as_ptr(), req.len(), no_sign, core::ptr::null_mut(), &mut ans, &mut n);
-                assert!(j.is_null());
-                assert!(error(ans, n).get("error").is_some());
-                assert!(
-                    cbb_joiner_new(core::ptr::null(), 0, no_sign, core::ptr::null_mut(), &mut ans, &mut n).is_null()
-                );
-                assert!(
-                    cbb_joiner_new(
-                        req.as_ptr(),
-                        req.len(),
-                        no_sign,
-                        core::ptr::null_mut(),
-                        core::ptr::null_mut(),
-                        &mut n
-                    )
-                    .is_null()
-                );
-                assert!(cbb_joiner_next(core::ptr::null(), 0, 0, &mut n).is_null());
-                cbb_joiner_free(core::ptr::null_mut());
-            }
             assert!(to_c(Vec::new(), core::ptr::null_mut()).is_null());
             let p = to_c(b"{}".to_vec(), &mut n);
             assert_eq!((core::slice::from_raw_parts(p, n), n), (&b"{}"[..], 2));

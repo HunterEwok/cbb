@@ -12,7 +12,6 @@ export default function leaveTest() {
       const files = leaveFiles();
       expect(files.includes('received')).assertTrue();
       expect(files.includes('share-queue')).assertTrue();
-      expect(files.includes('group.cbor')).assertTrue();
       expect(files[files.length - 1]).assertEqual('member.json');
     });
   });

@@ -9,7 +9,7 @@
 use cbb_core::error::{Error, Result};
 use serde::Serialize;
 
-use crate::join::answer;
+use crate::answer::answer;
 
 /// The largest frame side it takes, in pixels.
 const MAX_SIDE: usize = 4096;

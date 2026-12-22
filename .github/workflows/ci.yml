@@ -2792,12 +2792,9 @@ jobs:
       - name: the Rust cbb's own tests, instrumented
         run: |
           mkdir -p target
-          # The phone's member on Linux first: tests/phone_push.rs runs it.
-          cargo build --locked --release -p cbb-ffi --features member,tunnel,testhooks --example phone-on-linux
           cargo test --locked --release -p cbb-member --features testhooks --no-run --message-format=json >target/own-build.json
           jq -r 'select(.profile.test == true and .executable != null) | .executable' target/own-build.json >target/own-tests.txt
-          CBB_PHONE_ON_LINUX="$GITHUB_WORKSPACE/target/release/examples/phone-on-linux" \
-            cargo test --locked --release -p cbb-member --features testhooks
+          cargo test --locked --release -p cbb-member --features testhooks
           # The programs these tests ran (cbb for tests/cli_commands.rs, say)
           # are built with the tests' features; the build below makes them
           # again without those, so llvm-cov reads the profiles they wrote
@@ -2810,11 +2807,10 @@ jobs:
               cp "$f" "target/own-programs/$(basename "$f")-0"
               echo "target/own-programs/$(basename "$f")-0" >>target/own-tests.txt
             done
-      - name: the Rust cbb, the phone's member on Linux, cbb-helper, and the Go tests' binaries
+      - name: the Rust cbb, cbb-helper, and the Go tests' binaries
         run: |
-          # testhooks: the tests below steer both through their hooks, CBB_TEST_* (never a release's build).
+          # testhooks: the tests below steer it through its hooks, CBB_TEST_* (never a release's build).
           cargo build --locked --release -p cbb-member --features testhooks
-          cargo build --locked --release -p cbb-ffi --features member,tunnel,testhooks --example phone-on-linux
           # Built with -cover: the Go side's coverage counts what the helper
           # does under these tests too; each part puts a script in the
           # helper's place that gives it GOCOVERDIR, since cbb hands its
@@ -2916,7 +2912,6 @@ jobs:
           echo "part $PART of $SERVICE_PARTS: $run"
           DISPLAY=:5 CBB_TEST_X11=1 \
             CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" CBB_TEST_ALONE="$GITHUB_WORKSPACE/target/release/cbb" \
-            CBB_PHONE_ON_LINUX="$GITHUB_WORKSPACE/target/release/examples/phone-on-linux" \
             "$GITHUB_WORKSPACE/target/go-tests/service.test" -test.run "$run" -test.timeout 25m -test.v
       # The last part, after its share: the connector's and the previous
       # release's tests, never beside the service's on one machine.
@@ -3043,9 +3038,6 @@ jobs:
           clippy -p cbb-member --features testhooks --all-targets # the hooks of Go's service tests
           clippy -p cbb-member --no-default-features --all-targets # the MIPS builds, without the tunnel
           clippy -p cbb-member --target x86_64-unknown-linux-musl --all-targets # the static Linux builds
-          clippy -p cbb-ffi --features member --all-targets
-          clippy -p cbb-ffi --features member,tunnel --all-targets
-          clippy -p cbb-ffi --features tunnel --all-targets
           clippy -p cbb-core --features fuzzing # the fuzz targets' readers, without std
           clippy -p cbb-core --features sim # the simulator in its fuzz target's build
           if grep '^warning' "$log"; then exit 1; fi
@@ -3054,11 +3046,6 @@ jobs:
         # code it measures and not the crates it does not, so a test that
         # compares the two times runs here.
         run: cargo test --locked -p cbb-core --lib a_full_group_fills_in_about_the_time_of_its_signatures
-      - name: the engine inside the app on the core 0.6, with the member's tunnel
-        # The workspace's tests build cbb-ffi without its features; the
-        # engine's tests and the phone's admissions need the member inside
-        # the app (ffi/src/engine/v06, ffi/src/pair06.rs).
-        run: cargo test --locked -p cbb-ffi --features member,tunnel --lib -- engine pair06
       - name: cargo clippy for Windows, macOS and FreeBSD (the service builds there too)
         # cargo's own warnings fail it too, as the step cargo clippy.
         run: |
@@ -3715,7 +3702,7 @@ jobs:
           packages: qtbase5-dev gcovr
           cache: phonelogic
       - name: the core for the computer, which both apps' tests call
-        run: cargo build --locked -p cbb-ffi --features member,tunnel
+        run: cargo build --locked -p cbb-ffi
       - name: the Rust build into this pull request's cache
         uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
         with:

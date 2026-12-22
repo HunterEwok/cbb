@@ -1,0 +1,524 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The engine on the Ciphered Private Bus (docs/api.md, "The engine on the
+//! bus"; docs/bus.md): it answers the app API for one device through the
+//! core's second level, `cbb_bus`, the same way in an app and in the
+//! service. What belongs to neither the group nor the clipboard, such as
+//! bug reports, releases and a YubiKey, the program around it answers as
+//! its [`Place`].
+//!
+//! Three kinds of answers say that something is missing, and each has one
+//! source: `bus/not_built` comes from `cbb_bus::group`, for what the bus
+//! cannot do; `engine/not_written` from
+//! [`error::not_written`], for what CBB has to write; `engine/unavailable`
+//! for what this device never does.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+
+use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
+use cbb_bus::error::Kind;
+use cbb_bus::group::Missing;
+use cbb_bus::member::{About, Event, Member};
+use zeroize::Zeroizing;
+
+use crate::error::{self, not_written};
+use crate::state::Poke;
+use crate::{Answer, Engine, Events, Log};
+
+mod button;
+mod running;
+mod show;
+mod tiles;
+
+use running::Running;
+pub use running::{Clock, Door, Start, Waker};
+
+/// What the program around the engine does for it: the app's `ffi`, or the
+/// service.
+pub trait Place: Send + Sync {
+    /// Answers an operation that is about neither the group nor the
+    /// clipboard. `names` gives the names of the group's devices, which a
+    /// bug report replaces.
+    fn call(&self, op: Op, names: &dyn Fn() -> Vec<String>) -> Answer;
+
+    /// What `engine.hello` lists.
+    fn capabilities(&self) -> Vec<String>;
+
+    /// Whether a bug report waits for the person.
+    fn bug_waits(&self) -> bool;
+
+    /// The arrangement of the tiles as it was kept, if any.
+    fn arrangement(&self) -> Option<Vec<u8>>;
+
+    /// Keeps the arrangement of the tiles.
+    fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error>;
+}
+
+/// What the engine is told of the device it runs on.
+pub struct Setup {
+    /// "inapp" or "service".
+    pub place: &'static str,
+    /// The name this device calls itself.
+    pub name: String,
+    /// Its system, and the version of it.
+    pub os: String,
+    pub os_version: String,
+    /// The version of CBB, and what the device is: "phone", "laptop" and so
+    /// on, as `Device.form` names it.
+    pub about: About,
+    pub events: Events,
+    pub log: Log,
+}
+
+/// An error of the second level as the API's.
+pub fn bus_error(e: &cbb_bus::error::Error) -> api::Error {
+    use api::error::Kind as K;
+    let kind = match e.kind() {
+        Kind::Refused => K::Refused,
+        Kind::Failed => K::Failed,
+        Kind::Bug => K::Bug,
+    };
+    api::Error { code: e.code(), kind: kind as i32, message: e.message(), details: e.details() }
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+struct Inner {
+    setup: Setup,
+    place: Box<dyn Place>,
+    group: Mutex<Option<Arc<Running>>>,
+    own: button::Own,
+    tiles: Mutex<()>,
+    /// The devices the app reaches now over a link of its own (host.near).
+    near: Mutex<Vec<Vec<u8>>>,
+    poke: Mutex<Option<Poke>>,
+    closed: AtomicBool,
+}
+
+/// The engine of one device.
+pub struct Cpb {
+    inner: Arc<Inner>,
+}
+
+fn done() -> Answer {
+    Ok(R::Done(api::Done {}))
+}
+
+fn route(what: &str) -> api::Error {
+    error::bug("engine/route", format!("not an operation of {what}"))
+}
+
+impl Cpb {
+    /// The engine of the device `setup`, in the group `start` gives it, or
+    /// in none.
+    pub fn open(setup: Setup, place: Box<dyn Place>, start: Option<Start>) -> Result<Cpb, api::Error> {
+        let inner = Arc::new(Inner {
+            setup,
+            place,
+            group: Mutex::default(),
+            own: button::Own::default(),
+            tiles: Mutex::default(),
+            near: Mutex::default(),
+            poke: Mutex::default(),
+            closed: AtomicBool::new(false),
+        });
+        if let Some(start) = start {
+            let engine: Weak<Inner> = Arc::downgrade(&inner);
+            let told = move |m: &Member<'_>, now: u64, e: Event| {
+                if let Some(inner) = engine.upgrade() {
+                    inner.told(m, now, e);
+                }
+            };
+            let engine = Arc::downgrade(&inner);
+            let broke = move |e: &api::Error| {
+                if let Some(inner) = engine.upgrade() {
+                    inner.broke(e);
+                }
+            };
+            let running = Running::start(start, inner.setup.about.clone(), Box::new(told), Box::new(broke))?;
+            *lock(&inner.group) = Some(Arc::new(running));
+        }
+        Ok(Cpb { inner })
+    }
+}
+
+impl Inner {
+    fn emit(&self, e: E) {
+        if !self.closed.load(Ordering::Relaxed) {
+            (self.setup.events)(api::Event { event: Some(e) });
+        }
+    }
+
+    fn poke(&self) {
+        let poke = lock(&self.poke).clone();
+        if let Some(p) = poke {
+            p();
+        }
+    }
+
+    /// Something happened in the group. It runs on the group's thread, so it
+    /// asks the group nothing.
+    fn told(&self, m: &Member<'_>, now: u64, e: Event) {
+        match e {
+            Event::Arrived(id) => {
+                if let Some(h) = m.current().filter(|h| h.id == id) {
+                    self.emit(E::ClipArrived(show::copy(h, now, &self.names(m))));
+                }
+            }
+            Event::Standing | Event::Devices => {
+                self.emit(E::GroupChanged(show::snapshot(m, &self.names(m))));
+            }
+            Event::Ended(_) => {}
+            Event::Problem(e) => {
+                let e = bus_error(&e);
+                (self.setup.log)(&cbb_core::said!("the group: {}: {} ({})", e.code, e.message, e.details));
+                self.emit(E::EngineBug(e));
+            }
+        }
+        self.poke();
+    }
+
+    /// The group stopped by an error: every later answer about it is this
+    /// error, and `devices.why` says so.
+    fn broke(&self, e: &api::Error) {
+        (self.setup.log)(&cbb_core::said!("the group stopped: {}: {} ({})", e.code, e.message, e.details));
+        self.emit(E::EngineBug(e.clone()));
+        self.poke();
+    }
+
+    fn names(&self, m: &Member<'_>) -> show::Names {
+        show::Names::of(m, &self.setup.name)
+    }
+
+    fn group(&self) -> Result<Arc<Running>, api::Error> {
+        lock(&self.group).clone().ok_or_else(error::no_group)
+    }
+
+    fn in_group(&self) -> bool {
+        lock(&self.group).is_some()
+    }
+
+    /// Asks the group's thread, which gives `f` the device, the time and the
+    /// names.
+    fn ask<T: Send + 'static>(
+        self: &Arc<Self>,
+        f: impl FnOnce(&mut Member<'_>, u64, &show::Names) -> T + Send + 'static,
+    ) -> Result<T, api::Error> {
+        let me = self.clone();
+        self.group()?.ask(move |m, now| {
+            let names = me.names(m);
+            f(m, now, &names)
+        })
+    }
+
+    fn device_names(self: &Arc<Self>) -> Vec<String> {
+        self.ask(|_, _, names| names.all()).unwrap_or_default()
+    }
+
+    fn devices(self: &Arc<Self>) -> Result<Vec<api::Device>, api::Error> {
+        let near = lock(&self.near).clone();
+        let me = self.clone();
+        self.ask(move |m, now, names| show::devices(m, now, names, &me.setup, &near))
+    }
+
+    fn why(self: &Arc<Self>) -> Result<Vec<api::Why>, api::Error> {
+        let group = match self.group() {
+            Ok(g) => g,
+            Err(_) => return Ok(vec![show::not_in_group()]),
+        };
+        if let Some(e) = group.broken() {
+            return Ok(vec![show::broken(&e)]);
+        }
+        self.ask(|m, _, names| show::why(m, names))
+    }
+}
+
+impl Engine for Cpb {
+    fn hello(&self, _: &api::EngineHello) -> api::EngineHelloResult {
+        let s = &self.inner;
+        let role = s.ask(|m, _, _| show::role(m)).unwrap_or_default();
+        api::EngineHelloResult {
+            core: "cpb".into(),
+            place: s.setup.place.into(),
+            version: s.setup.about.version.clone(),
+            core_version: cbb_core::api::VERSION.into(),
+            capabilities: s.place.capabilities(),
+            in_group: s.in_group(),
+            role: role as i32,
+            ..Default::default()
+        }
+    }
+
+    fn call(&self, op: Op) -> Answer {
+        let s = &self.inner;
+        if s.closed.load(Ordering::Relaxed) {
+            return Err(error::refused("engine/closed", "The engine stopped."));
+        }
+        match op {
+            Op::EngineStatus(_) => self.status(),
+            Op::EventsSubscribe(_) => done(),
+            op @ (Op::ClipSend(_)
+            | Op::ClipSendMedia(_)
+            | Op::ClipCurrent(_)
+            | Op::ClipMedia(_)
+            | Op::ClipButton(_)
+            | Op::ClipOpened(_)
+            | Op::ClipTook(_)
+            | Op::ClipSync(_)
+            | Op::ClipStanding(_)) => {
+                s.group()?;
+                self.clip(op)
+            }
+            op @ (Op::DevicesList(_)
+            | Op::DevicesView(_)
+            | Op::DevicesArrange(_)
+            | Op::DevicesDisplayName(_)
+            | Op::DevicesWhy(_)
+            | Op::DevicesAddWatch(_)) => self.devices(op),
+            op @ (Op::GroupSnapshot(_)
+            | Op::GroupNotices(_)
+            | Op::GroupDismiss(_)
+            | Op::GroupRootChangeSeen(_)
+            | Op::GroupLeave(_)
+            | Op::GroupLifetimes(_)
+            | Op::GroupKeyLevel(_)
+            | Op::MembersRemove(_)
+            | Op::AdminsMake(_)
+            | Op::AdminsTake(_)
+            | Op::AdminsFreeze(_)
+            | Op::AdminsThaw(_)
+            | Op::AdminsResolve(_)) => self.group(op),
+            Op::CommandSend(_) => {
+                s.group()?;
+                Err(not_written("commands to another device"))
+            }
+            Op::AwayStatus(_) => {
+                s.group()?;
+                Ok(R::Away(api::Away::default()))
+            }
+            Op::AwaySet(_) | Op::AwayRelays(_) | Op::AwayHubs(_) | Op::AwayServe(_) => {
+                s.group()?;
+                Err(not_written("the way over the internet"))
+            }
+            Op::ProcessOpen(o) => self.process(o),
+            Op::ProcessReadInvite(_) => Err(bus_error(&Missing::Join.error())),
+            Op::ProcessAnswer(_) | Op::ProcessNext(_) | Op::ProcessClose(_) => {
+                Err(error::refused("process/unknown", "There is no such process."))
+            }
+            Op::HostNear(n) => {
+                let changed = {
+                    let mut near = lock(&s.near);
+                    let changed = *near != n.devices;
+                    *near = n.devices;
+                    changed
+                };
+                // The screens read the list again, as when a device comes
+                // or goes.
+                if changed && let Ok(g) = s.ask(|m, _, names| show::snapshot(m, names)) {
+                    s.emit(E::GroupChanged(g));
+                    s.poke();
+                }
+                done()
+            }
+            // The app sleeps or wakes: the group's thread looks what is due.
+            Op::HostPause(_) | Op::HostResume(_) => {
+                s.group()?.wake();
+                done()
+            }
+            Op::HostFound(_) | Op::HostLost(_) | Op::HostListen(_) | Op::HostWait(_) => {
+                s.group()?;
+                Err(not_written("the way over the local network"))
+            }
+            Op::HostPushFace(_) | Op::HostPushSend(_) | Op::HostPushRenewals(_) | Op::HostPushOpening(_) => {
+                s.group()?;
+                Err(not_written("pushes of a group"))
+            }
+            Op::HostAttestEvidence(_) | Op::HostAttestStatus(_) | Op::HostAttestVerify(_) => {
+                s.group()?;
+                Err(not_written("the proof that a device's key is in its hardware"))
+            }
+            // The bus renews a group's keys by itself: nothing is ever due.
+            Op::HostPeriod(_) => {
+                s.group()?;
+                Ok(R::HostPeriod(api::HostPeriodResult::default()))
+            }
+            op => s.place.call(op, &|| s.device_names()),
+        }
+    }
+
+    fn watch(&self, poke: Poke) {
+        *lock(&self.inner.poke) = Some(poke);
+    }
+
+    fn close(&self) {
+        if !self.inner.closed.swap(true, Ordering::SeqCst)
+            && let Some(g) = lock(&self.inner.group).take()
+        {
+            g.stop();
+        }
+    }
+}
+
+impl Cpb {
+    fn status(&self) -> Answer {
+        let s = &self.inner;
+        let bug = s.place.bug_waits();
+        let why = s.why()?;
+        let known = s.ask(|m, _, names| (names.me(), show::role(m), show::group(m, names)));
+        let me = || api::DeviceRef { id: Vec::new(), name: s.setup.name.clone() };
+        // A group that stopped by an error is a group still.
+        let left = || if s.in_group() { "…".to_owned() } else { String::new() };
+        let (device, role, group) = known.unwrap_or_else(|_| (me(), Default::default(), left()));
+        Ok(R::EngineStatus(api::EngineStatusResult {
+            device: Some(device),
+            role: role as i32,
+            group,
+            standing: s.in_group().then(api::Standing::default),
+            why: if s.in_group() { why } else { Vec::new() },
+            bug,
+            ..Default::default()
+        }))
+    }
+
+    fn current(&self) -> Result<Option<api::Copy>, api::Error> {
+        self.inner.ask(|m, now, names| m.current().filter(|h| h.text.is_some()).map(|h| show::copy(h, now, names)))
+    }
+
+    fn clip(&self, op: Op) -> Answer {
+        let s = &self.inner;
+        Ok(match op {
+            Op::ClipSend(c) if c.secret => return Err(not_written("secrets")),
+            Op::ClipSend(c) => {
+                let text = Zeroizing::new(c.text);
+                s.own.sent(&text);
+                let sent = s.ask(move |m, now, names| {
+                    m.copy(now, text)?;
+                    Ok(m.current().map(|h| show::copy(h, now, names)))
+                })?;
+                R::ClipSend(api::ClipSendResult { copy: sent.map_err(|e| bus_error(&e))? })
+            }
+            Op::ClipSendMedia(_) | Op::ClipMedia(_) => return Err(not_written("images and files")),
+            Op::ClipCurrent(_) => R::ClipCurrent(api::ClipCurrentResult { copy: self.current()? }),
+            Op::ClipButton(b) => R::ClipButton(button::swap(&b.board, self.current()?, &s.own)),
+            Op::ClipOpened(o) => R::ClipButton(button::opened(&o.board, o.changed, self.current()?, &s.own)),
+            Op::ClipTook(t) => {
+                if let Some(c) = self.current()?.filter(|c| c.id == t.copy) {
+                    s.own.sent(&c.text);
+                }
+                R::Done(api::Done {})
+            }
+            Op::ClipSync(_) => return Err(not_written("turning the exchange off")),
+            Op::ClipStanding(_) => R::Standing(api::Standing::default()),
+            _ => return Err(route("the clipboard")),
+        })
+    }
+
+    fn devices(&self, op: Op) -> Answer {
+        let s = &self.inner;
+        Ok(match op {
+            Op::DevicesList(l) => {
+                let devices = s.devices()?.into_iter().filter(|d| l.offline || d.online || d.self_);
+                R::DevicesList(api::DevicesListResult { devices: devices.collect() })
+            }
+            Op::DevicesView(_) => R::DevicesView(self.view(None)?),
+            Op::DevicesArrange(a) => R::DevicesView(self.view(Some(tiles::change(a)?))?),
+            Op::DevicesWhy(_) => {
+                s.group()?;
+                R::DevicesWhy(api::DevicesWhyResult { why: s.why()? })
+            }
+            Op::DevicesDisplayName(_) => {
+                self.host()?;
+                return Err(bus_error(&Missing::Change.error()));
+            }
+            Op::DevicesAddWatch(_) => {
+                self.host()?;
+                return Err(bus_error(&Missing::Code.error()));
+            }
+            _ => return Err(route("the devices")),
+        })
+    }
+
+    fn view(&self, change: Option<cbb_core::arrange::Op>) -> Result<api::DevicesViewResult, api::Error> {
+        let s = &self.inner;
+        let devices = s.devices()?;
+        let _held = lock(&s.tiles);
+        let mut view = tiles::view(&*s.place, &devices, change)?;
+        view.warnings = s.why()?;
+        Ok(view)
+    }
+
+    /// Only the host changes the group, by the group owner's hand.
+    fn host(&self) -> Result<(), api::Error> {
+        let role = self.inner.ask(|m, _, _| show::role(m))?;
+        if role == api::engine_hello_result::Role::Root { Ok(()) } else { Err(error::not_root()) }
+    }
+
+    fn group(&self, op: Op) -> Answer {
+        let s = &self.inner;
+        Ok(match op {
+            Op::GroupSnapshot(_) if !s.in_group() => R::GroupSnapshot(api::GroupSnapshotResult::default()),
+            Op::GroupSnapshot(_) => R::GroupSnapshot(s.ask(|m, _, names| show::snapshot(m, names))?),
+            Op::GroupNotices(_) => {
+                s.group()?;
+                R::GroupNotices(api::GroupNoticesResult::default())
+            }
+            Op::GroupDismiss(_) => {
+                s.group()?;
+                return Err(error::refused("notice/unknown", "There is no such notice."));
+            }
+            Op::GroupRootChangeSeen(_) => {
+                s.group()?;
+                R::Done(api::Done {})
+            }
+            Op::GroupLeave(_) => {
+                return Err(match self.host() {
+                    Ok(()) => bus_error(&Missing::Close.error()),
+                    Err(e) if e.code == error::not_root().code => not_written("leaving the group"),
+                    Err(e) => e,
+                });
+            }
+            Op::GroupLifetimes(_) | Op::GroupKeyLevel(_) => {
+                self.host()?;
+                return Err(not_written("the settings of the group"));
+            }
+            Op::MembersRemove(_) => {
+                self.host()?;
+                return Err(bus_error(&Missing::Change.error()));
+            }
+            Op::AdminsMake(_) | Op::AdminsTake(_) | Op::AdminsFreeze(_) | Op::AdminsThaw(_) | Op::AdminsResolve(_) => {
+                self.host()?;
+                return Err(not_written("admins"));
+            }
+            _ => return Err(route("the group")),
+        })
+    }
+
+    /// Every process of the API makes or changes the group.
+    fn process(&self, o: api::ProcessOpen) -> Answer {
+        use api::process_open::Kind as K;
+        let kind = o.kind.ok_or_else(|| error::refused("api/args", "Say what to begin."))?;
+        let missing = match kind {
+            K::CreateGroup(_) | K::Join(_) if self.inner.in_group() => {
+                return Err(error::refused("group/already", "This device is already in a group."));
+            }
+            K::CreateGroup(_) => Missing::Create,
+            K::Join(_) => Missing::Join,
+            // The recovery key moves the group to a device of the group, or
+            // to one that is in none.
+            K::ChangeRoot(_) => Missing::Move,
+            K::AddDevice(_) | K::Invite(_) => {
+                self.host()?;
+                Missing::Code
+            }
+            K::AdmitRequest(_) | K::WatchSign(_) => {
+                self.host()?;
+                Missing::Change
+            }
+        };
+        Err(bus_error(&missing.error()))
+    }
+}

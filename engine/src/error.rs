@@ -38,6 +38,13 @@ pub fn unavailable(what: &str) -> api::Error {
     new("engine/unavailable", Kind::Unavailable, "This device cannot do this.").details(what)
 }
 
+/// CBB has not written `what` on the bus yet (docs/bus.md, "Not built").
+#[cfg(feature = "cpb")]
+pub fn not_written(what: &str) -> api::Error {
+    new("engine/not_written", Kind::Refused, "CBB cannot do this yet.")
+        .details(format!("not written on the bus yet: {what}"))
+}
+
 /// Something unexpected: shown with its details and offered for a bug report.
 pub fn bug(code: &str, details: impl Into<String>) -> api::Error {
     new(code, Kind::Bug, "Something unexpected happened in cbb.").details(details)

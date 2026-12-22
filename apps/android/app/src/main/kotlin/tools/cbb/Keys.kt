@@ -235,10 +235,10 @@ object Keys {
         if (s.containsAlias(alias)) s.deleteEntry(alias)
     }
 
-    /** The prefix of the keys for the servers, one per kind and period, of a group from before 0.6. */
+    /** The prefix of the keys for the servers, one per kind and period, of an old group. */
     private const val PERIOD = "cbb.period."
 
-    /** Drops the keys for the servers that a phone of a group from before 0.6 made, as when it leaves the group (D-126). */
+    /** Drops the keys for the servers that a phone of an old group made. */
     fun clearPeriodKeys() {
         val s = store()
         for (a in s.aliases().toList()) if (a.startsWith(PERIOD)) s.deleteEntry(a)

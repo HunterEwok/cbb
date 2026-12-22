@@ -7,4 +7,5 @@ severity or text, and nothing about findings still open.
 
 `go run ./tools/coverage -audit testdata/audit/closed.json` fails when a named test is gone, so
 a finding cannot reopen quietly (docs/testing.md, "Coverage"). A fix that closes a finding adds
-its row in the same pull request.
+its row in the same pull request. A finding in code that is deleted leaves the list with that
+code.

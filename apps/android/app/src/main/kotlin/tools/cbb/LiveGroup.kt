@@ -151,9 +151,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** The group's key level does not let the device's keys be an admin or the root; the root sets another level first. */
     class BelowKeyLevel : Exception("the group's key level does not let these keys in")
 
-    /** The app's folder holds a group made before 0.6, which this version no longer runs (D-126). */
-    class Before06 : Exception("this group was made before 0.6: make a new group")
-
     /** The main device's leave without removingAll while the group has [others]. */
     class RootLeaves(val others: List<String>, cause: Throwable? = null) : Exception("group/root_leaves", cause)
 
@@ -352,14 +349,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** The activity that shows the authentication prompt; null while the app is in the background. */
     @Volatile var activity: Context? = null
 
-    /**
-     * The app's folder holds a group made before 0.6, which this version
-     * no longer runs (D-126): the app says so and offers to leave it; its
-     * files stay until the person leaves.
-     */
-    @Volatile var before06: Boolean = runCatching { file.exists() && !file.readText().contains("\"group06\"") }.getOrDefault(false)
-        private set
-
     val hasGroup: Boolean get() = synchronized(lock) { inGroup }
 
     /** The group's tag, the first 8 bytes of its ID in hex; null without a group. */
@@ -439,21 +428,20 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     private fun memberSigner(): KeystoreSigner = Keys.loadOrCreate(context, Keys.MEMBER)
 
     /**
-     * Outside a group, the member key a group knew goes once, so the phone
-     * joins again as a new device: removing its old record revoked that
-     * key, and a group refuses a revoked key. Leaving deletes it as well;
-     * this covers a phone that left before leaving did. A key made outside
-     * any group is kept until the phone is in one.
+     * Deletes what a group of CBB 0.6, or of a version before it, left on
+     * this phone beside the engine's folder, its keys too: the engine
+     * erases its folder itself. Nothing of such a group is read.
      */
-    private fun renewKeyOutsideGroup() {
-        val prefs = context.getSharedPreferences("keys", Context.MODE_PRIVATE)
-        if (file.exists() || File(nodeDir, GROUP_FILE).exists()) {
-            if (prefs.contains(KEY_UNUSED)) prefs.edit().remove(KEY_UNUSED).commit()
-            return
+    private fun eraseOldGroup() {
+        if (!file.exists() && !File(nodeDir, OLD_GROUP_FILE).exists()) return
+        for (alias in listOf(Keys.ROOT, Keys.ADMIN, Keys.MEMBER)) {
+            runCatching { Keys.remove(alias) }.onFailure { Log.w(TAG, "deleting the old group's key $alias", it) }
         }
-        if (prefs.getBoolean(KEY_UNUSED, false)) return
-        runCatching { Keys.remove(Keys.MEMBER) }.onFailure { Log.w(TAG, "deleting the member key outside a group", it) }
-        prefs.edit().putBoolean(KEY_UNUSED, true).commit()
+        runCatching { Keys.clearPeriodKeys() }.onFailure { Log.w(TAG, "deleting the old group's keys for the servers", it) }
+        SealedFile(File(file.parentFile, "seal-secret"), "cbb.seal").delete()
+        for (name in listOf("credentials.json", "entries.json", "mute.json")) File(file.parentFile, name).delete()
+        file.delete()
+        Log.i(TAG, "the group of CBB 0.6 is erased")
     }
 
     /**
@@ -584,7 +572,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** Opens the engine on the app's folder and, when it runs a group, starts finding the computers. */
     private fun open() {
-        renewKeyOutsideGroup()
+        eraseOldGroup()
         val member = runCatching { memberSigner() }.onFailure { Log.e(TAG, "this phone's key", it) }.getOrNull() ?: return
         nodeDir.mkdirs()
         val config = EngineConfig(
@@ -1161,21 +1149,19 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * until an admin removes it.
      */
     suspend fun leave(removingAll: Boolean = false): List<String> {
-        if (!hasGroup && !before06) throw Failure(Failure.Kind.NO_GROUP)
+        if (!hasGroup) throw Failure(Failure.Kind.NO_GROUP)
         var missed = emptyList<String>()
-        if (hasGroup) {
-            val l = GroupLeave(remove_all = removingAll)
-            try {
-                if (removingAll) {
-                    val left = asking(R.string.reason_leave_remove_all) { call(Request(group_leave = l)).group_leave }
-                    missed = left?.removed.orEmpty().filter { it !in left?.reached.orEmpty() }
-                } else {
-                    withContext(Dispatchers.IO) { call(Request(group_leave = l)) }
-                }
-            } catch (e: Engine.Failure) {
-                if (e.code == "group/root_leaves") throw RootLeaves(e.error.details.split("\n").filter { it.isNotEmpty() }, e)
-                throw e
+        val l = GroupLeave(remove_all = removingAll)
+        try {
+            if (removingAll) {
+                val left = asking(R.string.reason_leave_remove_all) { call(Request(group_leave = l)).group_leave }
+                missed = left?.removed.orEmpty().filter { it !in left?.reached.orEmpty() }
+            } else {
+                withContext(Dispatchers.IO) { call(Request(group_leave = l)) }
             }
+        } catch (e: Engine.Failure) {
+            if (e.code == "group/root_leaves") throw RootLeaves(e.error.details.split("\n").filter { it.isNotEmpty() }, e)
+            throw e
         }
         val b = synchronized(lock) {
             browser.also {
@@ -1187,13 +1173,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         b?.stop()
         snapshot = null
         me = null
-        file.delete()
-        before06 = false
-        // What a phone of a group from before 0.6 kept beside it goes too (D-126).
-        File(file.parentFile, "credentials.json").delete()
-        File(file.parentFile, "entries.json").delete()
-        File(file.parentFile, "mute.json").delete()
-        SealedFile(File(file.parentFile, "seal-secret"), "cbb.seal").delete()
         File(context.filesDir, "attest-status").deleteRecursively()
         runCatching { call(Request(host_group_key = HostGroupKey())) }.onFailure { Log.w(TAG, "clearing the group's key", it) }
         synchronized(lock) { engine.also { engine = null } }?.close()
@@ -1202,7 +1181,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         for (alias in listOf(Keys.ROOT, Keys.ADMIN, Keys.MEMBER)) {
             runCatching { Keys.remove(alias) }.onFailure { Log.w(TAG, "removing the key $alias", it) }
         }
-        runCatching { Keys.clearPeriodKeys() }.onFailure { Log.w(TAG, "removing the period keys", it) }
         Log.i(TAG, "this phone left its group: its keys and the group's files are deleted")
         // A new member key for the next group: the engine opens again on it.
         open()
@@ -2085,13 +2063,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     companion object {
         private const val TAG = "cbb"
 
-        /** The engine's group file in its folder, there while the phone is in a group of 0.6. */
-        private const val GROUP_FILE = "group.cbor"
+        /** What marks a group of CBB 0.6 in the engine's folder. */
+        private const val OLD_GROUP_FILE = "group.cbor"
         private const val FOLDER_KEY_FILE = "folder-key"
         private const val FOLDER_KEY_ALIAS = "cbb.folder"
-
-        /** The preference that says the member key was made outside any group and no group knows it yet. */
-        private const val KEY_UNUSED = "member.unused"
 
         /** The preference that keeps the clipboard's hash as the app last saw it. */
 

@@ -65,7 +65,7 @@ val rust = rootDir.resolve("../../..").canonicalFile
 val coreDir = rust.resolve("target/release").path
 val buildCore = tasks.register<Exec>("buildCore") {
     workingDir = rust
-    commandLine("cargo", "build", "--locked", "--release", "-p", "cbb-ffi", "--features", "member,tunnel")
+    commandLine("cargo", "build", "--locked", "--release", "-p", "cbb-ffi")
     // As ffi/bind.sh: the library unwinds a panic, which its C functions answer.
     environment("CARGO_PROFILE_RELEASE_PANIC", "unwind")
 }

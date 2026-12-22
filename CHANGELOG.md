@@ -8,7 +8,9 @@ All notable changes to cbb are documented in this file. The format follows
 
 ### Added
 - The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md), D-160): the
-  crate `cbb-bus` exchanges texts between the devices of a ready group. No program uses it yet.
+  crate `cbb-bus` exchanges texts between the devices of a ready group, and the phones' engine runs
+  on it. What the bus cannot do yet, creating a group and joining among it, answers "CBB cannot do
+  this yet." and names what it waits for.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:
@@ -192,6 +194,8 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The first start of the phones' apps erases a group of CBB 0.6 without reading it, the keys of that
+  group too; the settings stay (D-161). The groups are made anew.
 - The apps, `cbb`, the installers, the website and the docs no longer call the network where the
   devices meet "home": they say the local network and the internet. **This is my home network**
   is **Trust this network**, and a device that has not yet met the hub is asked to connect once to
@@ -448,6 +452,12 @@ All notable changes to cbb are documented in this file. The format follows
   wrapper validation 6.5.0 and freebsd-vm 1.6.1.
 - The Android app logs every failure it used to drop without a word: Bluetooth keyboard, NFC
   and USB YubiKey, network search, sync mode, keys and the engine's calls.
+
+### Removed
+- The phones' member and engine on the records of 0.6: the C functions `cbb_member_*`,
+  `cbb_window_*`, `cbb_joiner_*`, `cbb_invite_*`, `cbb_group_new` and `cbb_piv`, the features of
+  `ffi/`, the example `phone-on-linux`, the watch's requests for the tunnel, and the apps' screen
+  about a group from before 0.6. A phone makes, joins and changes no group until the bus can.
 
 ### Fixed
 - A device that leaves its group, or that the group removed, no longer writes the group's file

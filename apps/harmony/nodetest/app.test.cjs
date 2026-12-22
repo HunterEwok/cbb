@@ -97,7 +97,7 @@ function scripted(answers) {
 
 // An app on a scripted engine whose member runs a group as the device ME,
 // in the role membership says.
-function onScript(answers, membership = Membership.of06(ME, GROUP, true)) {
+function onScript(answers, membership = Membership.of(ME, GROUP, true)) {
   const a = new AppModel();
   const dir = folder();
   a.init(dir, prefs());
@@ -119,7 +119,6 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(a.member.running, false);
     assert.strictEqual(a.isAdmin(), false);
     assert.strictEqual(a.isRoot(), false);
-    assert.strictEqual(a.isBefore06(), false);
     // Not an admin: an admin's change is refused at once.
     assert.strictEqual(await a.manage('remove', MAC), false);
     assert.match(a.error, /^error_not_admin/);
@@ -138,7 +137,7 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(a.joiner.memberName, 'Mac');
     await until(() => a.membership !== undefined && a.member.running);
     assert.strictEqual(a.membership.member.device, ME);
-    assert.strictEqual(a.membership.member.group06, GROUP);
+    assert.strictEqual(a.membership.member.group, GROUP);
     assert.strictEqual(a.isRoot(), false);
     // member.json keeps it.
     const kept = Membership.load(a.dirUsed);
@@ -176,14 +175,20 @@ describe('the app on the fake engine', () => {
     await until(() => a.join.state === 'joined');
     assert.strictEqual(a.join.fingerprint, '31415 92653 58979 32384');
     await until(() => a.membership !== undefined);
-    assert.strictEqual(a.membership.member.group06, GROUP);
+    assert.strictEqual(a.membership.member.group, GROUP);
   });
 
-  it('a group from before 0.6 stays as it is until the person leaves it', async () => {
-    const a = await started('member', new Membership({ device: ME }));
-    assert.strictEqual(a.isBefore06(), true);
-    assert.strictEqual(a.isAdmin(), false);
-    assert.strictEqual(a.member.isOpen(), false);
+  it('the group of 0.6 is erased at the first start', () => {
+    const a = new AppModel();
+    const dir = folder();
+    const file = path.join(dir, 'member.json');
+    fs.writeFileSync(file, JSON.stringify({ v: 1, member: { device: ME, group06: GROUP } }));
+    fs.mkdirSync(path.join(dir, 'received'));
+    fs.writeFileSync(path.join(dir, 'seal.key'), 'x');
+    a.init(dir, prefs());
+    assert.strictEqual(a.membership, undefined);
+    assert.strictEqual(a.error, '');
+    assert.deepStrictEqual(fs.readdirSync(dir), []);
   });
 
   it('a member.json that does not read shows it', () => {
@@ -199,7 +204,7 @@ describe('the app on the fake engine', () => {
   });
 
   it('the root of the fake group manages its devices', async () => {
-    const a = await started('root', Membership.of06(ME, GROUP, true));
+    const a = await started('root', Membership.of(ME, GROUP, true));
     assert.strictEqual(a.member.running, true);
     assert.strictEqual(a.isRoot(), true);
     assert.strictEqual(a.isAdmin(), true);
@@ -241,7 +246,7 @@ describe('the app on the fake engine', () => {
   });
 
   it('the root leaves only by removing the others first', async () => {
-    const a = await started('root', Membership.of06(ME, GROUP, true));
+    const a = await started('root', Membership.of(ME, GROUP, true));
     assert.strictEqual(await a.leave(), false);
     assert.deepStrictEqual(a.leaveRemoves, ['Mac', 'Office PC']);
     assert.ok(a.membership !== undefined);
@@ -256,7 +261,7 @@ describe('the app on the fake engine', () => {
   });
 
   it('a member becomes the root with the recovery key', async () => {
-    const a = await started('member', Membership.of06(ME, GROUP, false));
+    const a = await started('member', Membership.of(ME, GROUP, false));
     const preview = await a.changePreview({ text: 'ABCD EFGH' }, []);
     assert.ok(preview !== undefined, a.error);
     assert.deepStrictEqual(preview.rows.map((r) => [r.name, r.outcome]), [['Mate', 'stays'], ['Mac', 'stays'], ['Office PC', 'stays']]);
@@ -272,7 +277,7 @@ describe('the app on the fake engine', () => {
   });
 
   it('a change of root the person left ends', async () => {
-    const a = await started('member', Membership.of06(ME, GROUP, false));
+    const a = await started('member', Membership.of(ME, GROUP, false));
     assert.ok(await a.changePreview({ qr: 'cbb://recovery#x' }, []));
     const p = a.changing;
     a.cancelChangeRoot();
@@ -284,13 +289,13 @@ describe('the app on the fake engine', () => {
   });
 
   it('the root may not change the root', async () => {
-    const a = await started('root', Membership.of06(ME, GROUP, true));
+    const a = await started('root', Membership.of(ME, GROUP, true));
     assert.strictEqual(await a.changePreview({ text: 'x' }, []), undefined);
     assert.match(a.error, /This device is already the main device/);
   });
 
   it('invites a phone from afar, which joins once the person says yes', async () => {
-    const a = await started('root', Membership.of06(ME, GROUP, true));
+    const a = await started('root', Membership.of(ME, GROUP, true));
     a.startInvite(3600);
     await until(() => a.invite.state === 'open');
     assert.strictEqual(a.invite.text, 'cbb://join#fake');
@@ -318,7 +323,7 @@ describe('the app on the fake engine', () => {
   });
 
   it('opens a pairing window on the local network', async () => {
-    const a = await started('root', Membership.of06(ME, GROUP, true));
+    const a = await started('root', Membership.of(ME, GROUP, true));
     a.openWindow();
     await until(() => a.window.state === 'open');
     assert.strictEqual(a.window.qr, 'cbb://pair?fake');
@@ -351,12 +356,12 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(a.recoveryText.split('\n').length, 4);
     assert.strictEqual(a.recoveryQr, 'cbb://recovery#fake');
     // In a group: no second one.
-    a.membership = Membership.of06(ME, GROUP, true);
+    a.membership = Membership.of(ME, GROUP, true);
     assert.strictEqual(await a.makeGroup(), false);
   });
 
   it('a break of the engine shows and is filed', async () => {
-    const a = await started('member', Membership.of06(ME, GROUP, false));
+    const a = await started('member', Membership.of(ME, GROUP, false));
     a.member.onPanic('at core.rs:1');
     assert.match(a.error, /^bug_broke_restarted\n\nat core\.rs:1/);
     // In debug mode the app asks nothing.
@@ -373,7 +378,7 @@ describe('the app on the fake engine', () => {
     const s = new Shared();
     s.text = 'shared text';
     assert.match(queueShared(dir, s).message, /^share_no_group/);
-    Membership.of06(ME, GROUP, false).save(dir);
+    Membership.of(ME, GROUP, false).save(dir);
     assert.strictEqual(queueShared(dir, s), undefined);
     const file = path.join(folder(), 'f.txt');
     fs.writeFileSync(file, 'abc');
@@ -389,7 +394,7 @@ describe('the app on the fake engine', () => {
   });
 
   it('the settings the app keeps', async () => {
-    const a = await started('member', Membership.of06(ME, GROUP, false));
+    const a = await started('member', Membership.of(ME, GROUP, false));
     const p = a.prefsUsed;
     a.setAdvanced(true);
     assert.strictEqual(p.values.get('advanced'), true);
@@ -412,7 +417,7 @@ describe('the app on the fake engine', () => {
   });
 
   it('the tiles in the member\'s order, and an arrangement the fake refuses', async () => {
-    const a = await started('member', Membership.of06(ME, GROUP, false));
+    const a = await started('member', Membership.of(ME, GROUP, false));
     const tiles = a.arranged(a.member.devices);
     assert.deepStrictEqual(tiles.map((t) => t.device.name), ['Mac', 'Office PC']);
     assert.strictEqual(a.hasArrangement(), false);
@@ -431,7 +436,7 @@ describe('the app on the fake engine', () => {
   });
 
   it('notifies of the group\'s changes it saw', async () => {
-    const a = await started('root', Membership.of06(ME, GROUP, true));
+    const a = await started('root', Membership.of(ME, GROUP, true));
     // The first look only remembers.
     assert.deepStrictEqual(a.events.recent, []);
     await a.manage('make_admin', OFFICE);
@@ -487,7 +492,7 @@ describe('the app on a scripted engine', () => {
     await a.setGroupKeyLevel('proven');
     await a.setGroupKeyLevel('hardware');
     assert.deepStrictEqual(asked, [V1.KeyLevel.KEY_PROVEN, V1.KeyLevel.KEY_HARDWARE]);
-    a.membership = Membership.of06(ME, GROUP, false);
+    a.membership = Membership.of(ME, GROUP, false);
     await a.setGroupKeyLevel('proven');
     assert.strictEqual(asked.length, 2, 'a member sets no level');
   });
@@ -503,7 +508,7 @@ describe('the app on a scripted engine', () => {
     assert.strictEqual(await a.setRelay('relay.example:443', 'default'), true);
     assert.strictEqual(await a.setRelay('', ''), true);
     assert.deepStrictEqual(asked, ['harmonyos', ['relay.example:443 pin'], ['default'], []]);
-    a.membership = Membership.of06(ME, GROUP, false);
+    a.membership = Membership.of(ME, GROUP, false);
     assert.strictEqual(await a.addWatch('', 'W'), undefined);
     assert.strictEqual(await a.setRelay('r', 'k'), false);
     assert.match(a.error, /^relay_by_root/);
@@ -529,7 +534,7 @@ describe('the app on a scripted engine', () => {
     assert.strictEqual(no.a.error, '');
     assert.strictEqual(no.a.member.periodDue, true);
     // Not the root: no duties.
-    no.a.membership = Membership.of06(ME, GROUP, false);
+    no.a.membership = Membership.of(ME, GROUP, false);
     await no.a.duties();
   });
 
@@ -614,7 +619,7 @@ describe('the app on a scripted engine', () => {
       processAnswer: (r) => (r.confirm ? confirm() : done()),
       processNext: () => ({ processState: { process: 'c1', preview: { rows: [{ device: { id: Buffer.from(MAC, 'hex') }, outcome: 'frozen' }], waiting: true } } }),
       processClose: () => done(),
-    }, Membership.of06(ME, GROUP, false));
+    }, Membership.of(ME, GROUP, false));
     a.member.devices = [{ id: MAC, name: 'Mac' }];
     const p = await a.changePreview({ text: 'x' }, []);
     assert.deepStrictEqual(p.rows, [{ device: MAC, name: 'Mac', os: '', outcome: 'frozen', frozen: true }]);
@@ -626,8 +631,8 @@ describe('the app on a scripted engine', () => {
     // A failed state of the process fails it too.
     confirm = () => done();
     a.member.engine.call = ((orig) => async (r, w) => (r.processNext ? Result.of(V1.Response.create({ processState: { failed: { error: { code: 'root/x', message: 'Root failed.' } } } })) : orig(r, w)))(a.member.engine.call);
-    a.membership = Membership.of06(ME, GROUP, false);
-    a.membership.member.admin06 = true;
+    a.membership = Membership.of(ME, GROUP, false);
+    a.membership.member.admin = true;
     assert.strictEqual(await a.changeRoot({ text: 'x' }, [], false), false);
     assert.match(a.error, /^error_generic\n/);
     assert.match(a.error, /\nRoot failed\.$/);
@@ -643,7 +648,7 @@ describe('the app on a scripted engine', () => {
       processAnswer: (r) => answer(r),
       processNext: () => next(),
       processClose: () => done(),
-    }, Membership.of06(ME, GROUP, false));
+    }, Membership.of(ME, GROUP, false));
     assert.strictEqual(await a.changePreview({ text: 'x' }, []), undefined);
     assert.match(a.error, /change root: no preview/);
     next = () => ({});
@@ -662,7 +667,7 @@ describe('the app on a scripted engine', () => {
     assert.strictEqual(await a.changePreview({ text: 'x' }, []), undefined);
     assert.match(a.error, /^refused sheet\/x/);
     assert.strictEqual(a.changing, '');
-    const no = onScript({ processOpen: () => refused('open/x') }, Membership.of06(ME, GROUP, false));
+    const no = onScript({ processOpen: () => refused('open/x') }, Membership.of(ME, GROUP, false));
     assert.strictEqual(await no.a.changePreview({ text: 'x' }, []), undefined);
     assert.match(no.a.error, /^refused open\/x/);
     no.a.member.running = false;
@@ -712,7 +717,7 @@ describe('the pieces beside the app', () => {
 
   it('what the Share menu keeps, and what it refuses', () => {
     const dir = folder();
-    Membership.of06(ME, GROUP, false).save(dir);
+    Membership.of(ME, GROUP, false).save(dir);
     assert.match(queueShared(dir, new Shared()).message, /^error_share_nothing/);
     const big = path.join(folder(), 'big');
     fs.writeFileSync(big, '');
@@ -733,12 +738,12 @@ describe('the pieces beside the app', () => {
     fs.writeFileSync(path.join(dir, 'share-queue', '2-bad', 'item.json'), '{');
     assert.strictEqual(queuedShares(dir).length, 0);
     assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'share-queue')), []);
-    // A group from before 0.6, or one that does not read.
+    // The group of 0.6 is none; one that does not read says so.
     const old = folder();
-    new Membership({ device: ME }).save(old);
+    fs.writeFileSync(path.join(old, 'member.json'), JSON.stringify({ v: 1, member: { device: ME } }));
     const t = new Shared();
     t.text = 'x';
-    assert.match(queueShared(old, t).message, /^before06_title/);
+    assert.match(queueShared(old, t).message, /^share_no_group/);
     fs.writeFileSync(path.join(old, 'member.json'), '{');
     assert.match(queueShared(old, t).message, /^The phone could not read its group/);
     dropShare({ dir: path.join(dir, 'nothing') });

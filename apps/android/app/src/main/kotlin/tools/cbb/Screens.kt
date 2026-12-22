@@ -118,7 +118,6 @@ fun Root(model: AppModel) {
                     AppModel.Phase.START -> StartScreen(model)
                     AppModel.Phase.JOINING -> JoinScreen(model)
                     AppModel.Phase.HOME -> HomeScreen(model)
-                    AppModel.Phase.BEFORE_06 -> Before06Screen(model)
                 }
             }
             // While the phone leaves, the old screen goes at once.

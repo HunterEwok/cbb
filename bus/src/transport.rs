@@ -59,6 +59,20 @@ mod in_memory {
         device: DeviceId,
         up: bool,
         inbox: VecDeque<(Address, Vec<u8>)>,
+        waker: Option<Arc<dyn Fn() + Send + Sync>>,
+    }
+
+    impl Port {
+        fn take(&mut self, from: Address, message: Vec<u8>) {
+            self.inbox.push_back((from, message));
+            self.wake();
+        }
+
+        fn wake(&self) {
+            if let Some(w) = &self.waker {
+                w();
+            }
+        }
     }
 
     #[derive(Default)]
@@ -82,7 +96,7 @@ mod in_memory {
             if self.hold {
                 self.held.push((to, from, message.to_vec()));
             } else if let Some(p) = self.ports.get_mut(to).filter(|p| p.up) {
-                p.inbox.push_back((from, message.to_vec()));
+                p.take(from, message.to_vec());
             }
         }
     }
@@ -109,7 +123,7 @@ mod in_memory {
             let port = s.ports.iter().position(|p| p.device == device).unwrap_or(s.ports.len());
             match s.ports.get_mut(port) {
                 Some(p) => p.inbox.clear(),
-                None => s.ports.push(Port { device, up: true, inbox: VecDeque::new() }),
+                None => s.ports.push(Port { device, up: true, inbox: VecDeque::new(), waker: None }),
             }
             Endpoint { net: self.clone(), port }
         }
@@ -117,11 +131,21 @@ mod in_memory {
         /// The path to and from `device` is there, or gone with what was on
         /// its way.
         pub fn set(&self, device: DeviceId, up: bool) {
-            if let Some(p) = self.state().ports.iter_mut().find(|p| p.device == device) {
+            let ports = &mut self.state().ports;
+            if let Some(p) = ports.iter_mut().find(|p| p.device == device) {
                 p.up = up;
                 if !up {
                     p.inbox.clear();
                 }
+            }
+            ports.iter().for_each(Port::wake);
+        }
+
+        /// Calls `waker` whenever a message or a path comes or goes for
+        /// `device`, which is on the network. It must not call the network.
+        pub fn wakes(&self, device: DeviceId, waker: Arc<dyn Fn() + Send + Sync>) {
+            if let Some(p) = self.state().ports.iter_mut().find(|p| p.device == device) {
+                p.waker = Some(waker);
             }
         }
 
@@ -152,7 +176,7 @@ mod in_memory {
             }
             for (to, from, m) in held {
                 if let Some(p) = s.ports.get_mut(to).filter(|p| p.up) {
-                    p.inbox.push_back((from, m));
+                    p.take(from, m);
                 }
             }
         }

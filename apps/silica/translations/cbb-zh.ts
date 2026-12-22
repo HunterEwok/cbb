@@ -673,14 +673,6 @@
         <translation>手机无法删除它的密钥。</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>手机未能退出群组。</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>手机未能读取群组数据。</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>手机未能读取密钥。</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%2 台中 %1 台在线</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>0.6 之前的群组</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>添加设备</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>手机还没有密钥。下拉可再次检查。</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>此手机所在的群组创建于 0.6 之前，此版本已无法运行该群组。请在此手机上退出该群组，然后新建群组或加入一个群组。在你退出之前，不会删除任何内容。</translation>
     </message>
     <message>
         <source>Turn Internet off</source>

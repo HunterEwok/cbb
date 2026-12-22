@@ -300,7 +300,9 @@ describe('the phone in the fake group', () => {
     await m.req({ processNext: { process: name.ok, version: states.at(-1).version } }, 'next');
     while (states.at(-1).showRecovery === undefined || states.at(-1).showRecovery === null) await new Promise((r) => later(r, 5));
     await m.answer({ process: name.ok, saved: true }, 'saved');
-    while (!m.running) await new Promise((r) => later(r, 5));
+    // onGroup comes last, once the phone has read its group.
+    while (group === 0) await new Promise((r) => later(r, 5));
+    assert.strictEqual(m.running, true);
     assert.strictEqual(m.role, 'root');
     assert.strictEqual(group, 1);
   });

@@ -230,22 +230,23 @@ name = "cbb-engine"
 version = "0.1.0"
 dependencies = [
  "cbb-api",
+ "cbb-bus",
  "cbb-core",
+ "cpb",
  "prost",
  "serde_json",
+ "zeroize",
 ]
 
 [[package]]
 name = "cbb-ffi"
 version = "0.1.0"
 dependencies = [
- "aes",
- "base64 0.23.1",
  "cbb-api",
+ "cbb-bus",
  "cbb-core",
  "cbb-engine",
  "cbb-member",
- "p256",
  "prost",
  "qrcode",
  "rqrr",

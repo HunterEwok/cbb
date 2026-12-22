@@ -53,9 +53,6 @@ export function queueShared(filesDir: string, s: Shared): Failure | undefined {
   if (m instanceof Failure) {
     return m;
   }
-  if (m.isBefore06()) {
-    return new Failure(t('before06_title'), 'share: a group from before 0.6');
-  }
   if (s.files.length === 0 && s.text.trim().length === 0) {
     return new Failure(t('error_share_nothing'), 'share: no text');
   }

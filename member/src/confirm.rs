@@ -1649,7 +1649,7 @@ mod tests {
     }
 
     /// Every operation of the computers' control socket (docs/core-api.md,
-    /// "The member's operations", and the arms the service dispatches on)
+    /// "The control socket's operations", and the arms the service dispatches on)
     /// is one the socket takes without the admin, or one in a tier; every
     /// name in a tier is an operation; and those that make, leave, take
     /// over, hand on or recover the group, make an admin or set who may
@@ -1657,18 +1657,17 @@ mod tests {
     #[test]
     fn every_operation_has_a_tier() {
         let doc = include_str!("../../docs/core-api.md");
-        let start = doc.find("### The member's operations").expect("the operations' table");
+        let start = doc.find("## The control socket's operations").expect("the operations' table");
         let mut ops: Vec<String> = Vec::new();
         for line in doc[start..].lines().skip_while(|l| !l.starts_with("| `")) {
             if !line.starts_with('|') {
                 break;
             }
             let cells: Vec<&str> = line.split('|').map(str::trim).collect();
-            // The header row names the columns, `op` and where.
+            // The header row names the columns, `op` first.
             if cells.len() > 2
-                && cells[2] != "phone"
-                && cells[2] != "where"
                 && let Some(op) = cells[1].strip_prefix('`').and_then(|c| c.strip_suffix('`'))
+                && op != "op"
             {
                 ops.push(op.to_string());
             }

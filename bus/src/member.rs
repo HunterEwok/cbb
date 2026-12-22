@@ -36,13 +36,24 @@ const MAX_ANSWERS: usize = 1024;
 /// The meetings of a device that wait for its word.
 const MAX_ASKED: usize = 4;
 
-/// What this device says of itself.
-#[derive(Clone, Debug)]
+/// What a device says of itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct About {
     /// The version of the app.
     pub version: String,
     /// What the device is: "phone", "laptop" and so on.
     pub form: String,
+}
+
+/// Another device, as this one knows it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Met {
+    /// What the bus says of it.
+    pub peer: Peer,
+    /// Whether messages go to it now.
+    pub near: bool,
+    /// What it says of itself; None until the first meeting.
+    pub about: Option<About>,
 }
 
 /// Why this device exchanges nothing now.
@@ -63,7 +74,7 @@ pub enum Event {
     /// This device exchanges with the group, or stopped to: see
     /// [`Member::waiting`].
     Standing,
-    /// A device came or went, or its name came.
+    /// A device came or went, or its name or what it says of itself came.
     Devices,
     /// A copy of another device is on the clipboard.
     Arrived(Id),
@@ -111,6 +122,8 @@ struct Other {
     near: bool,
     /// What it takes; None until it said so in a meeting.
     takes: Option<Takes>,
+    /// What it says of itself.
+    about: Option<About>,
     asked: Vec<Asked>,
     ask_next: Option<u64>,
     ask_wait: u64,
@@ -174,17 +187,13 @@ impl<'m> Member<'m> {
         self.waiting
     }
 
-    /// The other devices met since the start, and whether each is reached
-    /// now.
-    pub fn devices(&self) -> Vec<(Peer, bool)> {
-        let near = |p: &Peer| self.others.get(&p.id).is_some_and(Other::talks);
-        let peers = self.node.peers().into_iter();
-        peers
-            .map(|p| {
-                let near = near(&p);
-                (p, near)
-            })
-            .collect()
+    /// The other devices met since the start.
+    pub fn devices(&self) -> Vec<Met> {
+        let met = |peer: Peer| {
+            let o = self.others.get(&peer.id);
+            Met { near: o.is_some_and(Other::talks), about: o.and_then(|o| o.about.clone()), peer }
+        };
+        self.node.peers().into_iter().map(met).collect()
     }
 
     /// The copy on the clipboard, or what is left of it.
@@ -486,6 +495,11 @@ impl<'m> Member<'m> {
         };
         if let Some(o) = self.others.get_mut(&from) {
             o.takes = Some(h.takes);
+            let about = Some(About { version: h.version, form: h.form });
+            if o.about != about {
+                o.about = about;
+                self.events.push_back(Event::Devices);
+            }
         }
         let meeting = self.clip.meeting(from, mine, h.last);
         let offers = self.clip.met(now, &meeting);

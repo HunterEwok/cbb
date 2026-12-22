@@ -1380,7 +1380,7 @@ apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreMemberTest.kt theRootSignsIts
 apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreMemberTest.kt twoPhonesSyncAndAnswerCommands D-135: ffi/src/engine/v06/tests two_phones_sync_and_carry_out_the_main_devices_commands
 apps/android/kit/src/test/kotlin/tools/cbb/kit/CorePairingTest.kt newGroupHasTheRootAndItsPhone D-135: EngineTest aPhoneMakesAGroupWithItsKeys
 apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreTest.kt concurrent D-135: EngineTest manyThreadsCallAtOnce
-apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreTest.kt panicIsAnAnswer D-135: ffi/src/guard.rs a_panic_is_an_answer_and_an_event
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreTest.kt panicIsAnAnswer D-135: ffi/src/guard.rs a_panic_is_an_answer
 apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreTest.kt run D-135: EngineTest theFakeEngineAnswersTheApi
 apps/android/kit/src/test/kotlin/tools/cbb/kit/GroupStateTest.kt events D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
 apps/android/kit/src/test/kotlin/tools/cbb/kit/GroupStateTest.kt group D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
@@ -1427,7 +1427,7 @@ apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testTheRootPhonesAwayCal
 apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testTheRootSignsItsOwnRecordsInTheCore D-135: ffi/src/engine/v06/tests the_main_device_signs_its_own_records
 apps/ios/CBBKit/Tests/CBBKitTests/CorePairingTests.swift testNewGroupHasTheRootAndItsPhone D-135: EngineTests testAPhoneMakesAGroupWithItsKeys
 apps/ios/CBBKit/Tests/CBBKitTests/CoreTests.swift testConcurrent D-135: EngineTests testManyThreadsCallAtOnce
-apps/ios/CBBKit/Tests/CBBKitTests/CoreTests.swift testPanicIsAnAnswer D-135: ffi/src/guard.rs a_panic_is_an_answer_and_an_event
+apps/ios/CBBKit/Tests/CBBKitTests/CoreTests.swift testPanicIsAnAnswer D-135: ffi/src/guard.rs a_panic_is_an_answer
 apps/ios/CBBKit/Tests/CBBKitTests/CoreTests.swift testRun D-135: EngineTests testTheFakeEngineAnswersTheApi
 apps/ios/CBBKit/Tests/CBBKitTests/GroupStateTests.swift testEvents D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
 apps/ios/CBBKit/Tests/CBBKitTests/GroupStateTests.swift testGroup D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
@@ -1470,3 +1470,81 @@ member/src/writers/tests.rs a_watchs_member_key_signs_nothing_that_counts D-148:
 internal/service/service_test.go TestOnlyTheRootRemovesAnAdmin D-148: any admin removes an admin now; TestAnAdminRemovesAnAdmin checks it
 core/src/keylevel.rs levels D-151: the level files and the per-admin file-key consent are gone; only_keys_in_hardware_are_admins tests the rule that replaces them
 member/src/admin.rs levels_as_go D-151: level_allows is gone with the level files; core's only_keys_in_hardware_are_admins tests the rule the service uses
+internal/service/alone_test.go TestFFIJoiner D-160: the phones run on the bus, and the example program phone-on-linux that ran the 0.6 member went with that member
+internal/service/alone_test.go TestFFIMember D-160: cbb_member_call and the phones' 0.6 member are gone; engine/tests/cpb.rs checks a copy both ways on the bus
+internal/service/alone_test.go TestFFIPhoneAway D-160: the phones' 0.6 tunnel to a hub is gone with their member
+internal/service/alone_test.go TestFFIPhoneReach D-160: the 0.6 frame Reach and the tunnel keys between a hub and a phone are gone from the phones
+internal/service/alone_test.go TestFFIJoinerMadeAdmin D-160: a phone keeps no admin key of 0.6 any more; admins are postmen without a signature of their own
+internal/service/alone_test.go TestFFIJoinerAdmin D-160: a phone opens no window of 0.6 any more; joining is the bus's
+internal/service/alone_test.go TestFFIPhoneRoot D-160: cbb_group_new, the phone's window and cbb_member_manage are gone; the group is the bus's
+internal/service/alone_test.go TestFFIPhoneRemoves D-160: a phone signs no removal of 0.6 any more; removing is the bus's
+internal/service/alone_test.go TestFFIPhoneRemovesAway D-160: a phone signs no removal of 0.6 any more; removing is the bus's
+internal/service/phone_attest_test.go TestFFIPhoneAttest D-160: the evidence on the records of 0.6 is gone from the phones
+internal/service/phone_attest_test.go TestFFIPhoneOwnEvidence D-160: the evidence on the records of 0.6 is gone from the phones
+internal/service/phone_invite_test.go TestFFIJoinInvite D-160: the guest tunnel of 0.6 is gone from the phones; joining is the bus's
+internal/service/phone_invite_test.go TestFFIInviteThroughHub D-160: the guest tunnel of 0.6 is gone from the phones; joining is the bus's
+internal/service/phone_servers_test.go TestFFIPhoneServersRelay D-160: a phone signs no relay setting and no server credential of 0.6 any more
+internal/service/phone_servers_test.go TestFFIPhoneIsNoHub D-160: a phone has no hub command of 0.6 any more; hubs come with the paths over the internet (docs/bus.md, "Not built")
+internal/service/phone_servers_test.go TestFFIAdminPhoneMakesAHubAndFreezes D-160: the hub command and the freeze of 0.6 are gone from the phones
+internal/service/phone_watch_test.go TestFFIPhoneWatch D-160: a phone signs no record of 0.6 for its watch any more; admitting is the bus's
+internal/service/phone_yubikey_test.go TestFFIPhoneYubiKey D-160: cbb_piv is gone; the engine's host.card carries the card, and member/src/piv keeps the tests of its steps
+internal/service/recovery_test.go TestFFIPhoneChangeRoot D-160: a phone changes no root of 0.6 any more; the move to another host is the bus's
+member/tests/phone_push.rs a_phone_registers_and_gets_a_copy_and_a_renewal_by_push D-160: the phones' 0.6 member that took part in it is gone
+ffi/src/engine/v06/process.rs an_ended_process_keeps_no_recovery_key D-160: the processes of 0.6 are gone from the phones
+ffi/src/engine/v06/tests.rs a_phone_makes_a_group_and_works_in_it D-160: the phones' engine on 0.6 is gone; creating a group is the bus's
+ffi/src/engine/v06/tests.rs without_a_key_for_the_main_device_there_is_no_new_group D-160: the phones' engine on 0.6 is gone; creating a group is the bus's
+ffi/src/engine/v06/tests.rs an_engine_needs_a_folder_and_a_device_key_for_a_group D-160: the phones' engine on 0.6 is gone; the bus makes the device's keys
+ffi/src/engine/v06/tests.rs an_engine_without_a_key_answers_the_host_operations_alone D-160: the phones' engine on 0.6 is gone; ffi/src/engine/phone/tests.rs opens an engine with no group
+ffi/src/engine/v06/tests.rs the_host_operations_without_a_group_answer D-160: moved to ffi/src/engine/phone/tests.rs with the engine on the bus
+ffi/src/engine/v06/tests.rs an_opened_push_event_keeps_its_number D-160: moved to ffi/src/engine/phone/tests.rs with the engine on the bus
+ffi/src/engine/v06/tests.rs a_release_check_passes_its_roots D-160: moved to ffi/src/engine/phone/tests.rs with the engine on the bus
+ffi/src/engine/v06/tests.rs a_device_the_apps_own_link_reaches_is_online_and_near D-160: the 0.6 device list of the phones is gone; engine/tests/cpb.rs checks the list on the bus
+ffi/src/engine/v06/tests/two.rs a_new_phone_joins_by_the_main_devices_window D-160: the window of 0.6 is gone from the phones; joining is the bus's
+ffi/src/engine/v06/tests/two.rs a_dialer_that_sends_nothing_keeps_no_one_out D-160: the window of 0.6 is gone from the phones
+ffi/src/engine/v06/tests/two.rs a_window_needs_the_member_port_open D-160: the window of 0.6 is gone from the phones
+ffi/src/engine/v06/tests/two.rs a_wrong_code_joins_no_one_and_writes_nothing_and_three_close_the_window D-160: the window of 0.6 is gone from the phones; joining is the bus's
+ffi/src/engine/v06/tests/two.rs a_window_lets_one_device_join_and_then_closes D-160: the window of 0.6 is gone from the phones; joining is the bus's
+ffi/src/engine/v06/tests/two.rs a_closed_window_lets_no_one_join D-160: the window of 0.6 is gone from the phones; joining is the bus's
+ffi/src/engine/v06/tests/two.rs a_joiner_takes_six_digits_and_a_windows_code D-160: the joiner of 0.6 is gone from the phones; joining is the bus's
+ffi/src/engine/v06/tests/two.rs a_main_device_without_a_hub_cannot_invite D-160: the invitation of 0.6 is gone from the phones
+ffi/src/engine/v06/tests/two.rs a_lone_phone_says_why_it_does_not_sync D-160: the phones' engine on 0.6 is gone; engine/tests/cpb.rs checks why nothing syncs on the bus
+ffi/src/engine/v06/tests/two.rs the_main_device_signs_its_own_records D-160: a phone signs no record of 0.6 any more; the group's state is the bus's
+ffi/src/engine/v06/tests/two.rs two_phones_sync_and_carry_out_the_main_devices_commands D-160: the phones' engine on 0.6 is gone; engine/tests/cpb.rs syncs devices on the bus
+ffi/src/engine/v06/tests/two.rs a_phones_picture_and_files_reach_the_other_phone D-160: the 0.6 content of the phones is gone
+ffi/src/engine/v06/tests/two.rs the_other_phone_becomes_the_main_device_with_the_recovery_key D-160: a phone changes no root of 0.6 any more; the move to another host is the bus's
+ffi/src/engine/v06/tests/two.rs a_phone_is_no_hub_and_the_relay_is_the_groups D-160: the relay of 0.6 is gone from the phones; hubs come with the paths over the internet (docs/bus.md, "Not built")
+ffi/src/engine/v06/tests/two.rs calls_while_the_engine_closes_answer_or_fail D-160: the phones' engine on 0.6 is gone; engine/tests/cpb.rs checks calls to a closed engine
+ffi/src/engine/v06/tests/two.rs a_phone_gives_its_push_vault_what_opens_a_copy D-160: the 0.6 push secret is gone from the phones
+ffi/src/engine/v06/tests/two.rs the_main_device_leaves_by_removing_every_other_device D-160: a phone signs no removal of 0.6 any more; closing the group is the bus's
+ffi/src/engine/v06/tests/two.rs a_device_that_missed_the_main_devices_leave_keeps_the_group_and_may_take_it_with_the_sheet D-160: a phone changes no root of 0.6 any more; the move to another host is the bus's
+ffi/src/engine/v06/tests/two.rs a_member_phone_offers_its_admin_key_and_a_new_one_after_a_take_back D-160: a phone keeps no admin key of 0.6 any more
+ffi/src/engine/v06/tests/two.rs a_phone_that_offers_its_admin_key_as_it_joins_is_a_member_until_the_root_makes_it_one D-160: a phone keeps no admin key of 0.6 any more
+ffi/src/engine/v06/tests/two.rs a_phone_joins_by_its_own_code D-160: the joiner of 0.6 is gone from the phones; joining is the bus's
+ffi/src/engine/v06/tests/two.rs a_phone_in_no_group_restores_the_group_with_the_recovery_key D-160: a phone changes no root of 0.6 any more; the move to another host is the bus's
+ffi/src/found.rs a_phone_makes_a_group_it_is_the_root_of_and_a_sheet_that_reads D-160: a phone makes no group of 0.6 any more; creating a group is the bus's
+ffi/src/found.rs a_root_key_that_does_not_sign_keeps_nothing D-160: a phone makes no group of 0.6 any more; creating a group is the bus's
+ffi/src/invite.rs an_answer_counts_for_the_device_it_names D-160: the invitation of 0.6 is gone from the phones
+ffi/src/joiner/tests.rs a_new_phone_joins_by_the_window_of_the_phone_that_made_the_group D-160: the joiner of 0.6 is gone from the phones; joining is the bus's
+ffi/src/joiner/tests.rs a_wrong_code_joins_no_one_and_writes_nothing D-160: the joiner of 0.6 is gone from the phones; joining is the bus's
+ffi/src/joiner/tests.rs a_pairing_code_reads_as_the_window_writes_it D-160: the joiner of 0.6 is gone from the phones; joining is the bus's
+ffi/src/joiner/tests.rs a_joiner_takes_six_digits_or_a_window_code D-160: the joiner of 0.6 is gone from the phones; joining is the bus's
+ffi/src/joiner/tests.rs a_phone_offers_its_admin_key_and_the_root_phone_keeps_it D-160: a phone keeps no admin key of 0.6 any more
+ffi/src/member/live.rs the_current_copy_carries_its_media_and_lifetime D-160: the phones' 0.6 member is gone; engine/tests/cpb.rs checks the current copy on the bus
+ffi/src/member/live.rs a_step_that_signs_nothing_needs_no_key D-160: cbb_member_manage is gone from the phones
+ffi/src/member/live.rs a_phone_on_a_group_of_0_6_runs_the_member_of_0_6 D-160: the phones' 0.6 member is gone
+ffi/src/member/live.rs a_phone_tells_its_app_of_a_change_of_root_and_of_its_records D-160: the phones' 0.6 member is gone; the group's state is the bus's
+ffi/src/member/live.rs a_new_root_is_a_change_once D-160: the roots of 0.6 are gone from the phones
+ffi/src/member/live.rs new_notices_are_those_not_shown D-160: the notices of 0.6 are gone from the phones
+ffi/src/member/live.rs a_phone_answers_its_view_and_notices D-160: the phones' 0.6 member is gone; engine/tests/cpb.rs checks the tiles and their order on the bus
+ffi/src/member/live.rs a_phone_refuses_to_be_a_hub D-160: the hub command of 0.6 is gone from the phones; hubs come with the paths over the internet (docs/bus.md, "Not built")
+ffi/src/pair06.rs the_root_phone_admits_a_computer_and_the_computer_keeps_the_group D-160: the window of 0.6 is gone from the phones; joining is the bus's
+ffi/src/pair06.rs the_root_phone_lets_a_computer_that_can_be_a_hub_be_one D-160: the window of 0.6 is gone from the phones
+ffi/src/pair06.rs a_removed_key_hears_taken_and_writes_nothing D-160: the window of 0.6 is gone from the phones
+ffi/src/pair06.rs a_device_that_may_not_admit_writes_nothing D-160: the window of 0.6 is gone from the phones
+ffi/src/pair06.rs a_small_device_joins_at_home_with_no_rights D-160: the window of 0.6 is gone from the phones
+ffi/src/web.rs urls_name_the_site_on_the_offers_port D-160: the watch's requests for the 0.6 tunnel are gone with it
+ffi/src/web.rs a_web_without_every_callback_is_refused D-160: the watch's requests for the 0.6 tunnel are gone with it
+ffi/src/lib.rs joiner_and_qr_through_c D-160: the joiner's C functions are gone; qr_through_c checks the QR reader
+ffi/src/guard.rs a_panic_is_an_answer_and_an_event D-160: the member's event sink is gone; a_panic_is_an_answer checks the answer
+apps/android/kit/src/test/kotlin/tools/cbb/kit/EngineTest.kt aPhoneMakesAGroupWithItsKeys D-160: creating a group is the bus's, which cannot yet; aPhoneHearsWhatTheBusCannotDoYet checks what the app hears
+apps/ios/CBBKit/Tests/CBBKitTests/EngineTests.swift testAPhoneMakesAGroupWithItsKeys D-160: creating a group is the bus's, which cannot yet; testAPhoneHearsWhatTheBusCannotDoYet checks what the app hears

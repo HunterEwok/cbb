@@ -673,14 +673,6 @@
         <translation>הטלפון לא הצליח למחוק את המפתח שלו.</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>הטלפון לא הצליח לצאת מהקבוצה.</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>הטלפון לא הצליח לקרוא את נתוני הקבוצה שלו.</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>הטלפון לא הצליח לקרוא את המפתח שלו.</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%1 מתוך %2 מחוברים</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>קבוצה מלפני 0.6</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>הוספת מכשיר</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>לטלפון עדיין אין מפתח. משכו למטה כדי לבדוק שוב.</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>הטלפון הזה נמצא בקבוצה שנוצרה לפני 0.6, וגרסה זו כבר לא מריצה אותה. צאו ממנה בטלפון הזה, ואז צרו קבוצה חדשה או הצטרפו לאחת. שום דבר לא נמחק עד שתצאו.</translation>
     </message>
     <message>
         <source>Turn Internet off</source>

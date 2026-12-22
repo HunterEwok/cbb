@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The group on a thread of its own. The bus belongs to one thread at a
+//! time, so that thread alone holds the device ([`Member`]); the others hand
+//! it what to do and wait for the answer. Between two askings it sleeps
+//! until the device is due or its transport wakes it.
+
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+use std::time::Duration;
+
+use cbb_api::v1 as api;
+use cbb_bus::clip::Times;
+use cbb_bus::member::{About, Event, Member};
+use cbb_bus::memory::Room;
+use cbb_bus::node::Parts;
+
+use super::{bus_error, lock};
+use crate::error;
+
+/// The milliseconds of a monotonic clock that counts a sleep of the machine.
+pub type Clock = Box<dyn Fn() -> u64 + Send>;
+
+/// Tells the group's thread that something came for it.
+pub type Waker = Arc<dyn Fn() + Send + Sync>;
+
+type Job = Box<dyn FnOnce(&mut Member<'_>, u64) + Send>;
+
+/// Gets each thing that happened, on the group's thread.
+pub type Told = Box<dyn Fn(&Member<'_>, u64, Event) + Send>;
+
+/// Gets the error the group stopped by, on its thread.
+pub type Broke = Box<dyn Fn(&api::Error) + Send>;
+
+enum Ask {
+    Do(Job),
+    Look,
+    Stop,
+}
+
+/// The way to a group's thread, made before the group so that its transport
+/// can have the [`Waker`].
+pub struct Door {
+    ask: Sender<Ask>,
+    asked: Receiver<Ask>,
+}
+
+impl Default for Door {
+    fn default() -> Door {
+        let (ask, asked) = channel();
+        Door { ask, asked }
+    }
+}
+
+impl Door {
+    /// What the transport calls when a message or a path came or went.
+    pub fn waker(&self) -> Waker {
+        let ask = self.ask.clone();
+        // A group that stopped has nothing to look at.
+        Arc::new(move || drop(ask.send(Ask::Look)))
+    }
+}
+
+/// What a group starts with.
+pub struct Start {
+    pub parts: Parts,
+    pub room: Room,
+    pub times: Times,
+    pub clock: Clock,
+    pub door: Door,
+}
+
+/// A group that runs.
+pub struct Running {
+    ask: Sender<Ask>,
+    /// The error it stopped by.
+    broken: Arc<Mutex<Option<api::Error>>>,
+    thread: Mutex<Option<JoinHandle<()>>>,
+}
+
+fn panicked(panic: &Box<dyn std::any::Any + Send>) -> api::Error {
+    error::bug("engine/panic", error::panic_text(panic))
+}
+
+impl Running {
+    /// Starts the device from its records, on a thread of its own.
+    pub fn start(start: Start, about: About, told: Told, broke: Broke) -> Result<Running, api::Error> {
+        let ask = start.door.ask.clone();
+        let broken: Arc<Mutex<Option<api::Error>>> = Arc::default();
+        let (ready, started) = channel();
+        let end = broken.clone();
+        let run = move || {
+            let ran = catch_unwind(AssertUnwindSafe(|| run(start, about, &told, &ready)));
+            let e = match ran {
+                Ok(Ok(())) => return,
+                Ok(Err(e)) => bus_error(&e),
+                Err(panic) => panicked(&panic),
+            };
+            *lock(&end) = Some(e.clone());
+            // Before it began, the one who starts it gets the error.
+            if ready.send(Err(e.clone())).is_err() {
+                broke(&e);
+            }
+        };
+        let thread = std::thread::Builder::new().name("cbb-group".into()).spawn(run);
+        let thread = thread.map_err(|e| error::bug("engine/thread", e.to_string()))?;
+        started.recv().unwrap_or_else(|_| Err(error::bug("engine/thread", "the group's thread said nothing")))?;
+        Ok(Running { ask, broken, thread: Mutex::new(Some(thread)) })
+    }
+
+    /// The error the group stopped by, if it did.
+    pub fn broken(&self) -> Option<api::Error> {
+        lock(&self.broken).clone()
+    }
+
+    /// Does `f` on the group's thread. It must not be called there.
+    pub fn ask<T: Send + 'static>(
+        &self,
+        f: impl FnOnce(&mut Member<'_>, u64) -> T + Send + 'static,
+    ) -> Result<T, api::Error> {
+        let (answer, answered) = channel();
+        // One who no longer waits needs no answer.
+        let job: Job = Box::new(move |m, now| drop(answer.send(f(m, now))));
+        self.ask.send(Ask::Do(job)).map_err(|_| self.ended())?;
+        answered.recv().map_err(|_| self.ended())
+    }
+
+    /// Why the thread takes nothing more, once it is gone.
+    fn ended(&self) -> api::Error {
+        let mut thread = lock(&self.thread);
+        let here = std::thread::current().id();
+        if let Some(t) = thread.take().filter(|t| t.thread().id() != here) {
+            // What it stopped by is in `broken`.
+            drop(t.join());
+        }
+        self.broken().unwrap_or_else(|| error::refused("engine/closed", "The engine stopped."))
+    }
+
+    /// Lets the thread look what is due.
+    pub fn wake(&self) {
+        drop(self.ask.send(Ask::Look));
+    }
+
+    /// Stops the group and waits for its thread, unless it is
+    /// called there.
+    pub fn stop(&self) {
+        drop(self.ask.send(Ask::Stop));
+        self.ended();
+    }
+}
+
+type Ready = Sender<Result<(), api::Error>>;
+
+fn run(start: Start, about: About, told: &Told, ready: &Ready) -> Result<(), cbb_bus::error::Error> {
+    let Start { parts, room, times, clock, door } = start;
+    let mut memory = parts.memory(room)?;
+    let mut m = Member::start(clock(), &mut memory, parts, about, times)?;
+    drop(ready.send(Ok(())));
+    loop {
+        let now = clock();
+        let due = m.drive(now)?;
+        while let Some(e) = m.event() {
+            told(&m, now, e);
+        }
+        let asked = match due {
+            Some(at) => door.asked.recv_timeout(Duration::from_millis(at.saturating_sub(clock()))),
+            None => door.asked.recv().map_err(|_| RecvTimeoutError::Disconnected),
+        };
+        match asked {
+            Ok(Ask::Do(job)) => job(&mut m, clock()),
+            Ok(Ask::Look) | Err(RecvTimeoutError::Timeout) => {}
+            Ok(Ask::Stop) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
+        }
+    }
+}

@@ -28,8 +28,6 @@
     {"name": "away_waiting", "value": "Inasubiri kitovu: fungua programu mara moja kwenye mtandao wa karibu wa kitovu."},
     {"name": "back", "value": "Rudi"},
     {"name": "background_reason", "value": "Kumaliza nakala iliyo njiani"},
-    {"name": "before06_body", "value": "Simu hii iko katika kikundi kilichoundwa kabla ya 0.6, ambacho toleo hili halikiendeshi tena. Ondoka kwenye kikundi hicho kwenye simu hii, kisha unda kikundi kipya au ujiunge na kimoja. Hakuna kinachofutwa hadi uondoke."},
-    {"name": "before06_title", "value": "Kikundi cha kabla ya 0.6"},
     {"name": "bug_allow", "value": "Ruhusu"},
     {"name": "bug_always", "value": "Ruhusu kila mara"},
     {"name": "bug_broke_restarted", "value": "Kuna kitu kimeharibika katika CBB. Kimeanza upya."},

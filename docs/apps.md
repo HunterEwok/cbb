@@ -72,12 +72,11 @@ In the user interface, the device that holds the group's root key is called the 
      requested invitations (invitations disclose no group, hub, or expiry before joining;
      [format.md](format.md), section 11.3) and offers **Join** or **Decline** (declining sends
      nothing). While joining, the phone shows its key fingerprint for the inviting admin to compare.
-   - **Incompatible group directory:** If an app opens a state directory that lacks `group.cbor`
-     (D-126), it shows a dedicated screen (`AlertsCard.swift` `Before06Card`, `Leave.kt`
-     `Before06Screen`, `MainPage.qml`, `Before06.ets`) offering only **Leave the group**. Old files
-     are deleted only when the user confirms leaving.
-   - **Group state:** The device list, main-device role, and admin roles come from the member's
-     `group` or `devices` operation ([core-api.md](core-api.md)). Joining phones join as ordinary
+   - **A group of CBB 0.6:** At the first start the engine erases its folder unread and the app the
+     keys and files it kept for that group (`Membership`, `LiveGroup.eraseOldGroup`), without a
+     question; the app's settings stay, and it opens on **Start**.
+   - **Group state:** The device list, main-device role, and admin roles come from the engine
+     ([The app API](api.md), "The app's state"). Joining phones join as ordinary
      members and offer their admin key as they join (iOS and Android ask Face ID or the
      fingerprint once first; a person who declines joins all the same), so that the root can
      make them admins later (D-142); no screen admits a device as an admin as it joins, and an
@@ -717,9 +716,9 @@ The Apple Watch app (`apps/ios/Watch`, watchOS 10) talks to its paired iPhone ov
 URLSession (TN3135). With **Sync without iPhone** on (on by default, in the watch's **Settings** at the bottom of its
 page), and only while the iPhone is
 out of reach, the watch runs the kit's engine itself (`WatchEngine`, CBBKit on watchOS) with the
-member key it made in its Secure Enclave when its iPhone added it, reaching its hub through the
-forwarder the group's records name: the member's XHTTP goes through URLSession (`WatchWeb`,
-`cbb_member_set_web`), which wakes the watch's Wi-Fi or cellular network for each request (D-146).
+member key it made in its Secure Enclave when its iPhone added it. The way over the internet is not
+written yet for the engine on the bus ([On the bus](bus.md), "Not built"): it goes through
+URLSession (D-146), and until then the watch exchanges nothing by itself.
 Once the iPhone is in reach again the engine stops and the watch shows what the iPhone says. A
 watch added before it made such a key goes only through its iPhone. While the engine runs, the
 watch draws the engine's own app state (`state.watch`, `WatchModel.own`): the devices, what each
@@ -1294,8 +1293,8 @@ Platform interactions:
 
 ## What the member shows
 
-Every app renders its device list from one member response (`cbb_member_call` on phones, control
-socket on computers). The `view` operation returns:
+Every app renders its device list from one answer (`devices.view` of the engine on phones, the
+control socket on computers). The `view` operation returns:
 
 ```json
 {
@@ -1334,7 +1333,7 @@ core stays for the keyboard's layouts, QR codes from the camera and the core's v
 protocol OS identifier is `harmonyos`. It provides all standard phone screens—Start, Home (tiles,
 list, and wide-screen orbit), Device detail (without Quick actions), Open window, Join window,
 Invitations, Recovery key, Change main device, Arrange and collections, Settings, Why it does not
-sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
+sync, and Lab.
 
 - **Keys (`cpp/keys.cpp`, `ets/core/Keys.ets`):** P-256 keys in HUKS inside the TEE (level
   `hardware`). The member key signs silently; the admin/root key requires User Authentication Kit
@@ -1596,7 +1595,7 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
     Android adaptive foreground, and HarmonyOS (app, phone, watch); menu bar template SVGs for macOS
     and symbolic SVGs, white/black PNGs, and white/black ICOs in `apps/desktop/trayicon/`; and the
     ZX Spectrum Next logo.
-- **YubiKey recovery integration (`cbb_piv`, D-127; [protocol.md](protocol.md), section 9, "The
+- **YubiKey recovery integration (`host.card`, D-127; [protocol.md](protocol.md), section 9, "The
   recovery key on a YubiKey"):** The Rust core speaks PIV (`seal` and `open` via `RecoveryCard` or
   native bindings), placing the sealed recovery secret in the first unused retired slot (95 down to
   82) without altering the card's management key (requires firmware 5.3 or later). Each platform

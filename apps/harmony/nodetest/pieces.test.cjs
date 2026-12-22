@@ -429,7 +429,7 @@ describe('what the app shows outside its window', () => {
 
   it('the widget\'s state, a device being added and sync over the internet', async () => {
     W.addWidget({}, '5');
-    app.membership = Membership.of06(ME, 'g', true);
+    app.membership = Membership.of(ME, 'g', true);
     app.member.devices = [{ id: ME, name: 'Phone', self: true }, { id: 'b', name: 'Mac', online: true }, { id: 'c', name: 'PC' }];
     glance.start(context);
     await until(() => forms.updates.length === 1);
@@ -468,7 +468,7 @@ describe('what the app shows outside its window', () => {
       clipButton: () => ({ clipButton: { sends: true } }),
       clipSend: () => ({}),
     });
-    app.membership = Membership.of06(ME, 'g', false);
+    app.membership = Membership.of(ME, 'g', false);
     app.dir = folder();
     glance.start(context);
     await until(() => logs().includes('live: Live View on'));
@@ -498,7 +498,7 @@ describe('what the app shows outside its window', () => {
     assert.deepStrictEqual(loaded, ['pages/Start'], 'no group: the start page');
     assert.match(logs(), /intent: pages\/Start did not load: 9 no page/);
     assert.match(logs(), /intent: ToggleSync/);
-    app.membership = Membership.of06(ME, 'g', false);
+    app.membership = Membership.of(ME, 'g', false);
     // An engine open already, which runs no group: the sync does nothing.
     app.member.engine = { call: async () => Result.failed(new Failure('x', 'x')), keys: () => {}, close: async () => {} };
     new SyncIntent().onExecuteInUIAbilityForegroundMode('SyncClipboard', {}, { loadContent: (page, done) => { loaded.push(page); done({ code: 0 }); } });
@@ -567,7 +567,7 @@ describe('the Share menu', () => {
 
     it('asks how a text goes, keeps it for the app and closes', async () => {
       const { a, session } = ability();
-      assert.strictEqual(Membership.of06(ME, 'g', false).save(a.context.filesDir), undefined);
+      assert.strictEqual(Membership.of(ME, 'g', false).save(a.context.filesDir), undefined);
       shares.records = [{ utd: 'general.plain-text', content: 'hello' }];
       a.onSessionCreate(send, session);
       assert.deepStrictEqual(session.loaded, ['pages/ShareSheet']);

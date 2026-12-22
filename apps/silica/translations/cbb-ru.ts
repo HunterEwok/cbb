@@ -673,14 +673,6 @@
         <translation>Телефону не удалось удалить свой ключ.</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>Телефону не удалось выйти из группы.</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>Телефону не удалось прочитать данные группы.</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>Телефону не удалось прочитать свой ключ.</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>В сети %1 из %2</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>Группа до версии 0.6</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>Добавить устройство</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>У телефона ещё нет ключа. Потяните вниз, чтобы проверить снова.</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>Этот телефон в группе, созданной до версии 0.6, а эта версия её больше не запускает. Выйдите из неё на этом телефоне, затем создайте новую группу или вступите в другую. Пока вы не выйдете, ничего не удаляется.</translation>
     </message>
     <message>
         <source>Turn Internet off</source>

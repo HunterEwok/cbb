@@ -5,9 +5,7 @@
 //! test"): real members of a group of 0.6, the group's face toward a push
 //! service that keys.json names, and that service (`crate::pushd`) with a
 //! platform that keeps what it is handed. The device that registers is a
-//! member of its own here; the phones' app registers the same message once
-//! the phones run on the records of 0.6 (D-122), when the test with
-//! `phone-on-linux` follows.
+//! member of its own here.
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
