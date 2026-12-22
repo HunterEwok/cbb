@@ -175,6 +175,20 @@ review = 2027-06-01
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
+what = "jvm"
+reason = "the kit's kotlin(\"jvm\") stays below Kotlin 2.4.30, which CodeQL's Kotlin analysis cannot read yet"
+review = 2027-03-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
+what = "org.jetbrains.kotlin*"
+reason = "Kotlin stays below 2.4.30 until a CodeQL release reads Kotlin 2.5"
+review = 2027-03-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
 what = "trouble-host"
 reason = "trouble-host 0.8 needs bt-hci 0.10, while esp-radio implements 0.9; only 0.8 is held"
 review = 2027-06-01

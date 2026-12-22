@@ -44,8 +44,7 @@ internal object Readers {
         for (node in nodes.filter { it.placed() }) {
             val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult) ?: continue
             val results = mutableListOf<TextLayoutResult>()
-            // It fills results; its Boolean only says whether it did.
-            val _ = action.action?.invoke(results)
+            action.action?.invoke(results)
             for (r in results) {
                 val last = r.lineCount - 1
                 // Not hasVisualOverflow: Robolectric reports a one-line text narrower than

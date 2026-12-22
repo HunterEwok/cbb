@@ -8,7 +8,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    kotlin("jvm") version "2.5.0"
+    kotlin("jvm") version "2.4.21"
     // The app API's Kotlin types, generated from api/proto (docs/api.md).
     id("com.squareup.wire") version "7.2.2"
     // Test coverage for CI's summary (docs/testing.md, "Coverage").
