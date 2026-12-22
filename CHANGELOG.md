@@ -11,6 +11,10 @@ All notable changes to cbb are documented in this file. The format follows
   crate `cbb-bus` exchanges texts between the devices of a ready group, and the engine of the
   phones and of the computers' service runs on it. What the bus cannot do yet, creating a group and joining among it, answers "CBB cannot do
   this yet." and names what it waits for.
+- The server with mailboxes ([docs/mailbox.md](docs/mailbox.md)): the program `cbb-mailbox` passes
+  sealed messages between the devices of a group over the internet and keeps sealed items for a
+  device that sleeps. It holds no key of a group. Its settings say what a mailbox may hold, in
+  tiers. The devices do not use it yet, and it does not keep the copy of a group yet.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:

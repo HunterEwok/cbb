@@ -441,5 +441,7 @@
   "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "通知和后台运行：显示群组中发生的事情，并在应用关闭时继续同步。",
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "打印（HarmonyOS）：在你要求时打印恢复卡片。",
   "The app scenario": "应用场景",
-  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "用户在每个应用的每个界面以及控制台中看到和执行的操作，以编号行列出，API 和场景测试都以此为依据。"
+  "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "用户在每个应用的每个界面以及控制台中看到和执行的操作，以编号行列出，API 和场景测试都以此为依据。",
+  "The server with mailboxes": "邮箱服务器",
+  "The requests and answers between a device and the server.": "设备与服务器之间的请求和响应。"
 }

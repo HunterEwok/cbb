@@ -15,12 +15,13 @@ import (
 // (docs/core-api.md, "Bug reports").
 var logFormat = regexp.MustCompile(`(\blog|\blogf|\blog_line|\.log|\.logf)\)?\(\s*&?format!\(`)
 
-// checkLogLines reports a line of the Rust service or engines logged with
+// checkLogLines reports a line of the Rust service, engines or server logged with
 // format! past said!: its template would never reach a bug report, and
 // said! is the one way a line's words get there without its values.
 func checkLogLines(name string, data []byte) []string {
 	if !strings.HasSuffix(name, ".rs") ||
-		!(strings.HasPrefix(name, "member/src/") || strings.HasPrefix(name, "ffi/src/") || strings.HasPrefix(name, "engine/src/")) {
+		!(strings.HasPrefix(name, "member/src/") || strings.HasPrefix(name, "ffi/src/") || strings.HasPrefix(name, "engine/src/") ||
+			strings.HasPrefix(name, "mailbox/src/")) {
 		return nil
 	}
 	text := string(data)

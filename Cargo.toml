@@ -2,11 +2,11 @@
 # Copyright (C) 2026 HunterEwok
 
 # The Rust workspace: the core (core/), its second level on the Ciphered
-# Private Bus (bus/), the member's program cbb (member/), the core's C functions
-# (ffi/). The ESP32 firmware (esp32/) and the fuzz
+# Private Bus (bus/), the member's program cbb (member/), the server
+# with mailboxes (mailbox/), the core's C functions (ffi/). The ESP32 firmware (esp32/) and the fuzz
 # targets (core/fuzz/) are workspaces of their own.
 [workspace]
-members = ["api", "bus", "core", "engine", "ffi", "member", "tools/size"]
+members = ["api", "bus", "core", "engine", "ffi", "mailbox", "member", "tools/size"]
 exclude = ["esp32", "core/fuzz", "member/fuzz"]
 # A cargo build or run without -p or --workspace means the program cbb.
 default-members = ["member"]

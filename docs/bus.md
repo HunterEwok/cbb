@@ -152,7 +152,8 @@ this table.
 - the apps' words for the reason `host_silent` (the host did not answer yet);
 - the sealed copy for a sleeping device, pushes and waking: the phones hand their push token to the
   core already;
-- the server with mailboxes.
+- the device's side of the [server with mailboxes](mailbox.md), and the copy of the group on that
+  server.
 
 ## Tests
 

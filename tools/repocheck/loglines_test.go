@@ -28,6 +28,9 @@ func TestCheckLogLines(t *testing.T) {
 		}
 	}
 	bad := []byte("    log(&format!(\"x\"));\n")
+	if got := checkLogLines("mailbox/src/server.rs", bad); len(got) != 1 {
+		t.Errorf("the server: %q", got)
+	}
 	for _, name := range []string{"core/src/x.rs", "member/src/a.go", "tools/x.rs"} {
 		if got := checkLogLines(name, bad); len(got) != 0 {
 			t.Errorf("%s: %q", name, got)

@@ -533,13 +533,13 @@ Release 0.6: [its protocol, section 12](https://github.com/HunterEwok/cbb/blob/v
 
 ## 13. The forwarder
 
-A server with mailboxes takes its place, which is not written yet ([On the
+The [server with mailboxes](mailbox.md) takes its place. The devices do not use it yet ([On the
 bus](bus.md#not-built)).
 Release 0.6: [its protocol, section 13](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#13-the-forwarder).
 
 ## 14. The blind relay
 
-A server with mailboxes takes its place, which is not written yet ([On the
+The [server with mailboxes](mailbox.md) takes its place. The devices do not use it yet ([On the
 bus](bus.md#not-built)).
 Release 0.6: [its protocol, section 14](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#14-the-blind-relay).
 
@@ -874,8 +874,7 @@ device and names none. A chain with a revoked certificate proves nothing.
 
 ## 18. Server credentials
 
-The servers with mailboxes bring their own, which are not written yet ([On the
-bus](bus.md#not-built)).
+The server with mailboxes has [its own](mailbox.md#who-may-do-what).
 Release 0.6: [its protocol, section 18](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#18-server-credentials).
 
 ## 19. Registries
