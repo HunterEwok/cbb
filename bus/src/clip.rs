@@ -12,7 +12,7 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use cbb_core::format::cbor::{self, Value};
+use cbb_core::cbor::{self, Value};
 use zeroize::Zeroizing;
 
 use crate::DeviceId;

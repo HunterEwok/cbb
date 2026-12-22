@@ -13,7 +13,6 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use cbb_core::error::{Context, Error, Result};
-use cbb_core::identity::Identity;
 use cbb_core::keyboard::Layout;
 use cbb_core::store::{self, Fields};
 use esp_bootloader_esp_idf::partitions::{self, PartitionEntry, RawPartitionType};
@@ -32,8 +31,9 @@ pub mod tag {
     pub const WIFI_PASSWORD: u8 = 2;
     /// Errors show their details (1) or not (0); unset follows the build.
     pub const DEBUG: u8 = 3;
-    /// The member's identity in the group (cbb_core::identity's file form).
-    pub const IDENTITY: u8 = 4;
+    /// The board's place in a group of CBB 0.6, which the board erases
+    /// unread when it opens its settings.
+    pub const OLD_GROUP: u8 = 4;
     /// The USB port is the keyboard and the console's serial port (1), or
     /// the console on the USB serial (0 or unset).
     pub const USB_KEYBOARD: u8 = 5;
@@ -151,6 +151,11 @@ impl Store {
             s.newest = Some((n.slot, n.seq));
             s.fields = Fields::decode(n.payload).ok_or_else(|| Error::msg("the saved settings are damaged"))?;
         }
+        if s.fields.get(tag::OLD_GROUP).is_some() {
+            let mut fields = s.fields.clone();
+            fields.remove(tag::OLD_GROUP);
+            s.save(fields)?;
+        }
         Ok(s)
     }
 
@@ -195,11 +200,6 @@ impl Store {
     /// The hosts the Bluetooth keyboard is paired with, the oldest first.
     pub fn bonds(&self) -> Vec<Bond> {
         self.fields.get(tag::BONDS).map(Bond::decode_all).unwrap_or_default()
-    }
-
-    /// The identity in the group, if the board joined one.
-    pub fn identity(&self) -> Option<Result<Identity>> {
-        self.fields.get(tag::IDENTITY).map(Identity::from_file)
     }
 
     /// Saves fields into the slot after the newest, then keeps them.

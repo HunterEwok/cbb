@@ -19,7 +19,7 @@ details.
 | Part | Details shown by default | Switch to show or hide details | Where full details are always logged |
 |---|---|---|---|
 | `cbb` CLI | Debug builds (`cfg!(debug_assertions)`) | `-debug` before the command, or `CBB_DEBUG=1` (`true`, `yes`) to show / `CBB_DEBUG=0` (`false`, `no`) to hide (PowerShell: `$env:CBB_DEBUG = "1"`) | Service log ([Devices, ports and files](devices.md#files-and-logs)) |
-| `cbb service`, `cbb-push` | Never in user output (always in logs) | `CBB_DEBUG=1` in the service environment adds every step of the bus, and to `cbb-push` periodic counts | Service log |
+| `cbb service` | Never in user output (always in logs) | `CBB_DEBUG=1` in the service environment adds every step of the bus | Service log |
 | iPhone app | Debug builds | Settings: tap the version seven times to reveal **Show error details**; launch argument `-ShowErrorDetails YES\|NO` | App log |
 | Android app | Debug builds | Settings: tap the version seven times to reveal **Show error details**; in debug builds, launch extra `--ez ShowErrorDetails true\|false` | App log |
 | Aurora OS and Sailfish OS app | Release off | Settings: tap the version seven times to reveal **Show error details** | App log |
@@ -49,7 +49,7 @@ Apps display the user message, with the detail text below it when **Show error d
 
 When a device refuses an admin's command (a paste, a quick action, sync on or off, mute, a hub
 command), it answers with a word of this catalogue
-([protocol](../protocol.md), section 15). Every app and `cbb` show the advice for the word in
+([protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15). Every app and `cbb` show the advice for the word in
 the user's language, naming the device; the device's own reason goes to the log, and under the
 message only with details on. The words live in `core/src/wire.rs` (`why`); the apps keep their
 texts in `apps/l10n` (`refused_*`), `cbb` in `member/src/cli.rs` (`refusal`). Through the app

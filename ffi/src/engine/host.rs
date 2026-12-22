@@ -3,8 +3,7 @@
 
 //! The operations of the app API that keep no state (docs/api.md, "The
 //! host's operations"): a key and a signature, a QR code, a release's
-//! signatures, and a push's registration and opening. The core answers them
-//! by its JSON requests.
+//! signatures. The core answers them by its JSON requests.
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
 use cbb_core::bytes::b64;
@@ -41,26 +40,9 @@ pub(super) fn call(op: Op) -> Answer {
             let a = core(json!({ "abi": 1, "op": "release_named", "args": { "channel": b64::encode(&n.channel) } }))?;
             R::HostReleaseNamed(api::HostReleaseNamedResult { release: text(a.at("release")) })
         }
-        Op::HostPushKey(_) => {
-            let a = core(json!({ "abi": 1, "op": "push_key" }))?;
-            R::HostPushKey(api::HostPushKeyResult {
-                key: b64_field(a.at("key")),
-                send_key: b64_field(a.at("send_key")),
-                slot: b64_field(a.at("slot")),
-            })
+        Op::HostPushKey(_) | Op::HostPushLimits(_) | Op::HostPushRegistration(_) | Op::HostPushOpen(_) => {
+            return Err(error::not_written("pushes"));
         }
-        Op::HostPushLimits(l) => {
-            let a = core(json!({ "abi": 1, "op": "push_limits", "args": { "env": l.env } }))?;
-            let n = |k: &str| a.at(k).as_u64().unwrap_or_default() as u32;
-            R::HostPushLimits(api::HostPushLimitsResult {
-                known: a.at("known").as_bool().unwrap_or(false),
-                body: n("body"),
-                token: n("token"),
-                kinds: n("kinds"),
-            })
-        }
-        Op::HostPushRegistration(r) => R::HostPushRegistration(push_registration(&core, r)?),
-        Op::HostPushOpen(o) => R::HostPushOpen(push_open(&core, o)?),
         Op::HostReleaseCheck(c) => R::HostReleaseCheck(release_check(&core, c)?),
         _ => return Err(error::unavailable("this operation in the app")),
     })
@@ -73,80 +55,6 @@ fn json_bytes(b: &[u8], what: &str) -> Result<Value, api::Error> {
     }
     serde_json::from_slice(b)
         .map_err(|e| error::refused("api/args", &format!("The {what} does not decode.")).details(e.to_string()))
-}
-
-fn push_registration(
-    core: &impl Fn(Value) -> Result<Value, api::Error>,
-    r: api::HostPushRegistration,
-) -> Result<api::HostPushRegistrationResult, api::Error> {
-    use api::host_push_registration::Target;
-    let opt = |b: &[u8]| (!b.is_empty()).then(|| b64::encode(b));
-    let mut args = json!({
-        "now_ms": r.now_ms, "restart": r.restart, "kinds": r.kinds,
-        "key": opt(&r.key), "send_key": opt(&r.send_key), "slot": opt(&r.slot),
-        "face": opt(&r.face), "challenge": opt(&r.challenge),
-    });
-    if r.highest_seq != 0 {
-        put(&mut args, "highest_seq", json!(r.highest_seq));
-    }
-    if r.env != 0 {
-        put(&mut args, "env", json!(r.env));
-    }
-    match r.target {
-        Some(Target::Token(t)) => put(&mut args, "token", json!(b64::encode(&t))),
-        Some(Target::Unifiedpush(u)) => put(
-            &mut args,
-            "unifiedpush",
-            json!({ "url": u.url, "p256dh": b64::encode(&u.p256dh), "auth": b64::encode(&u.auth) }),
-        ),
-        None => {}
-    }
-    let a = core(json!({ "abi": 1, "op": "push_registration", "args": args }))?;
-    Ok(api::HostPushRegistrationResult {
-        frame: b64_field(a.at("frame")),
-        seq: a.at("seq").as_u64().unwrap_or_default(),
-        highest: a.at("highest").as_u64().unwrap_or_default(),
-        key_hint: b64_field(a.at("key_hint")),
-    })
-}
-
-pub(super) fn push_open(
-    core: &impl Fn(Value) -> Result<Value, api::Error>,
-    o: api::HostPushOpen,
-) -> Result<api::HostPushOpenResult, api::Error> {
-    use api::host_push_open_result::{Kind, PushCopy, PushEvent, PushWaits};
-    let keys: Vec<Value> = o.keys.iter().map(|k| json!({ "key": b64::encode(&k.key), "seq": k.seq })).collect();
-    let origins: Vec<Value> = o
-        .origins
-        .iter()
-        .map(|x| json!({ "key": b64::encode(&x.key), "rights": x.rights, "frozen": x.frozen }))
-        .collect();
-    let sealing: Vec<Value> =
-        o.sealing.iter().map(|x| json!({ "epoch": x.epoch, "secret": b64::encode(&x.secret) })).collect();
-    let a = core(json!({ "abi": 1, "op": "push_open", "args": {
-        "keys": keys, "body": b64::encode(&o.body), "me": b64::encode(&o.me), "origins": origins, "sealing": sealing,
-        "too_old": o.too_old, "halted": o.halted, "hints_only": o.hints_only, "now_ms": o.now_ms, "window_ms": o.window_ms } }))?;
-    let id = || b64_field(a.at("id"));
-    let origin = || b64_field(a.at("origin"));
-    let kind = match a.at("kind").as_str().unwrap_or("hint") {
-        "copy" => Kind::Copy(PushCopy {
-            id: id(),
-            origin: origin(),
-            r#type: text(a.at("type")),
-            secret: a.at("secret").as_bool().unwrap_or(false),
-            ttl_ms: a.at("ttl_ms").as_u64().unwrap_or_default(),
-            text: text(a.at("text")),
-        }),
-        "waits" => Kind::Waits(PushWaits { id: id(), origin: origin() }),
-        "event" => Kind::Event(PushEvent {
-            id: id(),
-            event: a.at("event").as_u64().unwrap_or_default(),
-            device: b64_field(a.at("device")),
-            time_ms: a.at("time_ms").as_u64().unwrap_or_default(),
-        }),
-        _ => Kind::Hint(true),
-    };
-    Ok(api::HostPushOpenResult { key_index: a.at("key_index").as_u64().unwrap_or_default() as u32, kind: Some(kind) })
 }
 
 pub(super) fn release_check(

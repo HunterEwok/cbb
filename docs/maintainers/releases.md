@@ -63,7 +63,7 @@ so `releases/latest/download/` URLs stay fixed for `get.sh` and `get.ps1`. Each 
 
 - `cbb` (`cbb.exe` and windowless `cbbw.exe` on Windows);
 - `cbb-helper` on every target except MIPS routers (where `cbb` runs alone);
-- `cbb-push` and `cbb-bug` on Linux targets except MIPS;
+- `cbb-bug` on Linux targets except MIPS;
 - the tray app `cbb-desktop` on Linux `amd64`/`arm64` and `cbb-desktop.exe` on Windows;
 - `LICENSE`, `THIRD_PARTY_NOTICES` (Rust crate licenses from `packaging/notices.sh`, followed by
   Go module licenses, copied third-party code licenses, and Go runtime notices from

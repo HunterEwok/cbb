@@ -113,12 +113,11 @@ func TestModuleLag(t *testing.T) {
 func TestCopiesPins(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "README.md")
-	text := "github.com/gballet/go-libpcsclite at v0.0.0-20250918194357-1ec6f2e601c6. The BSD\n" +
-		"[`rsc.io/cmd/mote`](https://pkg.go.dev/rsc.io/cmd/mote) v0.1.3\n"
+	text := "github.com/gballet/go-libpcsclite at v0.0.0-20250918194357-1ec6f2e601c6. The BSD\n"
 	if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"v0.0.0-20250918194357-1ec6f2e601c6", "v0.1.3"}
+	want := []string{"v0.0.0-20250918194357-1ec6f2e601c6"}
 	for i, m := range modulePins {
 		f, err := scanAny(m.re, []string{p})
 		if err != nil || len(f) != 1 || f[want[i]] == nil {

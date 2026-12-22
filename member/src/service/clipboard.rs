@@ -22,7 +22,7 @@ const ECHO: Duration = Duration::from_secs(10);
 /// How many of the last writes are remembered.
 const WRITTEN: usize = 16;
 /// How long a secret counts as what the clipboard holds.
-const SECRET: Duration = Duration::from_millis(cbb_core::records::body::DEFAULT_SECRET_TTL_MS);
+const SECRET: Duration = Duration::from_millis(cbb_core::clip::DEFAULT_SECRET_TTL_MS);
 
 struct Text {
     text: Zeroizing<String>,

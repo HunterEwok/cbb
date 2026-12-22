@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The 0.6 recovery sheet: the group's 32-byte recovery secret on paper,
-//! as text a person types and as a QR code, each with its version. The
-//! keys come from the secret in `records::pq::recovery_keys`; the sheet adds
-//! no derivation of its own.
+//! The recovery sheet: the group's 32-byte recovery secret on paper, as text
+//! a person types and as a QR code, each with its version. The sheet derives
+//! no key of its own.
 //!
 //! The text is Crockford's base32 in 4 lines of 4 groups of 4 characters.
 //! Its 56 data characters are the version (`1`), the secret (52 characters,
@@ -25,8 +24,10 @@ use alloc::vec::Vec;
 
 use zeroize::{Zeroize, Zeroizing};
 
-use crate::format::sha256;
-use crate::records::key::{GroupId, Recovery};
+use crate::bytes::sha256;
+
+/// The group a QR code names: 16 bytes.
+pub type GroupId = [u8; 16];
 
 /// Crockford's base32 alphabet.
 const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -86,8 +87,6 @@ pub enum Reason {
     /// Every line check holds and the whole check does not: a mistake in
     /// the typing that the line checks missed.
     Whole,
-    /// The sheet is for another group.
-    OtherGroup,
 }
 
 impl Reason {
@@ -102,7 +101,6 @@ impl Reason {
             Reason::Lines(_) => "a line has a mistake",
             Reason::Padding => "the sheet has a mistake",
             Reason::Whole => "there is a mistake in the typing",
-            Reason::OtherGroup => "this sheet is for another group",
         }
     }
 }
@@ -190,11 +188,11 @@ fn check_chars(digest: &[u8; 32], n: u32) -> Vec<u8> {
 
 fn line_check(line: usize, data: &[u8]) -> Vec<u8> {
     let number = [u8::try_from(line.saturating_add(1)).unwrap_or(0)];
-    check_chars(&sha256(&[LABEL_LINE.as_bytes(), &[0], &number, data]), 10)
+    check_chars(&sha256(&[LABEL_LINE.as_bytes(), &[0], &number, data].concat()), 10)
 }
 
 fn whole_check(version: u8, secret: &[u8; 32]) -> Vec<u8> {
-    check_chars(&sha256(&[LABEL_WHOLE.as_bytes(), &[0], &[version], secret]), 15)
+    check_chars(&sha256(&Zeroizing::new([LABEL_WHOLE.as_bytes(), &[0], &[version], secret].concat())), 15)
 }
 
 /// The sheet's text: 4 lines of 4 groups of 4 characters, the groups apart
@@ -225,7 +223,7 @@ pub fn text(secret: &[u8; 32]) -> String {
 pub fn qr(secret: &[u8; 32], group: &GroupId) -> String {
     let mut b = Zeroizing::new(Vec::with_capacity(48));
     b.extend_from_slice(secret);
-    b.extend_from_slice(&group.0);
+    b.extend_from_slice(group);
     let mut out = String::with_capacity(QR_TEXT);
     out.push_str(QR_PREFIX);
     out.push(char::from(VERSION));
@@ -259,7 +257,7 @@ fn read_qr(rest: &[u8]) -> Result<Read, Reason> {
     let b = decode32(data, 48)?;
     let mut secret = Zeroizing::new([0u8; 32]);
     secret.copy_from_slice(b.get(..32).ok_or(Reason::Length)?);
-    let group = b.get(32..48).and_then(GroupId::from_slice).ok_or(Reason::Length)?;
+    let group = b.get(32..48).and_then(|g| g.try_into().ok()).ok_or(Reason::Length)?;
     Ok(Read { secret, group: Some(group) })
 }
 
@@ -301,30 +299,6 @@ fn read_text(c: &[u8]) -> Result<Read, Reason> {
         return Err(Reason::Whole);
     }
     Ok(Read { secret, group: None })
-}
-
-/// Checks what a sheet gave against the group: K1 and K2 from the secret
-/// must be the group's recovery keys. A QR code naming another group is
-/// another group's; one naming this group with other keys is damaged; a
-/// text with other keys is another group's (its checks held).
-pub fn check(read: &Read, group: &GroupId, recovery: &Recovery) -> Result<(), Reason> {
-    if read.group.as_ref().is_some_and(|g| g != group) {
-        return Err(Reason::OtherGroup);
-    }
-    match (check_keys(read, recovery), read.group.is_some()) {
-        (true, _) => Ok(()),
-        (false, true) => Err(Reason::Damaged),
-        (false, false) => Err(Reason::OtherGroup),
-    }
-}
-
-/// Whether K1 and K2 from the secret are the group's recovery keys.
-fn check_keys(read: &Read, recovery: &Recovery) -> bool {
-    crate::records::pq::recovery_keys(&read.secret).is_ok_and(|(k1, k2)| {
-        use p256::elliptic_curve::sec1::ToSec1Point as _;
-        let p1 = k1.public_key().to_sec1_point(false).as_bytes().to_vec();
-        p1 == recovery.k1.public() && k2.public() == recovery.k2.public()
-    })
 }
 
 pub mod yubikey;

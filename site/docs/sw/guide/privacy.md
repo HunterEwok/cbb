@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 30550547e4d2 -->
+<!-- source: 85687282e85a -->
 # Faragha: nani anaona nini
 
 Kwa yeyote anayetaka kujua data gani inaondoka kwenye vifaa vyake, kile ambacho kila seva na jukwaa vinaweza kuona, na jinsi ya kupunguza au kuzima kila ufichuzi.
@@ -63,5 +63,5 @@ Kumbukumbu hubaki ndani ya kila kifaa. Kuwasha maelezo ya hitilafu (`CBB_DEBUG=1
 ## Maelezo zaidi
 
 - Kile ambacho kisambazaji na relei pofu huhifadhi kwenye diski: [Kuendesha seva zako mwenyewe: seva huhifadhi nini](../admin/self-hosting.md#what-the-server-keeps).
-- Sehemu kamili za mtandao zinazoonwa na seva na huduma za arifa za kusukuma: [Itifaki](../protocol.md), sehemu ya 13 na 14.
+- Sehemu kamili za mtandao zinazoonwa na seva na huduma za arifa za kusukuma: [Itifaki](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), sehemu ya 13 na 14.
 - Vitisho vinavyozuiliwa na hatari zilizobaki: [Mfano wa vitisho](../threat-model.md).

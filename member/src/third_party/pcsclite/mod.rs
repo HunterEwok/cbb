@@ -208,7 +208,15 @@ mod tests {
     use std::os::unix::net::UnixListener;
 
     use super::*;
-    use crate::piv;
+    use crate::piv::recovery;
+
+    struct Fake(recovery::tests::Yubi);
+
+    impl Card for Fake {
+        fn transmit(&mut self, apdu: &[u8]) -> Result<Vec<u8>> {
+            Ok(self.0.handle(apdu))
+        }
+    }
 
     /// Plays pcscd with one reader holding card, until the connection ends.
     fn daemon(conn: &mut UnixStream, card: &mut dyn Card) {
@@ -258,33 +266,22 @@ mod tests {
     }
 
     #[test]
-    fn signs_through_pcscd() {
+    fn reaches_a_card_through_pcscd() {
         let dir = std::env::temp_dir().join(format!("cbb-pcscd-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let sock = dir.join("pcscd.comm");
         let _ = std::fs::remove_file(&sock);
         let l = UnixListener::bind(&sock).unwrap();
-        let card = piv::tests::new_card(21);
-        let mut fake = card.clone();
         let t = std::thread::spawn(move || {
             let (mut conn, _) = l.accept().unwrap();
-            daemon(&mut conn, &mut fake);
+            daemon(&mut conn, &mut Fake(recovery::tests::Yubi::new([5, 4, 3])));
         });
-        let (want, public) = {
-            let f = card.0.lock().unwrap();
-            let (k, c) = &f.slots[&0x84];
-            (
-                cbb_core::certs::Cert::parse(c.as_ref().unwrap()).unwrap().key_hash(),
-                k.verifying_key().to_sec1_point(false).as_bytes().to_vec(),
-            )
-        };
-        let cards = cards_at(&sock).unwrap();
+        let mut cards = cards_at(&sock).unwrap();
         assert_eq!(cards.len(), 1, "the reader without a card");
-        let mut k = piv::find(cards, &want).unwrap();
-        piv::verify(k.card.as_mut(), "123456").unwrap();
-        let digest = cbb_core::bytes::sha256(b"a claim");
-        piv::sign(k.card.as_mut(), k.slot, &public, &digest).unwrap();
-        drop(k);
+        let (secret, tag) = ([7; 32], "0123456789abcdef");
+        recovery::seal(cards[0].as_mut(), "123456", &secret, tag, &mut |_| None).unwrap();
+        assert_eq!(*recovery::open(cards[0].as_mut(), "123456", Some(tag)).unwrap(), secret);
+        drop(cards);
         t.join().unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
     }

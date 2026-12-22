@@ -3,7 +3,7 @@
 
 import Foundation
 
-/// The images and files of copies (docs/protocol.md, section 4, "Content"):
+/// The images and files of copies (docs/protocol.md, section 4):
 /// the engine sends and fetches them; the app names what it shares.
 public enum Content {
     /// The names of files the user shared, side by side without folders:

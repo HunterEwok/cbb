@@ -51,17 +51,17 @@ documentation describes them.
   HarmonyOS, Mac, tray, and paired watch apps (D-72;
   [App specification: collections](apps.md#collections-and-the-order-of-the-tiles)).
 - **41.** End-to-end sealed command orders using X-Wing HPKE to each receiver's sealing key
-  ([Protocol](protocol.md), section 15; `core/src/commands`, `member/src/commands.rs`).
+  ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15; `core/src/commands`, `member/src/commands.rs`).
 - **42.** Simplified group authority protocol: strict canonical signed bodies, per-server
   credentials, shared `cbb_core` rules engine, certificate-free members, capability-based hellos,
   conflict halting, signed `hubs` priority records, and strict media manifests
-  ([Protocol](protocol.md), section 10; D-93, D-100–D-115).
+  ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 10; D-93, D-100–D-115).
 - **48.** Connect Beyond Borders (`CBB`) branding and `tools.cbb` app identifiers
   ([Brand: the name](../BRAND.md#the-name)).
 - **61.** Ways out (forwarder, VLESS mirror, blind relay, hub tunnel) carry only CBB traffic and
   never proxy to the internet
   ([Maintaining: ways out carry only cbb](maintainers/server.md#ways-out-carry-only-cbb)).
-- **63.** End-to-end sealed copies (D-84; [Protocol](protocol.md), section 4).
+- **63.** End-to-end sealed copies (D-84; [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 4).
 - **64.** Rust `cbb` as the service and full command line across computers, with Go `cbb-helper` as
   a companion process, Rust `cbb-relay`, and removal of the Go member daemon (D-88, D-130;
   [Design: the service and its helper](design.md#the-service-and-its-helper)).
@@ -78,9 +78,9 @@ documentation describes them.
   Deck, and running the first published release end to end.
 - **11.** **`cbb` in Rust**: Complete on Linux, macOS, Windows, FreeBSD, and OpenWrt. Remaining:
   additional ESP32 boards beyond the Arduino Nano ESP32 (item 15) on the shared `core/`.
-- **13.** **Device keys in hardware**: Built for Linux TPM 2.0 (`internal/tpmkey`), Windows TPM 2.0
-  (untested on a physical PC), and macOS Secure Enclave (`member/src/sekey.rs`, including sealing
-  secrets and tunnel keys via `member/src/keys.rs`). Remaining: physical Windows PC testing,
+- **13.** **Device keys in hardware**: The helper makes keys and seals secrets in a TPM 2.0 on Linux and
+  Windows (`internal/tpmkey`, untested on a physical Windows PC) and in a Mac's Secure Enclave
+  (`internal/sekey`). Remaining: the service on the bus using them, physical Windows PC testing,
   protecting fallback file keys on Linux with `systemd-creds` and on Intel Macs with the system
   keychain, and storing a computer main device's root key in hardware. See
   [Device keys in hardware](#device-keys-in-hardware).
@@ -138,7 +138,7 @@ documentation describes them.
   unsigned programs to SignPath's action in place of the `osslsigncode` step, which stays for a
   bought certificate. `cbb update` on Windows then installs only programs with the same signer.
 - **31.** **Key levels**: Built—hardware attestation evidence verification, key storage marks in
-  `cbb status` and apps, the `key_level` group setting ([Protocol](protocol.md), section 10),
+  `cbb status` and apps, the `key_level` group setting ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 10),
   `cbb keys`, the apps' **Require attestation** switch, and the daily Google attestation revocation mirror
   (`site/deploy/cbb-attest.service`). Remaining: external attestation checks (Apple App Attest and
   Intel/AMD TPM manufacturer EK certificate fetches) and storing a computer main device's root key
@@ -176,16 +176,10 @@ documentation describes them.
   `cbb.tools`, the GitHub `channel` branch, group sync, and QR/text (`cbb global entries`), and
   apps warn when entry lists are stale. Remaining: adding multiple domains or a CDN (such as
   Cloudflare) in front of XHTTP inside the signed entry list once a spare domain or CDN is in place.
-- **57.** **Push notifications for closed phone apps**: Built in the repository—sealed push wire
-  format (`core/src/push.rs`, `testdata/format/push.json`), push daemon (`member/src/pushd/` for
-  APNs, FCM, and UnifiedPush; `packaging/linux/cbb-push.service`), member pusher
-  (`member/src/pusher.rs`), iOS Notification Service Extension
-  (`apps/ios/NotificationService/`, `apps/ios/CBB/App/PushSetup.swift`), and Android push platform
-  (`apps/android/app/src/full/kotlin/tools/cbb/PushPlatform.kt`), with the push service running on
-  `cbb.tools` and delivery checked on an iPhone and a Pixel. Remaining: the apps do not yet give
-  their push vault what opens a copy (`PushSetup.opening` has no caller on iPhone or Android), so a
-  short text copy shows the neutral hint instead of its text; verifying whether the iOS
-  Notification Service Extension can write to the clipboard without a tap; and verifying whether
+- **57.** **Push notifications for closed phone apps**: The ways to APNs, FCM and UnifiedPush are
+  built (`member/src/pushd`), and the phones hand the core their token. Remaining: who may wake a
+  phone and what a push carries, on the bus ([On the bus](bus.md#not-built)); verifying whether the
+  iOS Notification Service Extension can write to the clipboard without a tap; and verifying whether
   iPhone Back Tap's execution budget suffices over the internet over VLESS.
 - **60.** **Aurora OS and Sailfish OS app (`apps/silica`)**: Built—shared Qt 5.6 / Silica QML
   codebase over `cbb_core` (`cbb_call`), unsigned RPM builds in CI for Aurora 5 (`armv7hl`,
@@ -342,7 +336,7 @@ documentation describes them.
 - **67.** **Later (not planned).** Multiple people in one group, each with a separate clipboard. A
   group belongs to one person ([How it works: the group](guide/how-it-works.md#the-group)), and the
   versioned record format allows future extensions without breaking older devices
-  ([Protocol](protocol.md), section 10).
+  ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 10).
 - **69.** **Planned for 0.7.** Unified product experience across all apps and the CLI:
   - Complete screen-and-state inventory across every platform against [Platform parity](parity.md).
   - Task-frequency prioritization deciding Home screen layout versus deeper screens.
@@ -375,7 +369,7 @@ documentation describes them.
   8's own runtime passes ArkTS's rules in place of the port; then `apps/harmony/api/gen.sh` for
   the new generator and a run on a HarmonyOS device.
 - **73.** **Planned for 0.7.** Push for HarmonyOS and Aurora OS phones. HarmonyOS: Huawei Push
-  Kit (registration env 5) in `apps/harmony` and `cbb-push`, tried on a HarmonyOS phone. Aurora OS
+  Kit (registration env 5) in `apps/harmony` and `member/src/pushd`, tried on a HarmonyOS phone. Aurora OS
   has no open push service: its push goes only through an organization's own Aurora Center (device
   management), which issues the app ID and the server keys and must enroll the phone, so a private
   phone gets no push. Env 6 serves only such an organization; asking OMP whether consumer phones
@@ -549,10 +543,10 @@ Current gaps and remaining work:
 ## Device keys in hardware
 
 Partly built (item 13, D-44). Phones keep member, root, and admin keys in the Secure Enclave,
-Android Keystore, OP-TEE (Aurora 5), or HUKS (HarmonyOS). Linux and Windows computers with TPM 2.0
-and Macs with Apple silicon or a T2 chip keep member and admin keys in hardware and seal their
-tunnel keys (`internal/tpmkey`, `member/src/sekey.rs`, `member/src/keys.rs`; Linux installer opens
-`/dev/tpmrm0` via a systemd drop-in in `packaging/linux/install.sh`).
+Android Keystore, OP-TEE (Aurora 5), or HUKS (HarmonyOS). On Linux and Windows computers with TPM 2.0
+and Macs with Apple silicon or a T2 chip the helper makes keys in hardware and seals secrets with
+them (`internal/tpmkey`, `internal/sekey`; Linux installer opens `/dev/tpmrm0` via a systemd drop-in
+in `packaging/linux/install.sh`). The service [on the bus](bus.md#not-built) does not use them yet.
 
 Remaining work:
 
@@ -649,7 +643,7 @@ device or an admin can enable sync over the internet or promote the computer to 
 
 1. On joining a group (or immediately when granted later), a consented device generates its tunnel
    key and offers it to group hubs automatically while keeping its role.
-2. A new signed `away-on` command ([Protocol](protocol.md), section 15) from the main device or an
+2. A new signed `away-on` command ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15) from the main device or an
    admin re-enables sync over the internet on a consented device (refused without consent; watches
    never sign it).
 3. A `hub` command to a consented, eligible member enables sync over the internet first and then
@@ -706,26 +700,6 @@ Beside the core, 0.7 brings:
   the engine inside the app instead of the service. 0.8 finishes the apps.
 - **Updates that keep the group.** From 0.7 on a device of one release works with devices of the
   release before it (D-92), and CI updates the last release's members to the new build.
-
-The core of 0.6 leaves the repository as the second level replaces it
-([D-160](decisions/0160-the-core-stands-on-the-bus.md)). Its waves, built for 0.6:
-
-1. **Wave 1 — Core hardening without format changes**: CI firmware size tracking
-   (`tools/size`), saved copy clock mark, memory zeroization of secrets, external X-Wing vector,
-   release test-hook guard, Windows TPM keys, and shorter channel expiry.
-2. **Wave 2 — Strict CBOR wire format (D-100)**: Strict CBOR encoder/decoder in `cbb_core`,
-   `cbb` inspection output, algorithm numbers, second-signature slot, padded frames, and
-   deterministic vectors in `testdata/format`.
-3. **Wave 3 — Deterministic record set (D-101–D-104, D-113–D-115)**: Self-contained signed
-   bodies keyed by hash, order-independent evaluation with no clock reads, forward-compatible field
-   zones, rights bitmasks, format ceilings, three core admin presets, Quint model, and property
-   tests.
-4. **Wave 4 — Certificate-free members (D-105, D-106, D-109)**: Fixed TLS key container
-   without SNI, period-only server credentials, post-quantum TLS key exchange, hub-derived tunnel
-   keys, and key-matched invitations.
-5. **Wave 5 — Content, keys, and commands (D-108, D-112)**: Typed content envelope, weekly
-   sealing-key rotation, unified `KeyStore` trait, sealed signed commands, and guarded-device
-   nonce/consent rules.
 
 ## Future research (not planned)
 

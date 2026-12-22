@@ -120,7 +120,7 @@ def fail(why):
 
 
 b = Board(1)
-b.type("status", "group: none; joining a group comes in 0.7")
+b.type("status", "group: none; the board cannot join a group yet")
 b.answer("wifi", "Wi-Fi network name: ")
 b.answer("Test Net", "Password (empty for an open network): ")
 b.type("password1", "Saved. Joining Test Net.")

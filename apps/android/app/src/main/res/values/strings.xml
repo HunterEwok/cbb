@@ -84,7 +84,6 @@
     <string name="change_root_waiting_body">A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</string>
     <string name="change_root_who_stays">Who stays in the group</string>
     <string name="channel_events">The group\'s events</string>
-    <string name="channel_push">While the app is closed</string>
     <string name="channel_sync">Syncing with your computers</string>
     <string name="close">Close</string>
     <string name="close_tip">Close the tip</string>
@@ -366,9 +365,6 @@
     <string name="period_overdue">The group\'s keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device\'s key.</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="push_copy">Copy</string>
-    <string name="push_event_removed">A device was removed from your group. Open the app to check.</string>
-    <string name="push_event_root">Your group\'s main device changed. Open the app to check.</string>
-    <string name="push_event_stopped">Your group stopped. Open the app to check.</string>
     <string name="push_no_distributor">No UnifiedPush distributor is installed. Install one, such as ntfy, to be notified while the app is closed.</string>
     <string name="push_note">A sealed notice goes through your phone\'s push service; only this phone opens it, and neither that service nor CBB\'s sees your copies. They learn this phone\'s push token, the address of the device that sends it and when.</string>
     <string name="push_problem">Notifications while the app is closed could not be set up.</string>

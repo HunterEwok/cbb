@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 30550547e4d2 -->
+<!-- source: 85687282e85a -->
 # Privacidad: quién ve qué
 
 Para cualquiera que quiera saber qué datos salen de sus dispositivos, qué puede observar cada servidor y plataforma y cómo limitar o desactivar cada exposición.
@@ -63,5 +63,5 @@ Los registros permanecen locales en cada dispositivo. Activar los detalles de er
 ## Más detalle
 
 - Qué guardan en disco un reenviador y un relé ciego: [Tus propios servidores: qué guarda el servidor](../admin/self-hosting.md#what-the-server-keeps).
-- Campos exactos de red que ven los servidores y los servicios push: [Protocolo](../protocol.md), secciones 13 y 14.
+- Campos exactos de red que ven los servidores y los servicios push: [Protocolo](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), secciones 13 y 14.
 - Amenazas frente a las que protege y riesgos residuales: [Modelo de amenazas](../threat-model.md).

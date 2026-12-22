@@ -12,7 +12,7 @@ and full caps reject new requests without evicting existing groups.
 
 The project's servers run release 0.6, which does this accounting. The server with mailboxes that
 takes their place is not built ([On the bus](bus.md#not-built)); it keeps the same rules. The wire
-protocols of 0.6 are in [Protocol](protocol.md), sections 13 and 14.
+protocols of 0.6 are in [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), sections 13 and 14.
 
 ## Payers
 
@@ -204,7 +204,7 @@ group names, enforcement is scoped strictly to refusing the reported group tag:
 - `cbb forward` and `cbb relay` read `refused-groups` beside their key file (or the path passed to
   `-refused`; `-refused none` disables). Each line lists a 16-hex-character group tag (from
   `cbb status`) or `period TAG` (a 32-hex-character period tag for credential-based registrations;
-  [protocol.md](protocol.md), section 18). Comments begin with `#`, and trailing text after a tag
+  [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 18). Comments begin with `#`, and trailing text after a tag
   is ignored.
 - Servers reload the file within 10 s without restarting. Listed groups are refused at registration
   with a message citing the operator's terms, and their active registrations are dropped. Invalid

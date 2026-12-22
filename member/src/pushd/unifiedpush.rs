@@ -4,11 +4,10 @@
 //! UnifiedPush (env 4): the body posted to the endpoint the phone's
 //! distributor gave (RFC 8030), encrypted to the phone's keys (RFC 8291,
 //! `aes128gcm`). The endpoint is a URL a phone named, so beside its shape
-//! (`cbb_core::push::up_url`, the reader's) the service:
+//! (`target.rs`) the sender:
 //!
 //! - resolves the name once per send and connects to that address only,
-//!   and only when it is global (`cbb_core::blind::card::public_ip`, the
-//!   rule of a card's addresses), so no name leads it to a private,
+//!   and only when it is global (`target.rs`), so no name leads it to a private,
 //!   loopback, link-local or reserved address, however its DNS answers
 //!   later;
 //! - follows no redirect: an answer of 3xx is a failure;
@@ -26,7 +25,7 @@
 //!   then at most five minutes; no other name at the address ever waits
 //!   for it, so names of a stranger's own never close the address of the
 //!   phone's distributor;
-//! - keeps its tables as the service keeps its own (`shares.rs`), each
+//! - keeps its tables bounded (`shares.rs`), each
 //!   group a share: when one is full, the group with the most entries
 //!   loses its oldest, and no one is refused for it.
 //!
@@ -104,7 +103,7 @@ pub fn message(body: Option<&[u8]>, challenge: Option<&super::Challenge>) -> Vec
     };
     match body {
         Some(b) => part(PART_BODY, b),
-        None => part(PART_PADDING, &[0; cbb_core::push::MAX_BODY]),
+        None => part(PART_PADDING, &[0; crate::pushd::MAX_BODY]),
     }
     match challenge {
         Some(c) => part(PART_CHALLENGE, &c.bytes()),
@@ -186,7 +185,7 @@ impl Vapid {
         let der = base64::engine::general_purpose::STANDARD
             .decode(b64)
             .map_err(|_| Error::msg("the VAPID key is not a PEM file"))?;
-        let key = cbb_core::identity::signing_key(&der).map_err(|_| Error::msg("the VAPID key is not a P-256 key"))?;
+        let key = cbb_core::certs::signing_key(&der).map_err(|_| Error::msg("the VAPID key is not a P-256 key"))?;
         let ok = (subject.starts_with("https://") || subject.starts_with("mailto:"))
             && subject.len() <= 256
             && subject.bytes().all(|b| b.is_ascii_graphic() && b != b'"' && b != b'\\');
@@ -418,7 +417,7 @@ impl UnifiedPush {
             .with_no_client_auth();
         Ok(UnifiedPush {
             dial: Dial::Tls(Arc::new(cfg)),
-            allowed: Box::new(cbb_core::blind::card::public_ip),
+            allowed: Box::new(super::target::public_ip),
             resolve: Arc::new(system_resolve),
             budgets: Mutex::new(Budgets::default()),
             vapid,
@@ -597,10 +596,10 @@ fn split(url: &str) -> Option<(String, String)> {
 impl Platform for UnifiedPush {
     fn send(&self, d: &Delivery<'_>) -> Outcome {
         let until = Instant::now() + DEADLINE;
-        if d.env != cbb_core::push::ENV_UNIFIEDPUSH || (d.body.is_none() && d.challenge.is_none()) {
+        if d.env != crate::pushd::ENV_UNIFIEDPUSH || (d.body.is_none() && d.challenge.is_none()) {
             return Outcome::NoPath;
         }
-        let Ok(up) = cbb_core::push::UnifiedPush::read(d.token) else { return Outcome::NoPath };
+        let Some(up) = crate::pushd::UnifiedPush::read(d.token) else { return Outcome::NoPath };
         let Some((host, path)) = split(up.url) else { return Outcome::NoPath };
         let host = host.to_ascii_lowercase();
         if let Some(wait) = self.budget(&d.tag, &host) {
@@ -664,14 +663,14 @@ mod tests {
         );
         assert_eq!(B64.encode(&got), B64.encode(&want));
         // A body of the registry's size fits one record of RS.
-        let big = encrypt(&[0; cbb_core::push::MAX_BODY], &ua_public, &auth, &as_secret, &salt).unwrap();
-        assert_eq!(big.len(), 86 + cbb_core::push::MAX_BODY + 1 + 16);
-        assert!(cbb_core::push::MAX_BODY + 1 + 16 <= RS as usize);
+        let big = encrypt(&[0; crate::pushd::MAX_BODY], &ua_public, &auth, &as_secret, &salt).unwrap();
+        assert_eq!(big.len(), 86 + crate::pushd::MAX_BODY + 1 + 16);
+        assert!(crate::pushd::MAX_BODY + 1 + 16 <= RS as usize);
     }
 
     #[test]
     fn only_a_global_address_is_dialed_and_no_redirect_is_followed() {
-        use cbb_core::blind::card::public_ip;
+        use crate::pushd::target::public_ip;
         let a = |s: &str| -> SocketAddr { s.parse().unwrap() };
         for bad in [
             "127.0.0.1:443",
@@ -714,7 +713,7 @@ mod tests {
     fn token(url: &str) -> Vec<u8> {
         let ua = p256::SecretKey::from_slice(&[7; 32]).unwrap().public_key().to_sec1_point(false);
         let p256dh: [u8; 65] = ua.as_bytes().try_into().unwrap();
-        cbb_core::push::UnifiedPush { url, p256dh: &p256dh, auth: &[1; 16] }.write()
+        crate::pushd::UnifiedPush { url, p256dh: &p256dh, auth: &[1; 16] }.write()
     }
 
     #[test]
@@ -749,7 +748,7 @@ mod tests {
             },
         );
         let t = token("https://up.example.org/push/abc");
-        let body = vec![3u8; cbb_core::push::MAX_BODY];
+        let body = vec![3u8; crate::pushd::MAX_BODY];
         let far = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() + 600;
         let d = |env, token: &'static [u8], tag: u8| Delivery {
             env,
@@ -763,7 +762,7 @@ mod tests {
         let t: &'static [u8] = Box::leak(t.into_boxed_slice());
         let body: &'static [u8] = Box::leak(body.into_boxed_slice());
         let with = |env, token, tag| Delivery { body: Some(body), ..d(env, token, tag) };
-        assert_eq!(up.send(&with(cbb_core::push::ENV_UNIFIEDPUSH, t, 1)), Outcome::Sent);
+        assert_eq!(up.send(&with(crate::pushd::ENV_UNIFIEDPUSH, t, 1)), Outcome::Sent);
         let got = server.join().unwrap();
         let text = String::from_utf8_lossy(&got);
         assert!(text.starts_with("POST /push/abc HTTP/1.1\r\nHost: up.example.org\r\n"), "{text}");
@@ -772,22 +771,22 @@ mod tests {
         assert_eq!(*resolved.lock().unwrap(), 1, "resolved once");
         // Not a global address: nothing is dialed.
         let up2 = UnifiedPush::plain(|_| false, move |_| vec![addr]);
-        assert_eq!(up2.send(&with(cbb_core::push::ENV_UNIFIEDPUSH, t, 1)), Outcome::NoPath);
+        assert_eq!(up2.send(&with(crate::pushd::ENV_UNIFIEDPUSH, t, 1)), Outcome::NoPath);
         // Another env, a broken token: no path.
-        assert_eq!(up.send(&with(cbb_core::push::ENV_APNS, t, 1)), Outcome::NoPath);
-        assert_eq!(up.send(&with(cbb_core::push::ENV_UNIFIEDPUSH, b"junk", 1)), Outcome::NoPath);
+        assert_eq!(up.send(&with(crate::pushd::ENV_APNS, t, 1)), Outcome::NoPath);
+        assert_eq!(up.send(&with(crate::pushd::ENV_UNIFIEDPUSH, b"junk", 1)), Outcome::NoPath);
         // The group's burst of 30 at that host is spent (one went above),
         // in any case of its name; the rest of its sends wait. Another
         // group's are its own.
         for _ in 0..29 {
             assert!(up.budget(&[1; 32], "UP.example.org").is_none());
         }
-        assert!(matches!(up.send(&with(cbb_core::push::ENV_UNIFIEDPUSH, t, 1)), Outcome::Later(_)));
+        assert!(matches!(up.send(&with(crate::pushd::ENV_UNIFIEDPUSH, t, 1)), Outcome::Later(_)));
         assert!(up.budget(&[2; 32], "up.example.org").is_none());
     }
 
     fn vapid() -> (Vapid, p256::ecdsa::VerifyingKey) {
-        let der = cbb_core::identity::new_key().unwrap();
+        let der = cbb_core::certs::new_key().unwrap();
         let pem = format!(
             "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n",
             base64::engine::general_purpose::STANDARD.encode(&der)
@@ -825,7 +824,7 @@ mod tests {
         assert!(!request("up.example.org", "/p", 10, 60, None).contains("Authorization"));
         // A key that is not one, or a contact that is no URL, is refused.
         assert!(Vapid::from_pem("x", "https://cbb.tools").is_err());
-        let der = cbb_core::identity::new_key().unwrap();
+        let der = cbb_core::certs::new_key().unwrap();
         let pem = format!(
             "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n",
             base64::engine::general_purpose::STANDARD.encode(&der)
@@ -843,7 +842,7 @@ mod tests {
         assert_eq!(&m[6..9], &[PART_CHALLENGE, 0, 24]);
         assert_eq!(&m[9..], &c.bytes());
         // A part that is not there is padding of its size: one size for all.
-        let body = [9u8; cbb_core::push::MAX_BODY];
+        let body = [9u8; crate::pushd::MAX_BODY];
         let full = message(Some(&body), Some(&c));
         let alone = message(None, Some(&c));
         let bare = message(Some(&body), None);
@@ -871,9 +870,9 @@ mod tests {
         });
         let up = UnifiedPush::plain(|ip| ip.is_loopback(), move |_| vec![addr]);
         let t = token("https://up.example.org/push/abc");
-        let body = vec![3u8; cbb_core::push::MAX_BODY];
+        let body = vec![3u8; crate::pushd::MAX_BODY];
         let d = Delivery {
-            env: cbb_core::push::ENV_UNIFIEDPUSH,
+            env: crate::pushd::ENV_UNIFIEDPUSH,
             token: &t,
             body: Some(&body),
             challenge: None,

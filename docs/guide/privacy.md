@@ -104,6 +104,6 @@ app settings) adds underlying error details locally and never sends them anywher
 - What a forwarder and a blind relay store on disk:
   [Running your own servers: what the server keeps](../admin/self-hosting.md#what-the-server-keeps).
 - Exact wire fields seen by servers and push services:
-  [Protocol](../protocol.md), sections 13 and 14.
+  [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), sections 13 and 14.
 - Threats defended against and residual risks:
   [Threat model](../threat-model.md).

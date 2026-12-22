@@ -75,7 +75,7 @@ final class KitEdgesTests: XCTestCase {
         XCTAssertEqual(f.left, 0)
     }
 
-    /// docs/format.md, section 10.3: a path of names joined by "/", none
+    /// docs/protocol.md, section 1: a path of names joined by "/", none
     /// empty, "." or "..", each at most 765 bytes and all at most 16 KiB.
     func testCopyPathsAtTheirLimits() {
         XCTAssertTrue(Media.checkPath("a/b.txt"))

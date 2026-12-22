@@ -58,7 +58,7 @@ object Discovery {
      * The TXT record of a phone's open home window of 0.6: v=1, the
      * group's tag, p=1, the hash of the member key and the window's ID the
      * window's QR code names, never its digits, so that a device whose
-     * person types the digits finds it (docs/protocol.md, "Pairing in 0.6").
+     * person types the digits finds it (docs/protocol.md, section 6).
      */
     fun windowTXT(group: String, fingerprint: String, id: String): Map<String, String> =
         mapOf("v" to "1", "g" to group, "p" to "1", "f" to fingerprint, "i" to id)

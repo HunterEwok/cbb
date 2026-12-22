@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // Pairing in a group of 0.6 (docs/apps.md, "Screens"; docs/protocol.md,
-// "Pairing in 0.6") as the engine's processes (docs/api.md, "Processes").
+// section 6) as the engine's processes (docs/api.md, "Processes").
 // PairWindow: an admin phone opens its home window (process add_device),
 // shows its QR code and six digits, and the engine announces it by mDNS; a
 // dialing device proves the digits, and nobody is asked. Joiner: a phone

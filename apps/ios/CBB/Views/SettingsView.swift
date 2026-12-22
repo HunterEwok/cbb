@@ -556,7 +556,7 @@ struct SwatchGrid: Layout {
 
 extension SettingsView {
     /// The root or an admin phone adds its paired watch to the group, with a key in the
-    /// watch's Secure Enclave (docs/protocol.md, section 10, "Watches";
+    /// watch's Secure Enclave (docs/protocol.md, section 10;
     /// D-140), and the watch approves this iPhone's actions from then on;
     /// the watch's card makes it an admin, as any device's.
     @ViewBuilder var watchSection: some View {

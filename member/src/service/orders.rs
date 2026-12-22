@@ -8,7 +8,7 @@
 
 use cbb_api::v1::{self as api, command_send::paste::What};
 use cbb_core::bytes::hex;
-use cbb_core::wire::why;
+use cbb_core::refusal;
 use cbb_engine::cpb::{Command, Commander};
 use cbb_engine::error::{self, Details, not_written};
 
@@ -99,7 +99,7 @@ impl Service {
                 res.reason = format!("reading the quick actions: {}", e.for_log());
             }
             Ok(set) if !set.has(name) => {
-                res.why = why::ACTION_MISSING.into();
+                res.why = refusal::ACTION_MISSING.into();
                 res.reason = format!("this device has no action {:?}", name);
             }
             Ok(set) => {
@@ -110,7 +110,7 @@ impl Service {
                     res.why = word.into();
                     res.reason = why;
                 } else if !self.acts.lock().unwrap().allow(&key_of(from), uptime::wall_ms()) {
-                    res.why = why::TOO_MANY.into();
+                    res.why = refusal::TOO_MANY.into();
                     res.reason = "too many actions: at most one a second and 30 a minute from one device".into();
                 } else {
                     res = self.run_action(name, &set.get(name).command);
@@ -222,21 +222,21 @@ impl Service {
                 res.reason = format!("reading the remote paste settings: {}", e.for_log());
             }
             Ok(set) if !set.on => {
-                res.why = why::PASTE_OFF.into();
+                res.why = refusal::PASTE_OFF.into();
                 res.reason = format!(
                     "remote paste is off on this device; its user turns it on there with {}cbb paste-receive on",
                     crate::rootless::sudo()
                 );
             }
             Ok(set) if body.enter && !set.enter => {
-                res.why = why::ENTER_OFF.into();
+                res.why = refusal::ENTER_OFF.into();
                 res.reason = format!(
                     "this device takes pastes without Enter only; its user allows Enter with {}cbb paste-receive on -enter",
                     crate::rootless::sudo()
                 );
             }
             Ok(_) if !self.pastes.lock().unwrap().allow(&key_of(from), uptime::wall_ms()) => {
-                res.why = why::TOO_MANY.into();
+                res.why = refusal::TOO_MANY.into();
                 res.reason = "too many pastes: at most one a second and 30 a minute from one device".into();
             }
             Ok(set) => {
@@ -288,7 +288,7 @@ impl Service {
         // ask for it, which no target can tell. So a text with one needs the
         // user's leave for Enter on every target.
         if text.contains('\n') && !set.enter {
-            res.why = why::ENTER_OFF.into();
+            res.why = refusal::ENTER_OFF.into();
             res.reason = format!(
                 "the text has a line break, which may run what comes before it, and this device takes pastes without Enter only; send it as one line, or its user allows Enter with {}cbb paste-receive on -enter",
                 crate::rootless::sudo()
@@ -320,7 +320,7 @@ impl Service {
         let targets = match paste_takers(targets, body.secret, peer::at_screen) {
             Ok(t) => t,
             Err(why) => {
-                res.why = why::LOCKED.into();
+                res.why = refusal::LOCKED.into();
                 res.reason = why.into();
                 return res;
             }
@@ -366,7 +366,7 @@ impl Service {
                 }
                 Err(RecvTimeoutError::Timeout) => {
                     if res.why.is_empty() {
-                        res.why = why::BUSY.into();
+                        res.why = refusal::BUSY.into();
                     }
                     format!("the {target} target did not answer")
                 }
@@ -380,7 +380,7 @@ impl Service {
             }
         }
         if reasons.is_empty() {
-            res.why = why::BUSY.into();
+            res.why = refusal::BUSY.into();
             reasons.push("the paste targets here are busy; try again".into());
         }
         if res.status != "refused" {
@@ -479,7 +479,7 @@ pub(super) fn paste_takers<T>(
 pub(super) fn no_target(console_here: bool, consoles_allowed: bool, macos: bool) -> (&'static str, &'static str) {
     if console_here && !consoles_allowed {
         (
-            cbb_core::wire::why::CONSOLE_OFF,
+            cbb_core::refusal::CONSOLE_OFF,
             "only a text console is here, and its user did not allow consoles (sudo cbb paste-receive on -console)",
         )
     } else if macos {
@@ -487,12 +487,12 @@ pub(super) fn no_target(console_here: bool, consoles_allowed: bool, macos: bool)
         // keys once its user allowed it in Accessibility, and the service
         // and its agent are not apps.
         (
-            cbb_core::wire::why::APP_CLOSED,
+            cbb_core::refusal::APP_CLOSED,
             "a Mac pastes through the CBB app, and it is not open here; its user opens it and allows it in System Settings, Privacy & Security, Accessibility",
         )
     } else {
         (
-            cbb_core::wire::why::NO_TARGET,
+            cbb_core::refusal::NO_TARGET,
             "nothing on this device can paste: no tmux or console helper of CBB, nor cbb next link, runs here",
         )
     }

@@ -111,15 +111,20 @@ final class EngineTests: XCTestCase {
         XCTAssertNoThrow(try e.call(.processClose(close)))
     }
 
-    func testTheToolsEngineHasNoGroupAndMakesPushKeys() throws {
+    func testTheToolsEngineHasNoGroup() throws {
         let h = try hello(Tools.engine)
         XCTAssertFalse(h.inGroup)
         XCTAssertEqual(h.core, "cpb")
         XCTAssertFalse(h.capabilities.contains("group.create"), "an engine of no group's key makes no group")
-        let a = try Push.newKeys(Tools.engine), b = try Push.newKeys(Tools.engine)
-        XCTAssertEqual(a.key.count, 32)
-        XCTAssertNotEqual(a.key, b.key)
         XCTAssertThrowsError(try ToolsSigns().sign()) { XCTAssertTrue($0 is Engine.Failure) }
+    }
+
+    /// The app hears from the core that push does not work yet
+    /// (docs/bus.md, "Not built").
+    func testPushIsNotWrittenYet() {
+        XCTAssertThrowsError(try Push.register(Tools.engine, token: Data([1]), env: Push.Env.apns)) {
+            XCTAssertEqual(($0 as? Engine.Failure)?.code, "engine/not_written")
+        }
     }
 
     /// The process's shared engine of no group opens once and stays.

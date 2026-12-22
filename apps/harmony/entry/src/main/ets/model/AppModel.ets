@@ -534,7 +534,7 @@ export class AppModel {
 
   // Seals the sheet's recovery key onto a YubiKey held to the phone or
   // plugged in, after its PIN, into its first empty retired slot, named for
-  // this group (docs/protocol.md, "The recovery key on a YubiKey (0.6)").
+  // this group (docs/protocol.md, "The recovery key on a YubiKey").
   // The creation of the group ends with it. Answers what to tell the
   // person, empty with the failure shown.
   async sealOnCard(context: common.UIAbilityContext, pin: string,

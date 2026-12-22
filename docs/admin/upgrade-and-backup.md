@@ -112,5 +112,5 @@ Requirements and behavior:
   5 minutes before switching to a client. Devices that connect over the internet that have already met the new hub (on the local network
   or through a blind relay) switch automatically; devices that connect over the internet that have never met the new hub
   connect to it once they connect once to its local network or at the group's relay ([Command reference](../reference/cli.md),
-  [Protocol](../protocol.md), section 11, "Moving the hub").
+  [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11, "Moving the hub").
 - Never copy a hub's state directory onto another computer.

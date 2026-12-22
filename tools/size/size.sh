@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# Measures what each part of the core costs in a small device's flash: builds
+# Measures what each part of the core, and the bus, costs in a small device's flash: builds
 # tools/size for the ESP32-C6's RISC-V once per part and once with all of them,
 # and prints a Markdown table of each program's code and constants (.text,
 # .rodata and .data) and its cost over the empty program, compared with
@@ -18,7 +18,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 target=riscv32imac-unknown-none-elf
 baseline=tools/size/baseline.txt
-parts="p256 json records seal copy pair tls"
+parts="p256 json seal tls bus"
 all=$(echo "$parts" | tr ' ' ',')
 
 # The flash a program takes: its code, constants and initial data, without

@@ -339,7 +339,7 @@ final class AppModel: ObservableObject {
         var online: Bool
         /// Online only through a connected computer, the hub over the
         /// internet, which passes commands on to it (docs/protocol.md, section
-        /// 4, "Reach"); a hub command still needs it connected here.
+        /// 4); a hub command still needs it connected here.
         var throughHub = false
         /// "member", "phone" or "watch".
         var role = "member"
@@ -493,8 +493,6 @@ final class AppModel: ObservableObject {
             // A change the card shows now waits no more.
             loadTiles()
             SyncSwitch.publish(group.hasGroup ? syncOff == nil : nil)
-            PushSetup.shared.group(tag: group.groupTag, me: devices.first(where: \.isSelf)?.id, devices: devices.map(\.id),
-                                   root: devices.first(where: \.isRoot)?.id)
         }
     }
     /// The devices and collections, this phone among them, in the user's
@@ -1058,11 +1056,11 @@ final class AppModel: ObservableObject {
     }
 
     /// How a joining device's own code starts (docs/protocol.md, section
-    /// 7, "A joining device's code").
+    /// 7).
     nonisolated static let joinerCode = "cbb://joiner?"
 
     /// How the QR code of a pairing window of 0.6 starts (docs/protocol.md,
-    /// section 7, "The window's QR code").
+    /// section 7).
     static let windowQR = "cbb://pair?"
 
     func cancelJoin() {
@@ -1326,7 +1324,6 @@ final class AppModel: ObservableObject {
         }
         if notifies {
             Notifier.shared.observe(devices)
-            Notifier.shared.clearCopies(lifetimeMS: ttl.0)
             WatchLink.shared.update(self)
         }
     }
@@ -1560,19 +1557,15 @@ final class AppModel: ObservableObject {
             covering = nil
         }
         leaveRemoves = []
-        // Push off in this group while the phone still reaches its members.
-        PushSetup.shared.leaving()
         let missed: [String]
         do {
             missed = try await group.leave(removingAll: removingAll)
         } catch let LiveGroup.Failure.rootLeaves(others) where !removingAll {
             leaveRemoves = others
             message = Self.describe(LiveGroup.Failure.rootLeaves(others))
-            PushSetup.shared.stayed()
             return false
         } catch {
             message = Self.describe(error)
-            PushSetup.shared.stayed()
             return false
         }
         PushSetup.shared.left()
@@ -1838,7 +1831,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Adds the paired Apple Watch to the group with a key of its own
-    /// (docs/protocol.md, section 10, "Watches"; D-140): the watch, whose app
+    /// (docs/protocol.md, section 10; D-140): the watch, whose app
     /// is open, makes the key in its Secure Enclave, and the root signs
     /// after Face ID. The watch is a member, which the root makes an admin
     /// as any device.
@@ -1920,7 +1913,7 @@ final class AppModel: ObservableObject {
 
     /// Seals the recovery key of the group just made onto a YubiKey
     /// plugged in or held to the phone (CryptoTokenKit or Core NFC;
-    /// docs/protocol.md, "The recovery key on a YubiKey (0.6)"), after its
+    /// docs/protocol.md, "The recovery key on a YubiKey"), after its
     /// PIN, into the first empty retired slot named for the group. Sealing
     /// needs no touch. True once the card holds it.
     func sealOnCard(pin: String) async -> Bool {

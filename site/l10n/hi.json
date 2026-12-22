@@ -294,7 +294,6 @@
   "the privacy policy": "गोपनीयता नीति",
   "the security audit": "सुरक्षा ऑडिट",
   "the servers' budget": "सर्वरों का बजट",
-  "Wire format": "वायर फ़ॉर्मेट",
   "what it knows about you": "यह आपके बारे में क्या जानती है",
   "who sees what": "कौन क्या देखता है",
   "without the app": "ऐप के बिना",
@@ -320,7 +319,6 @@
   "Over the internet, your phone and laptop sync through it at any time: it is the group's hub.": "इंटरनेट से आपका फ़ोन और लैपटॉप कभी भी इसके ज़रिए सिंक करते हैं: यही समूह का हब है।",
   "Behavior and user interface specification for the phone and desktop apps.": "फ़ोन और डेस्कटॉप ऐप के व्यवहार और यूज़र इंटरफ़ेस का विनिर्देश।",
   "Build, install, and run `cbb` without `cbb-helper` on small Linux devices and routers.": "छोटे Linux डिवाइसों और राउटरों पर `cbb-helper` के बिना `cbb` बनाना, इंस्टॉल करना और चलाना।",
-  "Byte-by-byte binary wire encoding of messages, records, commands, credentials, and copies.": "संदेशों, रिकॉर्ड, कमांड, क्रेडेंशियल और कॉपियों की बाइट-दर-बाइट बाइनरी वायर एन्कोडिंग।",
   "Byte-in/byte-out ABI (`cbb_core::api` through `ffi/`) used by phone apps and external bindings, plus error codes.": "फ़ोन ऐप और बाहरी बाइंडिंग द्वारा उपयोग किया जाने वाला बाइट-इन/बाइट-आउट ABI (`ffi/` के ज़रिए `cbb_core::api`), साथ ही त्रुटि कोड।",
   "Capability matrix by device class (computers, phones, small devices) and real-hardware testing status.": "डिवाइस वर्ग (कंप्यूटर, फ़ोन, छोटे डिवाइस) के अनुसार क्षमताओं की तालिका और वास्तविक हार्डवेयर पर परीक्षण की स्थिति।",
   "Choose the section that matches your task. Each page states at the top who it is for.": "अपने काम के अनुरूप अनुभाग चुनें। हर पन्ने के शुरू में लिखा है कि वह किसके लिए है।",
@@ -362,7 +360,7 @@
   "Lock, sleep, restart, or run approved actions on a computer from an admin device.": "किसी एडमिन डिवाइस से कंप्यूटर को लॉक, स्लीप, रीस्टार्ट करें या स्वीकृत क्रियाएँ चलाएँ।",
   "No. A group of phones only works too: the phones meet at a relay while their apps are open. A computer that is often on makes sync work at any time, and on the local network with no server at all.": "नहीं। सिर्फ़ फ़ोन वाला समूह भी काम करता है: ऐप खुले रहने तक फ़ोन रिले पर मिलते हैं। अक्सर चालू रहने वाला कंप्यूटर हर समय सिंक चलाए रखता है, और लोकल नेटवर्क पर बिना किसी सर्वर के।",
   "No. Every copy is encrypted end to end on the device that makes it, for your own devices alone. Whatever passes it on, a hub or a server, cannot read it.": "नहीं। हर कॉपी उसी डिवाइस पर एंड-टू-एंड एन्क्रिप्ट होती है जिस पर बनी, सिर्फ़ आपके डिवाइसों के लिए। जो भी उसे आगे भेजे, हब या सर्वर, उसे पढ़ नहीं सकता।",
-  "Normative protocol specification: messages, records, rules, and registries.": "मानक प्रोटोकॉल विनिर्देश: संदेश, रिकॉर्ड, नियम और रजिस्ट्रियाँ।",
+  "The texts and files beside the bus: names, the control socket, the recovery sheet, signed releases, attestations, and registries.": "Ciphered Private Bus के बाहर के टेक्स्ट और फ़ाइलें: नाम, कंट्रोल सॉकेट, रिकवरी शीट, हस्ताक्षरित रिलीज़, डिवाइस प्रमाणन और रजिस्ट्रियाँ।",
   "Numbered register of active architecture decisions and replaced historical decisions.": "सक्रिय वास्तुकला निर्णयों और बदले गए ऐतिहासिक निर्णयों का क्रमांकित रजिस्टर।",
   "On a Mac you can also open the .pkg from the latest release, which installs the menu bar app too. Or use Homebrew, which also updates it; run the second line again after each upgrade:": "Mac पर आप नवीनतम रिलीज़ से .pkg भी खोल सकते हैं, जो मेनू बार ऐप भी इंस्टॉल करता है। या Homebrew इस्तेमाल करें, जो इसे अपडेट भी करता है; हर अपग्रेड के बाद दूसरी पंक्ति फिर चलाएँ:",
   "On your watch": "आपकी घड़ी पर",
@@ -441,8 +439,6 @@
   "Bluetooth: to make the phone a keyboard for a TV or computer you pair it with, and on HarmonyOS to reach your watch.": "Bluetooth: फ़ोन को उस टीवी या कंप्यूटर का कीबोर्ड बनाने के लिए जिससे आप उसे जोड़ते हैं, और HarmonyOS पर आपकी घड़ी तक पहुँचने के लिए।",
   "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "सूचनाएँ और बैकग्राउंड में चलना: आपके समूह में क्या हो रहा है यह दिखाने के लिए, और ऐप बंद होने पर भी सिंक जारी रखने के लिए।",
   "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "प्रिंटिंग, HarmonyOS पर: आपके कहने पर आपका रिकवरी कार्ड प्रिंट करने के लिए।",
-  "The record rules against the simulation": "रिकॉर्ड के नियम बनाम सिमुलेशन",
-  "Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first.": "स्वतः बनाया गया: प्रोटोकॉल का हर रिकॉर्ड नियम और हर अस्वीकृति, क्या सिमुलेशन के सहेजे गए केस उसके कोड तक पहुँचते हैं, और कौन-सा केस सबसे पहले पहुँचता है।",
   "The app scenario": "ऐप का परिदृश्य",
   "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "हर ऐप की हर स्क्रीन पर और कंसोल में व्यक्ति क्या देखता और करता है, क्रमांकित पंक्तियों के रूप में, जिनका API और परिदृश्य परीक्षण पालन करते हैं।"
 }

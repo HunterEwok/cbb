@@ -66,8 +66,7 @@ pub enum Reason {
     Newer,
     /// cbb's prefix and version, and bytes that do not read.
     Damaged,
-    /// The object does not open with this card's key, or it is sealed to
-    /// another recovery secret than the group's.
+    /// The object does not open with this card's key.
     OtherKey,
     /// The card's key is not a P-256 point.
     CardKey,
@@ -264,13 +263,6 @@ pub fn read_container(der_bytes: &[u8]) -> Option<Container> {
     let spki = tbs.subject_public_key_info();
     let point = spki.subject_public_key.raw_bytes().to_vec();
     Some(Container { tag: tag.into(), point, object: object.as_bytes().to_vec() })
-}
-
-/// Checks an opened secret against the group: K1 and K2 from it must be
-/// the group's recovery keys, or the card holds another group's.
-pub fn check(secret: &[u8; 32], recovery: &crate::records::key::Recovery) -> Result<(), Reason> {
-    let read = super::Read { secret: Zeroizing::new(*secret), group: None };
-    super::check_keys(&read, recovery).then_some(()).ok_or(Reason::OtherKey)
 }
 
 #[cfg(test)]

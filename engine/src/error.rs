@@ -77,12 +77,12 @@ pub fn no_group() -> api::Error {
 }
 
 /// A command the target device refused for the word `word` of the
-/// message catalogue (`cbb_core::wire::why`): the code `command/<word>`,
+/// message catalogue (`cbb_core::refusal`): the code `command/<word>`,
 /// the catalogue's English, and the target's own reason as the details.
 /// A word the catalogue does not know is `command/refused`.
 #[cfg(feature = "json")]
 pub fn command_refused(word: &str, reason: &str) -> api::Error {
-    match cbb_core::wire::why::advice(word) {
+    match cbb_core::refusal::advice(word) {
         Some(text) => refused(&format!("command/{word}"), text).details(reason.to_string()),
         None => refused("command/refused", "The device refused it.").details(reason.to_string()),
     }

@@ -227,9 +227,9 @@ if [ "$helper" = yes ]; then
 fi
 # Two servers that an install of 0.6 left there and nothing runs any more.
 rm -f "${cbb%/*}/cbb-forward" "${cbb%/*}/cbb-relay"
-# The project's servers, which their systemd units (cbb-push.service,
-# cbb-bug.service, cbb-digest.service) start.
-for server in cbb-push cbb-bug cbb-digest; do
+# The project's servers, which their systemd units (cbb-bug.service,
+# cbb-digest.service) start.
+for server in cbb-bug cbb-digest; do
 	if [ -f "$(dirname "$bin")/$server" ]; then
 		install -m 0755 "$(dirname "$bin")/$server" "${cbb%/*}/$server"
 	fi

@@ -629,7 +629,7 @@ public class ProcessState(
     modules: List<String> = emptyList(),
     /**
      * What a host that announces the window itself (EngineConfig.no_mdns)
-     * puts in its announcement (docs/protocol.md, "Discovery").
+     * puts in its announcement (docs/protocol.md, section 3).
      */
     @field:WireField(
       tag = 6,
@@ -1789,8 +1789,8 @@ public class ProcessState(
 
   /**
    * A watch signs the message on the wrist (process.open watch_sign): the
-   * phone hands it to the watch, which reads what it says before it signs
-   * (core.describe_signed), and gives back the signature as the answer.
+   * phone hands it to the watch, which shows what it says before it
+   * signs, and gives back the signature as the answer.
    */
   public class NeedSignature(
     /**

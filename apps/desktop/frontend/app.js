@@ -354,7 +354,7 @@ function renderSwitches(inGroup) {
 // collections, a collection's page, or flat while a search or a filter is
 // on (more than 12 devices).
 // What the group's records stop and what ends it, from cbb status
-// (docs/protocol.md, section 10, "Stopping the exchange"): on the group's
+// (docs/protocol.md, section 10): on the group's
 // root, cbb resolve for two histories and removing an admin for the others.
 function renderAlerts(st) {
   const box = $("alerts");

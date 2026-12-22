@@ -53,7 +53,6 @@ pub mod pushd;
 mod releases;
 mod remotepaste;
 mod rootless;
-mod sekey;
 mod status_text;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod third_party {
@@ -75,7 +74,7 @@ use std::time::Duration;
 use cbb_core::clip;
 
 /// The longest a mute or sync turned off for a while lasts.
-pub(crate) const MAX_MUTE_MS: i64 = cbb_core::commands::orders::MAX_MUTE_MS as i64;
+pub(crate) const MAX_MUTE_MS: i64 = 30 * 24 * 3600 * 1000;
 use error::{Context, Error, Result};
 
 /// What cbb and cbb help print: the commands most people need, one line
@@ -463,7 +462,7 @@ pub(crate) fn flag(a: &str) -> Option<&str> {
 pub(crate) fn host_name() -> String {
     let name = sys::host_name();
     let name: String = name.split('.').next().unwrap_or("").chars().take(64).collect();
-    if cbb_core::format::name_ok(&name) { name } else { "member".into() }
+    if cbb_core::names::device_ok(&name) { name } else { "member".into() }
 }
 
 /// Draws text as a QR code with half blocks, black on white whatever the
@@ -517,7 +516,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         }
         i += 2;
     }
-    if !cbb_core::format::name_ok(&cfg.name) {
+    if !cbb_core::names::device_ok(&cfg.name) {
         return Err(Error::msg(tr!("the device name must be 1 to 64 bytes without control characters")));
     }
     if let Some(u) = run_user {

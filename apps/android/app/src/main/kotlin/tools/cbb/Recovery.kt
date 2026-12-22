@@ -68,8 +68,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /**
- * Settings' recovery key, on the root phone (docs/protocol.md, section 10,
- * "The recovery key"): on a group of 0.6 the key is made with the group and
+ * Settings' recovery key, on the root phone (docs/protocol.md, section 9): on a group of 0.6 the key is made with the group and
  * fixed in its ID, its sheet shown once at founding; nothing makes or
  * removes it later (D-126).
  */
@@ -92,7 +91,7 @@ internal fun RecoverySection(model: AppModel) {
  * PDF through Android's printing; "Write to YubiKey" (with model) waits for
  * a YubiKey plugged in or held to the phone, then asks its PIN, and the core
  * seals the key into the card's first empty retired slot (docs/protocol.md,
- * "The recovery key on a YubiKey (0.6)"). Both are allowed. Leaving without
+ * "The recovery key on a YubiKey"). Both are allowed. Leaving without
  * either asks first; afterwards the phone has no copy. Internal for the
  * sheet of the dangerous screens (DangerousScreensTest).
  */

@@ -595,7 +595,7 @@ pub struct CommandSendResult {
     /// rule (it stays in the target's log).
     #[prost(string, tag = "3")]
     pub reason: ::prost::alloc::string::String,
-    /// For a refusal, the word of the message catalogue (cbb_core::wire::why,
+    /// For a refusal, the word of the message catalogue (cbb_core::refusal,
     /// docs/reference/errors.md, "Refused commands"), from which the app gives
     /// its own advice and keeps the reason for the log and the details; empty
     /// when the target gave none, and the app shows the reason.
@@ -2896,7 +2896,7 @@ pub mod process_state {
         #[prost(string, repeated, tag = "5")]
         pub modules: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
         /// What a host that announces the window itself (EngineConfig.no_mdns)
-        /// puts in its announcement (docs/protocol.md, "Discovery").
+        /// puts in its announcement (docs/protocol.md, section 3).
         #[prost(message, optional, tag = "6")]
         pub announce: ::core::option::Option<show_code::Announce>,
     }
@@ -2972,8 +2972,8 @@ pub mod process_state {
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct NeedKey {}
     /// A watch signs the message on the wrist (process.open watch_sign): the
-    /// phone hands it to the watch, which reads what it says before it signs
-    /// (core.describe_signed), and gives back the signature as the answer.
+    /// phone hands it to the watch, which shows what it says before it
+    /// signs, and gives back the signature as the answer.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct NeedSignature {
         /// The watch's device ID.

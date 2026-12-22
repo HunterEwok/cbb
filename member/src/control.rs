@@ -35,7 +35,7 @@ pub struct Header {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub details: String,
     /// With error: the word of the catalogue a device refused a command
-    /// with (`cbb_core::wire::why`), for which cbb and the tray app say
+    /// with (`cbb_core::refusal`), for which cbb and the tray app say
     /// what to turn on there.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub why: String,
@@ -344,8 +344,7 @@ pub struct Status {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub actions: Vec<Action>,
     /// "full" while the group's records stop the exchange,
-    /// empty when nothing stops (docs/protocol.md, section 10, "Stopping
-    /// the exchange").
+    /// empty when nothing stops (docs/protocol.md, section 10).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub stop: String,
     /// The group's records revoke this device: it joins again only after
@@ -770,7 +769,7 @@ mod tests {
                 reply(
                     Header {
                         error: "paste is off".into(),
-                        why: cbb_core::wire::why::PASTE_OFF.into(),
+                        why: cbb_core::refusal::PASTE_OFF.into(),
                         ..Default::default()
                     },
                     vec![],
@@ -898,8 +897,8 @@ mod tests {
             let e = cbb_engine::error::command_refused(why, "paste is off");
             failure(&Error::with("desk: paste is off", EngineError(e))).header
         };
-        let h = refused(cbb_core::wire::why::PASTE_OFF);
-        assert_eq!((h.error.as_str(), h.why.as_str()), ("desk: paste is off", cbb_core::wire::why::PASTE_OFF));
+        let h = refused(cbb_core::refusal::PASTE_OFF);
+        assert_eq!((h.error.as_str(), h.why.as_str()), ("desk: paste is off", cbb_core::refusal::PASTE_OFF));
         assert_eq!(refused("").why, "");
         assert_eq!(failure(&Error::msg("broke")).header.why, "");
     }

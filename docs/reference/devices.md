@@ -45,7 +45,7 @@ quick actions remain disabled on every device until that device's own user enabl
 | UDP `5353` | Every device | Local network | Local network discovery (mDNS). |
 | UDP `8764` | Hub | Internet | WireGuard/AmneziaWG tunnel for sync over the internet (requires router port forwarding or IPv6 when reached directly). |
 | UDP and TCP `8765` | Project open blind relay (`cbb.tools:8765`) | Internet | Default open blind relay for groups without a hub. |
-| TCP `8767` | Push service (`cbb-push`) | Internet | Sealed wake-up push relay for closed phone apps (`packaging/linux/cbb-push.service`). |
+| TCP `8767` | Push service of release 0.6 | Internet | Sealed wake-up push relay for closed phone apps. |
 | TCP `8791` | Bug report receiver (`cbb-bug`) | Loopback only | Sealed bug report intake behind nginx (`packaging/linux/cbb-bug.service`). |
 | TCP `8792` | Bug report receiver's feed (`cbb-bug -feed`) | Loopback only | The sealed reports, for the collector. |
 | TCP `8793` | Collector (`cbb-digest`) | Loopback only | The maintainer's machines' runs behind nginx (`packaging/linux/cbb-digest.service`). |

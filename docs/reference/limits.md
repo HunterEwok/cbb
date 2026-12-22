@@ -69,7 +69,7 @@ For normative wire bounds, see [Protocol](../protocol.md).
 
 | What | Limit |
 |---|---|
-| Group record set room | 7,168 record units and 3.5 MiB (`3,670,016` bytes) total (1,536 main device units, 1,536 reserve units, and 256 units per admin key; [Protocol](../protocol.md), section 10) |
+| Group record set room | 7,168 record units and 3.5 MiB (`3,670,016` bytes) total (1,536 main device units, 1,536 reserve units, and 256 units per admin key; [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 10) |
 | Single record body | 16 KiB; checkpoint body: 256 KiB |
 | Devices per group | 256 |
 | Admin keys per group | 16 |

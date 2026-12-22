@@ -22,7 +22,7 @@ var (
 	// protocolRef matches a reference to a section of docs/protocol.md
 	// from another file, with the heading it names when it quotes one:
 	// "protocol.md, section 10", "protocol.md, sections 9 and 10",
-	// "protocol.md section 11, "Several hubs"". Comment markers at the
+	// "protocol.md section 11". Comment markers at the
 	// start of a line are folded away first, so a reference may wrap.
 	protocolRef = regexp.MustCompile(`protocol\.md,? sections? (\d+)(?:(?:,| and|, and) (\d+))*(?:, "([^"]+)")?`)
 	// protocolSelfRef matches the same inside docs/protocol.md, where a

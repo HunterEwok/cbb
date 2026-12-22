@@ -13,7 +13,7 @@ seconds by default); every member stamps the one for its kind on each copy it ma
 own `ttl`, now plain milliseconds (5 seconds to 1 hour) instead of an index into a list, so the
 whole group sends the same, and a reader judges a copy by its own `ttl`. Past it the copy is gone:
 a device that always listens no longer writes it, and a phone's "Last received" line hides at once.
-protocol.md section 10, "The copies setting".
+protocol.md section 10.
 
 ## Ruled out
 

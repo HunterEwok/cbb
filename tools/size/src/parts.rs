@@ -21,48 +21,34 @@ pub fn run() {
     p256();
     #[cfg(feature = "json")]
     json();
-    #[cfg(feature = "records")]
-    records();
     #[cfg(feature = "seal")]
     seal();
-    #[cfg(feature = "copy")]
-    copy();
-    #[cfg(feature = "pair")]
-    pair();
     #[cfg(feature = "tls")]
     tls();
+    #[cfg(feature = "bus")]
+    bus();
     #[cfg(feature = "api")]
     black_box(cbb_core::api::call(input()));
     black_box(Vec::<u8>::with_capacity(input().len()));
 }
 
-/// X.509 and P-256: a member certificate chain checked against a root.
+/// X.509 and P-256: a certificate made, one read, and its key checking a
+/// signature.
 #[cfg(feature = "p256")]
 fn p256() {
-    use cbb_core::certs::{Cert, Usage, verify_member};
+    use cbb_core::certs::{Cert, self_signed, signing_key};
+    if let Ok(key) = signing_key(input()) {
+        black_box(self_signed("cbb", &key).is_ok());
+    }
     if let Ok(c) = Cert::parse(input()) {
-        black_box(verify_member(core::slice::from_ref(&c), core::slice::from_ref(&c), 0, Usage::Client).is_ok());
+        black_box(c.verifies(input(), input()));
     }
 }
 
-/// JSON, as the protocol's messages and records are written today.
+/// JSON, as the releases' signed files are written.
 #[cfg(feature = "json")]
 fn json() {
     black_box(serde_json::from_slice::<serde_json::Value>(input()).is_ok());
-}
-
-/// The group's records: a record taken in, the set's digest and the group's
-/// state.
-#[cfg(feature = "records")]
-fn records() {
-    use cbb_core::records::{Key, Record, RecordSet, Recovery};
-    let key = || Key::new(black_box(1), input().to_vec());
-    let mut set = RecordSet::new(key(), Recovery { k1: key(), k2: key() });
-    if let Ok(r) = Record::decode(input()) {
-        black_box(set.insert(r).is_ok());
-    }
-    black_box(set.digest());
-    black_box(set.state());
 }
 
 /// Opening a message sealed to this device: X-Wing, HKDF, ChaCha20-Poly1305.
@@ -71,47 +57,11 @@ fn seal() {
     black_box(cbb_core::seal::open(input(), input(), input()).is_ok());
 }
 
-/// A copy as it arrives: its message read, and a segment of its blob
-/// opened.
-#[cfg(feature = "copy")]
-fn copy() {
-    black_box(cbb_core::copies::message(input()).is_ok());
-    black_box(cbb_core::copies::blob::open_segment(&[7; 32], 0, true, input()).is_ok());
-}
-
-/// Joining a group on the local network: the invitation from the typed digits and the
-/// joiner's start of the CPace exchange.
-#[cfg(feature = "pair")]
-fn pair() {
-    use cbb_core::join::PairExporter;
-    use cbb_core::join::info::Info;
-    use cbb_core::join::invitation::{Invitation, JoinerAttempts};
-    use cbb_core::join::session::JoinerSession;
-    use cbb_core::join::welcome::Joining;
-    let Some(invitation) = Invitation::typed([1; 16], "123456") else {
-        return;
-    };
-    let (mut point, mut exporter) = ([0; 65], [0; 32]);
-    point.iter_mut().zip(input()).for_each(|(p, b)| *p = *b);
-    exporter.iter_mut().zip(input()).for_each(|(p, b)| *p = *b);
-    let started = JoinerSession::start(
-        &mut JoinerAttempts::default(),
-        Info::new("board", black_box(0), black_box(0)),
-        invitation,
-        Joining::Ordinary,
-        point,
-        point,
-        PairExporter::exported_by_platform_tls(exporter),
-    );
-    black_box(started.is_ok());
-}
-
-/// The member TLS: a client and a server session and a handshake's bytes.
+/// TLS 1.3: a client and a server session and a handshake's bytes.
 #[cfg(feature = "tls")]
 fn tls() {
     use alloc::sync::Arc;
-    use cbb_core::alpn;
-    use cbb_core::tls::{self, Session, bykey};
+    use cbb_core::tls::{self, Session, server_name};
 
     #[derive(Debug)]
     struct Never;
@@ -121,23 +71,80 @@ fn tls() {
         }
     }
 
-    // A member's TLS by key (docs/protocol.md, section 4): its own key
-    // container, the peer judged by its key alone.
-    let Ok(own) = bykey::OwnKey::pkcs8(input()) else {
-        return;
-    };
     let clock: tls::Clock = Arc::new(Never);
-    if let Ok(cfg) = bykey::client(&own, None, bykey::any_key(), alpn::MEMBER, &clock)
-        && let Ok(mut s) = Session::client(Arc::new(cfg), bykey::unsent_name())
+    if let Ok(cfg) = tls::client(input(), input(), input(), &clock)
+        && let Ok(mut s) = Session::client(Arc::new(cfg), server_name())
     {
         black_box(s.feed(input()).is_ok());
         black_box(s.write(input()).is_ok());
         black_box(s.take_outgoing());
     }
-    if let Ok(cfg) = bykey::server(&own, bykey::any_key(), alpn::MEMBER, &clock)
+    if let Ok(cfg) = tls::server(input(), input(), input(), &clock)
         && let Ok(mut s) = Session::server(Arc::new(cfg))
     {
         black_box(s.feed(input()).is_ok());
         black_box(s.take_outgoing());
+    }
+}
+
+/// A device of a group on the bus: started from its records, one copy sent
+/// and what comes taken in.
+#[cfg(feature = "bus")]
+fn bus() {
+    use alloc::boxed::Box;
+    use cbb_bus::DeviceId;
+    use cbb_bus::clip::Times;
+    use cbb_bus::member::{About, Member};
+    use cbb_bus::memory::Room;
+    use cbb_bus::node::{DeviceKey, Diagnostics, Parts};
+    use cbb_bus::records::{RecordError, RecordName, Records, Stored};
+    use cbb_bus::transport::{Address, SendError, To, Transport};
+    use zeroize::Zeroizing;
+
+    struct Flash;
+    impl Records for Flash {
+        fn load(&mut self) -> Result<Vec<Stored>, RecordError> {
+            Ok(alloc::vec![(RecordName::Copies, Zeroizing::new(input().to_vec()))])
+        }
+        fn write(&mut self, _: RecordName, _: bool, bytes: &[u8]) -> Result<(), RecordError> {
+            black_box(bytes);
+            Ok(())
+        }
+        fn delete(&mut self, _: RecordName) -> Result<(), RecordError> {
+            Ok(())
+        }
+    }
+
+    struct Wire;
+    impl Transport for Wire {
+        fn send(&mut self, _: To, message: &[u8]) -> Result<(), SendError> {
+            black_box(message);
+            Ok(())
+        }
+        fn receive(&mut self) -> Option<(Address, Vec<u8>)> {
+            black_box(None)
+        }
+        fn reached(&self) -> Vec<DeviceId> {
+            Vec::new()
+        }
+    }
+
+    let parts = Parts {
+        records: Box::new(Flash),
+        transport: Box::new(Wire),
+        key: DeviceKey::InRecords,
+        log: Box::new(|line| {
+            black_box(line);
+        }),
+        diagnostics: Diagnostics::Release,
+    };
+    let room = Room { devices: 4, transfers: 4, packets: 8, host: false };
+    let Ok(mut memory) = parts.memory(room) else {
+        return;
+    };
+    let about = About { version: "0".into(), form: "board".into() };
+    if let Ok(mut m) = Member::start(black_box(0), &mut memory, parts, about, Times::default()) {
+        black_box(m.copy(black_box(1), Zeroizing::new("text".into())).is_ok());
+        black_box(m.drive(black_box(2)).is_ok());
     }
 }

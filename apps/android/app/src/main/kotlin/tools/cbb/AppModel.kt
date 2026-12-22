@@ -670,9 +670,6 @@ class AppModel(private val app: Context) {
         keyLevel = withContext(Dispatchers.IO) { group.keyLevel }
         ttlMS = if (admin) withContext(Dispatchers.IO) { group.ttlMS } else null
         notifier.observe(d)
-        // Push learns the devices as applied: a device gone or a new root draws a new push key.
-        val tag = withContext(Dispatchers.IO) { group.groupTag }
-        withContext(Dispatchers.IO) { PushSetup.group(app, tag, d, group.pushFace) }
         update06(root)
         if (shownMessage != null) {
             val now = situation()
@@ -831,8 +828,6 @@ class AppModel(private val app: Context) {
     private suspend fun leaveHere(removingAll: Boolean): Boolean {
         busy = true
         leaveRemoves = emptyList()
-        // Push off in this group while the phone still reaches its members.
-        withContext(Dispatchers.IO) { PushSetup.leaving(app) }
         val missed: List<String>
         try {
             missed = group.leave(removingAll)
@@ -841,11 +836,9 @@ class AppModel(private val app: Context) {
         } catch (e: LiveGroup.RootLeaves) {
             leaveRemoves = e.others
             message = Note(R.string.error_root_leaves, error = true, args = listOf(e.others.joinToString(", ")))
-            withContext(Dispatchers.IO) { PushSetup.stayed(app) }
             return false
         } catch (e: Exception) {
             message = describe(e)
-            withContext(Dispatchers.IO) { PushSetup.stayed(app) }
             return false
         } finally {
             busy = false
@@ -1163,7 +1156,7 @@ class AppModel(private val app: Context) {
 
     /**
      * Makes the connected Wear OS watch an admin with a key of its own, for
-     * the emergency actions (docs/protocol.md, section 10, "Watches"): the
+     * the emergency actions (docs/protocol.md, section 10): the
      * watch makes the key, and the root signs after the user confirms.
      */
     suspend fun addWatch() {
@@ -1380,7 +1373,7 @@ class AppModel(private val app: Context) {
         /** How long the user may take to confirm a device that used an invitation (docs/protocol.md, section 12). */
         const val CONFIRM_MS = 5 * 60_000L
 
-        /** How the QR code of a pairing window of 0.6 starts (docs/protocol.md, section 7, "The window's QR code"). */
+        /** How the QR code of a pairing window of 0.6 starts (docs/protocol.md, section 7). */
         const val WINDOW_QR = "cbb://pair?"
 
 

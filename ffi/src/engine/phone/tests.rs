@@ -10,7 +10,6 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
-use cbb_core::identity::{ExternalKey, FileKey};
 use prost::Message;
 
 use crate::engine::{Engine, Host};
@@ -31,7 +30,8 @@ fn dir(tag: &str) -> String {
 }
 
 fn public_key() -> Vec<u8> {
-    FileKey::new(&cbb_core::identity::new_key().unwrap()).unwrap().public()
+    let key = cbb_core::certs::signing_key(&cbb_core::certs::new_key().unwrap()).unwrap();
+    key.verifying_key().to_sec1_point(false).as_bytes().to_vec()
 }
 
 fn config(dir: &str) -> api::EngineConfig {
@@ -161,8 +161,7 @@ fn the_first_start_erases_the_group_of_0_6() {
 fn an_extension_opens_an_engine_without_keys() {
     let d = dir("tools");
     let mut c = Calls::open(api::EngineConfig { dir: d.clone(), ..Default::default() });
-    let R::HostPushKey(k) = c.ok(Op::HostPushKey(Default::default())) else { panic!() };
-    assert_eq!(k.slot.len(), 16);
+    assert_eq!(c.code(Op::HostPushKey(Default::default())), "engine/not_written");
     c.done();
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -230,14 +229,14 @@ fn the_host_operations_without_a_group_answer() {
     let d = dir("host");
     let mut c = Calls::open(config(&d));
 
-    let R::HostPushKey(k) = c.ok(Op::HostPushKey(Default::default())) else { panic!() };
-    assert_eq!((k.key.len(), k.slot.len()), (32, 16));
-    assert!(!k.send_key.is_empty());
-    let R::HostPushLimits(l) = c.ok(Op::HostPushLimits(api::HostPushLimits { env: 1 })) else { panic!() };
-    assert!(l.token > 0 && l.kinds > 0);
-    let off = api::HostPushRegistration { now_ms: 1_762_646_400_000, kinds: 0, ..Default::default() };
-    let R::HostPushRegistration(r) = c.ok(Op::HostPushRegistration(off)) else { panic!() };
-    assert!(!r.frame.is_empty() && r.seq > 0);
+    for op in [
+        Op::HostPushKey(Default::default()),
+        Op::HostPushLimits(Default::default()),
+        Op::HostPushRegistration(Default::default()),
+        Op::HostPushOpen(Default::default()),
+    ] {
+        assert_eq!(c.code(op), "engine/not_written");
+    }
 
     // Bug reports: the app files its break, the person allows it, and the
     // report waits for the app to post it to the robot.
@@ -287,16 +286,6 @@ fn the_host_operations_without_a_group_answer() {
 
     c.done();
     let _ = std::fs::remove_dir_all(&d);
-}
-
-#[test]
-fn an_opened_push_event_keeps_its_number() {
-    let core = |_: serde_json::Value| -> Result<serde_json::Value, api::Error> {
-        Ok(serde_json::json!({ "kind": "event", "key_index": 1, "event": 4, "time_ms": 7 }))
-    };
-    let o = crate::engine::host::push_open(&core, api::HostPushOpen::default()).unwrap();
-    let Some(api::host_push_open_result::Kind::Event(e)) = o.kind else { panic!("{o:?}") };
-    assert_eq!((o.key_index, e.event, e.time_ms), (1, 4, 7));
 }
 
 #[test]

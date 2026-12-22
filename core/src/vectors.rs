@@ -2,18 +2,14 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The cross-implementation test vectors in testdata/interop, which the Go
-//! tests write and the phone kit reads too: a member in Rust must decode,
-//! encode and decide what they say as the Go member does.
+//! tests write and the phone kit reads too: the core must decode and decide
+//! what they say as the Go helper does.
 
 use std::path::PathBuf;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use serde_json::Value;
-
-use crate::certs::{self, Cert};
-use crate::hlc::Timestamp;
-use crate::wire;
 
 fn vectors(name: &str) -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../testdata/interop").join(name);
@@ -22,47 +18,6 @@ fn vectors(name: &str) -> Value {
 
 fn bytes(v: &Value) -> Vec<u8> {
     STANDARD.decode(v.as_str().unwrap()).unwrap()
-}
-
-fn cert(v: &Value) -> Cert {
-    Cert::parse(&bytes(v)).unwrap()
-}
-
-/// Which member certificates a peer accepts at which time
-/// (member-certs.json).
-#[test]
-fn member_certs() {
-    let v = vectors("member-certs.json");
-    let ca = cert(&v["group_ca"]);
-    for c in v["cases"].as_array().unwrap() {
-        let leaf = cert(&c["cert"]);
-        let t = (c["now_ms"].as_i64().unwrap() / 1000).max(ca.not_before);
-        let got = certs::verify_member(&[leaf], std::slice::from_ref(&ca), t, certs::Usage::Server)
-            .map(|d| d.to_string())
-            .unwrap_or_default();
-        assert_eq!(got, c["device"].as_str().unwrap(), "{}", c["name"]);
-    }
-}
-
-/// A hello's device keeps only its valid fields.
-#[test]
-fn device_cleaned() {
-    let good = wire::DeviceInfo {
-        form: "board".into(),
-        os_version: "Raspbian 13".into(),
-        version: "0.5.0".into(),
-        mac: "dc:a6:32:00:00:01".into(),
-        archive: "cbb-linux-arm64.tar.gz".into(),
-    };
-    assert_eq!(good.cleaned(), good);
-    let bad = wire::DeviceInfo {
-        form: "toaster".into(),
-        os_version: "9".repeat(33),
-        version: "1\n2".into(),
-        mac: "DC:A6:32:00:00:01".into(),
-        archive: "cbb-linux-arm64.exe".into(),
-    };
-    assert!(bad.cleaned().is_empty());
 }
 
 /// The signed files of a release (docs/protocol.md, section 16), as Go's
@@ -286,23 +241,6 @@ fn strict_files() {
         }
     }
     assert!(wrong.is_empty(), "{} vectors read otherwise:\n{}", wrong.len(), wrong.join("\n"));
-}
-
-/// The timestamps a clock took do not move how far ahead it takes the next
-/// one (hlc-ahead.json, as Go's TestAheadVectors writes it).
-#[test]
-fn hlc_ahead() {
-    let v = vectors("hlc-ahead.json");
-    assert_eq!(v["max_ahead"].as_i64(), Some(crate::hlc::MAX_AHEAD));
-    let now = v["now"].as_i64().unwrap();
-    let c = crate::hlc::Clock::new(Box::new(move || now), Timestamp::default(), None);
-    for w in v["accepted"].as_array().unwrap() {
-        let ts = Timestamp { wall: w.as_i64().unwrap(), logical: 0 };
-        assert!(!c.ahead(ts), "{w} refused");
-        c.observe(ts);
-    }
-    let refused = Timestamp { wall: v["refused"].as_i64().unwrap(), logical: 0 };
-    assert!(c.ahead(refused), "taken after a chain of timestamps ahead");
 }
 
 /// The names of media-names.json, as Go's TestNameVectors writes them:

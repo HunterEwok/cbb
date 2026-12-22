@@ -64,11 +64,8 @@ areas skip their jobs while `ci-ok` still counts them as passed. The jobs are:
 - **the core on the ESP32** and **ZX Spectrum Next**: `cbb-core` `no_std` builds for ESP32-C6
   (RISC-V) and ESP32-S3 (Xtensa), Nano ESP32 firmware self-test in QEMU, and `.cbb` / `.pibridge`
   builds with z88dk plus host frame-parser tests.
-- **advisories**, **docker image**, **website**, **differential**, **model**, and **the frozen
-  format**: OSV-Scanner and `cargo-deny`, multi-arch Docker build and container e2e, `nginx -t` +
-  HTML validation + Lighthouse, Go/Rust/Kotlin differential fuzzing (`.github/differential.sh`),
-  Quint record-model tests (`docs/model/records-v3.qnt`), and `tools/formatfreeze` + `gen.py`
-  vector checks.
+- **advisories**, **docker image**, **website** and **differential**: OSV-Scanner and `cargo-deny`, multi-arch Docker build and container e2e, `nginx -t` +
+  HTML validation + Lighthouse, Go/Rust differential fuzzing (`.github/differential.sh`).
 - **ci-ok**: final aggregation job required by the branch ruleset.
 
 Companion workflows outside `ci.yml`:
@@ -77,7 +74,7 @@ Companion workflows outside `ci.yml`:
   addresses, that GitHub verified every commit's signature, and pull request metadata
   (`tools/prcheck`); required by the branch ruleset.
 - [`nightly.yml`](../../.github/workflows/nightly.yml): daily extended differential fuzzing,
-  native Go and Cargo fuzz targets, 1,000-seed group simulation, slow core tests, mutation testing
+  native Go and Cargo fuzz targets, slow core tests, mutation testing
   (`cargo-mutants`), reproducible-build checks, Miri on `ffi/`, ASan on `cbb` and `ffi/`, Rust core
   branch coverage, and 10× unstable-test sweeps; on Mondays, from its second schedule, only the
   look-ahead with the Rust beta and the newest Xcode ([testing](../testing.md), "Warnings").

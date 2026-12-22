@@ -20,4 +20,4 @@ the PIN.
 The object 5FC121 and replacing a factory key by consent are gone (`recovery::inspect`,
 `replace_default`): asking the person about the management key confused more than it protected,
 since anyone holding the card could only spoil the copy, never read it, and the sheet backs it.
-docs/protocol.md, section 9, "The recovery key on a YubiKey (0.6)"; `member/src/piv/recovery.rs`.
+docs/protocol.md, section 9; `member/src/piv/recovery.rs`.

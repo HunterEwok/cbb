@@ -3,8 +3,7 @@
 
 //! The time that TLS sees. The board has no clock of the day yet; the
 //! self-test's certificates are checked by the code, not by their dates, so
-//! a fixed time after 1970 serves. Syncing with members needs the real time
-//! (their certificates expire), which comes with SNTP later.
+//! a fixed time after 1970 serves.
 
 use alloc::sync::Arc;
 

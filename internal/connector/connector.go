@@ -165,7 +165,7 @@ type Refusal struct {
 }
 
 // The catalogue's words a paste target refuses with
-// (cbb_core::wire::why, docs/reference/errors.md).
+// (cbb_core::refusal, docs/reference/errors.md).
 const (
 	WhyLocked   = "locked"
 	WhyNoTarget = "no_target"

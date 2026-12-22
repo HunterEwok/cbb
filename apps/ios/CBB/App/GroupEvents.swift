@@ -121,25 +121,6 @@ final class Notifier {
         events.forEach(post)
     }
 
-    /// Removes the delivered notifications of copies whose lifetime ended
-    /// (lifetimeMS, the group's): such a notification shows the copy's
-    /// text and keeps it for its Copy button, which should go with the copy.
-    func clearCopies(lifetimeMS: Int64, now: Date = Date()) {
-        UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
-            let gone = Self.expiredCopies(delivered.map { ($0.request.identifier, $0.request.content.categoryIdentifier, $0.date) },
-                                          lifetimeMS: lifetimeMS, now: now)
-            if !gone.isEmpty { UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: gone) }
-        }
-    }
-
-    /// The notifications of copies (category "copy", the ones with the
-    /// text) delivered longer ago than the copy's lifetime.
-    nonisolated static func expiredCopies(_ delivered: [(id: String, category: String, date: Date)], lifetimeMS: Int64,
-                                          now: Date) -> [String] {
-        let lifetime = TimeInterval(max(0, lifetimeMS)) / 1000
-        return delivered.filter { $0.category == PushSetup.copyCategory && now.timeIntervalSince($0.date) >= lifetime }.map(\.id)
-    }
-
     /// Forgets the group's devices and events, once the phone left its
     /// group: the next group's devices are not news of this one.
     func forget() {
@@ -184,10 +165,5 @@ final class ForegroundNotifications: NSObject, UNUserNotificationCenterDelegate,
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
-    }
-
-    /// A push notification's Copy button.
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        await PushSetup.answered(response)
     }
 }

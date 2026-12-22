@@ -153,14 +153,13 @@ impl Write for Stream {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cbb_core::certs::{DeviceId, self_signed};
-    use cbb_core::identity::{new_key, signing_key};
+    use cbb_core::certs::{new_key, self_signed, signing_key};
     use std::net::TcpListener;
     use std::time::Duration;
 
     fn device() -> (Vec<u8>, Vec<u8>) {
         let key = new_key().unwrap();
-        let cert = self_signed(&DeviceId::random(), &signing_key(&key).unwrap()).unwrap();
+        let cert = self_signed("test", &signing_key(&key).unwrap()).unwrap();
         (cert, key)
     }
 
@@ -172,10 +171,10 @@ mod tests {
         let ln = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = ln.local_addr().unwrap();
         let ((sc, sk), (cc, ck)) = (device(), device());
-        let (scfg, _sx) = pair_server(&sc, &sk, &clock()).unwrap();
-        let (ccfg, _cx) = pair_client(&cc, &ck, &clock()).unwrap();
-        let mut client = Session::client(Arc::new(ccfg), server_name(None)).unwrap();
-        let hello = client.take_outgoing();
+        let scfg = server(&sc, &sk, b"cbb-test/1", &clock()).unwrap();
+        let ccfg = client(&cc, &ck, b"cbb-test/1", &clock()).unwrap();
+        let mut session = Session::client(Arc::new(ccfg), server_name()).unwrap();
+        let hello = session.take_outgoing();
         let limit = Duration::from_millis(600);
         let srv = std::thread::spawn(move || {
             let (sock, _) = ln.accept().unwrap();

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The 0.6 recovery secret on a YubiKey 5: the card's commands around the
+//! The recovery secret on a YubiKey 5: the card's commands around the
 //! bytes of `cbb_core::sheet::yubikey`. The card makes a P-256 key (PIN and
 //! touch every time) in the first empty retired slot, searched from 95
 //! down to 82, and the secret, sealed to that key, goes in that slot's own
@@ -13,7 +13,7 @@
 //! key but no cbb certificate stays taken. Before anything is written, the
 //! firmware must be a YubiKey 5's from 5.3 (GET VERSION; GET METADATA tells
 //! an empty slot) and the card must hold no recovery key of this group.
-//! Every refusal comes before the first write; 0.6 has no overwrite,
+//! Every refusal comes before the first write; there is no overwrite,
 //! reset or delete. The management key, which GENERATE and PUT DATA need,
 //! is used as the card keeps it and never changed: a PIN-protected one
 //! read from PRINTED (5FC109), the factory one as it is, a changed one
@@ -22,9 +22,6 @@
 //! Sources: Yubico's "PIV data objects", "The PIV PIN, PUK, and management
 //! key", "PIV PIN-only mode" (docs.yubico.com, YubiKey SDK user's manual)
 //! and "Yubico extensions" (developers.yubico.com/PIV), read 2026-11-14.
-
-// The recovery opens a card (`open_one`); a computer seals none in 0.6:
-// the root phone does, through the phones' core (ffi's `cbb_piv`).
 
 use cbb_core::secret::Zeroizing;
 use cbb_core::sheet::yubikey as yk;
@@ -418,9 +415,8 @@ fn open_among(cards: Vec<Box<dyn Card>>, pin: &str, tag: Option<&str>) -> Result
 /// Opens the secret on a YubiKey: the slot whose container names the group
 /// of tag (or the one container, with None) is found without the PIN; its
 /// key must be one cbb asked for, the point the container names; the card
-/// does ECDH after the PIN and a touch. The caller checks the secret
-/// against the group (`yubikey::check`), uses it for one signing and drops
-/// it.
+/// does ECDH after the PIN and a touch. The caller uses the secret
+/// once and drops it.
 pub fn open(c: &mut dyn Card, pin: &str, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>> {
     ready(c)?;
     let mut found = scan(c, tag)?;

@@ -129,21 +129,20 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(Status(hello: hello, status: s, group: g, away: .init(), notices: []).removed)
     }
 
-    /// Each reason the core gives (testdata/why) has words of its own.
-    func testWhyWords() throws {
-        var url = URL(fileURLWithPath: #filePath)
-        for _ in 0..<4 { url.deleteLastPathComponent() }
-        let data = try Data(contentsOf: url.appendingPathComponent("testdata/why/vectors.json"))
-        let cases = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
-        var n = 0
-        for c in cases {
-            for w in c["want"] as? [[String: Any]] ?? [] {
-                let r = WhyReason(code: w["code"] as? String ?? "", level: w["level"] as? String ?? "")
-                XCTAssertNotEqual(WhyList.title(r), Text(verbatim: r.code), r.code)
-                n += 1
-            }
+    /// Each reason a device may have (docs/apps.md, "Why it does not
+    /// sync") has words of its own.
+    func testWhyWords() {
+        let codes = [
+            "admins_conflict", "admits_conflict", "alone", "away_off", "change_arriving", "checkpoint_stuck",
+            "copy_waits", "devices_muted", "devices_offline", "devices_sync_off", "entries_stale", "forwarder_down",
+            "frozen", "hub_not_met", "hub_unreachable", "hub_waiting", "muted", "new_network", "newer", "no_hub",
+            "no_secrets_here", "not_in_group", "nothing_here", "only_device", "owner_disagrees", "recovery_fork",
+            "relay_down", "removed", "root_two_histories", "secrets_stopped", "stopped", "sync_off",
+            "tunnel_blocked", "unreached", "update",
+        ]
+        for code in codes {
+            XCTAssertNotEqual(WhyList.title(WhyReason(code: code, level: "stop")), Text(verbatim: code), code)
         }
-        XCTAssertGreaterThan(n, 10)
     }
 
     /// An admin's mute and this Mac's sync turned off read from the

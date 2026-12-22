@@ -199,18 +199,16 @@ func TestBranches(t *testing.T) {
 // The files only tests compile count in no part.
 func TestTestOnlyFiles(t *testing.T) {
 	for f, want := range map[string]bool{
-		"/w/core/src/sim/mod.rs":          true,
+		"/w/core/src/verdicts.rs":         true,
 		"/w/core/src/vectors.rs":          true,
-		"/w/core/src/msg/mutants.rs":      true,
-		"/w/core/src/msg/mod.rs":          false,
-		"/w/core/src/simple.rs":           false,
+		"/w/core/src/media.rs":            false,
 		"/w/member/src/service/orders.rs": false,
 	} {
 		if testOnly(f) != want {
 			t.Errorf("testOnly(%q) = %v", f, !want)
 		}
 	}
-	if llvmParts["rust-core"]("/w/core/src/sim/mod.rs") {
+	if llvmParts["rust-core"]("/w/core/src/vectors.rs") {
 		t.Error("a test-only file counts")
 	}
 	if !llvmParts["rust-member"]("/w/member/src/lib.rs") {

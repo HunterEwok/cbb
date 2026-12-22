@@ -82,7 +82,6 @@
     <string name="change_root_waiting_body">Mabadiliko ya kifaa kikuu tayari yako njiani, na rekodi zake hazijafika zote. Unganisha vifaa vyako kwanza; andika juu yake tu ikiwa mabadiliko hayo hayatafika kamwe, kwa mfano kwa sababu simu iliyoyafanya imepotea.</string>
     <string name="change_root_who_stays">Nani anabaki kwenye kikundi</string>
     <string name="channel_events">Matukio ya kikundi</string>
-    <string name="channel_push">Programu ikiwa imefungwa</string>
     <string name="channel_sync">Inasawazisha na kompyuta zako</string>
     <string name="close">Funga</string>
     <string name="close_tip">Funga kidokezo</string>
@@ -363,9 +362,6 @@
     <string name="period_overdue">Funguo za kikundi za usawazishaji kupitia intaneti zimeisha muda: relei na vitovu vyake havipokei kifaa chochote hadi simu hii izisasishe kwa ufunguo wa kifaa kikuu.</string>
     <string name="privacy_policy">Sera ya faragha</string>
     <string name="push_copy">Nakili</string>
-    <string name="push_event_removed">Kifaa kimeondolewa kwenye kikundi chako. Fungua programu kuhakikisha.</string>
-    <string name="push_event_root">Kifaa kikuu cha kikundi chako kimebadilika. Fungua programu kuhakikisha.</string>
-    <string name="push_event_stopped">Kikundi chako kimesimama. Fungua programu kuhakikisha.</string>
     <string name="push_no_distributor">Hakuna msambazaji wa UnifiedPush aliyesakinishwa. Sakinisha mmoja, kama ntfy, ili upate arifa programu ikiwa imefungwa.</string>
     <string name="push_note">Arifa iliyofungwa hupitia huduma ya arifa za simu yako; simu hii pekee ndiyo huifungua, na wala huduma hiyo wala ya CBB haioni nakala zako. Zinajua tokeni ya arifa ya simu hii, anwani ya kifaa kinachoituma na wakati.</string>
     <string name="push_problem">Arifa wakati programu imefungwa hazikuweza kuwekwa.</string>

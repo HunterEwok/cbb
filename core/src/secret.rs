@@ -68,10 +68,6 @@ mod timing {
     use alloc::vec::Vec;
     use std::time::Instant;
 
-    use crate::records::{RecordSet, pin_mark};
-    use crate::testkit::{G, k};
-    use crate::third_party::cpace;
-
     /// Measurements per class.
     const N: usize = 100_000;
     /// The largest |t| taken as no leak. dudect flags 4.5 with far more
@@ -152,44 +148,9 @@ mod timing {
 
     #[test]
     #[ignore = "a timing measurement; run with --ignored timing"]
-    fn timing_record_mark() {
-        let mut g = G::new();
-        g.device("laptop", crate::records::body::ROLE_MEMBER, 0, |_| {});
-        let r = g.checkpoint(crate::testkit::T0);
-        let local = crate::bytes::sha256(b"a local key");
-        let mark = r.mark(&local);
-        let t = t_of(&mark, |m| r.mark_holds(&local, m.try_into().unwrap()));
-        assert!(t.abs() < MAX_T, "t = {t:.1}");
-    }
-
-    #[test]
-    #[ignore = "a timing measurement; run with --ignored timing"]
-    fn timing_pin_mark() {
-        let (root, recovery) = (k("root").key, crate::testkit::recovery());
-        let local = crate::bytes::sha256(b"a local key");
-        let mark = pin_mark(&local, &root, &recovery);
-        let t =
-            t_of(&mark, |m| RecordSet::pinned(root.clone(), recovery.clone(), &local, m.try_into().unwrap()).is_some());
-        assert!(t.abs() < MAX_T, "t = {t:.1}");
-    }
-
-    #[test]
-    #[ignore = "a timing measurement; run with --ignored timing"]
-    fn timing_pairing_confirmation() {
-        let cfg = |role, ad: &'static [u8]| cpace::Config {
-            role,
-            password: b"123456",
-            channel_id: b"channel",
-            session_id: b"session",
-            ad,
-        };
-        let (mut a, ma) = cpace::start(&cfg(cpace::Role::Initiator, b"a")).unwrap();
-        let (mut b, mb) = cpace::start(&cfg(cpace::Role::Responder, b"b")).unwrap();
-        a.finish(&mb, b"b").unwrap();
-        b.finish(&ma, b"a").unwrap();
-        let tag = b.tag().unwrap();
-        a.verify(&tag).unwrap();
-        let t = t_of(&tag, |x| a.verify(x).is_ok());
+    fn timing_ct_eq() {
+        let right = [7u8; 32];
+        let t = t_of(&right, |x| super::ct_eq(x, &right));
         assert!(t.abs() < MAX_T, "t = {t:.1}");
     }
 }

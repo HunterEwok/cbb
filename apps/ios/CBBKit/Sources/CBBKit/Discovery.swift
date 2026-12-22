@@ -61,7 +61,7 @@ public enum Discovery {
     /// The TXT record of a phone's open home window of 0.6: v=1, the
     /// group's tag, p=1, the hash of the member key and the window's ID the
     /// window's QR code names, never its digits, so that a device whose
-    /// person types the digits finds it (docs/protocol.md, "Pairing in 0.6").
+    /// person types the digits finds it (docs/protocol.md, section 6).
     public static func windowTXT(group: String, fingerprint: String, id: String) -> [String: String] {
         ["v": "1", "g": group, "p": "1", "f": fingerprint, "i": id]
     }

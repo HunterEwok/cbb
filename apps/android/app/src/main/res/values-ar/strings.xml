@@ -82,7 +82,6 @@
     <string name="change_root_waiting_body">تغيير للجهاز الرئيسي في الطريق بالفعل، ولم تصل كل سجلاته بعد. اتصل بأجهزتك أولًا؛ ولا تكتب فوقه إلا إذا كان ذلك التغيير لن يصل أبدًا، مثلًا لأن الهاتف الذي أجراه قد فُقد.</string>
     <string name="change_root_who_stays">من يبقى في المجموعة</string>
     <string name="channel_events">أحداث المجموعة</string>
-    <string name="channel_push">عندما يكون التطبيق مغلقًا</string>
     <string name="channel_sync">جارٍ المزامنة مع حواسيبك</string>
     <string name="close">إغلاق</string>
     <string name="close_tip">إغلاق التلميح</string>
@@ -363,9 +362,6 @@
     <string name="period_overdue">انتهت صلاحية مفاتيح المجموعة للمزامنة عبر الإنترنت: لا يقبل المُرحِّل والمحاور أي جهاز حتى يجددها هذا الهاتف بمفتاح الجهاز الرئيسي.</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
     <string name="push_copy">نسخ</string>
-    <string name="push_event_removed">أُزيل جهاز من مجموعتك. افتح التطبيق للتحقق.</string>
-    <string name="push_event_root">تغيّر الجهاز الرئيسي لمجموعتك. افتح التطبيق للتحقق.</string>
-    <string name="push_event_stopped">توقفت مجموعتك. افتح التطبيق للتحقق.</string>
     <string name="push_no_distributor">لا يوجد موزّع UnifiedPush مثبّت. ثبّت واحدًا، مثل ntfy، لتصلك الإشعارات عندما يكون التطبيق مغلقًا.</string>
     <string name="push_note">يمر إشعار مختوم عبر خدمة الإشعارات الفورية في هاتفك؛ لا يفتحه إلا هذا الهاتف، ولا ترى تلك الخدمة ولا خدمة CBB ما تنسخه. لكنها تعرف رمز الإشعارات لهذا الهاتف وعنوان الجهاز الذي يرسله ووقت إرساله.</string>
     <string name="push_problem">تعذّر إعداد الإشعارات عندما يكون التطبيق مغلقًا.</string>

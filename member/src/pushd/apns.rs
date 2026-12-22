@@ -52,7 +52,7 @@ impl Key {
     pub fn from_p8(pem: &str, team: &str, key_id: &str) -> Result<Key> {
         let b64: String = pem.lines().filter(|l| !l.starts_with("-----")).map(str::trim).collect::<Vec<_>>().concat();
         let der = STANDARD.decode(b64).map_err(|_| Error::msg("the APNs key is not a .p8 file"))?;
-        let key = cbb_core::identity::signing_key(&der).map_err(|_| Error::msg("the APNs key is not a P-256 key"))?;
+        let key = cbb_core::certs::signing_key(&der).map_err(|_| Error::msg("the APNs key is not a P-256 key"))?;
         let ok = |s: &str| s.len() == 10 && s.bytes().all(|b| b.is_ascii_alphanumeric());
         if !ok(team) || !ok(key_id) {
             return Err(Error::msg("the team ID and the key ID are 10 letters and digits each"));
@@ -114,8 +114,8 @@ pub struct Apns {
 impl Apns {
     pub fn new(env: u64, key: Key, roots: rustls::RootCertStore) -> Result<Apns> {
         let host = match env {
-            cbb_core::push::ENV_APNS => PRODUCTION,
-            cbb_core::push::ENV_APNS_SANDBOX => SANDBOX,
+            crate::pushd::ENV_APNS => PRODUCTION,
+            crate::pushd::ENV_APNS_SANDBOX => SANDBOX,
             _ => return Err(Error::msg("APNs has two environments only")),
         };
         let reach = Reach::web(roots, "APNs")?;
@@ -171,7 +171,7 @@ mod tests {
     use p256::ecdsa::{VerifyingKey, signature::Verifier};
 
     fn key() -> Key {
-        let der = cbb_core::identity::new_key().unwrap();
+        let der = cbb_core::certs::new_key().unwrap();
         let pem = format!("-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n", STANDARD.encode(&der));
         Key::from_p8(&pem, "ABCDE12345", "KEY0000001").unwrap()
     }
@@ -192,7 +192,7 @@ mod tests {
     #[test]
     fn the_payload_fits_apples_limit_and_shows_nothing_of_the_body() {
         let c = Challenge { value: [1; 16], key: [2; 8] };
-        let p = payload(&[0u8; cbb_core::push::MAX_BODY], Some(&c));
+        let p = payload(&[0u8; crate::pushd::MAX_BODY], Some(&c));
         assert!(p.len() <= 4096, "{}", p.len());
         assert!(p.contains(r#""mutable-content":1"#) && p.contains(LOC_KEY));
         let v: serde_json::Value = serde_json::from_str(&p).unwrap();
@@ -204,11 +204,11 @@ mod tests {
         assert!(v["aps"].get("alert").is_none());
         assert!(v.get("c").is_none());
         // A silent body too, within the same limit.
-        let p = background(Some(&[0u8; cbb_core::push::MAX_BODY]), Some(&c));
+        let p = background(Some(&[0u8; crate::pushd::MAX_BODY]), Some(&c));
         assert!(p.len() <= 4096, "{}", p.len());
         let v: serde_json::Value = serde_json::from_str(&p).unwrap();
         assert!(v["aps"].get("alert").is_none() && v["aps"].get("mutable-content").is_none());
-        assert_eq!(STANDARD.decode(v["c"].as_str().unwrap()).unwrap().len(), cbb_core::push::MAX_BODY);
+        assert_eq!(STANDARD.decode(v["c"].as_str().unwrap()).unwrap().len(), crate::pushd::MAX_BODY);
     }
 
     #[test]
@@ -223,12 +223,12 @@ mod tests {
 
     fn apns(reach: Reach) -> Apns {
         let pool = Pool::new(reach, PRODUCTION, TIMEOUT);
-        Apns { env: cbb_core::push::ENV_APNS, key: key(), token: Mutex::new(None), pool }
+        Apns { env: crate::pushd::ENV_APNS, key: key(), token: Mutex::new(None), pool }
     }
 
     fn delivery<'a>(token: &'a [u8], body: Option<&'a [u8]>, challenge: Option<Challenge>) -> Delivery<'a> {
         Delivery {
-            env: cbb_core::push::ENV_APNS,
+            env: crate::pushd::ENV_APNS,
             token,
             body,
             challenge,
@@ -313,14 +313,14 @@ mod tests {
         assert_eq!(a.send(&d), Outcome::Later(Duration::from_secs(30)));
         d.body = None;
         assert_eq!(a.send(&d), Outcome::NoPath);
-        d.env = cbb_core::push::ENV_FCM;
+        d.env = crate::pushd::ENV_FCM;
         assert_eq!(a.send(&d), Outcome::NoPath);
         let roots = rustls::RootCertStore::empty;
-        assert!(Apns::new(cbb_core::push::ENV_FCM, key(), roots()).is_err());
-        let s = Apns::new(cbb_core::push::ENV_APNS_SANDBOX, key(), roots()).unwrap();
+        assert!(Apns::new(crate::pushd::ENV_FCM, key(), roots()).is_err());
+        let s = Apns::new(crate::pushd::ENV_APNS_SANDBOX, key(), roots()).unwrap();
         assert_eq!(s.pool.host, SANDBOX);
         assert!(Key::from_p8("-----BEGIN-----\nAAAA\n-----END-----", "ABCDE12345", "KEY0000001").is_err());
-        let pem = STANDARD.encode(cbb_core::identity::new_key().unwrap());
+        let pem = STANDARD.encode(cbb_core::certs::new_key().unwrap());
         assert!(Key::from_p8(&pem, "short", "KEY0000001").is_err());
     }
 }

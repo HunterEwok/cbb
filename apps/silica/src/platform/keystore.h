@@ -20,7 +20,7 @@ QString store();
 
 // Which key: the member key, the phone's device key in its group, or the
 // admin key, which the phone's hellos offer and the group's root makes an
-// admin (docs/protocol.md, section 6, "The window and who dials"). The
+// admin (docs/protocol.md, section 6). The
 // admin key is made only when the user asks to join as an admin.
 enum class Which { Member, Admin };
 

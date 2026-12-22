@@ -207,43 +207,11 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-ignore"
-file = "core/src/msg/tests.rs"
-what = "print_tables"
-reason = "a tool, not a test: prints the message tables in gen.py's form"
-runs = "by hand: cargo test -p cbb-core print_tables -- --ignored --nocapture"
+file = "core/src/secret.rs"
+what = "timing_ct_eq"
+reason = "a timing measurement, which a shared runner would make flaky in a pull request"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
 review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/src/records/tests.rs"
-what = "a_set_in_small_rooms_restores_after_every_insert"
-reason = "an open question of the 0.6 records (rooms after a dropped admission); stays in the reference core when 0.7 moves to CPB"
-runs = "by hand: cargo test -p cbb-core small_rooms -- --ignored (fails until the rule is settled)"
-review = 2027-03-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/src/records/tests.rs"
-what = "small_rooms_end_alike_when_an_admission_goes"
-reason = "an open question of the 0.6 records (rooms after a dropped admission); stays in the reference core when 0.7 moves to CPB"
-runs = "by hand: cargo test -p cbb-core small_rooms -- --ignored (fails until the rule is settled)"
-review = 2027-03-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/src/records/tests/traces.rs"
-what = "a_drop_nobody_else_holds_does_not_turn_away_a_later_record"
-reason = "waits for the rule on what a member remembers of its drops; stays in the reference core when 0.7 moves to CPB"
-runs = "by hand: cargo test -p cbb-core --lib traces -- --ignored (fails until the rule is settled)"
-review = 2027-03-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/src/records/tests/traces.rs"
-what = "a_restart_does_not_change_what_a_later_record_meets"
-reason = "waits for the rule on what a member remembers of its drops; stays in the reference core when 0.7 moves to CPB"
-runs = "by hand: cargo test -p cbb-core --lib traces -- --ignored (fails until the rule is settled)"
-review = 2027-03-01
 
 [[exception]]
 kind = "rust-ignore"
@@ -255,138 +223,10 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-ignore"
-file = "core/src/secret.rs"
-what = "timing_pairing_confirmation"
-reason = "a timing measurement, which a shared runner would make flaky in a pull request"
-runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/src/secret.rs"
-what = "timing_pin_mark"
-reason = "a timing measurement, which a shared runner would make flaky in a pull request"
-runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/src/secret.rs"
-what = "timing_record_mark"
-reason = "a timing measurement, which a shared runner would make flaky in a pull request"
-runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/acks.rs"
-what = "sixteen_laggards_a_mixed_fill_never_closes_the_way_out"
-reason = "long: a real-size fill"
-runs = "by hand on a server: cargo test --release -p cbb-core --test acks -- --ignored"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/read_records.rs"
-what = "a_restore_in_any_order_equals_the_member"
-reason = "too slow for a pull request (restores and checkpoints at every step)"
-runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/read_records.rs"
-what = "a_restored_set_is_the_live_set_after_every_insert"
-reason = "too slow for a pull request (restores and checkpoints at every step)"
-runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/read_records.rs"
-what = "admin_keys_made_and_removed_until_the_floor"
-reason = "too slow for a pull request (restores and checkpoints at every step)"
-runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/read_records.rs"
-what = "keys_no_longer_admins_squeeze_no_live_admin"
-reason = "too slow for a pull request (restores and checkpoints at every step)"
-runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/read_records.rs"
-what = "members_taking_records_one_by_one_agree_after_sync"
-reason = "too slow for a pull request (restores and checkpoints at every step)"
-runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/read_records.rs"
-what = "records_that_move_the_tiers_end_equal_in_the_orders_tried"
-reason = "too slow for a pull request (restores and checkpoints at every step)"
-runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/read_records.rs"
-what = "three_members_syncing_in_any_order_reach_one_set_and_stop"
-reason = "too slow for a pull request (restores and checkpoints at every step)"
-runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/read_records.rs"
-what = "what_the_honest_checkpoint_names"
-reason = "prints information for reading, checks nothing a test needs"
-runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/set_cost.rs"
-what = "building_the_set_grows_linearly"
-reason = "fails until inserting a record stops scanning the whole set (the cost grows faster than linearly); the 0.6 records stay in the reference core when 0.7 moves to CPB"
-runs = "by hand: cargo test --release -p cbb-core --test set_cost -- --ignored (fails now)"
-review = 2027-03-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/set_cost.rs"
-what = "large_checkpoints_cost_once"
-reason = "fails until inserting a record stops scanning the whole set (the cost grows faster than linearly); the 0.6 records stay in the reference core when 0.7 moves to CPB"
-runs = "by hand: cargo test --release -p cbb-core --test set_cost -- --ignored (fails now)"
-review = 2027-03-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "core/tests/set_cost.rs"
-what = "loading_the_marked_store_grows_linearly"
-reason = "fails until inserting a record stops scanning the whole set (the cost grows faster than linearly); the 0.6 records stay in the reference core when 0.7 moves to CPB"
-runs = "by hand: cargo test --release -p cbb-core --test set_cost -- --ignored (fails now)"
-review = 2027-03-01
-
-[[exception]]
-kind = "rust-ignore"
 file = "member/src/pushd/tests.rs"
 what = "live_apple_sandbox_answers_without_a_token"
 reason = "reaches Apple's push sandbox on the internet"
 runs = "by hand before a release that touches pushd"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
-file = "member/src/pushd/tests.rs"
-what = "live_push_to_a_phone"
-reason = "sends to a real phone through a running cbb-push"
-runs = "by hand with a phone, before a release that touches pushd"
 review = 2027-06-01
 
 
@@ -736,14 +576,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "go-skip"
-file = "tools/formatfreeze/main_test.go"
-what = "TestSince"
-reason = "needs git"
-runs = "CI jobs test and lint (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
 file = "tools/repocheck/main_test.go"
 what = "TestCheckRepo"
 reason = "needs git"
@@ -838,38 +670,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "swift-skip"
-file = "apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift"
-what = "testARealCopyShowsAcrossARotation"
-reason = "needs a keychain, which a test run outside an app host may not have"
-runs = "Mac CI job of the kit (ci.yml), which has a keychain"
-review = 2027-06-01
-
-[[exception]]
-kind = "swift-skip"
-file = "apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift"
-what = "testLeavingTurnsPushOffThereAndRetiresTheSendKey"
-reason = "needs a keychain, which a test run outside an app host may not have"
-runs = "Mac CI job of the kit (ci.yml), which has a keychain"
-review = 2027-06-01
-
-[[exception]]
-kind = "swift-skip"
-file = "apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift"
-what = "testTheSharedGroupHoldsNoSigningKey"
-reason = "needs a keychain, which a test run outside an app host may not have"
-runs = "Mac CI job of the kit (ci.yml), which has a keychain"
-review = 2027-06-01
-
-[[exception]]
-kind = "swift-skip"
-file = "apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift"
-what = "testTheVaultRegistersOnlyWhatChanged"
-reason = "needs a keychain, which a test run outside an app host may not have"
-runs = "Mac CI job of the kit (ci.yml), which has a keychain"
-review = 2027-06-01
-
-[[exception]]
-kind = "swift-skip"
 file = "apps/ios/CBBUITests/PadUITests.swift"
 what = "launch"
 reason = "the test is for the other kind of device (phone or iPad)"
@@ -910,13 +710,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
-file = "core/src/api/set.rs"
-what = "clippy::large_enum_variant"
-reason = "read once per call from the request"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
 file = "core/src/bytes.rs"
 what = "clippy::expect_used"
 reason = "no randomness means no keys; there is nothing to go on with"
@@ -924,205 +717,16 @@ review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
-file = "core/src/format/grant.rs"
-what = "clippy::too_many_arguments"
-reason = "the grant, the leaf's state and the session it came on"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/format/grant.rs"
-what = "the leaf's state and the session it came on\""
-reason = "the grant, the leaf's state and the session it came on"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/format/mod.rs"
-what = "clippy::panic"
-reason = "a fuzz target reports a broken promise by panicking"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/groupgen.rs"
-what = "clippy::arithmetic_side_effects"
-reason = "test code that builds groups for the tests: its numbers are small and fixed, and a group it cannot build is a fault of the test"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/groupgen.rs"
-what = "clippy::expect_used"
-reason = "test code that builds groups for the tests: its numbers are small and fixed, and a group it cannot build is a fault of the test"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/groupgen.rs"
-what = "clippy::panic"
-reason = "test code that builds groups for the tests: its numbers are small and fixed, and a group it cannot build is a fault of the test"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/groupgen.rs"
-what = "clippy::unwrap_used"
-count = 2
-reason = "test code that builds groups for the tests: its numbers are small and fixed, and a group it cannot build is a fault of the test"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/join/decide.rs"
-what = "clippy::too_many_arguments"
-reason = "each is one input of the admission"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/join/intro.rs"
-what = "clippy::type_complexity"
-reason = "the parts as they come"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/join/invitation.rs"
-what = "clippy::expect_used"
-reason = "six digits always give a secret"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/join/welcome.rs"
-what = "clippy::type_complexity"
-reason = "the parts as they come"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/lib.rs"
-what = "clippy::arithmetic_side_effects"
-count = 3
-reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p; the simulator and the tests' kit, built for tests and the feature sim (its fuzz target), never in a release, fail a run by panicking"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
 file = "core/src/lib.rs"
 what = "clippy::expect_used"
-count = 4
-reason = "a fuzz target reports a broken promise by panicking; the simulator and the tests' kit, built for tests and the feature sim (its fuzz target), never in a release, fail a run by panicking"
+reason = "a fuzz target, never in a release, reports a broken promise by panicking"
 review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/lib.rs"
-what = "clippy::indexing_slicing"
-count = 3
-reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p; the simulator and the tests' kit, built for tests and the feature sim (its fuzz target), never in a release, fail a run by panicking"
-review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
 file = "core/src/lib.rs"
 what = "clippy::panic"
-count = 3
-reason = "a fuzz target reports a broken promise by panicking; the simulator and the tests' kit, built for tests and the feature sim (its fuzz target), never in a release, fail a run by panicking"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/lib.rs"
-what = "clippy::unwrap_used"
-count = 3
-reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p; the simulator and the tests' kit, built for tests and the feature sim (its fuzz target), never in a release, fail a run by panicking"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/lib.rs"
-what = "clippy::unreachable"
-reason = "the simulator, built for tests and the feature sim (its fuzz target), never in a release, fails a run by panicking"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/longrules.rs"
-what = "clippy::unwrap_used"
-count = 3
-reason = "test scenarios of long-running rules: each unwrap is on a step that a valid scenario never fails"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/records/eval.rs"
-what = "clippy::indexing_slicing"
-count = 2
-reason = "positions come from the records' own Vec"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/records/eval.rs"
-what = "clippy::too_many_arguments"
-count = 2
-reason = "the parts of one judgment of the rooms; the parts of one evaluation"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/records/key.rs"
-what = "clippy::derivable_impls"
-count = 2
-reason = "the type is the format's, which has no default"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/records/key.rs"
-what = "which has no default\""
-count = 2
-reason = "the type is the format's, which has no default"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/records/mod.rs"
-what = "clippy::expect_used"
-count = 2
-reason = "HMAC takes a key of any length, so this never fails"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/records/mod.rs"
-what = "so this never fails\""
-count = 2
-reason = "HMAC takes a key of any length, so this never fails"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/records/set.rs"
-what = "clippy::too_many_arguments"
-count = 3
-reason = "the parts of one act"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/records/set.rs"
-what = "dead_code"
-reason = "the tests read it; the Welcome in parts no longer does"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/records/tests.rs"
-what = "dead_code"
-reason = "for tests of records off the grant line"
+reason = "a fuzz target, never in a release, reports a broken promise by panicking"
 review = 2027-12-01
 
 [[exception]]
@@ -1144,34 +748,6 @@ kind = "rust-allow"
 file = "core/src/strict.rs"
 what = "clippy::arithmetic_side_effects"
 reason = "positions in the input cannot overflow"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/tls/bykey.rs"
-what = "clippy::expect_used"
-reason = "a fixed, valid DNS name"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/tls/bykey.rs"
-what = "valid DNS name\""
-reason = "a fixed, valid DNS name"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/tls/exporter.rs"
-what = "clippy::expect_used"
-reason = "HMAC takes a key of any length, so this never fails"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/src/tls/exporter.rs"
-what = "so this never fails\""
-reason = "HMAC takes a key of any length, so this never fails"
 review = 2027-12-01
 
 [[exception]]
@@ -1209,64 +785,6 @@ file = "core/src/tls/provider.rs"
 what = "the size every cipher here takes\""
 reason = "TLS 1.3 nonces are 12 bytes, the size every cipher here takes"
 review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/tests/independent_cases.rs"
-what = "dead_code"
-reason = "kept for the unknown peer's cases"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/tests/pieces/mod.rs"
-what = "dead_code"
-reason = "each test file uses its own part"
-review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/tests/set_cost.rs"
-what = "dead_code"
-count = 2
-reason = "the cost tests take only part of the fuzzer's and the group builder's code"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/tests/set_cost/fuzzed.rs"
-what = "clippy::collapsible_if"
-reason = "a copy of the fuzzer's generator, kept close to its source, so its style is the fuzzer's"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/tests/set_cost/fuzzed.rs"
-what = "clippy::field_reassign_with_default"
-reason = "a copy of the fuzzer's generator, kept close to its source, so its style is the fuzzer's"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/tests/set_cost/fuzzed.rs"
-what = "clippy::large_enum_variant"
-reason = "a copy of the fuzzer's generator, kept close to its source, so its style is the fuzzer's"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/tests/set_cost/fuzzed.rs"
-what = "clippy::manual_range_patterns"
-reason = "a copy of the fuzzer's generator, kept close to its source, so its style is the fuzzer's"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
-file = "core/tests/set_cost/groupgen.rs"
-what = "clippy::unwrap_used"
-count = 2
-reason = "a copy of core/src/groupgen.rs for the cost tests: signing with a named key and a change from a valid group never fail"
-review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
@@ -1762,37 +1280,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "testdata/format/check/main.go"
-what = "nolint:staticcheck"
-count = 3
-reason = "elliptic.Marshal and Unmarshal are deprecated, but the independent checker reads and writes the format's uncompressed P-256 points with them, a path apart from the product's"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "testdata/format/check/messages.go"
-what = "nolint:staticcheck"
-count = 2
-reason = "elliptic.Marshal and Unmarshal are deprecated, but the independent checker reads and writes the format's uncompressed P-256 points with them, a path apart from the product's"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "testdata/format/check/wave4.go"
-what = "nolint:staticcheck"
-reason = "elliptic.Marshal and Unmarshal are deprecated, but the independent checker reads and writes the format's uncompressed P-256 points with them, a path apart from the product's"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "testdata/format/push_gen.py"
-what = "noqa E402"
-count = 2
-reason = "the import follows the sys.path setup it needs"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "tools/bench/weekly.sh"
 what = "shellcheck SC2046"
 reason = "the option splits into words on purpose"
@@ -1817,27 +1304,6 @@ kind = "lint"
 file = "tools/e2e/openwrt.sh"
 what = "shellcheck SC2086"
 reason = "$opts is words"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "tools/sim/gate.sh"
-what = "shellcheck SC2012"
-reason = "cargo's file names are plain"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "tools/sim/seeds.sh"
-what = "shellcheck SC2016"
-reason = "expanded by the inner sh"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "tools/sim/seeds.sh"
-what = "shellcheck SC2046,SC2086"
-reason = "the variables are split on purpose"
 review = 2027-06-01
 
 [[exception]]
@@ -2195,14 +1661,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "tools/difffuzz/gen.go"
-what = "nolint:gosec"
-count = 2
-reason = "generated test parts far below their fields' widths"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "tools/icon/tray.go"
 what = "nolint:gosec"
 count = 5
@@ -2249,23 +1707,9 @@ review = 2027-03-01
 
 [[exception]]
 kind = "long-page"
-file = "docs/core-api.md"
-what = "lines"
-reason = "the core's entry point of 0.6; written again in pages with the move to CPB (0.7 plan, stage 6)"
-review = 2027-03-01
-
-[[exception]]
-kind = "long-page"
 file = "docs/design.md"
 what = "lines"
 reason = "arc42 in one file; split into a page per chapter when the core moves to CPB, which rewrites most of it (0.7 plan, stage 6)"
-review = 2027-03-01
-
-[[exception]]
-kind = "long-page"
-file = "docs/format.md"
-what = "lines"
-reason = "the wire format of 0.6; written again in pages with the move to CPB (0.7 plan, stage 6)"
 review = 2027-03-01
 
 [[exception]]
@@ -2300,7 +1744,7 @@ review = 2027-02-01
 kind = "long-page"
 file = "docs/protocol.md"
 what = "lines"
-reason = "the protocol of 0.6 in one file; written again as docs/protocol/, a page per section, with the move to CPB (0.7 plan, stage 6)"
+reason = "the forms beside the bus in one file, whose section numbers the code cites; split when the sections that wait for the bus are written"
 review = 2027-03-01
 
 [[exception]]

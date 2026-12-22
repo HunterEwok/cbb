@@ -59,12 +59,6 @@ object PushPlatform {
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     /**
-     * A removal was applied: nothing to do on FCM, whose token only the push
-     * service reaches (a UnifiedPush endpoint is taken anew).
-     */
-    fun newEndpoint(c: Context) = Unit
-
-    /**
      * The phone left its last group: the token goes; the next group asks for
      * a new one. A deletion that fails (the phone offline) is owed and tried
      * again at the next start ([owed]).
@@ -88,13 +82,13 @@ object PushPlatform {
     }
 }
 
-/** FCM's messages: the token, and the data messages of the push service (body "c", challenge "k"). */
+/** FCM's messages: the token, and the data messages of the push service. */
 class PushMessages : FirebaseMessagingService() {
     override fun onRegistered(token: String) {
-        PushSetup.got(applicationContext, PushSetup.Token(token.toByteArray(), null))
+        PushSetup.got(applicationContext, Push.Token.Bytes(token.toByteArray()))
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        PushSetup.received(applicationContext, Push.data(message.data))
+        PushSetup.received()
     }
 }

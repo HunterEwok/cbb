@@ -64,7 +64,7 @@ comes.
 
 ## Messages
 
-One transfer carries one message: a map in the [CBOR profile](format.md) with integer keys. A packet
+One transfer carries one message: a map in the [CBOR profile](protocol.md#conventions) with integer keys. A packet
 of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF000` (control) and
 128 of `0xF001` (copies), and the bus refuses the rest before it arrives.
 
@@ -146,11 +146,12 @@ this table.
 - the port and the interfaces of this device, which `CBB_PORT` and `CBB_INTERFACES` set;
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;
-- a TPM's seal over the records on the disk;
+- the seal of a TPM or a Secure Enclave over the records on the disk;
 - the proof that a device's key is in its hardware;
 - the way over the internet;
 - the apps' words for the reason `host_silent` (the host did not answer yet);
-- the sealed copy for a sleeping device, pushes and waking;
+- the sealed copy for a sleeping device, pushes and waking: the phones hand their push token to the
+  core already;
 - the server with mailboxes.
 
 ## Tests

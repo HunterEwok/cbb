@@ -82,7 +82,6 @@
     <string name="change_root_waiting_body">Ya hay un cambio del dispositivo principal en camino y no han llegado todos sus registros. Conéctate primero a tus dispositivos; sobrescríbelo solo si ese cambio nunca va a llegar, por ejemplo porque se perdió el teléfono que lo hizo.</string>
     <string name="change_root_who_stays">Quién se queda en el grupo</string>
     <string name="channel_events">Eventos del grupo</string>
-    <string name="channel_push">Con la app cerrada</string>
     <string name="channel_sync">Sincronizando con tus ordenadores</string>
     <string name="close">Cerrar</string>
     <string name="close_tip">Cerrar el consejo</string>
@@ -363,9 +362,6 @@
     <string name="period_overdue">Las claves del grupo para sincronizar por internet han caducado: su relé y sus hubs no aceptan ningún dispositivo hasta que este teléfono las renueve con la clave del dispositivo principal.</string>
     <string name="privacy_policy">Política de privacidad</string>
     <string name="push_copy">Copiar</string>
-    <string name="push_event_removed">Se quitó un dispositivo de tu grupo. Abre la app para comprobarlo.</string>
-    <string name="push_event_root">Cambió el dispositivo principal de tu grupo. Abre la app para comprobarlo.</string>
-    <string name="push_event_stopped">Tu grupo se detuvo. Abre la app para comprobarlo.</string>
     <string name="push_no_distributor">No hay ningún distribuidor de UnifiedPush instalado. Instala uno, como ntfy, para recibir avisos con la app cerrada.</string>
     <string name="push_note">Un aviso sellado pasa por el servicio de notificaciones push de tu teléfono; solo este teléfono lo abre, y ni ese servicio ni el de CBB ven tus copias. Sí conocen el token de notificaciones de este teléfono, la dirección del dispositivo que lo envía y cuándo.</string>
     <string name="push_problem">No se pudieron configurar los avisos con la app cerrada.</string>

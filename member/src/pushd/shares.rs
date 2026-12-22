@@ -4,14 +4,16 @@
 //! A table the service shares among everyone who sends to it, bounded so
 //! that no one payer (an address, an IPv6 /64) can fill it for the others:
 //! when it is full, the oldest entry of the payer with the most entries
-//! gives way (one it may lose first, when it has one: an unconfirmed
-//! binding before a confirmed one). It never refuses everyone.
+//! gives way. It never refuses everyone.
 
 use std::collections::{HashMap, VecDeque};
 
-/// Who pays: a keyed hash of the address (its /64 for IPv6), so that the
-/// state file holds no address.
+/// Who pays: a keyed hash of the address (its /64 for IPv6), so that
+/// the table holds no address.
 pub(super) type Payer = [u8; 16];
+
+/// A payer's keys with their serials, oldest first.
+type Order = VecDeque<([u8; 32], u64)>;
 
 struct Entry<V> {
     v: V,
@@ -23,7 +25,7 @@ pub(super) struct Shared<V> {
     map: HashMap<[u8; 32], Entry<V>>,
     /// Each payer's keys, oldest first; an entry removed or filed again
     /// stays behind until it reaches the front (its serial tells).
-    order: HashMap<Payer, VecDeque<([u8; 32], u64)>>,
+    order: HashMap<Payer, Order>,
     counts: HashMap<Payer, usize>,
     cap: usize,
     serial: u64,
@@ -34,6 +36,7 @@ impl<V> Shared<V> {
         Shared { map: HashMap::new(), order: HashMap::new(), counts: HashMap::new(), cap, serial: 0 }
     }
 
+    #[cfg(test)]
     pub(super) fn len(&self) -> usize {
         self.map.len()
     }
@@ -46,68 +49,30 @@ impl<V> Shared<V> {
         self.map.get_mut(k).map(|e| &mut e.v)
     }
 
-    /// The entries with their payers.
-    pub(super) fn iter(&self) -> impl Iterator<Item = (&[u8; 32], &V, Payer)> {
-        self.map.iter().map(|(k, e)| (k, &e.v, e.payer))
-    }
-
-    /// Who pays for the entry under `k`.
-    pub(super) fn payer(&self, k: &[u8; 32]) -> Option<Payer> {
-        self.map.get(k).map(|e| e.payer)
-    }
-
     pub(super) fn remove(&mut self, k: &[u8; 32]) -> Option<V> {
         let e = self.map.remove(k)?;
-        self.uncount(e.payer);
+        uncount(&mut self.counts, &mut self.order, e.payer);
         Some(e.v)
-    }
-
-    fn uncount(&mut self, payer: Payer) {
-        if let Some(n) = self.counts.get_mut(&payer) {
-            *n -= 1;
-            if *n == 0 {
-                self.counts.remove(&payer);
-                self.order.remove(&payer);
-            }
-        }
-    }
-
-    /// Drops the entries `stale` says are past their life, when the table
-    /// is full.
-    pub(super) fn prune(&mut self, stale: impl Fn(&V) -> bool) -> Vec<([u8; 32], V)> {
-        let gone: Vec<[u8; 32]> = self.map.iter().filter(|(_, e)| stale(&e.v)).map(|(k, _)| *k).collect();
-        gone.into_iter().filter_map(|k| self.remove(&k).map(|v| (k, v))).collect()
     }
 
     /// Files `v` under `k`: an entry already there keeps its payer; a new
     /// one in a full table first makes room (after `stale` had its say).
     pub(super) fn insert(&mut self, k: [u8; 32], v: V, payer: Payer, stale: impl Fn(&V) -> bool) {
-        self.insert_keeping(k, v, payer, stale, |_| false, |_| 0);
-    }
-
-    /// As `insert`, and when room is made the payer that gives way loses
-    /// an entry `keep` does not hold to before one it does (its oldest),
-    /// and of those it holds to, the one `used` says was used longest ago.
-    /// Returns the entries dropped to make room.
-    pub(super) fn insert_keeping(
-        &mut self,
-        k: [u8; 32],
-        v: V,
-        payer: Payer,
-        stale: impl Fn(&V) -> bool,
-        keep: impl Fn(&V) -> bool,
-        used: impl Fn(&V) -> u64,
-    ) -> Vec<([u8; 32], V)> {
-        let mut dropped = Vec::new();
         if let Some(e) = self.map.get_mut(&k) {
             e.v = v;
-            return dropped;
+            return;
         }
         if self.map.len() >= self.cap {
-            dropped = self.prune(stale);
+            self.map.retain(|_, e| {
+                let keep = !stale(&e.v);
+                if !keep {
+                    uncount(&mut self.counts, &mut self.order, e.payer);
+                }
+                keep
+            });
         }
         while self.map.len() >= self.cap.max(1) {
-            if !self.evict_one(&keep, &used, &mut dropped) {
+            if !self.evict_one() {
                 break;
             }
         }
@@ -122,43 +87,14 @@ impl<V> Shared<V> {
             let map = &self.map;
             q.retain(|(k, s)| map.get(k).is_some_and(|e| e.serial == *s));
         }
-        dropped
     }
 
-    /// Drops an entry of the payer with the most entries: its oldest that
-    /// `keep` does not hold to, else the one `used` says was used longest
-    /// ago (the oldest among equals).
-    fn evict_one(
-        &mut self,
-        keep: &dyn Fn(&V) -> bool,
-        used: &dyn Fn(&V) -> u64,
-        dropped: &mut Vec<([u8; 32], V)>,
-    ) -> bool {
+    /// Drops the oldest entry of the payer with the most entries.
+    fn evict_one(&mut self) -> bool {
         let Some(payer) = self.counts.iter().max_by_key(|(p, n)| (**n, **p)).map(|(p, _)| *p) else { return false };
-        let loose = self.order.get(&payer).and_then(|q| {
-            q.iter()
-                .find(|(k, s)| self.map.get(k).is_some_and(|e| e.serial == *s && e.payer == payer && !keep(&e.v)))
-                .map(|(k, _)| *k)
-        });
-        if let Some(k) = loose {
-            dropped.extend(self.remove(&k).map(|v| (k, v)));
-            return true;
-        }
-        let idle = self.order.get(&payer).and_then(|q| {
-            q.iter()
-                .filter_map(|(k, s)| {
-                    self.map.get(k).filter(|e| e.serial == *s && e.payer == payer).map(|e| (used(&e.v), e.serial, *k))
-                })
-                .min()
-                .map(|(_, _, k)| k)
-        });
-        if let Some(k) = idle {
-            dropped.extend(self.remove(&k).map(|v| (k, v)));
-            return true;
-        }
         while let Some((k, s)) = self.order.get_mut(&payer).and_then(VecDeque::pop_front) {
             if self.map.get(&k).is_some_and(|e| e.serial == s && e.payer == payer) {
-                dropped.extend(self.remove(&k).map(|v| (k, v)));
+                self.remove(&k);
                 return true;
             }
         }
@@ -167,6 +103,17 @@ impl<V> Shared<V> {
         self.counts.remove(&payer);
         self.order.remove(&payer);
         true
+    }
+}
+
+/// Takes one entry off a payer's count.
+fn uncount(counts: &mut HashMap<Payer, usize>, order: &mut HashMap<Payer, Order>, payer: Payer) {
+    if let Some(n) = counts.get_mut(&payer) {
+        *n -= 1;
+        if *n == 0 {
+            counts.remove(&payer);
+            order.remove(&payer);
+        }
     }
 }
 
@@ -214,38 +161,5 @@ mod tests {
         t.insert(k(3), 3, b, |_| false);
         t.insert(k(4), 4, b, |v| *v == 3);
         assert_eq!((t.get(&k(1)), t.get(&k(3)), t.get(&k(4))), (Some(&1), None, Some(&4)));
-    }
-
-    #[test]
-    fn the_payer_that_gives_way_loses_what_it_may_lose_first() {
-        let (home, other): (Payer, Payer) = ([1; 16], [2; 16]);
-        let mut t: Shared<bool> = Shared::new(8);
-        // The home's one confirmed entry, oldest of all.
-        t.insert_keeping(k(0), true, home, |_| false, |v| *v, |_| 0);
-        for i in 1..4 {
-            t.insert_keeping(k(i), true, other, |_| false, |v| *v, |_| 0);
-        }
-        // More from the home, unconfirmed, until it is the fullest payer.
-        for i in 10..20 {
-            t.insert_keeping(k(i), false, home, |_| false, |v| *v, |_| 0);
-        }
-        assert_eq!(t.get(&k(0)), Some(&true), "the confirmed entry stays while there are others to lose");
-        assert_eq!((1..4).filter(|i| t.get(&k(*i)).is_some()).count(), 3);
-        assert_eq!(t.len(), 8);
-    }
-
-    #[test]
-    fn of_the_entries_it_holds_to_the_payer_loses_the_one_used_longest_ago() {
-        let mut t: Shared<(bool, u64)> = Shared::new(4);
-        let p = [1; 16];
-        // The phone's binding filed first and still used now; three others
-        // filed after it and not used since.
-        t.insert_keeping(k(0), (true, 1000), p, |_| false, |v| v.0, |v| v.1);
-        for i in 1..4 {
-            t.insert_keeping(k(i), (true, i as u64), p, |_| false, |v| v.0, |v| v.1);
-        }
-        t.insert_keeping(k(9), (true, 2000), p, |_| false, |v| v.0, |v| v.1);
-        assert!(t.get(&k(0)).is_some(), "the one in use stays");
-        assert!(t.get(&k(1)).is_none(), "the one idle longest goes");
     }
 }

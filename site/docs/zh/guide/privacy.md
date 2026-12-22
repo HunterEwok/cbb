@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 30550547e4d2 -->
+<!-- source: 85687282e85a -->
 # 隐私：谁能看到什么
 
 适合想知道哪些数据会离开自己设备、每台服务器和平台能观察到什么，以及如何限制或关闭每一项暴露的人。
@@ -63,5 +63,5 @@ Connect Beyond Borders 无需账号，也不需要任何个人信息，你的设
 ## 更多细节
 
 - 转发器和盲中继在磁盘上保存什么：[运行你自己的服务器：服务器保留什么](../admin/self-hosting.md#what-the-server-keeps)。
-- 服务器和推送服务看到的确切线路字段：[协议](../protocol.md)第 13 和 14 节。
+- 服务器和推送服务看到的确切线路字段：[协议](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md)第 13 和 14 节。
 - 防御的威胁和残留风险：[威胁模型](../threat-model.md)。

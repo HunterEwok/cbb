@@ -11,7 +11,7 @@ threats with their defences in [threat-model.md](threat-model.md).
 **On the bus.** The service and the phones run on the [Ciphered Private Bus](bus.md), which proves
 who is in the group and seals what passes between two devices. The parts below
 about discovery, member connections, records, pairing, sync over the internet and pushes describe
-release 0.6, whose servers run at `cbb.tools`; their paths under `member/` and `internal/` name
+release 0.6, whose servers run at `cbb.tools`; their paths under `core/`, `member/` and `internal/` name
 [its sources](https://github.com/HunterEwok/cbb/tree/v0.6.3). What takes their place and is not
 built yet is in [On the bus](bus.md#not-built).
 
@@ -142,7 +142,7 @@ The few ideas the rest follows from:
 - **One member, one rule**: the member protocol, pairing and the records run in the Rust
   core, which `cbb` and every phone app run (D-86); Go (`cbb-helper`, the forwarder, the end
   to end tests) and the Swift and Kotlin kits keep only what is theirs. Shared vectors in
-  `testdata/interop` and `testdata/format` hold them together.
+  `testdata/interop` hold them together.
 - **Copies sealed end to end** (D-84). The device that copies seals each copy to the devices
   of the group that read copies and signs it, so the members that pass it on, a hub among
   them, carry it without reading or changing it, and the forwarder and the relay see even
@@ -205,8 +205,8 @@ Bluetooth keyboard.
   the device's local key (`local.json`, which seals the sealing keys of each epoch in
   `epochs.json`) and the tunnel's keys (`tunnel.json`) sealed this way. On a Mac, which has no
   TPM, `cbb` does all of this with the Secure Enclave itself (`member/src/sekey.rs`, through
-  Security.framework, the same blobs and the same sealed format as Go's `internal/sekey`,
-  checked against `testdata/interop/go-sekey-seal.json`), so there the helper holds no key.
+  Security.framework, the same blobs and the same sealed format as Go's `internal/sekey`),
+  so there the helper holds no key.
   A YubiKey `cbb` reads itself on every system (`member/src/piv.rs`, through pcscd's socket on Linux, PCSC.framework on a Mac and winscard on
   Windows): it finds the slot by its certificate's key hash, takes the PIN and signs.
 - **The keyboard and the TVs.** `keyboard`, `remote`, `peripheral-status`,
@@ -578,8 +578,8 @@ switches) and sends the phone the switches for sync and for sync over the intern
 phone applies as its own switches do ([apps.md](apps.md), Apple Watch and Wear OS). The root
 makes a watch an admin by a button, as any device, with the key the watch keeps in its Secure
 Enclave and a phone's powers; it is never a hub. An admin watch signs on the wrist: its phone
-hands it the whole message of each record or command, the watch reads it through the core
-(`describe_signed`) and signs, and the phone sends it on (D-140; [protocol](protocol.md),
+hands it the whole message of each record or command, the watch shows what it says and signs,
+and the phone sends it on (D-140; [protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md),
 section 10, "Watches").
 
 #### Its own way to the group
@@ -840,13 +840,13 @@ sync over the internet, the admins, and remote paste.
 
 ### Sync model
 
-What the members must do to converge is in [protocol.md](protocol.md), section 5; this is the
+What the members must do to converge is in [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 5; this is the
 idea behind it.
 
 - **A copy.** A clipboard change on a member becomes a copy: a random ID, the origin device,
   a hybrid timestamp, the content (a text, or images and files), its kind (ordinary or secret)
   and its lifetime, sealed to the devices of the group that read copies and signed by the
-  origin ([format](format.md), section 10). Its age travels beside it, outside the signature,
+  origin ([format of 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md), section 10). Its age travels beside it, outside the signature,
   since it grows on the way.
 - **Passing copies on.** A member passes each copy it has not seen once to every other
   connection, also one it cannot read and also with its sync off, and drops a copy it has seen
@@ -1079,8 +1079,8 @@ Formatted text over 8 MiB, or whose text is over 256 KiB, goes as its text alone
 
 #### Manifest and blob
 
-The wire format is in docs/protocol.md, section 4, "Content", and [format](format.md),
-sections 10.2 and 10.3. In short:
+The wire format is in docs/protocol.md, section 4, and the
+[format of 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md), sections 10.2 and 10.3. In short:
 
 - The copy carries a **manifest** inside its sealed content: for each part its type (or
   name and path inside a copied folder), size and SHA-256, and an optional plain-text
@@ -1257,7 +1257,7 @@ forwarder's own site. Where a network admits only listed addresses (allow-lists)
   (below), and it is a member of the group, so it must be the user's own device. Copies are
   sealed end to end (D-84), so it need not read them: the user makes it a trusted hub, an
   admin that reads copies like any reader, or one that only passes copies on, which reads
-  none and needs no keys in hardware (docs/protocol.md, section 11, "Two kinds of hub"); an
+  none and needs no keys in hardware (docs/protocol.md, section 11); an
   always-on board such as a Raspberry Pi without a TPM can be the latter. Any other meeting point is someone else's server, which learns at least which
   devices talk and when; the user's own hub lets nothing out but encrypted packets. A group
   without such a computer syncs on the local network only, unless the user runs a blind relay of their
@@ -1314,7 +1314,7 @@ the Android app on a TV only dial (D-134).
 |---|---|
 | Phones only, or phones and Android TVs or other Android devices | they meet at the group's blind relay while they run (Android in its foreground service, an iPhone with its app open) |
 | A phone and small devices | syncs on the local network, where small devices listen; a small device can be the hub, else the blind relay from afar |
-| A computer is the hub but is off, broken or offline | another hub of the group serves: the root's computer and every admin computer with a hub set up (D-96; docs/protocol.md, section 11, "Several hubs"); the root can order the main hubs in a signed table (D-65, `cbb global hubs`) |
+| A computer is the hub but is off, broken or offline | another hub of the group serves: the root's computer and every admin computer with a hub set up (D-96; docs/protocol.md, section 11); the root can order the main hubs in a signed table (D-65, `cbb global hubs`) |
 | The hub's home has no public address and the project's forwarder is not reached | nothing syncs over the internet, unless the group has a forwarder or relay of the user's own (`cbb forward`, `cbb relay`) |
 | A network blocks WireGuard | AmneziaWG, then VLESS; the hub's setting in every app |
 
@@ -1344,7 +1344,7 @@ command, and the records make no phone a hub (D-134).
 For homes behind carrier-grade NAT, and for clients without IPv6, the project runs a
 forwarder on its own server for all users. It holds no keys and only passes encrypted
 WireGuard packets between a group's clients and that group's hub (`cbb forward`,
-`cbb global hub -forwarder`; the wire format is in [protocol.md](protocol.md), section 13).
+`cbb global hub -forwarder`; the wire format is in [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 13).
 The project's forwarder runs at `cbb.tools`; a user can also run `cbb forward` on a server of
 their own ([self-hosting](admin/self-hosting.md)).
 
@@ -1374,7 +1374,7 @@ their own ([self-hosting](admin/self-hosting.md)).
   between groups.
 - **Registration.** The hub keeps one connection out to the forwarder and registers its
   WireGuard public key with the period's hubs' credential (D-67, D-75,
-  [protocol.md](protocol.md), section 18). The group lives in periods of 35 days, a new one about every three weeks: for
+  [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 18). The group lives in periods of 35 days, a new one about every three weeks: for
   each, the root signs inside the group a fresh tag for the servers and a fresh period key,
   and every device signs with its member key a fresh server key, which is all it shows the
   servers. The period key signs the hubs' credential: the hashes of the hubs' and the admins'
@@ -1413,7 +1413,7 @@ their own ([self-hosting](admin/self-hosting.md)).
 - The hub changes its WireGuard key for its clients with each period of the server
   credentials, about every three weeks, handing the next key to its clients inside the tunnel three
   days ahead, so that the forwarder cannot link a group's traffic from one period to the
-  next by the hub's key ([protocol.md](protocol.md), section 11, "The hub's key").
+  next by the hub's key ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11, "The hub's key").
 - The forwarder is a program apart, `cbb-forward`, which holds no keys and runs under a user
   of its own; `cbb forward` starts it. A hub never runs on a rented server: that would put
   the decrypted clipboard on someone else's hardware.
@@ -1428,7 +1428,7 @@ their own ([self-hosting](admin/self-hosting.md)).
   a member connection, for the device whose member key the records name on that connection,
   so the connection binds the key and no extra signed record is needed (one would ask the
   root phone for Face ID for every device and add nothing the connection does not prove).
-  The wire format is in [protocol.md](protocol.md), section 11.
+  The wire format is in [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11.
 - Removing a device (its removal record) makes the hub drop its key at once. A new
   preshared key can be issued through the tunnel at any time.
 - A device joins with the six-digit code only where no stranger can try it: on the local network, or through a path the user already controls (see "Joining from another
@@ -1571,7 +1571,7 @@ relay, or a hub.
    settings it is plain WireGuard on the wire.
    - The hub makes the group's settings at random and keeps them for a period of the
      group's server credentials, while obfuscation stays on, then the next ones it gave its
-     clients ahead of time (protocol.md, section 11, "The hub's key"): 3 to 8 junk packets of 40 to 600 bytes before each handshake, 16 to 64 random
+     clients ahead of time (protocol.md, section 11): 3 to 8 junk packets of 40 to 600 bytes before each handshake, 16 to 64 random
      bytes in front of each handshake message and 16 to 32 in front of each data message,
      each message type drawn from its own random range instead of WireGuard's 1 to 4, and a
      header protection key that encrypts the rest of each header (the session indices
@@ -1683,7 +1683,7 @@ sing-box is not used (GPL).
 #### Traffic analysis
 
 Every member frame is padded to a size of the format's grid (64, 256, 1024, 4096 or
-16 384 bytes, then multiples of 16 KiB; [format](format.md), section 9.1), so the network
+16 384 bytes, then multiples of 16 KiB; [format of 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md), section 9.1), so the network
 learns a text's size only to its step, and chunk frames are padded to a multiple of 16 KiB.
 There is no cover traffic: the network between a client and the hub sees when a copy goes.
 
@@ -1856,7 +1856,7 @@ in the pairing Info, in its hello and in its device record: `linux`, `windows`, 
 | `watch`  | a watch, through its phone                  | shows the group; an admin watch signs on the wrist (D-140)       |
 | `leaf`   | a small device with firmware (an ESP32 board, a lock) | takes frames of at most 16 KiB; a guarded leaf is a lock or a door |
 
-A member's **capabilities** (protocol.md, section 4, "Capabilities") say what it can do
+A member's **capabilities** (protocol.md, section 4) say what it can do
 beyond syncing: `admin` (it can hold an admin key; only the root makes it an admin), `dials` (it dials the other members; of two that dial, the lower device ID does)
 and `hub` (it may be chosen as the group's hub). Its device record names them, and its
 hello and its pairing Info say them.
@@ -2291,7 +2291,7 @@ A device works in a group with devices of its own release (D-131), so every devi
 group is updated to the same release, and the format of the records and messages may still
 change from one release to the next. The records already leave room for later
 versions: a record of a later `v` is kept and passed on in sync, never applied, and the
-device tells the user to update ([protocol](protocol.md), section 10, "Records of a later
+device tells the user to update ([protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 10, "Records of a later
 version"). CI's `tools/e2e/upgrade.sh` updates members of the last published release to the
 build under test, one at a time. A group of 0.5 is not carried over: 0.6 reads no records of
 version 1, so each member leaves such a group at its first start, keeps its settings, and the

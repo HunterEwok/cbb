@@ -195,16 +195,6 @@ GOARCH=mips GOMIPS=softfloat go test -exec qemu-mips-static ./internal/mdns ./in
 
 ### The other parts
 
-The model of the record rules (Quint, Node; the `model` job in CI runs its scenarios, all but
-the two that take minutes each, when the core or the model changes; the header of the model lists
-its promises for longer random runs):
-
-```sh
-mkdir -p /tmp/npm && cp .github/tools/package*.json /tmp/npm/ && npm ci --prefix /tmp/npm --ignore-scripts   # Quint, by hash
-/tmp/npm/node_modules/.bin/quint test --backend=typescript docs/model/records-v3.qnt
-/tmp/npm/node_modules/.bin/quint run --backend=typescript --invariant=promises --max-steps=25 --max-samples=500 docs/model/records-v3.qnt
-```
-
 cbb and the Rust workspace (the `rust` job in CI). `rust-toolchain.toml` names the one Rust
 that CI, the release and the phones' libraries build with, and rustup takes it for every
 `cargo` run in the repository; the Android app's `cbb.rust` and F-Droid's recipe name the same
@@ -484,7 +474,7 @@ translates it at once. A message of the service or the core goes through `cbb_co
 English `format!` whose places are only `{}` (or `{0}`, `{1}`): the service may run in another
 language than the person's terminal, so it says every message in English, and `cbb` finds the
 template that made it in the catalogs and shows its translation (`l10n::translate`). Logs, wire
-text and the server tools (`cbb-push`, `cbb-bug`, `cbb-digest`) stay English and use
+text and the server tools (`cbb-bug`, `cbb-digest`) stay English and use
 neither; only `cbb-digest`'s mails to the maintainer are translated with `tr!`.
 The test `catalogs_are_complete` fails when a catalog lacks a text of `tr!` or `en!`, or a
 translation changes its places.

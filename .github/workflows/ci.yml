@@ -51,7 +51,6 @@ jobs:
       silica: ${{ steps.parts.outputs.silica }}
       harmony: ${{ steps.parts.outputs.harmony }}
       site: ${{ steps.parts.outputs.site }}
-      model: ${{ steps.parts.outputs.model }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -301,8 +300,7 @@ jobs:
 
   # Sums up the coverage of every part that ran (docs/testing.md, "Coverage")
   # and fails when one falls below its floor in tools/coverage/floor.json,
-  # or a hard gate fails: a closed audit finding whose test is gone, a
-  # format rule no vector refuses.
+  # or a hard gate fails: a closed audit finding whose test is gone.
   coverage:
     name: coverage
     needs: [changes, test, gocover, kit, buildmac, android, rust-coverage, service, trayapp, phonelogic]
@@ -340,7 +338,7 @@ jobs:
           [ -f cov/coverage-ets-harmony.info ] && set -- "$@" -lcov ets-harmony=cov/coverage-ets-harmony.info
           [ -f cov/coverage-ets-harmony-watch.info ] && set -- "$@" -lcov ets-harmony-watch=cov/coverage-ets-harmony-watch.info
           go run ./tools/coverage -floor tools/coverage/floor.json -target 90 -branch-target 80 -core-branch-target 90 \
-            -audit testdata/audit/closed.json -rules core/src -vectors testdata/format \
+            -audit testdata/audit/closed.json \
             -summary "$GITHUB_STEP_SUMMARY" "$@"
 
   build:
@@ -1047,7 +1045,7 @@ jobs:
           printf '[Service]\nIPAddressDeny=\nIPAddressAllow=\n' | sudo tee /etc/systemd/system/cbb.service.d/small.conf >/dev/null
           systemd-analyze verify /etc/systemd/system/cbb.service
           sudo rm -rf /etc/systemd/system/cbb.service /etc/systemd/system/cbb.service.d
-          for u in cbb-push cbb-bug cbb-digest; do
+          for u in cbb-bug cbb-digest; do
             sudo install -m 0755 "target/release/$u" "/usr/local/bin/$u"
             systemd-analyze verify "packaging/linux/$u.service"
             systemd-analyze security --offline=true "packaging/linux/$u.service" --threshold=20
@@ -2772,13 +2770,7 @@ jobs:
           clippy -p cbb-member --no-default-features --all-targets # the MIPS builds
           clippy -p cbb-member --target x86_64-unknown-linux-musl --all-targets # the static Linux builds
           clippy -p cbb-core --features fuzzing # the fuzz targets' readers, without std
-          clippy -p cbb-core --features sim # the simulator in its fuzz target's build
           if grep '^warning' "$log"; then exit 1; fi
-      - name: the core's timed tests, in a build no coverage slows
-        # cbb (Rust) runs the core's tests under coverage, which slows the
-        # code it measures and not the crates it does not, so a test that
-        # compares the two times runs here.
-        run: cargo test --locked -p cbb-core --lib a_full_group_fills_in_about_the_time_of_its_signatures
       - name: cargo clippy for Windows, macOS and FreeBSD (the service builds there too)
         # cargo's own warnings fail it too, as the step cargo clippy.
         run: |
@@ -2873,8 +2865,7 @@ jobs:
       fail-fast: false
       matrix:
         # A share of every test binary's tests each (cargo-nextest's
-        # --partition), as many parts as RUST_PARTS says: two, since the
-        # records' tests at the room's limits take seconds, not minutes.
+        # --partition), as many parts as RUST_PARTS says.
         part: ["1", "2"]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -2902,34 +2893,13 @@ jobs:
           echo "$RUNNER_TEMP/rust-tests/tools" >>"$GITHUB_PATH"
       - name: this part of the workspace's tests (the interop vectors in testdata/interop too), with coverage
         env:
-          CBB_FULL_SIZE: "1" # the records' tests at real size too
           PART: ${{ matrix.part }}
         # nextest unpacks the archive into target/llvm-cov-target, which
-        # has to be there already, empty. The two longest tests (minutes
-        # each) are left out of the shares and run after them, one in each
-        # part: the hash put both into part 1. That second
-        # run unpacks the archive again into an emptied directory, with
-        # the first run's profiles kept aside.
+        # has to be there already, empty.
         run: |
-          long_1='test(=powerloss::a_power_cut_at_every_byte_of_every_save)'
-          long_2='test(=records::tests::differential::a_set_agrees_with_evaluate)'
-          tests() {
-            rm -rf target/llvm-cov-target
-            mkdir -p target/llvm-cov-target
-            cargo llvm-cov nextest --archive-file "$RUNNER_TEMP/rust-tests/rust-tests.tar.zst" --no-report "$@"
-          }
-          tests --partition "hash:$PART/$RUST_PARTS" -E "not ($long_1 | $long_2)"
-          long=
-          case $PART in
-          1) long=$long_1 ;;
-          2) long=$long_2 ;;
-          esac
-          if [ -n "$long" ]; then
-            mkdir -p "$RUNNER_TEMP/profiles"
-            mv target/llvm-cov-target/*.profraw "$RUNNER_TEMP/profiles/"
-            tests -E "$long"
-            mv "$RUNNER_TEMP"/profiles/*.profraw target/llvm-cov-target/
-          fi
+          mkdir -p target/llvm-cov-target
+          cargo llvm-cov nextest --archive-file "$RUNNER_TEMP/rust-tests/rust-tests.tar.zst" --no-report \
+            --partition "hash:$PART/$RUST_PARTS"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: success() || failure()
         with:
@@ -3183,10 +3153,10 @@ jobs:
           cargo build --locked -p cbb-core --release --target riscv32imac-unknown-none-elf
           cargo build --locked -p cbb-core --features tls --release --target riscv32imac-unknown-none-elf
           cargo clippy --locked -p cbb-bus --target riscv32imac-unknown-none-elf -- -D warnings # the second level on the bus, without std
-      - name: what each part of the core costs in a small device's flash (tools/size), against its baseline
+      - name: what each part of the core, and the bus, costs in a small device's flash (tools/size), against its baseline
         run: |
           set -o pipefail
-          cargo clippy --locked -p cbb-size --release --target riscv32imac-unknown-none-elf --features p256,json,records,seal,copy,pair,tls,api -- -D warnings
+          cargo clippy --locked -p cbb-size --release --target riscv32imac-unknown-none-elf --features p256,json,seal,tls,bus,api -- -D warnings
           sh tools/size/size.sh | tee -a "$GITHUB_STEP_SUMMARY"
       - name: the Rust toolchain for Xtensa
         working-directory: ${{ runner.temp }}
@@ -3703,87 +3673,10 @@ jobs:
           path: ${{ runner.temp }}/differential/failures.jsonl
           if-no-files-found: ignore
 
-  model:
-    name: model of the records' rules (Quint)
-    needs: changes
-    # docs/model/records-v3.qnt: the record rules of 0.6, which
-    # core/tests/records_model.rs pins against the core, so a change to
-    # either runs it. Its scenarios in one job of some eight minutes. Two
-    # take more than five minutes each in this simulator,
-    # headWithoutFirstTest and honestRefusesKnownKeyTest, and run with the
-    # random runs of the promises on a server (the model's header).
-    if: needs.changes.outputs.model == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: the model's scenarios
-        # The simulator runs in Node (the typescript backend), so nothing but
-        # the Quint package is downloaded, by hash (.github/tools).
-        run: |
-          mkdir "$RUNNER_TEMP/npm" && cp .github/tools/package.json .github/tools/package-lock.json "$RUNNER_TEMP/npm/"
-          npm ci --prefix "$RUNNER_TEMP/npm" --ignore-scripts --no-audit --no-fund
-          "$RUNNER_TEMP/npm/node_modules/.bin/quint" test --backend=typescript \
-            --match="^(?!headWithoutFirstTest$|honestRefusesKnownKeyTest$)[A-Za-z0-9]*Test$" \
-            docs/model/records-v3.qnt
-
-  format:
-    name: the frozen format (testdata/format)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # Every commit after the base, each checked against its parent.
-          fetch-depth: 0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.sum
-      - name: the vectors match the manifest, and no commit changes a frozen one without counting a break
-        # tools/formatfreeze: once the owner declares the freeze, a listed vector changes only
-        # with a counted break, at most one before 1.0. Runs on every pull request, whatever
-        # it changes, so that no path around it exists.
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if [ -n "$BASE" ]; then
-            go run ./tools/formatfreeze -check -since "$BASE"
-          else
-            go run ./tools/formatfreeze -check
-          fi
-      - name: gen.py writes the same bytes again
-        # In Python 3.13, whose Unicode 15.1 the names' tables follow.
-        run: |
-          out="$RUNNER_TEMP/format"
-          mkdir -p "$out"
-          # The SLH-DSA signer gen.py otherwise builds with Go, which the
-          # container has not: built here, static.
-          (cd testdata/format/check && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/slh-signer" .)
-          docker run --rm -v "$PWD:/src:ro" -v "$out:/out" -v "$RUNNER_TEMP/slh-signer:/usr/local/bin/slh-signer:ro" \
-            -e CBB_SLH_SIGNER=/usr/local/bin/slh-signer -w /src python:3.13-slim sh -euc '
-            pip install -q --no-cache-dir --root-user-action=ignore --require-hashes --only-binary :all: -r testdata/format/requirements.txt
-            python3 -I testdata/format/gen.py /out'
-          # The files gen.py writes; bounds.json, push.json and the mutants
-          # come from their own generators.
-          for f in "$out"/*.json; do
-            g="testdata/format/$(basename "$f")"
-            cmp "$g" "$f" || { echo "gen.py writes $g differently"; exit 1; }
-          done
-          cmp core/src/content/unicode.rs "$out/unicode.rs" || { echo "gen.py writes core/src/content/unicode.rs differently"; exit 1; }
-          cmp testdata/format/check/unicode.go "$out/check/unicode.go" || { echo "gen.py writes testdata/format/check/unicode.go differently"; exit 1; }
-      - name: the second reader, in Go (testdata/format/check)
-        # The Rust core reads the same vectors in the rust job (format::, msg::).
-        working-directory: testdata/format/check
-        run: go run . ..
-
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, avahi, desktop, packaging, windows, kit, app, trayapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential, model, format]
+    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, avahi, desktop, packaging, windows, kit, app, trayapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

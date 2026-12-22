@@ -179,7 +179,7 @@ pub fn action(h: &Header) -> String {
 
 /// Whether the action of h is one a prompt shows whole: each of its device,
 /// name, new name and value at most as long as a device's name may be (64
-/// bytes, docs/format.md section 4.1). A longer one is refused rather than
+/// bytes, docs/protocol.md, section 1). A longer one is refused rather than
 /// shown cut, so that no part of what is confirmed falls out of sight.
 pub fn action_fits(h: &Header) -> Result<()> {
     for part in [&h.device, &h.name, &h.new_name, &h.value] {
@@ -209,7 +209,7 @@ fn quoted(s: &str) -> String {
 
 /// c as it shows, or its code for one that would hide.
 fn shown(c: char) -> String {
-    if c.is_control() || cbb_core::format::is_hidden(c) { format!("\\u{{{:x}}}", c as u32) } else { c.to_string() }
+    if c.is_control() || cbb_core::names::is_hidden(c) { format!("\\u{{{:x}}}", c as u32) } else { c.to_string() }
 }
 
 /// The prompt's text for h in the user's language, and on a line of its
@@ -843,13 +843,15 @@ mod mac {
 
     use super::{CANCELLED, UNAVAILABLE};
     use crate::error::{Error, Result};
-    use crate::sekey::CFDictionaryCallBacks;
 
     type OSStatus = i32;
     type AuthorizationRef = *mut c_void;
     type CFTypeRef = *const c_void;
     type CFStringRef = CFTypeRef;
     type CFDictionaryRef = CFTypeRef;
+
+    #[repr(C)]
+    struct CFDictionaryCallBacks([usize; 6]);
 
     #[repr(C)]
     struct AuthorizationItem {

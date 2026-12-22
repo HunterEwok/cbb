@@ -18,8 +18,8 @@
 # it, so a wrong path fails on every pull request, not only at a release.
 # cbb-helper (cbb-helper.exe), when it was built beside the binary, goes
 # beside cbb, where the Rust cbb looks for it (docs/design.md, "The service
-# and its helper"); so do, on Linux, cbb-push, the push service, cbb-bug,
-# the receiver of bug reports, and cbb-digest, the collector. Each
+# and its helper"); so do, on Linux, cbb-bug, the receiver of bug
+# reports, and cbb-digest, the collector. Each
 # Go program packed adds its modules' notices.
 # The binary is the Rust cbb. With RUST_NOTICES naming a file, the notices
 # of the Rust cbb's crates (packaging/notices.sh TARGET) come first.
@@ -93,7 +93,7 @@ exe=
 [ ! -f "$(dirname "$bin")/cbb-helper$exe" ] || helper=$(dirname "$bin")/cbb-helper$exe
 # The servers, when they were built beside the binary.
 servers=
-for server in cbb-push cbb-bug cbb-digest; do
+for server in cbb-bug cbb-digest; do
 	[ ! -f "$(dirname "$bin")/$server$exe" ] || servers="$servers $server"
 done
 # The Go programs packed, by their folders, for their modules' notices.

@@ -3,7 +3,7 @@
 
 // Package clip holds what the helper's and the desktop's clipboards share
 // about a copy: its kind, how its text reached the member that made it,
-// and the manifest of its images and files (docs/format.md, section 10).
+// and the manifest of its images and files (docs/protocol.md, section 1).
 // The member that syncs the copies is the Rust core's.
 package clip
 

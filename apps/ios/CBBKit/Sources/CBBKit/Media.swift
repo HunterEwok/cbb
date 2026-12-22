@@ -3,7 +3,7 @@
 
 import Foundation
 
-/// The names of a copy's files (docs/format.md, section 10.3), checked as
+/// The names of a copy's files (docs/protocol.md, section 1), checked as
 /// Go's package clip does: the app makes the names of the files the user
 /// shares ones every system takes before they go to the engine.
 public enum Media {

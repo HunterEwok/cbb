@@ -10,9 +10,8 @@ import (
 	"testing"
 )
 
-// TestSealVector: testdata/interop/go-sekey-seal.json, which the Rust
-// service's sekey.rs checks its sealing against, is what Seal makes: the
-// enclave key there is the software key whose scalar is its blob.
+// TestSealVector: testdata/interop/go-sekey-seal.json is what Seal makes:
+// the enclave key there is the software key whose scalar is its blob.
 func TestSealVector(t *testing.T) {
 	b, err := os.ReadFile("../../testdata/interop/go-sekey-seal.json")
 	if err != nil {

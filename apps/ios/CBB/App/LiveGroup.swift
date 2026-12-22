@@ -193,9 +193,6 @@ final class LiveGroup: GroupController {
     /// How long the button waits for a computer to connect before it says
     /// none is, in milliseconds.
     static let connectWaitMS: UInt32 = 5000
-    /// How often the phone reads the push face and renewals the member
-    /// keeps, which come without an event.
-    static let pushPoll: Duration = .seconds(15)
     /// The member port the phone takes members on on the local network, as the
     /// computers'; another when it is taken.
     static let memberPort: UInt32 = 8764
@@ -227,7 +224,6 @@ final class LiveGroup: GroupController {
 
     func observe(_ changed: @escaping @MainActor () -> Void) { onChange = changed }
     private var events: Task<Void, Never>?
-    private var poll: Task<Void, Never>?
     private var browser: BonjourBrowser?
     private var relay: Relay?
     /// Whether the app is in front.
@@ -460,19 +456,15 @@ final class LiveGroup: GroupController {
     }
 
     /// The engine runs a group now, made or joined or kept from before: the
-    /// phone reads the group, hands the engine the group's key it holds and
-    /// the push registration, finds the computers, and sends what Share
-    /// left.
+    /// phone reads the group, hands the engine the group's key it holds,
+    /// finds the computers, and sends what Share left.
     private func joined() {
         if !inGroup { inGroup = true }
-        PushSetup.shared.sink = { [weak self] frame in self?.sendPush(frame) }
         Task {
             await tellAbilities()
             await refresh()
             await handGroupKey()
-            sendPush(PushSetup.shared.frame())
             startBrowsing()
-            startPoll()
             if background { _ = try? await call(.hostPause(.init())) }
             await sendShared()
         }
@@ -496,29 +488,6 @@ final class LiveGroup: GroupController {
         // they are turned off in iOS's settings.
         if PushSetup.accessGroup != nil, UserDefaults.standard.bool(forKey: PushSetup.onKey) != a.pushAllowed {
             PushSetup.shared.set(on: a.pushAllowed)
-        }
-    }
-
-    /// Hands the engine the push registration, which the member sends to
-    /// every member it connects to.
-    private func sendPush(_ frame: Data?) {
-        Task {
-            var p = Cbb_Api_V1_HostPushSend()
-            p.frame = frame ?? Data()
-            do { try await call(.hostPushSend(p)) } catch {
-                modeLog.error("handing the engine the push registration: \(String(reflecting: error), privacy: .public)")
-            }
-        }
-    }
-
-    private func startPoll() {
-        poll?.cancel()
-        poll = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: Self.pushPoll)
-                guard let self, self.inGroup else { return }
-                await self.takePush()
-            }
         }
     }
 
@@ -715,7 +684,6 @@ final class LiveGroup: GroupController {
     /// older than the state held.
     private func apply(_ s: Cbb_Api_V1_AppState) -> Bool {
         if let old = state, old.epoch == s.epoch, old.revision >= s.revision { return false }
-        let before = connectedIDs
         let role = snapshot?.role
         state = s
         snapshot = s.hasGroup ? s.group : nil
@@ -725,7 +693,6 @@ final class LiveGroup: GroupController {
         notices = s.notices
         relay?.computers(Set(s.devices.filter { !$0.self_p && $0.kind != .phone && $0.kind != .watch }.map(\.id.hex)))
         if snapshot?.role != role { Task { await handGroupKey() } }
-        if !connectedIDs.subtracting(before).isEmpty { syncedSoon() }
         return true
     }
 
@@ -743,60 +710,6 @@ final class LiveGroup: GroupController {
         var c = Cbb_Api_V1_IntentCancel()
         c.id = id
         try await call(.intentCancel(c))
-    }
-
-    /// The group's records count as synced with a member once one has
-    /// stayed connected for 30 s (the member takes its records at the
-    /// connection's start): that spends the push hints-only marks from
-    /// before which the records contradict.
-    private func syncedSoon() {
-        let before = connectedIDs
-        guard !before.isEmpty else { return }
-        let since = Date()
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(30))
-            guard let self else { return }
-            await self.refresh()
-            let stayed = self.connectedIDs.intersection(before)
-            if !stayed.isEmpty { PushSetup.shared.synced(at: since, peers: stayed, recordsAt: nil) }
-        }
-    }
-
-    /// The group's face toward the push service and each `push-renew`
-    /// members sent: the group registers with the face, and again for each
-    /// renewal.
-    private func takePush() async {
-        guard inGroup else { return }
-        if let face = try? await ask(.hostPushFace(.init()), "host.push.face", { if case let .hostPushFace(f) = $0 { f.face } else { nil } }),
-           !face.isEmpty {
-            PushSetup.shared.face(face)
-        }
-        let renewals: [Cbb_Api_V1_HostPushRenewalsResult.Renewal] = (try? await ask(.hostPushRenewals(.init()), "host.push.renewals") {
-            if case let .hostPushRenewals(r) = $0 { r.renewals } else { nil }
-        }) ?? []
-        for r in renewals { PushSetup.shared.renew(slot: r.slot, ahead: r.ahead) }
-        await takeOpening()
-    }
-
-    /// What the push vault last got from `takeOpening`, by its hash: the
-    /// vault is written only when it changes.
-    private var openingSaved: Int?
-
-    /// What opens a copy in a push while the app is closed (the sealing
-    /// secrets, the devices as origins, the window and the group's
-    /// standing), into the push vault whenever it changed: a rotation of
-    /// the sealing key or a change of the group's devices shows here at the
-    /// next poll.
-    private func takeOpening() async {
-        guard let o = try? await ask(.hostPushOpening(.init()), "host.push.opening", {
-            if case let .hostPushOpening(o) = $0 { o } else { nil }
-        }) else { return }
-        let hash = o.hashValue
-        guard hash != openingSaved else { return }
-        PushSetup.shared.opening(sealing: o.sealing.map { Push.Sealing(epoch: $0.epoch, secret: $0.secret) },
-                                 origins: o.origins.map { Push.Origin(key: $0.key, rights: $0.rights, frozen: $0.frozen) },
-                                 windowMS: o.windowMs, halted: o.halted, tooOld: o.tooOld)
-        openingSaved = hash
     }
 
     /// The group's key level (Records.keyLevels) on the root phone; nil
@@ -1025,8 +938,7 @@ final class LiveGroup: GroupController {
     }
 
     /// Seals the new group's recovery key onto a YubiKey plugged in or held
-    /// to the phone (docs/protocol.md, "The recovery key on a YubiKey
-    /// (0.6)"): the core speaks PIV, behind the card's PIN, and puts it in
+    /// to the phone (docs/protocol.md, "The recovery key on a YubiKey"): the core speaks PIV, behind the card's PIN, and puts it in
     /// the card's first empty retired slot, named for this group. The
     /// creation of the group ends with it.
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws {
@@ -1042,7 +954,7 @@ final class LiveGroup: GroupController {
     }
 
     /// Opens this phone's home window on a group of 0.6 (docs/protocol.md,
-    /// "Pairing in 0.6"): the member port listens, the window is announced
+    /// section 6): the member port listens, the window is announced
     /// by Bonjour, and shown gets the QR code and the six digits. A device
     /// that dials proves the digits; nobody is asked. Returns the name of
     /// the device that joined; the window closes when it does, when its
@@ -1319,7 +1231,7 @@ final class LiveGroup: GroupController {
     // MARK: Inviting from afar
 
     /// Opens a remote invitation through a hub of the group
-    /// (docs/protocol.md, section 12, "Through the hub"), for one device,
+    /// (docs/protocol.md, section 12), for one device,
     /// for lifetime seconds. ask asks the user whether to admit a device
     /// that proved it knows the secret; on yes Face ID unlocks the group's
     /// key. ended gets the admitted device's name, or why the invitation
@@ -1466,8 +1378,6 @@ final class LiveGroup: GroupController {
         browser?.stop()
         relay = nil
         browser = nil
-        poll?.cancel()
-        poll = nil
         _ = try? await call(.hostGroupKey(.init()))
         engine?.close()
         engine = nil
@@ -1483,8 +1393,7 @@ final class LiveGroup: GroupController {
     }
 
     /// Unfreezes an admin computer that another admin froze
-    /// (docs/protocol.md, section 10, "Removals and freezes keep what the
-    /// author saw").
+    /// (docs/protocol.md, section 10).
     func unfreeze(_ id: String) async throws {
         var t = Cbb_Api_V1_AdminsThaw()
         t.device = Data(hex: id) ?? Data()
@@ -1666,8 +1575,7 @@ final class LiveGroup: GroupController {
         try await command(String(localized: "Run a quick action", bundle: .app), id, c)
     }
 
-    /// Makes a phone or a computer an admin (docs/protocol.md, section 10,
-    /// "Admins"): the root key, after Face ID, certifies the admin key the
+    /// Makes a phone or a computer an admin (docs/protocol.md, section 10): the root key, after Face ID, certifies the admin key the
     /// device offers. A key in a file is never an admin's (Failure.fileKey;
     /// D-151), nor a rootless install's (Failure.rootless).
     func makeAdmin(_ id: String) async throws {
@@ -1685,7 +1593,7 @@ final class LiveGroup: GroupController {
 
     /// Sets how long a copy (ms) or a secret (secretMS) lives, the other
     /// nil to keep it: a copies record, signed after Face ID by the root or
-    /// an admin (docs/protocol.md, section 10, "The copies setting").
+    /// an admin (docs/protocol.md, section 10).
     func setTtl(ms: Int64?, secretMS: Int64?) async throws {
         var l = Cbb_Api_V1_GroupLifetimes()
         if let ms { l.copyMs = UInt64(max(0, ms)) }
@@ -1706,8 +1614,7 @@ final class LiveGroup: GroupController {
         try await admin(String(localized: "Change whether the group requires attestation", bundle: .app), .groupKeyLevel(l))
     }
 
-    /// Adds the group's watch with its key (docs/protocol.md, section 10,
-    /// "Watches"; D-140, D-148): the root's or an admin's key, after Face
+    /// Adds the group's watch with its key (docs/protocol.md, section 10; D-140, D-148): the root's or an admin's key, after Face
     /// ID, signs its device record with the role watch, a member until the
     /// root makes it an admin as any device.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission {
@@ -1914,7 +1821,7 @@ final class LiveGroup: GroupController {
     // MARK: Restoring the group
 
     /// Restores the group with its recovery key on this phone in no group
-    /// (docs/protocol.md, "Restoring with the recovery key"): a new root key
+    /// (docs/protocol.md, section 6): a new root key
     /// in the Secure Enclave behind Face ID, then the engine reads the key,
     /// and the app browses the local network by Bonjour for the devices of
     /// the group the sheet names and hands them over; the engine takes the

@@ -16,7 +16,7 @@ a watch's key, like a phone's, needs its person; a watch is never a hub
 ([D-134](0134-hub-is-never-a-phone.md)). The watch's key signs the whole message of a record or a
 command, never a digest: the core signs through `ExternalKey::sign_data` and checks what comes back
 (`identity::sign_external`), the watch reads the message through the core before it signs
-(`describe_signed`, which refuses anything but a record's or a command's message), and the phone
+(which refuses anything but a record's or a command's message), and the phone
 carries it over its link: the API's process `watch_sign` (state `need_signature`, answer
 `signature`) or `cbb_member_manage_watch`.
 

@@ -110,7 +110,6 @@ var modulePins = []struct {
 	re           *regexp.Regexp
 }{
 	{"go-libpcsclite (member/src/third_party)", "github.com/gballet/go-libpcsclite", regexp.MustCompile(`go-libpcsclite at (v\S+?)\.\s`)},
-	{"mote, for CPace (core/src/third_party)", "rsc.io/cmd/mote", regexp.MustCompile(`rsc\.io/cmd/mote\) (v[0-9.]*[0-9])`)},
 }
 
 // espRe finds the esp-hal commit the firmware builds; its age is the

@@ -31,12 +31,6 @@ name = "cbb-digest"
 path = "src/digest_main.rs"
 required-features = ["web"]
 
-# The push service (src/pushd).
-[[bin]]
-name = "cbb-push"
-path = "src/push_main.rs"
-required-features = ["web"]
-
 # cbbw.exe, the same program without a console window, which Windows starts
 # at sign-in for the agent (packaging/windows/install.ps1).
 [[bin]]
@@ -62,9 +56,9 @@ testhooks = ["dep:cpb"]
 # fuzzing opens the service's readers of outside input to the cargo fuzz
 # targets in fuzz/ (src/fuzzing.rs).
 fuzzing = []
-# web: the web's TLS and RSA, which the project's servers (cbb-push, cbb-bug,
-# cbb-digest) and Windows Hello need.
-web = ["cbb-core/web", "dep:rustls", "dep:rustls-platform-verifier", "dep:rsa"]
+# web: the web's TLS and RSA, which the project's servers (cbb-bug, cbb-digest),
+# the ways to the push platforms and Windows Hello need.
+web = ["cbb-core/web", "dep:rustls", "dep:rsa"]
 
 [dependencies]
 # The app API on the service's sockets (src/service/api.rs).
@@ -82,12 +76,12 @@ sha2 = "0.11"
 # JPEG, in pure Rust.
 png = "0.18.1"
 zune-jpeg = { version = "0.5.15", default-features = false, features = ["std"] }
-# Keys in a Mac's Secure Enclave (src/sekey.rs): checking the enclave's
-# signatures and sealing secrets as Go's internal/sekey does.
+# Keys on P-256: a YubiKey's certificates (src/piv), the token for APNs and
+# Web Push's encryption (src/pushd).
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "ecdh"] }
 hkdf = "0.13"
 aes = "0.9"
-# The push service's way to FCM (src/pushd/fcm.rs): a Google service
+# The way to FCM (src/pushd/fcm.rs): a Google service
 # account's key is RSA, and its OAuth assertion RS256. Signing only, in
 # constant time on crypto-bigint, which the core already brings.
 rsa = { version = "0.10.0", default-features = false, features = ["std", "encoding", "pkcs1v15"], optional = true }
@@ -98,17 +92,11 @@ des = "0.9"
 getrandom = { version = "0.4", features = ["std"] }
 # The texts of the clipboard are wiped when they go (src/service/clipboard.rs).
 zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
-hmac = "0.13"
 # The ready-made test group of a build for tests (src/service/testgroup.rs).
 cpb = { workspace = true, optional = true }
 base64 = "0.23.1"
 # The servers' HTTPS (src/tls.rs), with the core's provider.
 rustls = { version = "0.23.46", default-features = false, features = ["std"], optional = true }
-
-# The system's own trust on Apple's systems and Windows, which keep no CA
-# file that every program may read (src/tls.rs); the others read theirs.
-[target.'cfg(any(target_vendor = "apple", windows))'.dependencies]
-rustls-platform-verifier = { version = "0.7.1", optional = true }
 
 # AF_UNIX sockets, the socket's access list, the process's user and the
 # service's control on Windows (src/sys).

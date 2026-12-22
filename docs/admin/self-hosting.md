@@ -162,7 +162,7 @@ it once when you run the command (preferring IPv4), so re-run the command if the
 address changes. Run `cbb global` on the hub to verify registration.
 
 The forwarder needs no per-group configuration. Each hub registers using its group's rotating
-**server credentials** ([Protocol](../protocol.md), sections 13 and 18), and every group stays
+**server credentials** ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), sections 13 and 18), and every group stays
 isolated from the others. The forwarder logs nothing about hubs or clients and stores only its key
 and a table of hashed period tags on disk (see [What the server keeps](#what-the-server-keeps)).
 
@@ -264,7 +264,7 @@ A blind relay serves either a fixed list of groups (`-group`) or any group that 
    ```
 
    To run an open relay that serves any registering group within per-group and per-network limits
-   ([Protocol](../protocol.md), section 14),
+   ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 14),
    set `CBB_RELAY_FLAGS=-open` instead of `-group`.
 
 3. On your group's **main device** (*root*), configure the relay in the group's settings:
@@ -285,7 +285,7 @@ A blind relay serves either a fixed list of groups (`-group`) or any group that 
    - **Main phone:** Open **Settings > Advanced settings > Blind relay**, enter the address and
      key, and confirm.
 
-Only the main device can set the group's relays ([Protocol](../protocol.md), section 10). Every
+Only the main device can set the group's relays ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 10). Every
 other device in the group receives the relay setting automatically from the group's signed settings
 and meets there whenever syncing over the internet (**Internet**) is on and the devices are not on
 the same local network.
@@ -298,7 +298,7 @@ nothing. A blind relay speaks plain WireGuard only.
 - **Use the project's open relay (`cbb.tools:8765`):** Run `sudo cbb global relay default` on the
   main computer (or select the project's relay in **Settings > Advanced settings > Blind relay** on
   the main phone). Devices track key and address changes for `cbb.tools:8765` automatically through
-  signed project lists ([Protocol](../protocol.md), section 14, "The project's relay").
+  signed project lists ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 14, "The project's relay").
 - **Stop using any blind relay:** Run `sudo cbb global relay off` on the main computer (or tap
   **Leave the relay** in **Settings > Advanced settings > Blind relay** on the main phone).
 - **Replace the relay's key:** If you generate a new `relay.pem`, run
@@ -322,7 +322,7 @@ Both `cbb-forward` and `cbb-relay` store minimal operational data and never log 
 - **Minimal files on disk:** The relay keeps only `relay.pem`. The forwarder keeps `forwarder.pem`
   (which also holds its XHTTP path) and `forward-state.json`, a table of hashed period tags and
   newest credential versions that names no group and expires with each 35-day credential period
-  ([Protocol](../protocol.md), section 13, "What it keeps").
+  ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 13, "What it keeps").
 - **In-memory state while connected:** Both servers keep active network addresses in memory to
   route packets, and the relay tracks which temporary device pseudonyms of a group are online
   together. That state disappears when a device disconnects or the server restarts.
@@ -334,7 +334,7 @@ Anyone with access to the server or its network can observe:
 
 - The IP addresses of hubs and devices connecting to the server, connection times, and traffic
   volume.
-- Whatever the server holds in memory, if memory is inspected (see [Protocol](../protocol.md),
+- Whatever the server holds in memory, if memory is inspected (see [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md),
   section 13, "What the forwarder learns", and the notice displayed by `cbb global relay`).
 
 Neither the server nor the hosting provider can read clipboard text, images, or files: every copy

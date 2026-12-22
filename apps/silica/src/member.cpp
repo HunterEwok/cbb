@@ -706,7 +706,7 @@ bool Member::listen(Failure *failure)
     }
     if (m_listening)
         return true;
-    // The member port, else any free one (docs/protocol.md, "Discovery").
+    // The member port, else any free one (docs/protocol.md, section 3).
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_listen_tag);
     r.op.host_listen.port = 7700;
     Api::Response a(cbb_api_v1_Response_fields);

@@ -147,7 +147,7 @@ type Header struct {
 	Refused     bool   `json:"refused,omitempty"`
 	NoLockCheck bool   `json:"no_lock_check,omitempty"`
 	// Why, with Refused in an injected answer, is the word of the
-	// catalogue the refusal is (cbb_core::wire::why: "locked",
+	// catalogue the refusal is (cbb_core::refusal: "locked",
 	// "no_target", "enter_off", "app_closed"), which the sender says in its
 	// language; empty when none fits.
 	Why string `json:"why,omitempty"`
@@ -291,7 +291,7 @@ type Status struct {
 	// Stop says how far the group's records stop the exchange: "secrets"
 	// (no member sends a secret) or "full" (the members exchange records
 	// only), empty when nothing stops; Conflicts say why
-	// (docs/protocol.md, section 10, "Stopping the exchange").
+	// (docs/protocol.md, section 10).
 	Stop string `json:"stop,omitempty"`
 	Role string `json:"role"`
 	OS   string `json:"os,omitempty"` // this device's operating system

@@ -24,7 +24,6 @@ Release builds ignore them ([Maintaining](../maintainers/README.md), "Test build
 | `/usr/local/etc/cbb/cbb.env` | FreeBSD, OPNsense | Installer (`--port`, `--home-cgnat`); `CBB_INTERFACES` by hand | Same `KEY=value` format as `/etc/cbb/cbb.env`; passed by rc.d. |
 | `HKLM\SYSTEM\CurrentControlSet\Services\cbb` (`Environment` multi-string value) | Windows | `install.ps1` (`-Port`, `-HomeCgnat`); `CBB_INTERFACES` by hand (preserved by `install.ps1`) | Same `NAME=value` entries as `cbb.env`. |
 | `/etc/config/cbb` | OpenWrt | Package/installer, then you (UCI) | `port`, firewall `zone` list (translated into `CBB_INTERFACES`), and `wait_ntp` (delay start until NTP sets the clock). Apply changes with `/etc/init.d/cbb reload`. |
-| `/etc/cbb/push.env` | Push service (`cbb-push.service`) | Operator | `CBB_PUSH_FLAGS`; see `packaging/linux/cbb-push.service`. |
 | `/etc/cbb/digest.env` | Collector (`cbb-digest.service`) | Operator | `CBB_DIGEST_FLAGS`; see `packaging/linux/cbb-digest.service`. |
 | `/etc/cbb/digest/machines.json` | Collector (`cbb-digest`) | `cbb-digest machine NAME` | The SHA-256 of each machine's token, by its name ([Maintaining](../maintainers/bugs-and-collector.md#the-collector), "The collector"). |
 
@@ -41,7 +40,7 @@ A variable set in the process environment takes precedence over the same key in 
 | Variable | Read by | Meaning |
 |---|---|---|
 | `CBB_CONTAINER` | Service | Set by the Docker image (`docker`): marks the service as running in a container with file-backed keys, preventing `cbb new` and suppressing admin key offers unless `CBB_KEYS_IN_FILE=yes`. |
-| `CBB_DEBUG` | `cbb`, service, tray app, `cbb-push` | In `cbb`, `1`/`true`/`yes` shows underlying error details and `0`/`false`/`no` hides them (overrides build default; overridden by `-debug`). In the service environment, `1` also logs every step of the bus ([On the bus](../bus.md)). In `cbb-push`, `1` logs periodic counts and verbose diagnostics. The Mac and tray apps pass `CBB_DEBUG` to `cbb` according to their **Show error details** setting. An engine of the app API reports the same mode in `engine.hello` unless the app gives its own ([the app API](../api.md#errors-and-logs)). |
+| `CBB_DEBUG` | `cbb`, service, tray app | In `cbb`, `1`/`true`/`yes` shows underlying error details and `0`/`false`/`no` hides them (overrides build default; overridden by `-debug`). In the service environment, `1` also logs every step of the bus ([On the bus](../bus.md)). The Mac and tray apps pass `CBB_DEBUG` to `cbb` according to their **Show error details** setting. An engine of the app API reports the same mode in `engine.hello` unless the app gives its own ([the app API](../api.md#errors-and-logs)). |
 | `CBB_HOME_CGNAT` | Installers | `1` treats `100.64.0.0/10` (carrier-grade NAT range) as part of the local network in firewall rules and outbound network limits (`cgnat.conf` on Linux, Windows Firewall rule). Unset or `0` treats it as external. Managed with `--home-cgnat on\|off` (`-HomeCgnat on\|off` on Windows). |
 | `CBB_INTERFACES` | Installers | Comma- or space-separated network interface names (for example `br-lan,br-iot`) restricting mDNS and the member port. Unset or empty uses all interfaces. Set automatically from UCI zones on OpenWrt. |
 | `CBB_KEYS_IN_FILE` | Service (in a container) | `yes` allows a container (`CBB_CONTAINER` set) to create a group or offer an admin key stored in files inside its volume. |
@@ -69,7 +68,6 @@ A variable set in the process environment takes precedence over the same key in 
 | `CBB_BACKUP_MOUNT` | `site/deploy/cbb-backup-pull.sh` | A mount point that must be open before a pull, such as an encrypted disk unlocked by hand; an alert when it is not. |
 | `CBB_BACKUP_PORT` | `site/deploy/cbb-backup-pull.sh` | The server's SSH port for the pull (22 by default). |
 | `CBB_BACKUP_SERVER` | `site/deploy/cbb-backup-pull.sh` | The server the backup computer pulls from (`cbb.tools` by default). |
-| `CBB_PUSH_FLAGS` | `cbb-push.service` | Command-line flags passed to `cbb-push` (`-apns-team`, `-apns-key-id`, `-apns-sandbox-key-id`, and `-new-state` on first start only; platform keys come from systemd credentials). |
 | `CBB_DIGEST_FLAGS` | `cbb-digest.service` | Command-line flags passed to `cbb-digest` (`-ai-url`, `-ai-model`, `-mail-url`, `-mail-db`, `-mail-query`, `-github-workflows`, `-weekly-hour`; its secrets come from systemd credentials). |
 | `CBB_DIGEST_TOKEN` | `cbb-digest send` | The machine's own token, which `cbb-digest machine NAME` printed on the collector's server. |
 | `CBB_TRAFFIC_IFACE` | `site/deploy/cbb-traffic.sh` | Network interface measured for server traffic accounting ([The servers' budget](../relay-budget.md#money-and-traffic)); defaults to the default-route interface. |
@@ -123,11 +121,7 @@ These variables do not affect standard installations. See
 | `CBB_OS_RELEASE` | Linux `install.sh` | Alternate `/etc/os-release` path for testing (for example simulating `ID=steamos`). |
 | `CBB_PF_CONF` | FreeBSD firewall script | Alternate `pf.conf` path instead of `/etc/pf.conf` for testing. |
 | `CBB_PI` | ZX Spectrum Next `drvtest` install tests | Alternate Pi binary path in place of `build/PIBRIDGE`. |
-| `CBB_PUSH_LIVE_ADDR` | Manual `cbb-push` live test (`live_push_to_a_phone`) | Address of a running `cbb-push` instance. |
-| `CBB_PUSH_LIVE_KIND` | Manual `cbb-push` live test | Sealed notification kind: `event` (default) or `waits`. |
-| `CBB_PUSH_LIVE_PIN` | Manual `cbb-push` live test | Base64 key pin of the target `cbb-push` instance. |
-| `CBB_PUSH_LIVE_REG` | Manual `cbb-push` live test | Base64 phone push registration token (from app launch argument `-PushTestTools YES`). |
-| `CBB_PUSH_LIVE_ROOTS` | Manual `cbb-push` live test | CA certificate bundle for checking Apple's sandbox APNs server. |
+| `CBB_PUSH_LIVE_ROOTS` | Live test of the push platforms | CA certificate bundle for checking Apple's sandbox APNs server. |
 | `CBB_RELEASE_BUILD` | Release workflow Rust build | `1` causes compilation to fail if any test-only feature (`benchtime`, `testhooks`, `fuzzing`) is enabled. |
 | `CBB_RELEASE_DIR` | `get.sh`, `get.ps1`, `cbb update` (`testhooks` build only) | Local directory supplying release files instead of downloading over the network. Ignored by release builds of `cbb`. |
 | `CBB_RELEASE_PQ_DIR` | `tools/release-sign` | Directory holding age-encrypted post-quantum halves of hardware release keys (`~/.config/cbb-release/pq` by default). |
@@ -164,11 +158,9 @@ These variables do not affect standard installations. See
 | `CBB_UI_BROWSER` | Tray window tests | Path to Chrome, Chromium, or Edge binary for running tray UI tests. |
 | `CBB_UNLINKED` | ZX Spectrum Next simulated SD card | Directory where files deleted by `.cbb` are backed up for inspection. |
 | `CBB_UPDATE_SCREENSHOTS` | Tray window tests | Any non-empty value regenerates reference screenshots in `apps/desktop/testdata/screenshots`. |
-| `CBB_UPDATE_VECTORS` | `cbb-core` keyboard and push tests | `1` regenerates keyboard layout test vectors (`cargo test -p cbb-core keyboard`). |
+| `CBB_UPDATE_VECTORS` | `cbb-core` keyboard tests | `1` regenerates keyboard layout test vectors (`cargo test -p cbb-core keyboard`). |
 | `CBB_VERDICTS` | Cross-implementation verdict tests | Path to a `tools/difffuzz gen` corpus ([Differential fuzzing](../differential.md)). |
 | `CBB_VERDICTS_OUT` | Cross-implementation verdict tests | Output file path for verdict results (one line per case). |
 | `CBB_WATCH` | `apps/ios/screenshots.sh` | Simulator for the Apple Watch's store screenshots (`Apple Watch Series 11 (46mm)` by default). |
 | `CBB_WATCH_TOOLCHAIN` | `ffi/bind.sh watch`, `watch-sim` | Rust toolchain that builds the Apple Watch's core from source (the nightly the script pins by default; watchOS is a tier 3 target). |
 | `CBB_WEEKLY_SCENARIO` | `tools/bench/weekly.sh` | Restricts the weekly fleet bench run to specified `-scenario` names. |
-| `CBB_WRITE_BOUNDS` | `cbb-core` tests | Any non-empty value regenerates `testdata/format/bounds.json` and the bounds table in `docs/protocol.md` from `core/src/bounds.rs`. |
-| `CBB_WRITE_MUTANTS` | `cbb-core` tests | `1` regenerates `testdata/format/wave4-mutants.json` from current reader outputs. |

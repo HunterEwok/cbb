@@ -1828,6 +1828,7 @@ member/src/lib.rs leave_asks_what_it_deletes_and_whom_it_removes D-160: the comm
 member/src/lib.rs status_and_leave_through_the_service D-160: the command line that joined, asked and left on the records of 0.6 is gone; member/tests/cli_commands.rs checks what it says now
 member/src/link/tests.rs a_bad_message_is_an_error D-160: the member link of 0.6 is gone; the bus carries messages between devices
 member/src/link/tests.rs a_change_of_root_reaches_a_member D-160: the member link of 0.6 is gone; the bus carries messages between devices
+member/src/link/tests.rs a_list_alone_is_a_change D-160: the member link of 0.6 is gone; the bus carries messages between devices
 member/src/link/tests.rs a_record_written_while_connected_reaches_the_peer D-160: the member link of 0.6 is gone; the bus carries messages between devices
 member/src/link/tests.rs a_stopped_member_takes_the_change_from_a_proof_peer D-160: the member link of 0.6 is gone; the bus carries messages between devices
 member/src/link/tests.rs a_stranger_gets_no_records D-160: the member link of 0.6 is gone; the bus carries messages between devices
@@ -2340,3 +2341,938 @@ internal/group/names_test.go TestServerCertificate D-160: no server takes a cert
 tools/pins/main_test.go TestXrayPin D-160: no Go module of Xray-core is pinned any more
 apps/zxnext/drvtest/tests/install.rs joins_a_home_window_with_its_six_digits D-160: the pairing window of 0.6, which had an ID and a key hash in its mDNS answer, is gone
 internal/control/control_test.go TestNeedsAdmin D-160: no Go program asks any more which socket a command needs; cbb's own rule is tested in member/src/control.rs
+core/src/api.rs reads_invitations D-160: the invitations of 0.6 are gone with its joining; the bus makes and reads the codes of a new device
+core/src/api.rs why_answers_the_vectors D-160: what each device may do comes from the engine, whose tests check it (engine/tests)
+core/src/api/set.rs a_list_alone_is_a_change D-160: the group set file of 0.6 is gone; the bus keeps the group
+core/src/api/set.rs an_admin_signs_its_ack_first D-160: the group set file of 0.6 is gone; the bus keeps the group
+core/src/api/set.rs changes_the_root D-160: the group set file of 0.6 is gone; the bus keeps the group
+core/src/api/set.rs settings_keep_the_groups_servers D-160: the group set file of 0.6 is gone; the bus keeps the group
+core/src/api/set.rs the_file_is_pinned D-160: the group set file of 0.6 is gone; the bus keeps the group
+core/src/api/set.rs writes_adds_and_views_a_group D-160: the group set file of 0.6 is gone; the bus keeps the group
+core/src/api/signed.rs describe_signed_reads_records_and_commands D-160: the records and commands of 0.6 are gone, so nothing describes one before it is signed
+core/src/awg.rs reads_and_writes_the_settings D-160: the AmneziaWG settings of 0.6 are gone with its tunnel
+core/src/awg.rs refuses_what_go_refuses D-160: the AmneziaWG settings of 0.6 are gone with its tunnel
+core/src/beacon.rs an_admin_device_says_which_set_it_saw_and_when D-160: the beacons of 0.6 are gone; the host tells the state of the group
+core/src/beacon.rs beacon_rows D-160: the beacons of 0.6 are gone; the host tells the state of the group
+core/src/beacon.rs beacons_tell_how_fresh_a_set_is D-160: the beacons of 0.6 are gone; the host tells the state of the group
+core/src/beacon.rs behind_follows_the_newest_checkpoint_and_the_age_of_a_beacon D-160: the beacons of 0.6 are gone; the host tells the state of the group
+core/src/beacon.rs one_admins_time_never_hides_the_evidence_of_another D-160: the beacons of 0.6 are gone; the host tells the state of the group
+core/src/beacon.rs the_checkpoint_time_comes_from_the_records D-160: the beacons of 0.6 are gone; the host tells the state of the group
+core/src/blind/tests.rs a_card_at_its_bounds D-160: the blind relay of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+core/src/blind/tests.rs a_server_card D-160: the blind relay of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+core/src/blind/tests.rs credentials_of_the_vectors D-160: the blind relay of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+core/src/blind/tests.rs credentials_written_as_the_vectors D-160: the blind relay of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+core/src/blind/tests.rs each_server_its_own_face D-160: the blind relay of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+core/src/blind/tests.rs padded_lists D-160: the blind relay of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+core/src/bounds/tests.rs a_manifest_at_its_bounds D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
+core/src/bounds/tests.rs bounds_json_is_the_table D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
+core/src/bounds/tests.rs every_bound_is_reached D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
+core/src/bounds/tests.rs every_number_of_the_format_is_a_bound_or_exempted D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
+core/src/bounds/tests.rs every_refusal_is_in_the_vectors D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
+core/src/bounds/tests.rs protocol_md_states_the_bounds D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
+core/src/bounds/tests.rs the_list_field_holds_the_widest_list D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
+core/src/bounds/tests.rs the_vectors_that_reach_a_bound_refuse_as_its_row_says D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
+core/src/commands/tests.rs a_forged_command_gets_no_answer D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs a_late_command_is_refused_back_with_its_rule D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs a_leaf_obeys_its_grant D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs a_member_obeys_the_root_and_its_admins_by_their_commands D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs a_reader_takes_up_to_600_s_and_our_writer_gives_30_s D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs a_receiver_without_a_trusted_clock_decides_by_the_counter D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs a_removed_frozen_or_forked_key_commands_nothing D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs a_signer_is_found_by_its_key_hash D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs an_old_command_sent_again_leaves_the_number D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs command_vectors D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs counters_survive_a_restart_from_a_state_one_step_old D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs orders_and_nonces_at_their_bounds D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs orders_are_sealed_to_the_receiver_only D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs orders_of_each_type D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs saved_counters_of_another_shape_are_refused D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/commands/tests.rs the_form_and_its_rules_between_fields D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
+core/src/content/tests.rs a_media_text_at_its_bound D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
+core/src/content/tests.rs any_type_may_be_a_secret D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
+core/src/content/tests.rs every_type_reads_back_padded_to_a_step D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
+core/src/content/tests.rs rows_and_rows_between_fields D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
+core/src/content/tests.rs ttl_is_milliseconds_within_its_bounds D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
+core/src/content/tests.rs what_this_version_does_not_know_is_kept_not_written D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
+core/src/copies/tests.rs a_blob_holds_at_most_max_segments D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_copy_dated_ahead_stops_no_reader D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_copy_dated_past_the_last_wall_time_is_refused D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_copy_is_known_by_its_origin_and_id D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_copy_is_sealed_to_the_devices_that_read_it D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_copy_may_hold_wraps_of_several_algorithms D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_copy_sealed_again_is_passed_to_the_asker_and_limited D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_copy_with_a_blob_seals_and_opens_with_its_bytes D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_default_secret_gets_a_quarter_of_the_groups_lifetime D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_device_that_slept_through_a_key_change_gets_the_copy_sealed_again D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_leaf_checks_a_copy_by_the_origins_it_knows D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_leaf_gets_a_reduced_copy_within_its_frame D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_leaf_on_running_time_is_sealed_to D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_payload_that_does_not_open_under_its_key_is_refused D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_removal_lets_no_older_copy_in_without_a_clock D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_secret_mark_verifies_and_holds_no_payload D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_secret_past_its_lifetime_is_not_sealed_again D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs an_old_statement_is_not_sealed_to D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs an_older_device_passes_an_unknown_type_on_and_does_not_write_it D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs an_ordinary_copy_gets_a_quarter_of_the_incoming_window D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs every_member_checks_the_origin_before_passing_a_copy_on D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs every_reader_opens_its_own_wrap_and_nobody_else_reads D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs freshness_is_decided_from_signed_fields D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs freshness_matches_its_vectors D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs freshness_survives_a_restart_from_a_state_one_step_old D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs marks_keep_at_most_max_origins D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs rules_too_old_open_no_secret D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs saved_marks_of_another_shape_are_refused D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs the_allowance_is_within_a_quarter_of_the_lifetime D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs the_copy_key_is_bound_to_its_header D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/format/copy.rs a_header_reads_at_most_max_readers D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs a_guarded_leaf_waits_to_be_bound_again_after_a_change_of_root D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs a_leaf_handed_two_records_of_its_root_at_one_seq_stops D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs a_leaf_state_that_does_not_read_obeys_nobody D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs a_second_signature_swapped_on_the_way_spoils_the_copy D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs a_stored_leaf_state_reads_back_in_one_spelling D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs checkpoints_name_heads_before_themselves D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs checkpoints_name_their_prev_as_their_own_head D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs commands D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs contents_of_every_size_pad_to_one_step D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs copies D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs credentials D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs device_fields_are_the_ones_the_printer_names D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs every_message_size_pads_to_one_frame D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs every_signature_has_one_form D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs frames D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs grants D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs key_container D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs keys_of_the_wrong_size_or_off_the_curve D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs names_refuse_what_a_list_cannot_show D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs profile D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs records D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs sets_keep_their_order D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs signatures_have_one_form D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs statements D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs the_admins_record_of_a_grant_is_read_as_a_record D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/format/tests.rs the_vectors_keep_their_one_form D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
+core/src/groupgen.rs a_257th_device_is_refused D-160: the generator of groups of 0.6 is gone with its records
+core/src/groupgen.rs a_second_change_of_root_keeps_the_phone_it_does_not_remove D-160: the generator of groups of 0.6 is gone with its records
+core/src/groupgen.rs the_ceilings_refuse_one_record_past_each_limit D-160: the generator of groups of 0.6 is gone with its records
+core/src/groupgen.rs the_same_seed_gives_the_same_records D-160: the generator of groups of 0.6 is gone with its records
+core/src/groupgen.rs the_sizes_are_valid_groups D-160: the generator of groups of 0.6 is gone with its records
+core/src/hlc.rs ahead D-160: the hybrid clock of 0.6 is gone; a copy has a number of its device (bus/src/clip.rs)
+core/src/hlc.rs floor_after_clock_ahead D-160: the hybrid clock of 0.6 is gone; a copy has a number of its device (bus/src/clip.rs)
+core/src/hlc.rs marks D-160: the hybrid clock of 0.6 is gone; a copy has a number of its device (bus/src/clip.rs)
+core/src/hlc.rs now_and_observe D-160: the hybrid clock of 0.6 is gone; a copy has a number of its device (bus/src/clip.rs)
+core/src/hubkey/tests.rs a_device_back_from_an_older_state_still_gets_in D-160: the hub key of 0.6 is gone with its hubs
+core/src/hubkey/tests.rs a_hub_restarted_from_an_older_state_still_lets_the_device_in D-160: the hub key of 0.6 is gone with its hubs
+core/src/hubkey/tests.rs a_switch_needs_both_ends D-160: the hub key of 0.6 is gone with its hubs
+core/src/hubkey/tests.rs one_key_per_hub D-160: the hub key of 0.6 is gone with its hubs
+core/src/hubkey/tests.rs several_connections_at_home_then_a_lost_confirmation D-160: the hub key of 0.6 is gone with its hubs
+core/src/hubkey/tests.rs the_hubs_message D-160: the hub key of 0.6 is gone with its hubs
+core/src/hubkey/tests.rs the_offers_id_follows_from_the_tag D-160: the hub key of 0.6 is gone with its hubs
+core/src/hubkey/tests.rs the_two_ends_always_share_a_key D-160: the hub key of 0.6 is gone with its hubs
+core/src/identity.rs a_file_key_identity_round_trips D-160: the identity file of 0.6 is gone; the bus keeps the key of the device
+core/src/identity.rs a_held_key_is_named_in_the_file_and_opened_by_the_caller D-160: the identity file of 0.6 is gone; the bus keeps the key of the device
+core/src/identity.rs bad_files_are_refused D-160: the identity file of 0.6 is gone; the bus keeps the key of the device
+core/src/identity.rs external_keys_that_sign_wrongly D-160: the identity file of 0.6 is gone; the bus keeps the key of the device
+core/src/identity.rs identities_that_do_not_hold_together D-160: the identity file of 0.6 is gone; the bus keeps the key of the device
+core/src/identity.rs renewed_certificates D-160: the identity file of 0.6 is gone; the bus keeps the key of the device
+core/src/issue.rs dates D-160: the certificates that a group of 0.6 issued are gone
+core/src/issue.rs refusals D-160: the certificates that a group of 0.6 issued are gone
+core/src/issue.rs root_admin_and_members D-160: the certificates that a group of 0.6 issued are gone
+core/src/join/guest.rs a_guest_data_holds_at_its_bound D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/guest.rs debug_shows_no_guest_key D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/guest.rs guest_messages_read_back D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/restore/tests.rs a_device_in_no_group_becomes_the_root D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/restore/tests.rs a_message_of_another_type_is_no_ask_and_no_set D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/restore/tests.rs another_groups_welcome_is_refused D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/restore/tests.rs only_the_groups_recovery_key_gets_the_set D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_guarded_leaf_joins_by_the_newest_root_only D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_home_window_has_six_digits D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_join_in_parts_after_two_changes_and_a_pruning_checkpoint_ends_equal D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_late_message_of_an_earlier_attempt_changes_nothing D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_part_with_a_swapped_second_signature_is_refused D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_removed_device_does_not_come_back_with_its_key D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_request_waits_for_an_admin D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_welcome_carries_the_chain_of_the_joiners_record D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_welcome_in_parts_leaves_nothing_to_sync D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_welcome_keeps_its_fields_together D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_welcome_too_wide_for_its_budget_comes_whole_in_parts D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs a_window_link_reads_back D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs an_admin_key_needs_its_proof D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs an_attempt_counts_until_its_welcome D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs an_intro_counts_the_recovery_heads_apart D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs an_intro_is_checked_only_when_it_ends_in_its_sender D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs an_intro_proves_a_new_device D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs an_invitation_at_its_bounds D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs an_offered_admin_key_is_new D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs an_open_invitation D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs every_gate_asks_whether_the_group_is_stopped D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs info_rows D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs intros_match_their_vectors D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs no_invitation_has_an_id_of_zeros D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs one_host_cannot_keep_intros_out D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs one_invitation_for_home_and_away D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs one_invitation_takes_few_waiting_places D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs only_a_confirmed_welcome_takes_the_member_frame D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs pair_errors_round_trip D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_channel_binds_both_keys D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_codes_match_their_vectors D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_info_follows_its_table D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_joiner_checks_its_welcome D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_joiner_counts_its_sessions D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_joiner_does_not_join_over_a_head_it_cannot_read D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_joiner_sees_a_fork_in_its_welcome D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_joiner_takes_the_most_changes_of_root D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_joiner_takes_two_changes_of_root D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_member_sends_a_welcome_only_when_approved D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_record_follows_the_invitation_profile D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_welcome_digest_and_tag_match_their_vectors D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs the_welcome_tag_binds_every_byte D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs welcomes_and_pairing_frames_match_their_vectors D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests.rs who_admits_whom D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests/session.rs a_home_window_pairs_by_its_six_digits D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests/session.rs a_joiners_code_reads_strictly D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests/session.rs a_joiners_own_code_opens_a_window_for_its_key_alone D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests/session.rs a_pairing_by_a_qr_invitation_proves_nothing_for_a_leaf D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests/session.rs a_session_refuses_what_does_not_fit D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests/session.rs a_window_takes_one_attempt_at_a_time D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests/session.rs only_a_home_windows_own_session_proves_the_member D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests/session.rs the_member_checks_an_offered_admin_key D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests/session.rs the_welcome_closes_the_window_without_message_68 D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/join/tests/session.rs wrong_digits_count_and_the_third_closes_the_window D-160: the joining of 0.6 is gone; the bus admits a new device
+core/src/keylevel.rs only_keys_in_hardware_are_admins D-160: the key levels of the records of 0.6 are gone with them
+core/src/keystore/tests.rs a_clock_moved_back_and_forth_makes_one_epoch_a_week D-160: the key store of 0.6 is gone; the bus keeps the key of the device
+core/src/keystore/tests.rs a_clock_once_far_ahead_does_not_stop_the_change D-160: the key store of 0.6 is gone; the bus keeps the key of the device
+core/src/keystore/tests.rs a_later_statement_is_held_with_or_without_its_key D-160: the key store of 0.6 is gone; the bus keeps the key of the device
+core/src/keystore/tests.rs a_leaf_rotates_at_most_once_at_a_restart D-160: the key store of 0.6 is gone; the bus keeps the key of the device
+core/src/keystore/tests.rs a_restart_at_a_default_date_keeps_the_epochs D-160: the key store of 0.6 is gone; the bus keeps the key of the device
+core/src/keystore/tests.rs statement_vectors D-160: the key store of 0.6 is gone; the bus keeps the key of the device
+core/src/keystore/tests.rs statements_are_read_row_by_row D-160: the key store of 0.6 is gone; the bus keeps the key of the device
+core/src/keystore/tests.rs the_device_itself_signs_its_statement D-160: the key store of 0.6 is gone; the bus keeps the key of the device
+core/src/keystore/tests.rs the_sealing_key_changes_once_a_week_and_the_old_one_stays_a_week D-160: the key store of 0.6 is gone; the bus keeps the key of the device
+core/src/left.rs a_device_that_says_it_left_is_gone D-160: leaving a group of 0.6 is gone; leaving is not written yet (docs/bus.md)
+core/src/left.rs another_message_is_no_left D-160: leaving a group of 0.6 is gone; leaving is not written yet (docs/bus.md)
+core/src/left.rs left_rows D-160: leaving a group of 0.6 is gone; leaving is not written yet (docs/bus.md)
+core/src/left.rs only_a_listed_device_says_it_of_itself D-160: leaving a group of 0.6 is gone; leaving is not written yet (docs/bus.md)
+core/src/longrules.rs a_change_of_root_takes_effect_at_once_whatever_the_clock D-160: the rules of the records of 0.6 are gone with them
+core/src/longrules.rs a_clock_that_goes_back_changes_no_root D-160: the rules of the records of 0.6 are gone with them
+core/src/longrules.rs a_device_clock_that_goes_back_does_not_stop_the_weekly_change D-160: the rules of the records of 0.6 are gone with them
+core/src/longrules.rs a_guarded_grant_lives_35_days_of_running_time_on_the_leaf D-160: the rules of the records of 0.6 are gone with them
+core/src/longrules.rs a_restart_keeps_the_change_of_root D-160: the rules of the records of 0.6 are gone with them
+core/src/longrules.rs the_old_root_changes_nothing_after_the_change_at_any_time D-160: the rules of the records of 0.6 are gone with them
+core/src/longrules.rs the_weekly_key_change_with_a_device_that_sleeps_through_it D-160: the rules of the records of 0.6 are gone with them
+core/src/msg/mutants.rs the_mutants_are_what_the_readers_say D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs a_value_from_a_later_version_reads_by_its_row D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs an_offer_gives_its_next_settings_with_its_next_key D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs an_offer_names_its_endpoint_keys D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs an_unknown_registry_number_matches_no_known_one D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs cards_of_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs every_kind_refuses_trailing_bytes_as_cbor_trailing D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs every_optional_field_has_one_row D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs invitations_of_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs messages_of_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs one_address_one_spelling D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs print_tables D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs the_future_vectors_are_what_the_reader_says D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs the_member_messages_are_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs the_member_messages_hold_at_their_bounds D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs the_real_tables_read_by_their_rows D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs the_tables_are_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs the_wave4_tables_are_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs the_wave4_vectors_are_what_the_readers_say D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/tests.rs what_the_writer_check_takes_reads_unchanged D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/powerloss.rs a_power_cut_at_every_byte_of_every_save D-160: the saved records of 0.6 are gone; the bus keeps its own
+core/src/push/tests.rs a_body_has_one_padding D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs a_body_whose_nonce_is_not_its_own_is_refused D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs a_copy_in_a_body_carries_no_age D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs a_copy_reaches_the_phone_whole_and_opens_there D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs a_copy_too_large_or_with_too_many_readers_is_a_hint_that_it_waits D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs a_member_keeps_the_higher_number D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs a_phone_restored_from_a_backup_still_moves_forward D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs a_registration_is_on_with_all_it_carries_or_off_with_none D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs a_registration_round_trips_and_push_off_carries_nothing D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs a_true_ahead_brings_the_highest_back_to_the_clock D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs every_body_is_one_size_and_opens_only_under_its_key_and_number D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs every_device_but_a_light_one_registers D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs hints_are_hints_and_unknown_kinds_and_fields_are_neutral D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs the_clock_is_bounded_both_ways D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs the_extension_opens_what_its_epochs_open_across_a_rotation D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs the_next_number_falls_to_the_clock_only_when_the_service_says_ahead D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs the_phone_registers_and_opens_a_body_through_the_core_api D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs the_send_key_signs_the_token_and_the_number_and_a_later_algorithm_is_held D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs the_services_messages_follow_their_tables D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs the_vectors_are_what_the_readers_say D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/push/tests.rs unknown_values_are_held_not_refused D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
+core/src/records/keep.rs a_full_key_keeps_its_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/keep.rs any_order_keeps_the_same D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/keep.rs one_key_cannot_crowd_out_the_others D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/keep.rs the_ceilings_of_one_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/key.rs a_keys_kept_hash_is_its_encodings_hash D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/pq.rs a_stand_in_signature_counts_only_under_its_guard D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/statement.rs statements_are_split_into_messages_that_fit_a_frame D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_change_completed_by_another_record_than_the_one_it_asked_for D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_change_of_root_empties_the_place_aside D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_change_reissues_no_removed_device D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_change_waits_for_what_a_settling_checkpoint_keeps D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_after_the_roots_drops_is_taken D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_at_the_fork_seq_counts_for_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_frees_room D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_from_before_the_change_never_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_keeps_a_removal_while_what_the_key_signed_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_keeps_a_removal_without_its_admission D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_keeps_an_admins_removal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_kept_first_takes_its_part_of_the_room D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_leaves_out_a_resolve_whose_target_goes D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_naming_an_admins_records_without_its_grant_counts_nowhere D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_naming_an_unheld_id_leaves_the_counting_one_counting D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_naming_more_than_a_key_holds_counts_nowhere D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_never_whole_that_fills_the_place_aside_is_told D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_prunes_a_settled_removal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_prunes_before_the_room_is_judged D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_that_is_never_whole_holds_back_nobody D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_that_pruned_before_its_twin_gets_back_what_it_dropped D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoint_with_a_lower_head_is_followed_as_written D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_checkpoints_own_head_is_below_it D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_device_removed_above_the_fork_learns_it_is_removed D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_device_s_two_keys_are_removed_together D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_first_that_is_no_checkpoint_keeps_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_flood_from_one_key_keeps_the_others D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_full_root_checkpoints_and_goes_on D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_full_root_writes_a_large_checkpoint_that_frees_it D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_full_set_keeps_the_roots_removals D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_full_set_keeps_the_same_records_in_any_order D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_half_a_later_checkpoint_keeps_waits_aside D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_huge_time_changes_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_key_an_admin_admits_in_a_root_fork_is_a_device_that_does_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_key_goes_on_below_both_voided_histories D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_key_in_two_histories_brings_back_nothing_it_removed D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_key_one_line_admits_gets_the_pair_alone D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_member_that_holds_only_the_pair_takes_the_root_records D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_new_checkpoint_names_no_lower_head D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_pair_out_of_the_room_lets_back_what_it_turned_away D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_record_a_newer_checkpoint_keeps_again_comes_back D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_record_counts_the_same_in_every_envelope D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_record_has_one_place D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_record_off_the_chain_a_removal_saw_is_cut_off D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_removal_a_newer_one_covers_folds D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_removal_signed_again_keeps_what_it_saw D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_removed_admin_s_hubs_and_copies_are_left_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_removed_device_gets_its_removals_chain D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_removed_device_gets_only_its_removal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_removed_device_gets_the_roots_checkpoint_with_its_removal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_removed_device_learns_it_is_removed_whoever_signed D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_removed_devices_id_stays_taken D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_removed_key_gets_its_removal_but_never_the_pair D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_replaced_admin_key_does_not_block_the_new_one D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_root_keeps_a_devices_kind D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_root_s_checkpoints_never_push_out_its_removals D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_root_s_count_of_records_never_takes_what_its_room_keeps D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_root_s_removal_outlasts_a_twin_at_its_seq D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_roots_removal_counts_by_itself_and_nothing_above_it D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_roots_removal_is_final D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_second_admins_first_record_for_a_working_device D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_second_signer_takes_no_units D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_agrees_with_evaluate D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_agrees_with_evaluate_fixed_1 D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_agrees_with_evaluate_fixed_10 D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_agrees_with_evaluate_fixed_2 D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_agrees_with_evaluate_fixed_3 D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_agrees_with_evaluate_fixed_4 D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_agrees_with_evaluate_fixed_5 D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_agrees_with_evaluate_fixed_6 D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_agrees_with_evaluate_fixed_7 D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_agrees_with_evaluate_fixed_8 D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_agrees_with_evaluate_fixed_9 D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_in_small_rooms_restores_after_every_insert D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_set_whose_root_is_its_recovery_key_takes_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_thaw_brings_back_what_it_lists_and_what_lists_it D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_thawed_admin_admits_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_waiting_checkpoint_asks_for_what_it_keeps D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs a_wrong_mark_falls_back_to_the_signature D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs agrees_after_a_newer_checkpoint_of_the_old_root D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs agrees_on_a_listed_checkpoint_of_an_earlier_root D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs agrees_on_twins_under_a_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs agrees_on_two_records_of_the_root_at_one_seq_under_its_checkpoints D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs agrees_when_a_resolve_comes_after_the_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs agrees_when_a_resolve_takes_a_checkpoint_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs agrees_when_an_earlier_change_completes_first D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs agrees_with_a_checkpoint_above_a_head D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs agrees_with_a_checkpoint_it_pruned_by_early D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs agrees_with_a_head_after_a_pruning_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs an_admin_key_counts_from_its_device_s_newest_root_record D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs an_admin_never_widens_a_device D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs an_admin_removing_its_own_key_signs_nothing_after D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs an_admin_signs_only_a_new_devices_first_record D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs an_admission_kept_again_counts_only_past_every_removal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs an_unseen_admission_after_a_prune_is_a_notice D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs any_order_one_state D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs any_os_number_is_taken D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs at_most_sixteen_admin_keys_count D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs bodies_at_their_bounds D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs checkpoints_that_never_count_leave_the_root_its_devices D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs device_fields_are_the_format_s D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs each_signature_is_verified_once D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs held_records_are_kept_not_applied D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs keeping_an_admission_while_pruning_its_removal_is_refused D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs limits_hold_for_any_signer D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs lists_read_as_the_vectors_say D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs many_removals_of_one_key_evaluate_quickly D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs marked_records_load_without_their_signatures D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs members_end_equal_in_one_exchange_past_a_cap_of_unequal_sizes D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs newer_rules_stop_secrets_here D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs of_two_admins_settings_the_one_that_saw_the_other_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs old_roots_and_their_admins_take_no_room_after_a_change D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs older_settled_records_leave_a_waiting_one D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs one_more_record_costs_one_verification_at_most D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs only_a_live_admin_s_two_histories_stop_the_secrets D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs only_the_newest_checkpoint_waits D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs ordinary_and_guarded_leaves D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs records_above_a_lowered_head_come_back_in_the_next_exchange D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs records_read_as_the_vectors_say D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs records_read_back_from_their_envelopes D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs records_wait_for_their_signer D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs records_waiting_for_their_pair_keep_within_their_bound D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs removals_follow_the_powers D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs removed_admins_records_give_way_to_live_admins D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs removing_a_key_in_two_histories_keeps_out_what_it_barred D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs restores_what_a_change_left_after_a_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs seen_names_each_key_once D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs settings_field_13_is_refused D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs settings_take_only_the_values_of_their_rows D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs small_rooms_end_alike_after_a_change_with_a_first_record D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs small_rooms_end_alike_when_an_admission_goes D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_admin_ceiling D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_body_binds_before_max_seen D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_cut_roots_keep_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_kinds_of_admin D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_member_asks_for_what_every_waiting_checkpoint_keeps D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_models_pruned_and_named_again_scenarios_end_alike D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_newest_waiting_checkpoint_keeps_its_records_aside_first D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_place_aside_keeps_one_room_by_seq D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_recovery_key_is_never_removed D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_root_voids_an_admins_removal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_roots_pair_halts_below_a_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_roots_pair_halts_whatever_came_between D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_roots_resolve_leaves_its_two_histories D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_sealing_key_is_the_devices_own D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_set_file_keeps_what_the_set_compacted_by D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_set_stays_within_its_bytes_whatever_the_order D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_writer_refuses_a_record_that_would_not_count D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs the_writer_writes_only_what_its_own_set_keeps_and_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs two_admins_admitting_one_device D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs two_checkpoints_of_the_root_at_one_seq_halt_the_group D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs two_keys_with_one_id_count_for_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs two_removals_of_ones_own_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs what_a_checkpoint_names_is_kept_ahead_of_later_records D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs what_waits_aside_counts_for_nothing_and_goes_with_its_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs what_waits_aside_goes_by_id_as_the_peers_standing_says D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs what_waits_aside_still_makes_the_pair D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests.rs who_may_command D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs a_frozen_admin_holds_a_removal_back_until_the_person_acts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs a_frozen_admin_with_nothing_waiting_stays_and_thaws D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs a_late_record_above_its_signers_head_finds_the_removal_waiting D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs a_late_record_without_a_head_finds_the_removal_waiting D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs a_member_that_takes_what_the_writer_gave_misses_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs a_removal_and_an_acknowledgement_take_a_unit_each D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs a_removal_kept_for_good_waits_for_nobody D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs a_removed_admin_holds_no_removal_back D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs a_silent_admin_is_taken_back_after_the_silence D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs a_taken_back_key_is_never_granted_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs a_taken_back_key_is_refused_after_checkpoints D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs after_a_frozen_take_back_other_admins_removals_stay D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs after_a_silence_take_back_other_admins_removals_stay D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs an_acknowledged_removal_goes_with_every_admission D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs an_admin_acknowledges_once_after_a_removal_arrives D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs an_admin_never_heard_from_counts_from_its_naming D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs each_admin_holds_back_the_root_s_units_it_has_not_seen D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs no_ack_is_due_while_the_group_is_stopped D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs sixteen_admins_each_hold_a_removal_back_until_they_acknowledge D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs the_last_acknowledgement_is_the_newest D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs the_person_takes_a_lagging_admin_back_when_the_room_fills D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs the_root_s_own_key_is_not_taken_back D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/ack.rs without_admins_a_removal_goes_at_once D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/admin_not_new.rs a_change_with_sixteen_admins_fits D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/admin_not_new.rs an_admins_device_that_takes_over_stays_a_device D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/admin_not_new.rs the_spare_a_change_carries_stays_an_admin D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/admin_not_new.rs two_changes_keep_the_old_key_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/bent_anchor.rs a_bent_anchor_below_the_admins_grant_names_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/bent_anchor.rs a_bent_anchor_with_a_device_left_out_names_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/cap.rs removed_devices_hold_no_place D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/cap.rs the_writer_refuses_a_257th_device D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/cap.rs two_admissions_at_once_past_the_cap D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/case1326.rs a_checkpoint_after_a_change_leaves_a_closed_set D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change.rs a_device_an_admin_admitted_is_reissued_by_the_new_root D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change.rs a_device_removed_before_a_change_stays_out_after_the_next D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change.rs a_device_that_does_not_count_at_the_writer_is_not_reissued D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change.rs a_head_without_its_reissue_keeps_the_writer_waiting D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change.rs a_left_out_device_stays_out_whatever_comes_later D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change.rs a_peer_it_does_not_know_brings_nothing_else D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change.rs a_sleeper_takes_the_change_from_a_peer_it_does_not_know D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change.rs an_admins_device_stays_as_a_plain_device D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change.rs freezes_are_carried_as_the_new_roots_own D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change.rs the_preview_names_every_outcome_and_the_writer_follows_it D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change.rs the_writer_refuses_a_former_admin_key_as_the_new_root D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_over.rs past_a_waiting_change_the_writer_still_refuses D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_over.rs the_next_change_applies_over_a_waiting_one D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_over.rs the_waiting_changes_records_never_count_when_they_come D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_over.rs the_waiting_head_travels_with_the_next D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_spare.rs a_change_names_an_admin_on_its_spare D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_spare.rs a_freeze_written_with_no_seen_keeps_the_spare D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_spare.rs a_frozen_admin_keeps_its_spare_and_stays_frozen D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_spare.rs a_frozen_admins_device_keeps_its_spare_however_frozen D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_spare.rs a_newer_ack_without_a_spare_withdraws_it D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_spare.rs an_admin_asleep_through_two_changes_loses_its_rights D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_spare.rs an_awake_admin_keeps_its_rights_across_two_changes D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_spare.rs an_old_admin_key_is_never_named_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_spare.rs no_usable_spare_no_rights D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_spare.rs the_newest_counting_ack_names_the_spare D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/change_spare.rs the_writer_refuses_a_used_spare D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/early_admins.rs a_fork_drops_the_admins_records_with_the_root D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/early_admins.rs a_named_admin_never_pushes_the_roots_records_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/early_admins.rs the_admins_records_before_its_naming_record_end_the_same D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/hub_order.rs only_devices_that_declare_it_are_hubs D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/hub_order.rs the_hub_order D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/insert_cost.rs a_full_group_fills_in_about_the_time_of_its_signatures D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/insert_cost.rs a_record_the_counting_checkpoint_left_out_waits_for_the_one_above_that_keeps_it D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/insert_cost.rs asking_what_waits_only_where_it_decides_changes_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/insert_cost.rs the_pool_ends_alike_the_old_way_and_the_new D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/lost_root.rs a_change_cut_inside_its_group_applies_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/lost_root.rs a_first_record_a_later_checkpoint_settled_arrives_late D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/lost_root.rs a_full_room_of_carried_records_and_three_changes D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/lost_root.rs a_later_root_adds_removals_before_it_is_lost D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/lost_root.rs a_lost_roots_full_room_never_refuses_the_recovery_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/lost_root.rs a_restart_after_two_changes_and_a_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/lost_root.rs an_admission_after_the_change_of_a_key_the_old_root_removed D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/lost_root.rs two_cut_roots_full_of_removals_and_the_recovery_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/lost_root.rs two_removals_of_one_key_seen_apart D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_change_asked_again_at_once_is_the_same_change D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_change_asked_twice_gives_back_its_head D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_change_carries_every_device_that_counts_or_is_not_written D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_change_carries_no_removal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_change_lists_no_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_change_of_root_ends_two_histories_of_the_root D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_change_of_root_leaves_out_what_either_history_pruned D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_change_of_root_reaches_a_member_from_a_key_one_line_admits D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_change_past_the_groups_devices_is_refused_until_one_is_left_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_change_writes_no_removal_whatever_it_leaves_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_change_written_without_a_sync_says_so D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_checkpoint_keeping_what_the_change_cut_counts_nowhere D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_checkpoint_over_its_ceiling_is_not_signed D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_checkpoint_that_keeps_what_its_change_cuts_settles_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_device_pins_the_root_and_the_recovery_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_device_that_comes_in_through_the_list_is_a_notice D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_dropped_removal_brings_no_admin_admission_back D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_dropped_removal_brings_no_root_admission_back D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_fetch_proof_and_a_head_are_not_one_signature D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_fork_at_depth_names_no_device D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_freeze_or_removal_of_the_recovery_key_does_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_full_groups_first_checkpoint_applies D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_full_set_names_more_ids_than_its_rooms_hold D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_halted_member_shows_the_chain_below_the_fork D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_halted_set_restores_from_what_it_saved D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_halted_state_is_for_display_only D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_head_names_the_groups_second_half D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_head_names_where_the_new_roots_records_start D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_head_naming_an_earlier_root_is_void D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_head_needs_both_halves_of_the_recovery_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_head_off_the_chain_keeps_nothing_aside D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_head_the_device_cannot_read_stops_it_until_it_is_updated D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_head_waits_for_the_new_roots_first_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_key_a_removal_does_not_name_is_untouched D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_late_removal_is_a_notice_and_goes_when_the_key_is_removed_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_left_out_device_gets_the_recovery_chain D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_member_takes_the_head_over_the_old_roots_work D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_reissued_record_only_the_writer_holds D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_removal_the_writer_lacks_becomes_a_notice D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_removed_device_writes_the_change D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_thiefs_removals_and_devices_on_a_member D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_waiting_roots_records_read_alike_in_the_set_and_evaluate D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_writer_behind_by_an_admin_removal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs a_writer_that_took_one_round_keeps_what_came_early D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs an_admin_key_named_as_the_root D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs an_admin_made_by_a_record_the_rooms_turned_away_is_no_key_of_the_set D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs an_admin_named_root_by_a_waiting_head_has_its_records_aside_in_any_order D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs an_earlier_first_goes_when_a_later_change_applies D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs an_earlier_roots_removal_is_not_carried D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs an_untick_keeps_what_the_admin_did D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs at_most_max_recovery_heads D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs every_kind_of_record_in_any_order D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs halted_members_with_different_histories_end_equal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs leaving_a_halt_carries_nothing_over D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs lists_naming_nothing_everything_or_ids_nobody_holds D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs members_that_did_and_did_not_compact_end_equal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs notices_are_bounded_alike_on_every_member D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs notices_are_dismissed_and_kept_across_a_restart D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs records_of_a_late_chain_record_are_taken_when_it_joins D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs the_first_new_roots_phone_stays_after_a_second_change D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs the_group_id_commits_to_both_keys D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs the_new_roots_first_checkpoint_closes_the_list D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs the_newest_heads_first_checkpoint_waits_whatever_else_does D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs the_record_at_from_starts_the_new_roots_line D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs the_recovery_key_signs_heads_only D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs the_retired_types_and_power_refuse D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs the_writer_refuses_what_it_cannot_mean D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs the_writer_signs_the_new_roots_first_records D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs the_writer_waits_for_every_change_it_holds D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs what_waits_for_two_roots_shares_one_room D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs what_waits_is_bounded_and_goes_with_a_fork D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs what_waits_syncs_with_the_rest D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/removed_learns.rs a_member_an_admin_removes_while_away_learns_it D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/removed_learns.rs a_removal_whose_admin_never_saw_the_checkpoint_is_learned D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/root_pair.rs a_key_it_does_not_know_gets_the_pair_and_stops D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/root_pair.rs a_pair_with_forged_signatures_is_refused D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/root_pair.rs only_a_valid_pair_of_the_counted_root_is_taken D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/seen.rs a_checkpoint_never_heads_an_admin_key_at_a_void_record D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/seen.rs a_room_full_of_void_records_locks_its_key_out_until_the_silence D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/seen.rs a_void_admission_leaves_the_device_to_the_one_that_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/seen.rs void_records_touch_no_room_but_their_signer_s D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/sim1321.rs sim1321_admitted_before_the_root_fork_gets_the_pair D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/sim1321.rs sim1321_admitted_past_one_root_head_gets_the_pair D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/sync.rs a_list_no_head_names_goes_last D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/sync.rs an_unknown_key_gets_no_device D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/sync.rs any_cut_between_parts_ends_equal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/sync.rs the_widest_set_syncs_in_parts_that_each_fit_a_frame D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/traces.rs a_checkpoint_goes_aside_only_when_the_rooms_turn_it_away D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/traces.rs a_drop_nobody_else_holds_does_not_turn_away_a_later_record D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/traces.rs a_restart_does_not_change_what_a_later_record_meets D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/traces.rs only_what_the_counting_checkpoint_names_is_kept_first D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/traces.rs the_models_traces_end_alike_in_any_order D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/traces.rs the_traces_end_alike_whichever_way_the_set_asks_what_waits D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/traces.rs the_waiting_checkpoints_end_as_the_model_says D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/way_out.rs a_mixed_fill_with_sixteen_laggards_keeps_the_way_out_after_every_record D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/way_out.rs a_root_whose_room_fills_can_still_take_one_laggard_back D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/way_out.rs a_root_whose_room_fills_can_still_take_two_laggards_back D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/secret.rs timing_pairing_confirmation D-160: the comparison it timed is gone; timing_ct_eq times the one that stays
+core/src/secret.rs timing_pin_mark D-160: the comparison it timed is gone; timing_ct_eq times the one that stays
+core/src/secret.rs timing_record_mark D-160: the comparison it timed is gone; timing_ct_eq times the one that stays
+core/src/sheet/tests.rs the_keys_decide_the_group D-160: the keys in the records of 0.6 are gone; the bus checks the recovery key
+core/src/sheet/yubikey/tests.rs an_opened_secret_is_checked_against_the_group D-160: the keys in the records of 0.6 are gone; the bus checks the recovery key
+core/src/sim/mod.rs a_schedule_replays_exactly D-160: the simulator of a group of 0.6 is gone with its records
+core/src/sim/mod.rs a_seed_replays_exactly D-160: the simulator of a group of 0.6 is gone with its records
+core/src/sim/mod.rs groups_under_faults_agree D-160: the simulator of a group of 0.6 is gone with its records
+core/src/sim/mod.rs kept_schedules_stay_small D-160: the simulator of a group of 0.6 is gone with its records
+core/src/sim/mod.rs records_before_their_list_end_as_after D-160: the simulator of a group of 0.6 is gone with its records
+core/src/third_party/cpace/field_tests.rs field_arith D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/field_tests.rs field_bytes D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/field_tests.rs field_invert_chi_elligator2 D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/field_tests.rs field_square D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs confirm D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs errors D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs exchange_agrees D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs generator_vectors D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs low_order_vectors D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs lv_cat_vector D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs o_cat_vectors D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs prepend_len_vectors D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs protocol_vectors D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs reflect D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs secret_point_vectors D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs tamper D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/third_party/cpace/tests.rs transcript_vectors D-160: CPace is gone with the joining of 0.6; the bus has its own exchange for a typed code
+core/src/tls/bykey/tests.rs a_pairing_session_takes_the_v3_exporter D-160: the TLS of the members of 0.6 is gone; the bus seals what travels
+core/src/tls/bykey/tests.rs an_ordinary_certificate_is_refused D-160: the TLS of the members of 0.6 is gone; the bus seals what travels
+core/src/tls/bykey/tests.rs another_device_than_dialed_is_refused D-160: the TLS of the members of 0.6 is gone; the bus seals what travels
+core/src/tls/bykey/tests.rs falls_back_to_x25519_without_a_retry D-160: the TLS of the members of 0.6 is gone; the bus seals what travels
+core/src/tls/bykey/tests.rs members_by_their_keys D-160: the TLS of the members of 0.6 is gone; the bus seals what travels
+core/src/tls/bykey/tests.rs the_records_judge D-160: the TLS of the members of 0.6 is gone; the bus seals what travels
+core/src/tls/bykey/tests.rs the_tunnel_key_comes_from_the_connection_with_each_hub D-160: the TLS of the members of 0.6 is gone; the bus seals what travels
+core/src/tls/tests.rs a_pinned_client_needs_a_chain D-160: the pinned and exporting TLS of the pairing and the relay of 0.6 is gone
+core/src/tls/tests.rs a_pinned_client_reaches_the_server_of_its_pin D-160: the pinned and exporting TLS of the pairing and the relay of 0.6 is gone
+core/src/tls/tests.rs a_pinned_client_refuses_another_server D-160: the pinned and exporting TLS of the pairing and the relay of 0.6 is gone
+core/src/tls/tests.rs exporter_matches_rustls D-160: the pinned and exporting TLS of the pairing and the relay of 0.6 is gone
+core/src/tls/tests.rs exporter_needs_a_handshake D-160: the pinned and exporting TLS of the pairing and the relay of 0.6 is gone
+core/src/vectors.rs device_cleaned D-160: the clock, the certificates and the device details of 0.6 are gone
+core/src/vectors.rs hlc_ahead D-160: the clock, the certificates and the device details of 0.6 are gone
+core/src/vectors.rs member_certs D-160: the clock, the certificates and the device details of 0.6 are gone
+core/src/why.rs everything_syncs D-160: what each device may do comes from the engine, whose tests check it (engine/tests)
+core/src/wire.rs a_result_keeps_its_tunnel D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/wire.rs archive_names D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/wire.rs reasons_are_cleaned D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/tests/acks.rs a_freeze_by_an_admin_without_remove_admins_is_not_made_permanent D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs a_fresh_removal_past_three_quarters_does_not_take_every_admin_back D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs a_key_named_at_admission_is_never_granted_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs a_key_named_in_a_middle_record_is_never_granted_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs a_key_named_later_is_never_granted_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs a_key_named_only_in_a_middle_record_stays_known D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs a_removal_of_an_admin_key_stays_when_its_signer_is_taken_back D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs a_root_at_its_cap_can_still_take_the_silent_admin_back D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs a_root_at_its_cap_can_take_back_two_laggards_and_recover D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs a_taken_back_key_of_a_removed_device_is_never_granted_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs at_the_cap_a_removal_naming_a_laggard_s_own_key_goes_in D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs sixteen_laggards_a_mixed_fill_never_closes_the_way_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/acks.rs the_notices_tell_what_waits_for_whom D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/ceilings.rs a_group_at_the_ceilings D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/ceilings.rs groups_of_5_100_and_1000_records D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_a_device_only_a_member_counted_is_dropped D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_a_freeze_survives_two_changes D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_a_left_out_device_can_be_admitted_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_a_newer_ack_without_a_spare_withdraws_it D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_a_spare_counts_from_the_record_that_named_it D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_a_spare_in_a_void_ack_is_not_named D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_a_taken_back_admin_s_spare_is_not_named D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_admin_named_later_line_is_the_grant_not_the_admission D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_an_awake_admin_survives_a_second_change D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_grant_above_only_later_removals_wait D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_left_out_wins_over_spare_and_freeze D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_new_key_after_a_take_back_starts_its_own_line D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_new_root_records_wait_for_the_change_at_a_pending_member D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_old_root_settings_after_the_change_change_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_one_spare_two_admins_at_most_one_named D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_only_records_from_the_first_good_seen_up_count D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_second_change_leaves_out_what_the_first_carried D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_seen_exactly_at_the_grant_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_seen_mismatched_seq_and_id_stays_void D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_seen_on_another_admin_only_stays_void D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_spares_mixed_with_a_left_out_admin D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_the_writer_s_own_device_is_never_left_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_three_void_then_honest_in_reverse_arrival D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_two_admins_mixed_spares_and_a_left_out_device D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/independent_cases.rs h_unknown_peer_forged_head_is_not_kept D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_change_whose_reissue_never_went_out_does_not_stop_the_group D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_device_counting_only_through_a_void_record_is_not_reissued D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_frozen_admin_s_device_stays_frozen_with_or_without_a_spare D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_full_group_fits_the_new_root_s_room D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_joiner_after_a_change_reaches_the_same_state D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_key_the_old_root_removed_is_admitted_again_only_by_a_new_admission D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_late_reissue_of_n_counts_nowhere_once_n_plus_one_exists D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_left_out_device_counts_nowhere_whatever_arrives_later D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_member_fed_by_for_peer_reaches_n_plus_one D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_removal_the_writer_never_got_does_not_count_after_the_change D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_removal_waiting_for_acks_is_settled_by_the_change D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_withheld_reissue_leaves_the_change_pending D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs a_writer_holding_an_unapplied_change_refuses D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs after_a_change_only_the_new_root_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs an_old_admin_key_named_again_cannot_reach_its_old_records_from_a_new_chain D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs an_old_admin_key_named_again_makes_nothing_it_signed_before_count D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs an_old_admin_s_record_after_the_change_is_void D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs an_unknown_peer_is_held_to_the_recovery_chain_s_bounds D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs freezes_are_carried_and_only_the_new_root_thaws D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs junk_from_an_unknown_peer_is_not_kept D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs old_records_after_the_change_are_not_kept D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs settings_hubs_and_copies_are_carried D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs sixteen_fresh_admins_after_a_change D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs the_change_applies_whole_or_not_at_all D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs the_new_phone_alone_brings_a_sleeper_to_the_new_root D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs the_new_root_does_not_name_an_old_admin_key_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs the_new_root_is_a_fresh_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs the_query_lists_a_device_whose_removal_the_writer_never_got D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs the_query_lists_every_device_and_the_leave_out_list_matches D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs the_query_shows_frozen_devices_as_frozen D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs the_writer_s_own_device_cannot_be_left_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs today_a_change_whose_reissue_never_went_out_leaves_only_a_fork D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs two_changes_at_one_seq_stop_the_group D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs two_changes_in_a_row_reach_a_member_that_slept D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs two_heads_at_one_seq_from_unknown_peers_stop_the_group D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/last_root.rs what_an_old_admin_does_while_a_change_is_pending_turns_void D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/pair_from_stranger.rs a_pair_above_another_is_not_taken D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/pair_from_stranger.rs a_pair_and_one_more_root_record_takes_no_more D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/pair_from_stranger.rs a_pair_from_an_admin_key_is_not_taken D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/pair_from_stranger.rs a_pair_of_an_old_root_is_not_taken D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/pair_from_stranger.rs a_stranger_gets_the_pair_and_a_removed_key_does_not D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/pair_from_stranger.rs a_valid_pair_of_the_last_root_stops_the_set D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/pair_from_stranger.rs three_records_at_one_step_are_not_a_pair D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/props.rs canonical_is_stable D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/props.rs store_fields D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/props.rs store_frames D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/props.rs strict_never_panics D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_change_whose_first_checkpoint_never_comes_completes_alike_in_any_order D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_checkpoint_keeps_the_newest_of_what_the_root_set_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_key_no_longer_an_admin_beside_sixteen_live_admins_is_turned_away D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_live_member_takes_what_it_turned_away_when_offered_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_live_set_and_its_restart_answer_inserts_alike D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_member_comes_to_rest_when_offered_everything_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_pile_of_older_checkpoints_goes_when_a_new_one_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_record_that_fits_beside_others_pushes_nothing_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_removal_of_an_admin_key_writes_the_root_s_checkpoint_first D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_restore_in_any_order_equals_the_member D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_restored_set_is_the_live_set_after_every_insert D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_room_is_full_only_past_its_exact_fit D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_root_removal_in_a_full_room_names_what_it_pushes_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs a_take_back_writes_the_root_s_checkpoint_first D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs admin_keys_made_and_removed_until_the_floor D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs an_admin_admitted_after_an_admin_removal_is_in_the_first_tier D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs an_admin_s_removals_go_at_the_root_s_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs an_honest_checkpoint_after_dead_ones_is_written_and_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs an_honest_checkpoint_keeps_none_of_its_root_s_older_checkpoints D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs at_the_floor_a_lagging_admin_is_taken_back_and_the_room_freed D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs at_the_floor_of_records_that_stay_the_root_s_checkpoint_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs at_the_floor_of_records_that_stay_the_root_s_checkpoint_counts_after_a_restart D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs at_the_floor_the_root_s_checkpoint_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs at_the_floor_the_root_s_checkpoint_counts_after_a_restart D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs checkpoints_in_a_row_shuffled_end_equal D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs checkpoints_keep_no_more_than_the_devices_the_group_may_have D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs five_hundred_checkpoints_in_a_row_stay_flat D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs five_hundred_checkpoints_in_a_row_with_a_restart D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs honest_checkpoints_in_a_row D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs keys_no_longer_admins_squeeze_no_live_admin D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs members_reading_different_rosters_agree_after_one_exchange D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs members_taking_records_one_by_one_agree_after_sync D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs members_with_different_root_records_agree_after_sync D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs one_member_ends_equal_in_the_orders_tried D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs records_that_move_the_tiers_end_equal_in_the_orders_tried D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs removals_at_the_floor_leave_room_for_the_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs removals_past_the_floor_write_the_checkpoint_first D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs the_rooms_tell_why_a_record_is_turned_away D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs the_warning_before_an_admin_removal_tells_what_it_takes D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs the_warning_names_only_the_admins_that_lose_their_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs three_members_syncing_in_any_order_reach_one_set_and_stop D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/read_records.rs what_the_honest_checkpoint_names D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_fork_with_an_invalid_head_stops_the_group_for_good D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_full_room_after_a_change_keeps_it D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_head_naming_an_earlier_root_changes_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_key_a_root_off_the_path_names_teaches_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_list_of_the_replaced_root_alone_drops_the_first_roots_admins D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_member_that_took_the_thiefs_removal_follows_the_head D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_removal_of_the_member_key_removes_the_admin_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_removal_the_writer_lacked_is_gone D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_removed_admins_thief_gains_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_removed_device_stays_out D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_second_change_of_root D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_thaw_revives_only_what_it_saw D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_thawed_admin_works D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs a_twin_deep_in_the_chain_stops_the_group_for_good D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs after_a_fork_nobody_commands D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs an_admin_key_the_root_replaced_signs_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs an_admin_key_the_root_took_off_signs_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs an_admins_removal_is_not_final_a_roots_is D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs an_old_roots_resolve_stays_after_a_change D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs an_old_roots_thief_counts_nowhere D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs any_order_gives_one_state D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs compacting_on_the_roots_checkpoint_changes_nothing D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs freezes_of_ones_own_key_do_not_stop_the_group D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs nothing_touches_the_recovery_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs the_owner_unticks_an_admin D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs the_recovery_key_changes_the_root D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs the_roots_checkpoint_gives_the_state D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/records_model.rs two_heads_at_one_seq_stop_the_group_for_good D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/rooms.rs a_step_can_take_a_member_down D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/rooms.rs judging_in_steps_is_not_judging_at_once D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/rooms.rs of_two_checkpoints_at_one_seq_the_smaller_id_is_the_newest D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/rooms.rs one_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/rooms.rs several_keys D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/rooms.rs the_root_s_order_with_checkpoints D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs a_checkpoint_between_keeps_what_counted D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs a_checkpoint_never_heads_an_admin_at_a_void_record D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs a_made_up_root_head_does_not_lift_a_record_above_the_line D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs a_removal_of_a_key_whose_records_count_waits_for_nobody D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs a_root_removal_before_the_grant_waits_for_no_ack_of_that_key D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs a_root_update_of_the_device_does_not_move_the_line D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs a_seen_below_the_grant_is_below_the_line D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs a_seen_on_a_pruned_root_record_still_counts_through_the_checkpoint D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs a_seen_on_a_root_record_not_held_waits D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs a_void_removal_waits_for_nobody D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs an_admin_that_fills_its_room_with_void_records_is_taken_back_by_the_person D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs records_signed_before_the_grant_are_void D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs the_honest_order_counts D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/seen_line.rs void_records_do_not_block_the_records_above D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/set_cost.rs building_the_set_grows_linearly D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/set_cost.rs large_checkpoints_cost_once D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/set_cost.rs loading_the_marked_store_grows_linearly D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/set_cost.rs the_measured_sets_are_the_named_ones D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/slhdsa.rs keys_come_of_their_seeds_as_nist_says D-160: only the checking of SLH-DSA stays; nothing in the core makes a key or signs with it
+core/tests/slhdsa.rs signatures_are_nists_and_verify D-160: only the checking of SLH-DSA stays; nothing in the core makes a key or signs with it
+core/tests/slhdsa.rs the_recovery_secret_makes_both_halves D-160: only the checking of SLH-DSA stays; nothing in the core makes a key or signs with it
+core/tests/slhdsa.rs the_stack_a_verify_needs D-160: only the checking of SLH-DSA stays; nothing in the core makes a key or signs with it
+core/tests/spare.rs a_colliding_spare_is_never_named D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/spare.rs a_spare_that_is_not_a_key_is_refused D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/spare.rs a_spare_that_never_signs_falls_to_the_silence D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/spare.rs a_spare_the_old_root_already_named_is_not_named_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/spare.rs a_spare_two_devices_published_is_named_at_most_once D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/spare.rs an_admin_survives_one_change_asleep_not_two D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/spare.rs the_newest_ack_s_spare_is_named D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/spare.rs the_spare_carries_an_admin_through_one_change D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/spare.rs what_a_spare_signed_before_its_naming_is_void D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/tests/spare.rs within_one_root_a_published_spare_is_an_ordinary_grant D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+ffi/src/engine/phone/tests.rs an_opened_push_event_keeps_its_number D-160: pushes are not written yet (docs/bus.md); the_host_operations_without_a_group_answer checks what they answer
+ffi/src/qr.rs reads_a_join_code D-160: the join code of 0.6 is gone; reads_a_code reads a code of its length
+member/src/piv.rs finds_the_one_card D-160: the certificate of a recovery key of 0.6 and signing with a card are gone; the card opens the sealed recovery key
+member/src/piv.rs makes_a_recovery_key D-160: the certificate of a recovery key of 0.6 and signing with a card are gone; the card opens the sealed recovery key
+member/src/piv.rs signs D-160: the certificate of a recovery key of 0.6 and signing with a card are gone; the card opens the sealed recovery key
+member/src/pushd/binding.rs a_binding_made_again_never_takes_a_challenge_of_its_earlier_life D-160: the push server of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/binding.rs a_challenge_made_before_a_confirmation_is_dead_after_it_for_every_key D-160: the push server of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/binding.rs a_challenge_serves_this_period_and_the_one_before_with_its_generation D-160: the push server of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/binding.rs a_clock_that_was_ahead_is_read_as_now D-160: the push server of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/binding.rs a_confirmed_key_moves_only_by_a_confirmed_challenge_never_by_time D-160: the push server of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/binding.rs a_seq_more_than_a_day_ahead_is_refused D-160: the push server of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/binding.rs a_stranger_first_then_the_phone_the_phone_is_never_refused D-160: the push server of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/binding.rs no_number_of_other_keys_pushes_the_phones_challenge_out D-160: the push server of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/binding.rs slots_are_bounded_and_many_keys_do_not_push_out_a_key_with_few D-160: the push server of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/binding.rs two_groups_of_one_phone_keep_their_own_numbers D-160: the push server of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/command.rs addresses_to_listen_on D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/command.rs keys_and_platforms D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/command.rs the_platforms_files_are_read_before_it_starts D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/keys.rs made_once_then_read D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/nettest/forward.rs refusals D-160: the hub's registration of 0.6 with the forwarder is gone; the mailbox server is not written yet (docs/bus.md)
+member/src/relayd/keys.rs made_once_then_read D-160: the relay of 0.6 and its key file are gone; the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/saved.rs a_write_torn_part_way_is_cut_back D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/saved.rs the_snapshot_and_its_journal_read_back_and_damage_does_not D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/saved.rs version_2_reads_and_its_challenges_are_dropped D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/shares.rs of_the_entries_it_holds_to_the_payer_loses_the_one_used_longest_ago D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/shares.rs the_payer_that_gives_way_loses_what_it_may_lose_first D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_binding_made_again_takes_no_challenge_of_its_first_life D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_binding_made_again_while_a_first_send_is_away_takes_no_challenge_of_its_earlier_life D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_body_on_its_way_is_never_made_a_repeat D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_first_send_whose_platform_panics_holds_no_generation D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_gone_token_leaves_nothing_behind D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_journal_write_that_fails_is_not_answered_sent D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_key_is_confirmed_by_its_challenge_and_then_only_it_sends D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_listed_member_gets_each_copy_through_once D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_member_the_credentials_leave_out_or_an_old_or_other_period_is_refused D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_payer_has_one_send_with_the_platform_at_a_time D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_phone_in_two_groups_gets_push_from_both D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_registration_holds_only_on_its_own_groups_connection D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_send_that_does_not_hold_is_refused_and_too_many_close_the_connection D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_strangers_asks_do_not_spend_the_phones_challenges D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs a_trickled_handshake_is_cut_at_the_hello_deadline D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs an_ipv4_client_pays_as_its_own_address D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs live_push_to_a_phone D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs one_address_brings_a_bounded_number_of_new_groups D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs one_ceiling_for_every_group_under_the_confirmed_key D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs one_ceiling_for_every_unconfirmed_group_and_the_challenge_still_goes D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs other_keys_never_hold_off_the_phones_confirmation D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs the_bindings_outlive_a_restart D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs the_budgets_hold_per_token_and_per_tag D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs the_first_challenge_confirms_however_slow_the_platform D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs the_quiet_pass_is_one_bucket_for_each_payer_and_token D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs two_first_sends_in_flight_together_carry_one_generation D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/pushd/tests.rs two_sends_at_once_keep_the_higher_number D-160: the push server of 0.6 is gone; the ways to the platforms keep their tests, and the mailbox server is not written yet (docs/bus.md)
+member/src/third_party/pcsclite/mod.rs signs_through_pcscd D-160: signing with a card is gone; reaches_a_card_through_pcscd reaches one the same way
+tools/coverage/gates_test.go TestFormatGate D-160: the readers of the format of 0.6, whose rules it counted, are gone
+tools/formatfreeze/main_test.go TestCheck D-160: the frozen format of 0.6 is gone, and the tool with it
+tools/formatfreeze/main_test.go TestParseRefuses D-160: the frozen format of 0.6 is gone, and the tool with it
+tools/formatfreeze/main_test.go TestParseRoundTrip D-160: the frozen format of 0.6 is gone, and the tool with it
+tools/formatfreeze/main_test.go TestRepository D-160: the frozen format of 0.6 is gone, and the tool with it
+tools/formatfreeze/main_test.go TestSince D-160: the frozen format of 0.6 is gone, and the tool with it
+tools/formatfreeze/main_test.go TestStep D-160: the frozen format of 0.6 is gone, and the tool with it
+tools/formatfreeze/main_test.go TestWrite D-160: the frozen format of 0.6 is gone, and the tool with it
+tools/simcov/main_test.go TestEnoughCmd D-160: the simulator of a group of 0.6 is gone, and the tool with it
+tools/simcov/main_test.go TestReadSearchCountsFailures D-160: the simulator of a group of 0.6 is gone, and the tool with it
+tools/simcov/main_test.go TestReadSearchWithoutCoverage D-160: the simulator of a group of 0.6 is gone, and the tool with it
+tools/simcov/main_test.go TestVerdict D-160: the simulator of a group of 0.6 is gone, and the tool with it
+core/src/records/tests.rs signatures_have_one_form D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/recovery.rs two_heads_at_one_seq_stop_the_group_for_good D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+core/src/records/tests/admin_not_new.rs the_new_root_does_not_name_an_old_admin_key_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+apps/android/kit/src/test/kotlin/tools/cbb/kit/EngineTest.kt theToolsEngineHasNoGroupAndMakesPushKeys D-160: the push keys of 0.6 are gone; the test without them keeps the rest
+apps/android/kit/src/test/kotlin/tools/cbb/kit/PushTest.kt aFullListOfMarksKeepsTheOnesInForce D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/android/kit/src/test/kotlin/tools/cbb/kit/PushTest.kt aHintsOnlyMarkLastsUntilItsChangeIsApplied D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/android/kit/src/test/kotlin/tools/cbb/kit/PushTest.kt aMarkTellsWhatItsEventSays D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/android/kit/src/test/kotlin/tools/cbb/kit/PushTest.kt aRealCopyShowsAcrossARotation D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/android/kit/src/test/kotlin/tools/cbb/kit/PushTest.kt aUnifiedPushMessageIsPartsByKind D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/android/kit/src/test/kotlin/tools/cbb/kit/PushTest.kt keysLimitsAndRegistration D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/android/kit/src/test/kotlin/tools/cbb/kit/PushTest.kt leavingTurnsPushOffThereAndRetiresTheSendKey D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/android/kit/src/test/kotlin/tools/cbb/kit/PushTest.kt theVaultHoldsNoSigningKey D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/android/kit/src/test/kotlin/tools/cbb/kit/PushTest.kt theVaultRegistersOnlyWhatChanged D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/android/kit/src/test/kotlin/tools/cbb/kit/PushTest.kt unifiedPushChallengesAreKeptSparingly D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/ios/CBBKit/Tests/CBBKitTests/EngineTests.swift testTheToolsEngineHasNoGroupAndMakesPushKeys D-160: the push keys of 0.6 are gone; the test without them keeps the rest
+apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift testABodyNoKeyOpensIsRefused D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift testAFullListOfMarksKeepsTheOnesInForce D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift testAHintsOnlyMarkLastsUntilItsChangeIsApplied D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift testARealCopyShowsAcrossARotation D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift testKeysAndLimits D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift testLeavingTurnsPushOffThereAndRetiresTheSendKey D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift testRegistrationMovesForward D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift testTheSharedGroupHoldsNoSigningKey D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift testTheVaultRegistersOnlyWhatChanged D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/ios/CBBTests/AppModelTests.swift testLeavingARemovedPhonesGroupForgetsItsPush D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+apps/ios/CBBTests/AppModelTests.swift testTheNotificationOfACopyGoesWithIt D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
+member/src/sekey.rs seals_as_go_does D-160: the service of 0.6 kept its keys in a Mac's Secure Enclave with it; the seal over the bus's records on the disk gets tests of its own
+member/src/sekey.rs the_enclave_signs_and_seals D-160: the service of 0.6 kept its keys in a Mac's Secure Enclave with it; the seal over the bus's records on the disk gets tests of its own
+member/src/sekey.rs refuses_what_does_not_open D-160: the service of 0.6 kept its keys in a Mac's Secure Enclave with it; the seal over the bus's records on the disk gets tests of its own

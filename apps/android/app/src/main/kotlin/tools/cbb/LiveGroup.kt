@@ -55,10 +55,6 @@ import cbb.api.v1.HostGroupKey
 import cbb.api.v1.HostListen
 import cbb.api.v1.HostLost
 import cbb.api.v1.HostPeriod
-import cbb.api.v1.HostPushFace
-import cbb.api.v1.HostPushOpening
-import cbb.api.v1.HostPushRenewals
-import cbb.api.v1.HostPushSend
 import cbb.api.v1.HostWait
 import cbb.api.v1.KeyLevel
 import cbb.api.v1.MediaPart
@@ -95,7 +91,6 @@ import tools.cbb.kit.Engine
 import tools.cbb.kit.FoundMember
 import tools.cbb.kit.LocalAddresses
 import tools.cbb.kit.Member
-import tools.cbb.kit.Push
 import tools.cbb.kit.Records as KitRecords
 import tools.cbb.kit.RecoveryCard
 import java.io.File
@@ -200,7 +195,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val hub: HubMark? = null,
         /**
          * Online only through a connected computer, the hub over the internet, which
-         * passes commands on to it (docs/protocol.md, section 4, "Reach").
+         * passes commands on to it (docs/protocol.md, section 4).
          */
         val throughHub: Boolean = false,
         /** An admin muted it: its copies stay its own (design.md, "Muting a device"). */
@@ -301,9 +296,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** The engine's events, one after another, off its threads. */
     private val engineEvents = Executors.newSingleThreadExecutor { r -> Thread(r, "engine events").apply { isDaemon = true } }
-
-    /** Reads the push face and renewals the member keeps now and then, which come without an event. */
-    private val pushPoll = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "push").apply { isDaemon = true } }
 
     /** The engine's folder: the group's set, the clock's mark, the entry points and the copies with images or files. */
     private val nodeDir = File(file.parentFile, "node")
@@ -601,8 +593,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * The engine runs a group now, made or joined or kept from before: the
      * phone notes the group, hands the engine the group's key it holds,
-     * its key's attestation and the push registration, and finds the
-     * computers.
+     * its key's attestation, and finds the computers.
      */
     private fun joined() {
         synchronized(lock) { inGroup = true }
@@ -610,21 +601,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         handGroupKey()
         runCatching { call(Request(host_attest_evidence = HostAttestEvidence(evidence = ownEvidence()))) }
             .onFailure { Log.w(TAG, "handing the engine the attestation", it) }
-        PushSetup.sink = { f ->
-            runCatching { call(Request(host_push_send = HostPushSend(frame = (f ?: ByteArray(0)).toByteString()))) }
-                .onFailure { Log.w(TAG, "handing the engine a push", it) }
-        }
-        runCatching { call(Request(host_push_send = HostPushSend(frame = (PushSetup.frame(context) ?: ByteArray(0)).toByteString()))) }
-            .onFailure { Log.w(TAG, "handing the engine the push registration", it) }
         startBrowsing()
-        val e = synchronized(lock) { engine }
-        pushPoll.schedule(object : Runnable {
-            override fun run() {
-                if (synchronized(lock) { engine } !== e || !hasGroup) return
-                takeRenewals()
-                pushPoll.schedule(this, PUSH_POLL_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
-            }
-        }, PUSH_POLL_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
     }
 
     /** Reads the group, this phone's ID and its standing from the engine again. */
@@ -806,7 +783,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Opens this phone's home window on a group of 0.6 (docs/protocol.md,
-     * "Pairing in 0.6"): the member port listens, the window is announced
+     * section 6): the member port listens, the window is announced
      * by NSD, and shown gets the QR code and the six digits. A device that
      * dials proves the digits; nobody is asked. Returns the name of the
      * device that joined; the window closes when it does, when its time is
@@ -1011,7 +988,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Opens a remote invitation through a hub of the group
-     * (docs/protocol.md, section 12, "Through the hub"), for one device, for
+     * (docs/protocol.md, section 12), for one device, for
      * lifetimeS seconds. ask asks the user whether to admit a device that
      * proved it knows the secret, showing its name and fingerprint; on yes
      * the user unlocks the group's key. ended gets the admitted device's
@@ -1360,8 +1337,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * Makes a phone or a computer an admin (docs/protocol.md, section 10,
-     * "Admins"): the root key certifies the admin key the device offers. A
+     * Makes a phone or a computer an admin (docs/protocol.md, section 10): the root key certifies the admin key the device offers. A
      * key in a file is never an admin's (FileKey; D-151), nor a rootless
      * install's (Rootless).
      */
@@ -1380,8 +1356,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * Adds the group's watch with its key (docs/protocol.md, section 10,
-     * "Watches"): the root key signs its device record with the role watch.
+     * Adds the group's watch with its key (docs/protocol.md, section 10): the root key signs its device record with the role watch.
      * The Wear OS watch shows the group and signs nothing yet, which the
      * Apple Watch app does (D-140). Returns
      * what the watch keeps.
@@ -1411,7 +1386,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Sets how long a copy (ttlMS) or a secret (secretTtlMS) lives, the other
      * left as it is: a copies record, signed by the root or an admin
-     * (docs/protocol.md, section 10, "The copies setting").
+     * (docs/protocol.md, section 10).
      */
     suspend fun setTtl(ttlMS: Long?, secretTtlMS: Long?) {
         admin(R.string.reason_ttl) { call(Request(group_lifetimes = GroupLifetimes(copy_ms = ttlMS, secret_ms = secretTtlMS))) }
@@ -1462,7 +1437,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Seals the new group's recovery key onto a YubiKey held to the phone or
      * plugged in (NFC or USB-C; docs/protocol.md, "The recovery key on a
-     * YubiKey (0.6)"): the core speaks PIV, behind the card's PIN, and puts
+     * YubiKey"): the core speaks PIV, behind the card's PIN, and puts
      * it in the card's first empty retired slot, named for this group. The
      * creation of the group ends with it.
      */
@@ -1696,46 +1671,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         b?.stop()
         e?.close()
         open()
-    }
-
-    /** The group's face toward the push service, from the member; null until the entry points name the service. */
-    val pushFace: ByteArray?
-        get() = if (!hasGroup) null else runCatching { call(Request(host_push_face = HostPushFace())).host_push_face?.face?.toByteArray()?.takeIf { it.isNotEmpty() } }
-            .onFailure { Log.w(TAG, "reading the push face", it) }.getOrNull()
-
-    /** The group's face toward the push service and each `push-renew` members sent: the group registers with the face, and again for each renewal. */
-    private fun takeRenewals() {
-        pushFace?.let { PushSetup.face(context, it) }
-        val renewals = runCatching { call(Request(host_push_renewals = HostPushRenewals())).host_push_renewals?.renewals }
-            .onFailure { Log.w(TAG, "reading the push renewals", it) }.getOrNull() ?: return
-        for (r in renewals) PushSetup.renew(context, r.slot.toByteArray(), r.ahead)
-        takeOpening()
-    }
-
-    /** What the push vault last got from [takeOpening], by its hash: the vault is written only when it changes. */
-    private var openingSaved: Int? = null
-
-    /**
-     * What opens a copy in a push while the app is closed (the sealing
-     * secrets, the devices as origins, the window and the group's
-     * standing), into the push vault whenever it changed: a rotation of the
-     * sealing key or a change of the group's devices shows here at the next
-     * poll.
-     */
-    private fun takeOpening() {
-        val o = runCatching { call(Request(host_push_opening = HostPushOpening())).host_push_opening }
-            .onFailure { Log.w(TAG, "reading what opens a push", it) }.getOrNull() ?: return
-        val hash = o.encode().contentHashCode()
-        if (hash == openingSaved) return
-        PushSetup.opening(
-            context,
-            o.sealing.map { Push.Sealing(it.epoch, it.secret.toByteArray()) },
-            o.origins.map { Push.Origin(it.key.toByteArray(), it.rights, it.frozen) },
-            o.window_ms,
-            o.halted,
-            o.too_old,
-        )
-        openingSaved = hash
     }
 
     /** The attestation of this phone's member key, which every peer gets (docs/protocol.md, section 17, "Evidence"), as the engine takes it. */
@@ -2069,9 +2004,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         private const val FOLDER_KEY_ALIAS = "cbb.folder"
 
         /** The preference that keeps the clipboard's hash as the app last saw it. */
-
-        /** How often the phone reads the push face and renewals the member keeps. */
-        private const val PUSH_POLL_MS = 15_000L
 
         /** How many of the engine's log lines the tests' messages keep. */
         private const val ENGINE_LOG_LINES = 200

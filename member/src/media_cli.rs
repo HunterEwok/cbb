@@ -491,8 +491,8 @@ mod tests {
     }
 
     /// A copy holds at most MAX_PARTS parts, MAX_PATHS bytes of names
-    /// together and MAX_PATH bytes in one path (docs/format.md, the media
-    /// manifest), as Go's mediafile.Collect checks; a name with bytes that
+    /// together and MAX_PATH bytes in one path (docs/protocol.md,
+    /// section 1), as Go's mediafile.Collect checks; a name with bytes that
     /// are no UTF-8 reads them as "_"; the description of one file names
     /// it, of several counts them.
     #[test]

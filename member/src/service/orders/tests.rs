@@ -7,6 +7,8 @@ use std::thread::JoinHandle;
 use cbb_api::v1::command_send::{self, Paste};
 
 use super::super::world::World;
+use cbb_core::refusal as reasons;
+
 use super::*;
 
 /// The device numbered n, which sends a command. The limits count each
@@ -92,8 +94,8 @@ fn a_quick_action_runs_in_the_session_of_an_agent() {
         })
     };
 
-    assert_eq!(act("nothing").0, refusal(why::ACTION_MISSING));
-    assert_eq!(act("off").0, refusal(why::ACTION_OFF));
+    assert_eq!(act("nothing").0, refusal(reasons::ACTION_MISSING));
+    assert_eq!(act("off").0, refusal(reasons::ACTION_OFF));
     assert!(act("backup").1.contains("nobody is signed in"));
     // An agent whose user nobody knows is at no screen.
     let _unknown = w.agent(None, 1);
@@ -126,7 +128,7 @@ fn a_quick_action_runs_in_the_session_of_an_agent() {
     // At most one a second from one device.
     let again = Command::Action(command_send::Action { id: "backup".into() });
     assert_eq!(end(w.svc.carry_out(&sender(100), again.clone())), Default::default());
-    assert_eq!(end(w.svc.carry_out(&sender(100), again)).0, refusal(why::TOO_MANY));
+    assert_eq!(end(w.svc.carry_out(&sender(100), again)).0, refusal(reasons::TOO_MANY));
     w.clear_watchers();
     assert_eq!(ok.join().unwrap(), vec![("backup".to_string(), cmd); 2]);
 
@@ -151,10 +153,10 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
     };
 
     // Nothing here pastes; a console its user did not allow is no target.
-    let none = if cfg!(target_os = "macos") { why::APP_CLOSED } else { why::NO_TARGET };
+    let none = if cfg!(target_os = "macos") { reasons::APP_CLOSED } else { reasons::NO_TARGET };
     assert_eq!(send(paste("hi")).0, refusal(none));
     let _console = w.watcher(CONSOLE, Some(0), 1);
-    assert_eq!(send(paste("hi")).0, refusal(why::CONSOLE_OFF));
+    assert_eq!(send(paste("hi")).0, refusal(reasons::CONSOLE_OFF));
     w.clear_watchers();
 
     // A text of control characters only, or with a line break where Enter
@@ -162,20 +164,20 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
     let t = pastes(w.watcher(TMUX, Some(0), 1), "done", Some(""), "");
     let (code, reason) = send(paste("\u{1}\u{2}"));
     assert!(code == "command/refused" && reason.contains("only control characters"), "{code}: {reason}");
-    assert_eq!(send(paste("ls\nrm")).0, refusal(why::ENTER_OFF));
+    assert_eq!(send(paste("ls\nrm")).0, refusal(reasons::ENTER_OFF));
     w.clear_watchers();
     assert!(t.join().unwrap().is_empty());
 
     // A target whose user is at no screen takes nothing.
     let _away = w.watcher(TMUX, None, 1);
     let (code, reason) = send(paste("hi"));
-    assert_eq!(code, refusal(why::LOCKED));
+    assert_eq!(code, refusal(reasons::LOCKED));
     assert!(reason.contains("not at the screen"), "{reason}");
     w.clear_watchers();
 
     // A locked desktop session refuses; tmux, the next in order, pastes.
     let tmux = pastes(w.watcher(TMUX, Some(0), 1), "done", Some(""), "");
-    let desk = pastes(w.watcher(DESKTOP, Some(0), 1), "refused", Some("the session is locked"), why::LOCKED);
+    let desk = pastes(w.watcher(DESKTOP, Some(0), 1), "refused", Some("the session is locked"), reasons::LOCKED);
     assert_eq!(send(Paste { r#type: true, ..paste("hi") }), Default::default());
     w.clear_watchers();
     let handed =
@@ -185,8 +187,8 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
     assert!(w.svc.grants.lock().unwrap().is_empty(), "a grant ends with the session's answer");
 
     // Only locked sessions: the sender hears it is locked.
-    let desk = pastes(w.watcher(DESKTOP, Some(0), 1), "refused", Some("the session is locked"), why::LOCKED);
-    assert_eq!(send(paste("hi")), (refusal(why::LOCKED), "the session is locked".into()));
+    let desk = pastes(w.watcher(DESKTOP, Some(0), 1), "refused", Some("the session is locked"), reasons::LOCKED);
+    assert_eq!(send(paste("hi")), (refusal(reasons::LOCKED), "the session is locked".into()));
     w.clear_watchers();
     desk.join().unwrap();
 
@@ -198,7 +200,7 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
     gone.join().unwrap();
     let _full = w.watcher(TMUX, Some(0), 0);
     let (code, reason) = send(paste("hi"));
-    assert!(code == refusal(why::BUSY) && reason.contains("busy"), "{code}: {reason}");
+    assert!(code == refusal(reasons::BUSY) && reason.contains("busy"), "{code}: {reason}");
     w.clear_watchers();
 
     // With consoles allowed, a console pastes, and Enter lets a line break
@@ -222,13 +224,13 @@ fn a_paste_passes_this_devices_switches_first() {
     let send = |n: u8, p: Paste| end(w.svc.carry_out(&sender(n), Command::Paste(p)));
 
     // Off until this device's user turns it on.
-    assert_eq!(send(1, paste("hello")).0, refusal(why::PASTE_OFF));
+    assert_eq!(send(1, paste("hello")).0, refusal(reasons::PASTE_OFF));
     remotepaste::save(&w.dir, remotepaste::Settings { on: true, ..Default::default() }).unwrap();
-    assert_eq!(send(2, Paste { enter: true, ..paste("hello") }).0, refusal(why::ENTER_OFF));
+    assert_eq!(send(2, Paste { enter: true, ..paste("hello") }).0, refusal(reasons::ENTER_OFF));
 
     // At most one paste a second from one device.
     assert_eq!(send(3, paste("hello")), Default::default());
-    assert_eq!(send(3, paste("hello")).0, refusal(why::TOO_MANY));
+    assert_eq!(send(3, paste("hello")).0, refusal(reasons::TOO_MANY));
     assert_eq!(send(4, Paste { secret: true, ..paste("hello") }), Default::default());
 
     // The log keeps the pastes but the secret, each as it ended.

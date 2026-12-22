@@ -240,56 +240,6 @@
   ]
  },
  {
-  "id": "cbb-audit-10",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/vectors.rs",
-    "name": "hlc_ahead"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-11",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/vectors.rs",
-    "name": "hlc_ahead"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-12",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/vectors.rs",
-    "name": "hlc_ahead"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-13",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/vectors.rs",
-    "name": "hlc_ahead"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-14",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/vectors.rs",
-    "name": "hlc_ahead"
-   }
-  ]
- },
- {
   "id": "cbb-audit-15",
   "tests": [
    {
@@ -613,11 +563,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
-   },
-   {
     "lang": "go",
     "file": "internal/pasteboard/dib_test.go",
     "name": "TestDecodeDIBShortHeaderWithMasks"
@@ -656,11 +601,6 @@
     "lang": "go",
     "file": "internal/attest/android_test.go",
     "name": "TestCheckAndroidIssuers"
-   },
-   {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
    },
    {
     "lang": "go",
@@ -703,11 +643,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
-   },
-   {
     "lang": "go",
     "file": "internal/pasteboard/dib_test.go",
     "name": "TestDecodeDIBShortHeaderWithMasks"
@@ -746,11 +681,6 @@
     "lang": "go",
     "file": "internal/attest/android_test.go",
     "name": "TestCheckAndroidIssuers"
-   },
-   {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
    },
    {
     "lang": "go",
@@ -793,11 +723,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
-   },
-   {
     "lang": "go",
     "file": "internal/pasteboard/dib_test.go",
     "name": "TestDecodeDIBShortHeaderWithMasks"
@@ -836,11 +761,6 @@
     "lang": "go",
     "file": "internal/attest/android_test.go",
     "name": "TestCheckAndroidIssuers"
-   },
-   {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
    },
    {
     "lang": "go",
@@ -883,11 +803,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
-   },
-   {
     "lang": "go",
     "file": "internal/pasteboard/dib_test.go",
     "name": "TestDecodeDIBShortHeaderWithMasks"
@@ -926,11 +841,6 @@
     "lang": "go",
     "file": "internal/attest/android_test.go",
     "name": "TestCheckAndroidIssuers"
-   },
-   {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
    },
    {
     "lang": "go",
@@ -973,11 +883,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
-   },
-   {
     "lang": "go",
     "file": "internal/pasteboard/dib_test.go",
     "name": "TestDecodeDIBShortHeaderWithMasks"
@@ -1018,11 +923,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
-   },
-   {
     "lang": "go",
     "file": "internal/pasteboard/dib_test.go",
     "name": "TestDecodeDIBShortHeaderWithMasks"
@@ -1061,11 +961,6 @@
     "lang": "go",
     "file": "internal/attest/android_test.go",
     "name": "TestCheckAndroidIssuers"
-   },
-   {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
    },
    {
     "lang": "go",
@@ -1243,11 +1138,6 @@
     "name": "TestCheckAndroidIssuers"
    },
    {
-    "lang": "rust",
-    "file": "core/src/wire.rs",
-    "name": "reasons_are_cleaned"
-   },
-   {
     "lang": "go",
     "file": "internal/pasteboard/dib_test.go",
     "name": "TestDecodeDIBShortHeaderWithMasks"
@@ -1280,36 +1170,11 @@
   ]
  },
  {
-  "id": "cbb-audit-95",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/records/tests/recovery.rs",
-    "name": "two_heads_at_one_seq_stop_the_group_for_good"
-   },
-   {
-    "lang": "rust",
-    "file": "core/src/records/tests/recovery.rs",
-    "name": "a_head_naming_an_earlier_root_is_void"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-98",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/join/tests/session.rs",
-    "name": "the_welcome_closes_the_window_without_message_68"
-   }
-  ]
- },
- {
   "id": "cbb-audit-99",
   "tests": [
    {
     "lang": "rust",
-    "file": "core/src/format/tests.rs",
+    "file": "core/src/cbor/tests.rs",
     "name": "a_document_holds_a_bounded_number_of_items"
    }
   ]
@@ -1319,93 +1184,8 @@
   "tests": [
    {
     "lang": "rust",
-    "file": "core/src/format/tests.rs",
-    "name": "names_refuse_what_a_list_cannot_show"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-101",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/join/guest.rs",
-    "name": "debug_shows_no_guest_key"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-102",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/api/set.rs",
-    "name": "writes_adds_and_views_a_group"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-103",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/records/tests/sync.rs",
-    "name": "an_unknown_key_gets_no_device"
-   },
-   {
-    "lang": "rust",
-    "file": "core/tests/last_root.rs",
-    "name": "a_member_fed_by_for_peer_reaches_n_plus_one"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-104",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/join/tests.rs",
-    "name": "one_host_cannot_keep_intros_out"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-105",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/records/tests/root_pair.rs",
-    "name": "a_pair_with_forged_signatures_is_refused"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-106",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/join/tests.rs",
-    "name": "a_window_link_reads_back"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-107",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "core/src/records/tests.rs",
-    "name": "an_admin_signs_only_a_new_devices_first_record"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-109",
-  "tests": [
-   {
-    "lang": "rust",
-    "file": "member/src/pushd/tests.rs",
-    "name": "a_trickled_handshake_is_cut_at_the_hello_deadline"
+    "file": "core/src/names/tests.rs",
+    "name": "devices_have_names_that_show_as_they_are"
    }
   ]
  },
@@ -1416,11 +1196,6 @@
     "lang": "rust",
     "file": "member/src/pushd/apns.rs",
     "name": "sends_at_once_never_wait_on_each_other"
-   },
-   {
-    "lang": "rust",
-    "file": "member/src/pushd/tests.rs",
-    "name": "a_payer_has_one_send_with_the_platform_at_a_time"
    }
   ]
  },
@@ -1565,16 +1340,6 @@
   ]
  },
  {
-  "id": "cbb-audit-136",
-  "tests": [
-   {
-    "lang": "swift",
-    "file": "apps/ios/CBBTests/AppModelTests.swift",
-    "name": "testLeavingARemovedPhonesGroupForgetsItsPush"
-   }
-  ]
- },
- {
   "id": "cbb-audit-137",
   "tests": [
    {
@@ -1601,16 +1366,6 @@
     "lang": "swift",
     "file": "apps/ios/CBBKit/Tests/CBBKitTests/KitValuesTests.swift",
     "name": "testASoftwareKeyIsNoEnclaveKey"
-   }
-  ]
- },
- {
-  "id": "cbb-audit-140",
-  "tests": [
-   {
-    "lang": "swift",
-    "file": "apps/ios/CBBTests/AppModelTests.swift",
-    "name": "testTheNotificationOfACopyGoesWithIt"
    }
   ]
  },

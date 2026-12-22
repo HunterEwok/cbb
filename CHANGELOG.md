@@ -466,6 +466,12 @@ All notable changes to cbb are documented in this file. The format follows
   packages, settings and test hooks. Servers of 0.6 stay on release 0.6.3.
 - The options that nothing reads any more: `cbb pair -name`, `cbb service -peer`, `-no-listen`,
   `-tunnel-via`, `cbb next link -window` and `-fp`.
+- The core's records, joining, copies, commands, push bodies and the rest of the format of 0.6, with
+  its page, its model, its simulation and their tools; `docs/protocol.md` keeps the texts and files
+  beside the bus. The core keeps what the bus does not do.
+- The push service `cbb-push` and its unit, and the phones' push keys. A phone hands its push token
+  to the core, which answers "not written yet"; the notification extension shows its neutral text.
+  The push server of 0.6 stays on release 0.6.3.
 
 ### Fixed
 - A copy that a program writes while another program starts to watch the clipboard gets its answer
@@ -4195,7 +4201,7 @@ with 0.5 is set up again once. The details follow.
   `parse_body` kind `command` and its entry `seal_command`, the kit's `sealCommand`, the
   vectors (`testdata/interop/go-sealed-commands.json` and the commands of `strict.json` and
   `strict-generated-*.json`) and the field list of `tools/difffuzz`'s verdicts.
-  `docs/protocol.md`, section 15, describes the commands of 0.6 alone ([format](docs/format.md),
+  `docs/protocol.md`, section 15, describes the commands of 0.6 alone ([format](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md),
   section 6), and the `command` fuzz target reads them (D-130).
 - The core's calls for the copies of 0.5 that no program called: `open_copy`, `seal_segment`,
   `open_segment`, `copy_verdict` and `seal_public`, the kit's `sealPublic`, and the error codes

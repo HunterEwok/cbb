@@ -33,11 +33,11 @@ pub(crate) fn is_usage(e: &Error) -> bool {
 }
 
 /// What to do about a command another device refused, by the catalogue's
-/// word (`cbb_core::wire::why`, docs/reference/errors.md, "Refused
+/// word (`cbb_core::refusal`, docs/reference/errors.md, "Refused
 /// commands"), in the user's language; None for no word or one this cbb
 /// does not know, which keeps the device's own words.
 pub(crate) fn refusal(why: &str) -> Option<&'static str> {
-    use cbb_core::wire::why as w;
+    use cbb_core::refusal as w;
     Some(match why {
         w::PASTE_OFF => tr!(
             "Remote paste is off on that device. Turn it on there: Settings, Advanced, Paste from other devices, or cbb paste-receive on."

@@ -20,6 +20,10 @@ use rustls::{ClientConfig, CommonState, ProtocolVersion, ServerConfig};
 use super::TlsError;
 use crate::error::{Error, Result};
 
+/// What a connection without a common protocol tells the person.
+pub const OTHER_VERSION: &str =
+    "the other device runs another version of cbb that this one cannot talk to: update the older one";
+
 /// One TLS connection, as client or server.
 pub struct Session {
     conn: Side,
@@ -142,12 +146,6 @@ impl Session {
     /// The certificates the peer presented, leaf first.
     pub fn peer_certificates(&self) -> Option<&[CertificateDer<'static>]> {
         self.common().peer_certificates()
-    }
-
-    /// The key exchange group agreed (X25519MLKEM768, or X25519 with a
-    /// peer that lacks the hybrid).
-    pub fn kx_group(&self) -> Option<rustls::NamedGroup> {
-        self.common().negotiated_key_exchange_group().map(|g| g.name())
     }
 
     fn common(&self) -> &CommonState {
@@ -324,5 +322,5 @@ fn failed(e: rustls::Error) -> Error {
         rustls::Error::NoApplicationProtocol
             | rustls::Error::AlertReceived(rustls::AlertDescription::NoApplicationProtocol)
     );
-    Error::with(if other { crate::alpn::OTHER_VERSION } else { "the TLS connection failed" }, TlsError(e))
+    Error::with(if other { OTHER_VERSION } else { "the TLS connection failed" }, TlsError(e))
 }

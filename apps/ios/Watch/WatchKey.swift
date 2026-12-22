@@ -6,7 +6,7 @@ import Foundation
 import LocalAuthentication
 import Security
 
-/// The watch's key (docs/protocol.md, section 10, "Watches"; D-140): a
+/// The watch's key (docs/protocol.md, section 10; D-140): a
 /// P-256 key in the watch's Secure Enclave, usable only while the watch is
 /// unlocked, which the root phone adds to the group as the watch's device
 /// key, and which signs as an admin's once the root makes the watch one.

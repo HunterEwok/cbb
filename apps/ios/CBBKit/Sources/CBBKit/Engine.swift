@@ -68,9 +68,8 @@ public final class Engine: @unchecked Sendable {
 
     /// An engine of no group, opened on a folder of its own (`dir`), for
     /// the operations that need none (docs/api.md, "The engine without a
-    /// key"): push keys, registrations and bodies, bug reports, release
-    /// files. Code that runs without the app's group, such as the push
-    /// extension, opens it; it signs nothing.
+    /// key"): push registrations, bug reports, release files. It signs
+    /// nothing.
     public static func tools(dir: URL, log: @escaping @Sendable (String) -> Void = { _ in }) throws -> Engine {
         var c = Cbb_Api_V1_EngineConfig()
         c.dir = dir.path
@@ -79,7 +78,7 @@ public final class Engine: @unchecked Sendable {
 
     /// The process's one engine of no group (`tools`), opened the first time
     /// on a folder of its own in the app's support files, which the system
-    /// keeps: the push keys and registrations, the bug reports (what was
+    /// keeps: the push registrations, the bug reports (what was
     /// sent and what the person allowed) and the release files go through
     /// it. A failed open throws again on the next call, which tries again.
     @Sendable public static func shared() throws -> Engine {

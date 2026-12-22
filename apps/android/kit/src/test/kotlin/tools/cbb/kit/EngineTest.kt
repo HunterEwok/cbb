@@ -64,15 +64,20 @@ class EngineTest {
     }
 
     @Test
-    fun theToolsEngineHasNoGroupAndMakesPushKeys() {
+    fun theToolsEngineHasNoGroup() {
         val hello = Tools.engine.call(Request(engine_hello = EngineHello())).engine_hello!!
         assertFalse(hello.in_group)
         assertEquals("cpb", hello.core)
         assertFalse("group.create" in hello.capabilities, "an engine of no group's key makes no group")
-        val a = Push.newKeys(Tools.engine)
-        val b = Push.newKeys(Tools.engine)
-        assertEquals(32, a.key.size)
-        assertFalse(a.key.contentEquals(b.key))
+    }
+
+    /** The app hears from the core that push does not work yet (docs/bus.md, "Not built"). */
+    @Test
+    fun pushIsNotWrittenYet() {
+        for (t in listOf(Push.Token.Bytes(byteArrayOf(1)), Push.Token.UnifiedPush("https://push.example/1", ByteArray(65), ByteArray(16)))) {
+            val e = assertFailsWith<Engine.Failure> { Push.register(Tools.engine, t, Push.Env.FCM) }
+            assertEquals("engine/not_written", e.code)
+        }
     }
 
     /** The app calls the engine from many threads at once: each answer is the one asked for. */

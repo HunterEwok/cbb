@@ -157,14 +157,25 @@ pub fn hardware_by_default(name: &str) -> bool {
     name == REBOOT || name == SHUTDOWN
 }
 
+/// The longest name of an action.
+const MAX_NAME: usize = 32;
+
+/// Whether name is an action's: 1 to 32 of a-z, 0-9 and -, starting with a
+/// letter.
+pub fn valid_name(name: &str) -> bool {
+    (1..=MAX_NAME).contains(&name.len())
+        && name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
 /// Why name and command cannot be an action of the user's own, or None: a
 /// name that is not a preset, and a program by its full path, so that
 /// nothing in PATH or a shell decides what runs (Go's CheckOwn).
 pub fn check_own(name: &str, command: &[String]) -> Option<String> {
-    if !cbb_core::commands::orders::valid_action_name(name) {
+    if !valid_name(name) {
         return Some(format!(
             "{name:?} is not an action's name: 1 to {} of a-z, 0-9 and -, starting with a letter",
-            cbb_core::msg::member::MAX_ACTION_NAME
+            MAX_NAME
         ));
     }
     if PRESETS.contains(&name) {
@@ -214,13 +225,13 @@ impl Signer {
 
 /// Why the action a, as this device's user set it, may not run for the
 /// signer s, or None, with the full member's words and the refusal's word
-/// (`cbb_core::wire::why`).
+/// (`cbb_core::refusal`).
 pub fn check(a: &Action, s: &Signer) -> Option<(&'static str, String)> {
-    use cbb_core::wire::why;
+    use cbb_core::refusal;
     let n = &a.name;
     if !a.on {
         return Some((
-            why::ACTION_OFF,
+            refusal::ACTION_OFF,
             format!(
                 "the action {n} is off on this device; its user turns it on there with {}cbb action enable {n}",
                 crate::rootless::sudo()
@@ -228,11 +239,11 @@ pub fn check(a: &Action, s: &Signer) -> Option<(&'static str, String)> {
         ));
     }
     if !a.by.is_empty() && !s.kinds().iter().any(|k| a.by.iter().any(|b| b == k)) {
-        return Some((why::ACTION_NOT_FOR_YOU, format!("this device runs {n} only for {}", a.by.join(", "))));
+        return Some((refusal::ACTION_NOT_FOR_YOU, format!("this device runs {n} only for {}", a.by.join(", "))));
     }
     if hardware_by_default(n) && !a.any_key && !s.in_hardware() {
         return Some((
-            why::ACTION_KEY_IN_FILE,
+            refusal::ACTION_KEY_IN_FILE,
             format!(
                 "this device runs {n} only for admins whose keys are in hardware, and the sender's key is in a file; its user allows that with {}cbb action enable {n} -any-key",
                 crate::rootless::sudo()
@@ -467,17 +478,17 @@ mod tests {
         let file_pc = Signer { role: "member".into(), store: "file".into(), ..Default::default() };
         let root = Signer { root: true, role: "phone".into(), store: "hardware".into() };
         let off = check(&Action { name: REBOOT.into(), ..Default::default() }, &phone).unwrap();
-        assert_eq!(off.0, cbb_core::wire::why::ACTION_OFF);
+        assert_eq!(off.0, cbb_core::refusal::ACTION_OFF);
         assert!(off.1.contains("is off"));
         assert_eq!(check(&on(REBOOT), &phone), None);
         let file = check(&on(REBOOT), &file_pc).unwrap();
-        assert_eq!(file.0, cbb_core::wire::why::ACTION_KEY_IN_FILE);
+        assert_eq!(file.0, cbb_core::refusal::ACTION_KEY_IN_FILE);
         assert!(file.1.contains("keys are in hardware"));
         assert_eq!(check(&Action { any_key: true, ..on(REBOOT) }, &file_pc), None);
         assert_eq!(check(&on(RESTART), &file_pc), None, "restart takes keys in files");
         let by_root = Action { by: vec!["root".into()], ..on(RESTART) };
         let not_for = check(&by_root, &phone).unwrap();
-        assert_eq!(not_for.0, cbb_core::wire::why::ACTION_NOT_FOR_YOU);
+        assert_eq!(not_for.0, cbb_core::refusal::ACTION_NOT_FOR_YOU);
         assert!(not_for.1.contains("only for root"));
         assert_eq!(check(&by_root, &root), None);
         assert!(check(&on(SHUTDOWN), &file_pc).unwrap().1.contains("keys are in hardware"));

@@ -152,7 +152,7 @@ fn arrangement(v: &Value) -> Result<api::DevicesArrange> {
 /// The two lifetimes cbb ttl sets: "COPY [SECRET]", each a duration within
 /// its bounds or "-" to keep the group's.
 pub(crate) fn ttl_values(value: &str) -> Result<(Option<u64>, Option<u64>)> {
-    use cbb_core::records::body::{MAX_COPY_TTL_MS, MAX_SECRET_TTL_MS, MIN_COPY_TTL_MS, MIN_SECRET_TTL_MS};
+    use cbb_core::clip::{MAX_COPY_TTL_MS, MAX_SECRET_TTL_MS, MIN_COPY_TTL_MS, MIN_SECRET_TTL_MS};
     const COPY: &str = cbb_core::en!("a copy lives from 1m to 1h, as 5m");
     const SECRET: &str = cbb_core::en!("a secret lives from 5s to 1m, as 30s");
     let one = |v: &str, lo: u64, hi: u64, why: &str| -> Result<Option<u64>> {
@@ -490,7 +490,7 @@ impl Service {
     }
 
     fn action_on(&self, h: &Header) -> Result<Message> {
-        if !cbb_core::commands::orders::valid_action_name(&h.name) {
+        if !crate::actions::valid_name(&h.name) {
             return Err(Error::msg(cbb_core::en!("{} is not an action's name", format!("{:?}", h.name))));
         }
         const HERE: &str = cbb_core::en!("an action runs on another device; here, do it yourself");

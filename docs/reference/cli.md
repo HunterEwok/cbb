@@ -87,7 +87,7 @@ off, or use the internet (`global`). [On the bus](../bus.md#not-built) lists wha
 | `cbb global hub allow [on\|off]` | Shows or sets the Hub setting: on, this computer is one of the group's hubs while sync over the internet is on here, with no command; off, it is none. On from the join; each change is confirmed by this computer's user (Touch ID, polkit or Windows Hello), and leaving the group deletes it. A hub command turns it on, and stopping the hub turns it off. The apps' **Advanced** settings call it **Hub**. |
 | `cbb global hub off [-on DEVICE] [-yes]` | Stops this device from acting as a hub, or on an admin stops `DEVICE`. Connected clients move to the next hub. Refuses to stop the group's only hub unless `-yes` is passed. |
 | `cbb global hub -on DEVICE [-forward-only] [ADDRESS:PORT...]` | On an admin: makes `DEVICE` a hub. With `-forward-only`, it passes copies on and reads none. |
-| `cbb global hubs NAME...` | On the main device or a hub-capable admin: sets 1 to 256 primary hubs (by name or device ID) in priority order, before the others ([Protocol](../protocol.md), section 11, "Several hubs"). The main device's list takes precedence over an admin's. |
+| `cbb global hubs NAME...` | On the main device or a hub-capable admin: sets 1 to 256 primary hubs (by name or device ID) in priority order, before the others ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11, "Several hubs"). The main device's list takes precedence over an admin's. |
 | `cbb global move DEVICE` | On a hub: hands the hub role to `DEVICE`. |
 | `cbb global off` | Turns sync over the internet off on this device. |
 | `cbb global off -on DEVICE` | On an admin: turns sync over the internet off on `DEVICE` |

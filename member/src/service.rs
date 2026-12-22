@@ -28,7 +28,7 @@ mod clipboard;
 mod engine;
 pub(crate) mod group;
 mod orders;
-#[cfg(any(test, feature = "testhooks"))]
+#[cfg(any(all(test, unix), feature = "testhooks"))]
 mod testgroup;
 #[cfg(all(test, unix))]
 mod world;
@@ -1141,14 +1141,13 @@ fn injected(h: &Header) -> Ended {
     let reason = if h.detail.is_empty() { h.error.clone() } else { format!("{}: {}", h.error, h.detail) };
     // Only a word of the catalogue goes on to the sender; a target's
     // other word is none.
-    let why =
-        if h.refused && cbb_core::wire::why::ALL.contains(&h.why.as_str()) { h.why.clone() } else { String::new() };
+    let why = if h.refused && cbb_core::refusal::ALL.contains(&h.why.as_str()) { h.why.clone() } else { String::new() };
     Ended { status: status.into(), reason, why }
 }
 
 /// How a paste target or a session's action ended: done, refused or
 /// failed; the reason for the log and the sender's details; and the word
-/// of the catalogue a refusal is (`cbb_core::wire::why`), empty for none.
+/// of the catalogue a refusal is (`cbb_core::refusal`), empty for none.
 #[derive(Debug, Default, Clone, PartialEq)]
 struct Ended {
     status: String,

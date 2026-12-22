@@ -43,7 +43,7 @@ export function imageFits(width: number, height: number): boolean {
   return Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0 &&
     width * height <= MAX_IMAGE_PIXELS;
 }
-// The member port, the computers' (docs/protocol.md, "Ports").
+// The member port, the computers' (docs/reference/devices.md, "Ports").
 const MEMBER_PORT: number = 8764;
 
 // A device of the group, as the pages read it.

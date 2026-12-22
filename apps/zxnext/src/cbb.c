@@ -1224,8 +1224,7 @@ static uint8_t esp_address(char *ip, uint8_t max)
 // network's settings), with the code of a computer's pairing window: the
 // link joins through the ESP to that computer, and the computer's cbb pair
 // says when it is done. Without a code it says how to get one: a group of
-// 0.6 admits a device only through a window (docs/protocol.md, "Pairing in
-// 0.6").
+// 0.6 admits a device only through a window (docs/protocol.md, section 6).
 static int net_stop(void);
 extern int far_pair_check(void);
 static const char pair_how[] = "On a computer of the group,\nsudo cbb pair shows a code;\nthen type .cbb pair 123-456\n";

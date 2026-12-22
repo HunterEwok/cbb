@@ -526,8 +526,7 @@ Pass: steps 1 to 4 as written, with no step needing more than the compose file g
 
 **P36. Several hubs.** Runs: auto (`away`, after P37, without the capture and with one copy each way instead of 20 minutes of copies).
 Devices: `desktop` (the root), `mac` (an admin), `remote` (over the internet), `relay` (the forwarder). The order
-of the hubs is the root first, then the others by device ID (docs/protocol.md, section 11,
-"Several hubs"); phones are out of this run.
+of the hubs is the root first, then the others by device ID (docs/protocol.md, section 11); phones are out of this run.
 1. The group of R2. On `desktop` `sudo cbb global on` and `cbb global hub -forwarder ...` (as in
    P11); `cbb admin mac`; on `mac` the same two commands. `remote` joins by `cbb invite` from
    `desktop` (P11).

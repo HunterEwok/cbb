@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The protocol core of cbb's members (docs/protocol.md):
-//! certificates and their checks, the signed records, the hybrid clock, the
-//! copies sealed end to end, the rule of incoming copies, the frames of the
-//! member protocol and the joiner's side of the pairing, and the format of the saved state for a board without a file
-//! system. It does no I/O and needs no operating system, only an
-//! allocator and a source of randomness, so the same code runs in cbb on
-//! computers, in the phones' apps and on a microcontroller such as the ESP32.
+//! What CBB does beside the bus, without the operating system (docs/design.md,
+//! section 5): the copy's kinds and the media manifest, device and file
+//! names, the arrangement of screens, the recovery sheet and the YubiKey's
+//! object, the release files' signatures, the attestation of builds, the bug
+//! report, the keyboards' layouts, the CBOR reader and the sealed box. It
+//! does no I/O and needs only an allocator and a source of randomness, so
+//! the same code runs in cbb on computers, in the phones' apps and on a
+//! microcontroller such as the ESP32. Who is in the group, what a device may
+//! do and how a message is sealed are the bus's (docs/bus.md), not its.
 //!
-//! With the tls feature it has the members' TLS as well (rustls without
-//! the standard library, a RustCrypto provider and a session without I/O).
+//! With the tls feature it has a TLS session as well (rustls without the
+//! standard library, a RustCrypto provider and a session without I/O).
 //!
 //! Randomness comes from the getrandom crate: on Linux from the kernel, on a
 //! microcontroller from the function the firmware registers as getrandom's
@@ -85,88 +87,32 @@ pub const fn __en_plain(text: &'static str) -> &'static str {
     text
 }
 
-pub mod alpn;
 pub mod api;
 pub mod arrange;
 #[cfg(feature = "web")]
 pub mod attest;
-pub mod awg;
-pub mod beacon;
 pub mod benchtime;
-pub mod blind;
-pub mod bounds;
 pub mod bug;
 pub mod bytes;
+pub mod cbor;
 pub mod certs;
 pub mod clip;
-pub mod commands;
-pub mod content;
-pub mod copies;
 pub mod error;
-pub mod format;
 #[cfg(feature = "fuzzing")]
 #[allow(clippy::expect_used, clippy::panic, reason = "a fuzz target reports a broken promise by panicking")]
 pub mod fuzzing;
-#[cfg(any(test, feature = "testkit"))]
-pub mod groupgen;
-pub mod hlc;
-pub mod hubkey;
-pub mod identity;
-pub mod issue;
-pub mod join;
 pub mod keyboard;
-pub mod keylevel;
-pub mod keystore;
-pub mod left;
-#[cfg(test)]
-mod longrules;
 pub mod media;
-pub mod msg;
-pub mod peer;
-#[cfg(test)]
-mod powerloss;
-pub mod push;
-pub mod records;
+pub mod names;
+pub mod refusal;
 pub mod release;
 pub mod remotepaste;
-pub mod rule;
 pub mod seal;
 pub mod secret;
-pub mod setfile;
 pub mod sheet;
-#[cfg(any(test, feature = "sim"))]
-#[allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::indexing_slicing,
-    clippy::arithmetic_side_effects,
-    clippy::unreachable,
-    reason = "the simulator is test code: a broken promise there is a failed run"
-)]
-pub mod sim;
 pub mod slhdsa;
 pub mod store;
 pub mod strict;
-pub mod sync;
-pub mod third_party {
-    // Copied code, kept close to its source: its field arithmetic wraps on
-    // purpose (u128 limbs, reduced modulo p), and its indexes and unwraps
-    // are on fixed-size arrays.
-    #[allow(clippy::indexing_slicing, clippy::arithmetic_side_effects, clippy::unwrap_used, clippy::expect_used)]
-    pub mod cpace;
-}
-#[cfg(any(test, feature = "sim"))]
-#[cfg_attr(not(test), allow(dead_code, reason = "the simulator uses a part of the tests' kit"))]
-#[allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::indexing_slicing,
-    clippy::arithmetic_side_effects,
-    reason = "the tests' kit: a failure there is the test's fault"
-)]
-mod testkit;
 #[cfg(feature = "tls")]
 pub mod tls;
 #[cfg(test)]
@@ -175,4 +121,3 @@ mod vectors;
 mod verdicts;
 pub mod vless;
 pub mod why;
-pub mod wire;

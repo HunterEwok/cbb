@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The group's recovery secret on a YubiKey over the phone's NFC
-//! (docs/protocol.md, "The recovery key on a YubiKey (0.6)"): the core speaks
+//! (docs/protocol.md, "The recovery key on a YubiKey"): the core speaks
 //! PIV (cbb_member::piv::recovery) and the app only carries each APDU to the
 //! card through a callback, with Core NFC or Android's IsoDep; or, for a
 //! YubiKey on USB-C, only moves the bytes of the card's CCID interface and
@@ -113,8 +113,7 @@ fn b64(b: &[u8]) -> Value {
 }
 
 /// Runs one PIV step (Args) on the app's card, where the recovery secret of
-/// a group of 0.6 goes (docs/protocol.md, "The recovery key on a YubiKey
-/// (0.6)"):
+/// a group of 0.6 goes (docs/protocol.md, "The recovery key on a YubiKey"):
 ///
 /// - `seal` seals the `recovery` key's secret (the sheet's QR code or text,
 ///   as `change_root` takes it) onto the card for the `group`, in the

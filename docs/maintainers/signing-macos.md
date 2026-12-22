@@ -101,7 +101,7 @@ offline beside the other release keys):
 - **Provisioning profiles**: App Store profiles for the five iPhone App IDs (renewed yearly; edit,
   re-save, and re-download any profile after changing its App ID capabilities).
 - **Keys**: App Store Connect API key (App Manager role) for CI, plus two APNs keys (Sandbox for
-  development builds and Production for `cbb-push`).
+  development builds and Production for the push service).
 
 Never revoke a Developer ID certificate when rotating it: revoking invalidates all previously
 signed releases. Let the old certificate expire and sign future releases with the new one; existing

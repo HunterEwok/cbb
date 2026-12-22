@@ -12,8 +12,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
 
-use cbb_core::format::cbor::{self, Value};
-use cbb_core::format::{Rule, sha256};
+use cbb_core::bytes::sha256;
+use cbb_core::cbor::{self, Rule, Value};
 use zeroize::Zeroizing;
 
 use crate::DeviceId;
@@ -278,7 +278,7 @@ impl Message {
                 ));
             }
             Body::Copy(c) => {
-                digest = sha256(&[c.text.as_bytes()]);
+                digest = sha256(c.text.as_bytes());
                 let size = u64::try_from(c.text.len()).unwrap_or(u64::MAX);
                 m.extend([
                     (4, Value::Bytes(&c.id.0)),
@@ -354,7 +354,7 @@ fn read_copy(m: &Value<'_>) -> Result<Option<Copy>, Malformed> {
         return Err(Malformed::Field("copy/text/length"));
     }
     if item.get(2).and_then(Value::as_uint) != u64::try_from(inside.len()).ok()
-        || item.get(3).and_then(Value::as_bytes) != Some(sha256(&[inside.as_bytes()]).as_slice())
+        || item.get(3).and_then(Value::as_bytes) != Some(sha256(inside.as_bytes()).as_slice())
     {
         return Err(Malformed::Field("copy/text/hash"));
     }

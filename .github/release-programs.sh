@@ -11,8 +11,8 @@
 #   release-programs.sh rust|go|all GOOS GOARCH
 #
 # rust: the Rust programs of packaging/build.sh's folder (cbb;
-# cbbw.exe on Windows; the push service cbb-push, the bug report receiver
-# cbb-bug and the collector cbb-digest on Linux). go: the Go program beside cbb
+# cbbw.exe on Windows; the bug report receiver cbb-bug and the collector
+# cbb-digest on Linux). go: the Go program beside cbb
 # (cbb-helper), none on MIPS, where cbb runs alone.
 set -eu
 [ $# -eq 3 ] || { echo "usage: release-programs.sh rust|go|all GOOS GOARCH" >&2; exit 2; }
@@ -24,9 +24,9 @@ mips | mipsle) rust=cbb go= ;;
 *)
 	rust=cbb go=cbb-helper
 	[ "$os" != windows ] || rust="cbb cbbw"
-	# cbb-push, the project's push service, cbb-bug, its receiver of bug
-	# reports, and cbb-digest, its collector, run on a Linux server.
-	[ "$os" != linux ] || rust="cbb cbb-push cbb-bug cbb-digest"
+	# cbb-bug, the project's receiver of bug reports, and cbb-digest, its
+	# collector, run on a Linux server.
+	[ "$os" != linux ] || rust="cbb cbb-bug cbb-digest"
 	;;
 esac
 case $kind in

@@ -52,7 +52,7 @@ In the user interface, the device that holds the group's root key is called the 
      brings the group back on a device in no group, without joining first ("Changing the main
      device").
    - **Join a group:** The new device always dials the admin's pairing window
-     ([protocol.md](protocol.md), section 6, "The window and who dials"; D-119). On iOS **Join a
+     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 6, "The window and who dials"; D-119). On iOS **Join a
      group** opens the camera for a window's QR code, beside a field that takes 6 digits or a
      pasted `cbb://pair?...` link. **Show QR Code**, or a phone without a camera, shows this
      phone's own code instead (`cbb://joiner?...`, the engine's `join` with `own_code`; D-154),
@@ -67,10 +67,9 @@ In the user interface, the device that holds the group's root key is called the 
      codes with Scan Kit. A wrong code joins no device and writes nothing; three failed attempts or
      one admitted device close the window.
    - **Join with an invitation:** For joining over the internet through a group hub
-     ([protocol.md](protocol.md), section 12). The user scans the invitation QR code, pastes its
+     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12). The user scans the invitation QR code, pastes its
      text, or opens an invitation file (up to 4096 bytes). A confirmation screen warns to join only
-     requested invitations (invitations disclose no group, hub, or expiry before joining;
-     [format.md](format.md), section 11.3) and offers **Join** or **Decline** (declining sends
+     requested invitations (invitations disclose no group, hub, or expiry before joining) and offers **Join** or **Decline** (declining sends
      nothing). While joining, the phone shows its key fingerprint for the inviting admin to compare.
    - **A group of CBB 0.6:** At the first start the engine erases its folder unread and the app the
      keys and files it kept for that group (`Membership`, `LiveGroup.eraseOldGroup`), without a
@@ -213,7 +212,7 @@ In the user interface, the device that holds the group's root key is called the 
      this phone only.)
    - **Admin controls:**
      - **Sync switch** (house): Turns sync on or off on a connected computer by signing a `mode`
-       command ([protocol.md](protocol.md), section 15). The iPhone's card has none: muting is
+       command ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15). The iPhone's card has none: muting is
        the one way it keeps a device's copies apart, as on the Mac.
      - **Mute / Unmute:** Signs a `mute` command.
      - **Paste on it…** ([design.md](design.md), "Remote paste"): Sends text as a paste (the
@@ -222,12 +221,12 @@ In the user interface, the device that holds the group's root key is called the 
        device by signing a `paste` command. On iOS, `PasteView.swift` reads `UIPasteboard.general`
        when the text field is left empty and offers `PhotosPicker` and `fileImporter` (up to
        100 MiB).
-     - **Quick actions** ([protocol.md](protocol.md), section 15; iOS and Android): Lists the preset
+     - **Quick actions** ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15; iOS and Android): Lists the preset
        and user-defined actions enabled on an online computer; reboot and shutdown ask for a second
        confirmation. **Turn all off** signs `actions-off`.
      - **Overflow menu (`…`):** **Rename**, **Make it an admin** (main device only; warns when a
        computer stores its keys in files), **Make it a hub** (for a computer that is not frozen and
-       stopped being one; a phone is never a hub, D-134; signs a `hub` command per [protocol.md](protocol.md), section 11,
+       stopped being one; a phone is never a hub, D-134; signs a `hub` command per [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11,
        "Several hubs"), **Freeze** (for another admin computer), **Unfreeze** (main device only),
        and **Remove** (asks once, then requires biometric, passcode, or PIN confirmation). Moving
        the main-device role uses the recovery key rather than device removal. On the iPhone and
@@ -268,13 +267,13 @@ In the user interface, the device that holds the group's root key is called the 
      manage action) after displaying what a relay observes; other devices show the relay status
      read-only.
    - **Server credentials renewal:** Group server credentials rotate every 30 days
-     ([protocol.md](protocol.md), section 18). On iOS and Android, the main device prompts to renew
+     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 18). On iOS and Android, the main device prompts to renew
      them on foreground launch (**Renew the group's keys for sync over the internet**). On HarmonyOS,
      periodic `AppModel.duties()` checks 1 minute after start and every 6 hours. On Aurora OS,
      `RelayPage.qml` provides a renew button when credentials are due or expired.
    - **Remote invitations:** On an admin phone, **+ > Send an invitation** (or the pull-down menu on
      Aurora OS) creates a 1-hour single-use invitation through a connected hub
-     ([protocol.md](protocol.md), section 12), displays its QR code, and shares `cbb.cbbinvite`
+     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12), displays its QR code, and shares `cbb.cbbinvite`
      (or copies the invitation text on Aurora OS and HarmonyOS) for `cbb pair -invite` on a
      computer. When a device connects, the app shows its fingerprint and asks **Admit …?** before
      signing admission.
@@ -501,7 +500,7 @@ Every app (iPhone, Android, Aurora OS, HarmonyOS, macOS, and the tray app) inclu
 reason first in large type and secondary reasons below it. The reference apps (Mac, iPhone, iPad)
 open it from a button on their main screen, shown only while a reason is a warning or a stop; the
 other apps still open it under **Advanced settings** until they follow them. The Rust core computes all reasons in
-`cbb_core::why` (`core/src/why.rs`), verified by `testdata/why/vectors.json`, returning a sorted
+`cbb_core::why` (`core/src/why.rs`), returning a sorted
 list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. Desktop apps read
 `why` from `cbb status`, phone apps call `why` (or `view.warnings`) on the member
 ([core-api.md](core-api.md)), and `cbb status` prints the first blocking reason. When **Show error
@@ -752,8 +751,7 @@ watch is an admin, what the watch may do to it (`WatchState.Device.can`, of
 **Remove from the group**), each after a tap that confirms it. The watch signs these itself
 (D-140): it sends `WatchState.Sign` to the phone, which opens the engine's process `watch_sign`
 ([api.md](api.md), "Processes") and hands each message the engine needs signed to the watch as a
-`WatchState.Need`; the watch reads it through its own core (`WatchCore`, `describe_signed`, from
-`ffi/bind.sh watch`), checks that it is signed by its key, in its group and of the kind
+`WatchState.Need`; the watch shows what it says, checks that it is signed by its key, in its group and of the kind
 the action writes to that device, asks for the watch's passcode (`deviceOwnerAuthentication`,
 for each action, D-145) and signs with its Secure Enclave key; the phone passes the signature back and answers done or why
 not. The phone computes `can` from its own card's `Device.actions`: an admin watch has an admin

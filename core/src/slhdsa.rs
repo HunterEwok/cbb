@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! SLH-DSA-SHA2-128s (FIPS 205), pure, as the core's one post-quantum
-//! signature verifier: the second half of the release files' signatures
-//! (docs/protocol.md, section 16, "Two signatures") and of the recovery
-//! key. Each use passes its own context, so that a signature of one never
-//! stands for the other.
+//! SLH-DSA-SHA2-128s (FIPS 205), pure: the second half of the release files'
+//! signatures (docs/protocol.md, section 16, "Two signatures"). Each use
+//! passes its own context, so that a signature of one never stands for
+//! another.
 
 use slh_dsa::{Sha2_128s, Signature, VerifyingKey};
 
