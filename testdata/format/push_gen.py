@@ -10,9 +10,10 @@ later version may write, which a 0.6 reader holds or treats neutrally.
 Written apart from gen.py (whose helpers it borrows: the profile's encoder
 and strict reader, frames and table checks) so that running it changes
 only push.json. Deterministic: every key is fixed, every nonce derived and
-every signature deterministic (RFC 6979).
+every signature deterministic (RFC 6979). It writes push.json beside itself,
+or into the directory given; CI's format job writes it again and compares.
 
-    python3 testdata/format/push_gen.py
+    python3 -I testdata/format/push_gen.py [OUTDIR]
 """
 
 import hashlib
@@ -64,6 +65,7 @@ TABLES = {
         (10, "push/send/seq", "uint 1..9007199254740992", True),
         (11, "push/send/slot", "bytes 16", True),
         (12, "push/send/challenge", "bytes 16", False),
+        (13, "push/send/silent", "flag", False),
     ],
     "push/sent": [
         (2, "push/sent/n", "uint 1..4294967295", True),
@@ -489,7 +491,8 @@ def main():
         maps.append({"name": "a %s that is not a map" % table, "table": table, "value": enc([1]).hex(), "rule": rule})
     out["maps"] = maps
 
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "push.json")
+    outdir = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(outdir, "push.json")
     with open(path, "w") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)
         f.write("\n")

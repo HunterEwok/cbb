@@ -448,6 +448,8 @@ All notable changes to cbb are documented in this file. The format follows
   and USB YubiKey, network search, sync mode, keys and the engine's calls.
 
 ### Fixed
+- `testdata/format/push_gen.py` writes `push.json` as it is committed: it left out the field
+  `silent` of `push/send`. CI's `format` job runs it again and compares, as it does `gen.py`.
 - A device that leaves its group, or that the group removed, no longer writes the group's file
   again after deleting it, when a record from a device still connected comes at that moment.
 - Builds use Go 1.27.5 and golang.org/x/net 0.64.0, which fix excessive CPU use in HTTP/2

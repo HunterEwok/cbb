@@ -4056,7 +4056,7 @@ jobs:
           else
             go run ./tools/formatfreeze -check
           fi
-      - name: gen.py writes the same bytes again
+      - name: gen.py and push_gen.py write the same bytes again
         # In Python 3.13, whose Unicode 15.1 the names' tables follow.
         run: |
           out="$RUNNER_TEMP/format"
@@ -4067,12 +4067,14 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" -v "$out:/out" -v "$RUNNER_TEMP/slh-signer:/usr/local/bin/slh-signer:ro" \
             -e CBB_SLH_SIGNER=/usr/local/bin/slh-signer -w /src python:3.13-slim sh -euc '
             pip install -q --no-cache-dir --root-user-action=ignore --require-hashes --only-binary :all: -r testdata/format/requirements.txt
-            python3 -I testdata/format/gen.py /out'
-          # The files gen.py writes; bounds.json, push.json and the mutants
-          # come from their own generators.
+            python3 -I testdata/format/gen.py /out
+            python3 -I testdata/format/push_gen.py /out'
+          # push.json is push_gen.py's, the others gen.py's. bounds.json and
+          # the mutants are the Rust core's, whose tests compare them.
+          test -f "$out/push.json"
           for f in "$out"/*.json; do
             g="testdata/format/$(basename "$f")"
-            cmp "$g" "$f" || { echo "gen.py writes $g differently"; exit 1; }
+            cmp "$g" "$f" || { echo "the generators write $g differently"; exit 1; }
           done
           cmp core/src/content/unicode.rs "$out/unicode.rs" || { echo "gen.py writes core/src/content/unicode.rs differently"; exit 1; }
           cmp testdata/format/check/unicode.go "$out/check/unicode.go" || { echo "gen.py writes testdata/format/check/unicode.go differently"; exit 1; }

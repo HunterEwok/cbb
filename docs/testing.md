@@ -82,7 +82,7 @@ containers. Three independent implementations verify them: `cbb_core` (`core/src
 `core/src/push`), the standalone Go checker (`testdata/format/check`), and `gen.py`'s own strict
 reader. The `the frozen format (testdata/format)` CI job runs on every pull request to verify
 `testdata/format/FROZEN` with `tools/formatfreeze`, confirm deterministic regeneration with
-`gen.py`, and run `testdata/format/check`.
+`gen.py` and `push_gen.py`, and run `testdata/format/check`.
 
 Any change to the wire format must update [Protocol](protocol.md), [Wire format](format.md), the
 vectors, and every implementation in the same pull request.
