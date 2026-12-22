@@ -142,11 +142,13 @@ mod in_memory {
         }
 
         /// Calls `waker` whenever a message or a path comes or goes for
-        /// `device`, which is on the network. It must not call the network.
-        pub fn wakes(&self, device: DeviceId, waker: Arc<dyn Fn() + Send + Sync>) {
-            if let Some(p) = self.state().ports.iter_mut().find(|p| p.device == device) {
-                p.waker = Some(waker);
-            }
+        /// `device`. It must not call the network. False when `device` has
+        /// not joined the network: nothing would wake it.
+        #[must_use]
+        pub fn wakes(&self, device: DeviceId, waker: Arc<dyn Fn() + Send + Sync>) -> bool {
+            let mut s = self.state();
+            let port = s.ports.iter_mut().find(|p| p.device == device);
+            port.map(|p| p.waker = Some(waker)).is_some()
         }
 
         /// Loses the next `n` messages.

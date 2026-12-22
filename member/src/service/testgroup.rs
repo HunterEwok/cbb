@@ -21,10 +21,11 @@ use group::Group;
 /// What the service runs with as the device `me` of `group`.
 pub(super) fn start(group: &Group, me: usize) -> Start {
     let door = Door::default();
-    group.net.wakes(group.ids[me], door.waker());
+    let parts = group.parts(me);
+    assert!(group.net.wakes(group.ids[me], door.waker()), "the device is on the network");
     let since = Instant::now();
     Start {
-        parts: group.parts(me),
+        parts,
         room: Room::group(4),
         times: Times::default(),
         clock: Box::new(move || since.elapsed().as_millis() as u64 + 1),

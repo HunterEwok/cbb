@@ -99,7 +99,7 @@ impl App {
         let door = Door::default();
         let mut parts = group.parts(me);
         parts.transport = through(parts.transport);
-        group.net.wakes(group.ids[me], door.waker());
+        assert!(group.net.wakes(group.ids[me], door.waker()), "the device is on the network");
         let since = Instant::now();
         let start = Start {
             parts,
