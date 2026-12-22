@@ -1861,7 +1861,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .engineHello(let m) = current {v = m}
+            if case .engineHello(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -1874,7 +1874,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .engineStatus(let m) = current {v = m}
+            if case .engineStatus(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -1887,7 +1887,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .eventsSubscribe(let m) = current {v = m}
+            if case .eventsSubscribe(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -1900,7 +1900,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .settingsGet(let m) = current {v = m}
+            if case .settingsGet(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -1913,7 +1913,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .settingsSet(let m) = current {v = m}
+            if case .settingsSet(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -1926,7 +1926,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .engineBug(let m) = current {v = m}
+            if case .engineBug(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -1939,7 +1939,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .engineBugAnswer(let m) = current {v = m}
+            if case .engineBugAnswer(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -1952,7 +1952,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .engineBugReport(let m) = current {v = m}
+            if case .engineBugReport(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -1965,7 +1965,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .clipSend(let m) = current {v = m}
+            if case .clipSend(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -1978,7 +1978,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .clipSendMedia(let m) = current {v = m}
+            if case .clipSendMedia(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -1991,7 +1991,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .clipCurrent(let m) = current {v = m}
+            if case .clipCurrent(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2004,7 +2004,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .clipMedia(let m) = current {v = m}
+            if case .clipMedia(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2017,7 +2017,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .clipButton(let m) = current {v = m}
+            if case .clipButton(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2030,7 +2030,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .clipOpened(let m) = current {v = m}
+            if case .clipOpened(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2043,7 +2043,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .clipTook(let m) = current {v = m}
+            if case .clipTook(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2056,7 +2056,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .clipSync(let m) = current {v = m}
+            if case .clipSync(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2069,7 +2069,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .clipStanding(let m) = current {v = m}
+            if case .clipStanding(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2082,7 +2082,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .devicesList(let m) = current {v = m}
+            if case .devicesList(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2095,7 +2095,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .devicesView(let m) = current {v = m}
+            if case .devicesView(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2108,7 +2108,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .devicesArrange(let m) = current {v = m}
+            if case .devicesArrange(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2121,7 +2121,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .devicesDisplayName(let m) = current {v = m}
+            if case .devicesDisplayName(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2134,7 +2134,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .devicesWhy(let m) = current {v = m}
+            if case .devicesWhy(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2147,7 +2147,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .devicesAddWatch(let m) = current {v = m}
+            if case .devicesAddWatch(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2160,7 +2160,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .groupSnapshot(let m) = current {v = m}
+            if case .groupSnapshot(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2173,7 +2173,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .groupNotices(let m) = current {v = m}
+            if case .groupNotices(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2186,7 +2186,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .groupDismiss(let m) = current {v = m}
+            if case .groupDismiss(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2199,7 +2199,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .groupRootChangeSeen(let m) = current {v = m}
+            if case .groupRootChangeSeen(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2212,7 +2212,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .groupLeave(let m) = current {v = m}
+            if case .groupLeave(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2225,7 +2225,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .groupLifetimes(let m) = current {v = m}
+            if case .groupLifetimes(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2238,7 +2238,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .groupKeyLevel(let m) = current {v = m}
+            if case .groupKeyLevel(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2251,7 +2251,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .groupHardwareForHelpers(let m) = current {v = m}
+            if case .groupHardwareForHelpers(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2264,7 +2264,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .membersRemove(let m) = current {v = m}
+            if case .membersRemove(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2277,7 +2277,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .membersRights(let m) = current {v = m}
+            if case .membersRights(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2290,7 +2290,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .membersSecrets(let m) = current {v = m}
+            if case .membersSecrets(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2303,7 +2303,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .membersCommands(let m) = current {v = m}
+            if case .membersCommands(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2316,7 +2316,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .adminsMake(let m) = current {v = m}
+            if case .adminsMake(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2329,7 +2329,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .adminsFreeze(let m) = current {v = m}
+            if case .adminsFreeze(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2342,7 +2342,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .adminsThaw(let m) = current {v = m}
+            if case .adminsThaw(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2355,7 +2355,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .adminsResolve(let m) = current {v = m}
+            if case .adminsResolve(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2368,7 +2368,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .adminsTake(let m) = current {v = m}
+            if case .adminsTake(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2381,7 +2381,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .commandSend(let m) = current {v = m}
+            if case .commandSend(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2394,7 +2394,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .actionsList(let m) = current {v = m}
+            if case .actionsList(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2407,7 +2407,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .actionsSet(let m) = current {v = m}
+            if case .actionsSet(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2420,7 +2420,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .actionsRemove(let m) = current {v = m}
+            if case .actionsRemove(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2433,7 +2433,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .awayStatus(let m) = current {v = m}
+            if case .awayStatus(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2446,7 +2446,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .awaySet(let m) = current {v = m}
+            if case .awaySet(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2459,7 +2459,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .awayRelays(let m) = current {v = m}
+            if case .awayRelays(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2472,7 +2472,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .awayHubs(let m) = current {v = m}
+            if case .awayHubs(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2485,7 +2485,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .awayServe(let m) = current {v = m}
+            if case .awayServe(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2498,7 +2498,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .networkHome(let m) = current {v = m}
+            if case .networkHome(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2511,7 +2511,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .processOpen(let m) = current {v = m}
+            if case .processOpen(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2524,7 +2524,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .processAnswer(let m) = current {v = m}
+            if case .processAnswer(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2537,7 +2537,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .processNext(let m) = current {v = m}
+            if case .processNext(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2550,7 +2550,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .processClose(let m) = current {v = m}
+            if case .processClose(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2563,7 +2563,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .processReadInvite(let m) = current {v = m}
+            if case .processReadInvite(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2576,7 +2576,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .computerPasteReceive(let m) = current {v = m}
+            if case .computerPasteReceive(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2589,7 +2589,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .computerKeyboard(let m) = current {v = m}
+            if case .computerKeyboard(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2602,7 +2602,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .computerTv(let m) = current {v = m}
+            if case .computerTv(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2615,7 +2615,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .computerHubAllow(let m) = current {v = m}
+            if case .computerHubAllow(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2628,7 +2628,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .stateWatch(let m) = current {v = m}
+            if case .stateWatch(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2641,7 +2641,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .stateGet(let m) = current {v = m}
+            if case .stateGet(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2654,7 +2654,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .intentCancel(let m) = current {v = m}
+            if case .intentCancel(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2667,7 +2667,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostFound(let m) = current {v = m}
+            if case .hostFound(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2680,7 +2680,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostLost(let m) = current {v = m}
+            if case .hostLost(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2693,7 +2693,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostListen(let m) = current {v = m}
+            if case .hostListen(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2706,7 +2706,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostPause(let m) = current {v = m}
+            if case .hostPause(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2719,7 +2719,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostResume(let m) = current {v = m}
+            if case .hostResume(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2732,7 +2732,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostWait(let m) = current {v = m}
+            if case .hostWait(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2745,7 +2745,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostNear(let m) = current {v = m}
+            if case .hostNear(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2758,7 +2758,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostAbilities(let m) = current {v = m}
+            if case .hostAbilities(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2771,7 +2771,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostEntered(let m) = current {v = m}
+            if case .hostEntered(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2784,7 +2784,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostNewDeviceKey(let m) = current {v = m}
+            if case .hostNewDeviceKey(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2797,7 +2797,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostSignDigest(let m) = current {v = m}
+            if case .hostSignDigest(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2810,7 +2810,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostQrRead(let m) = current {v = m}
+            if case .hostQrRead(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2823,7 +2823,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostCard(let m) = current {v = m}
+            if case .hostCard(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2836,7 +2836,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostGroupKey(let m) = current {v = m}
+            if case .hostGroupKey(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2849,7 +2849,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostAttestEvidence(let m) = current {v = m}
+            if case .hostAttestEvidence(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2862,7 +2862,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostAttestStatus(let m) = current {v = m}
+            if case .hostAttestStatus(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2875,7 +2875,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostAttestVerify(let m) = current {v = m}
+            if case .hostAttestVerify(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2888,7 +2888,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostPeriod(let m) = current {v = m}
+            if case .hostPeriod(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2901,7 +2901,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostPushFace(let m) = current {v = m}
+            if case .hostPushFace(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2914,7 +2914,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostPushKey(let m) = current {v = m}
+            if case .hostPushKey(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2927,7 +2927,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostPushLimits(let m) = current {v = m}
+            if case .hostPushLimits(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2940,7 +2940,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostPushRegistration(let m) = current {v = m}
+            if case .hostPushRegistration(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2953,7 +2953,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostPushSend(let m) = current {v = m}
+            if case .hostPushSend(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2966,7 +2966,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostPushRenewals(let m) = current {v = m}
+            if case .hostPushRenewals(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2979,7 +2979,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostPushOpen(let m) = current {v = m}
+            if case .hostPushOpen(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2992,7 +2992,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostPushOpening(let m) = current {v = m}
+            if case .hostPushOpening(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3005,7 +3005,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostBugOutbox(let m) = current {v = m}
+            if case .hostBugOutbox(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3018,7 +3018,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostBugSent(let m) = current {v = m}
+            if case .hostBugSent(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3031,7 +3031,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostReleaseCheck(let m) = current {v = m}
+            if case .hostReleaseCheck(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3044,7 +3044,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostReleaseNamed(let m) = current {v = m}
+            if case .hostReleaseNamed(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3057,7 +3057,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostReleaseOffer(let m) = current {v = m}
+            if case .hostReleaseOffer(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3070,7 +3070,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostReleaseHeld(let m) = current {v = m}
+            if case .hostReleaseHeld(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3083,7 +3083,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostReleaseStore(let m) = current {v = m}
+            if case .hostReleaseStore(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3096,7 +3096,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostReleaseGet(let m) = current {v = m}
+            if case .hostReleaseGet(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3109,7 +3109,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostReleaseWanted(let m) = current {v = m}
+            if case .hostReleaseWanted(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3122,7 +3122,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostReleaseUpdateWay(let m) = current {v = m}
+            if case .hostReleaseUpdateWay(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3135,7 +3135,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostAdminConfirm(let m) = current {v = m}
+            if case .hostAdminConfirm(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3148,7 +3148,7 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           var hadOneofValue = false
           if let current = _storage._op {
             hadOneofValue = true
-            if case .hostAdminRegisterKey(let m) = current {v = m}
+            if case .hostAdminRegisterKey(let m) = current {v = m; _storage._op = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -3638,7 +3638,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3651,7 +3651,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .done(let m) = current {v = m}
+          if case .done(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3664,7 +3664,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .engineHello(let m) = current {v = m}
+          if case .engineHello(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3677,7 +3677,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .engineStatus(let m) = current {v = m}
+          if case .engineStatus(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3690,7 +3690,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .settings(let m) = current {v = m}
+          if case .settings(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3703,7 +3703,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .engineBug(let m) = current {v = m}
+          if case .engineBug(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3716,7 +3716,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .clipSend(let m) = current {v = m}
+          if case .clipSend(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3729,7 +3729,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .clipSendMedia(let m) = current {v = m}
+          if case .clipSendMedia(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3742,7 +3742,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .clipCurrent(let m) = current {v = m}
+          if case .clipCurrent(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3755,7 +3755,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .clipMedia(let m) = current {v = m}
+          if case .clipMedia(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3768,7 +3768,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .clipButton(let m) = current {v = m}
+          if case .clipButton(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3781,7 +3781,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .standing(let m) = current {v = m}
+          if case .standing(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3794,7 +3794,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .devicesList(let m) = current {v = m}
+          if case .devicesList(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3807,7 +3807,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .devicesView(let m) = current {v = m}
+          if case .devicesView(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3820,7 +3820,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .devicesDisplayName(let m) = current {v = m}
+          if case .devicesDisplayName(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3833,7 +3833,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .devicesWhy(let m) = current {v = m}
+          if case .devicesWhy(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3846,7 +3846,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .devicesAddWatch(let m) = current {v = m}
+          if case .devicesAddWatch(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3859,7 +3859,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .groupSnapshot(let m) = current {v = m}
+          if case .groupSnapshot(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3872,7 +3872,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .groupNotices(let m) = current {v = m}
+          if case .groupNotices(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3885,7 +3885,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .groupLifetimes(let m) = current {v = m}
+          if case .groupLifetimes(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3898,7 +3898,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .groupKeyLevel(let m) = current {v = m}
+          if case .groupKeyLevel(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3911,7 +3911,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .groupHardwareForHelpers(let m) = current {v = m}
+          if case .groupHardwareForHelpers(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3924,7 +3924,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .groupLeave(let m) = current {v = m}
+          if case .groupLeave(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3937,7 +3937,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .membersRemove(let m) = current {v = m}
+          if case .membersRemove(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3950,7 +3950,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .membersRights(let m) = current {v = m}
+          if case .membersRights(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3963,7 +3963,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .adminsMake(let m) = current {v = m}
+          if case .adminsMake(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3976,7 +3976,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .adminsFreeze(let m) = current {v = m}
+          if case .adminsFreeze(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3989,7 +3989,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .adminsResolve(let m) = current {v = m}
+          if case .adminsResolve(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4002,7 +4002,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .adminsTake(let m) = current {v = m}
+          if case .adminsTake(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4015,7 +4015,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .commandSend(let m) = current {v = m}
+          if case .commandSend(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4028,7 +4028,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .actionsList(let m) = current {v = m}
+          if case .actionsList(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4041,7 +4041,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .away(let m) = current {v = m}
+          if case .away(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4054,7 +4054,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .awayRelays(let m) = current {v = m}
+          if case .awayRelays(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4067,7 +4067,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .processOpen(let m) = current {v = m}
+          if case .processOpen(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4080,7 +4080,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .processState(let m) = current {v = m}
+          if case .processState(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4093,7 +4093,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .processReadInvite(let m) = current {v = m}
+          if case .processReadInvite(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4106,7 +4106,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .computerPasteReceive(let m) = current {v = m}
+          if case .computerPasteReceive(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4119,7 +4119,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .computerKeyboard(let m) = current {v = m}
+          if case .computerKeyboard(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4132,7 +4132,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .computerTv(let m) = current {v = m}
+          if case .computerTv(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4145,7 +4145,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .computerHubAllow(let m) = current {v = m}
+          if case .computerHubAllow(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4158,7 +4158,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .state(let m) = current {v = m}
+          if case .state(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4171,7 +4171,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostListen(let m) = current {v = m}
+          if case .hostListen(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4184,7 +4184,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostWait(let m) = current {v = m}
+          if case .hostWait(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4197,7 +4197,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostNewDeviceKey(let m) = current {v = m}
+          if case .hostNewDeviceKey(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4210,7 +4210,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostSignDigest(let m) = current {v = m}
+          if case .hostSignDigest(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4223,7 +4223,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostQrRead(let m) = current {v = m}
+          if case .hostQrRead(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4236,7 +4236,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostCard(let m) = current {v = m}
+          if case .hostCard(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4249,7 +4249,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostAttestStatus(let m) = current {v = m}
+          if case .hostAttestStatus(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4262,7 +4262,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostAttestVerify(let m) = current {v = m}
+          if case .hostAttestVerify(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4275,7 +4275,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostPeriod(let m) = current {v = m}
+          if case .hostPeriod(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4288,7 +4288,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostPushFace(let m) = current {v = m}
+          if case .hostPushFace(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4301,7 +4301,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostPushKey(let m) = current {v = m}
+          if case .hostPushKey(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4314,7 +4314,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostPushLimits(let m) = current {v = m}
+          if case .hostPushLimits(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4327,7 +4327,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostPushRegistration(let m) = current {v = m}
+          if case .hostPushRegistration(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4340,7 +4340,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostPushRenewals(let m) = current {v = m}
+          if case .hostPushRenewals(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4353,7 +4353,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostPushOpen(let m) = current {v = m}
+          if case .hostPushOpen(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4366,7 +4366,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostPushOpening(let m) = current {v = m}
+          if case .hostPushOpening(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4379,7 +4379,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostBugOutbox(let m) = current {v = m}
+          if case .hostBugOutbox(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4392,7 +4392,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostReleaseCheck(let m) = current {v = m}
+          if case .hostReleaseCheck(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4405,7 +4405,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostReleaseNamed(let m) = current {v = m}
+          if case .hostReleaseNamed(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4418,7 +4418,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostReleaseHeld(let m) = current {v = m}
+          if case .hostReleaseHeld(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4431,7 +4431,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostReleaseWanted(let m) = current {v = m}
+          if case .hostReleaseWanted(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4444,7 +4444,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostReleaseUpdateWay(let m) = current {v = m}
+          if case .hostReleaseUpdateWay(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4457,7 +4457,7 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hostAdminConfirm(let m) = current {v = m}
+          if case .hostAdminConfirm(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4771,7 +4771,7 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .engineBug(let m) = current {v = m}
+          if case .engineBug(let m) = current {v = m; self.event = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4784,7 +4784,7 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .clipArrived(let m) = current {v = m}
+          if case .clipArrived(let m) = current {v = m; self.event = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4797,7 +4797,7 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .clipStanding(let m) = current {v = m}
+          if case .clipStanding(let m) = current {v = m; self.event = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4810,7 +4810,7 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .clipSecretUndelivered(let m) = current {v = m}
+          if case .clipSecretUndelivered(let m) = current {v = m; self.event = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4823,7 +4823,7 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .groupChanged(let m) = current {v = m}
+          if case .groupChanged(let m) = current {v = m; self.event = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4836,7 +4836,7 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .groupNotice(let m) = current {v = m}
+          if case .groupNotice(let m) = current {v = m; self.event = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4849,7 +4849,7 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .groupRootChanged(let m) = current {v = m}
+          if case .groupRootChanged(let m) = current {v = m; self.event = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4862,7 +4862,7 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .groupHalted(let m) = current {v = m}
+          if case .groupHalted(let m) = current {v = m; self.event = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4875,7 +4875,7 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .groupJoinRequest(let m) = current {v = m}
+          if case .groupJoinRequest(let m) = current {v = m; self.event = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4888,7 +4888,7 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .process(let m) = current {v = m}
+          if case .process(let m) = current {v = m; self.event = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4901,7 +4901,7 @@ nonisolated extension Cbb_Api_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .stateChanged(let m) = current {v = m}
+          if case .stateChanged(let m) = current {v = m; self.event = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {

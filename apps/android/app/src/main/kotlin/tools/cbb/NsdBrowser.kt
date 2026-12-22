@@ -8,12 +8,15 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.util.Log
 import tools.cbb.kit.Discovery
 import tools.cbb.kit.FoundMember
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
+
+private const val TAG = "cbb"
 
 /**
  * Browses for the Linux members with NsdManager: the services of type
@@ -71,7 +74,7 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
     fun stop(): Unit = synchronized(lock) {
         if (!running) return
         running = false
-        runCatching { nsd.stopServiceDiscovery(discovery) }
+        runCatching { nsd.stopServiceDiscovery(discovery) }.onFailure { Log.w(TAG, "stopping the search for devices", it) }
         if (multicast.isHeld) multicast.release()
         pending.clear()
         found.clear()

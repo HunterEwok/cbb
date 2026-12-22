@@ -149,7 +149,7 @@ internal object YubiKeyNfc {
         suspend fun await(): T = done.await()
 
         fun stop() {
-            activity.runOnUiThread { runCatching { adapter.disableReaderMode(activity) } }
+            activity.runOnUiThread { runCatching { adapter.disableReaderMode(activity) }.onFailure { Log.w(TAG, "stopping NFC reader mode", it) } }
         }
     }
 
@@ -182,7 +182,7 @@ internal object YubiKeyNfc {
             } catch (e: Exception) {
                 done.completeExceptionally(e)
             } finally {
-                runCatching { iso.close() }
+                runCatching { iso.close() }.onFailure { Log.w(TAG, "closing the NFC connection", it) }
             }
         }
         val flags = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK or
@@ -204,6 +204,7 @@ internal object YubiKeyUsb {
     /** The person did not allow the app to use the YubiKey on USB. */
     class Denied : Exception("the YubiKey on USB was not allowed")
 
+    private const val TAG = "YubiKeyUsb"
     private const val ACTION = "tools.cbb.USB_PERMISSION"
     private const val READ_MS = 1_000
     private const val WRITE_MS = 5_000
@@ -238,7 +239,7 @@ internal object YubiKeyUsb {
             val ok = withTimeoutOrNull(ASK_MS) { answer.await() } ?: false
             if (!ok) throw Denied()
         } finally {
-            runCatching { context.unregisterReceiver(receiver) }
+            runCatching { context.unregisterReceiver(receiver) }.onFailure { Log.w(TAG, "unregistering the USB permission receiver", it) }
         }
     }
 
@@ -261,7 +262,7 @@ internal object YubiKeyUsb {
                 if (!conn.claimInterface(face, true)) throw IOException("the YubiKey's smart card interface is busy")
                 block(CardLink.Ccid(Bulk(usb, d, conn, bulkIn, bulkOut)))
             } finally {
-                runCatching { conn.releaseInterface(face) }
+                runCatching { conn.releaseInterface(face) }.onFailure { Log.w(TAG, "releasing the USB interface", it) }
                 conn.close()
             }
         }

@@ -12,11 +12,14 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+
+private const val TAG = "cbb"
 
 /**
  * The Quick Settings tile, the house (docs/apps.md): a tap turns sync on
@@ -83,6 +86,7 @@ class SyncTileService : TileService() {
         /** Asks the system to draw the tile again: sync changed in the app or by an admin's command. */
         fun changed(context: Context) {
             runCatching { requestListeningState(context, ComponentName(context, SyncTileService::class.java)) }
+                .onFailure { Log.w(TAG, "updating the Sync tile", it) }
         }
     }
 }

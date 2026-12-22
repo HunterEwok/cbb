@@ -622,7 +622,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         handGroupKey()
         runCatching { call(Request(host_attest_evidence = HostAttestEvidence(evidence = ownEvidence()))) }
             .onFailure { Log.w(TAG, "handing the engine the attestation", it) }
-        PushSetup.sink = { f -> runCatching { call(Request(host_push_send = HostPushSend(frame = (f ?: ByteArray(0)).toByteString()))) } }
+        PushSetup.sink = { f ->
+            runCatching { call(Request(host_push_send = HostPushSend(frame = (f ?: ByteArray(0)).toByteString()))) }
+                .onFailure { Log.w(TAG, "handing the engine a push", it) }
+        }
         runCatching { call(Request(host_push_send = HostPushSend(frame = (PushSetup.frame(context) ?: ByteArray(0)).toByteString()))) }
             .onFailure { Log.w(TAG, "handing the engine the push registration", it) }
         startBrowsing()
@@ -684,7 +687,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                 when {
                     code == "admin/taken_back" && !renewed -> {
                         Log.i(TAG, "the group's root took the admin key back: making a new one")
-                        runCatching { Keys.remove(Keys.ADMIN) }
+                        runCatching { Keys.remove(Keys.ADMIN) }.onFailure { Log.w(TAG, "removing the admin key", it) }
                         handGroupKey(renewed = true)
                     }
                     code == "admin/locked" -> {
@@ -759,9 +762,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         if (before != null && before.sync_off != s.sync_off) {
             // An admin's command: the phone keeps the mode it means.
             if (s.sync_off) {
-                runCatching { setOwnMode("own", tell = false) }
+                runCatching { setOwnMode("own", tell = false) }.onFailure { Log.w(TAG, "turning sync off", it) }
             } else if (syncModeFile() == "own") {
-                runCatching { setOwnMode("shared", tell = false) }
+                runCatching { setOwnMode("shared", tell = false) }.onFailure { Log.w(TAG, "turning sync on", it) }
             }
             Log.i(TAG, "${s.by_?.name ?: "this phone"} turned sync ${if (s.sync_off) "off" else "on"} here")
             onModeChanged?.invoke()
@@ -967,7 +970,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             ?: throw Failure(Failure.Kind.UNREACHABLE)
 
     private fun closeProcess(p: String) {
-        runCatching { call(Request(process_close = ProcessClose(process = p))) }
+        runCatching { call(Request(process_close = ProcessClose(process = p))) }.onFailure { Log.w(TAG, "closing the process $p", it) }
     }
 
     /**
@@ -1192,12 +1195,14 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         File(file.parentFile, "mute.json").delete()
         SealedFile(File(file.parentFile, "seal-secret"), "cbb.seal").delete()
         File(context.filesDir, "attest-status").deleteRecursively()
-        runCatching { call(Request(host_group_key = HostGroupKey())) }
+        runCatching { call(Request(host_group_key = HostGroupKey())) }.onFailure { Log.w(TAG, "clearing the group's key", it) }
         synchronized(lock) { engine.also { engine = null } }?.close()
         // The member key goes too: removing the phone's record revokes it,
         // so a phone that joined again with it would be refused.
-        for (alias in listOf(Keys.ROOT, Keys.ADMIN, Keys.MEMBER)) runCatching { Keys.remove(alias) }
-        runCatching { Keys.clearPeriodKeys() }
+        for (alias in listOf(Keys.ROOT, Keys.ADMIN, Keys.MEMBER)) {
+            runCatching { Keys.remove(alias) }.onFailure { Log.w(TAG, "removing the key $alias", it) }
+        }
+        runCatching { Keys.clearPeriodKeys() }.onFailure { Log.w(TAG, "removing the period keys", it) }
         Log.i(TAG, "this phone left its group: its keys and the group's files are deleted")
         // A new member key for the next group: the engine opens again on it.
         open()
@@ -1297,7 +1302,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         tmp.writeText(mode + "\n")
         if (!tmp.renameTo(modeFile)) throw IOException("cannot save the sync mode")
         Log.i(TAG, "the sync mode is $mode now")
-        if (tell && hasGroup) runCatching { standing = call(Request(clip_sync = ClipSync(on = mode != "own"))).standing ?: standing }
+        if (tell && hasGroup) {
+            runCatching { standing = call(Request(clip_sync = ClipSync(on = mode != "own"))).standing ?: standing }
+                .onFailure { Log.w(TAG, "telling the engine the sync mode", it) }
+        }
     }
 
     /**
@@ -1680,7 +1688,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                     .onFailure { Log.w(TAG, "dialing $d", it) }
             }
         }
-        for (d in before.keys - want.keys) runCatching { call(Request(host_lost = HostLost(key = d))) }
+        for (d in before.keys - want.keys) {
+            runCatching { call(Request(host_lost = HostLost(key = d))) }.onFailure { Log.w(TAG, "telling the engine a device left the network", it) }
+        }
     }
 
     /**
@@ -1860,7 +1870,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     private fun took(c: Copy) {
-        runCatching { call(Request(clip_took = ClipTook(copy = c.id))) }
+        runCatching { call(Request(clip_took = ClipTook(copy = c.id))) }.onFailure { Log.w(TAG, "telling the engine the copy was taken", it) }
     }
 
     /**

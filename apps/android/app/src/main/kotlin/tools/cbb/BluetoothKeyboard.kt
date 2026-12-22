@@ -250,6 +250,7 @@ class BluetoothKeyboard(private val context: Context, dir: File) {
                     connected = device
                     // The host connected by itself: it is the one the user wants.
                     if (settings.host != device.address) runCatching { settings = settings.copy(host = device.address) }
+                        .onFailure { Log.w(TAG, "saving the keyboard's host", it) }
                     _state.value = State.Connected(device.address, runCatching { device.name }.getOrNull() ?: device.address)
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> if (connected?.address == device.address) {
@@ -264,7 +265,7 @@ class BluetoothKeyboard(private val context: Context, dir: File) {
     private fun connectHost(h: BluetoothHidDevice, host: String?) {
         val c = connected
         if (c != null && c.address == host) return
-        if (c != null) runCatching { h.disconnect(c) }
+        if (c != null) runCatching { h.disconnect(c) }.onFailure { Log.w(TAG, "disconnecting the keyboard from ${c.address}", it) }
         _state.value = State.Ready(host)
         val a = adapter ?: return
         if (host != null) runCatching { h.connect(a.getRemoteDevice(host)) }.onFailure { Log.w(TAG, "connecting the keyboard to $host", it) }
@@ -274,10 +275,12 @@ class BluetoothKeyboard(private val context: Context, dir: File) {
     private fun stop() {
         val h = hid ?: return
         if (permitted()) {
-            connected?.let { runCatching { h.disconnect(it) } }
-            if (registered) runCatching { h.unregisterApp() }
+            connected?.let { d -> runCatching { h.disconnect(d) }.onFailure { Log.w(TAG, "disconnecting the keyboard from ${d.address}", it) } }
+            if (registered) runCatching { h.unregisterApp() }.onFailure { Log.w(TAG, "unregistering the keyboard", it) }
         }
-        adapter?.let { a -> runCatching { a.closeProfileProxy(BluetoothProfile.HID_DEVICE, h) } }
+        adapter?.let { a ->
+            runCatching { a.closeProfileProxy(BluetoothProfile.HID_DEVICE, h) }.onFailure { Log.w(TAG, "closing the keyboard's profile", it) }
+        }
         hid = null
         registered = false
         connected = null
@@ -309,7 +312,7 @@ class BluetoothKeyboard(private val context: Context, dir: File) {
                 val sent = runCatching { h.sendReport(host, 0, r) }
                 if (sent.getOrDefault(false) != true) {
                     Log.w(TAG, "the keyboard stopped typing: sendReport = ${sent.exceptionOrNull() ?: false}")
-                    runCatching { h.sendReport(host, 0, Keyboard.RELEASE) }
+                    runCatching { h.sendReport(host, 0, Keyboard.RELEASE) }.onFailure { Log.w(TAG, "releasing the keys", it) }
                     return@execute
                 }
                 Thread.sleep(pause)

@@ -388,7 +388,7 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.command {
           hadOneofValue = true
-          if case .mute(let m) = current {v = m}
+          if case .mute(let m) = current {v = m; self.command = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -401,7 +401,7 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.command {
           hadOneofValue = true
-          if case .unmute(let m) = current {v = m}
+          if case .unmute(let m) = current {v = m; self.command = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -414,7 +414,7 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.command {
           hadOneofValue = true
-          if case .syncOff(let m) = current {v = m}
+          if case .syncOff(let m) = current {v = m; self.command = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -427,7 +427,7 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.command {
           hadOneofValue = true
-          if case .syncOn(let m) = current {v = m}
+          if case .syncOn(let m) = current {v = m; self.command = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -440,7 +440,7 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.command {
           hadOneofValue = true
-          if case .paste(let m) = current {v = m}
+          if case .paste(let m) = current {v = m; self.command = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -453,7 +453,7 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.command {
           hadOneofValue = true
-          if case .pasteOff(let m) = current {v = m}
+          if case .pasteOff(let m) = current {v = m; self.command = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -466,7 +466,7 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.command {
           hadOneofValue = true
-          if case .actionsOff(let m) = current {v = m}
+          if case .actionsOff(let m) = current {v = m; self.command = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -479,7 +479,7 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.command {
           hadOneofValue = true
-          if case .awayOff(let m) = current {v = m}
+          if case .awayOff(let m) = current {v = m; self.command = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -492,7 +492,7 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.command {
           hadOneofValue = true
-          if case .action(let m) = current {v = m}
+          if case .action(let m) = current {v = m; self.command = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -505,7 +505,7 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.command {
           hadOneofValue = true
-          if case .attest(let m) = current {v = m}
+          if case .attest(let m) = current {v = m; self.command = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -518,7 +518,7 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.command {
           hadOneofValue = true
-          if case .relay(let m) = current {v = m}
+          if case .relay(let m) = current {v = m; self.command = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {

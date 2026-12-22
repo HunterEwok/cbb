@@ -6,7 +6,10 @@ package tools.cbb
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.util.Log
 import tools.cbb.kit.Discovery
+
+private const val TAG = "cbb"
 
 /**
  * Publishes the service <device ID>._cbb._tcp with port and the TXT record
@@ -45,6 +48,6 @@ class NsdPublisher(context: Context, private val device: String, private val por
     fun stop(): Unit = synchronized(lock) {
         if (!published) return
         published = false
-        runCatching { nsd.unregisterService(listener) }
+        runCatching { nsd.unregisterService(listener) }.onFailure { Log.w(TAG, "unpublishing this device", it) }
     }
 }

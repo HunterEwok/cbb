@@ -112,6 +112,16 @@ updates:
     groups:
       gradle:
         patterns: ["*"]
+    ignore:
+      # CodeQL reads Kotlin only below 2.4.30 (its 2.27.7 release refuses 2.5.0), so the
+      # Kotlin analysis cannot run on a newer Kotlin. The entries cover the Kotlin Gradle
+      # plugin and the Compose compiler plugin of the apps and kotlin("jvm") of the kit
+      # (apps/android/kit). Lift this when a CodeQL release supports Kotlin 2.5; the app
+      # then names its ignored results in Keys.kt and two tests with `val _ =`.
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: [">= 2.4.30"]
+      - dependency-name: "jvm"
+        versions: [">= 2.4.30"]
 
   # What testdata/format/gen.py needs (requirements.txt, pinned by hash).
   - package-ecosystem: "pip"

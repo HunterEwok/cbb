@@ -3,6 +3,7 @@
 
 package tools.cbb
 
+import android.util.Log
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +76,8 @@ import androidx.core.content.ContextCompat
 import tools.cbb.kit.Arrangement as Tiles
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private const val TAG = "cbb"
 
 /** Tiles or a list, as the toolbar sets it; on a big screen also the orbit. */
 enum class DeviceLayout(val key: String, val symbol: String, @StringRes val title: Int) {
@@ -205,7 +208,7 @@ internal class DeviceSearch {
     /** The search field's focus, which Ctrl+F asks for on a big screen. */
     val field = FocusRequester()
     fun focus() {
-        runCatching { field.requestFocus() }
+        runCatching { field.requestFocus() }.onFailure { Log.w(TAG, "focusing the text field", it) }
     }
 
     /** Whether Home offers them: more than 12 devices. */

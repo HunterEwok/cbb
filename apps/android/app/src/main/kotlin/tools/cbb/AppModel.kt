@@ -1474,7 +1474,7 @@ class AppModel(private val app: Context) {
                 when (offer?.action) {
                     "ask" -> bug = offer
                     // Allowed always: the engine queued it.
-                    "send" -> Thread({ runCatching { bugs.send() } }, "bugs").start()
+                    "send" -> Thread({ runCatching { bugs.send() }.onFailure { Log.w(TAG, "sending the bug report", it) } }, "bugs").start()
                     else -> message = Note(R.string.bug_broke_restarted, error = true)
                 }
             }
@@ -1497,7 +1497,7 @@ class AppModel(private val app: Context) {
     fun cancelBug() {
         bug ?: return
         bug = null
-        Thread({ runCatching { bugs.answer(allow = false) } }, "bugs").start()
+        Thread({ runCatching { bugs.answer(allow = false) }.onFailure { Log.w(TAG, "declining the bug report", it) } }, "bugs").start()
     }
 
     /** Posts a report's body; the server's answer, or an exception when it did not go. */
