@@ -137,9 +137,14 @@ func (s *testService) stop() {
 	}
 	_ = s.cmd.Process.Signal(os.Interrupt)
 	kill := time.AfterFunc(5*time.Second, func() { _ = s.cmd.Process.Kill() })
-	<-s.done
+	err := <-s.done
 	kill.Stop()
 	s.cmd = nil
+	if err != nil {
+		s.logMu.Lock()
+		s.lines = append(s.lines, "it ended: "+err.Error())
+		s.logMu.Unlock()
+	}
 }
 
 // logged reports whether the service logged a line that contains part.
