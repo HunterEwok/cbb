@@ -446,6 +446,9 @@ All notable changes to cbb are documented in this file. The format follows
 - `attest-status` signs Google's revocation list again on every daily run, even unchanged, so
   `attest-status.json` always has about a week left; it signed it again only a day before expiry,
   and the server monitor called the mirror stopped for the last five days of every list.
+- `attest-status` follows Google's revocation list when Google takes serial numbers off it, and logs
+  them; it stopped until the maintainer ran it by hand, and the signed list ran towards its expiry.
+  It still stops when more than half of the last list is gone.
 - A new hub registers with its forwarder at once: the root, which brought the group's server
   credentials up to date on two threads at once, could start two periods for one server and
   keep the key of the other, and then signed no hubs' credential until the next period.
