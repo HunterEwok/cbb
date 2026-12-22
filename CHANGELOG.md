@@ -446,6 +446,9 @@ All notable changes to cbb are documented in this file. The format follows
   wrapper validation 6.5.0 and freebsd-vm 1.6.1.
 - The Android app logs every failure it used to drop without a word: Bluetooth keyboard, NFC
   and USB YubiKey, network search, sync mode, keys and the engine's calls.
+- CI and the release fetch the Android builds' Maven Central dependencies from Google's mirror of
+  it (`.github/actions/maven-mirror`), so Maven Central's limit (status 429) no longer fails a
+  build whose Gradle cache is empty. Builds outside CI, F-Droid's too, use Maven Central as before.
 
 ### Fixed
 - A device that leaves its group, or that the group removed, no longer writes the group's file
