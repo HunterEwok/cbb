@@ -2,8 +2,8 @@
 # On the bus
 
 For engineers who work on the core. The core stands on the
-[Ciphered Private Bus](https://github.com/HunterEwok/ciphered-private-bus) (CPB): the crate
-`cbb-bus` (`bus/`) is the second of three levels, and the only one that calls the bus. It holds a
+[Ciphered Private Bus](https://github.com/HunterEwok/ciphered-private-bus) (CPB): `cbb-core` (`core/`)
+is the second of three levels, and its module `bus` alone calls the bus. The module holds a
 group that exists already and exchanges texts in it. The service and the phones' apps run on it
 ([app API](api.md), "The engine on the bus").
 
@@ -12,14 +12,14 @@ group that exists already and exchanges texts in it. The service and the phones'
 | Level | Does |
 |---|---|
 | 1. The bus | Proves who is in the group and who may send to whom, makes the keys of each session, carries transfers between two devices. It keeps nothing, repeats nothing and confirms nothing. |
-| 2. `cbb-bus` | Gives the bus memory, records, time, random bytes and a transport; adds messages, the rule of the current copy, and sending again. |
+| 2. The core, `cbb-core` | Gives the bus memory, records, time, random bytes and a transport; adds messages, the rule of the current copy, and sending again. |
 | 3. The service and the apps | Talk to level 2 through the [app API](api.md), never to the bus. |
 
 The bus comes from its repository at one commit, with one cipher suite, `0x0003`: ML-DSA-65 for
 devices, ML-DSA-87 for the owner of the group, X-Wing, ChaCha20-Poly1305 and SHA-256. CBB calls its
 Rust interface; no C is built.
 
-## Parts of `cbb-bus`
+## Parts of `cbb_core::bus`
 
 | Module | Holds |
 |---|---|
@@ -33,7 +33,7 @@ Rust interface; no C is built.
 | `group` | Making and changing the group: the calls the bus cannot do yet are here, and nowhere else. |
 | `error` | One error, with the cause under it. |
 
-The crate needs an allocator and no operating system. Its feature `std` adds a network and a store
+The core needs an allocator and no operating system. Its feature `std` adds a network and a store
 in memory, which the tests use.
 
 - **Records.** The bus gives a record to write, and sends nothing that depends on it before the
@@ -131,7 +131,7 @@ After a start a device keeps its numbers and the IDs it saw, not the copy: the g
 
 ## Not built
 
-**The bus cannot do it yet.** Each call has its final form in `bus/src/group.rs` and answers
+**The bus cannot do it yet.** Each call has its final form in `core/src/bus/group.rs` and answers
 `bus/not_built` ("CBB cannot do this yet."); the cause names the function of the bus it waits for.
 CBB writes nothing in its place. When the bus can do it, the call gets its body and its line leaves
 this table.
@@ -166,7 +166,7 @@ this table.
 
 ## Tests
 
-`bus/tests/member.rs` runs whole devices on the real bus, with a network and a clock of the test. It
+`core/tests/bus.rs` runs whole devices on the real bus, with a network and a clock of the test. It
 covers loss, order, restarts, a host that is off, and records that fail; 60 random runs mix them. The
 group is made beforehand
-([bus/testdata](../bus/testdata/README.md)).
+([testdata/bus](../testdata/bus/README.md)).

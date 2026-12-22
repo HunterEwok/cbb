@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! What CBB does beside the bus, without the operating system (docs/design.md,
-//! section 5): the copy's kinds and the media manifest, device and file
+//! The core of CBB, without the operating system (docs/design.md, section 5):
+//! what stands on the Ciphered Private Bus ([`bus`]), the copy's kinds and the media manifest, device and file
 //! names, the arrangement of screens, the recovery sheet and the YubiKey's
 //! object, the release files' signatures, the attestation of builds, the bug
 //! report, the keyboards' layouts, the CBOR reader and the sealed box. It
@@ -93,6 +93,7 @@ pub mod arrange;
 pub mod attest;
 pub mod benchtime;
 pub mod bug;
+pub mod bus;
 pub mod bytes;
 pub mod cbor;
 pub mod certs;

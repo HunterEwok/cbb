@@ -240,6 +240,106 @@
   ]
  },
  {
+  "id": "cbb-audit-10",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/tests/bus.rs",
+    "name": "a_clock_far_ahead_wins_nothing"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/clip.rs",
+    "name": "a_copy_ends_by_its_age_and_leaves_its_id"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/clip.rs",
+    "name": "an_older_copy_that_comes_late_does_not_replace_a_younger_one"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-11",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/tests/bus.rs",
+    "name": "a_clock_far_ahead_wins_nothing"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/clip.rs",
+    "name": "a_copy_ends_by_its_age_and_leaves_its_id"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/clip.rs",
+    "name": "an_older_copy_that_comes_late_does_not_replace_a_younger_one"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-12",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/tests/bus.rs",
+    "name": "a_clock_far_ahead_wins_nothing"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/clip.rs",
+    "name": "a_copy_ends_by_its_age_and_leaves_its_id"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/clip.rs",
+    "name": "an_older_copy_that_comes_late_does_not_replace_a_younger_one"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-13",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/tests/bus.rs",
+    "name": "a_clock_far_ahead_wins_nothing"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/clip.rs",
+    "name": "a_copy_ends_by_its_age_and_leaves_its_id"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/clip.rs",
+    "name": "an_older_copy_that_comes_late_does_not_replace_a_younger_one"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-14",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/tests/bus.rs",
+    "name": "a_clock_far_ahead_wins_nothing"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/clip.rs",
+    "name": "a_copy_ends_by_its_age_and_leaves_its_id"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/clip.rs",
+    "name": "an_older_copy_that_comes_late_does_not_replace_a_younger_one"
+   }
+  ]
+ },
+ {
   "id": "cbb-audit-15",
   "tests": [
    {
@@ -1006,6 +1106,81 @@
     "lang": "rust",
     "file": "member/src/peer.rs",
     "name": "ssh_alone_is_not_at_the_screen"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-66",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "a_message_in_another_encoding_is_refused"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "the_bytes_of_a_message_stay_the_same"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "broken_messages_are_refused"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "unknown_fields_are_passed_over_and_unknown_kinds_named"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-67",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "a_message_in_another_encoding_is_refused"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "the_bytes_of_a_message_stay_the_same"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "broken_messages_are_refused"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "unknown_fields_are_passed_over_and_unknown_kinds_named"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-68",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "a_message_in_another_encoding_is_refused"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "the_bytes_of_a_message_stay_the_same"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "broken_messages_are_refused"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/message.rs",
+    "name": "unknown_fields_are_passed_over_and_unknown_kinds_named"
    }
   ]
  },

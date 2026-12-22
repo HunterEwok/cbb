@@ -2259,9 +2259,9 @@ final class LiveGroup: GroupController {
             if changed { update(lock.withLock { last }) }
         }
 
-        /// The most members resolved and handed to the engine: as many as a
-        /// group has devices (records::MAX_DEVICES). Anyone on the network
-        /// may announce the group's tag, so the group's computers go first.
+        /// The most members resolved and handed to the engine. It is no limit
+        /// of the group: anyone on the network may announce the group's tag,
+        /// so the group's computers go first.
         static let maxKept = 256
 
         func update(_ found: Set<FoundMember>) {

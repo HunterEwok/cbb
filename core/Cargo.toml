@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 license = "AGPL-3.0-only"
-description = "What CBB does beside the bus, without the operating system"
+description = "The core of CBB on the Ciphered Private Bus, without the operating system"
 publish = false
 
 [lib]
@@ -42,6 +42,8 @@ chacha20 = { version = "0.10", default-features = false, features = ["rng", "zer
 # web: RSA verification on crypto-bigint's modular arithmetic.
 crypto-bigint = { version = "0.7.6", default-features = false, features = ["alloc"], optional = true }
 chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
+# The bus the core stands on (src/bus.rs), which alone calls it.
+cpb = { workspace = true }
 der = { version = "0.8", default-features = false, features = ["alloc", "oid"] }
 getrandom = { version = "0.4", default-features = false }
 hkdf = { version = "0.13", default-features = false }
@@ -68,6 +70,8 @@ x509-cert = { version = "0.3", default-features = false, features = ["hazmat"] }
 zeroize = { version = "1.9", default-features = false, features = ["alloc", "serde"] }
 
 [dev-dependencies]
+# The tests of the bus use the records and the network in memory.
+cbb-core = { path = ".", features = ["std"] }
 # Property tests (src/cbor/tests.rs): random inputs against the reader.
 proptest = { version = "1", default-features = false, features = ["std"] }
 # The TLS tests use rustls with the standard library.

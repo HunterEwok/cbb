@@ -69,13 +69,5 @@ For normative wire bounds, see [Protocol](../protocol.md).
 
 | What | Limit |
 |---|---|
-| Group record set room | 7,168 record units and 3.5 MiB (`3,670,016` bytes) total (1,536 main device units, 1,536 reserve units, and 256 units per admin key; [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 10) |
-| Single record body | 16 KiB; checkpoint body: 256 KiB |
-| Devices per group | 256 |
-| Admin keys per group | 16 |
-| Main device changes (recovery records) over a group's life | 64 |
-| Primary hubs in group settings (`cbb global hubs`) | 256 |
-| Blind relays in group settings (`cbb global relay`) | 16 |
-| Clients per hub | 256 |
-| Entries per server credential | 256 members, 64 admins, 256 hubs |
+| Devices per group | 65,535, the limit of the [bus](../bus.md) |
 | Known local networks per computer | 64 |

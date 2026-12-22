@@ -132,7 +132,7 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
     private fun publish() = onChange(synchronized(lock) { found.values.map { it.first }.toSet() })
 
     companion object {
-        /** The most members kept found or waiting to resolve: as many as a group has devices (records::MAX_DEVICES). */
+        /** The most members kept found or waiting to resolve: anyone on the network may announce more. */
         const val MAX_KEPT = 256
 
         /**

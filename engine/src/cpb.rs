@@ -3,13 +3,13 @@
 
 //! The engine on the Ciphered Private Bus (docs/api.md, "The engine on the
 //! bus"; docs/bus.md): it answers the app API for one device through the
-//! core's second level, `cbb_bus`, the same way in an app and in the
+//! core's second level, `cbb_core::bus`, the same way in an app and in the
 //! service. What belongs to neither the group nor the clipboard, such as
 //! bug reports, releases and a YubiKey, the program around it answers as
 //! its [`Place`].
 //!
 //! Three kinds of answers say that something is missing, and each has one
-//! source: `bus/not_built` comes from `cbb_bus::group`, for what the bus
+//! source: `bus/not_built` comes from `cbb_core::bus::group`, for what the bus
 //! cannot do; `engine/not_written` from
 //! [`error::not_written`], for what CBB has to write; `engine/unavailable`
 //! for what this device never does.
@@ -19,9 +19,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 pub use cbb_api::v1::command_send::Command;
 use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
-use cbb_bus::error::Kind;
-use cbb_bus::group::Missing;
-use cbb_bus::member::{About, Event, Member};
+use cbb_core::bus::error::Kind;
+use cbb_core::bus::group::Missing;
+use cbb_core::bus::member::{About, Event, Member};
 use zeroize::Zeroizing;
 
 use crate::error::{self, not_written};
@@ -88,7 +88,7 @@ pub struct Setup {
 }
 
 /// An error of the second level as the API's.
-pub fn bus_error(e: &cbb_bus::error::Error) -> api::Error {
+pub fn bus_error(e: &cbb_core::bus::error::Error) -> api::Error {
     use api::error::Kind as K;
     let kind = match e.kind() {
         Kind::Refused => K::Refused,

@@ -8,9 +8,10 @@ All notable changes to cbb are documented in this file. The format follows
 
 ### Added
 - The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md), D-160): the
-  crate `cbb-bus` exchanges texts between the devices of a ready group, and the engine of the
-  phones and of the computers' service runs on it. What the bus cannot do yet, creating a group and joining among it, answers "CBB cannot do
-  this yet." and names what it waits for.
+  core's module `bus` exchanges texts between the devices of a ready group, and the engine of the
+  phones and of the computers' service runs on it. What the bus cannot do yet, creating a group and
+  joining among it, answers "CBB cannot do this yet." and names what it waits for. A group may have
+  65,535 devices, the limit of the bus.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:

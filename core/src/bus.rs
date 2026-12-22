@@ -6,7 +6,7 @@
 //!
 //! The bus is the first level. It proves which devices are in the group,
 //! which device sent a transfer, and that nothing in it was read or changed.
-//! It does no input or output and keeps nothing itself. This crate is the
+//! It does no input or output and keeps nothing itself. This module is the
 //! only one that calls it, and holds what the bus leaves to an application:
 //!
 //! - [`node`] drives the bus: gives it [memory](memory), [records](records),
@@ -20,24 +20,6 @@
 //!
 //! Every error of the bus reaches the caller with its code and its cause
 //! ([`error`]).
-
-#![cfg_attr(not(any(test, feature = "std")), no_std)]
-#![forbid(unsafe_code)]
-#![cfg_attr(
-    not(test),
-    deny(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::indexing_slicing,
-        clippy::arithmetic_side_effects,
-        clippy::unreachable,
-        clippy::todo,
-        clippy::unimplemented
-    )
-)]
-
-extern crate alloc;
 
 pub mod clip;
 pub mod error;

@@ -13,10 +13,10 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use cbb_api::v1 as api;
-use cbb_bus::clip::Times;
-use cbb_bus::member::{About, Event, Member};
-use cbb_bus::memory::Room;
-use cbb_bus::node::Parts;
+use cbb_core::bus::clip::Times;
+use cbb_core::bus::member::{About, Event, Member};
+use cbb_core::bus::memory::Room;
+use cbb_core::bus::node::Parts;
 
 use super::{bus_error, lock};
 use crate::error;
@@ -154,7 +154,7 @@ impl Running {
 
 type Ready = Sender<Result<(), api::Error>>;
 
-fn run(start: Start, about: About, told: &Told, ready: &Ready) -> Result<(), cbb_bus::error::Error> {
+fn run(start: Start, about: About, told: &Told, ready: &Ready) -> Result<(), cbb_core::bus::error::Error> {
     let Start { parts, room, times, clock, door } = start;
     let mut memory = parts.memory(room)?;
     let mut m = Member::start(clock(), &mut memory, parts, about, times)?;

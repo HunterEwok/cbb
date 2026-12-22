@@ -116,7 +116,7 @@ YubiKey, the camera and the bug reports.
 
 ## The engine on the bus
 
-`engine/src/cpb.rs` translates each operation into calls of the crate `cbb-bus`, on a thread of its
+`engine/src/cpb.rs` translates each operation into calls of the core's module `bus`, on a thread of its
 own. The program around it implements `Place`: it answers what the bus knows nothing of, and says
 what this device can do.
 

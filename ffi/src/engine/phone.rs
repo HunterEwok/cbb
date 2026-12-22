@@ -79,7 +79,7 @@ pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error>
         name: c.name.clone(),
         os: c.os.clone(),
         os_version: c.os_version.clone(),
-        about: cbb_bus::member::About {
+        about: cbb_core::bus::member::About {
             version: c.version.clone(),
             form: if c.os == "watchos" { "watch" } else { "phone" }.into(),
         },

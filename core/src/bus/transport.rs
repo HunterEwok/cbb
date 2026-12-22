@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 pub use cpb::device::transmit::TransportAddress as Address;
 
-use crate::DeviceId;
+use crate::bus::DeviceId;
 
 /// Where a message goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,7 +53,7 @@ mod in_memory {
     use std::vec::Vec;
 
     use super::{Address, SendError, To, Transport};
-    use crate::DeviceId;
+    use crate::bus::DeviceId;
 
     struct Port {
         device: DeviceId,

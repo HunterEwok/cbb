@@ -2,16 +2,16 @@
 // Copyright (C) 2026 HunterEwok
 
 //! Devices of a group exchange a text copy over the real bus: the group of
-//! bus/testdata, with a network and a clock of the test.
+//! testdata/bus, with a network and a clock of the test.
 
 mod group;
 
-use cbb_bus::error::{Error, Kind};
-use cbb_bus::group::{self as making, Came, Meet, Missing, Recovery};
-use cbb_bus::member::{About, Event, Met, Waiting};
-use cbb_bus::memory::{Memory, Plan, Room};
-use cbb_bus::message::MAX_TEXT;
-use cbb_bus::records::{RecordError, RecordName, Records};
+use cbb_core::bus::error::{Error, Kind};
+use cbb_core::bus::group::{self as making, Came, Meet, Missing, Recovery};
+use cbb_core::bus::member::{About, Event, Met, Waiting};
+use cbb_core::bus::memory::{Memory, Plan, Room};
+use cbb_core::bus::message::MAX_TEXT;
+use cbb_core::bus::records::{RecordError, RecordName, Records};
 use cpb::device::names::{KeyLocation, Role, StopReason};
 use group::{EPOCH, Group, HOST, ONE, OUTSIDE, TWO};
 
@@ -129,6 +129,45 @@ fn two_copies_at_almost_the_same_moment_end_with_the_last_that_arrived() {
     g.copy(HOST, "three");
     g.settle();
     assert!([HOST, ONE, TWO].into_iter().all(|d| g.shown(d).as_deref() == Some("three")));
+}
+
+/// No two clocks are compared: a device whose clock runs a year ahead
+/// neither keeps its copy the newest nor ends another's before its time.
+#[test]
+fn a_clock_far_ahead_wins_nothing() {
+    let mut g = Group::new();
+    g.ahead[ONE] = 365 * 24 * 3600 * 1000;
+    for d in [HOST, ONE, TWO] {
+        g.start(d).unwrap();
+    }
+    g.settle();
+    g.copy(ONE, "from the clock ahead");
+    g.pass(1_000);
+    g.copy(TWO, "the last");
+    g.pass(1_000);
+    // A meeting of the two decides the same.
+    g.path(ONE, false);
+    g.settle();
+    g.path(ONE, true);
+    g.pass(60_000);
+    for d in [HOST, ONE, TWO] {
+        assert_eq!(g.shown(d).as_deref(), Some("the last"), "device {d}");
+    }
+    // A copy made without a path, before the group's newer one.
+    g.path(ONE, false);
+    g.copy(ONE, "ahead and alone");
+    g.pass(1_000);
+    g.copy(TWO, "newer");
+    g.pass(40_000);
+    g.path(ONE, true);
+    g.pass(60_000);
+    for d in [HOST, ONE, TWO] {
+        assert_eq!(g.shown(d).as_deref(), Some("newer"), "device {d}");
+    }
+    g.pass(300_000);
+    for d in [HOST, ONE, TWO] {
+        assert_eq!(g.shown(d), None, "device {d}: its lifetime is over");
+    }
 }
 
 #[test]

@@ -64,7 +64,6 @@ web = ["cbb-core/web", "dep:rustls", "dep:rsa"]
 # The app API on the service's sockets (src/service/api.rs).
 cbb-api = { path = "../api" }
 cbb-core = { path = "../core", features = ["std", "tls"] }
-cbb-bus = { path = "../bus", features = ["std"] }
 cbb-engine = { path = "../engine", features = ["cpb"] }
 libc = "0.2.189"
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
@@ -112,5 +111,5 @@ cbb-core = { path = "../core", features = ["std", "tls", "testkit"] }
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "pkcs8"] }
 # The random numbers of the tests' RSA key (src/pushd/fcm.rs).
 getrandom = { version = "0.4", features = ["std", "sys_rng"] }
-# The tests' group of four devices (bus/tests/group).
+# The tests' group of four devices (core/tests/group).
 cpb = { workspace = true }

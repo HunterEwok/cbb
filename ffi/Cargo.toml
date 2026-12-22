@@ -18,7 +18,6 @@ crate-type = ["lib", "staticlib", "cdylib"]
 
 [dependencies]
 cbb-api = { path = "../api" }
-cbb-bus = { path = "../bus", features = ["std"] }
 cbb-core = { path = "../core", features = ["std"] }
 cbb-engine = { path = "../engine", features = ["cpb"] }
 # The bug reports, a YubiKey and the writing of files; of its member of 0.6

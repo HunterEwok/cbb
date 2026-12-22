@@ -111,16 +111,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cbb-bus"
-version = "0.1.0"
-dependencies = [
- "cbb-core",
- "cpb",
- "getrandom 0.4.3",
- "zeroize",
-]
-
-[[package]]
 name = "cbb-core"
 version = "0.1.0"
 dependencies = [
@@ -128,6 +118,7 @@ dependencies = [
  "base64",
  "chacha20",
  "chacha20poly1305",
+ "cpb",
  "der",
  "getrandom 0.4.3",
  "hkdf",
@@ -151,7 +142,6 @@ name = "cbb-engine"
 version = "0.1.0"
 dependencies = [
  "cbb-api",
- "cbb-bus",
  "cbb-core",
  "prost",
  "serde_json",
@@ -166,7 +156,6 @@ dependencies = [
  "aes-gcm",
  "base64",
  "cbb-api",
- "cbb-bus",
  "cbb-core",
  "cbb-engine",
  "des",

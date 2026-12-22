@@ -142,7 +142,7 @@ These variables do not affect standard installations. See
 | `CBB_TEST_CLIPBOARD` | Windows Go clipboard tests | `1` permits tests to overwrite the live Windows clipboard. |
 | `CBB_TEST_CLOCK` | `benchtime` build | Wall-clock offset (duration or RFC 3339 timestamp) added to the system clock. Ignored in release builds. |
 | `CBB_TEST_CLOCK_FILE` | `benchtime` build | File supplying `CBB_TEST_CLOCK` when `CBB_TEST_CLOCK` is unset. Ignored in release builds. |
-| `CBB_TEST_GROUP` | `cbb` (`testhooks` build only) | `1` opens the service as the host of the ready-made group of `bus/testdata`, whose other three devices are off; every start begins from the group as it was made. Ignored in release builds. |
+| `CBB_TEST_GROUP` | `cbb` (`testhooks` build only) | `1` opens the service as the host of the ready-made group of `testdata/bus`, whose other three devices are off; every start begins from the group as it was made. Ignored in release builds. |
 | `CBB_TEST_IPV6` | `cbb` tests | `1` fails IPv6 tests instead of skipping when IPv6 loopback is unavailable. |
 | `CBB_TEST_MDNS_USERS` | Go mDNS tests | Enables root-only multi-user mDNS session tests. |
 | `CBB_TEST_RUN_AS` | `cbb` unit tests (`sys::tests::gives_up_root`) | Internal marker for the unprivileged child process in privilege-drop tests. |

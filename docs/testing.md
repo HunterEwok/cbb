@@ -85,12 +85,12 @@ permanent vector.
   `EngineTest` of the Kotlin kit (`apps/android/kit/src/test/kotlin/tools/cbb/kit`) open the engine
   through the real library of `ffi/`; the Aurora and HarmonyOS apps' tests on the computer do the
   same. The exchange itself is tested in Rust between the four devices of the ready-made group
-  (`bus/tests`, `ffi/src/engine/phone/tests.rs`).
+  (`core/tests/bus.rs`, `ffi/src/engine/phone/tests.rs`).
 
 ## Service and system tests
 
 - **Go service tests (`internal/service`)**: Start the built `cbb` with `cbb-helper` beside it as the
-  host of the ready-made group of `bus/testdata` (`CBB_TEST_GROUP=1`, which only a build with the
+  host of the ready-made group of `testdata/bus` (`CBB_TEST_GROUP=1`, which only a build with the
   feature `testhooks` reads) and test the clipboard, secrets, quick actions, remote paste, updates
   and the control socket through real programs. `internal/connector` tests the desktop's clipboards
   against the same service.
@@ -371,8 +371,8 @@ Below the coverage table, `tools/coverage` enforces two hard gates that fail CI 
 | `go` | Statements in `cmd/` and `internal/`, excluding `third_party/` and test-fake packages listed in `testFakes` (`tools/coverage/main.go`) | `go coverage` (cross-package `-coverpkg`, desktop clipboards under Sway and Xvfb, `uinput`, Avahi mDNS, desktop connector), `service tests on the Rust cbb` (`cover-go-service.out`), and per-OS profiles from `test` and macOS `go test` |
 | `go-core` | Statements in `internal/group` and `internal/clip` | Same profiles as `go` |
 | `go-tray` | Statements in `apps/desktop` | `go test -coverprofile` in `tray app (ubuntu-latest)` (including `TestWindow` in headless Chrome) |
-| `rust-core` | Lines in `core/src`, excluding `third_party/` and `rustTestOnly` | `cargo llvm-cov nextest` across the two `cbb (Rust)` shards, merged by `cbb (Rust), the coverage` |
-| `rust-bus` | Lines in `bus/src` | Same as `rust-core` |
+| `rust-core` | Lines in `core/src`, excluding `third_party/`, `rustTestOnly` and the part on the bus | `cargo llvm-cov nextest` across the two `cbb (Rust)` shards, merged by `cbb (Rust), the coverage` |
+| `rust-bus` | Lines in `core/src/bus.rs` and `core/src/bus/` | Same as `rust-core` |
 | `rust-member` | Lines in `member/src`, excluding `rustTestOnly` (Rust tests alone) | Same as `rust-core` |
 | `rust-service` | Lines in `member/src` from Rust member tests and Go service and connector tests combined | `cargo llvm-cov` in `service tests on the Rust cbb` |
 | `swift-kit` | Lines (and branches) in `apps/ios/CBBKit/Sources`, excluding the generated app API messages (`Sources/CBBAPI`) | `swift test --enable-code-coverage` in `test and build (macOS), homebrew, Mac app` |

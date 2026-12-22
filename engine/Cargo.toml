@@ -19,7 +19,6 @@ name = "cbb_engine"
 
 [dependencies]
 cbb-api = { path = "../api" }
-cbb-bus = { path = "../bus", features = ["std"], optional = true }
 cbb-core = { path = "../core", features = ["std"], optional = true }
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1", optional = true }
@@ -27,12 +26,12 @@ zeroize = { version = "1.9", features = ["alloc"], optional = true }
 
 [features]
 # cpb: the engine on the Ciphered Private Bus (src/cpb.rs).
-cpb = ["json", "dep:cbb-bus", "dep:zeroize"]
+cpb = ["json", "dep:zeroize"]
 # json: reading the answers of the core's JSON entry point (src/json.rs).
 json = ["dep:cbb-core", "dep:serde_json"]
 
 [dev-dependencies]
-# The test group of four devices (bus/tests/group), which the tests of the
+# The test group of four devices (core/tests/group), which the tests of the
 # engine on the bus run.
 cpb = { workspace = true }
 

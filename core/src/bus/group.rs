@@ -15,10 +15,10 @@ use alloc::vec::Vec;
 use cpb::status::Status;
 use zeroize::Zeroizing;
 
-use crate::DeviceId;
-use crate::error::Error;
-use crate::member::Member;
-use crate::node::{Parts, Signer};
+use crate::bus::DeviceId;
+use crate::bus::error::Error;
+use crate::bus::member::Member;
+use crate::bus::node::{Parts, Signer};
 
 /// What the bus cannot do yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

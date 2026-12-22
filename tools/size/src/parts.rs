@@ -92,13 +92,13 @@ fn tls() {
 #[cfg(feature = "bus")]
 fn bus() {
     use alloc::boxed::Box;
-    use cbb_bus::DeviceId;
-    use cbb_bus::clip::Times;
-    use cbb_bus::member::{About, Member};
-    use cbb_bus::memory::Room;
-    use cbb_bus::node::{DeviceKey, Diagnostics, Parts};
-    use cbb_bus::records::{RecordError, RecordName, Records, Stored};
-    use cbb_bus::transport::{Address, SendError, To, Transport};
+    use cbb_core::bus::DeviceId;
+    use cbb_core::bus::clip::Times;
+    use cbb_core::bus::member::{About, Member};
+    use cbb_core::bus::memory::Room;
+    use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts};
+    use cbb_core::bus::records::{RecordError, RecordName, Records, Stored};
+    use cbb_core::bus::transport::{Address, SendError, To, Transport};
     use zeroize::Zeroizing;
 
     struct Flash;

@@ -118,24 +118,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "cbb-bus"
-version = "0.1.0"
-dependencies = [
- "cbb-bus",
- "cbb-core",
- "cpb",
- "getrandom 0.4.3",
- "zeroize",
-]
-
-[[package]]
 name = "cbb-core"
 version = "0.1.0"
 dependencies = [
  "aes-gcm",
  "base64",
+ "cbb-core",
  "chacha20",
  "chacha20poly1305",
+ "cpb",
  "crypto-bigint",
  "der",
  "getrandom 0.4.3",
@@ -162,7 +153,6 @@ name = "cbb-engine"
 version = "0.1.0"
 dependencies = [
  "cbb-api",
- "cbb-bus",
  "cbb-core",
  "cpb",
  "prost",
@@ -175,7 +165,6 @@ name = "cbb-ffi"
 version = "0.1.0"
 dependencies = [
  "cbb-api",
- "cbb-bus",
  "cbb-core",
  "cbb-engine",
  "cbb-member",
@@ -194,7 +183,6 @@ dependencies = [
  "aes-gcm",
  "base64",
  "cbb-api",
- "cbb-bus",
  "cbb-core",
  "cbb-engine",
  "cpb",
@@ -221,7 +209,6 @@ dependencies = [
 name = "cbb-size"
 version = "0.1.0"
 dependencies = [
- "cbb-bus",
  "cbb-core",
  "getrandom 0.4.3",
  "rustls",

@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# The Rust workspace: the core (core/), its second level on the Ciphered
-# Private Bus (bus/), the member's program cbb (member/), the core's C functions
-# (ffi/). The ESP32 firmware (esp32/) and the fuzz
+# The Rust workspace: the core on the Ciphered Private Bus (core/), the app
+# API and its engines (api/, engine/), the program cbb (member/), the phones'
+# library (ffi/). The ESP32 firmware (esp32/) and the fuzz
 # targets (core/fuzz/) are workspaces of their own.
 [workspace]
-members = ["api", "bus", "core", "engine", "ffi", "member", "tools/size"]
+members = ["api", "core", "engine", "ffi", "member", "tools/size"]
 exclude = ["esp32", "core/fuzz", "member/fuzz"]
 # A cargo build or run without -p or --workspace means the program cbb.
 default-members = ["member"]
@@ -15,7 +15,7 @@ resolver = "3"
 [workspace.dependencies]
 # The Ciphered Private Bus, pinned to a commit, with the one cipher suite CBB
 # uses: ML-DSA-65 for devices, ML-DSA-87 for the owner, X-Wing,
-# ChaCha20-Poly1305. Only bus/ calls it; the tests of engine/ run its test group.
+# ChaCha20-Poly1305. Only core/src/bus.rs calls it; the tests run its test group.
 cpb = { git = "https://github.com/HunterEwok/ciphered-private-bus", rev = "da5325198a8cf3eb2b2b16532804db8fc4f3d9d8", default-features = false, features = ["suite-0x0003"] }
 
 [profile.release]
@@ -26,16 +26,13 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
-# The tests check signatures by the thousand (the record sets at the limits
-# that core/src/groupgen.rs builds); unoptimized elliptic curves make
-# that minutes instead of seconds. Only the dependencies: the crates of this
+# The tests check many signatures; unoptimized elliptic curves and lattices
+# make that minutes instead of seconds. Only the dependencies: the crates of this
 # workspace still build as the tests want them, with overflow checks.
 [profile.dev.package."*"]
 opt-level = 2
 
 # The core's generic signature code (SLH-DSA, whose parameter set the core
-# picks, so it is built in the core) is many times slower unoptimized: the
-# recovery heads' signatures took the core's tests from about a minute and
-# a half to eight. Level 1 keeps debug assertions and overflow checks.
+# picks, so it is built in the core) is many times slower unoptimized. Level 1 keeps debug assertions and overflow checks.
 [profile.dev.package.cbb-core]
 opt-level = 1

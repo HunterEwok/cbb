@@ -12,11 +12,11 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
 
-use cbb_core::bytes::sha256;
-use cbb_core::cbor::{self, Rule, Value};
+use crate::bytes::sha256;
+use crate::cbor::{self, Rule, Value};
 use zeroize::Zeroizing;
 
-use crate::DeviceId;
+use crate::bus::DeviceId;
 
 /// The version of the messages.
 pub const VERSION: u64 = 1;
@@ -47,9 +47,9 @@ pub struct Id(pub [u8; 16]);
 
 impl Id {
     /// A new one.
-    pub fn random() -> Result<Id, crate::error::Error> {
+    pub fn random() -> Result<Id, crate::bus::error::Error> {
         let mut id = [0; 16];
-        getrandom::fill(&mut id).map_err(|e| crate::error::Error::Random(e.to_string()))?;
+        getrandom::fill(&mut id).map_err(|e| crate::bus::error::Error::Random(e.to_string()))?;
         Ok(Id(id))
     }
 }
@@ -418,6 +418,38 @@ mod tests {
         want.extend([0x03, 0x50]);
         want.extend([0xBB; 16]);
         assert_eq!(*ok.encode(), want);
+    }
+
+    /// A message has one encoding: another one of the same fields is no
+    /// message, so that no two readers can take it differently.
+    #[test]
+    fn a_message_in_another_encoding_is_refused() {
+        let id = |out: &mut Vec<u8>| {
+            out.extend([0x02, 0x50]);
+            out.extend([0xAA; 16]);
+        };
+        let whole = |head: &[u8], tail: &[u8]| {
+            let mut m = head.to_vec();
+            id(&mut m);
+            m.extend(tail);
+            m
+        };
+        let good = whole(&[0xA3, 0x00, 0x01, 0x01, 0x01], &[]);
+        assert_eq!(Message::decode(&good).unwrap().body, Body::Ok);
+        let mut unsorted = vec![0xA3];
+        id(&mut unsorted);
+        unsorted.extend([0x00, 0x01, 0x01, 0x01]);
+        for (what, m) in [
+            ("a number in more bytes than it needs", whole(&[0xA3, 0x00, 0x18, 0x01, 0x01, 0x01], &[])),
+            ("a key in more bytes than it needs", whole(&[0xA3, 0x18, 0x00, 0x01, 0x01, 0x01], &[])),
+            ("the count in more bytes than it needs", whole(&[0xB8, 0x03, 0x00, 0x01, 0x01, 0x01], &[])),
+            ("a map without its count", whole(&[0xBF, 0x00, 0x01, 0x01, 0x01], &[0xFF])),
+            ("a key twice", whole(&[0xA4, 0x00, 0x01, 0x01, 0x01, 0x01, 0x03], &[])),
+            ("a byte after the end", whole(&[0xA3, 0x00, 0x01, 0x01, 0x01], &[0x00])),
+            ("keys out of order", unsorted),
+        ] {
+            assert!(Message::decode(&m).is_err(), "{what}");
+        }
     }
 
     /// The message with its field `key` replaced or added.

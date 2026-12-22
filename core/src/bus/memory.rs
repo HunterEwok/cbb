@@ -18,7 +18,7 @@ use cpb::device::store::StoreSlot;
 use cpb::device::transfers::{QueueSlot, TransferSlot};
 use cpb::device::{Core, Tables};
 
-use crate::error::Error;
+use crate::bus::error::Error;
 
 /// The one cipher suite of CBB: ML-DSA-65 for the devices, ML-DSA-87 for the
 /// group owner, X-Wing, ChaCha20-Poly1305 and SHA-256.

@@ -2,11 +2,11 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The engine on the bus, as an app sees it: one device of the test group
-//! (bus/testdata) runs under the engine, behind the dispatcher and the keeper
+//! (testdata/bus) runs under the engine, behind the dispatcher and the keeper
 //! of the app's state; the test drives the others. A test waits for what it
 //! expects, never for a fixed time.
 
-#[path = "../../bus/tests/group/mod.rs"]
+#[path = "../../core/tests/group/mod.rs"]
 #[allow(dead_code, reason = "the tests of bus/ use the rest of it")]
 mod group;
 
@@ -14,11 +14,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use cbb_api::v1::{self as api, engine_hello_result::Role, event::Event as E, request::Op, response::Result as R};
-use cbb_bus::DeviceId;
-use cbb_bus::clip::Times;
-use cbb_bus::member::About;
-use cbb_bus::memory::Room;
-use cbb_bus::transport::{Address, SendError, To, Transport};
+use cbb_core::bus::DeviceId;
+use cbb_core::bus::clip::Times;
+use cbb_core::bus::member::About;
+use cbb_core::bus::memory::Room;
+use cbb_core::bus::transport::{Address, SendError, To, Transport};
 use cbb_engine::cpb::{Cpb, Door, Place, Setup, Start};
 use cbb_engine::state::{Stateful, Timing};
 use cbb_engine::{API, Answer, Dispatcher, error};

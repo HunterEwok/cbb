@@ -8,7 +8,7 @@
 //! A message is one transfer: its bytes in packets of 1,024, the last one
 //! marked. The bus confirms nothing and ends every transfer when the group
 //! changes or a side starts again, so a message can be lost; what has to
-//! arrive is sent again by the layer above ([`crate::member`]). The same
+//! arrive is sent again by the layer above ([`crate::bus::member`]). The same
 //! holds for the messages of the bus itself, those that begin a session and
 //! those of the host: the core makes each of them once, so they are kept
 //! here until the device they are for proves to have them.
@@ -30,11 +30,11 @@ use cpb::device::transmit::Destination;
 use cpb::status::Status;
 use zeroize::Zeroizing;
 
-use crate::DeviceId;
-use crate::error::{Error, cause};
-use crate::memory::{Memory, Plan, Room, SUITE};
-use crate::records::{RecordName, Records};
-use crate::transport::{To, Transport};
+use crate::bus::DeviceId;
+use crate::bus::error::{Error, cause};
+use crate::bus::memory::{Memory, Plan, Room, SUITE};
+use crate::bus::records::{RecordName, Records};
+use crate::bus::transport::{To, Transport};
 
 /// Random bytes given to the bus at a start; it needs 48 for its first seed.
 const ENTROPY: usize = 64;

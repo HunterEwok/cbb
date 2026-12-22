@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! What a device keeps between two starts: the records of the bus and one of
-//! this crate. A store writes a record whole or not at all, and answers only
+//! the core. A store writes a record whole or not at all, and answers only
 //! once it is on the disk: the bus sends nothing that depends on a record
 //! before that.
 //!
@@ -25,7 +25,7 @@ pub enum RecordName {
         /// Which record of that kind.
         index: u32,
     },
-    /// The numbers and IDs of copies ([`crate::clip::Kept`]).
+    /// The numbers and IDs of copies ([`crate::bus::clip::Kept`]).
     Copies,
 }
 

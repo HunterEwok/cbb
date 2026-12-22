@@ -20,9 +20,9 @@ beside the new one, and nothing is kept for groups of older versions. The work g
 
 ## Consequences
 
-The crate `cbb-bus` (`bus/`, [On the bus](../bus.md)) is the second level. The bus is pinned to a
-commit of its repository. `core/` and the member of 0.6 serve the apps until the bus creates groups
-and admits devices. A release between these steps is not possible from `main`.
+The core (`core/`, [On the bus](../bus.md)) is the second level, and its module `bus` alone calls the
+bus. The bus is pinned to a commit of its repository. No device makes or joins a group until the bus
+creates groups and admits devices. A release between these steps is not possible from `main`.
 
 ## Ruled out
 

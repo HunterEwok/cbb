@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The ready-made test group (bus/testdata) for the service's tests, and for
+//! The ready-made test group (testdata/bus) for the service's tests, and for
 //! a build that reads the tests' hooks: with CBB_TEST_GROUP=1 the service
 //! opens as that group's host, the other three off, and its records in the
 //! memory, so each start begins from the group as it was made. The group's
 //! keys are published in this repository: never a release's.
 
-#[path = "../../../bus/tests/group/mod.rs"]
-#[allow(dead_code, reason = "the tests of bus/ use the rest of it")]
+#[path = "../../../core/tests/group/mod.rs"]
+#[allow(dead_code, reason = "the tests of core/ use the rest of it")]
 pub(super) mod group;
 
 use std::time::Instant;
 
-use cbb_bus::clip::Times;
-use cbb_bus::memory::Room;
+use cbb_core::bus::clip::Times;
+use cbb_core::bus::memory::Room;
 use cbb_engine::cpb::{Door, Start};
 use group::Group;
 

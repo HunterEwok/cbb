@@ -2364,14 +2364,14 @@ core/src/blind/tests.rs credentials_of_the_vectors D-160: the blind relay of 0.6
 core/src/blind/tests.rs credentials_written_as_the_vectors D-160: the blind relay of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
 core/src/blind/tests.rs each_server_its_own_face D-160: the blind relay of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
 core/src/blind/tests.rs padded_lists D-160: the blind relay of 0.6 is gone; the mailbox server is not written yet (docs/bus.md)
-core/src/bounds/tests.rs a_manifest_at_its_bounds D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
-core/src/bounds/tests.rs bounds_json_is_the_table D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
-core/src/bounds/tests.rs every_bound_is_reached D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
-core/src/bounds/tests.rs every_number_of_the_format_is_a_bound_or_exempted D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
-core/src/bounds/tests.rs every_refusal_is_in_the_vectors D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
-core/src/bounds/tests.rs protocol_md_states_the_bounds D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
-core/src/bounds/tests.rs the_list_field_holds_the_widest_list D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
-core/src/bounds/tests.rs the_vectors_that_reach_a_bound_refuse_as_its_row_says D-160: the bounds of the messages of 0.6 are gone with them; bus/src/message.rs has its own
+core/src/bounds/tests.rs a_manifest_at_its_bounds D-160: the bounds of the messages of 0.6 are gone with them; core/src/bus/message.rs has its own
+core/src/bounds/tests.rs bounds_json_is_the_table D-160: the bounds of the messages of 0.6 are gone with them; core/src/bus/message.rs has its own
+core/src/bounds/tests.rs every_bound_is_reached D-160: the bounds of the messages of 0.6 are gone with them; core/src/bus/message.rs has its own
+core/src/bounds/tests.rs every_number_of_the_format_is_a_bound_or_exempted D-160: the bounds of the messages of 0.6 are gone with them; core/src/bus/message.rs has its own
+core/src/bounds/tests.rs every_refusal_is_in_the_vectors D-160: the bounds of the messages of 0.6 are gone with them; core/src/bus/message.rs has its own
+core/src/bounds/tests.rs protocol_md_states_the_bounds D-160: the bounds of the messages of 0.6 are gone with them; core/src/bus/message.rs has its own
+core/src/bounds/tests.rs the_list_field_holds_the_widest_list D-160: the bounds of the messages of 0.6 are gone with them; core/src/bus/message.rs has its own
+core/src/bounds/tests.rs the_vectors_that_reach_a_bound_refuse_as_its_row_says D-160: the bounds of the messages of 0.6 are gone with them; core/src/bus/message.rs has its own
 core/src/commands/tests.rs a_forged_command_gets_no_answer D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
 core/src/commands/tests.rs a_late_command_is_refused_back_with_its_rule D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
 core/src/commands/tests.rs a_leaf_obeys_its_grant D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
@@ -2394,36 +2394,36 @@ core/src/content/tests.rs every_type_reads_back_padded_to_a_step D-160: the cont
 core/src/content/tests.rs rows_and_rows_between_fields D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
 core/src/content/tests.rs ttl_is_milliseconds_within_its_bounds D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
 core/src/content/tests.rs what_this_version_does_not_know_is_kept_not_written D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
-core/src/copies/tests.rs a_blob_holds_at_most_max_segments D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_copy_dated_ahead_stops_no_reader D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_copy_dated_past_the_last_wall_time_is_refused D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_copy_is_known_by_its_origin_and_id D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_copy_is_sealed_to_the_devices_that_read_it D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_copy_may_hold_wraps_of_several_algorithms D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_copy_sealed_again_is_passed_to_the_asker_and_limited D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_copy_with_a_blob_seals_and_opens_with_its_bytes D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_default_secret_gets_a_quarter_of_the_groups_lifetime D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_device_that_slept_through_a_key_change_gets_the_copy_sealed_again D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_leaf_checks_a_copy_by_the_origins_it_knows D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_leaf_gets_a_reduced_copy_within_its_frame D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_leaf_on_running_time_is_sealed_to D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_payload_that_does_not_open_under_its_key_is_refused D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_removal_lets_no_older_copy_in_without_a_clock D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_secret_mark_verifies_and_holds_no_payload D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs a_secret_past_its_lifetime_is_not_sealed_again D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs an_old_statement_is_not_sealed_to D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs an_older_device_passes_an_unknown_type_on_and_does_not_write_it D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs an_ordinary_copy_gets_a_quarter_of_the_incoming_window D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs every_member_checks_the_origin_before_passing_a_copy_on D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs every_reader_opens_its_own_wrap_and_nobody_else_reads D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs freshness_is_decided_from_signed_fields D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs freshness_matches_its_vectors D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs freshness_survives_a_restart_from_a_state_one_step_old D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs marks_keep_at_most_max_origins D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs rules_too_old_open_no_secret D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs saved_marks_of_another_shape_are_refused D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs the_allowance_is_within_a_quarter_of_the_lifetime D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
-core/src/copies/tests.rs the_copy_key_is_bound_to_its_header D-160: the copies of 0.6 are gone; the bus seals them, and bus/tests check their rule
+core/src/copies/tests.rs a_blob_holds_at_most_max_segments D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_copy_dated_ahead_stops_no_reader D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_copy_dated_past_the_last_wall_time_is_refused D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_copy_is_known_by_its_origin_and_id D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_copy_is_sealed_to_the_devices_that_read_it D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_copy_may_hold_wraps_of_several_algorithms D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_copy_sealed_again_is_passed_to_the_asker_and_limited D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_copy_with_a_blob_seals_and_opens_with_its_bytes D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_default_secret_gets_a_quarter_of_the_groups_lifetime D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_device_that_slept_through_a_key_change_gets_the_copy_sealed_again D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_leaf_checks_a_copy_by_the_origins_it_knows D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_leaf_gets_a_reduced_copy_within_its_frame D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_leaf_on_running_time_is_sealed_to D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_payload_that_does_not_open_under_its_key_is_refused D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_removal_lets_no_older_copy_in_without_a_clock D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_secret_mark_verifies_and_holds_no_payload D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs a_secret_past_its_lifetime_is_not_sealed_again D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs an_old_statement_is_not_sealed_to D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs an_older_device_passes_an_unknown_type_on_and_does_not_write_it D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs an_ordinary_copy_gets_a_quarter_of_the_incoming_window D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs every_member_checks_the_origin_before_passing_a_copy_on D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs every_reader_opens_its_own_wrap_and_nobody_else_reads D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs freshness_is_decided_from_signed_fields D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs freshness_matches_its_vectors D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs freshness_survives_a_restart_from_a_state_one_step_old D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs marks_keep_at_most_max_origins D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs rules_too_old_open_no_secret D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs saved_marks_of_another_shape_are_refused D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs the_allowance_is_within_a_quarter_of_the_lifetime D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
+core/src/copies/tests.rs the_copy_key_is_bound_to_its_header D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
 core/src/format/copy.rs a_header_reads_at_most_max_readers D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
 core/src/format/tests.rs a_guarded_leaf_waits_to_be_bound_again_after_a_change_of_root D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
 core/src/format/tests.rs a_leaf_handed_two_records_of_its_root_at_one_seq_stops D-160: the wire format of 0.6 is gone; the CBOR profile and the names keep their tests in core/src/cbor/tests.rs and core/src/names/tests.rs
@@ -2559,26 +2559,26 @@ core/src/longrules.rs a_guarded_grant_lives_35_days_of_running_time_on_the_leaf 
 core/src/longrules.rs a_restart_keeps_the_change_of_root D-160: the rules of the records of 0.6 are gone with them
 core/src/longrules.rs the_old_root_changes_nothing_after_the_change_at_any_time D-160: the rules of the records of 0.6 are gone with them
 core/src/longrules.rs the_weekly_key_change_with_a_device_that_sleeps_through_it D-160: the rules of the records of 0.6 are gone with them
-core/src/msg/mutants.rs the_mutants_are_what_the_readers_say D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs a_value_from_a_later_version_reads_by_its_row D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs an_offer_gives_its_next_settings_with_its_next_key D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs an_offer_names_its_endpoint_keys D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs an_unknown_registry_number_matches_no_known_one D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs cards_of_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs every_kind_refuses_trailing_bytes_as_cbor_trailing D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs every_optional_field_has_one_row D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs invitations_of_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs messages_of_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs one_address_one_spelling D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs print_tables D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs the_future_vectors_are_what_the_reader_says D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs the_member_messages_are_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs the_member_messages_hold_at_their_bounds D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs the_real_tables_read_by_their_rows D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs the_tables_are_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs the_wave4_tables_are_the_vectors D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs the_wave4_vectors_are_what_the_readers_say D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/msg/tests.rs what_the_writer_check_takes_reads_unchanged D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/msg/mutants.rs the_mutants_are_what_the_readers_say D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs a_value_from_a_later_version_reads_by_its_row D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs an_offer_gives_its_next_settings_with_its_next_key D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs an_offer_names_its_endpoint_keys D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs an_unknown_registry_number_matches_no_known_one D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs cards_of_the_vectors D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs every_kind_refuses_trailing_bytes_as_cbor_trailing D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs every_optional_field_has_one_row D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs invitations_of_the_vectors D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs messages_of_the_vectors D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs one_address_one_spelling D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs print_tables D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs the_future_vectors_are_what_the_reader_says D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs the_member_messages_are_the_vectors D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs the_member_messages_hold_at_their_bounds D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs the_real_tables_read_by_their_rows D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs the_tables_are_the_vectors D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs the_wave4_tables_are_the_vectors D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs the_wave4_vectors_are_what_the_readers_say D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/msg/tests.rs what_the_writer_check_takes_reads_unchanged D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
 core/src/powerloss.rs a_power_cut_at_every_byte_of_every_save D-160: the saved records of 0.6 are gone; the bus keeps its own
 core/src/push/tests.rs a_body_has_one_padding D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
 core/src/push/tests.rs a_body_whose_nonce_is_not_its_own_is_refused D-160: the push registrations of 0.6 are gone; pushes are not written yet (docs/bus.md)
@@ -2983,9 +2983,9 @@ core/src/vectors.rs device_cleaned D-160: the clock, the certificates and the de
 core/src/vectors.rs hlc_ahead D-160: the clock, the certificates and the device details of 0.6 are gone
 core/src/vectors.rs member_certs D-160: the clock, the certificates and the device details of 0.6 are gone
 core/src/why.rs everything_syncs D-160: what each device may do comes from the engine, whose tests check it (engine/tests)
-core/src/wire.rs a_result_keeps_its_tunnel D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/wire.rs archive_names D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
-core/src/wire.rs reasons_are_cleaned D-160: the messages of 0.6 are gone; bus/src/message.rs has its own
+core/src/wire.rs a_result_keeps_its_tunnel D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/wire.rs archive_names D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
+core/src/wire.rs reasons_are_cleaned D-160: the messages of 0.6 are gone; core/src/bus/message.rs has its own
 core/tests/acks.rs a_freeze_by_an_admin_without_remove_admins_is_not_made_permanent D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
 core/tests/acks.rs a_fresh_removal_past_three_quarters_does_not_take_every_admin_back D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
 core/tests/acks.rs a_key_named_at_admission_is_never_granted_again D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes

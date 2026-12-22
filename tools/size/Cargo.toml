@@ -25,12 +25,11 @@ p256 = ["dep:cbb-core"]
 json = ["dep:serde_json"]
 seal = ["dep:cbb-core"]
 tls = ["dep:cbb-core", "cbb-core/tls", "dep:rustls"]
-bus = ["dep:cbb-bus", "dep:zeroize"]
+bus = ["dep:cbb-core", "dep:zeroize"]
 api = ["dep:cbb-core", "cbb-core/tls"]
 
 # Only the device's program uses them: on the host it is empty.
 [target.'cfg(target_os = "none")'.dependencies]
-cbb-bus = { path = "../../bus", optional = true }
 cbb-core = { path = "../../core", optional = true }
 getrandom = { version = "0.4", default-features = false }
 rustls = { version = "0.23.46", default-features = false, optional = true }

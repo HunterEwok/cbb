@@ -367,4 +367,4 @@ directly:
 | `sheet::text`, `sheet::qr` | Formats a recovery sheet's 4-line text and QR text from the 32-byte recovery secret and group ID ([Protocol](protocol.md), section 9). | None yet: the bus makes no recovery key |
 | `sheet::read` | Parses typed or scanned recovery input (at most `sheet::MAX_INPUT`, 512 characters) into `sheet::Read` or a `sheet::Reason` with `.message()`. | None yet, as above |
 | `sheet::yubikey::seal`, `open`, `read`, `is_ours`, `ecdh`, `container`, `read_container`, `is_tag` | Encodes, seals and opens the recovery secret on a YubiKey with the card's key (card I/O stays in the caller). | `member/src/piv/recovery.rs`, `ffi/src/piv.rs` |
-| `cbor` | Reads and writes the one CBOR profile of CBB ([Protocol](protocol.md#conventions)). | `bus/` |
+| `cbor` | Reads and writes the one CBOR profile of CBB ([Protocol](protocol.md#conventions)). | `core/src/bus/message.rs` |

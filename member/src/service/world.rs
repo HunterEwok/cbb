@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The service of one computer for the service's tests: in no group, or as
-//! one device of the test group on the bus (bus/testdata), whose others the
+//! one device of the test group on the bus (testdata/bus), whose others the
 //! test drives. A test waits for what it expects, never for a fixed time.
 
 use super::*;

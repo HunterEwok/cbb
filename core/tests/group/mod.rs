@@ -2,19 +2,19 @@
 // Copyright (C) 2026 HunterEwok
 
 //! A group of four devices on the real bus, on a network and a clock of the
-//! test (bus/testdata/README.md).
+//! test (testdata/bus/README.md).
 
 use std::sync::{Arc, Mutex};
 
-use cbb_bus::DeviceId;
-use cbb_bus::clip::Times;
-use cbb_bus::error::Error;
-use cbb_bus::member::{About, Event, Member};
-use cbb_bus::memory::{Room, SUITE};
-use cbb_bus::message::Id;
-use cbb_bus::node::{DeviceKey, Diagnostics, Parts, Signer};
-use cbb_bus::records::{MemoryRecords, RecordName, Records};
-use cbb_bus::transport::{Network, To, Transport};
+use cbb_core::bus::DeviceId;
+use cbb_core::bus::clip::Times;
+use cbb_core::bus::error::Error;
+use cbb_core::bus::member::{About, Event, Member};
+use cbb_core::bus::memory::{Room, SUITE};
+use cbb_core::bus::message::Id;
+use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
+use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
+use cbb_core::bus::transport::{Network, To, Transport};
 use cpb::codec::{
     Element as Encoded, EncodeError, Group as Epoch, GroupClosure, NextOwnerKey, OWN_MINOR_VERSION, OwnerKeyUpdate,
     Place, RefHashInput, RefHashValue, Sink, label,
@@ -24,7 +24,7 @@ use cpb::crypto::{Signer as Whose, suite_crypto};
 use cpb::signed::sign_signed;
 use zeroize::Zeroizing;
 
-const FILE: &[u8] = include_bytes!("../../testdata/group-of-four.bin");
+const FILE: &[u8] = include_bytes!("../../../testdata/bus/group-of-four.bin");
 
 pub const HOST: usize = 0;
 pub const ONE: usize = 1;
@@ -158,6 +158,8 @@ impl Owner {
 pub struct Group {
     pub net: Network,
     pub now: u64,
+    /// How far the clock of each device is ahead of `now`.
+    pub ahead: [u64; 4],
     pub ids: [DeviceId; 4],
     pub records: [MemoryRecords; 4],
     pub logs: [Arc<Mutex<Vec<String>>>; 4],
@@ -190,6 +192,7 @@ impl Group {
         Group {
             net: Network::default(),
             now: 1_000,
+            ahead: [0; 4],
             ids,
             records,
             logs: Default::default(),
@@ -239,7 +242,7 @@ impl Group {
         // A test ends before the memory of its few devices matters.
         let memory = Box::leak(Box::new(parts.memory(Room::group(4))?));
         let about = About { version: "0.7.0".into(), form: "laptop".into() };
-        self.members[device] = Some(Member::start(self.now, memory, parts, about, self.times)?);
+        self.members[device] = Some(Member::start(self.now + self.ahead[device], memory, parts, about, self.times)?);
         Ok(())
     }
 
@@ -313,9 +316,9 @@ impl Group {
     pub fn settle(&mut self) {
         for _ in 0..100 {
             let before = self.net.sent();
-            for (m, events) in self.members.iter_mut().zip(&mut self.events) {
+            for ((m, events), ahead) in self.members.iter_mut().zip(&mut self.events).zip(self.ahead) {
                 if let Some(m) = m {
-                    m.drive(self.now).unwrap();
+                    m.drive(self.now + ahead).unwrap();
                     events.extend(std::iter::from_fn(|| m.event()));
                 }
             }
@@ -332,7 +335,11 @@ impl Group {
         loop {
             self.settle();
             let now = self.now;
-            let due = self.members.iter_mut().flatten().filter_map(|m| m.drive(now).unwrap()).min();
+            let due = self.members.iter_mut().zip(self.ahead).filter_map(|(m, ahead)| {
+                let due = m.as_mut()?.drive(now + ahead).unwrap()?;
+                Some(due - ahead)
+            });
+            let due = due.min();
             match due.filter(|d| *d < end) {
                 Some(d) => {
                     assert!(d > now, "a device asks for the time that is");
@@ -351,7 +358,7 @@ impl Group {
 
     /// The person copies `text` on a device; nothing is delivered yet.
     pub fn copy(&mut self, device: usize, text: &str) -> Id {
-        let now = self.now;
+        let now = self.now + self.ahead[device];
         self.member(device).copy(now, Zeroizing::new(text.into())).unwrap()
     }
 

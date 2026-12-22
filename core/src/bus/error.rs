@@ -15,7 +15,7 @@ use cpb::device::log::LogRecord;
 use cpb::device::names::StopReason;
 use cpb::status::{ErrorClass, Status};
 
-use crate::records::{RecordError, RecordName};
+use crate::bus::records::{RecordError, RecordName};
 
 /// What an error lets the caller do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,7 +33,7 @@ pub enum Kind {
 pub enum Error {
     /// The bus refused a call.
     Bus {
-        /// What this crate asked for.
+        /// What the core asked for.
         doing: &'static str,
         /// The status of the bus.
         status: Status,
@@ -52,7 +52,7 @@ pub enum Error {
     },
     /// The system gave no random bytes; its own words.
     Random(String),
-    /// A record of this crate does not read: the rule it breaks.
+    /// A record of the core does not read: the rule it breaks.
     Broken(&'static str),
     /// A copy is longer than a message holds.
     TooLong {
@@ -167,7 +167,7 @@ pub(crate) fn cause(l: &LogRecord) -> String {
     put("packet kind", l.packet_kind);
     put("transfer", l.transfer_number);
     put("packet", l.packet_number);
-    if let Some(d) = crate::DeviceId::from_reference(l.device.as_bytes()) {
+    if let Some(d) = crate::bus::DeviceId::from_reference(l.device.as_bytes()) {
         s.push_str(&format!(", device {d:?}"));
     }
     if l.underlying_code != 0 {

@@ -82,7 +82,7 @@ impl Service {
             name: self.name.clone(),
             os: crate::admin::os_name().into(),
             os_version: crate::admin::os_version(),
-            about: cbb_bus::member::About { version: VERSION.into(), form: crate::admin::form().into() },
+            about: cbb_core::bus::member::About { version: VERSION.into(), form: crate::admin::form().into() },
             events: Arc::new(move |e: api::Event| {
                 if let (Some(s), Some(e)) = (events.upgrade(), e.event) {
                     s.heard(e);

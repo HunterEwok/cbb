@@ -12,12 +12,12 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use cbb_core::cbor::{self, Value};
+use crate::cbor::{self, Value};
 use zeroize::Zeroizing;
 
-use crate::DeviceId;
-use crate::error::Error;
-use crate::message::{Copy, Id, Last, State};
+use crate::bus::DeviceId;
+use crate::bus::error::Error;
+use crate::bus::message::{Copy, Id, Last, State};
 
 /// How long things take, in milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

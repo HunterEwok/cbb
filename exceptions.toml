@@ -178,7 +178,7 @@ review = 2027-06-01
 kind = "deny-git"
 file = "deny.toml"
 what = "https://github.com/HunterEwok/ciphered-private-bus"
-reason = "the bus the core stands on, the project's own, pinned to a commit (bus/Cargo.toml) until it has releases (D-160)"
+reason = "the bus the core stands on, the project's own, pinned to a commit (Cargo.toml) until it has releases (D-160)"
 review = 2027-06-01
 
 [[exception]]
@@ -797,7 +797,7 @@ review = 2027-06-01
 kind = "rust-allow"
 file = "engine/tests/cpb.rs"
 what = "dead_code"
-reason = "the ready-made group of bus/tests/group is shared; each test file uses a part of it"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
 review = 2027-06-01
 
 [[exception]]
@@ -895,7 +895,7 @@ review = 2027-12-01
 kind = "rust-allow"
 file = "member/src/service/testgroup.rs"
 what = "dead_code"
-reason = "the ready-made group of bus/'s tests, of which the service's use a part"
+reason = "the ready-made group of the core's tests, of which the service's use a part"
 review = 2027-12-01
 
 [[exception]]

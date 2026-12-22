@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! One device of a group: the bus below ([`crate::node`]), CBB's messages
+//! One device of a group: the bus below ([`crate::bus::node`]), CBB's messages
 //! and the current copy above it.
 //!
 //! A device exchanges once it has the certificate of the host in this
@@ -19,13 +19,13 @@ use alloc::vec::Vec;
 use cpb::device::names::{Role, StopReason};
 use zeroize::Zeroizing;
 
-use crate::DeviceId;
-use crate::clip::{Clip, Held, Taken, Times};
-use crate::error::Error;
-use crate::memory::Memory;
-use crate::message::{Body, Copy, Hello, Id, LIMITS, Last, MAX_TEXT, Message, Refused, Takes, protocol};
-use crate::node::{Happened, Node, Parts, Peer, Standing};
-use crate::records::RecordName;
+use crate::bus::DeviceId;
+use crate::bus::clip::{Clip, Held, Taken, Times};
+use crate::bus::error::Error;
+use crate::bus::memory::Memory;
+use crate::bus::message::{Body, Copy, Hello, Id, LIMITS, Last, MAX_TEXT, Message, Refused, Takes, protocol};
+use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
+use crate::bus::records::RecordName;
 
 /// What has no answer for this long is sent again, and again after twice
 /// the time, up to [`MAX_AGAIN_MS`].

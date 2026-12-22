@@ -678,7 +678,7 @@ levels:
 | Level | What | Where |
 |---|---|---|
 | 1. The bus | Devices, keys, sessions, rights, transfers between two devices | CPB's own repository |
-| 2. The core | Only what the bus cannot do: messages, the current copy, secrets, the sealed copy for a sleeping device, commands, waking, servers; memory, records, keys and transports for the bus | `bus/`, which takes over from `core/` |
+| 2. The core | Only what the bus cannot do: messages, the current copy, secrets, the sealed copy for a sleeping device, commands, waking, servers; memory, records, keys and transports for the bus | `core/` |
 | 3. The service and the apps | Interface only, through the [app API](api.md) | `member/`, `apps/`, `cbb-helper` |
 
 Only the owner of the group changes who is in it, on the host, a device with keys in hardware. An

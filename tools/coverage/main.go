@@ -115,11 +115,9 @@ func testOnly(f string) bool {
 var llvmParts = map[string]func(file string) bool{
 	"rust-core": func(f string) bool {
 		return strings.Contains(f, "/core/src/") && !strings.Contains(f, "/third_party/") && !strings.Contains(f, "/tests/") &&
-			!testOnly(f)
+			!testOnly(f) && !onBus(f)
 	},
-	"rust-bus": func(f string) bool {
-		return strings.Contains(f, "/bus/src/") && !strings.Contains(f, "/tests/")
-	},
+	"rust-bus":    onBus,
 	"rust-member": inMember,
 	// rust-service is member/src again, measured with Go's tests of the
 	// service run against the instrumented cbb as well (the service job).
@@ -129,6 +127,11 @@ var llvmParts = map[string]func(file string) bool{
 	"swift-kit": func(f string) bool {
 		return strings.Contains(f, "/CBBKit/Sources/") && !strings.Contains(f, "/CBBKit/Sources/CBBAPI/")
 	},
+}
+
+// onBus tells the core's part on the Ciphered Private Bus.
+func onBus(f string) bool {
+	return strings.HasSuffix(f, "/core/src/bus.rs") || strings.Contains(f, "/core/src/bus/")
 }
 
 func inMember(f string) bool {
