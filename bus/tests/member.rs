@@ -7,10 +7,11 @@
 mod group;
 
 use cbb_bus::error::{Error, Kind};
+use cbb_bus::group::{self as making, Came, Meet, Missing, Recovery};
 use cbb_bus::member::{Event, Waiting};
 use cbb_bus::memory::{Memory, Plan, Room};
 use cbb_bus::message::MAX_TEXT;
-use cbb_bus::records::{RecordError, RecordName};
+use cbb_bus::records::{RecordError, RecordName, Records};
 use cpb::device::names::{KeyLocation, Role};
 use group::{Group, HOST, ONE, OUTSIDE, TWO};
 
@@ -333,7 +334,6 @@ fn a_copy_whose_number_cannot_be_written_does_not_go() {
 
 #[test]
 fn a_record_of_the_bus_that_does_not_read_is_named() {
-    use cbb_bus::records::Records;
     let mut g = Group::new();
     let name = RecordName::Bus { kind: 3, index: 0 };
     g.records[ONE].clone().write(name, false, b"nonsense").unwrap();
@@ -346,7 +346,6 @@ fn a_record_of_the_bus_that_does_not_read_is_named() {
 
 #[test]
 fn a_record_of_the_copies_that_does_not_read_is_named() {
-    use cbb_bus::records::Records;
     // What breaks, and the map that breaks it.
     let cases: [(&str, &[u8]); 3] =
         [("copies/cbor", b"nonsense"), ("copies/version", &[0xA1, 0, 2]), ("copies/number", &[0xA1, 0, 1])];
@@ -367,6 +366,43 @@ fn the_memory_follows_the_devices_and_the_host_takes_more() {
     };
     assert!(size(4, false) < size(4, true));
     assert!(size(4, true) < size(64, true));
+}
+
+/// What the bus cannot do yet has one honest answer, and leaves the device
+/// and its records as they were.
+#[test]
+fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
+    let mut g = Group::with(&[HOST, ONE]);
+    let (now, one) = (g.now, g.ids[ONE]);
+    let mut parts = g.parts(ONE);
+    let mut owner = g.element();
+    let kept = g.records[ONE].load().unwrap();
+    let recovery = Recovery([7; 32].into());
+    let mut errors = vec![
+        making::create(&mut parts, &mut owner, "phone").err(),
+        making::join(&mut parts, now, "phone", Meet::ShowDigits).err(),
+        making::move_here(&mut parts, &mut owner, b"copy", &recovery, &[one]).err(),
+    ];
+    let host = g.member(HOST);
+    errors.extend([
+        host.make_code(now, 300).err(),
+        host.take_code(now, 300, Came::Digits("12345678")).err(),
+        host.admit(&mut owner, one, "phone").err(),
+        host.remove(&mut owner, one).err(),
+        host.rename(&mut owner, one, "laptop").err(),
+        host.close(now).err(),
+    ]);
+    for e in errors {
+        let e = e.expect("the bus cannot do it");
+        assert_eq!((e.code().as_str(), e.kind()), ("bus/not_built", Kind::Refused));
+        assert_eq!(e.message(), "CBB cannot do this yet.");
+        assert!(e.details().contains("CPB_STATUS_NOT_BUILT (23), the bus has no cpb_"), "{}", e.details());
+        assert!(Missing::ALL.iter().any(|m| m.error() == e));
+    }
+    assert_eq!(g.records[ONE].load().unwrap(), kept);
+    g.copy(ONE, "still in the group");
+    g.settle();
+    assert_eq!(g.shown(HOST).as_deref(), Some("still in the group"));
 }
 
 #[test]

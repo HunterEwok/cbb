@@ -30,6 +30,7 @@ Rust interface; no C is built.
 | `message` | The messages of CBB. |
 | `clip` | The rule of the current copy, without input or output. |
 | `member` | One device: its meetings, its copy, what waits for an answer. |
+| `group` | Making and changing the group: the calls the bus cannot do yet are here, and nowhere else. |
 | `error` | One error, with the cause under it. |
 
 The crate needs an allocator and no operating system. Its feature `std` adds a network and a store
@@ -120,9 +121,28 @@ After a start a device keeps its numbers and the IDs it saw, not the copy: the g
 
 ## Not built
 
-Creating a group, admission, removal, a change of the host and the recovery key; the sealed copy for
-a sleeping device; secrets, images and files, texts over 64 KiB; commands, pushes and servers; a
-transport over a real network, and records on a disk.
+**The bus cannot do it yet.** Each call has its final form in `bus/src/group.rs` and answers
+`bus/not_built` ("CBB cannot do this yet."); the cause names the function of the bus it waits for.
+CBB writes nothing in its place. When the bus can do it, the call gets its body and its line leaves
+this table.
+
+| Call | Waits for |
+|---|---|
+| `create`: a group, its owner key and its recovery key | `cpb_tool_create_group` |
+| `join`: a new device shows its code or digits, or takes the host's code | `cpb_core_start_bootstrapping` |
+| `make_code`, `take_code`: the host's side of the same | `cpb_core_issue_bootstrapping_code` |
+| `admit`, `remove`, `rename`: a change that the group owner signs | `cpb_tool_approve_draft` |
+| `close`: the group ends for everybody | `cpb_tool_close_group` |
+| `move_here`: another host, with the recovery key and the copy of the group | `cpb_tool_update_owner_key` |
+
+**CBB has not written it yet.** This waits for nothing outside:
+
+- a transport over the local network, and records on a disk;
+- images, files and secrets, and texts over 64 KiB, by `get` and `range`;
+- group settings and admins;
+- commands: paste, actions, mute;
+- the sealed copy for a sleeping device, pushes and waking;
+- the server with mailboxes.
 
 ## Tests
 

@@ -14,7 +14,9 @@
 //!   into whole messages;
 //! - [`message`] is CBB's messages, one per transfer;
 //! - [`clip`] is the rule of the current copy, without input or output;
-//! - [`member`] puts the three together: one device of the group.
+//! - [`member`] puts the three together: one device of the group;
+//! - [`group`] makes and changes the group, and is the one place that says
+//!   what the bus cannot do yet.
 //!
 //! Every error of the bus reaches the caller with its code and its cause
 //! ([`error`]).
@@ -39,6 +41,7 @@ extern crate alloc;
 
 pub mod clip;
 pub mod error;
+pub mod group;
 pub mod member;
 pub mod memory;
 pub mod message;

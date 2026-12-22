@@ -106,6 +106,7 @@ impl Error {
     /// What the caller can do about it.
     pub fn kind(&self) -> Kind {
         match self {
+            Error::Bus { status: Status::NotBuilt, .. } => Kind::Refused,
             Error::Bus { status, .. } => match status.class() {
                 ErrorClass::None | ErrorClass::Expected | ErrorClass::RetryLater => Kind::Failed,
                 ErrorClass::NeedsPerson => Kind::Refused,
@@ -120,6 +121,7 @@ impl Error {
     /// The short message for a person.
     pub fn message(&self) -> String {
         match self {
+            Error::Bus { status: Status::NotBuilt, .. } => "CBB cannot do this yet.".into(),
             Error::Bus { status, .. } => status.text().to_string_lossy().into_owned(),
             Error::Stopped(_) => "This device no longer takes part in its group.".into(),
             Error::Record { .. } => "This device could not save its state.".into(),

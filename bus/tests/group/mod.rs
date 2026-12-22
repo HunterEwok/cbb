@@ -151,24 +151,32 @@ impl Group {
         g
     }
 
-    /// Turns a device on; one that is on starts again.
-    pub fn start(&mut self, device: usize) -> Result<(), Error> {
-        self.members[device] = None;
+    /// What a device runs with.
+    pub fn parts(&self, device: usize) -> Parts {
         let key = match device {
-            OUTSIDE => {
-                let public = entries().into_iter().find(|e| e.device == OUTSIDE && e.what != RECORD).unwrap().bytes;
-                DeviceKey::Outside(Box::new(Element::new(public)))
-            }
+            OUTSIDE => DeviceKey::Outside(Box::new(self.element())),
             _ => DeviceKey::InRecords,
         };
         let log = self.logs[device].clone();
-        let parts = Parts {
+        Parts {
             records: Box::new(self.records[device].clone()),
             transport: Box::new(self.net.join(self.ids[device])),
             key,
             log: Box::new(move |line| log.lock().unwrap().push(line.to_owned())),
             diagnostics: Diagnostics::Release,
-        };
+        }
+    }
+
+    /// A key held outside.
+    pub fn element(&self) -> impl Signer + use<> {
+        let public = entries().into_iter().find(|e| e.device == OUTSIDE && e.what != RECORD).unwrap().bytes;
+        Element::new(public)
+    }
+
+    /// Turns a device on; one that is on starts again.
+    pub fn start(&mut self, device: usize) -> Result<(), Error> {
+        self.members[device] = None;
+        let parts = self.parts(device);
         self.net.set(self.ids[device], true);
         // A test ends before the memory of its few devices matters.
         let memory = Box::leak(Box::new(parts.memory(Room::group(4))?));
