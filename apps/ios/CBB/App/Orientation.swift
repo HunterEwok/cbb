@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             completionHandler(.noData)
             return
         }
-        MainActor.assumeIsolated {
+        _ = MainActor.assumeIsolated {
             Task { @MainActor in
                 await AppModel.shared.refreshInBackground(wait: .seconds(20), records: .seconds(3))
                 completionHandler(.newData)
