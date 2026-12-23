@@ -2714,6 +2714,13 @@ jobs:
       - name: no coverage profiles of an earlier run
         # The cache keeps target/ as a run left it; only this run's profiles count.
         run: find target -maxdepth 1 -name '*.profraw' -delete 2>/dev/null || true
+      - name: no programs of an earlier run
+        # Since Rust 1.100 each build of them has a folder of its own, and
+        # cargo llvm-cov counts every program under target/: the lines of the
+        # ones from the cache, which nothing runs, would count as not covered.
+        run: |
+          cargo clean --locked --release -p cbb-member
+          rm -rf target/own-programs target/release/own-tests
       - name: cargo-llvm-cov, and the instrumented build's environment for the steps after
         run: |
           cargo install --locked cargo-llvm-cov@0.9.1
