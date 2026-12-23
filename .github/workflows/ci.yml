@@ -44,6 +44,7 @@ jobs:
       rust: ${{ steps.parts.outputs.rust }}
       ios: ${{ steps.parts.outputs.ios }}
       iosapp: ${{ steps.parts.outputs.iosapp }}
+      padkeys: ${{ steps.parts.outputs.padkeys }}
       macos: ${{ steps.parts.outputs.macos }}
       desktop: ${{ steps.parts.outputs.desktop }}
       android: ${{ steps.parts.outputs.android }}
@@ -1728,11 +1729,13 @@ jobs:
     if: needs.changes.outputs.iosapp == 'true'
     # The iPhone and the iPad run their UI tests on machines of their own at
     # the same time (docs/testing.md, "Running tests in parallel"); one after
-    # the other they took some 40 minutes.
+    # the other they took some 40 minutes. A change to the iPad's arrow keys
+    # also runs their test alone, twenty times over (docs/testing.md,
+    # "Unstable tests").
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone, iPad]
+        device: ${{ fromJSON(needs.changes.outputs.padkeys == 'true' && '["iPhone", "iPad", "iPad keys"]' || '["iPhone", "iPad"]') }}
     # Xcode 27.2 and its newest iOS, as on the maintainers' Macs (docs/testing.md,
     # "The apps' languages, accessibility and screenshots"): macos-latest has
     # Xcode 26.6 at most, whose iOS 26.4 reports whole Devanagari and Chinese
@@ -1770,7 +1773,7 @@ jobs:
           devices = json.load(sys.stdin)["devices"]
           def version(runtime):
               return [int(n) for n in re.findall(r"\d+", runtime.rsplit(".", 1)[-1])]
-          model = {"iPad": r"iPad Pro 13-inch \(M(\d+)\)$", "iPhone": r"iPhone (\d+) Pro$"}[sys.argv[1]]
+          model = {"iPad": r"iPad Pro 13-inch \(M(\d+)\)$", "iPhone": r"iPhone (\d+) Pro$"}[sys.argv[1].split()[0]]
           ios = sorted((r for r in devices if ".iOS-" in r), key=version, reverse=True)
           for runtime in ios:
               found = [(int(m.group(1)), d["udid"]) for d in devices[runtime] if (m := re.match(model, d["name"]))]
@@ -1800,6 +1803,8 @@ jobs:
           sh "$GITHUB_WORKSPACE/apps/ios/xcodegen.sh" . # pinned by its SHA-256, with the kit's package pins
       - name: build and test on the simulator, signed ad hoc
         working-directory: apps/ios
+        env:
+          DEVICE: ${{ matrix.device }}
         run: |
           set -o pipefail
           device=$SIMULATOR
@@ -1844,6 +1849,12 @@ jobs:
           test_on() {
             log="${RUNNER_TEMP:-/tmp}/test-$1.log"
             only=()
+            limit=1800
+            if [ "$DEVICE" = "iPad keys" ]; then
+              # Every run counts: one failed run of the twenty fails the job.
+              only=(-only-testing:CBBUITests/PadUITests/testSidebarAndCard -test-iterations 20)
+              limit=2400
+            fi
             for attempt in 1 2 3; do
               xcrun simctl boot "$1" 2>/dev/null || true
               # A simulator can hang at boot ("Waiting on System App") for
@@ -1858,12 +1869,12 @@ jobs:
                 -resultBundlePath "$RUNNER_TEMP/ios-$1.xcresult" \
                 "${sign[@]}" "${only[@]}" >"$log" 2>&1 &
               pid=$!
-              # Thirty minutes for the whole run: the iPad's UI tests alone
+              # Thirty minutes for the whole run, forty for the twenty: the iPad's UI tests alone
               # take about 23 (every language's screens audited on the big
               # screen), and a run killed before it ends loses its result
               # bundle, pictures included.
               killed=
-              for second in $(seq 1800); do
+              for second in $(seq "$limit"); do
                 kill -0 "$pid" 2>/dev/null || break
                 if [ "$second" -ge 150 ] && ! grep -q "^Test Suite " "$log"; then killed=1; break; fi
                 sleep 1
@@ -1879,7 +1890,9 @@ jobs:
                 wait "$pid" || status=$?
               fi
               xcrun simctl shutdown "$1" || true
-              if [ "$status" -ne 0 ] && [ -z "$killed" ] && [ "$attempt" -lt 3 ] && only_launches "$log"; then
+              if [ "$DEVICE" = "iPad keys" ]; then
+                echo "The iPad's arrow keys: $(grep -c "^Test Case .* passed" "$log" || true) of 20 runs passed." | tee -a "$GITHUB_STEP_SUMMARY"
+              elif [ "$status" -ne 0 ] && [ -z "$killed" ] && [ "$attempt" -lt 3 ] && only_launches "$log"; then
                 grep -E "error: |^Test Case .* failed" "$log" || true
                 only=()
                 for t in $(failed_tests "$log"); do only+=("-only-testing:$t"); done
@@ -1891,7 +1904,7 @@ jobs:
                 # long before the tail: show those lines first.
                 grep -E "error: |^Test Case .* failed" "$log" || true
                 tail -n 100 "$log"
-                [ -n "$killed" ] && echo "::error::the tests on $1 did not finish in 30 minutes"
+                [ -n "$killed" ] && echo "::error::the tests on $1 did not finish in $((limit / 60)) minutes"
                 return "$status"
               fi
               tail -n 30 "$log"

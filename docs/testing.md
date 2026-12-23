@@ -589,7 +589,9 @@ ordering). The nightly workflow runs `unstable tests` (10
 repetitions of `internal/service` against `cbb` with `cbb-helper`) and `unstable tests (tray app)` (10 repetitions of `apps/desktop`), summarizing every
 failing test and failure count. The hardware test bench also detects flakes via
 `go run ./tools/bench -repeat 5 -scenario NAME fleet`, recording intermittent cases in `flaky.txt`
-([Test bench automation](maintainers/testbench.md#11-automation)).
+([Test bench automation](maintainers/testbench.md#11-automation)). A pull request that changes the
+iPad's arrow keys (`padkeys` in `.github/ci-changes.sh`) runs their test 20 times on a simulator in
+`iPhone app (iPad keys)`, which fails when one run fails.
 
 Track any test observed failing intermittently in the table below until its root cause is fixed:
 
