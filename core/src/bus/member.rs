@@ -25,7 +25,8 @@ use crate::bus::error::Error;
 use crate::bus::local::{DAY_MS, Local, Number, Time};
 use crate::bus::memory::Memory;
 use crate::bus::message::{
-    self, Body, Copy, Hello, Id, LIMITS, Last, LocalSecret, MAX_TEXT, Mac, Message, Refused, Takes, protocol,
+    self, Body, Copy, Hello, Id, LIMITS, Last, LocalSecret, MAX_SECRET, MAX_TEXT, Mac, Message, Refused, SecretMark,
+    Takes, protocol,
 };
 use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
 use crate::bus::records::RecordName;
@@ -35,6 +36,9 @@ use crate::bus::switch::{self, Off};
 /// the time, up to [`MAX_AGAIN_MS`].
 const AGAIN_MS: u64 = 5_000;
 const MAX_AGAIN_MS: u64 = 60_000;
+/// A long secret may take this much longer for its way, a second for so many
+/// bytes.
+const BYTES_A_SECOND: usize = 64 << 10;
 /// The message IDs of a device remembered, with the answers they got.
 const MAX_ANSWERS: usize = 1024;
 /// Who got the local secret is written after this long, in one go.
@@ -90,9 +94,11 @@ pub enum Event {
     Standing,
     /// A device came or went, or its name or what it says of itself came.
     Devices,
-    /// A copy of another device is on the clipboard.
+    /// A copy of another device is on the clipboard; of a secret this device
+    /// does not get, only that there is one.
     Arrived(Id),
-    /// The lifetime of the copy ended.
+    /// The copy ended: its lifetime is over, or the group has a younger one
+    /// that this device does not get.
     Ended(Id),
     /// The exchange turned on or off on this device: see [`Member::off`].
     Switch,
@@ -154,6 +160,8 @@ struct Other {
     ask_next: Option<u64>,
     ask_wait: u64,
     copy: Option<Pending>,
+    /// The secret of this device that it has.
+    has: Option<Id>,
     giving: Option<Giving>,
     answers: VecDeque<(Id, Answer)>,
 }
@@ -167,6 +175,7 @@ pub struct Member<'m> {
     events: VecDeque<Event>,
     waiting: Option<Waiting>,
     off: Option<Off>,
+    secrets: bool,
     local: Local,
     /// The time of day, and when it was said.
     wall: Option<(u64, u64)>,
@@ -207,6 +216,7 @@ impl<'m> Member<'m> {
             events: VecDeque::new(),
             waiting: Some(Waiting::Host),
             off,
+            secrets: true,
             local,
             wall: None,
             local_again: None,
@@ -252,6 +262,12 @@ impl<'m> Member<'m> {
     /// The copy on the clipboard, or what is left of it.
     pub fn current(&self) -> Option<&Held> {
         self.clip.held()
+    }
+
+    /// The copy while it lives, a secret this device only knows of among
+    /// them.
+    pub fn shown(&self, now: u64) -> Option<&Held> {
+        self.clip.held().filter(|h| h.text.is_some() || self.clip.is_hidden(now))
     }
 
     /// Whether the copy of this device reached nobody and waits for the
@@ -311,6 +327,15 @@ impl<'m> Member<'m> {
         Ok(())
     }
 
+    /// Whether this device takes secrets; it does unless told not to. One
+    /// that does not hears that there is one.
+    pub fn takes_secrets(&mut self, now: u64, takes: bool) {
+        if self.secrets != takes {
+            self.secrets = takes;
+            self.others.values_mut().for_each(|o| o.meet(now));
+        }
+    }
+
     fn turned(&mut self, now: u64, off: Option<Off>) {
         let changed = self.off.is_some() != off.is_some();
         self.off = off;
@@ -349,12 +374,23 @@ impl<'m> Member<'m> {
     /// next meeting, by the rule. The error of a record leaves everything
     /// as it was: a number goes out only once it is on the disk.
     pub fn copy(&mut self, now: u64, text: Zeroizing<String>) -> Result<Id, Error> {
-        if text.len() > MAX_TEXT {
-            return Err(Error::TooLong { length: text.len(), limit: MAX_TEXT });
+        self.copied(now, text, false)
+    }
+
+    /// The person copied the secret `text` here. It goes to the devices that
+    /// take secrets, from this one alone; the others hear that there is one.
+    pub fn secret(&mut self, now: u64, text: Zeroizing<String>) -> Result<Id, Error> {
+        self.copied(now, text, true)
+    }
+
+    fn copied(&mut self, now: u64, text: Zeroizing<String>, secret: bool) -> Result<Id, Error> {
+        let limit = if secret { MAX_SECRET } else { MAX_TEXT };
+        if text.len() > limit {
+            return Err(Error::TooLong { length: text.len(), limit });
         }
         let id = Id::random()?;
         let number = self.number()?;
-        self.clip.copy(now, id, text);
+        self.clip.copy(now, id, text, secret);
         if self.off.is_some() {
             self.clip.stays();
         }
@@ -518,6 +554,7 @@ impl<'m> Member<'m> {
                 // It began again: the keys made with it are gone.
                 o.boots = p.boots;
                 o.session = false;
+                o.has = None;
                 o.meet(now);
             }
         }
@@ -612,9 +649,13 @@ impl<'m> Member<'m> {
                 self.hello(now, from, m.id, re, h)?;
                 Answer::None
             }
-            (Body::Copy(c), None) => self.came(now, from, c),
+            (Body::Copy(c), None) if c.secret != (on == protocol::SECRET) => Answer::Refused("protocol".into()),
+            (Body::Copy(c), None) if c.secret && !self.secrets => Answer::Refused("off".into()),
+            (Body::Copy(c), None) => self.came(now, from, c.id, |clip| clip.take(now, from, c)),
+            (Body::SecretMark(m), None) => self.came(now, from, m.id, |clip| clip.mark(now, from, m)),
             (Body::Ok, Some(re)) => {
                 if let Some(c) = o.copy.take_if(|c| c.message == re) {
+                    o.has = o.takes.is_some_and(|t| t.secrets).then_some(c.copy);
                     self.clip.shared(c.copy);
                 }
                 if let Some(g) = o.giving.take_if(|g| g.message == re)
@@ -670,12 +711,11 @@ impl<'m> Member<'m> {
         }
     }
 
-    fn came(&mut self, now: u64, from: DeviceId, c: Copy) -> Answer {
-        let id = c.id;
+    fn came(&mut self, now: u64, from: DeviceId, id: Id, take: impl FnOnce(&mut Clip) -> Taken) -> Answer {
         if self.off.is_some() {
             return Answer::Refused("off".into());
         }
-        let taken = self.clip.take(now, from, c);
+        let taken = take(&mut self.clip);
         self.keep();
         match taken {
             Taken::New { met } => {
@@ -738,10 +778,21 @@ impl<'m> Member<'m> {
             return Ok(());
         }
         let meeting = self.clip.meeting(from, mine, h.last);
+        let had = self.clip.held().map(|h| h.id);
         let offers = self.clip.met(now, &meeting);
-        let Some(copy) = self.clip.held().map(|h| h.id).filter(|_| offers) else { return Ok(()) };
-        let gives = self.others.get(&from).and_then(|o| o.copy.as_ref()).is_some_and(|c| c.copy == copy);
-        if gives {
+        let has = self.clip.held().map(|h| h.id);
+        if has != had {
+            // The group's copy is one this device does not get here. The
+            // others may not know of it: they meet again.
+            self.events.extend(had.map(Event::Ended));
+            for (_, o) in self.others.iter_mut().filter(|(d, _)| **d != from) {
+                o.meet(now);
+            }
+        }
+        let Some(copy) = has.filter(|_| offers) else { return Ok(()) };
+        let secret = self.clip.held().is_some_and(|h| h.secret);
+        let given = |o: &Other| (secret && o.has == Some(copy)) || o.copy.as_ref().is_some_and(|c| c.copy == copy);
+        if self.others.get(&from).is_some_and(given) {
             return Ok(());
         }
         // A copy passed on gets a number of its own: the other device may
@@ -771,9 +822,13 @@ impl<'m> Member<'m> {
             form: self.about.form.clone(),
             last: mine,
             number,
-            // Group settings, secrets and commands are not built yet.
+            // Group settings and commands are not built yet.
             settings: 0,
-            takes: Takes { copies: self.off.is_none(), ..Takes::default() },
+            takes: Takes {
+                copies: self.off.is_none(),
+                secrets: self.off.is_none() && self.secrets,
+                ..Takes::default()
+            },
             // What another device would refuse is not said.
             os: Some(self.about.os.clone()).filter(|v| message::os_ok(v)),
             os_version: Some(self.about.os_version.clone()).filter(|v| message::os_version_ok(v)),
@@ -855,10 +910,17 @@ impl<'m> Member<'m> {
             o.copy = None;
             return false;
         };
-        let copy = Copy { id: h.id, number: c.number, source: h.source, age: h.age(now) / 1000, text: text.clone() };
-        let m = Message { id: c.message, re: None, body: Body::Copy(copy) };
-        c.token = Some(self.node.send(to, protocol::COPY, m.encode()));
-        c.next = now.saturating_add(c.wait);
+        let (id, number, age, source, secret) = (h.id, c.number, h.age(now) / 1000, h.source, h.secret);
+        let (on, body, long) = if secret && !o.takes.is_some_and(|t| t.secrets) {
+            (protocol::COPY, Body::SecretMark(SecretMark { id, number, age }), 0)
+        } else {
+            let on = if secret { protocol::SECRET } else { protocol::COPY };
+            (on, Body::Copy(Copy { id, number, source, age, secret, text: text.clone() }), text.len() / BYTES_A_SECOND)
+        };
+        let m = Message { id: c.message, re: None, body };
+        c.token = Some(self.node.send(to, on, m.encode()));
+        let way = u64::try_from(long).unwrap_or(0).saturating_mul(1_000);
+        c.next = now.saturating_add(c.wait).saturating_add(way);
         c.wait = longer(c.wait);
         true
     }

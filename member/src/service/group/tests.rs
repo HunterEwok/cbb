@@ -90,6 +90,13 @@ fn copies_go_both_ways() {
         w.ask(op("paste")).is_ok_and(|m| m.payload == b"from the laptop").then_some(())
     });
     assert!(w.said("wrote a text of 15 bytes from device 2"));
+    w.group.now += 1_000;
+    w.svc.request(&copy(Header { kind: "secret".into(), ..op("copy") }, b"hunter2")).unwrap();
+    w.until("the others have the secret", |w| {
+        let now = w.group.now;
+        let mut has = |d| w.group.member(d).shown(now).is_some_and(|h| h.secret && h.text.is_some());
+        (has(HOST) && has(TWO)).then_some(())
+    });
 
     let bad = |h: Header, text: &[u8], why: &str| {
         let e = w.svc.request(&copy(h, text)).unwrap_err();

@@ -23,6 +23,9 @@ All notable changes to cbb are documented in this file. The format follows
   hears nothing. Computers find each other by mDNS under a random name that changes at each start
   ([docs/bus.md](docs/bus.md), "Finding each other"). `cbb service`
   has `-port`, `-peer`, `-no-listen` and `-no-mdns` again, and its status names the port.
+- Secrets go between the devices of a group ([docs/bus.md](docs/bus.md), "Secrets"): one lives for a
+  minute, only the device it was copied on gives it, and a device that does not get it shows that
+  there is one.
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of
   the network card ([docs/bus.md](docs/bus.md), "Messages"), and the apps show them with each
   device.

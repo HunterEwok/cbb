@@ -117,7 +117,7 @@ public nonisolated struct Cbb_Api_V1_Copy: Sendable {
   /// its media cannot be fetched.
   public var unread: Bool = false
 
-  /// Lifetime the sender stamped; 0 when the group's default applies.
+  /// How long the copy lives after this device received it; 0 for the group's default.
   public var ttlMs: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()

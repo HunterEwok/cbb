@@ -336,7 +336,7 @@ pub struct Copy {
     /// its media cannot be fetched.
     #[prost(bool, tag = "7")]
     pub unread: bool,
-    /// Lifetime the sender stamped; 0 when the group's default applies.
+    /// How long the copy lives after this device received it; 0 for the group's default.
     #[prost(uint64, tag = "8")]
     pub ttl_ms: u64,
 }

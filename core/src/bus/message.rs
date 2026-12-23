@@ -32,14 +32,18 @@ pub mod protocol {
     pub const CONTROL: u16 = 0xF000;
     /// The announcement of a copy, with a small text inside.
     pub const COPY: u16 = 0xF001;
+    /// Secrets.
+    pub const SECRET: u16 = 0xF003;
 }
 
 /// What a phone or a computer takes of each protocol, in packets of 1,024
 /// bytes. A protocol that is not here is refused before it arrives.
-pub const LIMITS: [(u16, u32); 2] = [(protocol::CONTROL, 256), (protocol::COPY, 128)];
+pub const LIMITS: [(u16, u32); 3] = [(protocol::CONTROL, 256), (protocol::COPY, 128), (protocol::SECRET, 1025)];
 
 /// The longest text inside `copy`, in bytes.
 pub const MAX_TEXT: usize = 64 << 10;
+/// The longest secret, in bytes: it is in its message whole.
+pub const MAX_SECRET: usize = 1 << 20;
 /// The longest `hello`, in bytes.
 pub const MAX_HELLO: usize = 4 << 10;
 /// The longest name of a system in a `hello`, in bytes.
@@ -155,8 +159,8 @@ pub fn os_version_ok(version: &str) -> bool {
     (1..=MAX_OS_VERSION).contains(&version.len()) && !version.chars().any(is_hidden)
 }
 
-/// `copy`: a copy given to a device.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// `copy` or `secret`: a copy given to a device.
+#[derive(Clone, PartialEq, Eq)]
 pub struct Copy {
     /// The copy.
     pub id: Id,
@@ -166,8 +170,30 @@ pub struct Copy {
     pub source: DeviceId,
     /// Its age in seconds when the message was made.
     pub age: u64,
+    /// Whether it is a secret, which only its source gives.
+    pub secret: bool,
     /// Its text.
     pub text: Zeroizing<String>,
+}
+
+impl fmt::Debug for Copy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut s = f.debug_struct("Copy");
+        s.field("id", &self.id).field("number", &self.number).field("source", &self.source);
+        s.field("age", &self.age).field("secret", &self.secret).field("text", &Redacted(self.text.len())).finish()
+    }
+}
+
+/// `secret-mark`: a secret is the current copy, for a device that takes
+/// none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SecretMark {
+    /// The copy.
+    pub id: Id,
+    /// The sender's number of it.
+    pub number: u64,
+    /// Its age in seconds when the message was made.
+    pub age: u64,
 }
 
 /// `local-secret`: what the host gives a device to be recognized by on a
@@ -204,8 +230,10 @@ pub enum Body {
     Refused(Refused),
     /// Who a device is; answered with the receiver's own.
     Hello(Hello),
-    /// A copy; answered with `ok` or `refused`.
+    /// A copy or a secret; answered with `ok` or `refused`.
     Copy(Copy),
+    /// There is a secret; answered with `ok` or `refused`.
+    SecretMark(SecretMark),
     /// The secret of the group for its local networks, from the host;
     /// answered with `ok`.
     LocalSecret(LocalSecret),
@@ -235,6 +263,8 @@ const REFUSED: u64 = 2;
 const HELLO: u64 = 3;
 const COPY: u64 = 4;
 const LOCAL_SECRET: u64 = 5;
+const SECRET: u64 = 6;
+const SECRET_MARK: u64 = 7;
 
 /// The rule a message breaks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -306,7 +336,9 @@ impl Message {
             Body::Ok | Body::Unknown => OK,
             Body::Refused(_) => REFUSED,
             Body::Hello(_) => HELLO,
+            Body::Copy(c) if c.secret => SECRET,
             Body::Copy(_) => COPY,
+            Body::SecretMark(_) => SECRET_MARK,
             Body::LocalSecret(_) => LOCAL_SECRET,
         };
         let mut m: Fields<'_> =
@@ -353,6 +385,9 @@ impl Message {
                     (9, Value::Text(&c.text)),
                 ]);
             }
+            Body::SecretMark(s) => {
+                m.extend([(4, Value::Bytes(&s.id.0)), (5, Value::Uint(s.number)), (6, Value::Uint(s.age))]);
+            }
             Body::LocalSecret(s) => m.extend([
                 (4, Value::Uint(s.number.epoch.into())),
                 (5, Value::Uint(s.number.count.into())),
@@ -380,10 +415,15 @@ impl Message {
             REFUSED => Body::Refused(Refused { code: text(m.get(4), "refused/code")? }),
             HELLO if bytes.len() > MAX_HELLO => return Err(Malformed::Field("hello/length")),
             HELLO => Body::Hello(read_hello(&m)?),
-            COPY => match read_copy(&m)? {
+            COPY | SECRET => match read_copy(&m, kind == SECRET)? {
                 Some(c) => Body::Copy(c),
                 None => Body::Unknown,
             },
+            SECRET_MARK => Body::SecretMark(SecretMark {
+                id: an_id(m.get(4), "secret-mark/id")?,
+                number: uint(m.get(5), "secret-mark/number")?,
+                age: uint(m.get(6), "secret-mark/age")?,
+            }),
             LOCAL_SECRET => Body::LocalSecret(read_local_secret(&m)?),
             _ => Body::Unknown,
         };
@@ -433,7 +473,7 @@ fn read_local_secret(m: &Value<'_>) -> Result<LocalSecret, Malformed> {
 
 /// A copy of one text; None for one that lists other content, which this
 /// device cannot fetch.
-fn read_copy(m: &Value<'_>) -> Result<Option<Copy>, Malformed> {
+fn read_copy(m: &Value<'_>, secret: bool) -> Result<Option<Copy>, Malformed> {
     let items = m.get(8).and_then(Value::as_array).ok_or(Malformed::Field("copy/items"))?;
     let [item] = items else { return Ok(None) };
     if item.get(0).and_then(Value::as_text) != Some(TEXT) {
@@ -441,7 +481,7 @@ fn read_copy(m: &Value<'_>) -> Result<Option<Copy>, Malformed> {
     }
     let Some(inside) = m.get(9) else { return Ok(None) };
     let inside = inside.as_text().ok_or(Malformed::Field("copy/text"))?;
-    if inside.len() > MAX_TEXT {
+    if inside.len() > if secret { MAX_SECRET } else { MAX_TEXT } {
         return Err(Malformed::Field("copy/text/length"));
     }
     if item.get(2).and_then(Value::as_uint) != u64::try_from(inside.len()).ok()
@@ -455,6 +495,7 @@ fn read_copy(m: &Value<'_>) -> Result<Option<Copy>, Malformed> {
         number: uint(m.get(5), "copy/number")?,
         source: source.ok_or(Malformed::Field("copy/source"))?,
         age: uint(m.get(7), "copy/age")?,
+        secret,
         text: Zeroizing::new(inside.into()),
     }))
 }
@@ -478,7 +519,12 @@ mod tests {
     }
 
     fn copy(text: &str) -> Copy {
-        Copy { id: Id([1; 16]), number: 3, source: DeviceId([2; 32]), age: 0, text: Zeroizing::new(text.into()) }
+        let text = Zeroizing::new(text.into());
+        Copy { id: Id([1; 16]), number: 3, source: DeviceId([2; 32]), age: 0, secret: false, text }
+    }
+
+    fn secret(text: &str) -> Copy {
+        Copy { secret: true, ..copy(text) }
     }
 
     fn local_secret() -> LocalSecret {
@@ -503,6 +549,9 @@ mod tests {
             (None, Body::Copy(copy("Grüße, 世界"))),
             (None, Body::Copy(copy(""))),
             (None, Body::Copy(copy(&"x".repeat(MAX_TEXT)))),
+            (None, Body::Copy(secret("hunter2"))),
+            (None, Body::Copy(secret(&"x".repeat(MAX_SECRET)))),
+            (None, Body::SecretMark(SecretMark { id: Id([1; 16]), number: 4, age: 2 })),
             (None, Body::LocalSecret(local_secret())),
         ] {
             let m = Message { id: Id([9; 16]), re, body };
@@ -610,6 +659,18 @@ mod tests {
         let m = message(Body::Copy(copy("x")));
         let image = Value::Array(vec![Value::Map(vec![(0, Value::Text("image/png"))])]);
         assert_eq!(Message::decode(&with(&m, 8, image)).unwrap().body, Body::Unknown);
+    }
+
+    #[test]
+    fn a_secret_fits_its_protocol_and_is_never_shown() {
+        let longest = message(Body::Copy(secret(&"x".repeat(MAX_SECRET))));
+        let packets = LIMITS.iter().find(|(p, _)| *p == protocol::SECRET).unwrap().1;
+        assert!(longest.encode().len() <= usize::try_from(packets).unwrap() * 1024);
+        let longer = message(Body::Copy(secret(&"x".repeat(MAX_SECRET + 1))));
+        assert_eq!(Message::decode(&longer.encode()), Err(Malformed::Field("copy/text/length")));
+        for m in [message(Body::Copy(secret("hunter2"))), message(Body::Copy(copy("hunter2")))] {
+            assert!(!format!("{m:?}").contains("hunter2"), "{m:?}");
+        }
     }
 
     #[test]

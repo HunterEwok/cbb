@@ -98,7 +98,7 @@ public class Copy(
   )
   public val unread: Boolean = false,
   /**
-   * Lifetime the sender stamped; 0 when the group's default applies.
+   * How long the copy lives after this device received it; 0 for the group's default.
    */
   @field:WireField(
     tag = 8,

@@ -155,7 +155,7 @@ impl Service {
             kind,
             via: Via::Copy,
             seq: self.next_write(),
-            ttl: (kind == Kind::Secret).then(|| Duration::from_millis(c.ttl_ms)),
+            ttl: (kind == Kind::Secret).then(|| Duration::from_millis(c.ttl_ms.saturating_sub(c.age_ms).max(1))),
         });
     }
 

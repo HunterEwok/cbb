@@ -545,18 +545,17 @@ impl Cpb {
     }
 
     fn current(&self) -> Result<Option<api::Copy>, api::Error> {
-        self.inner.ask(|m, now, names| m.current().filter(|h| h.text.is_some()).map(|h| show::copy(h, now, names)))
+        self.inner.ask(|m, now, names| m.shown(now).map(|h| show::copy(h, now, names)))
     }
 
     fn clip(&self, op: Op) -> Answer {
         let s = &self.inner;
         Ok(match op {
-            Op::ClipSend(c) if c.secret => return Err(not_written("secrets")),
             Op::ClipSend(c) => {
                 let text = Zeroizing::new(c.text);
                 s.own.sent(&text);
                 let sent = s.ask(move |m, now, names| {
-                    m.copy(now, text)?;
+                    if c.secret { m.secret(now, text) } else { m.copy(now, text) }?;
                     Ok(m.current().map(|h| show::copy(h, now, names)))
                 })?;
                 R::ClipSend(api::ClipSendResult { copy: sent.map_err(|e| bus_error(&e))? })

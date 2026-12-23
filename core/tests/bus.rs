@@ -10,7 +10,7 @@ use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self as making, Came, Meet, Missing, Recovery};
 use cbb_core::bus::member::{About, Event, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
-use cbb_core::bus::message::MAX_TEXT;
+use cbb_core::bus::message::{MAX_SECRET, MAX_TEXT};
 use cbb_core::bus::records::{RecordError, RecordName, Records};
 use cbb_core::bus::switch::Off;
 use cpb::device::names::{KeyLocation, Role, StopReason};
@@ -620,6 +620,147 @@ fn nothing_of_a_copy_is_in_the_log() {
     }
 }
 
+/// Whether the device knows that the current copy is a secret it does not
+/// have.
+fn knows_of_a_secret(g: &mut Group, device: usize) -> bool {
+    let now = g.now;
+    g.member(device).shown(now).is_some_and(|h| h.secret && h.text.is_none())
+}
+
+#[test]
+fn a_secret_reaches_the_others_and_ends_after_a_minute() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.copy(HOST, "before");
+    g.settle();
+    g.arrived(TWO);
+    let id = g.secret_copy(ONE, "hunter2");
+    g.settle();
+    for d in [HOST, ONE, TWO] {
+        assert_eq!(g.shown(d).as_deref(), Some("hunter2"), "device {d}");
+        let h = g.member(d).current().unwrap();
+        assert_eq!((h.secret, h.source), (true, g.ids[ONE]));
+    }
+    assert_eq!(g.arrived(TWO), [id]);
+    g.pass(59_000);
+    assert!(g.shown(TWO).is_some());
+    g.pass(1_000);
+    for d in [HOST, ONE, TWO] {
+        assert_eq!(g.shown(d), None, "device {d}");
+        let now = g.now;
+        assert!(g.member(d).shown(now).is_none(), "the older copy does not come back");
+    }
+    // It is in no record and in no log.
+    for d in [HOST, ONE, TWO] {
+        let kept = g.records[d].clone().load().unwrap();
+        assert!(kept.iter().all(|(_, b)| !b.windows(7).any(|w| w == b"hunter2")), "device {d}");
+        assert!(!g.log(d).contains("hunter2"));
+    }
+    g.copy(TWO, "after");
+    g.settle();
+    assert_eq!(g.shown(ONE).as_deref(), Some("after"));
+}
+
+/// Nobody passes a secret on: a device that comes while its source is away
+/// hears only that there is one, and gets it from the source itself.
+#[test]
+fn only_its_source_gives_a_secret() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.copy(HOST, "before");
+    g.settle();
+    g.path(TWO, false);
+    g.settle();
+    g.secret_copy(ONE, "hunter2");
+    g.settle();
+    g.path(ONE, false);
+    g.settle();
+    g.arrived(TWO);
+    g.path(TWO, true);
+    g.settle();
+    assert_eq!(g.shown(HOST).as_deref(), Some("hunter2"));
+    assert_eq!(g.shown(TWO), None, "the copy before the secret is over");
+    assert!(knows_of_a_secret(&mut g, TWO));
+    assert!(g.arrived(TWO).is_empty());
+    g.now += 5_000;
+    g.path(ONE, true);
+    g.settle();
+    assert_eq!(g.shown(TWO).as_deref(), Some("hunter2"));
+    assert_eq!(g.arrived(TWO).len(), 1);
+    // It has the age it had, not a new minute.
+    g.pass(55_000);
+    assert_eq!(g.shown(TWO), None);
+}
+
+#[test]
+fn a_device_that_takes_no_secrets_hears_that_there_is_one() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let now = g.now;
+    g.member(TWO).takes_secrets(now, false);
+    g.settle();
+    g.copy(HOST, "before");
+    g.settle();
+    g.arrived(TWO);
+    let id = g.secret_copy(ONE, "hunter2");
+    g.settle();
+    assert_eq!(g.shown(HOST).as_deref(), Some("hunter2"));
+    assert!(knows_of_a_secret(&mut g, TWO));
+    assert_eq!((g.shown(TWO), g.arrived(TWO)), (None, vec![id]));
+    // A meeting does not bring it either.
+    g.path(TWO, false);
+    g.settle();
+    g.path(TWO, true);
+    g.pass(10_000);
+    assert!(knows_of_a_secret(&mut g, TWO));
+    // Told to, it takes the one that lives.
+    let now = g.now;
+    g.member(TWO).takes_secrets(now, true);
+    g.settle();
+    assert_eq!(g.shown(TWO).as_deref(), Some("hunter2"));
+}
+
+#[test]
+fn a_secret_made_alone_goes_while_it_lives() {
+    for (alone, comes) in [(50_000, true), (61_000, false)] {
+        let mut g = Group::with(&[HOST, ONE, TWO]);
+        g.path(ONE, false);
+        g.settle();
+        g.secret_copy(ONE, "hunter2");
+        g.pass(alone);
+        g.path(ONE, true);
+        g.settle();
+        for d in [HOST, TWO] {
+            assert_eq!(g.shown(d).is_some(), comes, "device {d} after {alone} ms");
+        }
+    }
+}
+
+#[test]
+fn the_longest_secret_goes_whole_and_a_longer_one_is_refused() {
+    let mut g = Group::with(&[HOST, ONE]);
+    let long = "é".repeat(MAX_SECRET / 2);
+    g.secret_copy(ONE, &long);
+    g.settle();
+    assert!(g.shown(HOST) == Some(long.clone()));
+    let now = g.now;
+    let e = g.member(ONE).secret(now, (long + "x").into()).unwrap_err();
+    assert_eq!((e.code().as_str(), e.details().as_str()), ("clip/too_long", "1048577 bytes, at most 1048576"));
+}
+
+/// A slow way gets a long secret once, not again while it is on its way.
+#[test]
+fn a_long_secret_waits_longer_for_its_answer() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.net.hold();
+    g.secret_copy(ONE, &"x".repeat(MAX_SECRET));
+    g.settle();
+    let sent = g.net.sent();
+    assert!(sent > 1_024);
+    g.pass(20_000);
+    assert!(g.net.sent() < sent + 20, "{} after {sent}", g.net.sent());
+    g.net.release(false);
+    g.settle();
+    assert!(g.shown(HOST).is_some());
+}
+
 #[test]
 fn devices_at_rest_send_nothing() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
@@ -705,8 +846,11 @@ fn any_order_of_troubles_ends_with_the_last_copy_everywhere() {
         for step in 0..40 {
             let d = [HOST, ONE, TWO][next(3) as usize];
             match next(8) {
-                0 | 1 => {
+                0 => {
                     g.copy(d, &format!("{seed} {step}"));
+                }
+                1 => {
+                    g.secret_copy(d, &format!("secret {seed} {step}"));
                 }
                 2 => g.path(d, next(2) == 0),
                 3 => g.start(d).unwrap(),

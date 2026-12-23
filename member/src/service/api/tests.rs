@@ -129,8 +129,7 @@ fn an_app_runs_on_the_service_socket() {
     // What CBB has not written on the bus says so, on every socket.
     let mut admin = App::new(&w.svc, true);
     for app in [&mut app, &mut admin] {
-        let secret = api::ClipSend { text: "a secret".into(), secret: true };
-        assert_eq!(app.error(Op::ClipSend(secret)).code, "engine/not_written");
+        assert_eq!(app.error(Op::ClipMedia(Default::default())).code, "engine/not_written");
     }
     // The person's own switch needs no confirmation.
     let R::Standing(s) = app.ok(Op::ClipSync(api::ClipSync { on: false, for_ms: 0 })) else { panic!() };
@@ -728,6 +727,25 @@ fn a_copy_of_the_group_goes_to_the_watcher_and_does_not_come_back() {
     w.group.arrived(HOST);
     w.until("the user's own copy is the group's", |w| {
         (w.group.shown(HOST).as_deref() == Some("typed here")).then_some(())
+    });
+    assert_eq!(w.group.arrived(HOST).len(), 1, "the echo is not sent");
+
+    // A secret stays in the clipboard no longer than its minute, and its
+    // echo stays one.
+    w.group.now += 1_000;
+    w.group.secret_copy(HOST, "hunter2");
+    let m = w.until("the secret is in the clipboard", |w| {
+        w.svc.clipboard.text().filter(|t| t.1 == Kind::Secret).map(|_| r.read().unwrap().unwrap())
+    });
+    assert_eq!((m.header.kind.as_str(), m.payload.as_slice()), ("secret", &b"hunter2"[..]));
+    assert!((1..=60_000).contains(&m.header.ttl_ms), "{}", m.header.ttl_ms);
+    let copied = Header { op: "copied".into(), kind: "secret".into(), ..Default::default() };
+    control::write(&mut cli, &Message::new(copied.clone(), b"hunter2".to_vec())).unwrap();
+    control::write(&mut cli, &Message::new(copied, b"a code of the user".to_vec())).unwrap();
+    w.until("the user's secret is the group's", |w| {
+        let now = w.group.now;
+        let shown = w.group.member(HOST).shown(now)?;
+        (shown.secret && shown.text.as_ref().is_some_and(|t| t.as_str() == "a code of the user")).then_some(())
     });
     assert_eq!(w.group.arrived(HOST).len(), 1, "the echo is not sent");
     drop((cli, r));

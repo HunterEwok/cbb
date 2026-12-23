@@ -301,6 +301,53 @@ fn a_copy_goes_from_the_app_to_the_others_and_back() {
     assert!(a.button(opened("typed on the phone")).sends);
 }
 
+/// A secret says so on every device.
+#[test]
+fn a_secret_is_shown_as_one() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    a.meet(2);
+    let secret = Op::ClipSend(api::ClipSend { text: "from the app".into(), secret: true });
+    let Ok(R::ClipSend(sent)) = a.call(secret) else { panic!("not sent") };
+    let sent = sent.copy.unwrap();
+    assert_eq!((sent.text.as_str(), sent.ttl_ms), ("from the app", 60_000));
+    assert_eq!((sent.kind(), sent.unread), (api::CopyKind::Secret, false));
+    a.until("the others have it", |a| {
+        [HOST, TWO].into_iter().all(|d| a.group.shown(d).as_deref() == Some("from the app")).then_some(())
+    });
+    assert_eq!(a.button(press("from the app")), api::ClipButtonResult::default());
+
+    a.group.now += 1_000;
+    let id = a.group.secret_copy(TWO, "from the laptop");
+    let came = a.until("the secret arrives as an event", |a| {
+        a.events.lock().unwrap().iter().find_map(|e| if let E::ClipArrived(c) = e { Some(c.clone()) } else { None })
+    });
+    assert_eq!(came.id, id.0);
+    assert_eq!((came.text.as_str(), came.kind(), came.unread), ("from the laptop", api::CopyKind::Secret, false));
+    assert_eq!(came.ttl_ms, 60_000);
+}
+
+/// The source of a secret is gone when the phone comes: the others say that
+/// there is one and give it not, and it never goes into the clipboard.
+#[test]
+fn a_secret_that_does_not_come_is_shown_as_hidden() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    a.group.path(ONE, false);
+    a.group.secret_copy(TWO, "not for the phone");
+    a.until("the host has it", |a| (a.group.shown(HOST).as_deref() == Some("not for the phone")).then_some(()));
+    a.group.path(TWO, false);
+    a.group.now += 10_000;
+    a.group.path(ONE, true);
+    let current = |a: &App| {
+        let Ok(R::ClipCurrent(now)) = a.call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!("no copy") };
+        now.copy
+    };
+    let known = a.until("the phone knows of it", |a| current(a));
+    assert_eq!((known.text.as_str(), known.kind(), known.unread), ("", api::CopyKind::SecretHidden, true));
+    assert_eq!(known.ttl_ms, 50_000, "what is left of its minute");
+    let b = a.button(press("on the phone"));
+    assert!(b.sends && b.copy.is_none(), "{b:?}");
+}
+
 #[test]
 fn a_text_too_long_says_so() {
     let mut a = App::start(ONE, &[HOST]);
@@ -376,7 +423,6 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     };
     let unwritten = || {
         vec![
-            Op::ClipSend(api::ClipSend { text: "secret".into(), secret: true }),
             Op::ClipSendMedia(api::ClipSendMedia::default()),
             Op::CommandSend(api::CommandSend::default()),
             Op::AwaySet(api::AwaySet { on: true, consent: true }),
