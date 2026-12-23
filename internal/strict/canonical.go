@@ -166,10 +166,3 @@ func (c *canonChecker) str() ([]byte, error) {
 	}
 	return nil, errors.New("it ends early")
 }
-
-// canonReader reads a body that Check has taken and writes it again in
-// the canonical form.
-type canonReader struct {
-	b []byte
-	i int
-}
