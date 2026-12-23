@@ -210,6 +210,9 @@ pub struct Standing {
     pub ready: bool,
     /// Whether the host suspended it.
     pub suspended: bool,
+    /// Whether it slept through more changes of the owner key than the host
+    /// keeps: only those bring it along, or joining again as a new device.
+    pub behind: bool,
     /// The epoch and the number of the group state it holds.
     pub group: (u16, u32),
     /// Its starts, which the bus counts.
@@ -346,6 +349,7 @@ impl<'m> Node<'m> {
             role: s.role,
             ready: s.ready,
             suspended: s.suspended,
+            behind: s.waits_for_owner_key_updates,
             group: (s.epoch, s.group_state_number),
             boots: s.boot_count,
         }
@@ -629,6 +633,11 @@ impl<'m> Node<'m> {
                     Some(d) => To::Device(d, Some(address).filter(|a| a.length() > 0)),
                     None => continue,
                 },
+                // Only a call this core does not make has such an answer.
+                Destination::Application => {
+                    self.say("bus: a message for the application that nothing here asked for");
+                    continue;
+                }
             };
             self.keep(to, &whole);
             if let Err(e) = self.parts.transport.send(to, &whole) {
@@ -725,6 +734,22 @@ impl<'m> Node<'m> {
                     self.say(&format!("bus: a transfer ended, reason {}", reason.value()));
                     self.happened.extend(token.map(|t| Happened::Unsent(t, e)));
                 }
+            }
+            // The standing says it too, until the next start.
+            BusEvent::UpdateUnavailable => {
+                self.say(
+                    "bus: the host no longer keeps the changes of the owner key that this device slept through; \
+                     it waits for them",
+                );
+            }
+            // Nothing here admits a device or asks to be admitted, and the
+            // plan has room for no code and no request (crate::bus::group).
+            BusEvent::Bootstrapped { .. }
+            | BusEvent::AdmissionRequestHeld { .. }
+            | BusEvent::BootstrappingCodeClosed { .. }
+            | BusEvent::ShortCodeAttemptFailed { .. }
+            | BusEvent::ShortCodeWindowClosed { .. } => {
+                self.say(&format!("bus: event {} that nothing here asked for", event.kind()));
             }
             // The feed after the events sees the room itself; the rest is in
             // the standing and the log.

@@ -10,6 +10,9 @@ use alloc::vec::Vec;
 use cpb::codec::{CipherSuite, RefHashInput, RefHashValue, label};
 use cpb::crypto::schedule::ref_hash;
 use cpb::crypto::suite_crypto;
+use cpb::device::bootstrap_admission::RequestSlot;
+use cpb::device::bootstrap_codes::CodeSlot;
+use cpb::device::bootstrap_exchange::ExchangeSlot;
 use cpb::device::config::{Config, Limits};
 use cpb::device::copied::CopiedSlot;
 use cpb::device::events::EventSlot;
@@ -19,6 +22,7 @@ use cpb::device::log::LogRecord;
 use cpb::device::names::{KeyLocation, RecordKind};
 use cpb::device::peers::{AddressSlot, PeerSlot};
 use cpb::device::store::StoreSlot;
+use cpb::device::taken_sessions::TakenSessionSlot;
 use cpb::device::transfers::{QueueSlot, TransferSlot};
 use cpb::device::{Core, Tables};
 
@@ -172,6 +176,10 @@ pub struct Memory {
     peers: Vec<PeerSlot>,
     addresses: Vec<AddressSlot>,
     copied: Vec<CopiedSlot>,
+    taken_sessions: Vec<TakenSessionSlot>,
+    codes: Vec<CodeSlot>,
+    exchanges: Vec<ExchangeSlot>,
+    requests: Vec<RequestSlot>,
     transfers: Vec<TransferSlot>,
     queue: Vec<QueueSlot>,
     bytes: Vec<u8>,
@@ -194,6 +202,10 @@ impl Memory {
             peers: slots(p.peer_slots),
             addresses: slots(p.address_slots),
             copied: slots(p.copied_slots),
+            taken_sessions: slots(p.taken_session_slots),
+            codes: slots(p.code_slots),
+            exchanges: slots(p.exchange_slots),
+            requests: slots(p.request_slots),
             transfers: slots(p.transfer_slots),
             queue: slots(p.queue_slots),
             bytes: alloc::vec![0; bytes],
@@ -209,6 +221,10 @@ impl Memory {
             size_of_val(self.peers.as_slice()),
             size_of_val(self.addresses.as_slice()),
             size_of_val(self.copied.as_slice()),
+            size_of_val(self.taken_sessions.as_slice()),
+            size_of_val(self.codes.as_slice()),
+            size_of_val(self.exchanges.as_slice()),
+            size_of_val(self.requests.as_slice()),
             size_of_val(self.transfers.as_slice()),
             size_of_val(self.queue.as_slice()),
         ]
@@ -225,6 +241,10 @@ impl Memory {
             peers: &mut self.peers,
             addresses: &mut self.addresses,
             copied: &mut self.copied,
+            taken_sessions: &mut self.taken_sessions,
+            codes: &mut self.codes,
+            exchanges: &mut self.exchanges,
+            requests: &mut self.requests,
             transfers: &mut self.transfers,
             queue: &mut self.queue,
             bytes: &mut self.bytes,

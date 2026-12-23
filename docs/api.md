@@ -127,7 +127,7 @@ what this device can do.
 | Code | When |
 |---|---|
 | `group/none` | The operation is about a group, and this device is in none. |
-| `bus/not_built` | The bus cannot do it yet: creating a group, joining, admitting, removing, renaming, closing and moving the group. `details` names the function of the bus. |
+| `bus/not_built` | CBB cannot do it yet: creating a group, joining, admitting, removing, renaming, closing and moving the group. `details` names the function of the bus it will call. |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
 | `host/port` | The port for the local network does not open: `details` has the system's error. |
 | `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |

@@ -8,7 +8,7 @@ import XCTest
 
 /// The engine inside the app (Engine): the fake engine answers the API,
 /// the tools engine makes push keys, many threads call at once, and a phone
-/// hears what the bus cannot do yet.
+/// hears what CBB cannot do yet.
 final class EngineTests: XCTestCase {
     private final class Quiet: Engine.Host, @unchecked Sendable {
         private let lock = NSLock()
@@ -164,7 +164,7 @@ final class EngineTests: XCTestCase {
     private func point(_ s: SoftwareSigner) -> Data { s.publicKeyDER.suffix(65) }
 
     /// A phone with a key for a new group may make one, and hears from the
-    /// core what the bus cannot do yet (docs/bus.md, "Not built").
+    /// core what CBB cannot do yet (docs/bus.md, "Not built").
     func testAPhoneHearsWhatTheBusCannotDoYet() throws {
         let device = SoftwareSigner(engine: Tools.engine), root = SoftwareSigner(engine: Tools.engine)
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-kit-group-\(UUID().uuidString)")

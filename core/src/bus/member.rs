@@ -100,6 +100,9 @@ pub enum Waiting {
     Host,
     /// The host suspended this device.
     Suspended,
+    /// The owner key changed more often than the host keeps while this device
+    /// slept: it does not come along, and joins again as a new device.
+    Behind,
     /// The device takes no further step in its group.
     Stopped(StopReason),
 }
@@ -909,6 +912,7 @@ impl<'m> Member<'m> {
             // The group ended. The bus on its host goes on, only to tell the
             // others.
             _ if standing.role == Role::HostAfterClosure => Some(Waiting::Stopped(StopReason::GroupClosed)),
+            _ if !standing.ready && standing.behind => Some(Waiting::Behind),
             _ if !standing.ready => Some(Waiting::Host),
             _ if standing.suspended => Some(Waiting::Suspended),
             _ => None,

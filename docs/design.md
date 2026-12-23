@@ -747,7 +747,7 @@ sync over the internet, the admins, and remote paste.
   belongs to the group, so that it can join one again ([Leaving](bus-group.md#leaving)). On a
   computer remote paste and the quick actions turn off; sync on or off, the limits, the TVs and the
   update settings stay. A group that does not open, for example with a damaged file, is left the same
-  way. The main device does not leave: it closes the group, which waits for the bus
+  way. The main device does not leave: it closes the group, which CBB cannot do yet
   ([Not built](bus.md#not-built)).
 
 ### Discovery
@@ -1822,7 +1822,7 @@ does not, the screen's own session.
 The devices of a group trust each other: every one is its owner's. So **remote paste is on, with Enter and the text
 consoles, from the moment a computer or small device joins** (D-152), and its own user
 turns it off there (`cbb paste-receive off`, a switch in the apps); another device turns it off
-from afar, never on. Joining waits for the bus, and until it can do it the switch starts off. While it
+from afar, never on. CBB cannot join a group yet, and until it can the switch starts off. While it
 is on, every device of the group may paste on it with no further consent. The apps show the button on
 the main device and on admins. Besides the switch, the target's user sets up only the
 permissions the operating system demands once (below); without them the system refuses the
@@ -1850,7 +1850,7 @@ no secrets and BASIC's lines need Enter.
 - **Any device turns it off on any other**, like sync on and off (D-55), when a device is lost: it
   takes effect at once, needs no consent, and only the device's own user turns it on again
   (`cbb paste-receive off -all` for all at once).
-- **A stolen device** can paste until the main device removes it, which waits for the bus, or remote
+- **A stolen device** can paste until the main device removes it, which CBB cannot do yet, or remote
   paste is off on the others.
 
 #### How the text gets in

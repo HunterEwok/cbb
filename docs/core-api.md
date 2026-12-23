@@ -88,8 +88,8 @@ app draws its codes with it, since watchOS has no QR code filter (D-155).
 A computer's control socket ([Protocol](protocol.md), section 8) takes these operations. Text and
 binary payloads follow the JSON header according to `len`, and multi-message responses mark the
 final message with `done`. What is about the group and its clipboard, the engine answers
-([The app API](api.md), "The engine on the bus"). An operation that waits for the bus ends with the
-error `bus/not_built`, one that CBB has not written with `engine/not_written`; in no group most end
+([The app API](api.md), "The engine on the bus"). An operation that makes or changes the group ends
+with the error `bus/not_built`, another one that CBB has not written with `engine/not_written`; in no group most end
 with `group/none` ([On the bus](bus.md), "Not built").
 
 An operation that changes the group or another device goes on the admin socket, or on the control
@@ -121,14 +121,14 @@ socket once the person at the screen confirms it.
 | `actions_off` | `device` or `all` | `{status}`. Turns every quick action off here, or on `device` or on `all`. Admin socket only. |
 | `keyboard` | `name`? (`on`, `off`, `pair`, `type`, or empty for status), `keyboard`? (`{layout?, rate?, pastes?}`) + payload for `type` | `{status}`. Manages the Linux BlueZ Bluetooth HID keyboard (`pair` stays discoverable for 2 minutes). Admin socket only. |
 | `remote` | `name`? (`add`, `code`, `cancel`, `remove`, `pastes`, `type`, or empty), `address`?, `value`?, `new_name`?, `consent`?, `code`?, `device`? + payload for `type` | `{status}` with `status.tvs` (`[{name?, kind, host, pastes?, pairing?}]`). Pairs and drives Android TV / Google TV and Roku (`value: "roku"`, requires `consent`) devices on the local network. Admin socket only. |
-| `new` | none | Makes a new group with this computer as its host. Waits for the bus. |
-| `pair` | none | Adds a device to the group. The host only. Waits for the bus. |
-| `join` | none | Joins a group. Waits for the bus. |
-| `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Waits for the bus. |
-| `leave` | optional `force` (bool) | `{}`. Leaves the group; on the host, with `force`, closes it for everybody. The host waits for the bus. |
-| `recover` | none | Makes this computer the group's host with the recovery key. Waits for the bus. |
-| `remove` | `device` (name or device ID, case-insensitive) | `{name}`, of the removed device. The host only. Waits for the bus. |
-| `rename` | `device` (name or ID), `name` (new name) | `{}`. The host only. Waits for the bus. |
+| `new` | none | Makes a new group with this computer as its host. Not built yet. |
+| `pair` | none | Adds a device to the group. The host only. Not built yet. |
+| `join` | none | Joins a group. Not built yet. |
+| `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Not built yet. |
+| `leave` | optional `force` (bool) | `{}`. Leaves the group; on the host, with `force`, closes it for everybody. The host's side is not built yet. |
+| `recover` | none | Makes this computer the group's host with the recovery key. Not built yet. |
+| `remove` | `device` (name or device ID, case-insensitive) | `{name}`, of the removed device. The host only. Not built yet. |
+| `rename` | `device` (name or ID), `name` (new name) | `{}`. The host only. Not built yet. |
 | `make_admin` | `device` | `{name}`. The host only. |
 | `take_admin` | `device` | `{name}`. The host only; the device stays in the group. |
 | `freeze` | `device` | `{name}`. Freezes a device. Not written yet. |

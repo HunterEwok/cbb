@@ -716,7 +716,9 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     for op in change(&host.id(ONE)) {
         let e = host.call(op.clone()).unwrap_err();
         assert_eq!((e.code.as_str(), e.message.as_str()), ("bus/not_built", "CBB cannot do this yet."), "{op:?}");
-        assert!(e.details.contains("the bus has no cpb_"), "{e:?}");
+        let rename = matches!(op, Op::DevicesDisplayName(_));
+        let cause = if rename { "the bus has no function" } else { "CBB does not call cpb_core_" };
+        assert!(e.details.contains(cause), "{e:?}");
         assert_eq!(member.code(op), "rights/not_root");
     }
     assert_eq!(host.code(Op::GroupLeave(api::GroupLeave::default())), "bus/not_built", "the host closes the group");
@@ -1048,6 +1050,21 @@ fn without_the_host_the_app_says_the_host_is_silent() {
     a.group.start(HOST).unwrap();
     a.meet(2);
     assert!(a.why().is_empty());
+}
+
+#[test]
+fn a_device_that_slept_through_too_many_owner_keys_says_that_its_group_stopped() {
+    let mut a = App::start(ONE, &[TWO]);
+    a.group.stop(TWO);
+    a.group.change_owner_key(17);
+    a.group.start(HOST).unwrap();
+    let why = a.until("the app says why", |a| Some(a.why()).filter(|w| w.iter().any(|w| w.code == "stopped")));
+    let api::Why { code, level, detail, .. } = &why[0];
+    let stop = api::why::Level::Stop as i32;
+    assert_eq!(
+        (why.len(), code.as_str(), *level, detail.as_str()),
+        (1, "stopped", stop, "CPB_EVENT_UPDATE_UNAVAILABLE")
+    );
 }
 
 /// A way to the others that breaks on demand.

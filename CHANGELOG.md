@@ -9,8 +9,8 @@ All notable changes to cbb are documented in this file. The format follows
 ### Added
 - The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md), D-160): the
   core's module `bus` exchanges texts between the devices of a ready group, and the engine of the
-  phones and of the computers' service runs on it. What the bus cannot do yet, creating a group and
-  joining among it, answers "CBB cannot do this yet." and names what it waits for. A group may have
+  phones and of the computers' service runs on it. What CBB cannot do yet, creating a group and
+  joining among it, answers "CBB cannot do this yet." and names the function of the bus it needs. A group may have
   65,535 devices, the limit of the bus.
 - A device keeps its group over a restart and a power cut ([docs/bus.md](docs/bus.md), "Records on a
   disk"): each record is a sealed file, its key under the computer's TPM or Secure Enclave or the
@@ -60,6 +60,9 @@ All notable changes to cbb are documented in this file. The format follows
   app offers no more than that (`paste` and `actions` in `Device.actions` and in the state's `can`).
 - A device leaves its group by itself: it tells the devices that are connected, which show it, and
   erases its keys and records ([docs/bus-group.md](docs/bus-group.md), "Leaving").
+- A device that slept through more than 16 changes of the group's owner key waits instead of stopping
+  for good ([docs/bus.md](docs/bus.md), "The end of a group and a new owner key"): its app says that the
+  group stopped on it, and the log says why.
 - The server with mailboxes ([docs/mailbox.md](docs/mailbox.md)): the program `cbb-mailbox` passes
   sealed messages between the devices of a group over the internet and keeps sealed items for a
   device that sleeps. It holds no key of a group. Its settings say what a mailbox may hold, in

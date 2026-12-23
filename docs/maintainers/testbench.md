@@ -412,8 +412,8 @@ repository because they contain local network addresses.
 
 ### Suites
 
-The suites make their groups by pairing, which the bus cannot do yet
-([On the bus](../bus.md#not-built)): they run again when it can.
+The suites make their groups by pairing, which CBB cannot do yet on the bus
+([Not built](../bus.md#not-built)): they run again when it can.
 
 | Suite | What it runs | Typical time | When to run |
 |---|---|---|---|

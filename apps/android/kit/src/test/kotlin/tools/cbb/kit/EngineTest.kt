@@ -94,7 +94,7 @@ class EngineTest {
 
     /**
      * A phone with a key for a new group may make one, and hears from the
-     * core what the bus cannot do yet (docs/bus.md, "Not built").
+     * core what CBB cannot do yet (docs/bus.md, "Not built").
      */
     @Test
     fun aPhoneHearsWhatTheBusCannotDoYet() {

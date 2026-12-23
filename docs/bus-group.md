@@ -143,11 +143,11 @@ A device leaves by itself (`Cpb::leave` in the engine).
 
 - **The others** give a device that left nothing more, show the notice `device_left`, and do not
   count it as away. It is gone from their lists. The host keeps it in its list with
-  `leaving`: only the host can take it out of the group, which the bus
+  `leaving`: only the host can take it out of the group, which CBB
   [cannot do yet](bus.md#not-built). When the device starts anew in the group, it is back.
 - **Those who were away** see it as away: nobody tells them.
-- **The host does not leave.** The group would have nobody to change it, so it ends the group, and the
-  bus cannot do that yet. `leave` from the host is refused with `host`.
+- **The host does not leave.** The group would have nobody to change it, so it ends the group, and CBB
+  cannot do that yet. `leave` from the host is refused with `host`.
 - **Records that do not open** are erased without a word to the others, whatever the device was.
 - **When erasing fails** the group stays stopped on the device, the error says why, and the person can try
   again.
