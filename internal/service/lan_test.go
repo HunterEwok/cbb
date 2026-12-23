@@ -130,7 +130,8 @@ func TestDevicesFindEachOther(t *testing.T) {
 }
 
 // TestAvahiFindsTheService: avahi and the service share the mDNS port, and
-// avahi shows the service's port under a name that is no device's.
+// avahi shows the service's port under a name that is no device's, with the
+// version and the marks alone.
 func TestAvahiFindsTheService(t *testing.T) {
 	if os.Getenv("CBB_TEST_AVAHI") == "" {
 		t.Skip("set CBB_TEST_AVAHI to run it beside a running avahi-daemon")
@@ -139,7 +140,7 @@ func TestAvahiFindsTheService(t *testing.T) {
 	port := portOf(t, host.addr(t))
 	one := startFinder(t, "one", "-port", "0")
 	online(t, host, one)
-	random := regexp.MustCompile(`^=;[^;]*;IPv[46];[0-9a-f]{16};_cbb\._tcp;local;[0-9a-f]{16}\.local;[^;]*;` + port + `;"v=2"$`)
+	random := regexp.MustCompile(`^=;[^;]*;IPv[46];[0-9a-f]{16};_cbb\._tcp;local;[0-9a-f]{16}\.local;[^;]*;` + port + `;(?:"m=[0-9A-Za-z_-]{64}" "v=3"|"v=3" "m=[0-9A-Za-z_-]{64}")$`)
 	var out []byte
 	waitFor(t, "avahi finds the service", func() bool {
 		out, _ = exec.Command("avahi-browse", "-prt", "_cbb._tcp").CombinedOutput()
