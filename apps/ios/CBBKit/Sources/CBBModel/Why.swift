@@ -8,7 +8,7 @@ import Foundation
 /// (devices.why, docs/api.md; `cbb_core::why`, docs/apps.md "Why it does not
 /// sync"): a stable code the app says in its own words, a level and the
 /// parameters. The phone and the Mac app share it.
-public struct WhyReason: Equatable, Hashable, Sendable {
+public struct WhyReason: Codable, Equatable, Hashable, Sendable {
     public var code: String
     /// stop (nothing syncs here), warn (some copies or devices do not) or
     /// info.

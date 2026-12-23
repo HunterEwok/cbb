@@ -77,8 +77,8 @@
         <translation>Washa</translation>
     </message>
     <message>
-        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>Simu isipokuwa kwenye mtandao wa karibu, husawazisha kupitia handaki la WireGuard la kitovu chako mwenyewe, kompyuta ya kikundi iliyowekwa kwa cbb global hub; mlango wake unafikika kutoka intaneti, lakini kupitia WireGuard yenye funguo za kikundi pekee. Kitovu hujibu simu hii baada ya kuunganishwa tena kwenye mtandao wa karibu wa kitovu. Hakuna kinachoenda kwingine, na bila handaki hakuna muunganisho. Kuzima husahaulisha simu hii ufunguo wake wa handaki.</translation>
+        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
+        <translation>Kifaa hiki kisipokuwa kwenye mtandao wa karibu, husawazisha kupitia kitovu cha kikundi chako mwenyewe, kwa usimbaji wa mwisho hadi mwisho.</translation>
     </message>
 </context>
 <context>
@@ -557,8 +557,20 @@
         <translation>%1 huendesha kitendo hiki cha haraka kwa vifaa vingine tu.</translation>
     </message>
     <message>
+        <source>A newer version of CBB saved this group. Update CBB on this device.</source>
+        <translation>Toleo jipya zaidi la CBB lilihifadhi kikundi hiki. Sasisha CBB kwenye kifaa hiki.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>Kuongeza kifaa kunahitaji PIN ya msimamizi.</translation>
+    </message>
+    <message>
+        <source>Allow sync over the internet first.</source>
+        <translation>Kwanza ruhusu usawazishaji kupitia intaneti.</translation>
+    </message>
+    <message>
+        <source>CBB cannot do this yet.</source>
+        <translation>CBB bado haiwezi kufanya hivi.</translation>
     </message>
     <message>
         <source>Choose a PIN of at least six digits that is not easy to guess.</source>
@@ -649,10 +661,6 @@
         <translation>Kifaa</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>Kifaa hakikubandika.</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>Kifaa hakikukubali amri.</translation>
     </message>
@@ -683,10 +691,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>Simu imeshindwa kuhifadhi ufunguo wake.</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>Simu imeshindwa kuhifadhi kikundi.</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -757,6 +761,14 @@
         <translation>Kifaa hiki bado hakiwezi kufanya hivi.</translation>
     </message>
     <message>
+        <source>This device is already in a group.</source>
+        <translation>Kifaa hiki tayari kimo kwenye kikundi.</translation>
+    </message>
+    <message>
+        <source>This device is in no group.</source>
+        <translation>Kifaa hiki hakimo kwenye kikundi chochote.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Huu si mwaliko wa CBB.</translation>
     </message>
@@ -779,6 +791,10 @@
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>Kitendo hiki cha haraka kimezimwa kwenye %1. Mtumiaji wake hukiwasha huko kwa sudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>This text is too long.</source>
+        <translation>Maandishi haya ni marefu mno.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -1171,16 +1187,8 @@
         <translation>Kagua ufunguo tena</translation>
     </message>
     <message>
-        <source>Connected to the hub %1 through the tunnel.</source>
-        <translation>Imeunganishwa na kitovu %1 kupitia handaki.</translation>
-    </message>
-    <message>
-        <source>Connected to the hub through the tunnel.</source>
-        <translation>Imeunganishwa na kitovu kupitia handaki.</translation>
-    </message>
-    <message>
-        <source>Connecting to the hub through the tunnel…</source>
-        <translation>Inaunganisha na kitovu kupitia handaki…</translation>
+        <source>Connecting to the hub…</source>
+        <translation>Inaunganisha na kitovu…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1255,10 +1263,6 @@
         <translation>Zima hadi niiwashe</translation>
     </message>
     <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>Mtandao wa karibu: inasawazisha moja kwa moja.</translation>
-    </message>
-    <message>
         <source>Send an invitation</source>
         <translation>Tuma mwaliko</translation>
     </message>
@@ -1299,6 +1303,14 @@
         <translation>Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</translation>
     </message>
     <message>
+        <source>Through the hub %1.</source>
+        <translation>Kupitia kitovu %1.</translation>
+    </message>
+    <message>
+        <source>Through your hub.</source>
+        <translation>Kupitia kitovu chako.</translation>
+    </message>
+    <message>
         <source>Turn Internet off</source>
         <translation>Zima Intaneti</translation>
     </message>
@@ -1319,8 +1331,8 @@
         <translation>Andika ubao wa kunakili kwenye %1</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
-        <translation>Inasubiri kitovu: fungua programu mara moja kwenye mtandao wa karibu wa kitovu.</translation>
+        <source>Waiting for the hub.</source>
+        <translation>Inasubiri kitovu.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1633,89 +1645,10 @@
     </message>
 </context>
 <context>
-    <name>RelayDialog</name>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>Kutana kwenye relei hii</translation>
-    </message>
-    <message>
-        <source>Meet at this relay?</source>
-        <translation>Mkutane kwenye relei hii?</translation>
-    </message>
-    <message>
-        <source>The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group's own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.</source>
-        <translation>Ubao wa kunakili unabaki umesimbwa mwisho hadi mwisho kati ya vifaa: relei haiwezi kuusoma wala kujifanya kifaa. Lakini, wakati vifaa vinaitumia, hujua vifaa vipi vya kikundi viko mtandaoni na anwani zao za intaneti, na vipi vinazungumza, lini na kiasi gani vinatuma. Kitovu cha kikundi chenyewe hakivujishi chochote kati ya haya. Tumia relei unayoiendesha mwenyewe, au ambayo unamwamini mwendeshaji wake kwa hili.</translation>
-    </message>
-</context>
-<context>
     <name>RelayPage</name>
-    <message>
-        <source>At the relay: no other device of the group is there now.</source>
-        <translation>Kwenye relei: hakuna kifaa kingine cha kikundi hapo sasa.</translation>
-    </message>
-    <message>
-        <source>At the relay; devices of the group there: %1.</source>
-        <translation>Kwenye relei; vifaa vya kikundi vilivyopo: %1.</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>Relei pofu</translation>
-    </message>
-    <message>
-        <source>Connecting to the relay…</source>
-        <translation>Inaunganisha na relei…</translation>
-    </message>
-    <message>
-        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
-        <translation>Kwa kikundi kisicho na kitovu: vifaa hukutana kwenye kirelei kupitia intaneti. Kimezimwa kwa chaguomsingi.</translation>
-    </message>
-    <message>
-        <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
-        <translation>Weka anwani ya relei pamoja na lango lake na ufunguo wake, kama cbb relay inavyozichapisha, au acha zote mbili tupu.</translation>
-    </message>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>Kutana kwenye relei hii</translation>
-    </message>
     <message>
         <source>Off</source>
         <translation>Kimezimwa</translation>
-    </message>
-    <message>
-        <source>Off: this phone meets nobody at a relay.</source>
-        <translation>Kimezimwa: simu hii haikutani na yeyote kwenye relei.</translation>
-    </message>
-    <message>
-        <source>Project server</source>
-        <translation>Seva ya mradi</translation>
-    </message>
-    <message>
-        <source>Relay address, such as 198.51.100.9:8764</source>
-        <translation>Anwani ya relei, kama 198.51.100.9:8764</translation>
-    </message>
-    <message>
-        <source>Relay key, 44 characters</source>
-        <translation>Ufunguo wa relei, herufi 44</translation>
-    </message>
-    <message>
-        <source>Renew the group's keys for sync over the internet</source>
-        <translation>Fanya upya funguo za kikundi za kusawazisha kupitia intaneti</translation>
-    </message>
-    <message>
-        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>Funguo za kikundi za usawazishaji kupitia intaneti zimeisha muda: relei na vitovu vyake havipokei kifaa chochote hadi simu hii izisasishe kwa ufunguo wa kifaa kikuu.</translation>
-    </message>
-    <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
-        <translation>Kifaa kikuu cha kikundi huweka relei kwa kila kifaa; simu hii hukutana na vingine huko wakati usawazishaji kupitia intaneti umewashwa.</translation>
-    </message>
-    <message>
-        <source>Waiting: the relay works while the app syncs.</source>
-        <translation>Inasubiri: relei hufanya kazi wakati programu inasawazisha.</translation>
-    </message>
-    <message>
-        <source>Your own server</source>
-        <translation>Seva yako mwenyewe</translation>
     </message>
 </context>
 <context>
@@ -1778,10 +1711,6 @@
     <message>
         <source>As the phone</source>
         <translation>Kama simu</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>Relei pofu</translation>
     </message>
     <message>
         <source>Change the admin PIN</source>
@@ -1943,18 +1872,6 @@
         <translation>%1 si kifaa cha kikundi hiki.</translation>
     </message>
     <message>
-        <source>A change of the group's main device is on its way.</source>
-        <translation>Mabadiliko ya kifaa kikuu cha kikundi yako njiani.</translation>
-    </message>
-    <message>
-        <source>A copy waits until this device learns which device sent it.</source>
-        <translation>Nakala inasubiri hadi kifaa hiki kijue ni kifaa gani kiliituma.</translation>
-    </message>
-    <message>
-        <source>Add a phone or a computer.</source>
-        <translation>Ongeza simu au kompyuta.</translation>
-    </message>
-    <message>
         <source>Also</source>
         <translation>Pia</translation>
     </message>
@@ -1963,36 +1880,16 @@
         <translation>Hitilafu imesimamisha kikundi kwenye kifaa hiki.</translation>
     </message>
     <message>
-        <source>Ask the group's owner to let it have secrets.</source>
-        <translation>Mwombe mmiliki wa kikundi akiruhusu kupokea siri.</translation>
-    </message>
-    <message>
         <source>Ask the group's owner to restore its rights.</source>
         <translation>Omba mmiliki wa kikundi arejeshe haki zake.</translation>
-    </message>
-    <message>
-        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
-        <translation>Imezuiliwa hadi kifaa kikuu kiamue: %1. Wasimamizi wawili walivikubali kwa njia tofauti.</translation>
     </message>
     <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 inapatikana.</translation>
     </message>
     <message>
-        <source>Check that the hub is on and online.</source>
-        <translation>Hakikisha kitovu kimewashwa na kiko mtandaoni.</translation>
-    </message>
-    <message>
         <source>Check the address.</source>
         <translation>Kagua anwani.</translation>
-    </message>
-    <message>
-        <source>Check the internet connection; CBB tries again by itself.</source>
-        <translation>Angalia muunganisho wa intaneti; CBB hujaribu tena yenyewe.</translation>
-    </message>
-    <message>
-        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>Kiunganishe mara moja kwenye mtandao wa karibu wa kitovu huku kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote.</translation>
     </message>
     <message>
         <source>Connected, but no other device of the group is online.</source>
@@ -2001,18 +1898,6 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>Siku tangu kifaa hiki kikutane na kikundi chake mara ya mwisho: %1.</translation>
-    </message>
-    <message>
-        <source>Devices on the local network cannot connect to this one: %1.</source>
-        <translation>Vifaa vilivyo kwenye mtandao wa karibu haviwezi kuunganishwa na hiki: %1.</translation>
-    </message>
-    <message>
-        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
-        <translation>Vifaa hukifikia kupitia intaneti baada ya kuunganishwa mara moja kwenye mtandao wake wa karibu vikiwa vimewasha Intaneti.</translation>
-    </message>
-    <message>
-        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
-        <translation>Vifaa vinavyounganishwa kupitia intaneti huenda visikifikie; CBB hujaribu tena yenyewe.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2027,32 +1912,12 @@
         <translation>Intaneti imewashwa, lakini kikundi hakina kitovu.</translation>
     </message>
     <message>
-        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
-        <translation>Intaneti imewashwa, lakini kifaa hiki bado hakijawahi kuwa kwenye mtandao wa karibu wa kitovu.</translation>
-    </message>
-    <message>
-        <source>Keep this device on near the group's other devices until it arrives.</source>
-        <translation>Weka kifaa hiki kikiwa kimewashwa karibu na vifaa vingine vya kikundi hadi mabadiliko yafike.</translation>
-    </message>
-    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Ondoka kwenye kikundi kwenye kifaa hiki, kisha ujiunge tena.</translation>
     </message>
     <message>
-        <source>Let CBB through this computer's firewall.</source>
-        <translation>Ruhusu CBB kupitia ngome ya kompyuta hii.</translation>
-    </message>
-    <message>
-        <source>Make a new group and join your devices to it.</source>
-        <translation>Unda kikundi kipya na uunganishe vifaa vyako kwacho.</translation>
-    </message>
-    <message>
         <source>Make one of your computers the hub, on its page in the app.</source>
         <translation>Fanya mojawapo ya kompyuta zako kuwa kitovu, kwenye ukurasa wake katika programu.</translation>
-    </message>
-    <message>
-        <source>Move the group to a new main device with the group's recovery key.</source>
-        <translation>Hamishia kikundi kwenye kifaa kikuu kipya kwa ufunguo wa urejeshaji wa kikundi.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2065,14 +1930,6 @@
     <message>
         <source>Offline: %1.</source>
         <translation>Nje ya mtandao: %1.</translation>
-    </message>
-    <message>
-        <source>On the group's main device, decide in its alerts.</source>
-        <translation>Kwenye kifaa kikuu cha kikundi, amua katika arifa zake.</translation>
-    </message>
-    <message>
-        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
-        <translation>Kwenye kifaa kikuu, kikubali kifaa wewe mwenyewe, kiondoe, au mwondoe mmoja wa wasimamizi wawili.</translation>
     </message>
     <message>
         <source>Restart this device. To see the cause, turn on Show error details.</source>
@@ -2103,20 +1960,8 @@
         <translation>Tarehe au saa si sahihi kwenye kifaa hiki au kwenye kifaa kingine cha kikundi.</translation>
     </message>
     <message>
-        <source>The forwarder does not take this hub.</source>
-        <translation>Kisambazaji hakikubali kitovu hiki.</translation>
-    </message>
-    <message>
         <source>The group has records of a newer version.</source>
         <translation>Kikundi kina rekodi za toleo jipya zaidi.</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets to this device.</source>
-        <translation>Kikundi hakitumi siri kwa kifaa hiki.</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets until its owner decides.</source>
-        <translation>Kikundi hakitumi siri zozote hadi mmiliki wake aamue.</translation>
     </message>
     <message>
         <source>The group sends nothing to this device.</source>
@@ -2139,38 +1984,6 @@
         <translation>Rekodi za kikundi zimesimamisha ubadilishanaji.</translation>
     </message>
     <message>
-        <source>The group's recovery key was used twice, so the group stopped for good.</source>
-        <translation>Ufunguo wa urejeshaji wa kikundi ulitumika mara mbili, kwa hivyo kikundi kimesimama kabisa.</translation>
-    </message>
-    <message>
-        <source>The hub %1 does not answer.</source>
-        <translation>Kitovu %1 hakijibu.</translation>
-    </message>
-    <message>
-        <source>The list of the forwarders' entry points is out of date.</source>
-        <translation>Orodha ya milango ya kuingilia ya visambazaji imepitwa na wakati.</translation>
-    </message>
-    <message>
-        <source>The main device's key signed two different histories, so the group stopped.</source>
-        <translation>Ufunguo wa kifaa kikuu ulitia sahihi historia mbili tofauti, kwa hivyo kikundi kimesimama.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>Rekodi za kifaa kikuu zinasubiri rekodi ambazo hakuna kifaa kimezipitisha.</translation>
-    </message>
-    <message>
-        <source>The relay does not answer.</source>
-        <translation>Relei haijibu.</translation>
-    </message>
-    <message>
-        <source>The tunnel to the hub %1 does not get through.</source>
-        <translation>Handaki kwenda kitovu %1 halipiti.</translation>
-    </message>
-    <message>
-        <source>This device and the group disagree about which device is the main one.</source>
-        <translation>Kifaa hiki na kikundi havikubaliani kuhusu kifaa kipi ni kikuu.</translation>
-    </message>
-    <message>
         <source>This device is in no group.</source>
         <translation>Kifaa hiki hakimo kwenye kikundi chochote.</translation>
     </message>
@@ -2183,24 +1996,8 @@
         <translation>Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</translation>
     </message>
     <message>
-        <source>This device is the hub, and no device has connected yet.</source>
-        <translation>Kifaa hiki ndicho kitovu, na bado hakuna kifaa kilichounganishwa.</translation>
-    </message>
-    <message>
         <source>This device was removed from the group.</source>
         <translation>Kifaa hiki kiliondolewa kwenye kikundi.</translation>
-    </message>
-    <message>
-        <source>This device's rights as a trusted device are paused.</source>
-        <translation>Haki za kifaa hiki kama kifaa kinachoaminika zimesitishwa.</translation>
-    </message>
-    <message>
-        <source>This is the group's only device.</source>
-        <translation>Hiki ndicho kifaa pekee cha kikundi.</translation>
-    </message>
-    <message>
-        <source>This network may block tunnels: turn on Strict networks on the hub.</source>
-        <translation>Mtandao huu unaweza kuzuia mahandaki: washa Mitandao mikali kwenye kitovu.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>
@@ -2219,24 +2016,12 @@
         <translation>Washa kifaa kingine cha kikundi. Ikiwa kifaa hiki kiliondolewa, ondoka kwenye kikundi juu yake.</translation>
     </message>
     <message>
-        <source>Turn on the group's other devices.</source>
-        <translation>Washa vifaa vingine vya kikundi.</translation>
-    </message>
-    <message>
         <source>Turn sync on.</source>
         <translation>Washa usawazishaji.</translation>
     </message>
     <message>
-        <source>Two admins disagree about a device: the group waits for its main device.</source>
-        <translation>Wasimamizi wawili hawakubaliani kuhusu kifaa: kikundi kinasubiri kifaa chake kikuu.</translation>
-    </message>
-    <message>
         <source>Unmute it from a trusted device of the group.</source>
         <translation>Ondoa unyamazishaji wake kutoka kifaa kinachoaminika cha kikundi.</translation>
-    </message>
-    <message>
-        <source>Update CBB on a computer of the group.</source>
-        <translation>Sasisha CBB kwenye kompyuta ya kikundi.</translation>
     </message>
     <message>
         <source>Update CBB on this device.</source>

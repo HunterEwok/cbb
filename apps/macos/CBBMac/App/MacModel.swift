@@ -241,7 +241,7 @@ final class MacModel: ObservableObject {
         self.status = status
         show(devices: list, view: view)
         // A refusal says how things stood: once they stand otherwise, as
-        // when the forwarder the hub lacked came, it goes from the screen.
+        // when Internet was turned on, it goes from the screen.
         if let then = failedIn, then != situation {
             message = nil
             failedIn = nil
@@ -256,7 +256,7 @@ final class MacModel: ObservableObject {
     /// sync over the internet here, and which devices are hubs.
     private var situation: String {
         let why = status?.why.map(\.code) ?? []
-        let away = status?.away.map { [$0.hub, $0.through, $0.forwarder != nil, $0.relay != nil] } ?? []
+        let away = status?.away.map { [$0.hub, $0.through] } ?? []
         return "\(why)|\(away)|\(devices.filter(\.hub).map(\.id))"
     }
 
@@ -375,19 +375,21 @@ final class MacModel: ObservableObject {
             try await answer(p, .saved(true))
             _ = try await follow(p) { _ in }
             highlightAdd = true
-            return String(localized: "The group is made: this Mac is its main device. Add a device with the + button.")
+            return String(localized: "The group is made: this device is its main device. Add a device with the + button.")
         }
     }
 
     /// Installs the newest signed release the group passed around, as cbb
     /// update does as the administrator: the installer needs the
-    /// administrator, which the service never is for the app.
+    /// administrator, which the service never is for the app. The update
+    /// brings the app too, which then opens anew.
     func update() async {
         let details = Self.showsErrorDetails
-        await act {
+        let updated = await act {
             _ = try await Admin.run(["update"], details: details)
             return String(localized: "CBB is updated.")
         }
+        if updated { AppUpdate.openAnew(quietly: false) }
     }
 
     /// Moves the group to this Mac with its recovery key, typed from the
@@ -420,7 +422,7 @@ final class MacModel: ObservableObject {
                 await close(p)
                 throw error
             }
-            return String(localized: "This Mac is the group's main device now.")
+            return String(localized: "This device is the group's main device now.")
         }
     }
 
@@ -452,7 +454,7 @@ final class MacModel: ObservableObject {
                 await close(p)
                 throw error
             }
-            return String(localized: "The group is restored: this Mac is its main device, and every device stays.")
+            return String(localized: "The group is restored: this device is its main device, and every device stays.")
         }
     }
 
@@ -538,7 +540,7 @@ final class MacModel: ObservableObject {
             do {
                 let r = try await engine.call(.groupLeave(l))
                 guard removingAll, case let .groupLeave(left)? = r else {
-                    return String(localized: "Left the group. This Mac can join a group again.")
+                    return String(localized: "Left the group. This device can join a group again.")
                 }
                 let missed = left.removed.filter { !left.reached.contains($0) }
                 if missed.isEmpty { return String(localized: "Left the group. Every other device was removed.") }
@@ -567,9 +569,9 @@ final class MacModel: ObservableObject {
         await change(.adminsThaw(t), done: String(localized: "Unfrozen."))
     }
 
-    /// Makes a device a hub of the group for sync over the internet, reached
-    /// through the project's forwarder: this Mac, or another computer, to
-    /// which the service sends a signed hub command. This Mac turns sync
+    /// Makes a device a hub of the group for sync over the internet: this
+    /// Mac, or another computer, to which the service sends a signed hub
+    /// command. This Mac turns sync
     /// over the internet on first where it is off, after the question the app
     /// showed. A hub that reads the copies is an admin; with forwardOnly a
     /// computer that is no admin becomes a hub that only passes them on and
@@ -619,60 +621,6 @@ final class MacModel: ObservableObject {
         devices.contains { $0.id != d.id && $0.hub }
     }
 
-    /// How a hub's tunnel hides: plain WireGuard, AmneziaWG or VLESS over
-    /// it, which the two switches of strict networks set.
-    enum HubTunnel: String, CaseIterable, Identifiable {
-        case plain, obfuscate, vless
-        var id: String { rawValue }
-    }
-
-    /// How this Mac's tunnel hides while it is a hub.
-    var hubTunnel: HubTunnel {
-        guard let a = status?.away else { return .plain }
-        return a.vless ? .vless : a.obfuscated ? .obfuscate : .plain
-    }
-
-    /// Sets how this hub's tunnel hides (plain WireGuard, as a hub serves
-    /// by default, AmneziaWG alone, or VLESS at its forwarder over
-    /// AmneziaWG) and,
-    /// with forwarder, its forwarder ("default" for the project's), keeping
-    /// its addresses and port.
-    func setHub(_ tunnel: HubTunnel, forwarder: String? = nil, key: String? = nil) async {
-        var s = Cbb_Api_V1_AwayServe()
-        (s.on, s.keep, s.consent) = (true, true, true)
-        switch tunnel {
-        case .plain: (s.obfuscateOff, s.vlessOff) = (true, true)
-        case .obfuscate: (s.obfuscateOn, s.vlessOff) = (true, true)
-        case .vless: s.vlessOn = true
-        }
-        if let forwarder, !forwarder.isEmpty {
-            s.forwarder = forwarder
-            if let key, !key.isEmpty { s.forwarderKey = key }
-        }
-        await change(.awayServe(s), done: String(localized: "The hub's settings are saved."))
-    }
-
-    /// Where the group's blind relay is: none, the project's at cbb.tools,
-    /// or the user's own by its address and key.
-    enum RelayChoice: String, CaseIterable, Identifiable {
-        case off, project, own
-        var id: String { rawValue }
-    }
-
-    /// On the root: the group's blind relay (docs/design.md, "Blind
-    /// relay"), which every device of the group takes from its settings;
-    /// the window asked first what a relay learns.
-    func setRelay(_ choice: RelayChoice, address: String = "", key: String = "") async {
-        var r = Cbb_Api_V1_AwayRelays()
-        switch choice {
-        case .off: break
-        case .project: r.relays = ["default default"]
-        case .own: r.relays = ["\(address.trimmingCharacters(in: .whitespaces)) \(key.trimmingCharacters(in: .whitespaces))"]
-        }
-        r.consent = true
-        await change(.awayRelays(r), done: String(localized: "The group's relay is set."))
-    }
-
     /// On the group's root: voids both histories of every key that signed two.
     func resolve() async {
         await change(.adminsResolve(.init()), done: String(localized: "Both histories are void. The device signs its records again by itself."))
@@ -700,6 +648,8 @@ final class MacModel: ObservableObject {
     /// it is turned on again.
     var syncOff: Bool { status?.syncOff == true }
     var syncOffUntil: Date? { Self.date(ms: status?.syncUntilMS) }
+    /// How this Mac's exchange stands, in one symbol.
+    var connection: Connection { Connection(syncOff: syncOff, reasons: status?.why ?? [], internet: awayOn) }
     /// Whether an admin muted this Mac, and until when.
     var muted: Bool { status?.muted == true }
     var mutedUntil: Date? { Self.date(ms: status?.mutedUntilMS) }
@@ -729,16 +679,15 @@ final class MacModel: ObservableObject {
 
     /// Turns this Mac's sync on, or off for forMS milliseconds, 0 for until
     /// turned on again: the clipboard is then this Mac's own. Any user of
-    /// the Mac may. Off turns sync over the internet off too: it waits for
-    /// the user to turn it on again after On the local network.
+    /// the Mac may. Off stops sync over the internet too, whose own switch
+    /// keeps its position.
     func turnSync(_ on: Bool, forMS: Int64 = 0) async {
-        if !on, awayOn { await setAway(false) }
         var s = Cbb_Api_V1_ClipSync()
         s.on = on
         if !on, forMS > 0 { s.forMs = UInt64(forMS) }
         await change(.clipSync(s), done: on
             ? String(localized: "Sync is on here: copies go to the group and come from it.")
-            : String(localized: "Sync is off here: the clipboard is this Mac's own."))
+            : String(localized: "Sync is off here: the clipboard is this device's own."))
     }
 
     /// On an admin: mutes a device for the whole group, for forMS
@@ -1261,16 +1210,20 @@ final class MacModel: ObservableObject {
         if words.contains("the device is not connected") {
             return String(localized: "The device is not connected. Try again when it shows as connected.")
         }
-        if words.contains("wrong code") {
-            return String(localized: "The code did not match. Check the digits and try again.")
-        }
-        if words.contains("no admin key yet") {
-            return String(localized: "The device has not offered an admin key yet. Open CBB on it, then try again.")
-        }
         if f.code == "host/authorize" { return String(localized: "macOS did not confirm it.") }
         if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }
         if f.code.hasPrefix("rights/") { return String(localized: "Only an admin can do this.") }
         if f.code == "group/refused" { return String(localized: "The group does not allow this now.") }
+        // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
+        if f.code == "bus/not_built" || f.code == "engine/not_written" { return String(localized: "CBB cannot do this yet.") }
+        switch f.code {
+        case "clip/too_long": return String(localized: "This text is too long.")
+        case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")
+        case "group/already": return String(localized: "This device is already in a group.")
+        case "group/none": return String(localized: "This device is in no group.")
+        case "away/consent": return String(localized: "Allow sync over the internet first.")
+        default: break
+        }
         switch f.error.kind {
         case .unavailable: return String(localized: "This device cannot do this yet.")
         case .bug: return String(localized: "The service answered something unexpected.")
@@ -1281,7 +1234,7 @@ final class MacModel: ObservableObject {
     nonisolated static func summary(_ error: Error) -> (String, String) {
         switch error {
         case Control.Failure.notRunning(let why):
-            return (String(localized: "The CBB service is not running on this Mac. Install it, or start it with sudo launchctl kickstart system/tools.cbb."), why)
+            return (String(localized: "The CBB service is not running on this device. Install it, or start it with sudo launchctl kickstart system/tools.cbb."), why)
         case Control.Failure.denied:
             return (String(localized: "No permission to use the service: add your user to the _cbb group and log in again."), "EACCES")
         case Control.Failure.refused(let text, let detail):

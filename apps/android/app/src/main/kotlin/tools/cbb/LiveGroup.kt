@@ -12,7 +12,6 @@ import cbb.api.v1.AdminsFreeze
 import cbb.api.v1.AdminsMake
 import cbb.api.v1.AdminsThaw
 import cbb.api.v1.Away
-import cbb.api.v1.AwayRelays
 import cbb.api.v1.AwayServe
 import cbb.api.v1.AwaySet
 import cbb.api.v1.AwayStatus
@@ -31,7 +30,6 @@ import cbb.api.v1.CommandStatus
 import cbb.api.v1.Copy
 import cbb.api.v1.CopyKind
 import cbb.api.v1.DeviceKind
-import cbb.api.v1.DevicesAddWatch
 import cbb.api.v1.DevicesDisplayName
 import cbb.api.v1.DevicesList
 import cbb.api.v1.DevicesView
@@ -55,7 +53,6 @@ import cbb.api.v1.HostFound
 import cbb.api.v1.HostPause
 import cbb.api.v1.HostResume
 import cbb.api.v1.HostGroupKey
-import cbb.api.v1.HostPeriod
 import cbb.api.v1.HostWait
 import cbb.api.v1.KeyLevel
 import cbb.api.v1.MediaPart
@@ -354,7 +351,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (!hasGroup) return emptyList()
             val list = runCatching { call(Request(devices_list = DevicesList(offline = true))).devices_list?.devices }
                 .onFailure { Log.w(TAG, "the group's devices", it) }.getOrNull() ?: return emptyList()
-            val a = awayState06
+            val a = awayState
             val inUse = a?.hub?.id?.hex()?.takeIf { a.through != null || list.any { d -> d.id == a.hub?.id && d.online && !d.through_hub } }
             val root = isRoot
             return list.map { d ->
@@ -866,9 +863,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Joins a group of 0.6 from afar by a remote invitation's text
-     * (docs/protocol.md, section 12): this phone dials the hub through the
-     * invitation's guest tunnel and shows its fingerprint (shown) for the
-     * inviting admin to compare; once admitted, the group runs. A hub that
+     * (docs/protocol.md, section 12): this phone dials the group's hub
+     * and shows its fingerprint (shown) for the inviting admin to compare; once admitted, the group runs. A hub that
      * never answered is HUB_UNREACHABLE.
      */
     suspend fun joinByInvite(text: String, shown: (String) -> Unit) {
@@ -997,10 +993,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     // Internet
 
     /**
-     * Sync over the internet as the member runs it: the hub the phone reaches
-     * and the link to the group's relay; null outside a group.
+     * Sync over the internet as the member runs it, with the hub the phone
+     * reaches; null outside a group.
      */
-    val awayState06: Away?
+    val awayState: Away?
         get() = if (!hasGroup) null else runCatching { call(Request(away_status = AwayStatus())).away }
             .onFailure { Log.w(TAG, "reading where sync over the internet stands", it) }.getOrNull()
 
@@ -1079,8 +1075,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Takes this phone out of its group (D-83, docs/design.md, "Leaving the
      * group"): the engine stops and deletes the group's files, and the
-     * phone deletes its keys, its member key among them, and the tunnel's
-     * settings; the sync mode and the other settings stay. The phone joins
+     * phone deletes its keys, its member key among them; the sync mode and the other settings stay. The phone joins
      * again as a new device. The main device leaves alone, or with
      * [removingAll] by removing every other device first, a watch too,
      * signed with its root key after the fingerprint; the engine refuses it
@@ -1137,11 +1132,11 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         admin(R.string.reason_freeze) { call(Request(admins_freeze = AdminsFreeze(device = id.decodeHex()))) }
     }
 
-    /** Makes a computer a hub, through the project's forwarder or at addrs on port; the computer answers. */
-    suspend fun makeHub(id: String, addrs: List<String> = emptyList(), port: Int = 0) {
+    /** Makes a computer a hub; the computer answers. */
+    suspend fun makeHub(id: String) {
         admin(R.string.reason_make_hub) {
             try {
-                call(Request(away_serve = AwayServe(device = id.decodeHex(), on = true, addrs = addrs, port = port)))
+                call(Request(away_serve = AwayServe(device = id.decodeHex(), on = true)))
             } catch (e: Engine.Failure) {
                 if (e.code == "commands/not_done" || e.code.startsWith("command/")) {
                     val word = e.code.removePrefix("command/").takeIf { e.code.startsWith("command/") && it != "refused" } ?: ""
@@ -1313,20 +1308,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         refresh()
     }
 
-    /**
-     * Adds the group's watch with its key (docs/protocol.md, section 10): the root key signs its device record with the role watch.
-     * The Wear OS watch shows the group and signs nothing yet, which the
-     * Apple Watch app does (D-140). Returns
-     * what the watch keeps.
-     */
-    suspend fun addWatch(request: WatchState.KeyRequest): WatchState.Admission {
-        if (!isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
-        val r = admin(R.string.reason_add_watch) {
-            call(Request(devices_add_watch = DevicesAddWatch(key = request.key.toByteString(), name = request.name, os = "wearos"))).devices_add_watch
-        }
-        return WatchState.Admission(r?.device?.id?.hex() ?: request.device, ByteArray(0), groupTag ?: "")
-    }
-
     /** The group's key level (KitRecords.KEY_LEVELS) on the root phone; null elsewhere. */
     val keyLevel: String?
         get() = if (!isRoot) null else when (snapshot?.key_level) {
@@ -1405,38 +1386,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         creating = null
     }
 
-    /**
-     * On a group of 0.6, sets the group's relay (docs/design.md, "Blind
-     * relay"), where every device meets the others while sync away from
-     * home is on: the root writes it into the group's settings. Both empty
-     * meet at no relay.
-     */
-    /** The project's server (cbb.tools), named rather than given by its address and key. */
-    val PROJECT = "default"
-
-    suspend fun setGroupRelay(address: String, pin: String) {
-        if (!isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
-        val relays = if (address.isBlank() && pin.isBlank()) {
-            emptyList()
-        } else if (address == PROJECT && pin == PROJECT) {
-            // The project's relay, by name: the engine knows its address and key.
-            listOf(PROJECT)
-        } else {
-            val ep = withContext(Dispatchers.IO) { HubState.resolve(address) } ?: throw IllegalArgumentException("not an address")
-            listOf("$ep ${pin.trim()}")
-        }
-        admin(R.string.reason_relay) { call(Request(away_relays = AwayRelays(relays = relays, consent = true))) }
-    }
-
-    /** What the group's watch may do to a device: nothing while the Wear OS watch signs nothing from the wrist (D-140 is built on the Apple Watch first). */
-    fun watchActions(@Suppress("UNUSED_PARAMETER") id: String): List<String> = emptyList()
-
-    /** The body the watch signs: none yet on Wear OS (D-140). */
-    fun watchBody(@Suppress("UNUSED_PARAMETER") ask: WatchState.Ask): ByteArray = throw IllegalStateException(NO_WRIST)
-
-    /** Brings what the watch signed into the group: nothing yet on Wear OS (D-140). */
-    suspend fun deliverFromWatch(@Suppress("UNUSED_PARAMETER") signed: WatchState.Signed): Unit = throw IllegalStateException(NO_WRIST)
-
     // Notices and changing the root (docs/apps.md, "Notices" and "Changing the main device")
 
     /** A change of the group's root the member told of: the devices' names, from and to. */
@@ -1470,9 +1419,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Starts moving the group's root to this phone with the recovery key
      * (docs/design.md, "Changing the root"): answers the "who stays" list
-     * the engine writes, every device staying.
+     * the engine writes, every device staying. plugged is called when a
+     * YubiKey on USB waits for its touch.
      */
-    suspend fun changePreview(recovery: RecoveryInput): ProcessState.Preview {
+    suspend fun changePreview(recovery: RecoveryInput, plugged: () -> Unit = {}): ProcessState.Preview {
         cancelChangeRoot()
         val opened = withContext(Dispatchers.IO) { call(Request(process_open = ProcessOpen(change_root = ProcessOpen.ChangeRoot()))).process_open }
             ?: throw Failure(Failure.Kind.UNREACHABLE)
@@ -1483,7 +1433,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             when (recovery) {
                 is RecoveryInput.Qr -> withContext(Dispatchers.IO) { answer(ProcessAnswer(process = p, sheet = ProcessAnswer.Sheet(qr = recovery.text))) }
                 is RecoveryInput.Text -> withContext(Dispatchers.IO) { answer(ProcessAnswer(process = p, sheet = ProcessAnswer.Sheet(text = recovery.text))) }
-                is RecoveryInput.Card -> onCard({}) { t -> answer(ProcessAnswer(process = p, card = ProcessAnswer.Card(pin = recovery.pin, transport = t))) }
+                is RecoveryInput.Card -> onCard(plugged) { t -> answer(ProcessAnswer(process = p, card = ProcessAnswer.Card(pin = recovery.pin, transport = t))) }
             }
             return withContext(Dispatchers.IO) { preview(p) }
         } catch (e: Exception) {
@@ -1587,27 +1537,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             listOf(Member.Evidence(Member.Evidence.ANDROID, Member.Evidence.MEMBER, it.groupTag.ifEmpty { null }, it.salt, it.chain).toJson().toString().encodeToByteArray().toByteString())
         }
     }.getOrNull().orEmpty()
-
-    /**
-     * Signs, with the root key, what came due while it could not ask the
-     * user: the next period of the group's server credentials. Only when
-     * the app opens, never at another moment.
-     */
-    suspend fun signDue() {
-        if (activity == null || !isRoot) return
-        val due = withContext(Dispatchers.IO) { awayState06?.period_due == true }
-        if (!due) return
-        try {
-            asking(R.string.reason_period) { call(Request(host_period = HostPeriod())) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "renewing the group's server credentials; the next start asks again", e)
-        }
-    }
-
-    /** On the root phone, whether the group's server credentials expired; false elsewhere. */
-    val periodOverdue06: Boolean get() = isRoot && awayState06?.period_overdue == true
 
     /**
      * The one button and the app's opening, by the member's rule (docs/design.md,
@@ -1925,15 +1854,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
         fun defaultFile(context: Context) = File(context.filesDir, "cbb/group.json")
 
-        /**
-         * Whether the root phone adds a Wear OS watch: not on 0.6, whose
-         * watch app does not run on the records of 0.6 yet (D-140 is built on
-         * the Apple Watch first).
-         */
-        const val WEAR_JOINS = false
-
-        /** Why a watch does nothing to a device on 0.6. */
-        const val NO_WRIST = "on 0.6 a watch shows the group and signs nothing from the wrist"
 
         /** The engine's code for a device name the records do not accept. */
         const val INVALID_NAME = "api/args"

@@ -361,6 +361,38 @@ object Tokens {
                 danger = Color(0xFFB00000),
             ),
         ),
+        Theme(
+            name = "paper",
+            style = ThemeStyle(
+                display = "Forum", body = "IBM Plex Sans", mono = "IBM Plex Mono",
+                radiusButton = 8.dp, radiusCard = 8.dp, radiusTile = 8.dp, radiusChip = 4.dp,
+                stroke = 1.dp, material = Material.FLAT, grid = false, dashedOff = false, upperLabels = false,
+            ),
+            dark = Palette(
+                dark = true,
+                background = Color(0xFF1B1A18),
+                surface = Color(0xFF262421),
+                grid = Color(0xFF211F1C),
+                line = Color(0xFF4A463F),
+                text = Color(0xFFEDE8DC),
+                textDim = Color(0xFFB3AB9B),
+                accent = Color(0xFFA9C1F5),
+                onAccent = Color(0xFF141A28),
+                danger = Color(0xFFFF9B8A),
+            ),
+            light = Palette(
+                dark = false,
+                background = Color(0xFFF5F1E6),
+                surface = Color(0xFFFFFDF6),
+                grid = Color(0xFFEAE4D5),
+                line = Color(0xFFCDC4AF),
+                text = Color(0xFF201E1A),
+                textDim = Color(0xFF5B5548),
+                accent = Color(0xFF23478A),
+                onAccent = Color(0xFFFFFFFF),
+                danger = Color(0xFFA5281B),
+            ),
+        ),
     )
     val spacingLarge = 24.dp
     val spacingMedium = 16.dp

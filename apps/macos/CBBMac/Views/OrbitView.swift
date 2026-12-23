@@ -90,7 +90,6 @@ struct OrbitNode: View {
         Button(action: open) {
             VStack(spacing: 6) {
                 DeviceIcon(device: device, size: 48)
-                    .overlay(alignment: .topTrailing) { OnlineDot(online: device.online).offset(x: 3, y: -3) }
                     .padding(6)
                     .glassTile(.fixed(20))
                     .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(chosen ? palette.accent : .clear, lineWidth: 2))

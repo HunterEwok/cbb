@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBKit
 import SwiftUI
 
-/// The one page: how many devices are online, the two switches of the
-/// phone (on the local network, sync; the globe, over the internet), the devices, each
-/// opening its card.
+/// Two pages, turned with the crown: how the phone's exchange stands, with
+/// its two switches, then the devices, each opening its card, and what else
+/// the watch does. A watch in no group shows how to join instead.
 struct WatchHome: View {
     @EnvironmentObject private var model: WatchModel
     @Environment(\.palette) private var palette
@@ -12,60 +13,45 @@ struct WatchHome: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            Group {
                 // The watch's own place, not its phone's: a watch in no
                 // group shows how to join, also while its phone is in one.
                 if model.state.hasGroup, model.admission != nil {
-                    group
-                } else {
-                    NavigationLink { WatchJoinView() } label: {
-                        Label { Text("Join a group") } icon: { Image(systemName: "qrcode") }
+                    TabView {
+                        WatchStatus()
+                        List { group }.modifier(WatchThemed())
                     }
-                    Text("Or open CBB on the iPhone to make a group.")
-                        .font(.caption2)
-                        .foregroundStyle(palette.textDim)
+                    .tabViewStyle(.verticalPage)
+                } else {
+                    List {
+                        NavigationLink { WatchJoinView() } label: {
+                            Label { Text("Join a group") } icon: { Image(systemName: "qrcode") }
+                        }
+                        Text("Or open CBB on the iPhone to make a group.")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textDim)
+                    }
+                    .modifier(WatchThemed())
+                    .navigationTitle(Text(verbatim: "CBB"))
                 }
             }
-            .navigationTitle(Text(verbatim: "CBB"))
+            .background(palette.background.ignoresSafeArea())
+            .toolbarColorScheme(palette.dark ? .dark : .light, for: .navigationBar)
         }
     }
 
     @ViewBuilder private var group: some View {
-        let online = model.state.devices.filter(\.online).count
-        Section {
-            Text("\(online) of \(model.state.devices.count) online")
-                .font(.headline)
-            if let sync = model.state.sync {
-                Toggle(isOn: Binding(get: { sync }, set: { model.setSync($0) })) {
-                    Label { Text("Local network") } icon: { Image(systemName: "wifi") }
-                }
-                .disabled(model.switching)
-            }
-            if let away = model.state.away {
-                // Off and greyed while On the local network is off, as on the iPhone.
-                Toggle(isOn: Binding(get: { away != .off && model.state.sync != false }, set: { model.setAway($0) })) {
-                    Label { Text("Internet") } icon: { Image(systemName: "globe") }
-                }
-                .disabled(model.switching || model.state.sync == false)
-                awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)
-            }
-            if let note = model.note {
-                Text(verbatim: note).font(.caption2).foregroundStyle(palette.danger)
-            }
-            // What the watch's own engine could not do (U8), until closed.
-            ForEach(model.state.outcomes ?? []) { o in
-                HStack(alignment: .top) {
-                    outcomeLine(o).font(.caption2).foregroundStyle(palette.danger)
-                    Spacer()
-                    Button { model.dismiss(o) } label: { Image(systemName: "xmark") }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Close"))
-                }
-            }
-            // The phone near opens the window with its own key (D-155).
-            if model.approves {
-                NavigationLink { WatchAddView() } label: {
-                    Label { Text("Add a device") } icon: { Image(systemName: "plus") }
+        // What the watch's own engine could not do (U8), until closed.
+        if let outcomes = model.state.outcomes, !outcomes.isEmpty {
+            Section {
+                ForEach(outcomes) { o in
+                    HStack(alignment: .top) {
+                        outcomeLine(o).font(.caption2).foregroundStyle(palette.danger)
+                        Spacer()
+                        Button { model.dismiss(o) } label: { Image(systemName: "xmark") }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Close"))
+                    }
                 }
             }
         }
@@ -81,12 +67,15 @@ struct WatchHome: View {
                 }
             }
         }
+        // The phone near opens the window with its own key (D-155).
+        if model.approves {
+            NavigationLink { WatchAddView() } label: {
+                Label { Text("Add a device") } icon: { Image(systemName: "plus") }
+            }
+        }
         // The watch syncs on its own now: how it reaches the group.
         if model.onOwn, let away = model.ownAway {
             awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)
-        }
-        if model.isAdmin {
-            Text("This watch is an admin of the group.").font(.caption2).foregroundStyle(palette.textDim)
         }
         Section {
             Button(role: .destructive) { confirmLeave = true } label: {
@@ -106,7 +95,7 @@ struct WatchHome: View {
                 Text("The iPhone removes this watch from the group, and the watch deletes its keys.")
             }
         }
-        if !model.reachable, !model.onOwn {
+        if model.phoneAway, !model.onOwn {
             Text("As the iPhone last said.").font(.caption2).foregroundStyle(palette.textDim)
         }
         // At the very bottom: the watch's own settings.
@@ -117,17 +106,18 @@ struct WatchHome: View {
         }
     }
 
+    /// A device: its icon bright while it is online, clearly dim while it is
+    /// not, as on the iPhone's tiles.
     private func row(_ d: WatchState.Device) -> some View {
         HStack {
-            Image(systemName: d.symbol).foregroundStyle(palette.accent).frame(width: 24).accessibilityHidden(true)
+            Image(systemName: d.symbol).foregroundStyle(palette.accent).opacity(d.online ? 1 : 0.5)
+                .frame(width: 24).accessibilityHidden(true)
             VStack(alignment: .leading) {
                 Text(verbatim: d.name).lineLimit(1)
                 if let line = WatchDeviceView.line(d) {
                     line.font(.caption2).foregroundStyle(palette.textDim).lineLimit(1)
                 }
             }
-            Spacer()
-            Circle().fill(d.online ? palette.accent : palette.textDim.opacity(0.4)).frame(width: 8, height: 8)
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(d.online ? Text("online") : Text("offline"))
@@ -152,6 +142,123 @@ struct WatchHome: View {
     }
 }
 
+/// A list in the colours the iPhone shows.
+struct WatchThemed: ViewModifier {
+    @Environment(\.palette) private var palette
+
+    func body(content: Self.Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .listItemTint(.fixed(palette.surface))
+            .foregroundStyle(palette.text)
+            .background(palette.background.ignoresSafeArea())
+    }
+}
+
+/// The first page: the connection symbol, how many devices are online, and
+/// the phone's two switches as round buttons, CBB and Internet. While
+/// something is wrong the reason stands there instead of the count, and a
+/// tap opens it whole, with what to do (docs/apps.md, "Why it does not
+/// sync").
+struct WatchStatus: View {
+    @EnvironmentObject private var model: WatchModel
+    @Environment(\.palette) private var palette
+    @State private var explaining = false
+
+    /// The iPhone does not answer, and the watch has nothing newer.
+    private var lost: Bool { model.phoneAway && !model.onOwn }
+    private var connection: Connection { lost ? .trouble : model.state.connection }
+    private var reasons: [WhyReason] { model.state.why ?? [] }
+
+    var body: some View {
+        GeometryReader { area in
+            // As drawn for a watch of 45 mm; a smaller one shrinks them.
+            let button = min(72, (area.size.width - 16) / 2, area.size.height * 0.42)
+            VStack(spacing: 0) {
+                VStack(spacing: 4) {
+                    ConnectionMark(state: connection, size: min(52, area.size.height * 0.28))
+                    words
+                }
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture { if connection.explained { explaining = true } }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(connection.explained ? .isButton : [])
+                .accessibilityAction { if connection.explained { explaining = true } }
+                if model.state.sync != nil || model.state.away != nil {
+                    HStack(spacing: 12) {
+                        if let sync = model.state.sync {
+                            turn(.power, sync, waits: false, button) { model.setSync($0) }
+                        }
+                        if let away = model.state.away {
+                            // Waits, and keeps its position, while CBB is
+                            // off, as on the iPhone.
+                            turn(.internet, away != .off, waits: model.state.sync == false, button) { model.setAway($0) }
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(palette.background.ignoresSafeArea())
+        .sheet(isPresented: $explaining) {
+            List {
+                if lost {
+                    Section {
+                        Label { Text("iPhone unavailable") } icon: { Image(systemName: "iphone.slash") }
+                    } footer: { Text("As the iPhone last said.") }
+                }
+                if !lost || !reasons.isEmpty {
+                    WhyList(reasons: reasons, details: model.state.details == true)
+                }
+            }
+            .modifier(WatchThemed())
+        }
+    }
+
+    @ViewBuilder private var words: some View {
+        if let note = model.note {
+            small(Text(verbatim: note), palette.danger, lines: 4)
+        } else if lost {
+            small(Text("iPhone unavailable"), palette.text, lines: 5)
+        } else {
+            switch connection {
+            case .good:
+                count
+                small(Text("online"), palette.textDim)
+            case .local:
+                count
+                small(Text("on the local network"), palette.textDim)
+            case .off:
+                big(Text("Off"))
+                small(Text("CBB is not running"), palette.textDim)
+            case .trouble:
+                if let first = reasons.first { small(WhyList.title(first), palette.text, lines: 5) }
+            }
+        }
+    }
+
+    private var count: some View {
+        big(Text("\(model.state.devices.filter(\.online).count) of \(model.state.devices.count)"))
+    }
+
+    private func big(_ text: Text) -> some View {
+        text.font(.system(size: 18, weight: .bold)).foregroundStyle(palette.text).lineLimit(1).minimumScaleFactor(0.7)
+    }
+
+    private func small(_ text: Text, _ color: Color, lines: Int = 2) -> some View {
+        text.font(.system(size: 13, weight: .medium)).foregroundStyle(color)
+            .multilineTextAlignment(.center).lineLimit(lines).minimumScaleFactor(0.8)
+    }
+
+    private func turn(_ kind: RoundSwitch.Kind, _ on: Bool, waits: Bool, _ size: CGFloat, _ set: @escaping (Bool) -> Void) -> some View {
+        RoundSwitch(kind: kind, on: on, size: size, symbol: size * 32 / 72,
+                    ink: waits ? palette.textDim.opacity(0.4) : palette.onAccent,
+                    ground: waits ? palette.surface : palette.accent, disabled: 1, set: set)
+            .disabled(waits || model.switching)
+    }
+}
+
 /// The watch's own settings: the switch for its own network, on by
 /// default and used only while the iPhone is out of reach, and later what
 /// else concerns the watch alone.
@@ -168,6 +275,7 @@ struct WatchSettingsView: View {
                 Text("Over the watch's own Wi-Fi or cellular network, only while the iPhone is out of reach.")
             }
         }
+        .modifier(WatchThemed())
         .navigationTitle(Text("Settings"))
     }
 }
@@ -200,6 +308,8 @@ struct WatchJoinView: View {
                     .foregroundStyle(palette.textDim)
             }
         }
+        .foregroundStyle(palette.text)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle(Text("Join a group"))
         .onAppear { model.showJoinCode() }
         .task { await model.helloWhileShowing() }
@@ -263,6 +373,8 @@ struct WatchAddView: View {
                 }
             }
         }
+        .foregroundStyle(palette.text)
+        .background(palette.background.ignoresSafeArea())
         .navigationTitle(Text("Add a device"))
         .task { await model.openWindow() }
         .onDisappear { model.closeWindow() }

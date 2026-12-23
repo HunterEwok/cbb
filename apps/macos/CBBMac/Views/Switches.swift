@@ -5,48 +5,32 @@ import CBBModel
 import AppKit
 import SwiftUI
 
-/// The two switches over the devices, in the window's body as Apple's
-/// guidelines put switches (docs/apps.md, "The reference apps"): On the local network
-/// (Wi-Fi's symbol) turns sync on this Mac on or off, Internet (the
-/// globe) sync over the internet, which waits while sync is off. Sync off for
-/// a time comes from this Mac's tile and the menu bar; the switch then
-/// says until when.
+/// The two switches over the devices (docs/apps.md, "The reference apps"):
+/// the globe turns sync over the internet on or off, the power symbol CBB on
+/// this Mac. While CBB is off the globe waits, pale, and keeps its position.
+/// The menu bar turns CBB off for a time; this Mac's tile says until when.
 struct SyncSwitches: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
 
     var body: some View {
-        HStack(alignment: .top, spacing: Tokens.spacingLarge) {
-            VStack(alignment: .leading, spacing: 2) {
-                Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
-                    Label { Text("Local network") } icon: { Image(systemName: "wifi") }
-                }
-                if model.syncOff {
-                    Text(verbatim: Self.syncOffTitle(until: model.syncOffUntil)).font(.caption).foregroundStyle(palette.danger)
-                }
-            }
-            .disabled(model.busy)
-            .help(Text("Sync with your devices on the local network"))
-            VStack(alignment: .leading, spacing: 2) {
-                // Off while On the local network is off: turning that off turns this off
-                // too, and this turns on only after it.
-                Toggle(isOn: Binding(get: { model.awayOn && !model.syncOff }, set: { on in
-                    // The question only the first time (HM8).
-                    if !on {
-                        Task { await model.setAway(false) }
-                    } else if model.internetConsented {
-                        Task { await model.setAway(true) }
-                    } else {
-                        model.askingAway = true
-                    }
-                })) {
-                    Label { Text("Internet") } icon: { Image(systemName: "globe") }
+        HStack(spacing: 10) {
+            RoundSwitch(kind: .internet, on: model.awayOn, ink: palette.accent, ground: palette.soft) { on in
+                // The question only the first time (HM8).
+                if on, !model.internetConsented {
+                    model.askingAway = true
+                } else {
+                    Task { await model.setAway(on) }
                 }
             }
             .disabled(model.busy || model.syncOff)
             .help(Text("Sync with your devices over the internet when they are not on the local network"))
+            RoundSwitch(kind: .power, on: !model.syncOff, ink: palette.accent, ground: palette.soft) { on in
+                Task { await model.turnSync(on) }
+            }
+            .disabled(model.busy)
+            .help(Text(verbatim: "CBB"))
         }
-        .toggleStyle(.switch)
         .fixedSize()
         .alert(Text("Turn sync over the internet on?"), isPresented: $model.askingAway) {
             Button {
@@ -55,7 +39,7 @@ struct SyncSwitches: View {
             } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("This Mac then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: keep FileVault on, keep the service's folder out of unencrypted backups, and remove the Mac at once if it is lost.")
+            Text("When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.")
         }
     }
 
@@ -190,9 +174,9 @@ struct RecoverySheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
-            Text(model.inGroup ? "Move the group to this Mac" : "Restore a group").font(.title2.weight(.semibold))
+            Text(model.inGroup ? "Move the group to this device" : "Restore a group").font(.title2.weight(.semibold))
             if model.inGroup {
-                Text("Type the key from the sheet, or paste its QR code's text. This Mac becomes the group's main device at once.")
+                Text("Type the key from the sheet, or paste its QR code's text. This device becomes the group's main device at once.")
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Who stays in the group").font(.headline)
@@ -219,7 +203,7 @@ struct RecoverySheet: View {
                     RecoveryKeyField($key)
                 }
             } else {
-                Text("Type the key from the sheet, or paste its QR code's text. This Mac becomes the group's main device, and every device stays. A device of the group must be on, on the same network as this Mac.")
+                Text("Type the key from the sheet, or paste its QR code's text. This device becomes the group's main device, and every device stays. A device of the group must be on, on the same network as this device.")
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
                 Toggle(isOn: $card) { Text("Use a YubiKey instead") }
@@ -238,7 +222,7 @@ struct RecoverySheet: View {
                         let (s, out, c) = (secret, Array(leave), card)
                         dismiss()
                         Task { await model.recover(s, leave: out, card: c) }
-                    } label: { Text("Make this Mac the main device") }
+                    } label: { Text("Make this device the main device") }
                         .keyboardShortcut(.defaultAction)
                         .disabled(secret.isEmpty || model.busy)
                 } else {

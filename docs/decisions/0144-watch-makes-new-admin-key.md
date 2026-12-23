@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # D-144: Watch makes new admin key again
 
-- Status: accepted
+- Status: partly replaced by [D-160](0160-the-core-stands-on-the-bus.md)
 - Decided: the owner, 2026-12-05
 
 ## Decision

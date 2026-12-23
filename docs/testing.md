@@ -292,7 +292,9 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   the tiles in every language and opens a device's card in English, attaching each screen
   (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots. It also checks
   that Home's header keeps one layout from the smallest text size to the largest: the audit steps
-  through the sizes, and reports a text whose view a change of layout replaced as clipped.
+  through the sizes, and reports a text whose view a change of layout replaced as clipped. A switch
+  drawn as a symbol (`RoundSwitch`) names itself by an accessibility label, since the audit also
+  counts a text it only holds for VoiceOver.
 - **Apple Watch (`-showcase`)**: The watch app's debug build launched with `-showcase` lists the
   same made-up group without a paired iPhone, for the App Store's watch screenshots.
 - **Android store pictures (`StoreScreenshotsTest`, `TvStoreScreenshotsTest`,
@@ -328,15 +330,16 @@ job's `tray-screenshots` artifact.
 ### Dangerous screens
 
 `TestWindow/dangerous screens` (`apps/desktop/dangerous_test.go`) renders every security-critical
-tray screen in all eight languages into a single HTML review sheet with captions: the six-digit
-pairing code, invitation fingerprint comparison, removing a device, promoting an admin computer,
-conflict and split-group alerts, voiding conflicting histories, moving the group with the recovery
-key, and lost-group warnings. `DangerousScreensTest` on Android Robolectric contributes the
-Android invitation fingerprint, removing a device or main device, conflict alerts, and recovery
-sheet screens.
+tray screen in all eight languages into a single HTML review sheet with captions: what joining
+allows, this computer's code, invitation fingerprint comparison, removing a device, promoting an
+admin computer, conflict and split-group alerts, voiding conflicting histories, moving the group
+with the recovery key, and lost-group warnings. `DangerousScreensTest` on Android Robolectric
+contributes the Android invitation fingerprint, removing a device, and the recovery sheet's screens.
 
-This sheet is for human and native-speaker review before a release and is not pixel-compared. Run
-Android first so the tray test embeds its images into the HTML sheet:
+This sheet is for human and native-speaker review before a release and is not pixel-compared. CI
+draws both on every run and uploads them as the artifacts `dangerous-screens` and
+`dangerous-screens-android`. For one sheet with both, run Android first, so that the tray test embeds
+its images:
 
 ```sh
 export CBB_DANGEROUS_SHEET=/tmp/sheet
@@ -588,7 +591,9 @@ ordering). The nightly workflow runs `unstable tests` (10
 repetitions of `internal/service` against `cbb` with `cbb-helper`) and `unstable tests (tray app)` (10 repetitions of `apps/desktop`), summarizing every
 failing test and failure count. The hardware test bench also detects flakes via
 `go run ./tools/bench -repeat 5 -scenario NAME fleet`, recording intermittent cases in `flaky.txt`
-([Test bench automation](maintainers/testbench.md#11-automation)).
+([Test bench automation](maintainers/testbench.md#11-automation)). A pull request that changes the
+iPad's arrow keys (`padkeys` in `.github/ci-changes.sh`) runs their test 20 times on a simulator in
+`iPhone app (iPad keys)`, which fails when one run fails.
 
 Track any test observed failing intermittently in the table below until its root cause is fixed:
 

@@ -22,6 +22,7 @@ tools=false    # Go tools under tools/, tested by the test job
 rust=false     # cbb in Rust, the core and the firmware
 ios=false      # the Swift kit, the iPhone and Watch apps
 iosapp=false   # the iPhone and Watch apps' build and UI tests, which read no Go
+padkeys=false  # the arrow keys on the iPad: their test runs twenty times
 macos=false    # the Mac app, which shares the iPhone app's theme
 desktop=false  # the tray app
 android=false  # the Kotlin kit, the Android and Wear OS apps, the F-Droid build
@@ -65,6 +66,9 @@ for f in $files; do
 	.github/*) ;; # other workflows, templates and settings: no job of ci.yml reads them
 	*) all=true ;;
 	esac
+	case $f in
+	apps/ios/CBB/Views/ArrowKeys.swift | apps/ios/CBB/Views/PadHome.swift | apps/ios/CBBUITests/PadUITests.swift) padkeys=true ;;
+	esac
 done
 
 # The iPhone app's job reads the Swift kit, the apps and the Rust core, but
@@ -81,5 +85,5 @@ iosapp=$ios
 if [ "$all" = true ]; then
 	core=true tools=true rust=true ios=true iosapp=true macos=true desktop=true android=true zxnext=true silica=true harmony=true design=true site=true
 fi
-printf 'core=%s\ntools=%s\nrust=%s\nios=%s\niosapp=%s\nmacos=%s\ndesktop=%s\nandroid=%s\nzxnext=%s\nsilica=%s\nharmony=%s\ndesign=%s\nsite=%s\n' \
-	"$core" "$tools" "$rust" "$ios" "$iosapp" "$macos" "$desktop" "$android" "$zxnext" "$silica" "$harmony" "$design" "$site"
+printf 'core=%s\ntools=%s\nrust=%s\nios=%s\niosapp=%s\npadkeys=%s\nmacos=%s\ndesktop=%s\nandroid=%s\nzxnext=%s\nsilica=%s\nharmony=%s\ndesign=%s\nsite=%s\n' \
+	"$core" "$tools" "$rust" "$ios" "$iosapp" "$padkeys" "$macos" "$desktop" "$android" "$zxnext" "$silica" "$harmony" "$design" "$site"

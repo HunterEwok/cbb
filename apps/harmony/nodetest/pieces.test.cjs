@@ -234,18 +234,18 @@ describe('why it does not sync', () => {
     setResources(named);
     assert.strictEqual(whyTitle({ code: 'later_code' }), 'later_code', 'a code the app does not know shows as it is');
     assert.strictEqual(whyAction({ code: 'later_code' }), '');
-    assert.strictEqual(whyTitle({ code: 'tunnel_blocked', device: 'Mac' }), 'why_tunnel_blocked_t|Mac');
-    assert.strictEqual(whyTitle({ code: 'hub_unreachable' }), 'why_hub_unreachable_t|');
+    assert.strictEqual(whyTitle({ code: 'host_silent', device: 'Mac' }), 'why_host_silent_t|Mac');
+    assert.strictEqual(whyTitle({ code: 'host_silent' }), 'why_host_silent_t|');
     assert.strictEqual(whyTitle({ code: 'sync_off' }), 'why_sync_off_t');
     const until = 1800000000000;
     assert.strictEqual(whyTitle({ code: 'muted', until_ms: until }), `why_muted_until_t|${new Date(until).toLocaleString()}`);
     assert.strictEqual(whyTitle({ code: 'devices_offline', devices: ['Mac', 'PC'] }), 'why_devices_offline_t|Mac, PC');
-    assert.strictEqual(whyTitle({ code: 'unreached' }), 'why_unreached_t|');
+    assert.strictEqual(whyTitle({ code: 'devices_offline' }), 'why_devices_offline_t|');
     assert.strictEqual(whyTitle({ code: 'update', value: '0.7.0' }), 'why_update_t|0.7.0');
     assert.strictEqual(whyTitle({ code: 'update' }), 'why_update_t|');
     assert.strictEqual(whyTitle({ code: 'removed' }), 'why_removed_t');
     assert.strictEqual(whyAction({ code: 'removed' }), 'why_removed_d');
-    for (const code of ['secrets_stopped', 'devices_offline', 'devices_sync_off', 'devices_muted', 'update', 'copy_waits']) {
+    for (const code of ['devices_offline', 'devices_sync_off', 'devices_muted', 'update']) {
       assert.strictEqual(whyAction({ code }), '', `${code} has nothing to do`);
     }
     assert.strictEqual(whyDetail({ code: 'no_hub', detail: 'no hub record' }), 'no_hub: no hub record');
@@ -449,7 +449,7 @@ describe('what the app shows outside its window', () => {
     await until(() => lives.calls.some((c) => c[0] === 'stop' && c[1].id === 1));
     assert.strictEqual(lives.calls.find((c) => c[0] === 'stop')[1].liveViewData.primary.content[0].text, 'The code did not match.',
       'the error\'s first line');
-    // Over the internet through the hub's tunnel, then not.
+    // Over the internet through the hub, then not.
     app.member.awayOn = true;
     app.member.awayStatus = 'connected';
     app.member.awayHub = 'Mac';
@@ -757,8 +757,6 @@ describe('base64, a short line, this phone and the words', () => {
     assert.strictEqual(B.fromBase64(undefined).byteLength, 0);
     assert.strictEqual(B.fromBase64('').byteLength, 0);
     assert.deepStrictEqual([...new Uint8Array(B.fromBase64('AQID'))], [1, 2, 3]);
-    assert.strictEqual(B.toBase64(new Uint8Array([1, 2, 3])), 'AQID');
-    assert.strictEqual(B.toBase64(new Uint8Array([255]).buffer), '/w==');
   });
 
   it('a line for the main page', () => {

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 252c8968c32b -->
+<!-- source: 93f36272ea18 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -42,9 +42,16 @@ La pantalla **Inicio** muestra cuántos dispositivos están en línea junto con 
 - **Sincronizar** (icono de la casa): Toca para desactivar o activar la sincronización en este teléfono. Mantén pulsado para pausar la sincronización durante 15 minutos, 1 hora, 8 horas o hasta que vuelvas a activarla. Mientras la sincronización está desactivada, tu portapapeles es privado de este teléfono.
 - **Internet** (icono de globo): Activa o desactiva la sincronización por internet. Mientras **Sincronizar** está desactivado, **Internet** espera hasta que vuelvas a activar **Sincronizar**.
 
-En iPhone y iPad los dos interruptores se llaman **Red local** (icono de Wi-Fi) y **Internet** (globo); al desactivar **Red local** también se desactiva **Internet**, que solo se activa mientras **Red local** está activada. Cuando algo deja de sincronizarse, aparece un pequeño símbolo de conexión en la parte inferior de Inicio: tócalo para ver por qué y qué hacer. Los avisos del grupo se muestran de uno en uno; uno que cierres no vuelve a aparecer.
+En iPhone y iPad son dos botones redondos junto al número: un globo para **Internet** y un símbolo de encendido que desactiva o activa CBB en este teléfono. Un botón desactivado aparece tachado. Mientras CBB está desactivado, **Internet** conserva su posición y no se puede pulsar. El símbolo de la parte inferior de **Inicio** muestra cómo va la sincronización:
 
-Debajo de la cabecera, **Inicio** muestra los avisos del grupo, la última copia recibida (con un botón **Copiar** para devolverla a tu portapapeles) y los dispositivos de tu grupo en mosaicos o en lista. Cada mosaico de dispositivo muestra su estado de conexión tanto con un punto como con texto en su página de detalles.
+- **Barras de señal verdes:** Todo va bien.
+- **Casa amarilla:** Solo está activada la red local.
+- **Wi-Fi en una señal de prohibición:** CBB está desactivado en este teléfono.
+- **Wi-Fi con un signo de exclamación:** Algo va mal. Tócalo para ver por qué y qué hacer.
+
+Los avisos del grupo se muestran de uno en uno; uno que cierres no vuelve a aparecer.
+
+Debajo de la cabecera, **Inicio** muestra los avisos del grupo, la última copia recibida (con un botón **Copiar** para devolverla a tu portapapeles) y los dispositivos de tu grupo en mosaicos o en lista. Cada mosaico de dispositivo muestra su estado de conexión con un punto, en iPhone, iPad y Mac con un icono vivo o atenuado; la página de detalles lo muestra con texto.
 
 La forma de copiar y pegar depende del sistema operativo de tu teléfono:
 
@@ -54,7 +61,7 @@ La forma de copiar y pegar depende del sistema operativo de tu teléfono:
   2. Elige **Atajos** y después **Añadir atajo**.
   3. En los **Ajustes** de iOS, abre **Accesibilidad** → **Tocar** → **Tocar atrás** → **Doble toque** y elige **CBB**.
 
-  A partir de entonces, dos toques en la parte trasera del teléfono envían lo que copiaste, o traen lo que copió un ordenador, sin abrir la app. También puedes asignar el atajo **CBB** al botón de Acción o ejecutarlo diciendo su nombre a Siri. Usa el control **Sincronizar** en el Centro de control (iOS 18 o posterior) para activar o desactivar la sincronización. **Compartir → Connect Beyond Borders** pone en cola texto, enlaces, imágenes o archivos (hasta 50 MB juntos) y los envía la próxima vez que abras **CBB**. En iOS 17 o posterior, la Dynamic Island y la pantalla de bloqueo muestran un emparejamiento activo, el tiempo de conexión del túnel y la confirmación de sincronización (nunca el texto del portapapeles).
+  A partir de entonces, dos toques en la parte trasera del teléfono envían lo que copiaste, o traen lo que copió un ordenador, sin abrir la app. También puedes asignar el atajo **CBB** al botón de Acción o ejecutarlo diciendo su nombre a Siri. Usa el control **Sincronizar** en el Centro de control (iOS 18 o posterior) para activar o desactivar la sincronización. **Compartir → Connect Beyond Borders** pone en cola texto, enlaces, imágenes o archivos (hasta 50 MB juntos) y los envía la próxima vez que abras **CBB**. En iOS 17 o posterior, la Dynamic Island y la pantalla de bloqueo muestran un emparejamiento activo, el tiempo de conexión a través del hub y la confirmación de sincronización (nunca el texto del portapapeles).
 - **Android:** Las copias de tus ordenadores llegan automáticamente al portapapeles de tu teléfono en segundo plano. Para enviar también automáticamente las copias de tu teléfono, activa **Sincronización del portapapeles** en **Ajustes** (un servicio de accesibilidad; en Android 13 o posterior, las instalaciones por APK requieren primero **Permitir ajustes restringidos** en Información de la app). Sin **Sincronización del portapapeles**, envía con un toque usando:
   - **Enviar** en la notificación permanente de CBB
   - El widget de la pantalla de inicio **Enviar portapapeles**
@@ -99,7 +106,7 @@ Cada acción que cambia el grupo pide tu cara, huella, código o (en Aurora OS) 
 
 Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 
-- **Apariencia y tema:** Elige apariencia **Sistema**, **Oscuro** o **Claro** y uno de **once temas** (Pizarra, Plano, Preciso, Cristal, Suave, Suizo, Hardware, Art déco, Cristal líquido, Terminal y Retro). Android 12 y posteriores también ofrecen **Material You** (colores del fondo de pantalla); Aurora OS sigue el ambiente del sistema.
+- **Apariencia y tema:** Elige apariencia **Sistema**, **Oscuro** o **Claro** y uno de **doce temas** (Pizarra, Plano, Preciso, Cristal, Suave, Suizo, Hardware, Art déco, Cristal líquido, Terminal, Retro y Papel). Android 12 y posteriores también ofrecen **Material You** (colores del fondo de pantalla); Aurora OS sigue el ambiente del sistema.
 - **Idioma:** Seguir el idioma del sistema o elegir entre ocho idiomas: inglés, chino (simplificado), español, ruso, árabe, suajili, hebreo e hindi. El árabe y el hebreo muestran la interfaz de derecha a izquierda.
 - **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, congelaciones, cambios del dispositivo principal y problemas de conexión del hub (en iPhone, en **Ajustes avanzados**, **Avisarme cuando**). En Android, **Avisarme cuando la app esté cerrada** activa avisos push sellados que despiertan el teléfono sin revelar tus copias; el interruptor indica qué llegan a saber Google y el servicio push del proyecto. En iPhone, **Activar notificaciones** aparece mientras las notificaciones están desactivadas e indica qué llegan a saber Apple y el servicio push del proyecto; cuando las permites, los avisos push sellados llegan solos, y se desactivan en los ajustes de iOS.
 - **Clave de recuperación** (en el dispositivo principal), o en otros teléfonos **Mover el grupo a este teléfono** en **Ajustes avanzados**.
@@ -109,7 +116,6 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 Activa **Ajustes avanzados** para acceder a:
 
 - **Por qué no se sincroniza:** Explica en palabras sencillas por qué este dispositivo no se sincroniza y qué hacer a continuación (en iPhone y iPad está en **Inicio**, mientras algo va mal).
-- **Internet** y **Relé ciego:** Muestra el estado del túnel y permite al dispositivo principal configurar un relé ciego para grupos sin hub ([Por internet](over-the-internet.md)). En iPhone y Mac van al final, para el dispositivo principal y los administradores, detrás de su propio interruptor, **Servidores y redes**, con las **Redes estrictas** del hub.
 - **Grupo** (solo administradores): Configura **Duración de una copia** (de 1 minuto a 1 hora; 5 minutos por defecto), **Duración de un secreto** (de 5 segundos a 1 minuto; 60 segundos por defecto) y **Exigir atestación** (en el dispositivo principal; [Claves y atestación](keys.md#require-attestation)).
 - **Laboratorio** (Android, Aurora OS y HarmonyOS): Funciones experimentales como el teclado Bluetooth ([El laboratorio](lab.md)).
 
@@ -126,8 +132,10 @@ Instalar el APK de Android en Android TV, Google TV o Fire OS ofrece una interfa
 Las apps para **Apple Watch**, **Wear OS** y **reloj HarmonyOS** funcionan a través de su teléfono emparejado y nunca guardan tu portapapeles. Cada app de reloj muestra:
 
 - Cuántos dispositivos están en línea y la lista de dispositivos (organizada según las colecciones de tu teléfono)
-- Los eventos recientes del grupo
-- Los interruptores **Sincronizar** (casa) y **Internet** (globo) de tu teléfono, llamados **Red local** y **Internet** en Apple Watch
+- Los eventos recientes del grupo (relojes Wear OS y HarmonyOS)
+- Los interruptores **Sincronizar** (casa) y **Internet** (globo) de tu teléfono
+
+Apple Watch usa los colores de tu iPhone y tiene dos páginas. La primera muestra el mismo símbolo de conexión que el iPhone, cuántos dispositivos están en línea y dos botones: un símbolo de encendido para CBB en tu iPhone y un globo para **Internet**. Si algo va mal, dice qué es; toca el símbolo para ver más. Gira la corona Digital Crown para ver los dispositivos.
 
 En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador y de hub del iPhone (convertirlo en administrador o en hub, o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
 
@@ -142,8 +150,8 @@ Ambas apps de escritorio ofrecen:
 - **Icono en la bandeja del sistema o en la barra de menús:** Muestra el número de dispositivos en línea, **Sincronizar** (con duraciones de pausa), **Internet**, **Abrir CBB**, **Ajustes**, avisos de actualización y **Salir**.
 - **Ventana principal:** Muestra los dispositivos como **Mosaicos**, **Lista** u **Órbita**, admite orden personalizado y **colecciones**, muestra avisos y alertas del grupo y abre el panel de detalles de un dispositivo junto a la lista.
 - **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). Cuando estás en un grupo como administrador, **+** abre una ventana de emparejamiento (código QR y seis dígitos) o envía una invitación.
-- **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub (incluidos los ajustes de AmneziaWG, VLESS y reenviador) y ajustar las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
+- **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub y ajustar las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
 - **Pegado remoto en macOS:** La app para Mac actúa como receptor de pegado remoto mientras está abierta, una vez que le concedes permiso de Accesibilidad en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
-- **Ajustes:** Apariencia, los once temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app de Mac muestra un pequeño símbolo de conexión en la parte inferior de su ventana mientras algo va mal (apunta a él para leer por qué y haz clic para ver más), y su barra de menús y su ventana usan los interruptores **Red local** y **Internet**.
+- **Ajustes:** Apariencia, los doce temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app para Mac tiene los mismos dos botones redondos y el mismo símbolo de conexión en la parte inferior de su ventana que el iPhone (apunta al símbolo para leer por qué y haz clic para ver más).
 
 Cuando algo no funciona como se esperaba, consulta [Solución de problemas](troubleshooting.md).

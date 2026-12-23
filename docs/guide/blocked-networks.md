@@ -5,6 +5,9 @@ For anyone syncing over the internet on networks that filter or block WireGuard,
 office networks, mobile operators, or countries with strict traffic filtering. On this page, you
 verify or change how your hub disguises its tunnel.
 
+**This page describes release 0.6.3.** The version after it does not sync over the internet yet; see
+[On the bus](../bus.md#not-built).
+
 Over the internet, your devices reach your hub through your group's WireGuard tunnel. By default, a
 hub uses plain WireGuard. For networks that filter VPNs, you turn on **AmneziaWG** and, with a
 VLESS-capable forwarder, **VLESS** yourself; making a computer a hub again, from this computer or

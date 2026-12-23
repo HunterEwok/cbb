@@ -333,5 +333,35 @@ export const themes = [
       danger: "#B00000",
     },
   },
+  {
+    name: "paper",
+    style: {
+      display: "Forum", body: "IBM Plex Sans", mono: "IBM Plex Mono",
+      radiusButton: 8, radiusCard: 8, radiusTile: 8, radiusChip: 4,
+      stroke: 1, material: "flat", grid: false, dashedOff: false, upperLabels: false,
+    },
+    dark: {
+      background: "#1B1A18",
+      surface: "#262421",
+      grid: "#211F1C",
+      line: "#4A463F",
+      text: "#EDE8DC",
+      textDim: "#B3AB9B",
+      accent: "#A9C1F5",
+      onAccent: "#141A28",
+      danger: "#FF9B8A",
+    },
+    light: {
+      background: "#F5F1E6",
+      surface: "#FFFDF6",
+      grid: "#EAE4D5",
+      line: "#CDC4AF",
+      text: "#201E1A",
+      textDim: "#5B5548",
+      accent: "#23478A",
+      onAccent: "#FFFFFF",
+      danger: "#A5281B",
+    },
+  },
 ];
 export const spacing = { large: 24, medium: 16, small: 8 };

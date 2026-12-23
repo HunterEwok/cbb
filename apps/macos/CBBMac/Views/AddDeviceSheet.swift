@@ -52,7 +52,7 @@ struct AddDeviceSheet: View {
                     .buttonStyle(.link)
                     .font(.callout)
             } else {
-                Text("This Mac is no admin of the group: add the device on the phone or on an admin computer.")
+                Text("This device is no admin of the group: add the device on the phone or on an admin computer.")
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
             }

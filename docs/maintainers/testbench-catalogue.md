@@ -79,7 +79,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | I12 | Automatic updates: the installers' question, the timer, `cbb update -auto on/off`; in a group one member fetches the signed manifest and archives and the others take them from it | feed, time | |
 | I13 | cbb without its helper updates itself on Linux; the Nano updates over the air from a member and rolls back after a bad image | feed, helper | Nano |
 | I14 | Android updates its sideloaded APK: the signing certificate is checked first, the update needs no tap, a wrong certificate is refused | ui | Google account |
-| I15 | The Mac app updates through Sparkle; the tray app and `cbb status` show that an update is ready | ui | Apple account |
+| I15 | The Mac app from the `.pkg` updates with `cbb update`, by its button and by the daily timer: the service is not restarted twice, the app opens anew and keeps its permissions, an app without the package's receipt stays; the tray app and `cbb status` show that an update is ready | ui | Apple account |
 | I16 | The service manager restarts a killed service on each system and in the container [F1] | real, fleet | |
 | I17 | Reboot each device: it rejoins with no action beyond booting; Windows syncs before anyone signs in [F2] | real, person | smart plug |
 | I18 | Sleep and wake (macOS, the Windows VM, the Linux desktop through `rtcwake`): in sync within 30 s, the clock column right [F3] | real, helper | |

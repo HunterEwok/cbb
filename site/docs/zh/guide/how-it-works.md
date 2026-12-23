@@ -1,8 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7ba16346dff8 -->
+<!-- source: 7b9740101c3b -->
 # 工作原理
 
 写给想了解复制内容会经历什么，以及 Connect Beyond Borders 如何连接各台设备的人。Connect Beyond Borders 在你自己的设备之间共享同一个剪贴板，不需要账号、云服务或中央服务器。
+
+**关于群组、中心节点和服务器的部分介绍的是 0.6.3 版。**之后的版本尚不能创建或加入群组，也不能通过互联网同步；见[基于总线](../bus.md#not-built)。
 
 设置步骤见[快速入门](quickstart.md)。工程细节和传输格式见[设计文档](../design.md)和[协议](../protocol.md)。
 

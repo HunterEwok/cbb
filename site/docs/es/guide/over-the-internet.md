@@ -1,8 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 08e2aead0d1c -->
+<!-- source: 72a257814a0f -->
 # Por internet
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red local. En esta página configuras un ordenador de la red local como **hub**, activas la sincronización por internet en tus demás dispositivos, configuras opcionalmente un **reenviador** o un **relé ciego** e invitas dispositivos que no están en la red local.
+
+**Esta página describe la versión 0.6.3.** La versión siguiente aún no sincroniza por internet; consulta [Sobre el bus](../bus.md#not-built).
 
 En la red local, tus dispositivos se conectan directamente. Por internet, llegan a un hub de la red local mediante el túnel cifrado WireGuard propio de tu grupo. Para saber cómo funcionan los hubs, los reenviadores y los relés ciegos, consulta [Cómo funciona](how-it-works.md#over-the-internet-the-hub). Para ver qué puede ver cada servidor, consulta [Privacidad: quién ve qué](privacy.md).
 

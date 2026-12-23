@@ -17,7 +17,8 @@
 # Support/cbb-package, a folder that only root may change; its postinstall
 # script checks that, then runs install.sh, as get.sh does with sudo, for the
 # user signed in at the screen, and opens the app in the menu bar.
-# uninstall.sh removes the app and the package's receipt with the rest.
+# uninstall.sh removes the app and the package's receipt with the rest. cbb
+# update installs the app alone from the package.
 set -eu
 
 if [ $# -ne 4 ] && [ $# -ne 5 ]; then
@@ -61,6 +62,7 @@ done
 cp "$here/../update.sh" "$here/../l10n.sh" "$share/"
 cp -R "$here/../l10n" "$share/"
 
+echo "$version" >"$work/scripts/version"
 cat >"$work/scripts/postinstall" <<'EOF'
 #!/bin/sh
 # The package's files are in place; this installs the service from them, as
@@ -70,32 +72,52 @@ cat >"$work/scripts/postinstall" <<'EOF'
 # given before about the firewall and automatic updates, and asks nothing.
 set -eu
 pkg="/Library/Application Support/cbb-package"
-# Only root may have changed what runs as root here: the folder, every
-# folder above it and the files run are root's, no symbolic link, and
-# nobody else may write to them.
-d=$pkg
-set --
-for f in "$pkg/cbb" "$pkg/cbb-helper" "$pkg/update.sh" "$pkg/l10n.sh" "$pkg/l10n" "$pkg/l10n/"* "$pkg/macos" "$pkg/macos/"*; do
-	set -- "$f" "$@"
-done
-while :; do
-	set -- "$d" "$@"
-	[ "$d" = / ] && break
-	d=$(dirname "$d")
-done
-for f in "$@"; do
-	if [ -L "$f" ] || [ ! -e "$f" ]; then
-		echo "cbb: $f is a symbolic link or missing; not installing" >&2
-		exit 1
+# alone names the first of the paths given, or of the folders above the
+# last one, that others than root may have changed: every one is root's, no
+# symbolic link, and nobody else may write to it.
+alone() {
+	for d in "$@"; do :; done
+	while [ "$d" != / ]; do
+		d=$(dirname "$d")
+		set -- "$d" "$@"
+	done
+	for f in "$@"; do
+		if [ -L "$f" ] || [ ! -e "$f" ]; then
+			echo "$f is a symbolic link or missing"
+			return 1
+		fi
+		case $(stat -f '%u %Lp' "$f") in
+		'0 '?[0145][0145] | '0 '[0-7]?[0145][0145]) ;;
+		*)
+			echo "$f is not root's alone"
+			return 1
+			;;
+		esac
+	done
+}
+# Only root may have changed what runs as root here.
+if ! why=$(alone "$pkg/cbb" "$pkg/cbb-helper" "$pkg/update.sh" "$pkg/l10n.sh" "$pkg/l10n" "$pkg/l10n/"* "$pkg/macos" "$pkg/macos/"* "$pkg"); then
+	echo "cbb: $why; not installing" >&2
+	exit 1
+fi
+# cbb update has installed this release's service and takes the app alone:
+# the file, which only root may have written, names the version
+# (member/src/update_os.rs, install_app). It counts once and for half an
+# hour: one left by a cbb update that was cut off never stops a later install.
+only="/Library/Application Support/cbb-update/app-only"
+if [ -n "$(find "$only" -type f -mmin -30 2>/dev/null)" ]; then
+	if why=$(alone "$only"); then
+		for_version=$(cat "$only")
+	else
+		echo "cbb: $why; installing the service too" >&2
+		for_version=
 	fi
-	case $(stat -f '%u %Lp' "$f") in
-	'0 '?[0145][0145] | '0 '[0-7]?[0145][0145]) ;;
-	*)
-		echo "cbb: $f is not root's alone; not installing" >&2
-		exit 1
-		;;
-	esac
-done
+	rm -f "$only"
+	if [ "$for_version" = "$(cat "$(dirname "$0")/version")" ]; then
+		rm -rf "$pkg"
+		exit 0
+	fi
+fi
 user=$(stat -f %Su /dev/console 2>/dev/null || true)
 case $user in root | loginwindow | _mbsetupuser) user= ;; esac
 SUDO_USER=$user sh "$pkg/macos/install.sh" "$pkg/cbb"

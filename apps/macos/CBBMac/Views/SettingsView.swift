@@ -9,8 +9,7 @@ import SwiftUI
 /// reference apps"): the look (light or dark, the colour, the language) as
 /// icons in a row, opening at sign-in, the advanced ones behind a switch
 /// (remote paste, the group's lifetimes and admin keys, moving the group
-/// here with its recovery key, and last, behind a switch of their
-/// own for the root and the admins, the servers and strict networks), and
+/// here with its recovery key), and
 /// about, where seven clicks on the
 /// version show the switch for error details. Why it does not sync is no
 /// setting: the window shows it while something is wrong. A sheet
@@ -31,7 +30,6 @@ struct SettingsView: View {
     @AppStorage(Appearance.key) private var appearance = Appearance.system.rawValue
     @AppStorage("ShowErrorDetails") private var errorDetails = MacModel.showsErrorDetails
     @AppStorage("AdvancedSettings") private var advanced = false
-    @AppStorage("RelaySettings") private var servers = false
     @State private var atLogin = LoginItem.isOn
     @State private var loginError: String?
     @State private var language = AppLanguage.chosen
@@ -222,22 +220,11 @@ struct SettingsView: View {
                 // device is lost.
                 if model.inGroup, !model.isRoot {
                     Section {
-                        Button { recovering = true } label: { Text("Move the group to this Mac") }
+                        Button { recovering = true } label: { Text("Move the group to this device") }
                     } footer: {
-                        Text("With the group's recovery key, this Mac becomes the main device, for example when the old one is lost.")
+                        Text("With the group's recovery key, this device becomes the main device, for example when the old one is lost.")
                             .foregroundStyle(palette.textDim)
                             .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                // Last of the advanced ones, behind a switch of their own, as
-                // on the iPhone: the servers on the internet and the hub's strict
-                // networks, which the root and the admins set.
-                if model.inGroup, model.isAdmin {
-                    Section {
-                        Toggle(isOn: $servers) { Text("Servers and networks") }
-                    }
-                    if servers {
-                        ServersSection()
                     }
                 }
             }
@@ -359,7 +346,7 @@ struct MenuContent: View {
         if let problem = model.problem {
             Text(verbatim: problem)
         } else if model.inGroup {
-            Text("\(model.devices.filter { $0.online || $0.isSelf }.count) of \(model.devices.count) online")
+            Text("\(model.devices.filter { $0.online }.count) of \(model.devices.count) online")
         } else {
             Text("This device is in no group yet")
         }
@@ -367,7 +354,7 @@ struct MenuContent: View {
         if model.inGroup {
             Divider()
             Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
-                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("Local network")
+                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text(verbatim: "CBB")
             }
             .disabled(model.busy)
             if !model.syncOff {
@@ -389,7 +376,7 @@ struct MenuContent: View {
                     Task { await model.setAway(false) }
                 }
             })) { Text("Internet") }
-                .disabled(model.busy || (model.syncOff && !model.awayOn))
+                .disabled(model.busy || model.syncOff)
         }
         Divider()
         Button { open() } label: { Text("Open CBB") }
@@ -421,6 +408,7 @@ struct MenuContent: View {
 struct WhySheet: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
     @AppStorage("ShowErrorDetails") private var errorDetails = MacModel.showsErrorDetails
     @State private var leaving = false
 
@@ -430,6 +418,17 @@ struct WhySheet: View {
                 WhyList(reasons: model.status.map(\.why), details: errorDetails, homeNetwork: {
                     Task { await model.homeNetwork() }
                 }, button: button)
+                // The way over the internet failed last: the service logs
+                // why, which shows with the error details.
+                if let away = model.status?.away, let error = away.error {
+                    Section {
+                        Text("The hub does not answer.")
+                        if errorDetails {
+                            Text(verbatim: [error, away.detail].compactMap { $0 }.joined(separator: "\n"))
+                                .font(.caption.monospaced()).foregroundStyle(palette.textDim).textSelection(.enabled)
+                        }
+                    } header: { Text("Internet") }
+                }
             }
             .formStyle(.grouped)
             HStack {

@@ -298,6 +298,7 @@ Keep every device in a group on the same release. See
   `cbb update` keeps your settings and keys, installs only releases signed by the project, refuses
   older versions, and automatically restores the previous version if the updated service fails to
   start within one minute. Re-running the original `get.sh` or `get.ps1` command also updates.
+  On a Mac set up with the `.pkg`, it updates the app too, and the app reopens by itself.
 - **Homebrew:** Run `brew upgrade cbb`, then re-run the `install.sh` command from the
   [Mac](#mac) or [Linux](#linux) section.
 - **winget:** Run `winget upgrade HunterEwok.cbb`, then run `cbb install` in an administrator

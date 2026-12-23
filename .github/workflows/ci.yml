@@ -44,6 +44,7 @@ jobs:
       rust: ${{ steps.parts.outputs.rust }}
       ios: ${{ steps.parts.outputs.ios }}
       iosapp: ${{ steps.parts.outputs.iosapp }}
+      padkeys: ${{ steps.parts.outputs.padkeys }}
       macos: ${{ steps.parts.outputs.macos }}
       desktop: ${{ steps.parts.outputs.desktop }}
       android: ${{ steps.parts.outputs.android }}
@@ -625,10 +626,17 @@ jobs:
         if: env.MACOS == 'true'
         working-directory: apps/macos
         run: |
-          set -o pipefail
-          xcodebuild test -project CBBMac.xcodeproj -disableAutomaticPackageResolution -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
+          # On a failure the compiler's errors and the failed assertions
+          # come first: they stand long before the log's end.
+          log="$RUNNER_TEMP/mac-tests.log"
+          if ! xcodebuild test -project CBBMac.xcodeproj -disableAutomaticPackageResolution -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
             -resultBundlePath "$RUNNER_TEMP/mac.xcresult" \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tail -n 200
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= >"$log" 2>&1; then
+            grep -E ': (fatal )?error: ' "$log" | sort -u | head -n 100 || true
+            tail -n 200 "$log"
+            exit 1
+          fi
+          tail -n 200 "$log"
       # The windows' pictures in every language (ReadersUITests), to look at
       # what the accessibility audit found.
       - name: the windows' pictures
@@ -673,6 +681,20 @@ jobs:
           [ ! -e "/Library/Application Support/cbb-package" ]
           # The service's folder is the _cbb account's alone.
           [ -x /usr/local/bin/cbb-helper ] && sudo test -x "/Library/Application Support/cbb-bin/cbb-helper"
+          # cbb update takes the app alone from the package (install_app in
+          # member/src/update_os.rs): the app comes back, the running
+          # service stays, and the mark counts once.
+          daemon() { sudo launchctl print system/tools.cbb | awk '$1 == "pid" {print $3; exit}'; }
+          before=$(daemon)
+          only="/Library/Application Support/cbb-update/app-only"
+          sudo mkdir -p "$(dirname "$only")"
+          printf 0.0.1 | sudo tee "$only" >/dev/null
+          sudo rm -rf /Applications/CBB.app
+          sudo installer -pkg "$RUNNER_TEMP/cbb-0.0.1.pkg" -target / -verboseR
+          [ -x /Applications/CBB.app/Contents/MacOS/CBB ]
+          [ -n "$before" ] && [ "$(daemon)" = "$before" ]
+          [ ! -e "/Library/Application Support/cbb-package" ]
+          sudo test ! -e "$only"
           sudo sh /usr/local/share/cbb/uninstall.sh --purge
           for f in /Applications/CBB.app /usr/local/bin/cbb /usr/local/bin/cbb-helper "/Library/Application Support/cbb" /Library/LaunchDaemons/tools.cbb.plist /Library/LaunchDaemons/tools.cbb.hub.plist; do
             if [ -e "$f" ]; then
@@ -1774,11 +1796,13 @@ jobs:
     if: needs.changes.outputs.iosapp == 'true'
     # The iPhone and the iPad run their UI tests on machines of their own at
     # the same time (docs/testing.md, "Running tests in parallel"); one after
-    # the other they took some 40 minutes.
+    # the other they took some 40 minutes. A change to the iPad's arrow keys
+    # also runs their test alone, twenty times over (docs/testing.md,
+    # "Unstable tests").
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone, iPad]
+        device: ${{ fromJSON(needs.changes.outputs.padkeys == 'true' && '["iPhone", "iPad", "iPad keys"]' || '["iPhone", "iPad"]') }}
     # Xcode 27.2 and its newest iOS, as on the maintainers' Macs (docs/testing.md,
     # "The apps' languages, accessibility and screenshots"): macos-latest has
     # Xcode 26.6 at most, whose iOS 26.4 reports whole Devanagari and Chinese
@@ -1816,7 +1840,7 @@ jobs:
           devices = json.load(sys.stdin)["devices"]
           def version(runtime):
               return [int(n) for n in re.findall(r"\d+", runtime.rsplit(".", 1)[-1])]
-          model = {"iPad": r"iPad Pro 13-inch \(M(\d+)\)$", "iPhone": r"iPhone (\d+) Pro$"}[sys.argv[1]]
+          model = {"iPad": r"iPad Pro 13-inch \(M(\d+)\)$", "iPhone": r"iPhone (\d+) Pro$"}[sys.argv[1].split()[0]]
           ios = sorted((r for r in devices if ".iOS-" in r), key=version, reverse=True)
           for runtime in ios:
               found = [(int(m.group(1)), d["udid"]) for d in devices[runtime] if (m := re.match(model, d["name"]))]
@@ -1846,6 +1870,8 @@ jobs:
           sh "$GITHUB_WORKSPACE/apps/ios/xcodegen.sh" . # pinned by its SHA-256, with the kit's package pins
       - name: build and test on the simulator, signed ad hoc
         working-directory: apps/ios
+        env:
+          DEVICE: ${{ matrix.device }}
         run: |
           set -o pipefail
           device=$SIMULATOR
@@ -1890,6 +1916,12 @@ jobs:
           test_on() {
             log="${RUNNER_TEMP:-/tmp}/test-$1.log"
             only=()
+            limit=1800
+            if [ "$DEVICE" = "iPad keys" ]; then
+              # Every run counts: one failed run of the twenty fails the job.
+              only=(-only-testing:CBBUITests/PadUITests/testSidebarAndCard -test-iterations 20)
+              limit=2400
+            fi
             for attempt in 1 2 3; do
               xcrun simctl boot "$1" 2>/dev/null || true
               # A simulator can hang at boot ("Waiting on System App") for
@@ -1904,12 +1936,12 @@ jobs:
                 -resultBundlePath "$RUNNER_TEMP/ios-$1.xcresult" \
                 "${sign[@]}" "${only[@]}" >"$log" 2>&1 &
               pid=$!
-              # Thirty minutes for the whole run: the iPad's UI tests alone
+              # Thirty minutes for the whole run, forty for the twenty: the iPad's UI tests alone
               # take about 23 (every language's screens audited on the big
               # screen), and a run killed before it ends loses its result
               # bundle, pictures included.
               killed=
-              for second in $(seq 1800); do
+              for second in $(seq "$limit"); do
                 kill -0 "$pid" 2>/dev/null || break
                 if [ "$second" -ge 150 ] && ! grep -q "^Test Suite " "$log"; then killed=1; break; fi
                 sleep 1
@@ -1925,7 +1957,9 @@ jobs:
                 wait "$pid" || status=$?
               fi
               xcrun simctl shutdown "$1" || true
-              if [ "$status" -ne 0 ] && [ -z "$killed" ] && [ "$attempt" -lt 3 ] && only_launches "$log"; then
+              if [ "$DEVICE" = "iPad keys" ]; then
+                echo "The iPad's arrow keys: $(grep -c "^Test Case .* passed" "$log" || true) of 20 runs passed." | tee -a "$GITHUB_STEP_SUMMARY"
+              elif [ "$status" -ne 0 ] && [ -z "$killed" ] && [ "$attempt" -lt 3 ] && only_launches "$log"; then
                 grep -E "error: |^Test Case .* failed" "$log" || true
                 only=()
                 for t in $(failed_tests "$log"); do only+=("-only-testing:$t"); done
@@ -1937,7 +1971,7 @@ jobs:
                 # long before the tail: show those lines first.
                 grep -E "error: |^Test Case .* failed" "$log" || true
                 tail -n 100 "$log"
-                [ -n "$killed" ] && echo "::error::the tests on $1 did not finish in 30 minutes"
+                [ -n "$killed" ] && echo "::error::the tests on $1 did not finish in $((limit / 60)) minutes"
                 return "$status"
               fi
               tail -n 30 "$log"
@@ -1950,9 +1984,17 @@ jobs:
             echo "::error::no test started on $1 in three attempts"
             return 1
           }
-          # Built once, then tested on one simulator at a time.
-          xcodebuild build-for-testing -project CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB -destination "id=$device" \
-            "${sign[@]}" | tail -n 50
+          # Built once, then tested on one simulator at a time. Of a failed
+          # build the compiler's errors come first: they stand long before
+          # the log's end.
+          log="$RUNNER_TEMP/ios-build.log"
+          if ! xcodebuild build-for-testing -project CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB -destination "id=$device" \
+            "${sign[@]}" >"$log" 2>&1; then
+            grep -E ': (fatal )?error: ' "$log" | sort -u | head -n 100 || true
+            tail -n 50 "$log"
+            exit 1
+          fi
+          tail -n 50 "$log"
           test_on "$device"
       # The screens' pictures in every language (ReadersUITests), to look at
       # what the accessibility audit found; the English ones, the failed
@@ -2059,6 +2101,9 @@ jobs:
       - name: vet and test
         env:
           CBB_SCREENSHOT_OUT: ${{ runner.temp }}/screenshots
+          # The sheet of the dangerous screens in every language, drawn on
+          # Linux (dangerous_test.go).
+          CBB_DANGEROUS_SHEET: ${{ runner.temp }}/dangerous-screens
           # The window's scripts' coverage, for the coverage job's row js-tray.
           CBB_JS_COVERAGE: ${{ runner.os == 'Linux' && format('{0}/coverage-js-tray.info', github.workspace) || '' }}
         shell: bash
@@ -2086,6 +2131,15 @@ jobs:
           name: tray-screenshots
           path: ${{ runner.temp }}/screenshots
           if-no-files-found: ignore
+          retention-days: 7
+      # For a native speaker of each language to read (docs/testing.md,
+      # "Dangerous screens").
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          name: dangerous-screens
+          path: ${{ runner.temp }}/dangerous-screens
+          if-no-files-found: error
           retention-days: 7
       - name: build
         shell: bash
@@ -2190,6 +2244,9 @@ jobs:
         working-directory: apps/android
         # The runner image has the Android SDK; Gradle fetches a missing platform. The app
         # has three builds, full, play and fdroid (docs/apps.md, "F-Droid").
+        env:
+          # The dangerous screens in every language (DangerousScreensTest).
+          CBB_DANGEROUS_SHEET: ${{ runner.temp }}/dangerous-screens
         run: |
           # verifyRoborazziFullDebug is the full build's unit tests with the
           # screenshots compared with app/src/test/screenshots (ScreenshotTest).
@@ -2240,6 +2297,12 @@ jobs:
           name: android-screenshots
           path: apps/android/app/build/outputs/roborazzi
           if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dangerous-screens-android
+          path: ${{ runner.temp }}/dangerous-screens
+          if-no-files-found: error
           retention-days: 7
       # The release APKs, shrunk as a release's, for the mobsf job.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -276,8 +276,8 @@ func (w *window) themes(t *testing.T) {
 	}
 	var themes []theme
 	w.eval(`import("./tokens.js").then((m) => m.themes)`, &themes)
-	if len(themes) != 11 || themes[0].Name != "board" {
-		t.Fatalf("Settings offers %d themes, not eleven with the chalkboard first", len(themes))
+	if len(themes) != 12 || themes[0].Name != "board" {
+		t.Fatalf("Settings offers %d themes, not twelve with the chalkboard first", len(themes))
 	}
 	w.eval(`$click("#settings")`, nil)
 	for _, look := range []string{"dark", "light"} {
@@ -380,6 +380,9 @@ func (w *window) collections(t *testing.T) {
 	if len(after) != len(before) {
 		t.Errorf("the keyboard's move changed the tiles from %q to %q", before, after)
 	}
+	// From right to left the left arrow goes on, and the tile is back.
+	w.eval(`document.documentElement.dir = "rtl"; $q('.cell[data-ref="d:tv"] .tile').focus(); document.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowLeft", altKey: true, bubbles: true})); document.documentElement.dir = "ltr"; true`, nil)
+	w.wait(`$order().indexOf("d:tv") === ` + fmt.Sprint(indexOf(before, "d:tv")))
 
 	// The collection's page, then a rename from its menu.
 	w.eval(fmt.Sprintf(`$click('[data-open="%s"]')`, id), nil)
@@ -610,17 +613,6 @@ func (w *window) admin(t *testing.T) {
 	w.wait(`$q("#message").textContent === "It is a hub now."`)
 	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "hub", "-on", "mac"}}) {
 		t.Errorf("make it a hub ran %q", r)
-	}
-
-	// The group's blind relay, which the main device picks: the project's,
-	// after the person read what a relay learns.
-	w.wait(`!$q('[data-server="relay-project"]').disabled && $q('[data-server="relay-off"]').getAttribute("aria-checked") === "true"`)
-	w.eval(`$click('[data-server="relay-project"]')`, nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("relay cannot read it")`)
-	w.eval(`$click("#confirm-ok")`, nil)
-	w.eval(`$settled()`, nil)
-	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "relay", "default"}}) {
-		t.Errorf("the project's relay ran %q", r)
 	}
 
 	// A network where this computer has not met its group: the user names

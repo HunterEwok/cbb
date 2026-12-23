@@ -244,8 +244,11 @@ targets:
         buildPhase: resources
       - Watch
       - Shared/WatchState.swift
-      # The phone's colours.
+      # The phone's colours, the connection symbol with the two switches, and
+      # the reasons in words.
       - CBB/Theme
+      - CBB/Views/ConnectionMark.swift
+      - CBB/Views/WhyView.swift
     dependencies:
       # The kit's engine, for the watch's own network (D-146).
       - package: CBBKit

@@ -82,7 +82,7 @@ final class CBBMacTests: XCTestCase {
         s.update = "0.6.1"
         s.bug = true
         var blocked = Cbb_Api_V1_Why()
-        blocked.code = "tunnel_blocked"
+        blocked.code = "host_silent"
         blocked.level = .stop
         blocked.device.name = "pi"
         blocked.detail = "no answer"
@@ -114,7 +114,7 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(st.bug)
         XCTAssertFalse(st.removed)
         XCTAssertNil(st.away)
-        XCTAssertEqual(st.why.map(\.code), ["tunnel_blocked", "muted", "newer"])
+        XCTAssertEqual(st.why.map(\.code), ["host_silent", "muted", "newer"])
         XCTAssertEqual(st.why[0].level, "stop")
         XCTAssertEqual(st.why[0].device, "pi")
         XCTAssertNotNil(st.why[1].until)
@@ -133,12 +133,9 @@ final class CBBMacTests: XCTestCase {
     /// sync") has words of its own.
     func testWhyWords() {
         let codes = [
-            "admins_conflict", "admits_conflict", "alone", "away_off", "change_arriving", "checkpoint_stuck", "clock_off",
-            "copy_waits", "devices_muted", "devices_offline", "devices_sync_off", "entries_stale", "forwarder_down",
-            "frozen", "hub_not_met", "hub_unreachable", "hub_waiting", "muted", "new_network", "newer", "no_hub", "no_proof",
-            "no_secrets_here", "not_in_group", "not_met", "nothing_here", "only_device", "owner_disagrees", "recovery_fork",
-            "relay_down", "removed", "root_two_histories", "secrets_stopped", "stopped", "sync_off",
-            "tunnel_blocked", "unreached", "update",
+            "alone", "away_off", "broken", "clock_off", "devices_muted", "devices_offline", "devices_sync_off", "host_silent",
+            "muted", "new_network", "newer", "no_hub", "no_proof", "not_in_group", "not_met", "nothing_here", "removed",
+            "stopped", "sync_off", "update",
         ]
         for code in codes {
             XCTAssertNotEqual(WhyList.title(WhyReason(code: code, level: "stop")), Text(verbatim: code), code)
@@ -163,6 +160,29 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(alerts[0].unmute)
         XCTAssertTrue(GroupAlerts.lines(Status()).isEmpty)
         XCTAssertTrue(GroupAlerts.lines(nil).isEmpty)
+    }
+
+    /// The symbol at the bottom of the window (HM22), and this Mac's own
+    /// tile, which is online whatever the service's list says.
+    @MainActor
+    func testConnection() throws {
+        let model = MacModel(defaults: try XCTUnwrap(UserDefaults(suiteName: "cbb-mac-connection-test")))
+        var s = Cbb_Api_V1_EngineStatusResult()
+        s.group = "g"
+        func shown(internet: Bool) -> Connection {
+            var away = Cbb_Api_V1_Away()
+            away.on = internet
+            model.show(status: Status(hello: .init(), status: s, group: .init(), away: away, notices: []), devices: [], view: .init())
+            return model.connection
+        }
+        XCTAssertEqual(shown(internet: true), .good)
+        XCTAssertEqual(shown(internet: false), .local)
+        s.standing.syncOff = true
+        XCTAssertEqual(shown(internet: true), .off)
+        var me = Cbb_Api_V1_Device()
+        me.self_p = true
+        XCTAssertTrue(Device(me).online)
+        XCTAssertFalse(Device(Cbb_Api_V1_Device()).online)
     }
 
     /// The member's notices read in a sentence each, with the devices by
@@ -211,6 +231,21 @@ final class CBBMacTests: XCTestCase {
         let (text, detail) = MacModel.summary(rights)
         XCTAssertEqual(text, String(localized: "Only an admin can do this."))
         XCTAssertTrue(detail.contains("only an admin does this"), detail)
+        for code in ["bus/not_built", "engine/not_written"] {
+            let (text, detail) = MacModel.summary(ApiFailure(code: code, kind: .refused, message: "CBB cannot do this yet."))
+            XCTAssertEqual(text, String(localized: "CBB cannot do this yet."))
+            XCTAssertTrue(detail.contains(code), detail)
+        }
+        let own = [
+            "clip/too_long": String(localized: "This text is too long."),
+            "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device."),
+            "group/already": String(localized: "This device is already in a group."),
+            "group/none": String(localized: "This device is in no group."),
+            "away/consent": String(localized: "Allow sync over the internet first."),
+        ]
+        for (code, text) in own {
+            XCTAssertEqual(MacModel.summary(ApiFailure(code: code, kind: .refused, message: "no")).0, text, code)
+        }
         let gone = ApiFailure(code: "core/failed", kind: .failed, message: "MacBook: the device is not connected")
         XCTAssertEqual(MacModel.summary(gone).0, String(localized: "The device is not connected. Try again when it shows as connected."))
         XCTAssertEqual(MacModel.summary(ApiFailure(code: "core/failed", kind: .failed, message: "something")).0,
@@ -281,6 +316,31 @@ final class CBBMacTests: XCTestCase {
         XCTAssertNil(MacModel.shownCode("12a456"))
         XCTAssertNil(MacModel.shownCode("1234567"))
         XCTAssertNil(MacModel.shownCode("١٢٣٤٥٦"), "only ASCII digits")
+    }
+
+    /// The app opens anew only when its bundle on disk names another
+    /// version or build; a bundle half replaced says nothing.
+    func testReplacedApp() throws {
+        let app = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-app-\(UUID().uuidString)")
+        let contents = app.appendingPathComponent("Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: app) }
+        func put(_ info: [String: Any]) throws {
+            try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+                .write(to: contents.appendingPathComponent("Info.plist"))
+        }
+        let running = AppUpdate.version(["CFBundleShortVersionString": "0.7.0", "CFBundleVersion": "70"])
+        XCTAssertEqual(running, "0.7.0 (70)")
+        XCTAssertFalse(AppUpdate.replaced(running, at: app))
+        try put(["CFBundleShortVersionString": "0.7.0", "CFBundleVersion": "70"])
+        XCTAssertFalse(AppUpdate.replaced(running, at: app))
+        XCTAssertFalse(AppUpdate.replaced(nil, at: app))
+        try put(["CFBundleShortVersionString": "0.7.0", "CFBundleVersion": "71"])
+        XCTAssertTrue(AppUpdate.replaced(running, at: app))
+        try put(["CFBundleShortVersionString": "0.7.1", "CFBundleVersion": "70"])
+        XCTAssertTrue(AppUpdate.replaced(running, at: app))
+        try put(["CFBundleName": "CBB"])
+        XCTAssertFalse(AppUpdate.replaced(running, at: app))
     }
 
     func testAdminFailure() {

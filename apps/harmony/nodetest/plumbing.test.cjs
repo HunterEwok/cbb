@@ -290,6 +290,13 @@ describe('the engine\'s handle', () => {
     assert.strictEqual(words('core/failed', V1.Error.Kind.FAILED, 'Desk: the device is not connected'), 'error_device_not_connected');
     assert.strictEqual(words('join/not_invite', V1.Error.Kind.REFUSED, 'no'), 'error_invite_not');
     assert.strictEqual(words('rights/admin', V1.Error.Kind.REFUSED, 'no'), 'error_only_admin');
+    assert.strictEqual(words('bus/not_built', V1.Error.Kind.REFUSED, 'no'), 'error_not_yet');
+    assert.strictEqual(words('engine/not_written', V1.Error.Kind.REFUSED, 'no'), 'error_not_yet');
+    assert.strictEqual(words('clip/too_long', V1.Error.Kind.REFUSED, 'no'), 'error_too_long');
+    assert.strictEqual(words('records/newer', V1.Error.Kind.REFUSED, 'no'), 'error_saved_newer');
+    assert.strictEqual(words('group/already', V1.Error.Kind.REFUSED, 'no'), 'error_in_group');
+    assert.strictEqual(words('group/none', V1.Error.Kind.REFUSED, 'no'), 'why_not_in_group_t');
+    assert.strictEqual(words('away/consent', V1.Error.Kind.REFUSED, 'no'), 'error_consent');
     assert.strictEqual(words('engine/unavailable', V1.Error.Kind.UNAVAILABLE, 'no'), 'error_unavailable_here');
     assert.strictEqual(words('engine/bug', V1.Error.Kind.BUG, 'no'), 'error_broken');
     assert.strictEqual(words('core/failed', V1.Error.Kind.FAILED, 'no'), 'error_generic');

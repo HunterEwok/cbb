@@ -52,7 +52,7 @@ func documentedReasons(t *testing.T) []control.WhyReason {
 		}
 		out = append(out, r)
 	}
-	if len(out) < 30 {
+	if len(out) < 20 {
 		t.Fatalf("read %d codes from docs/apps.md", len(out))
 	}
 	return out
@@ -60,9 +60,9 @@ func documentedReasons(t *testing.T) []control.WhyReason {
 
 // named are the reasons whose sentence names the devices it is about, in
 // the words every app shares (apps/ios WhyView.swift, apps/android Why.kt,
-// apps/silica WhySection.qml): the hub that does not answer, and the
-// devices admitted twice or not reaching this computer.
-var named = map[string]bool{"tunnel_blocked": true, "hub_unreachable": true, "host_silent": true, "admits_conflict": true, "unreached": true}
+// apps/silica WhySection.qml): the main device that does not answer, and
+// the devices that are offline, have sync off or are muted.
+var named = map[string]bool{"host_silent": true, "devices_offline": true, "devices_sync_off": true, "devices_muted": true}
 
 // why: the window's Why it does not sync shows every code of the table in
 // words of its own, never the bare code, naming the devices where the

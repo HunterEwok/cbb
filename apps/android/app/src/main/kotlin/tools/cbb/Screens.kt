@@ -104,8 +104,6 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The terms of the project's forwarder and relay, in the reader's language. */
-
 /** Picks the screen, and asks once for the local network, which finding the computers needs on Android 17. */
 @Composable
 fun Root(model: AppModel) {
@@ -502,7 +500,7 @@ internal fun AddDeviceScreen(model: AppModel, close: () -> Unit) {
 /**
  * Settings (docs/apps.md, Settings): the basic ones first (the look,
  * notifications, sending copies by themselves, the watch, the recovery key
- * on the root), then the switch for the advanced ones (over the internet, the
+ * on the root), then the switch for the advanced ones (the
  * group's rules for admins), leaving the group and about. No long text
  * under an item: a tip says it once, until it is closed.
  */
@@ -533,7 +531,6 @@ internal fun ColumnScope.SettingsContent(model: AppModel, part: SettingsPart?) {
             if (home) Notifications(model.notifier)
             // A TV sends no copies of its own: the service there is only the paste target.
             if (home && !model.isTv) AutoSend()
-            if (WatchLink.available && home && model.devices.any { it.isSelf && it.isRoot }) WatchSection(model)
         }
         if (shows(SettingsPart.RECOVERY) && home && model.isRoot) RecoverySection(model)
         if (shows(SettingsPart.RECOVERY) && home && !model.isRoot) ChangeRootSection(model)
@@ -550,9 +547,6 @@ internal fun ColumnScope.SettingsContent(model: AppModel, part: SettingsPart?) {
             }
         }
         if (more(SettingsPart.WHY)) WhySection(model, model.settings.showsErrorDetails)
-        if (more(SettingsPart.AWAY)) {
-            model.blindRelay?.let { BlindRelaySection(model, it) }
-        }
         if (more(SettingsPart.SHARE) && !model.isTv) ShareAsk(model)
         if (more(SettingsPart.GROUP)) {
             model.ttlMS?.let { LifetimeSection(model, it) }
@@ -744,146 +738,6 @@ private fun AutoSend() {
                 }
             }
         }
-    }
-}
-
-/** The root phone makes its Wear OS watch an admin, for the emergency actions (docs/protocol.md, section 10). */
-@Composable
-private fun WatchSection(model: AppModel) {
-    val palette = LocalPalette.current
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    val watches = model.devices.filter { it.role == "watch" }
-    Section(stringResource(R.string.watch_title)) {
-        Column(Modifier.padding(Tokens.spacingMedium), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-            watches.forEach { Text(it.name, fontWeight = FontWeight.SemiBold) }
-            // The Wear OS watch does not join a group of 0.6 yet (D-140 is built on
-            // the Apple Watch first).
-            val later = !LiveGroup.WEAR_JOINS
-            if (watches.isEmpty() && !later) {
-                Button(onClick = {
-                    busy = true
-                    scope.launch {
-                        model.addWatch()
-                        busy = false
-                    }
-                }, enabled = !busy) { Text(stringResource(R.string.watch_make_admin)) }
-            }
-            model.watchNote?.let { NoteText(it) }
-            Text(
-                stringResource(if (later) R.string.watch_later else if (watches.isEmpty()) R.string.watch_body else R.string.watch_replace),
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.textDim,
-            )
-        }
-    }
-}
-
-/** Where the group's devices meet without a hub: nowhere, the project's relay or the user's own. */
-private enum class RelayChoice { OFF, PROJECT, OWN }
-
-/**
- * The blind relay (docs/design.md, "Blind relay"): where the phone stands
- * there, its address and key, and what it learns, which the user reads and
- * accepts before the phone meets the group there.
- */
-@Composable
-private fun BlindRelaySection(model: AppModel, relay: AppModel.BlindRelay) {
-    val palette = LocalPalette.current
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var asking by remember { mutableStateOf(false) }
-    var choice by remember(relay.relay, relay.project) { mutableStateOf<RelayChoice?>(null) }
-    var address by rememberSaveable(relay.relay) { mutableStateOf(relay.relay?.endpoint ?: "") }
-    var pin by rememberSaveable(relay.relay) { mutableStateOf(relay.relay?.pin ?: "") }
-    fun save() {
-        busy = true
-        scope.launch {
-            model.setRelay(address, pin)
-            busy = false
-        }
-    }
-    Section(stringResource(R.string.relay_title)) {
-        Column(Modifier.padding(Tokens.spacingMedium), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-            val status = when (relay.status) {
-                RelayOnPhone.Status.OFF -> stringResource(R.string.relay_off)
-                RelayOnPhone.Status.PAUSED -> stringResource(R.string.relay_paused)
-                RelayOnPhone.Status.CONNECTING -> stringResource(R.string.relay_connecting)
-                RelayOnPhone.Status.CONNECTED ->
-                    if (relay.online == 0) stringResource(R.string.relay_alone) else stringResource(R.string.relay_with, relay.online)
-                RelayOnPhone.Status.FAILED -> stringResource(R.string.relay_failed)
-            }
-            Text(status, color = if (relay.status == RelayOnPhone.Status.CONNECTED) palette.accent else palette.textDim)
-            // The relay's error underneath, when details are on.
-            relay.error?.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = palette.textDim) }
-            // The root key renews the group's server credentials when the app opens.
-            if (relay.periodOverdue) Text("⚠ " + stringResource(R.string.period_overdue), style = MaterialTheme.typography.bodySmall, color = palette.textDim)
-            // On a group of 0.6 the relay is the group's, which only the root sets.
-            if (!relay.editable) {
-                Tip(R.string.relay_by_root)
-                return@Column
-            }
-            // Off, the project's (cbb.tools, filled in) or the user's own,
-            // as the iPhone and the Mac offer it.
-            val current = when {
-                relay.relay == null -> RelayChoice.OFF
-                relay.project -> RelayChoice.PROJECT
-                else -> RelayChoice.OWN
-            }
-            val shown = choice ?: current
-            Choice(stringResource(R.string.server_off), shown == RelayChoice.OFF) {
-                choice = RelayChoice.OFF
-                if (current != RelayChoice.OFF) {
-                    address = ""
-                    pin = ""
-                    save()
-                }
-            }
-            Choice(stringResource(R.string.server_project), shown == RelayChoice.PROJECT) {
-                choice = RelayChoice.PROJECT
-                if (current != RelayChoice.PROJECT) {
-                    address = model.group.PROJECT
-                    pin = model.group.PROJECT
-                    asking = true
-                }
-            }
-            Choice(stringResource(R.string.server_own), shown == RelayChoice.OWN) { choice = RelayChoice.OWN }
-            if (shown == RelayChoice.PROJECT) Text("cbb.tools", fontFamily = FontFamily.Monospace, color = palette.textDim)
-            if (shown == RelayChoice.OWN) {
-                OutlinedTextField(
-                    value = address.takeIf { it != model.group.PROJECT } ?: "",
-                    onValueChange = { address = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.relay_address)) },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = pin.takeIf { it != model.group.PROJECT } ?: "",
-                    onValueChange = { pin = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.relay_key)) },
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val changed = address != (relay.relay?.endpoint ?: "") || pin != (relay.relay?.pin ?: "")
-                AccentButton(
-                    stringResource(R.string.relay_meet),
-                    enabled = changed && !busy && address.isNotBlank() && pin.isNotBlank(),
-                    onClick = { asking = true },
-                )
-            }
-            model.relayNote?.let { NoteText(it) }
-            Tip(R.string.relay_body)
-        }
-    }
-    if (asking) {
-        Confirm(stringResource(R.string.relay_ask_title), stringResource(R.string.relay_ask_body), stringResource(R.string.relay_meet),
-            dismiss = {
-                asking = false
-                choice = null
-            }, confirm = ::save)
     }
 }
 

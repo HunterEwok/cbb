@@ -1049,14 +1049,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "apps/android/app/src/main/kotlin/tools/cbb/LiveGroup.kt"
-what = "Suppress UNUSED_PARAMETER"
-count = 3
-reason = "the Wear OS watch's calls, which sign nothing from the watch yet (D-140 is built on the Apple Watch first): the parameters are the interface's"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "apps/android/app/src/main/kotlin/tools/cbb/SendActivity.kt"
 what = "Suppress DEPRECATION"
 reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"

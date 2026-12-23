@@ -252,20 +252,6 @@ export class Member {
   @Trace awayStatus: string = 'off';
   @Trace awayHub: string = '';
   @Trace awayError: string = '';
-  // The blind relay the phone meets the group at, "" for none, and whether
-  // the link is up.
-  @Trace relayAt: string = '';
-  // The relay is the project's (cbb.tools), named rather than shown by its
-  // address.
-  @Trace relayProject: boolean = false;
-  // On the root phone, the group's server credentials expired: its relay
-  // and its hubs' forwarders take nobody until the root key renews them.
-  @Trace periodOverdue: boolean = false;
-  @Trace relayConnected: boolean = false;
-  @Trace relayOnline: number = 0;
-  @Trace relayError: string = '';
-  // The root's next period of the server credentials waits for the user.
-  @Trace periodDue: boolean = false;
   // This phone's device ID in hex, the group's ID and its role (root,
   // admin or member), once the engine runs a group.
   @Trace me: string = '';
@@ -295,7 +281,6 @@ export class Member {
   private timer: number = -1;
   private dir: string = '';
   private awayFailure: string = '';
-  private periodDueAway: boolean = false;
   // Bumped by every change of the pasteboard, so that a secret leaves it
   // only when nothing replaced it.
   private boardChanges: number = 0;
@@ -439,7 +424,6 @@ export class Member {
     this.group = '';
     this.role = '';
     this.readAway(undefined);
-    this.periodDue = false;
   }
 
   // Takes this phone out of its group (D-83): the engine stops and deletes
@@ -889,8 +873,7 @@ export class Member {
     this.readStanding(a.ok.standing);
   }
 
-  // Turns sync over the internet on, with new tunnel keys that the hellos offer
-  // the group's hubs, or off, forgetting them; on is the person's consent to
+  // Turns sync over the internet on or off; on is the person's consent to
   // reach a server on the internet.
   async setAway(on: boolean): Promise<void> {
     const a = await this.req({ awaySet: { on: on, consent: on } }, 'away: set');
@@ -1116,9 +1099,6 @@ export class Member {
     // A pause or a mute that ran out ends on its own; the engine tells of
     // it, and of the devices, as they change.
     await this.pollAway();
-    if (this.periodDueAway !== this.periodDue) {
-      this.periodDue = this.periodDueAway;
-    }
   }
 
   private attestFetched: number = 0;
@@ -1193,10 +1173,6 @@ export class Member {
       Errors.log(`away: ${f.message} (${f.details})`);
       return;
     }
-    this.periodDueAway = a.ok.away?.periodDue === true;
-    if (this.periodOverdue !== (a.ok.away?.periodOverdue === true)) {
-      this.periodOverdue = a.ok.away?.periodOverdue === true;
-    }
     this.readAway(a.ok.away);
   }
 
@@ -1241,20 +1217,6 @@ export class Member {
     }
     if (hubName !== this.awayHub) {
       this.awayHub = hubName;
-    }
-    const r = away?.relay;
-    const relayAt = r?.endpoint ?? '';
-    const relayConnected = r?.connected === true;
-    const relayOnline = r?.online ?? 0;
-    const relayError = (r?.error ?? '').length > 0 ? Errors.shown(new Failure(r?.error ?? '', r?.detail ?? '')) : '';
-    const relayProject = r?.project === true;
-    if (relayAt !== this.relayAt || relayConnected !== this.relayConnected || relayOnline !== this.relayOnline ||
-      relayError !== this.relayError || relayProject !== this.relayProject) {
-      this.relayAt = relayAt;
-      this.relayProject = relayProject;
-      this.relayConnected = relayConnected;
-      this.relayOnline = relayOnline;
-      this.relayError = relayError;
     }
   }
 

@@ -4,90 +4,21 @@
 package tools.cbb
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The messages between the phone and the watch as values: equal by their bytes, and nothing read from what is not one. */
+/** The state between the phone and the watch as a value, and the themes both draw with. */
 class WatchStateValuesTest {
-    private val garbage = "[1,".toByteArray()
-
+    /** A phone app that sends no sync (one before it) reads as none; one that sends it is read. */
     @Test
-    fun nothingReadsFromNothing() {
-        assertNull(WatchState.Ask.decode(null))
-        assertNull(WatchState.Ask.decode(garbage))
-        assertNull(WatchState.Signed.decode(null))
-        assertNull(WatchState.Signed.decode(garbage))
-        assertNull(WatchState.Answer.decode(null))
-        assertNull(WatchState.Answer.decode(garbage))
-        assertNull(WatchState.KeyRequest.decode(null))
-        assertNull(WatchState.KeyRequest.decode(garbage))
-        assertNull(WatchState.Admission.decode(null))
-        assertNull(WatchState.Admission.decode(garbage))
-    }
-
-    @Test
-    fun signedIsEqualByEachPart() {
-        val s = WatchState.Signed(byteArrayOf(1), byteArrayOf(2), byteArrayOf(3))
-        assertEquals(s, WatchState.Signed(byteArrayOf(1), byteArrayOf(2), byteArrayOf(3)))
-        assertEquals(s.hashCode(), WatchState.Signed(byteArrayOf(1), byteArrayOf(9), byteArrayOf(9)).hashCode())
-        assertNotEquals(s, WatchState.Signed(byteArrayOf(9), byteArrayOf(2), byteArrayOf(3)))
-        assertNotEquals(s, WatchState.Signed(byteArrayOf(1), byteArrayOf(9), byteArrayOf(3)))
-        assertNotEquals(s, WatchState.Signed(byteArrayOf(1), byteArrayOf(2), byteArrayOf(9)))
-        assertFalse(s.equals("signed"))
-    }
-
-    @Test
-    fun answerIsEqualByEachPart() {
-        val a = WatchState.Answer(body = byteArrayOf(1), done = false, refused = null)
-        assertEquals(a, WatchState.Answer(body = byteArrayOf(1)))
-        assertEquals(WatchState.Answer(done = true), WatchState.Answer(done = true))
-        assertEquals(a.hashCode(), WatchState.Answer().hashCode())
-        assertNotEquals(a, WatchState.Answer(body = byteArrayOf(2)))
-        assertNotEquals(a, WatchState.Answer())
-        assertNotEquals(WatchState.Answer(), a)
-        assertNotEquals(a, WatchState.Answer(body = byteArrayOf(1), done = true))
-        assertNotEquals(a, WatchState.Answer(body = byteArrayOf(1), refused = "no"))
-        assertFalse(a.equals(1))
-    }
-
-    @Test
-    fun keyRequestIsEqualByEachPart() {
-        val k = WatchState.KeyRequest("d", "n", byteArrayOf(1), null)
-        assertEquals(k, WatchState.KeyRequest("d", "n", byteArrayOf(1), null))
-        assertEquals(k.hashCode(), WatchState.KeyRequest("d").hashCode())
-        assertNotEquals(k, WatchState.KeyRequest("e", "n", byteArrayOf(1), null))
-        assertNotEquals(k, WatchState.KeyRequest("d", "m", byteArrayOf(1), null))
-        assertNotEquals(k, WatchState.KeyRequest("d", "n", byteArrayOf(2), null))
-        assertNotEquals(k, WatchState.KeyRequest("d", "n", byteArrayOf(1), "no"))
-        assertFalse(k.equals("d"))
-    }
-
-    @Test
-    fun admissionIsEqualByEachPart() {
-        val a = WatchState.Admission("d", byteArrayOf(1), "g")
-        assertEquals(a, WatchState.Admission("d", byteArrayOf(1), "g"))
-        assertEquals(a.hashCode(), WatchState.Admission("d", byteArrayOf(2), "h").hashCode())
-        assertNotEquals(a, WatchState.Admission("e", byteArrayOf(1), "g"))
-        assertNotEquals(a, WatchState.Admission("d", byteArrayOf(2), "g"))
-        assertNotEquals(a, WatchState.Admission("d", byteArrayOf(1), "h"))
-        assertFalse(a.equals("d"))
-    }
-
-    /** A phone app that sends no sync or signs (one before them) reads as none; one that sends them is read. */
-    @Test
-    fun syncAndSignsMayBeMissing() {
+    fun syncMayBeMissing() {
         val old = WatchState.decode("""{"hasGroup":true}""".toByteArray())!!
         assertNull(old.sync)
-        assertNull(old.signs)
-        val now = WatchState.decode("""{"hasGroup":true,"sync":true,"signs":false,"group":"g"}""".toByteArray())!!
+        val now = WatchState.decode("""{"hasGroup":true,"sync":true}""".toByteArray())!!
         assertEquals(true, now.sync)
-        assertEquals(false, now.signs)
-        assertEquals("g", now.group)
-        assertNull(WatchState.decode("""{"hasGroup":true,"sync":null,"signs":null}""".toByteArray())!!.sync)
-        val on = WatchState(hasGroup = true, sync = true, signs = true)
+        assertNull(WatchState.decode("""{"hasGroup":true,"sync":null}""".toByteArray())!!.sync)
+        val on = WatchState(hasGroup = true, sync = true)
         assertEquals(on, WatchState.decode(on.encode()))
         // A device without its lists has none.
         val bare = WatchState.decode("""{"devices":[{"id":"a","name":"pi","collection":null}]}""".toByteArray())!!

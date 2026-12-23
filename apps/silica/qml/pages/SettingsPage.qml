@@ -111,14 +111,6 @@ Page {
                 visible: app.group !== ""
                 text: qsTr("Group")
             }
-            // Where the devices meet over the internet when the group has no
-            // hub: the root sets it, the others see where it stands.
-            ValueButton {
-                visible: app.member.running
-                label: qsTr("Blind relay")
-                value: app.member.relayAt !== "" ? app.member.relayAt : qsTr("Off")
-                onClicked: pageStack.push(Qt.resolvedUrl("RelayPage.qml"))
-            }
             // The root's settings, each signed with the root key: whether
             // the group requires attestation of its main device's and
             // admins' keys (an admin's key is always in hardware, D-151),

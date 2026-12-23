@@ -9,8 +9,8 @@ import UIKit
 /// The basic settings first: the look (theme, colour, language) as icons
 /// without a heading, notifications, the watch, moving the group here on
 /// a phone that is not the main device, the switch for the advanced ones, leaving the group, about. The
-/// advanced ones: over the internet (the hub, the relay) and, for admins, the group (copy lifetime, security level). No
-/// long texts under the items: a hard one has a tip, shown until closed.
+/// advanced ones: for admins, the group (copy lifetime, security level). No long
+/// texts under the items: a hard one has a tip, shown until closed.
 struct SettingsView: View {
     /// One part, as a big screen's sidebar opens it; nil for them all, as
     /// one page with the advanced ones behind their switch.
@@ -21,14 +21,6 @@ struct SettingsView: View {
     @Environment(\.palette) private var palette
     @Environment(\.openDevice) private var openDevice
     @EnvironmentObject private var model: AppModel
-    @State private var switching = false
-    @State private var relayAddress = ""
-    @State private var relayKey = ""
-    /// Where the root puts the group's relay: off, the project's at
-    /// cbb.tools, or its own; nil while it shows the group's.
-    @State private var relayChoice: RelayChoice?
-    /// Whether the question about what a relay learns is showing.
-    @State private var askingRelay = false
     /// Whether the change of the main device to this phone is showing.
     @State private var changeRoot = false
     /// Taps on the version; seven show the error details switch, as
@@ -37,9 +29,6 @@ struct SettingsView: View {
     @AppStorage("ShowErrorDetails") private var errorDetails = AppModel.showsErrorDetails
     @AppStorage("ShowErrorDetailsSwitch") private var detailsSwitch = UserDefaults.standard.bool(forKey: "ShowErrorDetailsSwitch")
     @AppStorage("AdvancedSettings") private var advanced = false
-    @AppStorage("RelaySettings") private var relaySettings = false
-    /// The hub's strict-network settings the person is asked to confirm.
-    @State private var tunnelTo: (obfuscate: Bool, vless: Bool)?
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -73,10 +62,6 @@ struct SettingsView: View {
         .background(AppBackground())
         .navigationTitle(part?.title ?? Text("Settings"))
         .sheet(isPresented: $changeRoot) { ChangeRootView() }
-        // Where sync over the internet stands comes with each revision of
-        // the app's state; the hub's strict networks are read again with
-        // each change of the devices.
-        .task(id: model.devices) { await model.refreshHubTunnel() }
     }
 
     /// The settings that concern this phone in its group.
@@ -103,11 +88,8 @@ struct SettingsView: View {
             NotificationKinds()
         }
         if part == nil ? advanced : part == .group {
-            if model.isAdmin, model.phase == .home {
-                lifetimeSection
-            }
-            if let level = model.keyLevel {
-                keyLevelSection(level)
+            if (model.isAdmin && model.phase == .home) || model.keyLevel != nil {
+                groupSection
             }
         }
         // Among the advanced ones (AV12): a rare step, for a lost main
@@ -120,27 +102,6 @@ struct SettingsView: View {
                 Text("With the group's recovery key, this phone becomes the main device, for example when the old one is lost.")
             }
             .listRowBackground(palette.surface)
-        }
-        // Last of the advanced ones, behind a switch of their own: the
-        // servers on the internet and the hub's strict networks, which the
-        // root and the admins set.
-        if part == nil, advanced, model.isAdmin, model.phase == .home {
-            Section {
-                Toggle(isOn: $relaySettings) {
-                    Text("Servers and networks").fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityIdentifier("relay-settings")
-            }
-            .listRowBackground(palette.surface)
-        }
-        if part == nil ? advanced && relaySettings && model.isAdmin && model.phase == .home : part == .away {
-            if let away = model.away {
-                awaySection(away)
-                if model.isAdmin { strictSection }
-            }
-            if let relay = model.blindRelay {
-                relaySection(relay)
-            }
         }
     }
 
@@ -226,44 +187,42 @@ struct SettingsView: View {
         return URL(string: "https://cbb.tools/\(site.contains(app) ? app : "en")/privacy.html")!
     }
 
-    /// Whether the group requires attestation of its main device's and
-    /// admins' keys, on the root phone (docs/guide/keys.md; D-151).
-    private func keyLevelSection(_ level: String) -> some View {
+    /// The group's rules: how long a copy and a secret live (D-129), on the
+    /// root and the admin phones, and whether the group requires attestation
+    /// of its main device's and admins' keys, on the root phone
+    /// (docs/guide/keys.md; D-151).
+    private var groupSection: some View {
         Section {
-            Toggle(isOn: Binding(get: { level == Records.proven }, set: { on in
-                Task { await model.setKeyLevel(on ? Records.proven : Records.hardware) }
-            })) {
-                Text("Require attestation")
+            if model.isAdmin, model.phase == .home {
+                Picker(selection: Binding(get: { model.ttlMS }, set: { new in Task { await model.setTtl(ms: new, secretMS: nil) } })) {
+                    ForEach(Self.choices(Self.ttlChoices, model.ttlMS), id: \.self) { ms in
+                        Text(Self.lifetime(ms)).tag(ms)
+                    }
+                } label: {
+                    Text("Copy lifetime")
+                }
+                Picker(selection: Binding(get: { model.secretTtlMS }, set: { new in Task { await model.setTtl(ms: nil, secretMS: new) } })) {
+                    ForEach(Self.choices(Self.secretTtlChoices, model.secretTtlMS), id: \.self) { ms in
+                        Text(Self.lifetime(ms)).tag(ms)
+                    }
+                } label: {
+                    Text("Secret lifetime")
+                }
+                TipView(SettingTip.copyLifetime)
+            }
+            if let level = model.keyLevel {
+                Toggle(isOn: Binding(get: { level == Records.proven }, set: { on in
+                    Task { await model.setKeyLevel(on ? Records.proven : Records.hardware) }
+                })) {
+                    Text("Require attestation")
+                }
             }
         } header: {
             Text("Group")
         } footer: {
-            Text("Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.")
-        }
-        .listRowBackground(palette.surface)
-    }
-
-    /// How long a copy and a secret live for the whole group (D-129), on
-    /// the root and the admin phones.
-    private var lifetimeSection: some View {
-        Section {
-            Picker(selection: Binding(get: { model.ttlMS }, set: { new in Task { await model.setTtl(ms: new, secretMS: nil) } })) {
-                ForEach(Self.choices(Self.ttlChoices, model.ttlMS), id: \.self) { ms in
-                    Text(Self.lifetime(ms)).tag(ms)
-                }
-            } label: {
-                Text("Copy lifetime")
+            if model.keyLevel != nil {
+                Text("Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.")
             }
-            Picker(selection: Binding(get: { model.secretTtlMS }, set: { new in Task { await model.setTtl(ms: nil, secretMS: new) } })) {
-                ForEach(Self.choices(Self.secretTtlChoices, model.secretTtlMS), id: \.self) { ms in
-                    Text(Self.lifetime(ms)).tag(ms)
-                }
-            } label: {
-                Text("Secret lifetime")
-            }
-            TipView(SettingTip.copyLifetime)
-        } header: {
-            Text("Group")
         }
         .listRowBackground(palette.surface)
     }
@@ -282,187 +241,9 @@ struct SettingsView: View {
         Duration.milliseconds(ms).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
     }
 
-    /// Sync over the internet: the switch, where it stands, and what it does.
-    private func awaySection(_ away: AppModel.Away) -> some View {
-        Section {
-            awayStatus(away)
-                .foregroundStyle(away.on && away.status == .connected ? palette.accent : palette.textDim)
-            if let error = away.error {
-                Text(verbatim: error).font(.caption).foregroundStyle(palette.danger)
-            }
-            if let note = model.awayNote {
-                Text(verbatim: note).font(.caption).foregroundStyle(palette.danger)
-            }
-        } header: {
-            Text("Internet")
-        }
-        .listRowBackground(palette.surface)
-    }
-
-    /// The group's hub on strict networks, as the Mac's Settings have it:
-    /// AmneziaWG for networks that block VPNs, VLESS too for networks that
-    /// let only the web through. The phone knows the hub's settings from
-    /// its offer, so while sync over the internet is off the switches rest.
-    @ViewBuilder private var strictSection: some View {
-        let t = model.hubTunnel
-        Section {
-            Toggle(isOn: Binding(get: { t?.obfuscated ?? false }, set: { tunnelTo = ($0, false) })) {
-                Text("Networks that block VPNs (AmneziaWG)").fixedSize(horizontal: false, vertical: true)
-            }
-            Toggle(isOn: Binding(get: { t?.vless ?? false }, set: { tunnelTo = (true, $0) })) {
-                Text("Networks that let only the web through (VLESS)").fixedSize(horizontal: false, vertical: true)
-            }
-            .disabled(t?.obfuscated != true)
-        } header: {
-            Text("Strict networks")
-        } footer: {
-            if t == nil {
-                Text("Off: the globe on Home turns it on.")
-            }
-        }
-        .disabled(t == nil || t.map { model.waiting.contains($0.hub) } == true)
-        .listRowBackground(palette.surface)
-        .confirmationDialog(Text("Change how the hub's tunnel hides?"),
-                            isPresented: Binding(get: { tunnelTo != nil }, set: { if !$0 { tunnelTo = nil } }),
-                            titleVisibility: .visible) {
-            Button(String(localized: "Change", bundle: .app)) {
-                if let to = tunnelTo { Task { await model.setHubTunnel(obfuscate: to.obfuscate, vless: to.vless) } }
-            }
-        } message: {
-            if tunnelTo?.vless == true {
-                Text("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings on the local network.")
-            } else {
-                Text("Your devices get the new settings on the local network.")
-            }
-        }
-    }
-
-    private func awayStatus(_ away: AppModel.Away) -> Text {
-        guard away.on else { return Text("Off: the globe on Home turns it on.") }
-        switch away.status {
-        case .atHome: return Text("Local network: syncing directly.")
-        case .connecting: return Text("Connecting to the hub through the tunnel…")
-        case .connected:
-            if let name = away.hub.flatMap({ id in model.devices.first { $0.id == id }?.name }) {
-                return Text("Connected to the hub \(name) through the tunnel.")
-            }
-            return Text("Connected to the hub through the tunnel.")
-        case .off, .waitingForHub: return Text("Waiting for the hub: open the app once on the hub's local network.")
-        }
-    }
 }
 
-extension SettingsView {
-    /// The blind relay (docs/design.md, "Blind relay"): where the phone
-    /// stands there, its address and key, and what it learns, which the
-    /// user reads and accepts before the phone meets the group there.
-    func relaySection(_ relay: AppModel.BlindRelay) -> some View {
-        Section {
-            TipView(SettingTip.relay)
-            relayStatus(relay)
-                .foregroundStyle(relay.status == .connected ? palette.accent : palette.textDim)
-            // The relay's error underneath, when details are on.
-            if let error = relay.error, AppModel.showsErrorDetails {
-                Text(verbatim: error).font(.caption).foregroundStyle(palette.textDim)
-            }
-            // The root key renews the group's server credentials when the app opens.
-            if relay.periodOverdue {
-                Text("The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.")
-                    .font(.caption)
-                    .foregroundStyle(palette.textDim)
-            }
-            // On a group of 0.6 the relay is the group's, which only the root
-            // sets: off, the project's (filled in, not edited) or its own.
-            let current: RelayChoice = relay.relay == nil ? .off : relay.project ? .project : .own
-            let shown = relayChoice ?? current
-            if relay.editable {
-                Picker(selection: Binding(get: { shown }, set: { relayChoice = $0 })) {
-                    Text("Off").tag(RelayChoice.off)
-                    Text("Project server").tag(RelayChoice.project)
-                    Text("Your own server").tag(RelayChoice.own)
-                } label: { Text("Blind relay") }
-            }
-            if relay.editable, shown != .own {
-                if shown == .project {
-                    LabeledContent { Text(verbatim: "cbb.tools").monospaced() } label: { Text("Address") }
-                }
-                Button {
-                    if shown == .off { saveRelay() } else { askingRelay = true }
-                } label: {
-                    Text(shown == .off ? "Leave the relay" : "Meet at this relay")
-                }
-                .disabled(switching || shown == current)
-            } else if relay.editable {
-                TextField(text: $relayAddress) { Text("Relay address, such as 198.51.100.9:8764") }
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.numbersAndPunctuation)
-                TextField(text: $relayKey) { Text("Relay key, 44 characters") }
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .font(.system(.body, design: .monospaced))
-                let empty = relayAddress.trimmingCharacters(in: .whitespaces).isEmpty && relayKey.trimmingCharacters(in: .whitespaces).isEmpty
-                Button {
-                    if empty {
-                        saveRelay()
-                    } else {
-                        askingRelay = true
-                    }
-                } label: {
-                    Text(empty ? "Leave the relay" : "Meet at this relay")
-                }
-                .disabled(switching || (relayAddress == (relay.relay?.endpoint ?? "") && relayKey == (relay.relay?.pin ?? "")))
-            } else {
-                Text("The group's main device sets the relay for every device.")
-                    .font(.caption).foregroundStyle(palette.textDim)
-            }
-            if let note = model.relayNote {
-                Text(verbatim: note).font(.caption).foregroundStyle(palette.danger)
-            }
-        } header: {
-            Text("Blind relay")
-        }
-        .listRowBackground(palette.surface)
-        .onAppear {
-            relayAddress = relay.project ? "" : relay.relay?.endpoint ?? ""
-            relayKey = relay.relay?.pin ?? ""
-        }
-        .alert(Text("Meet at this relay?"), isPresented: $askingRelay) {
-            Button { saveRelay() } label: { Text("Meet at this relay") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group's own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.")
-        }
-    }
-
-    private func saveRelay() {
-        switching = true
-        let (address, pin): (String, String) = switch relayChoice {
-        case .off?: ("", "")
-        case .project?: ("default", "default")
-        default: (relayAddress, relayKey)
-        }
-        Task {
-            await model.setRelay(address: address, pin: pin)
-            relayChoice = nil
-            switching = false
-        }
-    }
-
-    private func relayStatus(_ relay: AppModel.BlindRelay) -> Text {
-        switch relay.status {
-        case .off: return Text("Off: this phone meets nobody at a relay.")
-        case .paused: return Text("Waiting for the app: the relay works while the app is open.")
-        case .connecting: return Text("Connecting to the relay…")
-        case .connected:
-            return relay.online == 0 ? Text("At the relay: no other device of the group is there now.")
-                : Text("At the relay with \(relay.online) devices of the group.")
-        case .failed: return Text("The relay does not take this phone. Check its address and key.")
-        }
-    }
-}
-
-/// The ten themes as round swatches, each its background and its accent,
+/// The themes as round swatches, each its background and its accent,
 /// the chosen one ringed and ticked.
 struct ThemeSwatches: View {
     @Binding var selection: String
@@ -605,19 +386,17 @@ extension SettingsView {
 }
 
 /// A part of the settings, as a big screen's sidebar lists them: the look,
-/// notifications (and the watch), moving the group here, over the
-/// internet (the hub's forwarder and the relay), the group's rules for
+/// notifications (and the watch), moving the group here, the group's rules for
 /// admins, and about (leaving the group too). Why it does not sync is no
 /// setting: Home shows it when something is wrong.
 enum SettingsPart: String, CaseIterable, Hashable {
-    case look, notifications, recovery, away, group, about
+    case look, notifications, recovery, group, about
 
     var title: Text {
         switch self {
         case .look: Text("Appearance")
         case .notifications: Text("Notifications")
         case .recovery: Text("Recovery key")
-        case .away: Text("Internet")
         case .group: Text("Group")
         case .about: Text("About")
         }
@@ -628,7 +407,6 @@ enum SettingsPart: String, CaseIterable, Hashable {
         case .look: "circle.lefthalf.filled"
         case .notifications: "bell"
         case .recovery: "key"
-        case .away: "globe"
         case .group: "person.3"
         case .about: "info.circle"
         }
@@ -640,7 +418,6 @@ enum SettingsPart: String, CaseIterable, Hashable {
         // Moving the group to this phone; the root's recovery key is
         // shown once, when the group is made, and Settings has nothing of it.
         case .recovery: !model.isRoot && model.phase == .home
-        case .away: model.away != nil || model.blindRelay != nil
         case .group: (model.isAdmin && model.phase == .home) || model.keyLevel != nil
         default: true
         }
@@ -752,8 +529,6 @@ struct SettingTip: Tip {
     let title: Text
     let message: Text?
 
-    static let relay = SettingTip(id: "relay", title: Text("Blind relay"),
-        message: Text("For a group without a hub: the devices meet at a relay. It cannot read the clipboard, but it sees which devices are online and talk to each other."))
     static let copyLifetime = SettingTip(id: "copyLifetime", title: Text("Copy lifetime"),
         message: Text("How long the latest copy shows as received, for the whole group. A secret also leaves the clipboard when its time is up."))
 }
@@ -772,6 +547,14 @@ struct WhyScreen: View {
         Form {
             WhyList(reasons: reasons, details: errorDetails, button: button)
                 .listRowBackground(palette.surface)
+            if let error = model.away?.error {
+                Section {
+                    Text(verbatim: error).textSelection(.enabled)
+                } header: {
+                    Text("Internet")
+                }
+                .listRowBackground(palette.surface)
+            }
         }
         .scrollContentBackground(.hidden)
         .background(AppBackground())
@@ -784,7 +567,7 @@ struct WhyScreen: View {
             } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
+            Text("When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.")
         }
     }
 
@@ -812,12 +595,6 @@ struct WhyScreen: View {
         await model.setAway(true)
         reasons = await model.why()
     }
-}
-
-/// Where the group's blind relay is: none, the project's at cbb.tools, or
-/// the user's own by its address and key.
-enum RelayChoice: Hashable {
-    case off, project, own
 }
 
 private struct OpenDeviceKey: EnvironmentKey {

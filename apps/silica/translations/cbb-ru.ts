@@ -77,8 +77,8 @@
         <translation>Включить</translation>
     </message>
     <message>
-        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>Когда телефон не в локальной сети, он синхронизируется через туннель WireGuard вашего собственного хаба: компьютера группы, настроенного командой cbb global hub. Его порт доступен из интернета, но только через WireGuard с ключами группы. Хаб ответит этому телефону, когда тот в следующий раз подключится к локальной сети хаба. Больше никуда ничего не уходит, а без туннеля нет и соединения. При выключении телефон забывает свой ключ туннеля.</translation>
+        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
+        <translation>Когда это устройство не в локальной сети, оно синхронизируется через собственный хаб вашей группы, со сквозным шифрованием.</translation>
     </message>
 </context>
 <context>
@@ -557,8 +557,20 @@
         <translation>%1 выполняет это быстрое действие только для других устройств.</translation>
     </message>
     <message>
+        <source>A newer version of CBB saved this group. Update CBB on this device.</source>
+        <translation>Эту группу сохранила более новая версия CBB. Обновите CBB на этом устройстве.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>Чтобы добавить устройство, нужен PIN администратора.</translation>
+    </message>
+    <message>
+        <source>Allow sync over the internet first.</source>
+        <translation>Сначала разрешите синхронизацию через интернет.</translation>
+    </message>
+    <message>
+        <source>CBB cannot do this yet.</source>
+        <translation>CBB пока этого не умеет.</translation>
     </message>
     <message>
         <source>Choose a PIN of at least six digits that is not easy to guess.</source>
@@ -649,10 +661,6 @@
         <translation>Устройство</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>Устройство не вставило текст.</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>Устройство не приняло команду.</translation>
     </message>
@@ -683,10 +691,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>Телефону не удалось сохранить свой ключ.</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>Телефону не удалось сохранить группу.</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -757,6 +761,14 @@
         <translation>Это устройство пока не умеет это делать.</translation>
     </message>
     <message>
+        <source>This device is already in a group.</source>
+        <translation>Это устройство уже в группе.</translation>
+    </message>
+    <message>
+        <source>This device is in no group.</source>
+        <translation>Это устройство не в группе.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Это не приглашение CBB.</translation>
     </message>
@@ -779,6 +791,10 @@
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>На %1 это быстрое действие выключено. Его пользователь включает его там командой sudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>This text is too long.</source>
+        <translation>Этот текст слишком длинный.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -1171,16 +1187,8 @@
         <translation>Проверить ключ снова</translation>
     </message>
     <message>
-        <source>Connected to the hub %1 through the tunnel.</source>
-        <translation>Подключено к хабу %1 через туннель.</translation>
-    </message>
-    <message>
-        <source>Connected to the hub through the tunnel.</source>
-        <translation>Подключено к хабу через туннель.</translation>
-    </message>
-    <message>
-        <source>Connecting to the hub through the tunnel…</source>
-        <translation>Подключение к хабу через туннель…</translation>
+        <source>Connecting to the hub…</source>
+        <translation>Подключение к хабу…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1255,10 +1263,6 @@
         <translation>Выключить, пока не включу</translation>
     </message>
     <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>Локальная сеть: синхронизация напрямую.</translation>
-    </message>
-    <message>
         <source>Send an invitation</source>
         <translation>Отправить приглашение</translation>
     </message>
@@ -1299,6 +1303,14 @@
         <translation>Это устройство заглушено: его копии не доходят до группы.</translation>
     </message>
     <message>
+        <source>Through the hub %1.</source>
+        <translation>Через хаб %1.</translation>
+    </message>
+    <message>
+        <source>Through your hub.</source>
+        <translation>Через ваш хаб.</translation>
+    </message>
+    <message>
         <source>Turn Internet off</source>
         <translation>Выключить «Интернет»</translation>
     </message>
@@ -1319,8 +1331,8 @@
         <translation>Набрать буфер обмена на %1</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
-        <translation>Ждём хаб: один раз откройте приложение в локальной сети хаба.</translation>
+        <source>Waiting for the hub.</source>
+        <translation>Ждём хаб.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1633,89 +1645,10 @@
     </message>
 </context>
 <context>
-    <name>RelayDialog</name>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>Встречаться на этом ретрансляторе</translation>
-    </message>
-    <message>
-        <source>Meet at this relay?</source>
-        <translation>Встречаться на этом ретрансляторе?</translation>
-    </message>
-    <message>
-        <source>The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group's own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.</source>
-        <translation>Буфер обмена остаётся зашифрованным от устройства до устройства: ретранслятор не может его прочитать или выдать себя за устройство. Но пока устройства им пользуются, он узнаёт, какие устройства группы в сети и их интернет-адреса, а также какие из них общаются друг с другом, когда и сколько передают. Собственный хаб группы ничего из этого не раскрывает. Используйте свой ретранслятор или тот, чьему владельцу вы это доверяете.</translation>
-    </message>
-</context>
-<context>
     <name>RelayPage</name>
-    <message>
-        <source>At the relay: no other device of the group is there now.</source>
-        <translation>На ретрансляторе: других устройств группы там сейчас нет.</translation>
-    </message>
-    <message>
-        <source>At the relay; devices of the group there: %1.</source>
-        <translation>На ретрансляторе, устройств группы там: %1.</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>Слепой ретранслятор</translation>
-    </message>
-    <message>
-        <source>Connecting to the relay…</source>
-        <translation>Подключение к ретранслятору…</translation>
-    </message>
-    <message>
-        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
-        <translation>Для группы без хаба: устройства встречаются на ретрансляторе через интернет. По умолчанию выключен.</translation>
-    </message>
-    <message>
-        <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
-        <translation>Укажите адрес ретранслятора с портом и его ключ, как их выводит cbb relay, или оставьте оба поля пустыми.</translation>
-    </message>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>Встречаться на этом ретрансляторе</translation>
-    </message>
     <message>
         <source>Off</source>
         <translation>Выключено</translation>
-    </message>
-    <message>
-        <source>Off: this phone meets nobody at a relay.</source>
-        <translation>Выключено: этот телефон ни с кем не встречается на ретрансляторе.</translation>
-    </message>
-    <message>
-        <source>Project server</source>
-        <translation>Сервер проекта</translation>
-    </message>
-    <message>
-        <source>Relay address, such as 198.51.100.9:8764</source>
-        <translation>Адрес ретранслятора, например 198.51.100.9:8764</translation>
-    </message>
-    <message>
-        <source>Relay key, 44 characters</source>
-        <translation>Ключ ретранслятора, 44 символа</translation>
-    </message>
-    <message>
-        <source>Renew the group's keys for sync over the internet</source>
-        <translation>Обновить ключи группы для синхронизации через интернет</translation>
-    </message>
-    <message>
-        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>Срок ключей группы для синхронизации через интернет истёк: её ретранслятор и хабы не принимают устройства, пока этот телефон не обновит их ключом главного устройства.</translation>
-    </message>
-    <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
-        <translation>Ретранслятор для всех устройств задаёт главное устройство группы; этот телефон встречает остальных там, пока включена синхронизация через интернет.</translation>
-    </message>
-    <message>
-        <source>Waiting: the relay works while the app syncs.</source>
-        <translation>Ожидание: ретранслятор работает, пока идёт синхронизация.</translation>
-    </message>
-    <message>
-        <source>Your own server</source>
-        <translation>Свой сервер</translation>
     </message>
 </context>
 <context>
@@ -1778,10 +1711,6 @@
     <message>
         <source>As the phone</source>
         <translation>Как на телефоне</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>Слепой ретранслятор</translation>
     </message>
     <message>
         <source>Change the admin PIN</source>
@@ -1943,18 +1872,6 @@
         <translation>%1 — не устройство этой группы.</translation>
     </message>
     <message>
-        <source>A change of the group's main device is on its way.</source>
-        <translation>Смена главного устройства группы уже в пути.</translation>
-    </message>
-    <message>
-        <source>A copy waits until this device learns which device sent it.</source>
-        <translation>Копия ждёт, пока это устройство узнает, какое устройство её отправило.</translation>
-    </message>
-    <message>
-        <source>Add a phone or a computer.</source>
-        <translation>Добавьте телефон или компьютер.</translation>
-    </message>
-    <message>
         <source>Also</source>
         <translation>Ещё</translation>
     </message>
@@ -1963,36 +1880,16 @@
         <translation>Ошибка остановила группу на этом устройстве.</translation>
     </message>
     <message>
-        <source>Ask the group's owner to let it have secrets.</source>
-        <translation>Попросите владельца группы разрешить ему получать секреты.</translation>
-    </message>
-    <message>
         <source>Ask the group's owner to restore its rights.</source>
         <translation>Попросите владельца группы вернуть ему права.</translation>
-    </message>
-    <message>
-        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
-        <translation>Заблокированы, пока главное устройство не решит: %1. Два администратора впустили их по-разному.</translation>
     </message>
     <message>
         <source>CBB %1 is available.</source>
         <translation>Доступна CBB %1.</translation>
     </message>
     <message>
-        <source>Check that the hub is on and online.</source>
-        <translation>Проверьте, что хаб включён и в сети.</translation>
-    </message>
-    <message>
         <source>Check the address.</source>
         <translation>Проверьте адрес.</translation>
-    </message>
-    <message>
-        <source>Check the internet connection; CBB tries again by itself.</source>
-        <translation>Проверьте подключение к интернету; CBB попробует снова сам.</translation>
-    </message>
-    <message>
-        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>Один раз подключите его к локальной сети хаба, пока хаб включён: потом оно дойдёт до хаба откуда угодно.</translation>
     </message>
     <message>
         <source>Connected, but no other device of the group is online.</source>
@@ -2001,18 +1898,6 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>Дней с тех пор, как это устройство встречалось со своей группой: %1.</translation>
-    </message>
-    <message>
-        <source>Devices on the local network cannot connect to this one: %1.</source>
-        <translation>Устройства в локальной сети не могут подключиться к этому: %1.</translation>
-    </message>
-    <message>
-        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
-        <translation>Устройства дойдут до него через интернет, когда один раз подключатся к его локальной сети с включённым «Интернетом».</translation>
-    </message>
-    <message>
-        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
-        <translation>Устройства, которые подключаются через интернет, могут до него не дойти; CBB попробует снова сам.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2027,32 +1912,12 @@
         <translation>«Интернет» включён, но в группе нет хаба.</translation>
     </message>
     <message>
-        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
-        <translation>«Интернет» включён, но это устройство ещё не подключалось к локальной сети хаба.</translation>
-    </message>
-    <message>
-        <source>Keep this device on near the group's other devices until it arrives.</source>
-        <translation>Держите это устройство включённым рядом с другими устройствами группы, пока смена не придёт.</translation>
-    </message>
-    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Выйдите из группы на этом устройстве и вступите снова.</translation>
     </message>
     <message>
-        <source>Let CBB through this computer's firewall.</source>
-        <translation>Разрешите CBB в файрволе этого компьютера.</translation>
-    </message>
-    <message>
-        <source>Make a new group and join your devices to it.</source>
-        <translation>Создайте новую группу и добавьте в неё свои устройства.</translation>
-    </message>
-    <message>
         <source>Make one of your computers the hub, on its page in the app.</source>
         <translation>Сделайте один из своих компьютеров хабом на его странице в приложении.</translation>
-    </message>
-    <message>
-        <source>Move the group to a new main device with the group's recovery key.</source>
-        <translation>Перенесите группу на новое главное устройство с помощью ключа восстановления группы.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2065,14 +1930,6 @@
     <message>
         <source>Offline: %1.</source>
         <translation>Не в сети: %1.</translation>
-    </message>
-    <message>
-        <source>On the group's main device, decide in its alerts.</source>
-        <translation>На главном устройстве группы примите решение в его оповещениях.</translation>
-    </message>
-    <message>
-        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
-        <translation>На главном устройстве впустите устройство сами, удалите его или снимите одного из двух администраторов.</translation>
     </message>
     <message>
         <source>Restart this device. To see the cause, turn on Show error details.</source>
@@ -2103,20 +1960,8 @@
         <translation>Неверная дата или время: это устройство или другое устройство группы.</translation>
     </message>
     <message>
-        <source>The forwarder does not take this hub.</source>
-        <translation>Сервер пересылки не принимает этот хаб.</translation>
-    </message>
-    <message>
         <source>The group has records of a newer version.</source>
         <translation>В группе есть записи новой версии.</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets to this device.</source>
-        <translation>Группа не пересылает этому устройству секреты.</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets until its owner decides.</source>
-        <translation>Группа не пересылает секреты, пока её владелец не решит.</translation>
     </message>
     <message>
         <source>The group sends nothing to this device.</source>
@@ -2139,38 +1984,6 @@
         <translation>Записи группы остановили обмен.</translation>
     </message>
     <message>
-        <source>The group's recovery key was used twice, so the group stopped for good.</source>
-        <translation>Ключ восстановления группы использовали дважды, поэтому группа остановилась навсегда.</translation>
-    </message>
-    <message>
-        <source>The hub %1 does not answer.</source>
-        <translation>Хаб %1 не отвечает.</translation>
-    </message>
-    <message>
-        <source>The list of the forwarders' entry points is out of date.</source>
-        <translation>Список точек входа серверов пересылки устарел.</translation>
-    </message>
-    <message>
-        <source>The main device's key signed two different histories, so the group stopped.</source>
-        <translation>Ключ главного устройства подписал две разные истории, поэтому группа остановилась.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>Записи главного устройства ждут записей, которые ещё ни одно устройство не передало.</translation>
-    </message>
-    <message>
-        <source>The relay does not answer.</source>
-        <translation>Ретранслятор не отвечает.</translation>
-    </message>
-    <message>
-        <source>The tunnel to the hub %1 does not get through.</source>
-        <translation>Туннель к хабу %1 не проходит.</translation>
-    </message>
-    <message>
-        <source>This device and the group disagree about which device is the main one.</source>
-        <translation>Это устройство и группа расходятся в том, какое устройство главное.</translation>
-    </message>
-    <message>
         <source>This device is in no group.</source>
         <translation>Это устройство не в группе.</translation>
     </message>
@@ -2183,24 +1996,8 @@
         <translation>Это устройство заглушено: его копии не доходят до группы.</translation>
     </message>
     <message>
-        <source>This device is the hub, and no device has connected yet.</source>
-        <translation>Это устройство — хаб, и к нему ещё никто не подключился.</translation>
-    </message>
-    <message>
         <source>This device was removed from the group.</source>
         <translation>Это устройство удалено из группы.</translation>
-    </message>
-    <message>
-        <source>This device's rights as a trusted device are paused.</source>
-        <translation>Права доверенного устройства у этого устройства приостановлены.</translation>
-    </message>
-    <message>
-        <source>This is the group's only device.</source>
-        <translation>Это единственное устройство группы.</translation>
-    </message>
-    <message>
-        <source>This network may block tunnels: turn on Strict networks on the hub.</source>
-        <translation>Эта сеть может блокировать туннели: включите «Строгие сети» на хабе.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>
@@ -2219,24 +2016,12 @@
         <translation>Включите другое устройство группы. Если это устройство удалили, выйдите на нём из группы.</translation>
     </message>
     <message>
-        <source>Turn on the group's other devices.</source>
-        <translation>Включите другие устройства группы.</translation>
-    </message>
-    <message>
         <source>Turn sync on.</source>
         <translation>Включите синхронизацию.</translation>
     </message>
     <message>
-        <source>Two admins disagree about a device: the group waits for its main device.</source>
-        <translation>Два администратора расходятся во мнении об устройстве: группа ждёт решения главного устройства.</translation>
-    </message>
-    <message>
         <source>Unmute it from a trusted device of the group.</source>
         <translation>Снимите заглушение с доверенного устройства группы.</translation>
-    </message>
-    <message>
-        <source>Update CBB on a computer of the group.</source>
-        <translation>Обновите CBB на компьютере группы.</translation>
     </message>
     <message>
         <source>Update CBB on this device.</source>

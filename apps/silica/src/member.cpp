@@ -162,7 +162,6 @@ void Member::stop()
     m_why.clear();
     emit devicesChanged();
     m_paused = m_muted = false;
-    m_periodDue = m_periodOverdue = false;
     readAway(nullptr);
     emit awayChanged();
     emit groupChanged();
@@ -813,13 +812,7 @@ void Member::pollAway()
         Errors::log(QStringLiteral("member: sync over the internet: %1 (%2)").arg(failure.message, failure.details));
         return;
     }
-    const cbb_api_v1_Away &away = a->result.away;
-    if (away.period_due != m_periodDue || away.period_overdue != m_periodOverdue) {
-        m_periodDue = away.period_due;
-        m_periodOverdue = away.period_overdue;
-        emit awayChanged();
-    }
-    readAway(&away);
+    readAway(&a->result.away);
 }
 
 void Member::readAway(const cbb_api_v1_Away *away)
@@ -858,24 +851,6 @@ void Member::readAway(const cbb_api_v1_Away *away)
     m_awayOn = on;
     m_awayStatus = status;
     m_awayHub = hubName;
-    // The relay the phone meets the group at; none while it meets none.
-    const bool relay = away && away->has_relay;
-    const QString relayAt = relay ? Api::text(away->relay.endpoint) : QString();
-    const bool relayConnected = relay && away->relay.connected;
-    const int relayOnline = relay ? int(away->relay.online) : 0;
-    const Failure relayFailure = relay ? Failure{Api::text(away->relay.error), Api::text(away->relay.detail)} : Failure();
-    const bool relayProject = relay && away->relay.project;
-    if (relayAt != m_relayAt || relayConnected != m_relayConnected || relayOnline != m_relayOnline || relayProject != m_relayProject)
-        changed = true;
-    m_relayAt = relayAt;
-    m_relayProject = relayProject;
-    m_relayConnected = relayConnected;
-    m_relayOnline = relayOnline;
-    if (relayFailure.message != m_relayFailure) {
-        m_relayFailure = relayFailure.message;
-        m_relayError = relayFailure.isNull() ? QString() : Errors::shown(relayFailure);
-        changed = true;
-    }
     if (changed)
         emit awayChanged();
 }

@@ -4,7 +4,7 @@
 // Live View (Live View Kit), the iPhone's Live Activity twin: what runs shows
 // on the lock screen and in the status bar's capsule, never what was copied:
 // adding a device, with a timer, then its result for a moment; sync away from
-// home through the hub's tunnel, with the time since it connected; and the
+// home through the hub, with the time since it connected; and the
 // result of a quick sync for a few seconds (docs/apps.md, "Dynamic Island").
 // Huawei grants an app Live View on request; until then isLiveViewEnabled
 // answers false and nothing shows.

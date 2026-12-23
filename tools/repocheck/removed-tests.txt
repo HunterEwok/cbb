@@ -3264,3 +3264,17 @@ internal/release/keys_test.go TestEncodeRoots D-160: nothing wrote roots so; Tes
 internal/remotepaste/remotepaste_test.go TestClean D-160: Go cleaned no paste for anyone; cleans_as_the_full_member of core/src/remotepaste.rs has its cases
 internal/remotepaste/remotepaste_test.go TestLimiter D-160: Go limited no sender for anyone; limits_each_sender of member/src/remotepaste.rs tests the one in use
 internal/remotepaste/remotepaste_test.go TestSettingsAndLog D-160: Go kept a second copy of the service's settings and log; keeps_settings_and_log of member/src/remotepaste.rs tests the ones in use
+apps/android/app/src/test/kotlin/tools/cbb/AwayOn06Test.kt awayStatus D-160: the file is AwayFromHomeTest now, whose status tests the same without the relay
+apps/android/app/src/test/kotlin/tools/cbb/AwayOn06Test.kt relayStatus D-160: the blind relay of 0.6 is gone from the apps
+apps/android/app/src/test/kotlin/tools/cbb/HubStateTest.kt forwarderInput D-160: the hub's forwarder of 0.6 is gone from the apps
+apps/android/shared/src/test/kotlin/tools/cbb/WatchStateTest.kt certifying D-160: a watch has no admin key
+apps/android/shared/src/test/kotlin/tools/cbb/WatchStateTest.kt emergencyActions D-160: a watch has no admin key, so it signs no action
+apps/android/shared/src/test/kotlin/tools/cbb/WatchStateValuesTest.kt admissionIsEqualByEachPart D-160: a watch has no admin key
+apps/android/shared/src/test/kotlin/tools/cbb/WatchStateValuesTest.kt answerIsEqualByEachPart D-160: a watch has no admin key, so it signs no action
+apps/android/shared/src/test/kotlin/tools/cbb/WatchStateValuesTest.kt keyRequestIsEqualByEachPart D-160: a watch has no admin key
+apps/android/shared/src/test/kotlin/tools/cbb/WatchStateValuesTest.kt nothingReadsFromNothing D-160: the messages it read went with the watch's admin key; rejectsOther of WatchStateTest reads the state from nothing
+apps/android/shared/src/test/kotlin/tools/cbb/WatchStateValuesTest.kt signedIsEqualByEachPart D-160: a watch has no admin key, so it signs no action
+apps/android/shared/src/test/kotlin/tools/cbb/WatchStateValuesTest.kt syncAndSignsMayBeMissing D-160: the state has no signs; syncMayBeMissing tests the rest
+apps/ios/CBBKit/Tests/CBBKitTests/AwayOn06Tests.swift testRelayStatus D-160: the blind relay of 0.6 is gone from the apps
+apps/ios/CBBKit/Tests/CBBKitTests/HubStateTests.swift testForwarderInput D-160: the hub's forwarder of 0.6 is gone from the apps
+apps/ios/CBBTests/AppModelTests.swift testWatchCan D-160: a watch has no admin key; its iPhone offers it the actions of its own card
