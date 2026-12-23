@@ -228,8 +228,7 @@ pub struct Standing {
     /// Sync is off here for sync_off_ms more, 0 for until it is turned on.
     pub sync_off: bool,
     pub sync_off_ms: i64,
-    /// An admin muted this device for muted_ms more, 0 for until an admin
-    /// unmutes it.
+    /// This device is muted for muted_ms more, 0 for until it is unmuted.
     pub muted: bool,
     pub muted_ms: i64,
 }
@@ -283,6 +282,62 @@ fn is_zero_us(n: &usize) -> bool {
     *n == 0
 }
 
+/// The way over the internet on this device.
+#[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
+#[serde(default)]
+pub struct Away {
+    pub on: bool,
+    /// This computer is a hub of its group and its server runs.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub serving: bool,
+    /// The name of the hub with this device's mailbox; empty without one.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub hub: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub address: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub connected: bool,
+    /// The hosts of the group's hubs, this computer's own not among them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub servers: Vec<String>,
+    /// The TCP port on which this computer takes its group as a hub; 0 where
+    /// it is none.
+    #[serde(skip_serializing_if = "is_default")]
+    pub port: u16,
+    /// The server of this hub runs as the user of the service, for want of
+    /// one of its own.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub shares_user: bool,
+    /// The system keeps that server from the files of the service.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub closed: bool,
+    /// Why this device does not reach the hub.
+    #[serde(skip_serializing_if = "Problem::is_none")]
+    pub problem: Problem,
+    /// Why this computer is no hub although it should be one.
+    #[serde(skip_serializing_if = "Problem::is_none")]
+    pub hub_problem: Problem,
+}
+
+/// An error in the person's words, and its cause.
+#[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
+#[serde(default)]
+pub struct Problem {
+    pub message: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub details: String,
+}
+
+impl Problem {
+    pub fn is_none(&self) -> bool {
+        self.message.is_empty()
+    }
+}
+
+pub(crate) fn is_default<T: Default + PartialEq>(v: &T) -> bool {
+    *v == T::default()
+}
+
 #[derive(Serialize, Deserialize, Default, Debug, Clone)]
 pub struct Status {
     pub device: String,
@@ -320,8 +375,8 @@ pub struct Status {
     /// cancel its bug report (ops `bug`, `bug_allow`, `bug_cancel`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub bug: bool,
-    /// Whether an admin muted this device, until muted_until_ms in Unix
-    /// milliseconds, 0 for until an admin unmutes it.
+    /// Whether this device is muted, until muted_until_ms in Unix
+    /// milliseconds, 0 for until it is unmuted.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub muted: bool,
     #[serde(default, skip_serializing_if = "is_zero_i")]
@@ -333,6 +388,9 @@ pub struct Status {
     /// group's hubs while sync over the internet is on here.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hub_allow: bool,
+    /// The way over the internet; None when in no group.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub away: Option<Away>,
     /// The Bluetooth keyboard, as Go's control.Keyboard, which cbb-helper
     /// gives; None where it was never turned on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -382,6 +440,11 @@ pub struct Status {
     /// everything syncs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub why: Vec<cbb_core::why::Reason>,
+    /// The notices for the person (docs/apps.md, "Notices"), as the phones'
+    /// apps get them: `{id, kind, args, dismissable}`; the op `dismiss` hides
+    /// one whose dismissable is true.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notices: Vec<serde_json::Value>,
 }
 
 /// A quick action as the device's user set it, with the names of the Go
@@ -439,8 +502,8 @@ pub struct Device {
     /// Its sync mode, as its hello says.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub mode: String,
-    /// An admin muted it, until muted_until_ms (Unix milliseconds; 0 for
-    /// until an admin unmutes it).
+    /// It is muted, until muted_until_ms (Unix milliseconds; 0 for until it
+    /// is unmuted).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub muted: bool,
     #[serde(default, skip_serializing_if = "is_zero_i")]
@@ -731,9 +794,10 @@ pub fn is_admin(op: &str) -> bool {
 /// Whether the service takes the request h only on its admin socket:
 /// is_admin of its operation, except turning this device's
 /// own sync on or off, which changes nothing for the group (design.md,
-/// "Sync on or off").
+/// "Sync on or off"), and reading how the way over the internet stands.
 pub fn needs_admin(h: &Header) -> bool {
-    !(h.op == "sync" && h.device.is_empty()) && !(h.op == "hub_allow" && h.name.is_empty()) && is_admin(&h.op)
+    let reads = matches!(h.op.as_str(), "hub_allow" | "away") && h.name.is_empty();
+    !(h.op == "sync" && h.device.is_empty()) && !reads && is_admin(&h.op)
 }
 
 /// Whether op answers this device's bug report: on the control socket the
@@ -898,6 +962,11 @@ mod tests {
         assert!(!needs_admin(&h("sync", "")));
         assert!(needs_admin(&h("sync", "desk")));
         assert!(needs_admin(&h("mode", "desk")));
+        // The way over the internet and the Hub setting: reading them does not.
+        for op in ["away", "hub_allow"] {
+            assert!(!needs_admin(&h(op, "")), "{op}");
+            assert!(needs_admin(&Header { name: "on".into(), ..h(op, "") }), "{op}");
+        }
     }
 
     /// A refusal's word of the catalogue goes with its failure, so that

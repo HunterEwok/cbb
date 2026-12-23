@@ -1571,8 +1571,8 @@ internal/service/admin_test.go TestRename D-160: the admins' keys and records of
 internal/service/alone_test.go TestAloneKeysGrant D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
 internal/service/alone_test.go TestAloneMember D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
 internal/service/alone_test.go TestAloneMemberAwayXHTTP D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
-internal/service/alone_test.go TestAloneQuickActions D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
-internal/service/alone_test.go TestAloneRemotePaste D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
+internal/service/alone_test.go TestAloneQuickActions D-160: the member of 0.6 is gone; TestActionOnAnotherDevice in paste_test.go runs an action on the bus
+internal/service/alone_test.go TestAloneRemotePaste D-160: the member of 0.6 is gone; TestRemotePaste pastes on the bus
 internal/service/alone_test.go TestAloneRootless D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
 internal/service/aloneadmin_test.go TestAloneAdminCommands D-160: the admin commands of 0.6 are gone; member/src/service/orders/tests.rs checks the commands on the bus
 internal/service/aloneadmin_test.go TestAloneOwnActions D-160: the admin commands of 0.6 are gone; member/src/service/orders/tests.rs checks the commands on the bus
@@ -1602,25 +1602,18 @@ internal/service/evidence_tpm_test.go TestRootKeyLevelFollowsItsStore D-160: the
 internal/service/evidence_tpm_test.go TestTPMEvidence D-160: the evidence on the records of 0.6 is gone; admission is the bus's
 internal/service/evidence_tpm_test.go TestTPMEvidenceUnknownMaker D-160: the evidence on the records of 0.6 is gone; admission is the bus's
 internal/service/helper_test.go TestAloneTPM D-160: the member keys of 0.6 are gone; sealing the bus's records in the TPM is not built yet
-internal/service/incoming_test.go TestCopyLifetimes D-160: the member port of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
+internal/service/incoming_test.go TestCopyLifetimes D-160: the member port of 0.6 is gone; TestCopyLifetimes in sync_test.go sets them on the bus
 internal/service/incoming_test.go TestRemovedDevicesCopyIsDropped D-160: the member port of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
 internal/service/invite_test.go TestInvite D-160: the invitation and the guest tunnel of 0.6 are gone; joining is the bus's
 internal/service/invite_test.go TestInviteApp D-160: the invitation and the guest tunnel of 0.6 are gone; joining is the bus's
 internal/service/invite_test.go TestInviteDeclined D-160: the invitation and the guest tunnel of 0.6 are gone; joining is the bus's
 internal/service/invite_test.go TestInviteThroughHub D-160: the invitation and the guest tunnel of 0.6 are gone; joining is the bus's
 internal/service/joincode_test.go TestJoinByShownCode D-160: the pairing window of 0.6 is gone; joining is the bus's
-internal/service/leave_test.go TestAloneLeave D-160: leaving on the records of 0.6 is gone; leaving and closing the group are the bus's
-internal/service/leave_test.go TestLeave D-160: leaving on the records of 0.6 is gone; leaving and closing the group are the bus's
-internal/service/leave_test.go TestLeaveDamaged D-160: leaving on the records of 0.6 is gone; leaving and closing the group are the bus's
+internal/service/leave_test.go TestAloneLeave D-160: the member of 0.6 is gone; TestLeave leaves the group on the bus
 internal/service/leave_test.go TestRemovedWhileAway D-160: leaving on the records of 0.6 is gone; leaving and closing the group are the bus's
-internal/service/media_away_test.go TestMediaAway D-160: the service carries no images or files yet; back with them (docs/bus.md, "Not built")
-internal/service/media_test.go TestMedia D-160: the service carries no images or files yet; back with them (docs/bus.md, "Not built")
-internal/service/mute_test.go TestMute D-160: an admin's mute waits for the commands on the bus (docs/bus.md, "Not built")
-internal/service/paste_test.go TestCommandSignedBeforeStart D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
-internal/service/paste_test.go TestPasteLineBreaks D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
-internal/service/paste_test.go TestPasteTargetHasNoClipboard D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
-internal/service/paste_test.go TestRemotePaste D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
-internal/service/pastemedia_test.go TestRemotePasteMedia D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
+internal/service/media_away_test.go TestMediaAway D-160: it ran over the internet through a hub, which waits for that way on the bus (docs/bus.md, "Not built"); TestMedia runs on the local network
+internal/service/paste_test.go TestCommandSignedBeforeStart D-160: commands carry no signature and no counter now, but a ticket that is good once (core/tests/commands.rs)
+internal/service/pastemedia_test.go TestRemotePasteMedia D-160: the admins of 0.6 are gone; TestRemotePasteMedia in paste_test.go pastes on the bus
 internal/service/projectrelay_refetch_test.go TestProjectRelayRefetch D-160: the relay of 0.6 is gone from the service
 internal/service/projectrelay_test.go TestProjectRelayNewKey D-160: the relay of 0.6 is gone from the service
 internal/service/realforwarder_test.go TestAwayThroughRealForwarder D-160: the hub's tunnel of 0.6 is gone from the service
@@ -1650,9 +1643,7 @@ internal/service/service_test.go TestThawReconnectsAtOnce D-160: the members, th
 internal/service/service_test.go TestThreeMembers D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestUnfrozenAfterTakeover D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestWrongCode D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
-internal/service/sync_test.go TestAdminTurnsSync D-160: sync between two services waits for the local network's transport (docs/bus.md, "Not built"); engine/tests/cpb.rs syncs devices on the bus
-internal/service/sync_test.go TestSyncOffForAWhileTurnsOn D-160: sync between two services waits for the local network's transport (docs/bus.md, "Not built"); engine/tests/cpb.rs syncs devices on the bus
-internal/service/sync_test.go TestSyncOnOff D-160: sync between two services waits for the local network's transport (docs/bus.md, "Not built"); engine/tests/cpb.rs syncs devices on the bus
+internal/service/sync_test.go TestAdminTurnsSync D-160: the admins of 0.6 are gone; TestSyncOfAnotherDevice, as any device of the group may
 internal/service/time_test.go TestPairingWindowCloses D-160: the clocks in the records of 0.6 are gone; the bus counts with its own
 internal/service/time_test.go TestSetWallClockMovesNoRunningTime D-160: the clocks in the records of 0.6 are gone; the bus counts with its own
 internal/service/tunnel_test.go TestAwayFromHome D-160: the hub's tunnel of 0.6 is gone from the service
@@ -1692,14 +1683,6 @@ member/src/away/serve.rs registers_under_the_period_it_serves D-160: the paths o
 member/src/away/serve.rs the_project_s_forwarder D-160: the paths over the internet of 0.6 are gone; back on the bus (docs/bus.md, "Not built")
 member/src/away/toward.rs the_keys_toward_a_hub D-160: the paths over the internet of 0.6 are gone; back on the bus (docs/bus.md, "Not built")
 member/src/away/toward.rs the_status_names_the_hub_by_the_order D-160: the paths over the internet of 0.6 are gone; back on the bus (docs/bus.md, "Not built")
-member/src/awaynet.rs a_drop_in_cut_short_is_the_one_before D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs blocked_ranges D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs grant_from_status D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs grant_text D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs systemd_drop_in D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs systemd_needs_root D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs the_status_says_when_the_limit_does_not_fit D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs windows_rules D-160: the service reaches no server on the internet, so nothing lifts its limit
 member/src/awg.rs foreign_messages_are_dropped D-160: the tunnel of 0.6 is gone
 member/src/awg.rs handshakes_and_data_go_both_ways D-160: the tunnel of 0.6 is gone
 member/src/awg.rs junk_sizes_stay_in_bounds D-160: the tunnel of 0.6 is gone
@@ -1720,10 +1703,10 @@ member/src/button.rs the_button_keeps_what_the_phone_sent D-160: the phone's but
 member/src/button.rs what_the_app_wrote_is_no_copy D-160: the phone's button link of 0.6 is gone; the phones run on the engine
 member/src/commands/tests.rs a_command_from_no_commander_or_to_another_device_is_refused D-160: the signed commands of 0.6 are gone; commands on the bus are not built yet (docs/bus.md, "Not built")
 member/src/commands/tests.rs the_root_commands_a_member_once D-160: the signed commands of 0.6 are gone; commands on the bus are not built yet (docs/bus.md, "Not built")
-member/src/content.rs a_continued_fetch_is_kept D-160: the 0.6 content of images and files is gone; back with them on the bus (docs/bus.md, "Not built")
-member/src/content.rs an_image_in_memory D-160: the 0.6 content of images and files is gone; back with them on the bus (docs/bus.md, "Not built")
-member/src/content.rs prune_keeps_the_newest D-160: the 0.6 content of images and files is gone; back with them on the bus (docs/bus.md, "Not built")
-member/src/content.rs seals_and_opens_files D-160: the 0.6 content of images and files is gone; back with them on the bus (docs/bus.md, "Not built")
+member/src/content.rs a_continued_fetch_is_kept D-160: the 0.6 content of images and files is gone; engine/src/cpb/content.rs and core/tests/content.rs test the one on the bus
+member/src/content.rs an_image_in_memory D-160: the 0.6 content of images and files is gone; engine/src/cpb/content.rs and core/tests/content.rs test the one on the bus
+member/src/content.rs prune_keeps_the_newest D-160: the 0.6 content of images and files is gone; engine/src/cpb/content.rs and core/tests/content.rs test the one on the bus
+member/src/content.rs seals_and_opens_files D-160: the 0.6 content of images and files is gone; engine/src/cpb/content.rs and core/tests/content.rs test the one on the bus
 member/src/control.rs this_devices_own_requests D-160: the requests of the 0.6 member are gone from the control socket
 member/src/copies.rs parts_round_trip D-160: the member's copies of 0.6 are gone; the engine holds the current copy (engine/tests/cpb.rs)
 member/src/device.rs own_is_clean D-160: the device record of 0.6 is gone; the bus names the devices
@@ -1771,14 +1754,14 @@ member/src/forward.rs ways_in_over_vless D-160: the forwarder's client of 0.6 is
 member/src/forward/v3.rs each_message_reads_as_written_and_checks_against_its_table D-160: the forwarder's client of 0.6 is gone
 member/src/founding.rs a_new_group_has_this_device_as_its_root_and_a_sheet_that_reads D-160: making a group on the records of 0.6 is gone; creating a group is the bus's
 member/src/fuzzing.rs the_relay_wire_target_holds_on_its_seeds D-160: the readers of 0.6 that the target fuzzed are gone
-member/src/global_cli.rs addresses D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs allow_lets_the_service_reach_what_its_state_asks_for D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs entries_round_trip D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs flags_as_go D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs project_servers D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs relay_args D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs the_hub_commands_ask_the_service_what_they_name D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs the_warning_follows_the_key_store D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
+member/src/global_cli.rs addresses D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs allow_lets_the_service_reach_what_its_state_asks_for D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs entries_round_trip D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs flags_as_go D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs project_servers D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs relay_args D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs the_hub_commands_ask_the_service_what_they_name D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs the_warning_follows_the_key_store D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
 member/src/hello.rs a_hello_reads_back_as_written_and_checks D-160: the hello of 0.6 is gone; the bus opens a connection
 member/src/hub.rs a_client_reaches_only_the_member_listener D-160: the hub of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
 member/src/hub.rs a_clients_handshakes_keep_the_index_table_bounded D-160: the hub of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
@@ -1797,9 +1780,6 @@ member/src/hub.rs only_the_hubs_own_dial_names_a_tunnel_address D-160: the hub o
 member/src/hub.rs open_connections_are_shared_by_source D-160: the hub of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
 member/src/hub.rs refuses_clients_twice D-160: the hub of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
 member/src/huballow.rs off_until_its_user_turns_it_on D-160: the hub setting of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
-member/src/hubport.rs a_port_no_longer_needed_and_who_may_open_one D-160: the hub's port of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
-member/src/hubport.rs opens_asks_and_closes D-160: the hub's port of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
-member/src/hubport.rs the_systems_firewalls D-160: the hub's port of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
 member/src/join/tests.rs a_declined_device_ends_its_attempt D-160: joining on the records of 0.6 is gone; joining is the bus's
 member/src/join/tests.rs a_device_joins_a_home_window_over_tls D-160: joining on the records of 0.6 is gone; joining is the bus's
 member/src/join/tests.rs a_device_joins_by_an_invitation_over_tls D-160: joining on the records of 0.6 is gone; joining is the bus's
@@ -1968,7 +1948,6 @@ member/src/pushd/tests.rs the_sender_drops_a_token_the_platform_says_is_gone D-1
 member/src/pushd/tests.rs the_sender_wakes_a_phone_once_and_never_one_that_is_connected D-160: the registrations of the 0.6 members are gone from cbb-push
 member/src/pusher.rs a_full_queue_drops_the_oldest_body D-160: the member's pushes of 0.6 are gone; pushes on the bus are not built yet (docs/bus.md, "Not built")
 member/src/pusher.rs only_what_the_person_must_know_shows D-160: the member's pushes of 0.6 are gone; pushes on the bus are not built yet (docs/bus.md, "Not built")
-member/src/refusals.rs keeps_what_the_user_can_lift_here_once_per_sender D-160: the refusals between the 0.6 members are gone
 member/src/relay.rs dialed_port_takes_its_own_user D-160: the relay's client of 0.6 is gone
 member/src/relay.rs names_and_tickets D-160: the relay's client of 0.6 is gone
 member/src/relay/v3.rs the_relays_messages_read_as_it_writes_them D-160: the relay's client of 0.6 is gone
@@ -2378,12 +2357,12 @@ core/src/commands/tests.rs orders_are_sealed_to_the_receiver_only D-160: the com
 core/src/commands/tests.rs orders_of_each_type D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
 core/src/commands/tests.rs saved_counters_of_another_shape_are_refused D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
 core/src/commands/tests.rs the_form_and_its_rules_between_fields D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
-core/src/content/tests.rs a_media_text_at_its_bound D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
-core/src/content/tests.rs any_type_may_be_a_secret D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
-core/src/content/tests.rs every_type_reads_back_padded_to_a_step D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
-core/src/content/tests.rs rows_and_rows_between_fields D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
-core/src/content/tests.rs ttl_is_milliseconds_within_its_bounds D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
-core/src/content/tests.rs what_this_version_does_not_know_is_kept_not_written D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
+core/src/content/tests.rs a_media_text_at_its_bound D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
+core/src/content/tests.rs any_type_may_be_a_secret D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
+core/src/content/tests.rs every_type_reads_back_padded_to_a_step D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
+core/src/content/tests.rs rows_and_rows_between_fields D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
+core/src/content/tests.rs ttl_is_milliseconds_within_its_bounds D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
+core/src/content/tests.rs what_this_version_does_not_know_is_kept_not_written D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
 core/src/copies/tests.rs a_blob_holds_at_most_max_segments D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
 core/src/copies/tests.rs a_copy_dated_ahead_stops_no_reader D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
 core/src/copies/tests.rs a_copy_dated_past_the_last_wall_time_is_refused D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule

@@ -169,13 +169,13 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		return notArrives(ctx, admin, text(what), 2*time.Second)
 	}
 	if r.Do("fleet/M9-admin-mute", func() error {
-		if err := succeeds(ctx, root, "cbb mute -on "+bID, "", "is muted until an admin unmutes it"); err != nil {
+		if err := succeeds(ctx, root, "cbb mute -on "+bID, "", "is muted until it is unmuted"); err != nil {
 			return err
 		}
 		if err := mutedRow(ctx, []*Device{root, admin, b}, b.Name, true, timeout); err != nil {
 			return err
 		}
-		if err := succeeds(ctx, b, "cbb status", "", "An admin muted this device"); err != nil {
+		if err := succeeds(ctx, b, "cbb status", "", "This device is muted"); err != nil {
 			return err
 		}
 		return silent("from the muted device")

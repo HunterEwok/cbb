@@ -54,7 +54,7 @@ mkdir -p "$root/Applications" "$share/macos" "$work/scripts"
 ditto "$app" "$root/Applications/CBB.app"
 ditto "$bin" "$share/cbb"
 ditto "$helper" "$share/cbb-helper"
-for f in install.sh uninstall.sh tools.cbb.plist tools.cbb.agent.plist; do
+for f in install.sh uninstall.sh tools.cbb.plist tools.cbb.hub.plist tools.cbb.agent.plist; do
 	cp "$here/$f" "$share/macos/"
 done
 # install.sh reads them beside its folder, as in a release archive.

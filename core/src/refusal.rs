@@ -44,8 +44,11 @@ pub const HUB_OFF: &str = "hub_off";
 pub const NOT_A_HUB: &str = "not_a_hub";
 /// The device has no such command.
 pub const NO_COMMAND: &str = "no_command";
+/// No answer came: the device may have done it. The sender's own word, which
+/// no device sends.
+pub const NO_ANSWER: &str = "no_answer";
 /// Every word; a receiver takes another as none.
-pub const ALL: [&str; 17] = [
+pub const ALL: [&str; 18] = [
     PASTE_OFF,
     ENTER_OFF,
     CONSOLE_OFF,
@@ -63,6 +66,7 @@ pub const ALL: [&str; 17] = [
     HUB_OFF,
     NOT_A_HUB,
     NO_COMMAND,
+    NO_ANSWER,
 ];
 /// The words the device's own user can lift there, which its app
 /// offers to lift when it refused.
@@ -100,6 +104,7 @@ pub fn advice(word: &str) -> Option<&'static str> {
         HUB_OFF => "That computer becomes a hub once Internet is turned on there.",
         NOT_A_HUB => "That device cannot be a hub.",
         NO_COMMAND => "That device does not have this command.",
+        NO_ANSWER => "No answer came. That device may have done it: look before you try again.",
         _ => return None,
     })
 }

@@ -742,7 +742,7 @@ final class MacModel: ObservableObject {
     }
 
     /// On an admin: mutes a device for the whole group, for forMS
-    /// milliseconds, 0 for until an admin unmutes it; its copies then stay
+    /// milliseconds, 0 for until it is unmuted; its copies then stay
     /// its own. An admin mutes this Mac itself without the system's prompt.
     func mute(_ id: String, forMS: Int64 = 0) async {
         guard let device = Data(hex: id) else { return }
@@ -1249,6 +1249,7 @@ final class MacModel: ObservableObject {
         case "hub_off": return String(localized: "\(d) becomes a hub once Internet is turned on there.")
         case "not_a_hub": return String(localized: "\(d) cannot be a hub.")
         case "no_command": return String(localized: "\(d) does not have this command.")
+        case "no_answer": return String(localized: "No answer from \(d). It may have done it: look before you try again.")
         default: return String(localized: "\(d) refused it.")
         }
     }

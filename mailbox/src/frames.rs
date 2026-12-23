@@ -1,28 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The frames of the format, on a live connection and between a hub's
-//! service and the server: a length of 4 bytes, big-endian, then a CBOR map
-//! (docs/mailbox.md, "Live" and "The server on a hub").
+//! Reading the frames of the format (cbb_core::mailbox::frames) from the
+//! service of a hub (docs/mailbox-hub.md).
 
 use std::io::{self, Read};
 
-use cbb_core::cbor::Encoder;
-
-/// Puts the length before a map.
-pub fn frame(map: Vec<u8>) -> Vec<u8> {
-    let mut out = u32::try_from(map.len()).unwrap_or(u32::MAX).to_be_bytes().to_vec();
-    out.extend_from_slice(&map);
-    out
-}
-
-/// A frame of key 0, its kind, and what fill adds: n more keys.
-pub fn of(kind: u64, n: usize, fill: impl FnOnce(&mut Encoder) -> &mut Encoder) -> Vec<u8> {
-    let mut e = Encoder::new();
-    e.map(1 + n).uint(0).uint(kind);
-    fill(&mut e);
-    frame(e.finish())
-}
+pub use cbb_core::mailbox::frames::{frame, of};
 
 /// Reads one frame of at most max bytes; None at the end of the input.
 pub fn read(r: &mut impl Read, max: usize) -> io::Result<Option<Vec<u8>>> {

@@ -85,9 +85,9 @@ struct GroupAlerts: View {
         }
         if st.muted {
             if let until = MacModel.date(ms: st.mutedUntilMS) {
-                out.append(Line(text: String(localized: "An admin muted this Mac until \(until.formatted(date: .abbreviated, time: .shortened)): its copies do not reach the group."), unmute: true))
+                out.append(Line(text: String(localized: "This device is muted until \(until.formatted(date: .abbreviated, time: .shortened)): its copies do not reach the group."), unmute: true))
             } else {
-                out.append(Line(text: String(localized: "An admin muted this Mac: its copies do not reach the group until an admin unmutes it."), unmute: true))
+                out.append(Line(text: String(localized: "This device is muted: its copies do not reach the group."), unmute: true))
             }
         }
         if st.newer > 0 {

@@ -124,7 +124,7 @@
     <string name="error_hub_unreachable">The group\'s hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</string>
     <string name="error_image_too_large">This image is larger than 100 MB, so it stays on the computer.</string>
     <string name="error_image_unavailable">Could not get the image from the computers. Copy it there again, then try again.</string>
-    <string name="error_muted">An admin muted this phone, so its copies stay on it.</string>
+    <string name="error_muted">This device is muted: its copies do not reach the group.</string>
     <string name="error_nfc_off">NFC is off. Turn it on in the phone\'s settings, then try again.</string>
     <string name="error_no_answer">The computer did not answer. It may be offline, or run an older version of CBB.</string>
     <string name="error_no_biometric">Add a fingerprint or face on this phone first: on Android 10 the group\'s keys need one.</string>
@@ -299,13 +299,13 @@
     <string name="move_start">Move to start</string>
     <string name="mute">Mute</string>
     <string name="mute_done">The device is muted: its copies stay its own.</string>
-    <string name="mute_ever">Until an admin unmutes it</string>
+    <string name="mute_ever">Until it is unmuted</string>
     <string name="mute_note">Its copies then reach no device of the group; it still takes theirs.</string>
     <string name="muted_mark">muted</string>
-    <string name="muted_self">An admin muted this phone: its copies stay on it until an admin unmutes it.</string>
-    <string name="muted_self_until">An admin muted this phone until %1$s: its copies stay on it.</string>
+    <string name="muted_self">This device is muted: its copies do not reach the group.</string>
+    <string name="muted_self_until">This device is muted until %1$s: its copies do not reach the group.</string>
     <string name="muted_until">Muted until %1$s</string>
-    <string name="muted_until_unmuted">Muted until an admin unmutes it</string>
+    <string name="muted_until_unmuted">Muted until it is unmuted</string>
     <string name="name">Name</string>
     <string name="needs_attention">Needs attention</string>
     <string name="no_computers">No computers connected.</string>
@@ -426,6 +426,7 @@
     <string name="refused_enter_off">%1$s does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</string>
     <string name="refused_hub_off">%1$s becomes a hub once Internet is turned on there.</string>
     <string name="refused_locked">%1$s is locked, or no one is at it. Unlock it and try again.</string>
+    <string name="refused_no_answer">No answer from %1$s. It may have done it: look before you try again.</string>
     <string name="refused_no_command">%1$s does not have this command.</string>
     <string name="refused_no_target">Nothing on %1$s can paste now: no one is signed in, or CBB does not run there.</string>
     <string name="refused_not_a_hub">%1$s cannot be a hub.</string>

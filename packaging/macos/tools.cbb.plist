@@ -15,6 +15,8 @@
 		<string>/Library/Application Support/cbb/state</string>
 		<string>-socket</string>
 		<string>/Library/Application Support/cbb/control.sock</string>
+		<string>-hub-socket</string>
+		<string>/Library/Application Support/cbb-hub/hub.sock</string>
 	</array>
 	<key>UserName</key>
 	<string>_cbb</string>

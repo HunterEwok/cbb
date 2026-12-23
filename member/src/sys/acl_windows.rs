@@ -299,10 +299,19 @@ fn sddl(admin: bool) -> Result<String> {
 
 /// The cbb group's SID, when the group is there.
 fn group_sid() -> Option<String> {
-    let name = wide(GROUP);
+    sid_of_name(GROUP).filter(|(_, kind)| *kind == SidTypeAlias).map(|(sid, _)| sid)
+}
+
+/// The SID of an account, `NT SERVICE\\name` for that of a service.
+pub fn account_sid(name: &str) -> Option<String> {
+    sid_of_name(name).map(|(sid, _)| sid)
+}
+
+fn sid_of_name(name: &str) -> Option<(String, SID_NAME_USE)> {
+    let name = wide(name);
     let mut sid = vec![0u8; 68];
     let mut domain = vec![0u16; 256];
-    let (mut n, mut dn, mut use_) = (sid.len() as u32, domain.len() as u32, SID_NAME_USE::default());
+    let (mut n, mut dn, mut kind) = (sid.len() as u32, domain.len() as u32, SID_NAME_USE::default());
     // SAFETY: the buffers are as long as the counts passed.
     let ok = unsafe {
         LookupAccountNameW(
@@ -312,14 +321,14 @@ fn group_sid() -> Option<String> {
             &mut n,
             domain.as_mut_ptr(),
             &mut dn,
-            &mut use_,
+            &mut kind,
         )
     } != 0;
-    if !ok || use_ != SidTypeAlias {
+    if !ok {
         return None;
     }
     // SAFETY: sid holds the SID LookupAccountNameW wrote.
-    unsafe { sid_string(sid.as_mut_ptr().cast()) }
+    unsafe { sid_string(sid.as_mut_ptr().cast()) }.map(|sid| (sid, kind))
 }
 
 /// The SIDs of the cbb group's members.

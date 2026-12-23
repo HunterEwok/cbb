@@ -432,7 +432,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(AppModel.Hold(ms: 1_000))
         XCTAssertNil(AppModel.Hold(ms: nil))
         XCTAssertEqual(AppModel.Hold(ms: 0), AppModel.Hold(until: nil))
-        XCTAssertEqual(AppModel.describe(LiveGroup.Failure.muted, details: false, log: false), String(localized: "An admin muted this phone, so its copies stay on it.", bundle: .app))
+        XCTAssertEqual(AppModel.describe(LiveGroup.Failure.muted, details: false, log: false), String(localized: "This device is muted: its copies do not reach the group.", bundle: .app))
     }
 
     func testMakeAdmin() async {

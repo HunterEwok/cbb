@@ -1,37 +1,38 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The command line's commands that join a group, add a device to it, leave
-//! it, or set its way over the internet: cbb pair, cbb invite, cbb leave and
-//! cbb global. Each sends the service one request and says what it answered.
+//! The command line's commands that join a group, add a device to it, or
+//! leave it: cbb pair, cbb invite and cbb leave. Each sends the service one
+//! request and says what it answered.
 
 use std::io::{BufRead, Write};
 
 use crate::cli::usage;
 use crate::control::{Header, Message, Status};
 use crate::error::{Context, Error, Result};
+use crate::hubport::Mode;
 use crate::{Global, flag, request};
 
 /// How long an invitation is valid by default, and at most.
 const INVITE_LIFETIME_MS: i64 = 3_600_000;
 const INVITE_MAX_MS: i64 = 24 * 3_600_000;
 
-fn header(op: &str) -> Header {
+pub(crate) fn header(op: &str) -> Header {
     Header { op: op.into(), ..Default::default() }
 }
 
-fn ask(g: &Global, h: Header) -> Result<Message> {
+pub(crate) fn ask(g: &Global, h: Header) -> Result<Message> {
     request(g, &Message::new(h, Vec::new()))
 }
 
 /// This device's status.
-fn status(g: &Global) -> Result<Status> {
+pub(crate) fn status(g: &Global) -> Result<Status> {
     ask(g, header("status"))?.header.status.ok_or_else(|| Error::msg(tr!("the service sent no status")))
 }
 
 /// Prints the question and reads whether the answer is yes; `cbb` ends with
 /// exit code 1 when it is not, having said so.
-fn confirm(question: &str) -> Result<()> {
+pub(crate) fn confirm(question: &str) -> Result<()> {
     print!("{question}");
     std::io::stdout().flush().ok();
     let mut line = String::new();
@@ -131,142 +132,22 @@ Leave the group? [y/N] "))?;
     }
     ask(g, Header { force, ..header("leave") })?;
     println!("{}", tr!("Left the group: cbb pair joins one."));
-    Ok(())
-}
-
-/// What cbb global takes.
-fn global_usage() -> &'static str {
-    tr!("cbb global                     show sync over the internet
-       cbb global on [-yes]           turn it on here
-       cbb global off [-on DEVICE]    turn it off here, or on another device
-       cbb global hub [-on DEVICE [-forward-only]] [ADDRESS:PORT...]
-                                      make this computer, or DEVICE, a hub of the group;
-                                      -forward-only: it passes the copies on and reads none
-       cbb global hub off [-on DEVICE] [-yes]
-                                      stop being a hub, or make DEVICE stop
-       cbb global hub allow [on|off]  show or set whether this computer may be a hub
-       cbb global hubs DEVICE...      the group's main hubs, in the order they serve
-       cbb global move DEVICE         make DEVICE the hub in this one's place
-       cbb global relay ADDRESS:PORT|off
-                                      meet the group's other devices at a relay, or at none")
-}
-
-/// What follows a verb of cbb global: the device of -on, the flags given,
-/// and the other arguments.
-struct Rest<'a> {
-    device: String,
-    flags: Vec<&'a str>,
-    names: Vec<String>,
-}
-
-impl<'a> Rest<'a> {
-    /// Reads args, whose flags without a value are among `flags`; -on takes
-    /// one only where `on` says so.
-    fn parse(args: &'a [String], on: bool, flags: &[&str]) -> Result<Rest<'a>> {
-        let mut r = Rest { device: String::new(), flags: Vec::new(), names: Vec::new() };
-        let mut it = args.iter();
-        while let Some(a) = it.next() {
-            match flag(a) {
-                Some("on") if on => r.device = it.next().cloned().ok_or_else(|| usage(global_usage()))?,
-                Some(f) if flags.contains(&f) => r.flags.push(f),
-                Some(_) => return Err(usage(global_usage())),
-                None => r.names.push(a.clone()),
-            }
-        }
-        Ok(r)
-    }
-
-    fn has(&self, f: &str) -> bool {
-        self.flags.contains(&f)
-    }
-
-    /// The usage unless as many other arguments follow as `n` says.
-    fn exactly(self, n: usize) -> Result<Rest<'a>> {
-        if self.names.len() == n { Ok(self) } else { Err(usage(global_usage())) }
-    }
-}
-
-/// cbb global: sync over the internet.
-pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
-    let Some((verb, rest)) = args.split_first() else {
-        if status(g)?.group.is_empty() {
-            return Err(Error::msg(tr!("this device is in no group")));
-        }
-        print!("{}", crate::status_text::away_line());
-        return Ok(());
-    };
-    let away = |name: &str| Header { name: name.into(), ..header("away") };
-    let h = match (verb.as_str(), rest.first().map(String::as_str)) {
-        ("on", _) => {
-            let r = Rest::parse(rest, false, &["yes"])?.exactly(0)?;
-            if !r.has("yes") {
-                confirm(tr!("Sync over the internet lets this device reach the group from the internet, with the
-clipboard encrypted end to end. Turn it on? [y/N] "))?;
-            }
-            Header { consent: true, ..away("on") }
-        }
-        ("off", _) => Header { device: Rest::parse(rest, true, &[])?.exactly(0)?.device, ..away("off") },
-        ("hub", Some("allow")) => return hub_allow(g, &rest[1..]),
-        ("hub", Some("off")) => {
-            let r = Rest::parse(&rest[1..], true, &["yes"])?.exactly(0)?;
-            Header { force: r.has("yes"), device: r.device, ..away("hub-off") }
-        }
-        ("hub", _) => {
-            let r = Rest::parse(rest, true, &["forward-only"])?;
-            if r.has("forward-only") && r.device.is_empty() {
-                return Err(usage(tr!(
-                    "-forward-only goes with -on DEVICE: an admin makes another computer such a hub"
-                )));
-            }
-            Header { forward_only: r.has("forward-only"), device: r.device, addrs: r.names, ..away("hub") }
-        }
-        ("move", _) => {
-            let mut r = Rest::parse(rest, false, &[])?.exactly(1)?;
-            Header { device: r.names.remove(0), ..away("move") }
-        }
-        ("relay", Some("off")) if rest.len() == 1 => away("relay"),
-        ("relay", _) => Header { relays: Rest::parse(rest, false, &[])?.exactly(1)?.names, ..away("relay") },
-        ("hubs", _) => return crate::cli::hubs(g, rest),
-        _ => return Err(usage(global_usage())),
-    };
-    ask(g, h).map(|_| ())
-}
-
-/// cbb global hub allow: whether this computer may be one of the group's
-/// hubs.
-fn hub_allow(g: &Global, args: &[String]) -> Result<()> {
-    let name = match args {
-        [] => "",
-        [v] if v == "on" || v == "off" => v,
-        _ => return Err(usage(global_usage())),
-    };
-    let on = ask(g, Header { name: name.into(), ..header("hub_allow") })?.header.status.is_some_and(|s| s.hub_allow);
-    println!(
-        "{}",
-        if on {
-            tr!(
-                "The Hub setting is on: this computer is one of the group's hubs while sync over the internet is on here."
-            )
-        } else {
-            tr!("The Hub setting is off: this computer is no hub of the group.")
-        }
-    );
-    Ok(())
+    crate::global_cli::follow(g, &crate::awaynet::Net::system(), None, Mode::No)
 }
 
 #[cfg(all(test, unix))]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::cli::is_usage;
     use crate::control;
     use crate::tests::fake_service;
     use std::sync::{Arc, Mutex};
 
-    type Asked = Arc<Mutex<Vec<Header>>>;
+    pub(crate) type Asked = Arc<Mutex<Vec<Header>>>;
 
     /// A service of a device in the group `group`, or in none, and the
     /// requests it got but those for its status.
-    fn service(name: &str, group: &'static str) -> (Global, Asked) {
+    pub(crate) fn service(name: &str, group: &'static str) -> (Global, Asked) {
         let asked = Asked::default();
         let seen = asked.clone();
         let g = fake_service(name, move |m| {
@@ -285,7 +166,7 @@ mod tests {
         v.iter().map(ToString::to_string).collect()
     }
 
-    fn take(asked: &Asked) -> Vec<Header> {
+    pub(crate) fn take(asked: &Asked) -> Vec<Header> {
         std::mem::take(&mut *asked.lock().unwrap())
     }
 
@@ -345,69 +226,6 @@ mod tests {
         let e = leave(&g, &args(&["-yes"])).unwrap_err();
         assert!(e.message().contains("nothing to leave"), "{}", e.message());
         assert!(take(&asked).is_empty());
-        std::fs::remove_dir_all(&g.state).unwrap();
-    }
-
-    /// Each form of cbb global sends the one request that it names.
-    #[test]
-    fn global_asks_the_service_what_its_usage_says() {
-        let (g, asked) = service("group-cli-global", "home");
-        global(&g, &[]).unwrap();
-        assert!(take(&asked).is_empty());
-        for (line, want) in [
-            ("on -yes", Header { name: "on".into(), consent: true, ..header("away") }),
-            ("off", Header { name: "off".into(), ..header("away") }),
-            ("off -on pi", Header { name: "off".into(), device: "pi".into(), ..header("away") }),
-            ("hub", Header { name: "hub".into(), ..header("away") }),
-            (
-                "hub 203.0.113.9:8764",
-                Header { name: "hub".into(), addrs: vec!["203.0.113.9:8764".into()], ..header("away") },
-            ),
-            (
-                "hub -on nas -forward-only",
-                Header { name: "hub".into(), device: "nas".into(), forward_only: true, ..header("away") },
-            ),
-            (
-                "hub off -on nas -yes",
-                Header { name: "hub-off".into(), device: "nas".into(), force: true, ..header("away") },
-            ),
-            ("hub allow", header("hub_allow")),
-            ("hub allow on", Header { name: "on".into(), ..header("hub_allow") }),
-            ("hubs nas pi", Header { hubs: vec!["nas".into(), "pi".into()], ..header("hubs") }),
-            ("move nas", Header { name: "move".into(), device: "nas".into(), ..header("away") }),
-            ("relay off", Header { name: "relay".into(), ..header("away") }),
-            (
-                "relay 203.0.113.9:8765",
-                Header { name: "relay".into(), relays: vec!["203.0.113.9:8765".into()], ..header("away") },
-            ),
-        ] {
-            let words: Vec<String> = line.split(' ').map(str::to_string).collect();
-            global(&g, &words).unwrap();
-            let sent = take(&asked);
-            assert_eq!(sent.len(), 1, "{line}");
-            assert_eq!(serde_json::to_value(&sent[0]).unwrap(), serde_json::to_value(&want).unwrap(), "{line}");
-        }
-        for bad in [
-            "sideways",
-            "on now",
-            "off -yes",
-            "hub -forward-only",
-            "hub -on",
-            "hub allow maybe",
-            "hub off x",
-            "move",
-            "move a b",
-            "relay",
-            "relay a b",
-            "hubs",
-        ] {
-            let words: Vec<String> = bad.split(' ').map(str::to_string).collect();
-            assert!(global(&g, &words).is_err_and(|e| is_usage(&e)), "{bad}");
-        }
-        assert!(take(&asked).is_empty(), "a wrong use asks the service nothing");
-        std::fs::remove_dir_all(&g.state).unwrap();
-        let (g, _) = service("group-cli-global-none", "");
-        assert!(global(&g, &[]).unwrap_err().message().contains("in no group"));
         std::fs::remove_dir_all(&g.state).unwrap();
     }
 }

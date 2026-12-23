@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Remote paste
 
-For anyone who wants to paste text, images, or files from a phone or admin computer straight into
-the focused app on another computer—for example, a password into a login field, a command into a
+For anyone who wants to paste text, images, or files from a phone or another computer straight into
+the focused app on a computer—for example, a password into a login field, a command into a
 terminal, or a screenshot into a chat.
 
-An admin signs the paste request, and the target computer puts the content where its keyboard
+The sender's request goes sealed to the target computer, which puts the content where its keyboard
 focus is by pasting or typing key by key. Remote paste is on, with Enter and the text
 console, from the moment a computer joins your group; that computer's own user turns it off
 locally, and nobody can turn it on remotely. Phones send remote pastes
@@ -60,9 +60,9 @@ which options are active.
   `/etc/tmux.conf` so `tmux` starts its paste helper automatically. For the Linux text console,
   install with `--console` (see [Installing on Linux](install.md#linux)).
 
-## 2. Send a remote paste from an admin
+## 2. Send a remote paste
 
-### From an admin computer
+### From a computer
 
 Run `cbb paste -on DEVICE` in a terminal (`DEVICE` is the target's name or device ID from
 `cbb status`):
@@ -80,7 +80,7 @@ cbb paste -on DEVICE -copy                          # paste the group's current 
 **Result:** The command prints `Pasted on DEVICE.` when the target accepts and delivers the paste,
 or reports the exact reason the target refused it.
 
-### From an admin phone
+### From the main device or an admin phone
 
 1. Open **CBB**, tap the target computer on **Home**, and tap **Paste on it…**.
 2. Choose what to send:
@@ -130,14 +130,15 @@ The error returned to the sender names the reason.
 
 ## Safety and turning remote paste off
 
-- **Limit your admins:** Any admin in your group can type into a computer while remote paste is on.
-  Turn remote paste off on computers where you do not need it, and keep your list of admins short.
+- **Keep it off where you do not need it:** Any device in your group can paste into a computer while
+  remote paste is on there. Remove devices you no longer use.
 - **Paste audit log:** Each target records its last 100 paste requests (sender, timestamp, length,
   method, and result—never the pasted text). Secrets leave no trace in the target's clipboard
   after pasting.
 - **Turn off locally:** Run `sudo cbb paste-receive off` on the target computer (turning it off
   also resets `-enter`, `-console`, and `-no-lock-check`).
-- **Turn off remotely from any admin:** Run `sudo cbb paste-receive off -on DEVICE` (or `-all` to
+- **Turn off remotely from any computer in the group:** Run
+  `sudo cbb paste-receive off -on DEVICE` (or `-all` to
   turn remote paste off on every computer in the group). Only each computer's own user can turn it
   back on.
 

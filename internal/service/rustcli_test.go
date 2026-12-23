@@ -4,6 +4,8 @@
 package service
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -58,6 +60,21 @@ func TestRustCommandLine(t *testing.T) {
 	misuse("remove")
 
 	notYet("pair")
-	notYet("ttl", "2m", "30s")
-	notYet("copy", "-secret")
+	want(" 2m in the group and a secret 30s", "ttl", "2m", "30s")
+
+	if out, code := pi.run(t, "a secret", "copy", "-secret"); code != 0 {
+		t.Fatalf("cbb copy -secret exited with %d: %s", code, out)
+	}
+	want("a secret", "paste")
+	from, to := filepath.Join(t.TempDir(), "report.txt"), t.TempDir()
+	if err := os.WriteFile(from, []byte("a report"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := pi.run(t, "", "copy", from); code != 0 {
+		t.Fatalf("cbb copy FILE exited with %d: %s", code, out)
+	}
+	want("report.txt", "paste", "-o", to)
+	if b, err := os.ReadFile(filepath.Join(to, "report.txt")); err != nil || string(b) != "a report" {
+		t.Errorf("cbb paste -o saved %q, %v", b, err)
+	}
 }

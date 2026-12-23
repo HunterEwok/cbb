@@ -272,8 +272,8 @@ small device does, and says how much in its contact card.
 
 ### Get
 
-`GET /cbb/1/box/NAME/items` answers a map with one key, 0: an array of the items, the one put last
-first.
+`GET /cbb/1/box/NAME/items` answers a map: 0 an array of the items, the one put last first, 4,096 at
+most; 1 the number 1 if older ones are there, which come once some of these are dropped.
 
 | Key | Field |
 |---|---|
@@ -319,8 +319,8 @@ A place holds the sealed copy of one group, for a new host. `PLACE` and its two
 | 3, 4 | the note `began` and its ID |
 | 5, 6 | the note `used` and its ID |
 
-- **The copy** is replaced by each *put*. A client MAY give the ID it replaces in `If-Match`; if
-  another copy is there, the answer is `group/changed`.
+- **The copy** is replaced by each *put*. A client MAY give the ID it replaces in `If-Match`. If
+  another copy is there, or one whose put arrived later, the answer is `group/changed`.
 - **`began`** lies beside the copy. Its put MUST carry `If-None-Match: *` for a place without the
   note, or `If-Match` with the ID of the note it replaces. So of two devices that begin at the same
   moment one gets `group/changed`, and a note that proves false can be replaced. `DELETE` with
@@ -363,9 +363,9 @@ are apart, so copies cannot crowd out a new group state or the copy of a group.
 
 **The number of senders has no limit of its own**, because a group may have 65,535 devices. Instead
 a small item counts for more than it is: as 16 KiB at least in `copy`, and as 1 KiB at least in the
-other slots; a message that waits, as 256 bytes at least. So many tiny ones cannot fill the server's
-memory either. A mailbox has room for 6,400 small copies at 100 MiB, and for 8,192 small cards.
-While a device moves to another mailbox, it has two: 1,024 mailboxes are enough for 500 devices.
+other slots; a message that waits, as 256 bytes at least; a place, as 16 KiB beside its copy. A
+mailbox has room for 6,400 small copies at 100 MiB, and for 8,192 small cards. While a device moves
+to another mailbox, it has two: 1,024 mailboxes are enough for 500 devices.
 
 In its mailbox a newer item counts in place of the older from the start of the put. On the disk both
 count until the change. Without a free file handle the server waits a moment and accepts again.
@@ -446,38 +446,11 @@ An error is a map, with a status of HTTP that fits it. The client goes by the co
 server's environment overrides it. It adds the details to the errors in the answers and a line for
 each request to the log. The cause of an error of the server is in the log in both modes.
 
-## The server on a hub
-
-The server is a library, `mailbox/`. The program `cbb-mailbox` runs it with settings of its own, as
-on the project's servers. The service of a hub runs it as a second process of the same `cbb`.
-
-**It is a process apart**, with a user of its own where the system has one: strangers reach it, and
-the service beside it holds the device's keys and the clipboard. The service starts it again after
-an error, later each time.
-
-The two talk over the process's standard input and output, in the frames of [live](#live): a length
-of 4 bytes, then a CBOR map. Key 0 says which:
-
-| Key 0 | From | Other keys | Meaning |
-|---|---|---|---|
-| 1 `start` | service | 1 address and port to listen on, 2 folder, 3 limits, 4 SHA-256 of the entry | The first frame. |
-| 2 `entry` | service | 1 SHA-256 of the entry | From now on this one is taken, and no other. |
-| 3 `ready` | server | 1 port, 2 `key` | It listens. |
-| 4 `taken` | server | none | The new entry holds; the service gives it out only now. |
-| 5 `state` | server | 1 mailboxes, 2 bytes on the disk, 3 live connections | Once a minute, for the screens. |
-| 6 `failed` | server | 1 an [error](#errors) | It cannot start or go on. |
-
-- The limits are a map: 0 the [tier](#tiers), 1 the room beside `copy`, 2 the disk for copies, 3 the
-  disk for the other slots, 4 mailboxes, 5 live connections, and 6 waiting bytes.
-- When its input ends, the server stops. It never outlives the service.
-- The server learns nothing of the group: no member, no removal, no number.
-- The hub's core has a mailbox like every other device and reaches it over HTTPS.
-
 ## What the server writes down
 
 | Where | What |
 |---|---|
-| **Disk** | Of a mailbox: its name, the hash of its put token, its tier, the end of its life. Of an item: slot, tag, ID, size, arrival, life, bytes. Of a place: its name, the hashes of its tokens, copy, notes, last use, whether it is closed, the mailbox that it opened. Also the server's own key. |
+| **Disk** | Of a mailbox: its name, the hash of its put token, its tier, the end of its life. Of an item: slot, tag, ID, size, arrival, life, bytes. Of a place: its name, the hashes of its tokens, copy, notes, last use, whether it is closed, the place before it, the mailbox that it opened. Also the server's own key. |
 | **Memory only** | The hash of the entry, sources and their shares, live connections, waiting messages. |
 | **Log** | Start, stop, and settings. Errors of the server with code, place in the source, and cause. Once an hour: that the disk itself has no room; how often each limit refused, without saying whom; the number of mailboxes and the bytes in use. |
 | **Log, debug mode** | Also of each request: the operation, the slot, the size, the status, and how long it took. |

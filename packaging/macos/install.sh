@@ -7,8 +7,9 @@
 #   sudo sh install.sh [--in-place] [--port N] [--home-cgnat on|off] [--auto-update on|off] [--express | --no-firewall] path/to/cbb
 #
 # It creates the hidden _cbb user and group, installs the binary to
-# /usr/local/bin, the service as a LaunchDaemon and the pasteboard agent as
-# a LaunchAgent, adds the user who ran sudo to the group, asks whether the
+# /usr/local/bin, the service as a LaunchDaemon, the server of a hub as
+# another one of the hidden user _cbb-hub, and the pasteboard agent as a
+# LaunchAgent, adds the user who ran sudo to the group, asks whether the
 # application firewall may let the service take connections, and starts or
 # restarts both. --express (CBB_FIREWALL=express) allows it without asking
 # and says so, --no-firewall (CBB_FIREWALL=no) does not and prints the
@@ -129,23 +130,31 @@ if "$bin" version | grep -q 'no pasteboard support'; then
 	exit 1
 fi
 
+# account NAME GROUP_TITLE TITLE makes the hidden user and group NAME, unless
+# they are there.
+account() {
+	if ! dscl . -read "/Groups/$1" >/dev/null 2>&1; then
+		# A free ID below 500, so the account stays hidden.
+		id=$(dscl . -list /Groups PrimaryGroupID | awk '{print $2}' | sort -n | awk 'BEGIN{n=300} $1==n{n++} END{print n}')
+		dscl . -create "/Groups/$1" PrimaryGroupID "$id"
+		dscl . -create "/Groups/$1" RealName "$2"
+	fi
+	gid=$(dscl . -read "/Groups/$1" PrimaryGroupID | awk '{print $2}')
+	if ! dscl . -read "/Users/$1" >/dev/null 2>&1; then
+		uid=$(dscl . -list /Users UniqueID | awk '{print $2}' | sort -n | awk -v n="$gid" '$1==n{n++} END{print n}')
+		dscl . -create "/Users/$1" UniqueID "$uid"
+		dscl . -create "/Users/$1" PrimaryGroupID "$gid"
+		dscl . -create "/Users/$1" UserShell /usr/bin/false
+		dscl . -create "/Users/$1" NFSHomeDirectory /var/empty
+		dscl . -create "/Users/$1" RealName "$3"
+		dscl . -create "/Users/$1" IsHidden 1
+	fi
+}
 name=_cbb
-if ! dscl . -read "/Groups/$name" >/dev/null 2>&1; then
-	# A free ID below 500, so the account stays hidden.
-	id=$(dscl . -list /Groups PrimaryGroupID | awk '{print $2}' | sort -n | awk 'BEGIN{n=300} $1==n{n++} END{print n}')
-	dscl . -create "/Groups/$name" PrimaryGroupID "$id"
-	dscl . -create "/Groups/$name" RealName "cbb"
-fi
-gid=$(dscl . -read "/Groups/$name" PrimaryGroupID | awk '{print $2}')
-if ! dscl . -read "/Users/$name" >/dev/null 2>&1; then
-	uid=$(dscl . -list /Users UniqueID | awk '{print $2}' | sort -n | awk -v n="$gid" '$1==n{n++} END{print n}')
-	dscl . -create "/Users/$name" UniqueID "$uid"
-	dscl . -create "/Users/$name" PrimaryGroupID "$gid"
-	dscl . -create "/Users/$name" UserShell /usr/bin/false
-	dscl . -create "/Users/$name" NFSHomeDirectory /var/empty
-	dscl . -create "/Users/$name" RealName "CBB service"
-	dscl . -create "/Users/$name" IsHidden 1
-fi
+hubname=_cbb-hub
+account "$name" cbb "CBB service"
+# The user of the hub's server, which reads nothing of the service's.
+account "$hubname" cbb-hub "CBB hub server"
 
 if [ "$inplace" = yes ]; then
 	# launchd takes the path as it is: absolute, and plain enough for the plists.
@@ -181,6 +190,11 @@ fi
 install -d -o "$name" -g "$name" -m 0750 "/Library/Application Support/cbb"
 install -d -o "$name" -g "$name" -m 0700 "/Library/Application Support/cbb/state"
 install -d -o "$name" -g "$name" -m 0750 /Library/Logs/cbb
+# The hub's server: its folder lets the service in to the socket, and nobody
+# to its data.
+install -d -o "$hubname" -g "$name" -m 0750 "/Library/Application Support/cbb-hub"
+install -d -o "$hubname" -g "$hubname" -m 0700 "/Library/Application Support/cbb-hub/data"
+install -d -o "$hubname" -g "$hubname" -m 0750 /Library/Logs/cbb-hub
 # The service's own copy, root's, in a folder of root's beside the service's
 # folder, never inside it: the service's account could rename what its own
 # folder holds, so only root replaces the program that starts as the service
@@ -201,9 +215,10 @@ fi
 
 daemon=tools.cbb
 agent=tools.cbb.agent
-for p in "/Library/LaunchDaemons/$daemon.plist" "/Library/LaunchAgents/$agent.plist"; do
-	exe=$run
-	[ "$p" = "/Library/LaunchDaemons/$daemon.plist" ] && exe=$service
+hub=tools.cbb.hub
+for p in "/Library/LaunchDaemons/$daemon.plist" "/Library/LaunchDaemons/$hub.plist" "/Library/LaunchAgents/$agent.plist"; do
+	exe=$service
+	[ "$p" = "/Library/LaunchAgents/$agent.plist" ] && exe=$run
 	sed "s|<string>/usr/local/bin/cbb</string>|<string>$exe</string>|" "$here/$(basename "$p")" >"$p.new"
 	chmod 0644 "$p.new"
 	mv "$p.new" "$p"
@@ -355,6 +370,7 @@ restart() {
 	launchctl bootstrap "$1" "$3"
 }
 
+restart system "$hub" "/Library/LaunchDaemons/$hub.plist"
 restart system "$daemon" "/Library/LaunchDaemons/$daemon.plist"
 # answers waits up to 10 s until the service answers on its socket: in no
 # group cbb status says so, which is an answer too. A command right after

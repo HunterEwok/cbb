@@ -10,7 +10,7 @@ use cbb_core::bytes::hex;
 use cbb_core::why::{Level, Reason};
 use cbb_engine::Engine;
 use cbb_engine::cpb::Command;
-use cbb_engine::error::not_written;
+use cbb_engine::error::{Details, command_refused, failed, not_written};
 use serde_json::{Value, json};
 
 use super::*;
@@ -28,6 +28,10 @@ pub(super) fn error(e: api::Error) -> Error {
         }
         "bus/not_built" | "engine/not_written" => cbb_core::en!("CBB cannot do this yet").into(),
         "rights/not_root" => cbb_core::en!("only the group's main device does this").into(),
+        "hub/last" => cbb_core::en!(
+            "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes"
+        )
+        .into(),
         "group/already" => cbb_core::en!("this device is in a group already: leave it first (cbb leave)").into(),
         _ => e.message.clone(),
     };
@@ -35,7 +39,7 @@ pub(super) fn error(e: api::Error) -> Error {
 }
 
 /// An answer that is not the operation's.
-fn other_answer(op: &str) -> Error {
+pub(super) fn other_answer(op: &str) -> Error {
     error(cbb_engine::error::bug("engine/answer", op))
 }
 
@@ -55,6 +59,7 @@ fn device(d: &api::Device) -> Device {
         Ok(api::DeviceKind::Small) => "board",
         _ => "",
     };
+    let standing = d.standing.clone().unwrap_or_default();
     Device {
         id: hex(&d.id),
         name: if d.display_name.is_empty() { d.name.clone() } else { d.display_name.clone() },
@@ -63,11 +68,13 @@ fn device(d: &api::Device) -> Device {
         os_version: d.os_version.clone(),
         version: d.version.clone(),
         form: form.into(),
-        mode: "shared".into(),
+        mode: if standing.sync_off { "own" } else { "shared" }.into(),
         root: d.root,
         admin: d.admin,
         frozen: d.frozen,
         actions: d.actions.clone(),
+        muted: standing.muted,
+        muted_until_ms: i64::try_from(standing.muted_until_ms).unwrap_or(i64::MAX),
         online: d.online,
         last_seen_ms: i64::try_from(d.last_seen_ms).unwrap_or(0),
         this: d.self_,
@@ -244,13 +251,11 @@ impl Service {
         match self.ask(Op::CommandSend(api::CommandSend { device, command: Some(command) }))? {
             R::CommandSend(r) if r.status == api::CommandStatus::Done as i32 => Ok(d.name.clone()),
             R::CommandSend(r) => {
-                let e = if r.status == api::CommandStatus::RefusedByTarget as i32 {
-                    cbb_engine::error::command_refused(&r.why, &r.reason)
-                } else {
-                    cbb_engine::error::Details::details(
-                        cbb_engine::error::failed("command/failed", "The device could not do it."),
-                        r.reason,
-                    )
+                let e = match r.status() {
+                    api::CommandStatus::RefusedByTarget | api::CommandStatus::Unknown => {
+                        command_refused(&r.why, &r.reason)
+                    }
+                    _ => failed("command/failed", "The device could not do it.").details(r.reason),
                 };
                 let said = format!("{}: {}", d.name, e.message);
                 Err(error(e).context(said))
@@ -295,7 +300,7 @@ impl Service {
     /// Turns remote paste off here or on other devices.
     pub(super) fn paste_off(&self, h: &Header) -> Result<()> {
         self.turn_off(h, "remote paste", &Command::PasteOff(command_send::Empty {}), || {
-            remotepaste::save(&self.state_dir, remotepaste::Settings::default())
+            self.save_paste(remotepaste::Settings::default())
                 .map_err(|e| e.context(cbb_core::en!("saving the remote paste settings")))?;
             (self.log)("cbb: remote paste is off here");
             Ok(())
@@ -312,10 +317,10 @@ impl Service {
     /// cbb paste -on.
     fn paste_on(&self, h: &Header, payload: &[u8]) -> Result<Message> {
         const HERE: &str = cbb_core::en!("remote paste is for another device; this one is where you type");
-        let secret = match h.kind.as_str() {
-            "" | "text" => false,
-            "secret" => true,
-            "media" => return Err(error(not_written("a remote paste of the group's copy"))),
+        let (secret, media) = match h.kind.as_str() {
+            "" | "text" => (false, false),
+            "secret" => (true, false),
+            "media" => (false, true),
             k => return Err(Error::msg(cbb_core::en!("a paste is a text or a secret, not {}", format!("{:?}", k)))),
         };
         let typed = match h.method.as_str() {
@@ -326,13 +331,14 @@ impl Service {
         if h.device.is_empty() {
             return Err(Error::msg(HERE));
         }
-        let text = remotepaste::to_paste(&String::from_utf8_lossy(payload))?;
-        let paste = command_send::Paste {
-            what: Some(command_send::paste::What::Text(text)),
-            secret,
-            r#type: typed,
-            enter: h.enter,
+        let what = if !media {
+            command_send::paste::What::Text(remotepaste::to_paste(&String::from_utf8_lossy(payload))?)
+        } else if h.value.is_empty() {
+            command_send::paste::What::Copy(self.media_held()?)
+        } else {
+            command_send::paste::What::Copy(crate::releases::unhex(&h.value).unwrap_or_default())
         };
+        let paste = command_send::Paste { what: Some(what), secret, r#type: typed, enter: h.enter };
         self.tell_other(h, HERE, Command::Paste(paste))
     }
 
@@ -355,7 +361,11 @@ impl Service {
     /// The text of this computer's clipboard.
     fn paste(&self) -> Result<Message> {
         let Some((text, kind)) = self.clipboard.text() else {
-            return Err(Error::msg(cbb_core::en!("the clipboard is empty")));
+            return Err(Error::msg(if self.clipboard.is_media() {
+                cbb_core::en!("the clipboard holds images or files without a text; cbb paste -o DIR saves them")
+            } else {
+                cbb_core::en!("the clipboard is empty")
+            }));
         };
         Ok(control::reply(Header { kind: kind_name(kind).into(), ..Default::default() }, text.as_bytes().to_vec()))
     }
@@ -374,21 +384,67 @@ impl Service {
 
     /// cbb global: sync over the internet.
     fn away(&self, h: &Header) -> Result<Message> {
-        let device = |h: &Header| if h.device.is_empty() { Ok(Vec::new()) } else { self.id_of(&h.device) };
         self.ask(match h.name.as_str() {
-            "" => Op::AwayStatus(api::AwayStatus {}),
+            "" => return self.away_said(),
             "off" if !h.device.is_empty() => {
                 const HERE: &str = cbb_core::en!("-on names this device; cbb global off turns it off here");
                 return self.tell_other(h, HERE, Command::AwayOff(command_send::Empty {}));
             }
             "on" | "off" => Op::AwaySet(api::AwaySet { on: h.name == "on", consent: h.consent }),
             "relay" => Op::AwayRelays(api::AwayRelays { relays: h.relays.clone(), consent: h.consent }),
-            "hub" | "hub-off" | "move" => {
-                Op::AwayServe(api::AwayServe { device: device(h)?, on: h.name != "hub-off", ..Default::default() })
+            "hub" | "hub-off" => {
+                let on = h.name == "hub";
+                if !h.device.is_empty() && h.addrs.is_empty() && !h.forward_only {
+                    let d = self.find(&h.device)?;
+                    if !d.this {
+                        if !on && !h.force {
+                            self.engine().not_the_last_hub(&self.id_of(&h.device)?).map_err(error)?;
+                        }
+                        return named(self.tell(&d, Command::Relay(command_send::Relay { on }))?);
+                    }
+                }
+                let device = if h.device.is_empty() { Vec::new() } else { self.id_of(&h.device)? };
+                let (addrs, forward_only, force) = (h.addrs.clone(), h.forward_only, h.force);
+                Op::AwayServe(api::AwayServe { device, on, addrs, forward_only, force, ..Default::default() })
+            }
+            "move" => {
+                const HERE: &str = cbb_core::en!("this device is the hub: name the one that takes its place");
+                let taken = self.tell_other(h, HERE, Command::Relay(command_send::Relay { on: true }))?;
+                self.ask(Op::AwayServe(api::AwayServe { on: false, force: true, ..Default::default() }))?;
+                let mut now = self.away_said()?;
+                now.header.name = taken.header.name;
+                return Ok(now);
             }
             n => return Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", n)))),
         })?;
-        done()
+        self.away_said()
+    }
+
+    fn away_said(&self) -> Result<Message> {
+        let status = Status { away: Some(self.away_status()?), ..Default::default() };
+        Ok(control::reply(Header { status: Some(status), ..Default::default() }, Vec::new()))
+    }
+
+    /// How the way over the internet stands here.
+    pub(super) fn away_status(&self) -> Result<control::Away> {
+        let R::Away(a) = self.ask(Op::AwayStatus(api::AwayStatus {}))? else {
+            return Err(other_answer("away.status"));
+        };
+        let problem = |message, details| control::Problem { message, details };
+        let at = a.relay.unwrap_or_default();
+        Ok(control::Away {
+            on: a.on,
+            serving: a.serving,
+            hub: a.hub.map(|d| if d.name.is_empty() { hex(&d.id) } else { d.name }).unwrap_or_default(),
+            address: at.endpoint,
+            connected: at.connected,
+            servers: self.engine().hub_hosts().map_err(error)?,
+            port: if a.on { self.hub.port().unwrap_or_default() } else { 0 },
+            shares_user: a.serving && !self.hub.apart(),
+            closed: a.serving && !self.hub.apart() && self.hub.closed(),
+            problem: problem(at.error, at.detail),
+            hub_problem: problem(a.error, a.detail),
+        })
     }
 
     /// Answers an operation about the group or its clipboard; None for any
@@ -474,20 +530,18 @@ impl Service {
         self.tell_other(h, HERE, command)
     }
 
-    /// cbb mute and cbb unmute, which name another device.
+    /// cbb mute and cbb unmute, which name a device: another one, or this
+    /// one, whose user may end what another device began.
     fn mute(&self, h: &Header) -> Result<Message> {
-        const HERE: &str = cbb_core::en!(
-            "cbb mute and cbb unmute name another device with -on; cbb sync off turns this device's own sync off"
-        );
         if h.device.is_empty() {
-            return Err(Error::msg(HERE));
+            return Err(Error::msg(cbb_core::en!("cbb mute and cbb unmute name a device with -on")));
         }
         let command = if h.op == "mute" {
             Command::Mute(command_send::Mute { for_ms: for_ms(h.for_ms)? })
         } else {
             Command::Unmute(command_send::Empty {})
         };
-        self.tell_other(h, HERE, command)
+        named(self.tell(&self.find(&h.device)?, command)?)
     }
 
     fn action_on(&self, h: &Header) -> Result<Message> {
@@ -547,6 +601,7 @@ impl Service {
             tvs: peripherals.map(|p| p.tvs).unwrap_or_default(),
             bug: self.bugs.waiting(),
             why: self.why()?,
+            notices: self.notices(),
             ..Default::default()
         };
         if !self.in_group() {
@@ -555,16 +610,27 @@ impl Service {
         let R::EngineStatus(e) = self.ask(Op::EngineStatus(api::EngineStatus {}))? else {
             return Err(other_answer("engine.status"));
         };
+        // Why a group stopped by an error says the error (`here`).
+        let broken = here.why.iter().any(|w| w.code == "broken");
         let g = match self.ask(Op::GroupSnapshot(api::GroupSnapshot {})) {
             Ok(R::GroupSnapshot(g)) => g,
             Ok(_) => return Err(other_answer("group.snapshot")),
-            // Why a group stopped by an error says the error (`here`).
-            Err(_) if here.why.iter().any(|w| w.code == "broken") => api::GroupSnapshotResult::default(),
+            Err(_) if broken => api::GroupSnapshotResult::default(),
             Err(e) => return Err(e),
         };
         let release = self.releases.version(uptime::wall_ms()).unwrap_or_default();
         let update = if crate::releases::offered(&release) { release.clone() } else { String::new() };
         let ms = |v: u64| i64::try_from(v).unwrap_or(i64::MAX);
+        let standing = match self.ask(Op::ClipStanding(api::ClipStanding {})) {
+            Ok(R::Standing(s)) => s,
+            Ok(_) => return Err(other_answer("clip.standing")),
+            Err(_) if broken => api::Standing::default(),
+            Err(e) => return Err(e),
+        };
+        let away = match self.away_status() {
+            Err(e) if !broken => return Err(e),
+            a => a.ok(),
+        };
         let full = g.stop == api::group_snapshot_result::Stop::Full as i32;
         // A group that stopped by an error answers its error and no devices.
         let peers = self.devices().unwrap_or_default().into_iter().filter(|d| d.online && !d.this).collect();
@@ -572,8 +638,13 @@ impl Service {
             device: e.device.map(|d| hex(&d.id)).unwrap_or_default(),
             group: e.group,
             peers,
-            mode: "shared".into(),
+            mode: if standing.sync_off { "own" } else { "shared" }.into(),
+            sync_until_ms: ms(standing.sync_off_until_ms),
+            muted: standing.muted,
+            muted_until_ms: ms(standing.muted_until_ms),
             paste: self.paste_status(),
+            hub_allow: self.hub.allowed(),
+            away,
             removed: here.why.iter().any(|w| w.code == "removed"),
             stop: if full { "full" } else { "" }.into(),
             key_level: "hardware".into(),
@@ -589,6 +660,15 @@ impl Service {
             quiet: self.quiet(),
             ..here
         })
+    }
+
+    /// The notices of the group and of this computer, as the tray reads them;
+    /// none in no group.
+    fn notices(&self) -> Vec<Value> {
+        let Ok(R::GroupNotices(n)) = self.ask(Op::GroupNotices(api::GroupNotices {})) else { return Vec::new() };
+        let notice =
+            |n: api::Notice| json!({ "id": n.id, "kind": n.kind, "args": n.args, "dismissable": n.dismissable });
+        n.notices.into_iter().map(notice).collect()
     }
 
     /// The names of the group's devices, which a bug report replaces.

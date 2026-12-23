@@ -1557,9 +1557,19 @@ fn global_commands() {
             Case {
                 name: "status",
                 args: &["global"],
-                answer: in_group(json!({})),
+                answer: in_group(json!({"away": {"on": false}})),
                 sent: Some(("status", None)),
                 stdout: "Sync over the internet: off",
+                ..Case::default()
+            },
+            Case {
+                name: "status through a hub",
+                args: &["global"],
+                answer: in_group(json!({"away": {
+                    "on": true, "hub": "nas", "address": "203.0.113.7:8765", "connected": true
+                }})),
+                sent: Some(("status", None)),
+                stdout: "Sync over the internet: on, through the hub nas (203.0.113.7:8765).",
                 ..Case::default()
             },
             Case {
@@ -1658,6 +1668,21 @@ fn global_commands() {
                 args: &["global", "relay", "off"],
                 answer: away("relay"),
                 sent: Some(("away", Some(|s| s.s("name") == "relay" && s.list("relays").is_empty()))),
+                ..Case::default()
+            },
+            Case {
+                name: "what the service may reach, with nothing that limits it",
+                args: &["global", "allow"],
+                answer: in_group(json!({"away": {"on": false}})),
+                sent: Some(("status", None)),
+                stdout: "This computer's service already has what it needs: the local network only.",
+                ..Case::default()
+            },
+            Case {
+                name: "-firewall with no such answer",
+                args: &["global", "hub", "-firewall", "maybe"],
+                code: 2,
+                stderr: "usage: cbb global",
                 ..Case::default()
             },
             Case {

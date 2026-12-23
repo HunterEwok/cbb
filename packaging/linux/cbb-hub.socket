@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# Where the CBB service reaches its hub's server, cbb-hub@.service: only its
+# user may connect, and systemd starts the server with the connection. On a
+# device that is no hub nothing runs.
+[Unit]
+Description=CBB hub server socket
+Documentation=https://github.com/HunterEwok/cbb/blob/main/docs/mailbox-hub.md
+
+[Socket]
+ListenStream=/run/cbb-hub.sock
+SocketUser=cbb
+SocketGroup=cbb
+SocketMode=0600
+Accept=yes
+MaxConnections=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

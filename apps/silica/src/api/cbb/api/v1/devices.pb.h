@@ -121,8 +121,9 @@ typedef struct _cbb_api_v1_Device {
     /* What this device may do to it now, as the records and its state allow,
  so that a screen shows exactly these actions and no others: "rename",
  "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
- "take_admin", "freeze" and "thaw"; a name this version does not know
- is left out by a screen. */
+ "take_admin", "freeze" and "thaw", and "paste" and "actions" while its
+ user lets others paste there and run a quick action; a name this
+ version does not know is left out by a screen. */
     pb_size_t actions_count;
     char **actions;
     /* Online only over a link of this app's own that wakes the device's app

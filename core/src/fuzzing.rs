@@ -54,7 +54,8 @@ pub fn api(data: &[u8]) {
 /// framed download and a stream's. Whatever the pieces, the framed packets
 /// read back are those that the framing of the same packets gives in one go.
 pub fn vless(data: &[u8]) {
-    use crate::vless::{Chunked, Down, frame, parse_head};
+    use crate::http::{Chunked, parse_head};
+    use crate::vless::{Down, frame};
     let Some((&step, data)) = data.split_first() else { return };
     let step = usize::from(step).max(1);
     let _ = parse_head(data);
@@ -90,6 +91,55 @@ pub fn vless(data: &[u8]) {
     assert_eq!(read, packets, "framed packets did not read back");
 }
 
+/// What a server with mailboxes answers (docs/mailbox.md), and what a person
+/// types or scans of its address: the first byte picks the sizes of the
+/// pieces. The frames of a live connection are the same however they come,
+/// and an address or an entry that is taken is written again as itself.
+pub fn mailbox(data: &[u8]) {
+    use crate::mailbox::address::Address;
+    use crate::mailbox::answer::{self, Failure, Head};
+    use crate::mailbox::frames::{Heard, Reader};
+    use crate::mailbox::place::Entry;
+    let Some((&step, data)) = data.split_first() else { return };
+    if let Ok(Some(h)) = Head::read(data) {
+        let _ = h.failure(data.get(h.http.len..).unwrap_or_default());
+    }
+    let _ = Failure::of(500, None, data);
+    let _ = (answer::about(data), answer::opened(data), answer::kept(data));
+    let _ = (answer::list(data), answer::group(data));
+    let heard = |step: usize| -> (Vec<Heard>, bool) {
+        let (mut r, mut all) = (Reader::new(1000), Vec::new());
+        for piece in data.chunks(step) {
+            if r.push(piece).is_err() {
+                return (all, true);
+            }
+            loop {
+                match r.take() {
+                    Ok(Some(h)) => all.push(h),
+                    Ok(None) => break,
+                    Err(_) => return (all, true),
+                }
+            }
+        }
+        (all, false)
+    };
+    let ((pieces, broke), (whole, broke_whole)) = (heard(usize::from(step).max(1)), heard(data.len().max(1)));
+    // The bytes at once break before the frames that came first are read.
+    if !broke_whole {
+        assert!(!broke && pieces == whole, "the frames depend on how the bytes came");
+    }
+    let Ok(text) = core::str::from_utf8(data) else { return };
+    if let Ok(a) = Address::from_link(text) {
+        assert_eq!(Address::from_link(&a.link()), Ok(a), "a link written again gives another address");
+    }
+    if let Ok(a) = Address::typed(text) {
+        assert_eq!(Address::from_link(&a.link()), Ok(a), "the link of a typed address gives another");
+    }
+    if let Some(e) = Entry::of(text) {
+        assert_eq!(*e.text(), text, "an entry written again is another");
+    }
+}
+
 /// The recovery sheet's text or QR code, as typed or scanned: no input
 /// panics, and one it takes is written again (`text`, and `qr` when it
 /// named its group) and reads back as the same secret and group.
@@ -118,6 +168,19 @@ pub fn yubikey_object(data: &[u8]) {
     if let Ok(secret) = crate::sheet::yubikey::open(&z, card, data) {
         panic!("an object nobody sealed opened to {} bytes", secret.len());
     }
+}
+
+/// A message of another device of the group (docs/bus.md, "Messages"): one
+/// that reads says the same after it is written again.
+pub fn message(data: &[u8]) {
+    use crate::bus::message::{Body, Message};
+    let Ok(m) = Message::decode(data) else { return };
+    // What is not known is not kept, so it is not written.
+    if m.body == Body::Unknown {
+        return;
+    }
+    let again = Message::decode(&m.encode()).expect("a message written again does not read");
+    assert_eq!(again, m, "a message written again says something else");
 }
 
 /// What a neighbour announces (docs/bus.md, "Finding each other"): a line

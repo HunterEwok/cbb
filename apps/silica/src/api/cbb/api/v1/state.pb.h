@@ -66,7 +66,8 @@ typedef struct _cbb_api_v1_Allowed {
     bool allowed;
     /* Why not, as a code of the app's message catalogue: "waiting" (another
  action on the device waits), "offline", "rights" (the records do not
- let this device), "file_key" (its key is in a file). */
+ let this device), "file_key" (its key is in a file), "off" (its user
+ turned it off there). */
     char *why;
 } cbb_api_v1_Allowed;
 

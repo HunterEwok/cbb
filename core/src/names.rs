@@ -178,6 +178,17 @@ fn is_nfc(path: &str) -> bool {
     nfc(path).into_iter().eq(path.chars().map(u32::from))
 }
 
+/// The path of a file as a copy has it ([`files_ok`]), made from the one on
+/// this device: each name as every system takes it (`media::clean_name`),
+/// with "_" for a bidirectional control, in NFC.
+pub fn sent_path(path: &str) -> String {
+    let name = |n: &str| {
+        let n: String = nfc(n).into_iter().filter_map(char::from_u32).map(|c| if bidi(c) { '_' } else { c }).collect();
+        media::clean_name(&n)
+    };
+    path.split('/').map(name).collect::<Vec<_>>().join("/")
+}
+
 /// The character two paths are compared by when case is ignored: the
 /// simple case folding (C and S) of its upper case, so that names one on
 /// NTFS (upper case) or on APFS (case folding) are one here.

@@ -256,14 +256,15 @@ open() {
 	esac
 }
 
-# The hub's UDP port, which its clients reach from the internet: cbb global
+# The hub's TCP port, which its clients reach from the internet: cbb global
 # hub opens it with the user's consent and closes it when this device stops
 # being a hub reached at its own address. /etc/cbb/firewall.hub
-# holds the firewall and the port it opened; ufw's rule carries the comment
-# "cbb hub", which close leaves alone.
+# holds the firewall, the port and tcp; without the last word an install of
+# 0.6 opened it, for UDP. ufw's rule carries the comment "cbb hub", which
+# close leaves alone.
 hub_close() {
 	[ -f "$hubstate" ] || return 0
-	read -r added p <"$hubstate" || true
+	read -r added p proto <"$hubstate" || true
 	case $added in
 	ufw)
 		ours=$(ufw status numbered 2>/dev/null |
@@ -273,12 +274,12 @@ hub_close() {
 		done
 		;;
 	firewalld)
-		firewall-cmd --permanent --remove-port="$p/udp" >/dev/null 2>&1 || true
+		firewall-cmd --permanent --remove-port="$p/${proto:-udp}" >/dev/null 2>&1 || true
 		firewall-cmd --reload >/dev/null 2>&1 || true
 		;;
 	esac
 	rm -f "$hubstate"
-	say "Firewall: closed the hub's UDP port %s." "$p"
+	say "Firewall: closed the hub's port %s." "$p"
 }
 
 hub_open() {
@@ -286,15 +287,15 @@ hub_open() {
 	install -d -m 0755 /etc/cbb
 	case $(kind) in
 	ufw)
-		ufw allow proto udp to any port "$1" comment 'cbb hub' >/dev/null
-		echo "ufw $1" >"$hubstate"
+		ufw allow proto tcp to any port "$1" comment 'cbb hub' >/dev/null
+		echo "ufw $1 tcp" >"$hubstate"
 		;;
 	firewalld)
 		# A port that was open before is not ours to close.
-		if ! firewall-cmd --permanent --query-port="$1/udp" >/dev/null 2>&1; then
-			firewall-cmd --permanent --add-port="$1/udp" >/dev/null
+		if ! firewall-cmd --permanent --query-port="$1/tcp" >/dev/null 2>&1; then
+			firewall-cmd --permanent --add-port="$1/tcp" >/dev/null
 			firewall-cmd --reload >/dev/null
-			echo "firewalld $1" >"$hubstate"
+			echo "firewalld $1 tcp" >"$hubstate"
 		fi
 		;;
 	*) return 1 ;;
@@ -303,9 +304,9 @@ hub_open() {
 
 hub_commands() {
 	case $(kind) in
-	ufw) echo "  sudo ufw allow proto udp to any port $1 comment 'cbb hub'" ;;
+	ufw) echo "  sudo ufw allow proto tcp to any port $1 comment 'cbb hub'" ;;
 	firewalld)
-		echo "  sudo firewall-cmd --permanent --add-port=$1/udp"
+		echo "  sudo firewall-cmd --permanent --add-port=$1/tcp"
 		echo "  sudo firewall-cmd --reload"
 		;;
 	nftables)
@@ -313,11 +314,11 @@ hub_commands() {
 			$1 == "table" { family = $2; table = $3 }
 			$1 == "chain" { chain = $2 }
 			/hook input/ && /policy drop/ { print family, table, chain; exit }')
-		echo "  sudo nft insert rule $where udp dport $1 accept"
+		echo "  sudo nft insert rule $where tcp dport $1 accept"
 		;;
 	iptables)
-		echo "  sudo iptables -I INPUT -p udp --dport $1 -j ACCEPT"
-		echo "  sudo ip6tables -I INPUT -p udp --dport $1 -j ACCEPT"
+		echo "  sudo iptables -I INPUT -p tcp --dport $1 -j ACCEPT"
+		echo "  sudo ip6tables -I INPUT -p tcp --dport $1 -j ACCEPT"
 		;;
 	esac
 }

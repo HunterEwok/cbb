@@ -244,7 +244,7 @@ pub fn check(a: &Action, s: &Signer) -> Option<(&'static str, String)> {
         return Some((
             refusal::ACTION_KEY_IN_FILE,
             format!(
-                "this device runs {n} only for admins whose keys are in hardware, and the sender's key is in a file; its user allows that with {}cbb action enable {n} -any-key",
+                "this device runs {n} only for admins whose keys are in hardware, and it does not know that of the sender's key; its user allows that with {}cbb action enable {n} -any-key",
                 crate::rootless::sudo()
             ),
         ));

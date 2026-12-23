@@ -11,7 +11,7 @@
 # The same commands as packaging/linux/firewall.sh for the hub. The rules
 # are the service's own procd data, which fw4 reads (the init script): the
 # member port and mDNS from the zones in /etc/config/cbb, and the
-# hub's UDP port from wan while /etc/cbb/firewall.hub names it.
+# hub's TCP port from wan while /etc/cbb/firewall.hub names it.
 # hub-open writes that file and reloads the service, which publishes the
 # rule; hub-close removes it. /etc/config/firewall is never touched.
 set -eu
@@ -48,7 +48,7 @@ kind)
 	;;
 hub-port)
 	if [ -f "$hubstate" ]; then
-		read -r _ p <"$hubstate" || true
+		read -r _ p _ <"$hubstate" || true
 		echo "${p:-}"
 	fi
 	;;
@@ -57,7 +57,7 @@ hub-commands)
 	echo "  uci add firewall rule"
 	echo "  uci set firewall.@rule[-1].name='cbb hub'"
 	echo "  uci set firewall.@rule[-1].src=wan"
-	echo "  uci set firewall.@rule[-1].proto=udp"
+	echo "  uci set firewall.@rule[-1].proto=tcp"
 	echo "  uci set firewall.@rule[-1].dest_port=$1"
 	echo "  uci set firewall.@rule[-1].target=ACCEPT"
 	echo "  uci commit firewall && /etc/init.d/firewall reload"
@@ -70,7 +70,7 @@ hub-open)
 		exit 1
 	}
 	mkdir -p /etc/cbb
-	echo "fw4 $1" >"$hubstate"
+	echo "fw4 $1 tcp" >"$hubstate"
 	apply
 	;;
 hub-close)
@@ -79,10 +79,10 @@ hub-close)
 		exit 1
 	}
 	[ -f "$hubstate" ] || exit 0
-	read -r _ p <"$hubstate" || true
+	read -r _ p _ <"$hubstate" || true
 	rm -f "$hubstate"
 	apply
-	say "Firewall: closed the hub's UDP port %s." "$p"
+	say "Firewall: closed the hub's port %s." "$p"
 	;;
 *) usage ;;
 esac

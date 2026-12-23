@@ -16,9 +16,9 @@
 # configuration, the update timer and cbb update's folder, the settings in
 # /etc/cbb, the quick actions' polkit rule and the firewall rules
 # that install.sh added, and only those. The device's keys and
-# group, in /var/lib/cbb, stay for a reinstall unless --purge; the
-# cbb user and group stay too, since files may still belong to them,
-# unless --purge.
+# group, in /var/lib/cbb, and the folder of its hub's server, /var/lib/cbb-hub,
+# stay for a reinstall unless --purge; the users and groups cbb and cbb-hub
+# stay too, since files may still belong to them, unless --purge.
 set -eu
 
 # A failure says so with its exit status; CBB_ERROR_DETAILS=1 shows every
@@ -80,6 +80,8 @@ if command -v systemctl >/dev/null 2>&1; then
 	systemctl disable --now cbb-console.service >/dev/null 2>&1 || true
 	systemctl disable --now cbb-uinput.service >/dev/null 2>&1 || true
 	systemctl disable --now cbb.service >/dev/null 2>&1 || true
+	systemctl disable --now cbb-hub.socket >/dev/null 2>&1 || true
+	systemctl stop 'cbb-hub@*.service' >/dev/null 2>&1 || true
 	systemctl disable --now cbb-update.timer >/dev/null 2>&1 || true
 fi
 # The desktop agent runs in each user's session, from the user unit or the
@@ -111,6 +113,7 @@ fi
 rm -f /etc/systemd/system/cbb.service.d/away.conf /etc/systemd/system/cbb.service.d/cgnat.conf \
 	/etc/systemd/system/cbb.service.d/tpm.conf /etc/systemd/system/cbb.service.d/small.conf
 rmdir /etc/systemd/system/cbb.service.d 2>/dev/null || true
+rm -f /etc/systemd/system/cbb-hub.socket /etc/systemd/system/cbb-hub@.service
 rm -f /etc/systemd/system/cbb.service /etc/systemd/system/cbb-console.service \
 	/etc/systemd/system/cbb-uinput.service /etc/modules-load.d/cbb-uinput.conf \
 	/etc/systemd/system/cbb-update.service /etc/systemd/system/cbb-update.timer \
@@ -144,15 +147,17 @@ fi
 # seen and the previous programs.
 rm -rf "$share" /etc/cbb /var/lib/cbb-update /opt/cbb /opt/cbb-update
 if [ "$purge" = yes ]; then
-	rm -rf /var/lib/cbb
-	# Its files are gone, so the account goes too: a later one of the same
+	rm -rf /var/lib/cbb /var/lib/cbb-hub
+	# Its files are gone, so the accounts go too: a later one of the same
 	# name gets nothing of this one's.
-	if getent passwd cbb >/dev/null 2>&1 && command -v userdel >/dev/null 2>&1; then
-		userdel cbb 2>/dev/null || true
-	fi
-	if getent group cbb >/dev/null 2>&1 && command -v groupdel >/dev/null 2>&1; then
-		groupdel cbb 2>/dev/null || true
-	fi
+	for a in cbb cbb-hub; do
+		if getent passwd "$a" >/dev/null 2>&1 && command -v userdel >/dev/null 2>&1; then
+			userdel "$a" 2>/dev/null || true
+		fi
+		if getent group "$a" >/dev/null 2>&1 && command -v groupdel >/dev/null 2>&1; then
+			groupdel "$a" 2>/dev/null || true
+		fi
+	done
 	say "CBB is removed, with this device's keys; it left its group."
 else
 	say "CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them."

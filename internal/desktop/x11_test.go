@@ -134,6 +134,16 @@ func TestX11Writes(t *testing.T) {
 	if err := cmd.Run(); err != nil {
 		t.Fatal(err)
 	}
+	// xclip returns while its child still takes the clipboard.
+	for start := time.Now(); ; time.Sleep(time.Millisecond) {
+		out, err := exec.Command("xclip", "-selection", "clipboard", "-o").Output()
+		if err == nil && string(out) == "there before" {
+			break
+		}
+		if time.Since(start) > 10*time.Second {
+			t.Fatalf("xclip never took the clipboard: %q, %v", out, err)
+		}
+	}
 	b, err := OpenX11(t.Logf)
 	if err != nil {
 		t.Fatal(err)

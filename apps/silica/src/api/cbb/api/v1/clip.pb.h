@@ -41,7 +41,7 @@ typedef struct _cbb_api_v1_Copy {
     /* Not sealed to this device, so it cannot read it: its text is empty and
  its media cannot be fetched. */
     bool unread;
-    /* Lifetime the sender stamped; 0 when the group's default applies. */
+    /* How long the copy lives after this device received it; 0 for the group's default. */
     uint64_t ttl_ms;
 } cbb_api_v1_Copy;
 

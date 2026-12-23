@@ -7,8 +7,8 @@
 #
 #   sh install.sh [--port N] [--auto-update on|off] [--no-helper] [--no-pair] path/to/cbb
 #
-# It installs the binary to /usr/bin, the user and group cbb,
-# the procd init script, the settings in /etc/config/cbb (kept
+# It installs the binary to /usr/bin, the user and group cbb, the user and
+# group cbb-hub of the hub's server, the procd init script, the settings in /etc/config/cbb (kept
 # when they exist), the NTP hook that starts the service once the clock is
 # set, the capability file and the list of files sysupgrade keeps, and
 # starts or restarts the service. The keys live in
@@ -108,6 +108,11 @@ gid=$(group_add_next cbb)
 if ! user_exists cbb; then
 	user_add cbb "" "$gid" "CBB" /var/run/cbb /bin/false
 fi
+# The user of the hub's server, which reads nothing of the service's.
+gid=$(group_add_next cbb-hub)
+if ! user_exists cbb-hub; then
+	user_add cbb-hub "" "$gid" "CBB hub server" /var/run/cbb-hub /bin/false
+fi
 set -u
 
 # put MODE SOURCE TARGET; OpenWrt's busybox may have no install.
@@ -124,8 +129,8 @@ put 0644 "$here/cbb.keep" /lib/upgrade/keep.d/cbb
 put 0644 "$here/cbb.json" /etc/capabilities/cbb.json
 put 0644 "$here/firewall.sh" /usr/share/cbb/firewall.sh
 put 0644 "$here/uninstall.sh" /usr/share/cbb/uninstall.sh
-# The service is no hub: a port opened for one is closed.
-rm -f /etc/cbb/firewall.hub
+# A port that a hub of 0.6 took its clients on, over UDP, is closed.
+grep -q ' tcp$' /etc/cbb/firewall.hub 2>/dev/null || rm -f /etc/cbb/firewall.hub
 # uninstall.sh speaks the user's language too: only in this one, as a
 # router's flash is small.
 put 0644 "$here/../l10n.sh" /usr/share/cbb/l10n.sh

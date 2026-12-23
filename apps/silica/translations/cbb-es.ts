@@ -577,6 +577,10 @@
         <translation>No hay ninguna YubiKey conectada. Conéctala al puerto USB-C e inténtalo de nuevo.</translation>
     </message>
     <message>
+        <source>No answer from %1. It may have done it: look before you try again.</source>
+        <translation>%1 no respondió. Puede que lo haya hecho: compruébalo antes de volver a intentarlo.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>En %1 nada puede pegar ahora: nadie ha iniciado sesión o CBB no se está ejecutando allí.</translation>
     </message>
@@ -1159,14 +1163,6 @@
         <translation>Todos los dispositivos</translation>
     </message>
     <message>
-        <source>An admin muted this phone until %1: its copies do not reach the group.</source>
-        <translation>Un administrador silenció este teléfono hasta las %1: sus copias no llegan al grupo.</translation>
-    </message>
-    <message>
-        <source>An admin muted this phone: its copies do not reach the group until an admin unmutes it.</source>
-        <translation>Un administrador silenció este teléfono: sus copias no llegan al grupo hasta que un administrador lo reactive.</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>Volver al orden del grupo</translation>
     </message>
@@ -1295,6 +1291,14 @@
         <translation>El teléfono aún no tiene clave. Desliza hacia abajo para comprobarlo de nuevo.</translation>
     </message>
     <message>
+        <source>This device is muted until %1: its copies do not reach the group.</source>
+        <translation>Este dispositivo está silenciado hasta %1: sus copias no llegan al grupo.</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>Este dispositivo está silenciado: sus copias no llegan al grupo.</translation>
+    </message>
+    <message>
         <source>Turn Internet off</source>
         <translation>Desactivar Internet</translation>
     </message>
@@ -1342,10 +1346,6 @@
         <translation>Un vídeo</translation>
     </message>
     <message>
-        <source>An admin muted this phone, so its copies stay on it.</source>
-        <translation>Un administrador silenció este teléfono, así que sus copias se quedan en él.</translation>
-    </message>
-    <message>
         <source>An image</source>
         <translation>Una imagen</translation>
     </message>
@@ -1360,6 +1360,10 @@
     <message>
         <source>There is nothing to send: no file could be read.</source>
         <translation>No hay nada que enviar: no se pudo leer ningún archivo.</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>Este dispositivo está silenciado: sus copias no llegan al grupo.</translation>
     </message>
 </context>
 <context>
@@ -1385,8 +1389,8 @@
         <translation>Silenciar</translation>
     </message>
     <message>
-        <source>Until an admin unmutes it</source>
-        <translation>Hasta que un administrador le quite el silencio</translation>
+        <source>Until it is unmuted</source>
+        <translation>Hasta que se le quite el silencio</translation>
     </message>
 </context>
 <context>

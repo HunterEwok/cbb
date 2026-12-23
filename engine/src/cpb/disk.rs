@@ -149,7 +149,9 @@ fn file_name(name: RecordName) -> String {
         RecordName::Bus { kind, index } => format!("{kind}-{index}"),
         RecordName::Copies => "copies".into(),
         RecordName::Switch => "switch".into(),
+        RecordName::Settings => "settings".into(),
         RecordName::Local => "local".into(),
+        RecordName::Away => "away".into(),
         RecordName::Devices => "devices".into(),
     }
 }
@@ -159,7 +161,9 @@ fn record_name(name: &str) -> Option<RecordName> {
     match name {
         "copies" => return Some(RecordName::Copies),
         "switch" => return Some(RecordName::Switch),
+        "settings" => return Some(RecordName::Settings),
         "local" => return Some(RecordName::Local),
+        "away" => return Some(RecordName::Away),
         "devices" => return Some(RecordName::Devices),
         _ => {}
     }
@@ -283,7 +287,7 @@ impl Disk {
         disk.names = index.lines().map(str::to_owned).collect();
         if disk.names.is_empty() {
             // A group that was never there: its first record was cut short.
-            disk.erase()?;
+            erase(&disk.folder)?;
             return Ok(None);
         }
         disk.loaded = Some(disk.read_all()?);
@@ -322,23 +326,30 @@ impl Disk {
         self.by.as_deref()
     }
 
+    /// The folder. A file in it that is no record goes at the next start.
+    pub fn folder(&self) -> &Path {
+        &self.folder
+    }
+
     /// Room for the group the folder keeps.
     pub fn room(&self) -> Room {
         Room::of(self.loaded.as_deref().unwrap_or_default())
     }
 
-    /// Erases the group: first the key, without which nothing here opens. One
-    /// cut short goes on at the next start.
-    pub fn erase(self) -> Result<(), api::Error> {
-        self.write_key(How::Erased)?;
-        finish(&self.folder)
+    /// Erases the group in `dir`, also one that does not open. Nobody may
+    /// have it open: that is `records/in_use`. One cut short goes on at the
+    /// next start.
+    pub fn erase(dir: &Path) -> Result<(), api::Error> {
+        let folder = dir.join(FOLDER);
+        if fs::symlink_metadata(&folder).is_err_and(|e| e.kind() == ErrorKind::NotFound) {
+            return Ok(());
+        }
+        let _held = lock(&folder)?;
+        erase(&folder)
     }
 
     fn write_key(&self, how: How) -> Result<(), api::Error> {
-        let path = self.folder.join(KEY);
-        let file = serde_json::to_vec(&KeyFile { version: VERSION, key: how });
-        let file = Zeroizing::new(file.map_err(|e| error::bug("records/key", e.to_string()))?);
-        whole::write(&path, &file, MODE).map_err(|e| unsaved(format!("write {}: {e} ({:?})", path.display(), e.kind())))
+        write_key(&self.folder, how)
     }
 
     fn sealed(&self, name: &str, path: &Path) -> Result<Zeroizing<Vec<u8>>, api::Error> {
@@ -373,6 +384,24 @@ impl Disk {
 
 fn is_record(entry: &std::io::Result<fs::DirEntry>) -> bool {
     entry.as_ref().is_ok_and(|e| e.file_name().to_str().is_some_and(|n| n.ends_with(RECORD) && !n.starts_with('.')))
+}
+
+fn write_key(folder: &Path, how: How) -> Result<(), api::Error> {
+    let path = folder.join(KEY);
+    let file = serde_json::to_vec(&KeyFile { version: VERSION, key: how });
+    let file = Zeroizing::new(file.map_err(|e| error::bug("records/key", e.to_string()))?);
+    whole::write(&path, &file, MODE).map_err(|e| unsaved(format!("write {}: {e} ({:?})", path.display(), e.kind())))
+}
+
+/// Erases the group of `folder`: first the key, without which nothing here
+/// opens.
+fn erase(folder: &Path) -> Result<(), api::Error> {
+    if write_key(folder, How::Erased).is_err() {
+        // A full disk takes no mark, and lets the key go.
+        let key = folder.join(KEY);
+        whole::remove(&key).map_err(|e| files_error("remove", &key, &e))?;
+    }
+    finish(folder)
 }
 
 /// Removes what an erased group left; its mark goes last.
@@ -662,7 +691,7 @@ mod tests {
         assert!(dir.open().unwrap().is_none());
         assert_eq!(dir.files(), ["lock"]);
         dir.group();
-        dir.open().unwrap().unwrap().erase().unwrap();
+        Disk::erase(&dir.0).unwrap();
         assert_eq!(dir.files(), ["lock"]);
         assert!(dir.open().unwrap().is_none());
     }

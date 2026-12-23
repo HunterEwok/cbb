@@ -52,6 +52,7 @@ impl Service {
             }
             if looked.is_none_or(|t| t.elapsed() >= LOOK) {
                 self.networks.look();
+                self.look_for_address();
                 looked = Some(Instant::now());
             }
             let serves = self.networks.here();

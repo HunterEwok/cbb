@@ -1,13 +1,13 @@
   1. Allow incoming TCP %s from %s. Purpose: connections from the group's devices.	  1. Разрешить входящие TCP %s из %s. Зачем: подключения устройств группы.
   2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  2. Разрешить входящие UDP 5353 из %s. Зачем: поиск устройств группы (mDNS).
 %s: removed the CBB rules.	%s: правила CBB удалены.
-Firewall: closed the hub's UDP port %s.	Брандмауэр: UDP-порт хаба %s закрыт.
+Firewall: closed the hub's port %s.	Брандмауэр: порт хаба %s закрыт.
   In Firewall > Rules, on each interface of the local network (LAN and the others):	  В Firewall > Rules, на каждом интерфейсе локальной сети (LAN и остальных):
     Pass, protocol TCP, source %s, destination This Firewall, port %s	    Pass, протокол TCP, источник %s, назначение This Firewall, порт %s
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, протокол UDP, те же источники, назначение This Firewall, порт 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  Добавьте в /etc/pf.conf перед блокирующими правилами и выполните pfctl -f /etc/pf.conf:
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  и те же строки в скрипт, который указан в firewall_script в rc.conf, чтобы они сохранились.
-  In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  В Firewall > Rules на WAN: Pass, протокол UDP, источник any, назначение WAN address, порт %s
+  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  В Firewall > Rules на WAN: Pass, протокол TCP, источник any, назначение WAN address, порт %s
 %s [y/N]	%s [д/Н]
 No terminal to answer on; taken as No.	Нет терминала для ответа; считаем, что «нет».
  (express installation)	 (быстрая установка)
@@ -104,6 +104,7 @@ Next: open a pairing window on a device of the group, then run %s pair -code her
 this archive has no install-rootless.sh, so it cannot install without root	в этом архиве нет install-rootless.sh, поэтому установить без root нельзя
 systemd is required	нужен systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	здесь есть учётная запись cbb, и она не принадлежит службе (её комментарий не «cbb service»); она получила бы ключи группы. Переименуйте или удалите её и запустите install.sh ещё раз.
+an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	здесь есть учётная запись %s, и она не сервера хаба CBB; она читала бы то, что группа хранит на хабе. Переименуйте или удалите её и запустите install.sh снова.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	здесь есть группа cbb с участниками (%s), но нет учётной записи службы; эти участники получили бы доступ к службе. Переименуйте или удалите группу и запустите install.sh ещё раз.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	Не установлено: приложение в трее, ему нужны GTK 4 и WebKitGTK 6.0 (Debian и Ubuntu: %s; Fedora: %s). Установите их и запустите это ещё раз, чтобы добавить его.
 could not load the uinput module now; it loads at the next boot	не удалось загрузить модуль uinput сейчас; он загрузится при следующей загрузке системы
@@ -112,6 +113,7 @@ New member and admin keys of this device go into its TPM.	Новые ключи 
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB использует TCP-порт %s вместо 8764. Если брандмауэр в сети ограничивает входящие подключения, разрешите TCP %s из локальной сети.
 the uinput helper did not start; see journalctl -u cbb-uinput	помощник uinput не запустился; см. journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	агент рабочего стола %s не перезапустился; он запустится при следующем входе этого пользователя
+cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow не удалось; выполните sudo cbb global allow, когда служба заработает.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB работает на TCP-порту %s. Удалить: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	Дальше: откройте окно сопряжения на устройстве группы, затем запустите здесь sudo -u cbb %s pair -code и введите шесть цифр, которые оно показывает.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB удалён. Его ключи остаются в %s/cbb для переустановки; --purge удаляет и их.
@@ -177,6 +179,7 @@ making the %s group	создание группы %s
 adding %s to the %s group	добавление %s в группу %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add завершился с кодом %s: %s
 creating the service	создание службы
+creating the service of the hub's server	создание службы сервера хаба
 setting the service's path failed with %s	не удалось задать путь службы: %s
 setting the port	настройка порта
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	На этом ПК 100.64.0.0/10 считается локальной сетью (-HomeCgnat on).
@@ -185,7 +188,7 @@ narrowing %s	ограничение доступа к %s
 allowing cbb in Windows Firewall	разрешение cbb в брандмауэре Windows
 the local subnet	локальной подсети
 the local subnet and 100.64.0.0/10	локальной подсети и 100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the local network.	CBB также добавляет исходящее правило, которое ограничивает его службу локальной сетью.
+CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB также добавляет исходящее правило, которое ограничивает его службу локальной сетью, а с cbb global on ещё и серверами его группы.
 keeping the service on the local network	ограничение службы локальной сетью
 starting the service	запуск службы
 starting the agent with every sign-in	запуск агента при каждом входе
@@ -198,6 +201,8 @@ adding CBB to the Start menu	добавление CBB в меню «Пуск»
 registering the uninstaller	регистрация программы удаления
 waiting for the service	ожидание службы
 the service does not answer; its log is %s	служба не отвечает; её журнал: %s
+writing the outbound rule for what the service reaches now	запись исходящего правила для адресов, к которым служба обращается сейчас
+cbb global allow exited with %s	cbb global allow завершился с кодом %s
 recording how CBB was installed	запись способа установки CBB
 Could not record how CBB was installed; cbb update takes it as get.ps1.	Не удалось записать, как установлен CBB; cbb update будет считать, что через get.ps1.
 setting automatic updates	настройка автообновлений

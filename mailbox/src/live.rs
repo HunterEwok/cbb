@@ -17,11 +17,11 @@ use std::time::{Duration, Instant};
 use cbb_core::tls::Session;
 
 use crate::fail::{Code, Fail, Result};
-use crate::frames;
 use crate::gate::Held;
 use crate::limits::{Times, WAITING_FOR_ONE};
 use crate::sys::{PollFd, Waker, poll, ready, watch};
 use crate::{Log, lock};
+use cbb_core::mailbox::frames::{self, END, KEPT, MESSAGE, PING, READY};
 
 /// Why a connection ends, as the frame `end` says it.
 pub const SUPERSEDED: u64 = 1;
@@ -157,7 +157,7 @@ impl Conn {
         c.tcp.set_nonblocking(true).map_err(|e| cbb_core::error::Error::with("cannot watch a connection", e))?;
         let mut first = head.to_vec();
         let ping = times.ping.as_secs();
-        chunk(&frames::of(1, 1, |e| e.uint(1).uint(ping)), &mut first);
+        chunk(&frames::of(READY, 1, |e| e.uint(1).uint(ping)), &mut first);
         c.write(&first, now)?;
         Ok(c)
     }
@@ -244,23 +244,23 @@ impl Conn {
             while plain.len() < BATCH
                 && let Some((m, held)) = w.messages.pop_front()
             {
-                chunk(&frames::of(2, 1, |e| e.uint(1).bytes(&m)), &mut plain);
+                chunk(&frames::of(MESSAGE, 1, |e| e.uint(1).bytes(&m)), &mut plain);
                 self.writing_bytes += count(m.len() as u64);
                 self.writing.push(held);
             }
             if std::mem::take(&mut w.kept) {
-                chunk(&frames::of(3, 0, |e| e), &mut plain);
+                chunk(&frames::of(KEPT, 0, |e| e), &mut plain);
             }
             if w.messages.is_empty()
                 && let Some((why, _)) = w.end
             {
-                chunk(&frames::of(5, 1, |e| e.uint(1).uint(why)), &mut plain);
+                chunk(&frames::of(END, 1, |e| e.uint(1).uint(why)), &mut plain);
                 plain.extend_from_slice(b"0\r\n\r\n");
                 self.ended = true;
             }
         }
         if plain.is_empty() && now >= self.framed + times.ping {
-            chunk(&frames::of(4, 0, |e| e), &mut plain);
+            chunk(&frames::of(PING, 0, |e| e), &mut plain);
         }
         if plain.is_empty() {
             return Ok(false);

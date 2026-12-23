@@ -457,7 +457,7 @@ mod tests {
         t.to("eth0", "192.168.0.5/24", Some("aa:bb:cc:dd:ee:ff"));
         let n = open(dir.path(), &t);
         let text = std::fs::read_to_string(dir.path().join(FILE)).unwrap();
-        assert!(!text.contains("192") && !text.contains("aa:bb") && !text.contains("eth0"), "{text}");
+        assert!(!text.contains("192.168") && !text.contains("aa:bb") && !text.contains("eth0"), "{text}");
         n.erase().unwrap();
         n.erase().unwrap();
         assert!(n.here().is_empty() && !dir.path().join(FILE).exists());

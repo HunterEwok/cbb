@@ -72,7 +72,7 @@ Additional capabilities:
 - **Internet**: Keep syncing outside your local network through a computer or small board on the local network acting as a **hub**, or through a **blind relay** ([Over the internet](docs/guide/over-the-internet.md)).
 - **Images, files, and formatted text**: Sync images, files, folders, and HTML up to per-device
   size limits ([Images, files and formatted text](docs/guide/images-and-files.md)).
-- **Remote paste and quick actions**: Paste from an admin device into the focused window on a
+- **Remote paste and quick actions**: Paste from another device into the focused window on a
   computer, or run user-approved actions such as locking the screen
   ([Remote paste](docs/guide/remote-paste.md), [Quick actions](docs/guide/quick-actions.md)).
 - **Watches**: Apple Watch, Wear OS, and HarmonyOS watch apps display online devices, recent group

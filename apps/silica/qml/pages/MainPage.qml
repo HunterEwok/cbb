@@ -387,8 +387,8 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 text: app.member.mutedUntil.getTime() > 0
-                      ? qsTr("An admin muted this phone until %1: its copies do not reach the group.").arg(Qt.formatDateTime(app.member.mutedUntil, "d MMM hh:mm"))
-                      : qsTr("An admin muted this phone: its copies do not reach the group until an admin unmutes it.")
+                      ? qsTr("This device is muted until %1: its copies do not reach the group.").arg(Qt.formatDateTime(app.member.mutedUntil, "d MMM hh:mm"))
+                      : qsTr("This device is muted: its copies do not reach the group.")
                 wrapMode: Text.Wrap
                 color: Theme.errorColor
                 font.pixelSize: Theme.fontSizeSmall

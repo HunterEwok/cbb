@@ -21,6 +21,9 @@ pub enum What {
     /// Bytes on the disk, by their room.
     Copies,
     Others,
+    /// Places for groups, and the bytes of their copies.
+    Places,
+    Groups,
     Lives,
     /// Bytes of messages that wait for a connected owner.
     Waiting,
@@ -39,7 +42,7 @@ impl From<Room> for What {
 }
 
 struct Accounts {
-    counts: [Count; 7],
+    counts: [Count; 9],
     work: Work,
 }
 
@@ -63,6 +66,8 @@ impl Gate {
             lasting(t.boxes),
             lasting(t.disk[0]),
             lasting(t.disk[1]),
+            lasting(t.places),
+            lasting(t.groups),
             lasting(t.live),
             lasting(t.waiting),
             Caps::short(SETUPS),

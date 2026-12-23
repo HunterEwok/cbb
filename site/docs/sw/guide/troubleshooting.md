@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 792dc4c67b0f -->
+<!-- source: 544f09c4f544 -->
 # Utatuzi wa matatizo
 
 Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa hitilafu. Kila kipengee hapa chini kinaorodhesha **dalili**, **chanzo**, na **suluhisho**.
@@ -58,7 +58,7 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 
 ### Vifaa viwili viko mtandaoni lakini havibadilishani nakala kamwe
 
-- **Chanzo:** Kifaa kimoja kiko kwenye kikundi tofauti, **Sawazisha** imezimwa, au msimamizi alinyamazisha kifaa hicho.
+- **Chanzo:** Kifaa kimoja kiko kwenye kikundi tofauti, **Sawazisha** imezimwa, au kifaa hicho kimenyamazishwa.
 - **Suluhisho:**
   - Kagua **Sawazisha** kwenye vifaa vyote viwili (`cbb status` au **Mwanzo** katika programu) na uhakikishe hakuna kifaa kilichonyamazishwa.
   - Kagua lebo ya kikundi katika `cbb status`. Ikiwa kompyuta iko kwenye kikundi kisicho sahihi, endesha `sudo cbb leave` juu yake, ioanishe na kikundi sahihi, na uondoe ingizo lake la zamani kutoka kwenye kikundi kisicho sahihi.

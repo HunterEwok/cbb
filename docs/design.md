@@ -666,10 +666,11 @@ setting.
 ### The server with mailboxes
 
 `mailbox/` is a Rust library and the program `cbb-mailbox`. Only the [format](mailbox.md) ties it to
-the core: it links nothing of the group's code. A blocking thread serves each connection, and the
+the core, whose module `mailbox` both ends share: it links nothing of the group's code. A blocking thread serves each connection, and the
 long *live* ones move to a few poll loops. `Gate` charges everything to its source, `Boxes` keeps
-the mailboxes and the items on the disk, and `beside` runs the server for the service of a hub over
-standard input and output.
+the mailboxes and the items on the disk, `Places` the copies of the groups, and `beside` runs the
+server [for the service of a hub](mailbox-hub.md). The [device's
+side](mailbox-client.md) is `engine/src/mailbox.rs`.
 
 ### Build
 
@@ -744,37 +745,13 @@ sync over the internet, the admins, and remote paste.
   `cbb remove <name>` removes one. A removal is a signed record that spreads to every
   member, which then refuses the removed key. The records and the list are
   described in "Admin phones, the devices list and revocation" below.
-- **Leaving the group** (D-83): `sudo cbb leave` takes a computer out of its group. The
-  service stops the group, deletes the group's files from its state directory
-  (`group.cbor` with the records, `keys.json` with the device's keys, or the TPM's and the
-  Secure Enclave's blobs of them, which open nothing without the file; `local.json` and the
-  sealing keys of `epochs.json`, the credentials and the keys for the servers,
-  `tunnel.json`, the entry points, the known networks, the cache of images and
-  files, the logs of remote pastes and actions, `attest-status.json`, a group left before
-  0.6), turns remote paste and the quick actions off, and restarts in no group, from which
-  `cbb pair` or `cbb new` goes on. Sync on or off, the limits, the TVs and the update
-  settings stay. The group's root leaves alone, or with `-force` (D-138), which removes every
-  other device first: it lists them and asks, signs a removal of each, and the service hands
-  those removals to the devices connected at that moment, which drop the group and show that
-  they were removed, waits up to 10 seconds (`leave::FAREWELL_WAIT`) for each to take them
-  and answer, then leaves and prints who learned it and who missed it (`Mesh::farewell`: while
-  it runs the members do not hang up on the removed peers, and a removed peer is given its own
-  removal and nothing else, as `RecordSet::for_peer` does). A device that was off keeps the
-  group until it leaves, or until it takes the group with the recovery sheet (`cbb recovery`
-  makes it the root of what is left), since no record reached it; a device that took its
-  removal cannot take the group, as recovery refuses a removed device. Without the service
-  `cbb leave -force` warns that no device learns it. The apps ask the same, in one question that names the devices,
-  and `group.leave` takes `remove_all` (`group.proto`, docs/api.md). A removed device and one whose group file is damaged leave the same way; a removed
-  device need not learn that it was removed, since the group refuses it and gives it no
-  records (protocol section 10, "Exchange in the member protocol").
-  `cbb leave` does it through the service, or by
-  itself when the service does not run. The phones, the tray app and the Mac app have a
-  "Leave the group" button in their Settings (docs/apps.md). A device other than the main one first tells the devices connected then that it leaves, with a word signed by its member key, and they pass it on and drop the device from their lists (D-153); one that leaves with none connected stays listed until an admin removes it.
-  Every device deletes its member key when it leaves, and the next group knows it by a new
-  one: removing its old entry revoked the old key, and a group never takes a removed key
-  back. An admitter refuses a removed key before it writes anything, and the joiner hears
-  `taken` (pairing error 8). An Android phone that left with an older version, which kept
-  its member key, makes a new one the next time the app opens outside a group.
+- **Leaving the group** (D-83): `sudo cbb leave`, or **Leave the group** in the Settings of an app. The
+  device tells the devices connected at that moment, erases its keys and records, and forgets what
+  belongs to the group, so that it can join one again ([Leaving](bus-group.md#leaving)). On a
+  computer remote paste and the quick actions turn off; sync on or off, the limits, the TVs and the
+  update settings stay. A group that does not open, for example with a damaged file, is left the same
+  way. The main device does not leave: it closes the group, which waits for the bus
+  ([Not built](bus.md#not-built)).
 
 ### Discovery
 
@@ -845,10 +822,10 @@ Every device has one switch, **sync**, on by default (D-55):
 - **On**: its copies go to the group, and the group's copies reach its clipboard.
 - **Off**: the clipboard is the device's own, as in the operating system without CBB. The
   group's text is still at hand on request (`cbb paste`, the app's button), and deliberate
-  actions (`cbb copy`, sending from a phone, a paste ordered by an admin) still work.
+  actions (`cbb copy`, sending from a phone, a paste ordered by another device) still work.
 
 - The switch decides only what moves between the clipboard and the group. The member stays
-  connected either way, so an admin can turn it on from afar, revocations reach it at once,
+  connected either way, so another device can turn it on from afar, revocations reach it at once,
   remote paste works on it, and a hub keeps serving. Sync over the internet is a second switch
   that works only while sync is on (D-45).
 - Each app shows it as the first of two icon buttons on its first screen (a house with
@@ -856,12 +833,9 @@ Every device has one switch, **sync**, on by default (D-55):
   turns it off until turned on again; holding it picks a time: 15 minutes, an hour,
   8 hours. On a computer `cbb sync off [-for 1h]` and `cbb sync on`; no rights are needed,
   since it changes only this device.
-- An admin turns it on or off on any member with a signed `mode` command (`cbb sync -on
-  DEVICE on|off`, the apps' device page; docs/protocol.md section 15), checked like a
-  `paste` command (see "Remote paste"); that change lasts until turned again.
-- A computer keeps sync off, and until when, in `sync.json` in the service's state
-  directory; without the file sync is on. Every member reports it
-  in its hello as the mode `shared` (on) or `own` (off), so the devices list shows it. On a
+- Another device turns it on or off on a computer (`cbb sync -on DEVICE on|off`, the apps' device
+  page); that lasts until turned again. Every device tells the others whether it is on, so the
+  devices list shows it ([The switch](bus-group.md#the-switch)). On a
   phone it decides what the automatic paths do: Android's foreground service writes the
   group's copies to the clipboard and its accessibility service sends copies by itself only
   while sync is on; the iPhone, which has no copy watching, writes a live group copy to the
@@ -871,29 +845,12 @@ Every device has one switch, **sync**, on by default (D-55):
 
 A device that misbehaves with its clipboard (a program that rewrites it over and over, a
 script in a loop) sends a copy to every other device each time and gets in everyone's way.
-Its own user turns sync off ("Sync on and off"); for the whole group an admin mutes it:
+Its own user turns sync off ("Sync on and off"), or any device mutes it (`cbb mute -on DEVICE
+-for 1h`, the apps' device page): for a time up to 30 days or until it is unmuted. A muted device sends
+nothing, not even a deliberate copy, and takes the copies of the others. Every devices list shows it.
 
-- **Muted by an admin.** An admin mutes any device of the group, the root too, for a time
-  up to 30 days or until unmuted (`cbb mute -on DEVICE -for 1h`, the apps' device page): a
-  signed `mute` command (docs/protocol.md, section 15) tells the device to send nothing, not
-  even a deliberate copy, until then. Any admin ends it with `unmute`, and the last command
-  counts. The device's own user ends it only where the device is itself an admin or the
-  root. The device says in its hello that it is muted and until when, so every devices list
-  shows it.
-
-An admin computer mutes or unmutes itself on the control socket too, not only on the admin
-socket, for the user at its screen (root and the service's own user too): it changes nothing
-for the rest of the group, so the Mac app and the tray app do it without asking anything. The
-user must surely be at the screen: logind says so on Linux, the console's owner on a Mac, an
-active session on Windows; where nothing tells, it takes a confirmation. A mute that another
-admin set is not the device's own matter, to end or to set again: it takes a confirmation, as
-does muting or unmuting any other device ("Confirming admin actions"). `mute.json` keeps which
-device's admin set the mute, and muting again keeps it; one without it counts as another
-admin's.
-
-The mute lasts across restarts (`mute.json` in the state directory) and ends by itself when
-its time has passed. A muted device makes no copies, so nothing needs to be dropped on the
-way.
+Any device ends the mute, the muted one too, and the last word counts. The mute lasts across
+restarts and ends by itself when its time has passed ([The switch](bus-group.md#the-switch)).
 
 ### Confirming admin actions
 
@@ -1023,36 +980,19 @@ HTML is read next to the text, never with a secret, and goes as a copy with imag
 whose text is its alternative, so the phones and the devices without HTML get the text.
 Formatted text over 8 MiB, or whose text is over 256 KiB, goes as its text alone.
 
-#### Manifest and blob
+#### Manifest
 
-The wire format is in docs/protocol.md, section 4, and the
-[format of 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md), sections 10.2 and 10.3. In short:
+How they pass between two devices is in [On the bus](bus.md#images-and-files): the copy carries a
+**manifest**, for each part its type or its path, size and SHA-256, with an optional plain-text
+alternative; the bytes come when a device asks, from the one that copied them or another that has
+them. In the apps and on computers:
 
-- The copy carries a **manifest** inside its sealed content: for each part its type (or
-  name and path inside a copied folder), size and SHA-256, and an optional plain-text
-  alternative. It travels in copies and hellos like a text, and the sync model applies
-  unchanged; duplicates (two Macs reporting one Universal Clipboard image) are recognized by
-  hash once opened.
-- The parts' bytes travel as one sealed **blob**, in segments of 64 KiB that each carry
-  their own tag, so a member in between holds, serves and passes on a copy's bytes without
-  reading them, and learns their total only to 64 KiB.
-- A member that wants the content asks a connected member that holds the blob with `get`,
-  first the member it got the copy from, and receives binary `chunk` frames of at most
-  256 KiB, padded to a multiple of 16 KiB. It asks for 1 MiB at a time, continues from what
-  it holds after a reconnect, and asks another member on `missing` or after 15 s without a
-  chunk.
-- A sealed blob is addressed by its hash, so any member that holds it whole serves it, a hub
-  that reads no copies too. Over the internet the hub serves its clients, which never talk to
-  each other: it fetches each copy of the group within its limit over the internet, whatever
-  its own sync, and serves it once it is whole. Through its tunnel it serves only copies
-  within that limit, so the limit caps its whole star.
-- A receiver fetches in the background once the copy is the group's current one and fits
-  its limit, and writes its clipboard only when every part has arrived and matches its
-  hash, so a paste never gives half a file; a newer copy stops the fetch. Progress shows in
-  `cbb status` and the apps' notification.
+- A paste never gives half a file: a device writes its clipboard once every part has arrived and
+  matches its hash.
+- Two devices that report one copied image (two Macs with Universal Clipboard) are recognized by
+  the hash.
 - Images and files follow sync on and off ("Sync on and off", D-55) like text: a device
-  fetches by itself and offers its own only while sync is on. The hub is the one exception:
-  it fetches to pass copies on, but writes its clipboard only while sync is on.
+  fetches by itself and offers its own only while sync is on.
 - Android fetches images by itself, as it takes texts; files wait for the button, which
   saves them in Downloads. The iPhone fetches on its button, and an image by itself while the
   app runs; its button saves files in the app's folder in Files. Both phones serve their own
@@ -1060,11 +1000,9 @@ The wire format is in docs/protocol.md, section 4, and the
 
 #### Storage
 
-The member keeps sealed blobs as files in the folder `content` of its state directory,
-readable only by the service, so a Pi Zero never holds a large copy in memory. It keeps the
-eight newest whole blobs, which a member that reconnects may still fetch, drops what a
-stopped fetch left after a day, and empties the folder when the service starts. The apps
-keep theirs in their sandbox. Nothing is kept as history.
+The service and the phones keep the content of a copy sealed in a file, under a key that is only in
+memory, while the copy lives ([On the bus](bus.md#images-and-files)), so a Pi Zero never holds a large
+copy in memory. Nothing is kept as history.
 
 The desktop agent (`cbb-helper agent`) fetches a copy's files over the control socket and
 saves them in the user's cache (`~/.cache/cbb/received`, `~/Library/Caches` on a Mac,
@@ -1095,15 +1033,8 @@ Connect Beyond Borders is the wrong tool.
 
 #### Protection of images and files
 
-A copy's images and files are sealed end to end like its text (D-84): only the devices it
-was sealed to open the blob, and the origin's signature covers the blob's hash, so neither a
-member serving from its cache nor a hub can read or change it. Around that, the rules of
-"Sync over the internet" hold unchanged (D-58): on the local network chunks travel inside the member
-connection's mutual TLS 1.3, over the internet only inside the group's WireGuard tunnel with
-member TLS inside it, so the forwarder and the blind relay see neither the blob nor headers
-nor inner addresses. What stays visible: the network between a client and the hub sees that
-roughly so many megabytes went; padding chunk frames to 16 KiB and cover traffic cannot hide
-a large transfer.
+They go between two devices in the sessions of the bus, sealed like a text, and only a device of the
+group gets them. Who watches the network sees that roughly so many megabytes went.
 
 ### Sync over the internet
 
@@ -1883,7 +1814,7 @@ among admins (a group has one or two admins, so a vote decides nothing).
 
 ### Remote paste
 
-An admin device sends a text to one chosen member and has it pasted where that member's
+A device sends a text to one chosen computer and has it pasted where that computer's
 focus is: a window, a terminal, a text console. Nobody touches the target. It is meant for
 devices without a keyboard (a Raspberry Pi on a TV, a kiosk, a console login). For
 running commands on a headless Pi, SSH stays the better tool; remote paste reaches what SSH
@@ -1891,13 +1822,12 @@ does not, the screen's own session.
 
 #### Who may paste where
 
-A device in a group trusts its admins: they already admit it and remove it, and every
-device of a group is its owner's. So **remote paste is on, with Enter and the text
+The devices of a group trust each other: every one is its owner's. So **remote paste is on, with Enter and the text
 consoles, from the moment a computer or small device joins** (D-152), and its own user
-turns it off there (`cbb paste-receive off`, a switch in the apps); an admin turns it off
-from afar, never on. While it is on, every admin may paste on it with no further consent. The admins are the root and admin phones, the admin computers of a phone group,
-and in a group a computer created the root computer and the admins it made. Members that
-are not admins never send. Besides the switch, the target's user sets up only the
+turns it off there (`cbb paste-receive off`, a switch in the apps); another device turns it off
+from afar, never on. Joining waits for the bus, and until it can do it the switch starts off. While it
+is on, every device of the group may paste on it with no further consent. The apps show the button on
+the main device and on admins. Besides the switch, the target's user sets up only the
 permissions the operating system demands once (below); without them the system refuses the
 input, and the sender is told so. The ZX Spectrum Next is the one exception: its own user's
 `.cbb install` turns remote paste on there, Enter too, and says so (D-81); the Next holds
@@ -1920,15 +1850,11 @@ no secrets and BASIC's lines need Enter.
   break typed or put on a console) or skip the lock check only when that file allows it
   too. The service's account cannot write it, so taking that account does not let it type
   and run a command in a user's session. The Next's consent is its own `.cbb install`.
-- **Any admin turns it off on any member** with a signed command, like sync on and off
-  (D-55), when an admin device is lost: it takes effect at once, needs no consent, and only
-  the device's own user turns it on again.
-- **A stolen admin is cut off quickly.** Any other admin, a computer included, freezes it
-  with one action (`cbb freeze`, "Who may remove an admin" above): from then on nothing it
-  signs counts on any member, pastes included. The root or any admin then removes it
-  (`cbb remove`, Devices in the apps), which revokes its member and admin keys together.
-  Any admin can also turn remote paste off on every member at once (`cbb paste-receive off
-  -all`).
+- **Any device turns it off on any other**, like sync on and off (D-55), when a device is lost: it
+  takes effect at once, needs no consent, and only the device's own user turns it on again
+  (`cbb paste-receive off -all` for all at once).
+- **A stolen device** can paste until the main device removes it, which waits for the bus, or remote
+  paste is off on the others.
 
 #### How the text gets in
 
@@ -1980,14 +1906,12 @@ the Mac app's `Injector.inject`), since only the computer sees where the focus i
 **Images and files.** A remote paste carries a copy of images or files too, so that a
 photo sent from the phone lands in the chat or document that has the focus on a computer.
 The sender makes an ordinary copy of them in the group (it reaches every device's clipboard,
-as any copy does) and signs a `paste` command of kind `media` that names that copy. The
+as any copy does) and sends a paste command that names that copy. The
 receiver fetches the copy as it fetches any, writes it into its clipboard in the forms the
 system knows (an image, formatted text, or files as a file manager copies them, so that a
 program takes files and not their paths), and presses only the paste keys of the table above:
 Shift+Insert on Linux, Ctrl+V on Windows, Cmd+V in the Mac app. Typing them is not possible,
-and tmux, a text console, a Bluetooth keyboard and a TV refuse them with that reason. The
-receiver takes only a copy that is sealed to the sender's device too, so a paste never puts
-in a copy its sender could not read. Senders: `cbb paste -on DEVICE FILE...` (`-image` for one
+and tmux, a text console, a Bluetooth keyboard and a TV refuse them with that reason. Senders: `cbb paste -on DEVICE FILE...` (`-image` for one
 PNG or JPEG as an image, `-copy` for the group's current copy).
 
 **The lock check.** Synthetic input does not stop at a lock screen: XTEST events pass a
@@ -2001,56 +1925,36 @@ it does not know; the device's user may let it paste then (`cbb paste-receive on
 -no-lock-check`), and a locker that runs still stops it. Lock, login and disk-encryption
 screens are never typed in software; only a USB keyboard such as the Nano ESP32's reaches them, typed on purpose.
 
-Senders: the iPhone and Android apps (a "Paste on…" action with the devices list) and admin
+Senders: the phones' apps (a "Paste on…" action with the devices list) and
 computers (`cbb paste -on DEVICE`, from standard input or the clipboard).
 
 #### The command
 
-A `paste` command is signed like a record (protocol section 10) and never stored. Its
-body carries `v`, `type` (`paste`), `group`, `by`, `to` (the target's device ID), `id` (128
-random bits), `time_ms`, `expires_ms` (at most 30 seconds later), `mode` (`paste` or
-`type`), `enter`, `kind` (`text` or `secret`) and `text`, inside the signed body.
+The bus proves which device sent it and keeps it secret. The target gives a ticket first, which is good
+once and for 30 seconds, so a command that the network held back does nothing, and one that got no
+answer is not sent again ([Commands](bus-group.md#commands)). The text is no copy of the group and
+nobody keeps it.
 
-- The sender sends it on its connection to the target, or, without one, to the members
-  that have one; a member passes a command it has not seen (by `id`) only towards `to`,
-  unchanged. The text is not a group event and is not synced.
-- The target checks that the signature verifies to a root on the path and the signer is an
-  admin whose keys are not revoked, that `group` and `to` are its own, that `expires_ms` is
-  in the future and `time_ms` at most 60 seconds ahead of its clock, and that `id` is not
-  in its replay cache (kept until expiry). A target whose clock is not set (a Pi without a
-  clock before NTP) refuses with that reason.
-- It answers with a result that goes back the same way: `done` once the text is in,
-  `refused` with a reason, or `failed` with the underlying error, which the sender shows in
-  debug mode.
-
-The signature, not the connection, says who sent it, so a member that forwards a command,
-such as the hub, cannot forge or change it.
+The target answers that the text is in, or with the reason why not, which the sender shows as advice
+([Refused commands](reference/errors.md#refused-commands)).
 
 #### Safeguards that need no consent
 
 - Control characters other than newline and tab, escape sequences and invalid UTF-8 are
   removed. At most 4 KiB when typing and 1 MiB when pasting.
-- A phone signs with its key in the Secure Enclave or the Android Keystore, behind Face ID
-  or the fingerprint: on an iPhone one prompt for a few minutes of pastes, on Android one
-  for each paste, since the Keystore checks the prompt for each signature.
+- A phone asks for the face, the fingerprint or the code before it sends one.
 - The target shows a notification ("Pasted from iPhone", with the sender's name)
   and keeps a log of the last 100 pastes: sender, time, length and result, never the text.
 - At most one paste a second and 30 a minute from one sender.
 - A `secret` paste is never logged, and the clipboard is cleared after it.
-- Over the internet only inside the group's tunnel, under the rules of "Sync over the internet".
 
-**A stolen admin device.** A phone cannot paste without its owner's face or finger. An
-admin computer signs without a face or a finger, so a thief with it can paste text on the
-members whose users turned remote paste on, but presses Enter and reaches root consoles
-only where those were turned on too, and only until another admin freezes it or turns
-remote paste off, or the root or another admin removes it; removal reaches every member through the
-records, and from then on its commands fail the signature check. An admin key in a TPM or the
-Secure Enclave ("Device keys in hardware" below) narrows this to a thief who also has the
-computer running.
+**A stolen device.** A phone asks for its owner's face, finger or code before it pastes. A computer
+sends without that, so a thief with it can paste text where remote paste is on, but presses
+Enter and reaches root consoles only where those are on too.
 
 ### Quick actions
 
-Quick actions (D-71) reuse remote paste's signed commands, and are on from the join as
+Quick actions (D-71) go as commands like a remote paste, and are on from the join as
 remote paste is (D-152). How to use them is in
 the guide, [quick actions](guide/quick-actions.md).
 
@@ -2088,22 +1992,18 @@ action is defined on the member that runs it, and the button sends only its name
 - **Turned on only on the device.** Every action, preset or own, is on once the device
   joins (D-152); its own user turns one off there and on again (`sudo cbb action enable
   NAME`), never a command from the network; a request for an action that is off is refused
-  with that instruction. Any admin may turn actions off remotely.
-- The member lists its actions in its hello, so the apps show them as buttons.
-  A preset may ask for a second tap (reboot, shut down).
+  with that instruction. Any device may turn actions off remotely.
+- The apps ask for a second tap before a reboot and a shutdown.
 
 #### Checks on the member
 
-The command is signed by the sender's admin key and checked by the member, as a remote paste
-is: the action exists and is on, the signer is an admin that is neither removed nor frozen,
-the signer's kind is allowed for that action (each action lists the kinds that may run it:
-the root, admin phones, watches, admin computers; all admins by default), and the command is
-fresh and not a replay. Reboot and shut down are allowed by default only to admins whose key
-is in hardware (the phones, the watches, computers with the key in a TPM or the Secure
-Enclave), and the device's user can change that per action; the phones ask for a second tap.
-Commands are limited per signer, so a stolen admin cannot reboot a member in a loop. The
-member answers with the exit status only, never the output. Any admin turns quick actions off on any member
-with a signed command, and the member logs every action it runs and who asked.
+The member checks that the action exists and is on, and that the kind of the sender is allowed for it:
+the main device, phones, watches, computers; all by default. Reboot and shut down are only for
+devices whose keys are proven to be in hardware. Nothing proves that yet, so until then the device's
+user allows them with `cbb action enable NAME -any-key`. Commands are limited for each sender, so a
+stolen device cannot reboot a member in a loop. The member answers with the outcome only, never the
+output. Any device turns quick actions off on any other, and the member logs every action it ran and who
+asked.
 
 #### Where
 

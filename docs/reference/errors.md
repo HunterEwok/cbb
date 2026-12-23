@@ -47,11 +47,10 @@ Apps display the user message, with the detail text below it when **Show error d
 
 ### Refused commands
 
-When a device refuses an admin's command (a paste, a quick action, sync on or off, mute, a hub
-command), it answers with a word of this catalogue
-([protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15). Every app and `cbb` show the advice for the word in
+When a device refuses a command of another one (a paste, a quick action, sync on or off, mute), it
+answers with a word of this catalogue ([Commands](../bus-group.md#commands)). Every app and `cbb` show the advice for the word in
 the user's language, naming the device; the device's own reason goes to the log, and under the
-message only with details on. The words live in `core/src/wire.rs` (`why`); the apps keep their
+message only with details on. The words live in `core/src/refusal.rs`; the apps keep their
 texts in `apps/l10n` (`refused_*`), `cbb` in `member/src/cli.rs` (`refusal`). Through the app
 API a refused `command.send` answers `RefusedByTarget` with `why`, and a refused hub command is
 the error `command/<word>` ([the app API](../api.md)).
@@ -75,6 +74,7 @@ the error `command/<word>` ([the app API](../api.md)).
 | `hub_off` | Sync over the internet is off on the computer; its Hub setting is on now. | It becomes a hub once its user turns **Internet** on there. |
 | `not_a_hub` | The device cannot be a hub: a phone, a watch, a light device, or a frozen one. | Pick a computer. |
 | `no_command` | The device does not have this command (an older version, or a phone). | Update it, or send the command to a computer. |
+| `no_answer` | No answer came. The sender's own word: the device may have done it. | Look at the device before you try again. |
 
 A refusal its user can lift (`paste_off`, `enter_off`, `console_off`, `app_closed`, `hub_off`,
 `action_off`, `action_key_in_file`) stays on the refusing computer for an hour as a notice

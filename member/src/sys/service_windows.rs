@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The service under Windows' service manager, as install.ps1 creates it
-//! (the service `cbb`): it reports itself running, stops on a stop request
+//! (the services `cbb` and `cbb-hub`): it reports itself running, stops on a stop request
 //! or at shutdown, and ends with an error of its own when it fails, so the
 //! service's recovery actions start it again; as cmd/cbb's
 //! platform_windows.go does for the Go service.
@@ -19,14 +19,13 @@ use windows_sys::Win32::System::Services::{
 
 use crate::error::{Error, Result};
 
-/// The service's name, as install.ps1 creates it.
-const NAME: &str = "cbb";
-
 /// The service's work; its argument says whether it runs under the service
 /// manager.
 pub type Run = Box<dyn FnOnce(bool) -> Result<()> + Send>;
 
 struct Job {
+    /// The service's name, as install.ps1 creates it.
+    name: &'static str,
     run: Option<Run>,
     stop: fn(),
     result: Option<Result<()>>,
@@ -39,17 +38,17 @@ unsafe impl Send for Job {}
 
 static JOB: Mutex<Option<Job>> = Mutex::new(None);
 
-fn name() -> Vec<u16> {
-    NAME.encode_utf16().chain([0]).collect()
+fn wide(name: &str) -> Vec<u16> {
+    name.encode_utf16().chain([0]).collect()
 }
 
-/// Runs run under the service manager, and stop on a stop request; or
+/// Runs run as the service name under the service manager, and stop on a stop request; or
 /// gives run back when the process was not started as a service, for the
 /// caller to run in the console.
-pub fn run(run: Run, stop: fn()) -> std::result::Result<Result<()>, Run> {
+pub fn run(name: &'static str, run: Run, stop: fn()) -> std::result::Result<Result<()>, Run> {
     *JOB.lock().unwrap_or_else(|e| e.into_inner()) =
-        Some(Job { run: Some(run), stop, result: None, handle: std::ptr::null_mut() });
-    let mut n = name();
+        Some(Job { name, run: Some(run), stop, result: None, handle: std::ptr::null_mut() });
+    let mut n = wide(name);
     let table = [
         SERVICE_TABLE_ENTRYW { lpServiceName: n.as_mut_ptr(), lpServiceProc: Some(service_main) },
         SERVICE_TABLE_ENTRYW { lpServiceName: std::ptr::null_mut(), lpServiceProc: None },
@@ -106,7 +105,7 @@ unsafe extern "system" fn handler(
 }
 
 unsafe extern "system" fn service_main(_argc: u32, _argv: *mut windows_sys::core::PWSTR) {
-    let n = name();
+    let Some(n) = JOB.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|j| wide(j.name)) else { return };
     // SAFETY: n is a valid string, and handler stays for the process.
     let handle = unsafe { RegisterServiceCtrlHandlerExW(n.as_ptr(), Some(handler), std::ptr::null_mut()) };
     if handle.is_null() {

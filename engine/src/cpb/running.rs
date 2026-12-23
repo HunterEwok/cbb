@@ -7,6 +7,7 @@
 //! until the device is due or its transport wakes it.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -19,6 +20,7 @@ use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts};
 
+use super::content::Shelf;
 use super::disk::Disk;
 use super::lan::{Gate, Lan};
 use super::show::time_of_day;
@@ -77,6 +79,9 @@ pub struct Start {
     pub door: Door,
     /// The way over the local network, when `parts` has it as its transport.
     pub lan: Option<Lan>,
+    /// A folder for the images and files of copies, sealed. What is in it
+    /// after the end is of no use to anybody.
+    pub content: PathBuf,
 }
 
 impl Start {
@@ -86,7 +91,7 @@ impl Start {
         let door = Door::default();
         let lan = Lan::new(clock.clone(), door.waker(), gate, log.clone());
         let lan = lan.map_err(|e| error::bug("engine/thread", e.to_string()))?;
-        let room = disk.room();
+        let (room, content) = (disk.room(), disk.folder().to_owned());
         let diagnostics = match crate::error_mode(api::ErrorMode::Unspecified) {
             api::ErrorMode::Debug => Diagnostics::Debug,
             _ => Diagnostics::Release,
@@ -94,7 +99,7 @@ impl Start {
         let log = Box::new(move |l: &str| log(l));
         let transport = lan.transport();
         let parts = Parts { records: Box::new(disk), transport, key: DeviceKey::InRecords, log, diagnostics };
-        Ok(Start { parts, room, times: Times::default(), clock, door, lan: Some(lan) })
+        Ok(Start { parts, room, times: Times::default(), clock, door, lan: Some(lan), content })
     }
 }
 
@@ -112,13 +117,13 @@ fn panicked(panic: &Box<dyn std::any::Any + Send>) -> api::Error {
 
 impl Running {
     /// Starts the device from its records, on a thread of its own.
-    pub fn start(start: Start, about: About, told: Told, broke: Broke) -> Result<Running, api::Error> {
+    pub fn start(start: Start, about: About, shelf: Shelf, told: Told, broke: Broke) -> Result<Running, api::Error> {
         let ask = start.door.ask.clone();
         let broken: Arc<Mutex<Option<api::Error>>> = Arc::default();
         let (ready, started) = channel();
         let end = broken.clone();
         let run = move || {
-            let ran = catch_unwind(AssertUnwindSafe(|| run(start, about, &told, &ready)));
+            let ran = catch_unwind(AssertUnwindSafe(|| run(start, about, &shelf, &told, &ready)));
             let e = match ran {
                 Ok(Ok(())) => return,
                 Ok(Err(e)) => bus_error(&e),
@@ -185,11 +190,18 @@ impl Running {
 
 type Ready = Sender<Result<(), api::Error>>;
 
-fn run(start: Start, about: About, told: &Told, ready: &Ready) -> Result<(), cbb_core::bus::error::Error> {
+fn run(
+    start: Start,
+    about: About,
+    shelf: &Shelf,
+    told: &Told,
+    ready: &Ready,
+) -> Result<(), cbb_core::bus::error::Error> {
     let Start { parts, room, times, clock, door, .. } = start;
     let mut memory = parts.memory(room)?;
     let time = Time { now: clock(), wall: time_of_day() };
     let mut m = Member::start(time, &mut memory, parts, about, times)?;
+    m.gives(Box::new(shelf.clone()));
     drop(ready.send(Ok(())));
     loop {
         let now = clock();
@@ -200,8 +212,9 @@ fn run(start: Start, about: About, told: &Told, ready: &Ready) -> Result<(), cbb
         while let Some(e) = m.event() {
             told(&m, now, e);
         }
-        let asked = match due {
-            Some(at) => door.asked.recv_timeout(Duration::from_millis(at.saturating_sub(clock()))),
+        let due = due.map(|at| Duration::from_millis(at.saturating_sub(clock())));
+        let asked = match [due, shelf.tidy(m.current())].into_iter().flatten().min() {
+            Some(wait) => door.asked.recv_timeout(wait),
             None => door.asked.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
         match asked {

@@ -6,6 +6,8 @@
 //! test drives. A test waits for what it expects, never for a fixed time.
 
 use cbb_core::bus::clip::Times;
+use cbb_core::bus::command::{Order, Outcome};
+use cbb_core::bus::member::Event;
 use cbb_core::bus::memory::Room;
 use cbb_engine::cpb::{Door, Start};
 
@@ -19,13 +21,15 @@ pub(super) struct World {
     pub svc: Arc<Service>,
     pub dir: PathBuf,
     pub group: Group,
+    /// What this computer told the others to do.
+    pub orders: Vec<Order>,
     me: usize,
     lines: Arc<Mutex<Vec<String>>>,
 }
 
 /// What the service runs with as the device `me` of `group`, whose network is
 /// in the memory.
-fn start(group: &Group, me: usize) -> Start {
+fn start(group: &Group, me: usize, content: PathBuf) -> Start {
     let door = Door::default();
     let parts = group.parts(me);
     assert!(group.net.wakes(group.ids[me], door.waker()), "the device is on the network");
@@ -37,6 +41,7 @@ fn start(group: &Group, me: usize) -> Start {
         clock: Arc::new(move || since.elapsed().as_millis() as u64 + 1),
         door,
         lan: None,
+        content,
     }
 }
 
@@ -73,12 +78,13 @@ impl World {
             port: None,
             peers: Vec::new(),
             mdns: false,
+            hub_socket: None,
         };
-        let start = member.then(|| start(&group, me));
+        let start = member.then(|| start(&group, me, dir.clone()));
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let l = lines.clone();
         let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s| l.lock().unwrap().push(s.to_string()));
-        World { svc: Service::new(&cfg, log, false, start).unwrap(), dir, group, me, lines }
+        World { svc: Service::new(&cfg, log, false, start).unwrap(), dir, group, orders: Vec::new(), me, lines }
     }
 
     /// Lets the others work until `f` gives something.
@@ -114,6 +120,35 @@ impl World {
         self.svc.request(&Message::new(h, Vec::new()))
     }
 
+    /// Runs a request that waits for the other devices, which end each
+    /// order of this computer with `outcome` meanwhile.
+    pub fn tell(&mut self, h: Header, payload: &[u8], outcome: &Outcome) -> Result<Message> {
+        let (svc, m) = (self.svc.clone(), Message::new(h, payload.to_vec()));
+        let asked = std::thread::spawn(move || svc.request(&m));
+        self.until("the answer", |w| {
+            for d in [HOST, ONE, TWO] {
+                for e in std::mem::take(&mut w.group.events[d]) {
+                    if let Event::Order { from, id, order } = e {
+                        w.group.member(d).ordered(from, id, outcome.clone()).unwrap();
+                        w.orders.push(order);
+                    }
+                }
+            }
+            asked.is_finished().then_some(())
+        });
+        asked.join().unwrap()
+    }
+
+    /// Tells this computer to do `order`, as the device `from`.
+    pub fn told(&mut self, from: usize, order: Order) -> Outcome {
+        let (now, me) = (self.group.now, self.group.ids[self.me]);
+        let ended = Arc::new(Mutex::new(None));
+        let end = ended.clone();
+        let end = Box::new(move |o| *end.lock().unwrap() = Some(o));
+        self.group.member(from).command(now, me, order, end).unwrap();
+        self.until("the command ended", |_| ended.lock().unwrap().clone())
+    }
+
     /// The code of the engine's error a request ends with.
     pub fn code(&self, h: Header) -> String {
         let op = h.op.clone();
@@ -142,7 +177,15 @@ impl World {
     fn add_watcher(&self, target: &str, uid: Option<peer::Who>, act: bool, queue: usize) -> mpsc::Receiver<ToWatcher> {
         let (tx, rx) = mpsc::sync_channel(queue);
         let id = self.svc.next_watcher.fetch_add(1, Ordering::SeqCst);
-        self.svc.watchers.lock().unwrap().push(Watcher { id, target: target.into(), board: false, uid, act, tx });
+        self.svc.watchers.lock().unwrap().push(Watcher {
+            id,
+            target: target.into(),
+            board: false,
+            uid,
+            act,
+            takes: Default::default(),
+            tx,
+        });
         rx
     }
 

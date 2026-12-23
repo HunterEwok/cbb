@@ -14,7 +14,11 @@ use super::*;
 /// The device numbered n, which sends a command. The limits count each
 /// device's by itself, so a test sends each from another one.
 fn sender(n: u8) -> Commander {
-    Commander { device: api::DeviceRef { id: vec![n; 32], name: "phone".into() }, host: false }
+    Commander {
+        device: api::DeviceRef { id: vec![n; 32], name: "phone".into() },
+        host: false,
+        kind: api::DeviceKind::Phone,
+    }
 }
 
 fn paste(text: &str) -> Paste {
@@ -266,16 +270,66 @@ fn another_device_turns_the_switches_off() {
     assert!(actions::load(&w.dir).unwrap().all().iter().all(|a| !a.on));
     assert!(w.said("phone turned the quick actions off here"));
 
-    for c in [
-        Command::Mute(command_send::Mute::default()),
-        Command::Unmute(command_send::Empty {}),
-        Command::SyncOff(command_send::Mute::default()),
-        Command::SyncOn(command_send::Empty {}),
-        Command::AwayOff(command_send::Empty {}),
-        Command::Paste(Paste { what: Some(What::Copy(vec![1])), ..Default::default() }),
-    ] {
-        assert_eq!(end(tell(c.clone())).0, "engine/not_written", "{c:?}");
+    let relay = |on| end(tell(Command::Relay(command_send::Relay { on })));
+    assert_eq!(relay(true).0, refusal("not_a_hub"));
+    assert!(w.svc.hub.allowed(), "it waits for an address");
+    assert_eq!(w.svc.hub.error(), None);
+    let c = command_send::Empty {};
+    for c in [Command::Mute(command_send::Mute::default()), Command::SyncOn(c), Command::AwayOff(c)] {
+        assert_eq!(end(tell(c.clone())).0, "engine/unavailable", "the group's own: {c:?}");
     }
     assert_eq!(end(tell(Command::Paste(Paste::default()))).0, "api/args");
     assert_eq!(end(tell(Command::Attest(Default::default()))).0, "engine/unavailable");
+}
+
+/// The group's copy, pasted by another device's command: images and files go
+/// to a desktop whose clipboard takes them, a text as any other, and a copy
+/// that is not here is refused.
+#[test]
+fn another_device_pastes_the_groups_copy_here() {
+    use super::super::world::{HOST, ONE, TWO};
+    use cbb_core::bus::command::{self, Order, Outcome};
+    use cbb_core::bus::message::Id;
+    use cbb_engine::cpb::content::Shelf;
+    let mut w = World::with("paste-copy", ONE, &[HOST, TWO]);
+    let tell = |w: &mut World, id: Id| {
+        // One device may paste once a second.
+        *w.svc.pastes.lock().unwrap() = Default::default();
+        let what = command::What::Copy(id);
+        w.told(TWO, Order::Paste(command::Paste { what, secret: false, typed: false, enter: false }))
+    };
+    let word = |o: Outcome| if let Outcome::Refused { word, .. } = o { word } else { format!("{o:?}") };
+    w.group.now += 1_000;
+    let text = w.group.copy(TWO, "from the laptop");
+    assert_eq!(word(tell(&mut w, text)), reasons::PASTE_OFF);
+    let on = Header { op: "paste_receive".into(), name: "on".into(), ..Default::default() };
+    w.ask(on).unwrap();
+    // The device hears that pastes are taken now.
+    let tmux = pastes(w.watcher(TMUX, Some(0), 1), "done", Some(""), "");
+    w.until("the paste is taken", |w| (tell(w, text) == Outcome::Done).then_some(()));
+    w.clear_watchers();
+    let got = tmux.join().unwrap();
+    assert_eq!((got[0].0.as_str(), got[0].3.as_str(), got[0].4.as_str()), ("from the laptop", "text", "device 2"));
+
+    let shelf = Shelf::new(w.dir.join("two"));
+    std::fs::create_dir_all(w.dir.join("two")).unwrap();
+    w.group.member(TWO).gives(Box::new(shelf.clone()));
+    let mut o = shelf.outgoing(u64::MAX).unwrap();
+    o.part("image/png", "").unwrap();
+    o.write(b"a dog's picture").unwrap();
+    let list = shelf.put(o).unwrap();
+    w.group.now += 2_000;
+    let now = w.group.now;
+    let dog = w.group.member(TWO).media(now, String::from("a dog").into(), list).unwrap();
+    assert_eq!(word(tell(&mut w, dog)), reasons::NO_TARGET, "no session at all");
+    let images = media::Forms { images: true, ..Default::default() };
+    let desk = pastes(w.watcher(DESKTOP, Some(0), 2), "done", Some(""), "");
+    assert_eq!(word(tell(&mut w, dog)), reasons::NO_TARGET, "its clipboard takes text only");
+    w.svc.watchers.lock().unwrap()[0].takes = images;
+    assert_eq!(tell(&mut w, dog), Outcome::Done);
+    w.clear_watchers();
+    let got = desk.join().unwrap();
+    assert_eq!((got.len(), got[0].0.clone(), got[0].3.as_str(), got[0].5), (1, hex(&dog.0), "media", true));
+    assert!(w.said("device 2 pasted the group's copy"));
+    assert_eq!(word(tell(&mut w, Id([9; 16]))), reasons::COPY_MISSING);
 }

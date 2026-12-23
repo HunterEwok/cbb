@@ -1,78 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The errors of the format (docs/mailbox.md, "Errors"): a code that a
-//! client goes by, its kind and status, a short message, and the cause under
-//! it, which only debug mode shows.
+//! The errors of the server (docs/mailbox.md, "Errors"): a code of the
+//! format, and the cause under it, which only debug mode shows.
 
 use std::panic::Location;
 
 use cbb_core::cbor::Encoder;
 use cbb_core::error::Error;
-
-/// The kinds of the app API (docs/api.md, "Messages").
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Kind {
-    Refused = 1,
-    Failed = 2,
-    Unavailable = 3,
-    Bug = 4,
-}
-
-macro_rules! codes {
-    ($($name:ident $code:literal $status:literal $kind:ident $message:literal;)*) => {
-        /// Why a request was not done.
-        #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
-        pub enum Code { $($name),* }
-
-        impl Code {
-            pub const ALL: &'static [Code] = &[$(Code::$name),*];
-
-            /// The code as an answer carries it.
-            pub fn text(self) -> &'static str {
-                match self { $(Code::$name => $code),* }
-            }
-
-            /// The status of HTTP that fits it.
-            pub fn status(self) -> u16 {
-                match self { $(Code::$name => $status),* }
-            }
-
-            pub fn kind(self) -> Kind {
-                match self { $(Code::$name => Kind::$kind),* }
-            }
-
-            /// What an answer says about it.
-            pub fn message(self) -> &'static str {
-                match self { $(Code::$name => $message),* }
-            }
-        }
-    };
-}
-
-codes! {
-    Malformed "request/malformed" 400 Refused "The request does not have the form of the format.";
-    NoLength "request/no_length" 411 Refused "The body has no Content-Length.";
-    TooLarge "request/too_large" 413 Refused "The body is too large.";
-    Slow "request/slow" 408 Failed "The request did not come in time.";
-    Unknown "request/unknown" 404 Unavailable "The server has no such path, method or version.";
-    Refused "access/refused" 403 Refused "The token is not right, or the mailbox is not open.";
-    Pass "access/pass" 403 Refused "Opening a mailbox without a pass is off here.";
-    Entry "access/entry" 403 Refused "A new mailbox needs the present entry of this hub.";
-    Tier "tier/refused" 403 Refused "The mailbox's tier does not allow this.";
-    Closed "mailbox/closed" 404 Refused "The mailbox is not open.";
-    Away "mailbox/away" 409 Failed "The owner is not connected.";
-    Busy "mailbox/busy" 429 Failed "Too much waits for the owner.";
-    BoxFull "mailbox/full" 507 Failed "The mailbox has no room for the item.";
-    NoItem "item/none" 404 Refused "There is no such item.";
-    Older "item/older" 409 Refused "A newer item is there already.";
-    Changed "item/changed" 412 Refused "The item is another one by now.";
-    Over "item/over" 409 Refused "The item's life ended during the upload.";
-    ShareFull "share/full" 429 Failed "This source has taken its share.";
-    ServerFull "server/full" 503 Failed "The server has no room.";
-    Stopping "server/stopping" 503 Failed "The server is about to stop.";
-    Broken "server/broken" 500 Bug "The server failed at something it did not expect.";
-}
+pub use cbb_core::mailbox::code::Code;
 
 /// A request that was not done: its code, when to try again, and the cause.
 #[derive(Debug)]
@@ -179,30 +115,6 @@ impl Fail {
 mod tests {
     use super::*;
     use cbb_core::cbor::decode;
-
-    /// The codes are those of the page's table, with its statuses and kinds.
-    /// The three of the copy of a group come with its code.
-    #[test]
-    fn the_codes_are_the_pages() {
-        let page = include_str!("../../docs/mailbox.md");
-        let mut rows = 0;
-        for line in page.lines() {
-            let cells: Vec<&str> = line.split('|').map(str::trim).collect();
-            let [_, code, status, kind, ..] = cells[..] else { continue };
-            let (Some(code), Ok(status)) = (code.strip_prefix('`').and_then(|c| c.strip_suffix('`')), status.parse())
-            else {
-                continue;
-            };
-            if code.starts_with("group/") {
-                continue;
-            }
-            rows += 1;
-            let c = Code::ALL.iter().find(|c| c.text() == code).unwrap_or_else(|| panic!("{code} is not in the code"));
-            let k = ["refused", "failed", "unavailable", "bug"][c.kind() as usize - 1];
-            assert_eq!((c.status(), k), (status, kind), "{code}");
-        }
-        assert_eq!(rows, Code::ALL.len());
-    }
 
     #[test]
     fn details_show_in_debug_mode_only() {

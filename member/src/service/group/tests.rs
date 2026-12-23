@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
+use cbb_core::bus::command::{Order, Outcome, Paste, Set, Switch, What};
+use cbb_core::bus::message::Carries;
+use zeroize::Zeroizing;
+
 use super::super::world::{HOST, ONE, TWO, World, op};
 use super::*;
 
@@ -35,7 +39,7 @@ fn the_status_says_the_group_and_what_this_computer_has() {
         assert_eq!(devices.len(), 2, "this device and the one it exchanged with");
         assert!(devices[0].this && devices[0].name == "desk", "this device goes first");
         // What cbb status prints of it (docs/scenario.md, HM18).
-        let text = crate::status_text::write_status(&header(&w, op("status")).status.unwrap(), &devices, 0);
+        let text = crate::status_text::write_status(&header(&w, op("status")).status.unwrap(), &devices, 0, "");
         for name in ["desk".to_owned(), format!("device {other}")] {
             assert!(text.contains(&name), "{name}: {text}");
         }
@@ -90,6 +94,13 @@ fn copies_go_both_ways() {
         w.ask(op("paste")).is_ok_and(|m| m.payload == b"from the laptop").then_some(())
     });
     assert!(w.said("wrote a text of 15 bytes from device 2"));
+    w.group.now += 1_000;
+    w.svc.request(&copy(Header { kind: "secret".into(), ..op("copy") }, b"hunter2")).unwrap();
+    w.until("the others have the secret", |w| {
+        let now = w.group.now;
+        let mut has = |d| w.group.member(d).shown(now).is_some_and(|h| h.secret && h.text.is_some());
+        (has(HOST) && has(TWO)).then_some(())
+    });
 
     let bad = |h: Header, text: &[u8], why: &str| {
         let e = w.svc.request(&copy(h, text)).unwrap_err();
@@ -139,17 +150,10 @@ fn what_cannot_be_done_says_why() {
         assert_eq!(w.code(h.clone()), "bus/not_built", "{h:?}");
     }
     for h in [
-        on(one, op(op::MAKE_ADMIN)),
-        on(one, op(op::TAKE_ADMIN)),
-        Header { value: "10m 30s".into(), ..op("ttl") },
-        on(one, Header { on: Some(false), ..op("sync") }),
-        on(one, op("mute")),
-        on(one, Header { name: "lock".into(), ..op("action_on") }),
-        on(one, op("actions_off")),
-        on(one, Header { name: "off".into(), ..op("paste_receive") }),
-        Header { name: "on".into(), consent: true, ..op("away") },
-        Header { name: "hub".into(), ..op("away") },
-        Header { name: "on".into(), ..op("hub_allow") },
+        on(one, op("freeze")),
+        on(one, op("thaw")),
+        Header { value: "hardware".into(), ..op(op::KEY_LEVEL) },
+        Header { name: "hub".into(), forward_only: true, ..on(one, op("away")) },
         Header { hubs: vec![one.into()], ..op("hubs") },
         op("entries"),
         op("update_way"),
@@ -157,8 +161,8 @@ fn what_cannot_be_done_says_why() {
         assert_eq!(w.code(h.clone()), "engine/not_written", "{h:?}");
     }
     let paste = |h: Header, text: &str| w.svc.request(&Message::new(h, text.as_bytes().to_vec())).unwrap_err();
-    let e = paste(on(one, op("paste_on")), "hi");
-    assert_eq!(e.find::<EngineError>().unwrap().0.code, "engine/not_written", "{}", e.for_log());
+    let media = Header { kind: "media".into(), ..on(one, op("paste_on")) };
+    assert!(paste(media, "").message().contains("holds no images or files"));
     assert!(paste(on("desk", op("paste_on")), "hi").message().contains("another device"));
     assert!(paste(op("paste_on"), "hi").message().contains("another device"));
     let kind = Header { kind: "smell".into(), ..on(one, op("paste_on")) };
@@ -184,6 +188,13 @@ fn what_cannot_be_done_says_why() {
     w.refused(on(one, Header { name: "no such/name".into(), ..op("action_on") }), "not an action's name");
     w.refused(on("desk", Header { name: "off".into(), ..op("away") }), "names this device");
     w.refused(Header { name: "sideways".into(), ..op("away") }, "unknown operation");
+    w.refused(on("desk", Header { name: "move".into(), ..op("away") }), "this device is the hub");
+    assert_eq!(w.code(Header { name: "on".into(), ..op("away") }), "away/consent");
+    assert_eq!(w.code(Header { name: "hub".into(), ..op("away") }), "hub/no_address");
+    let two = vec!["a.example:1".into(), "b.example:1".into()];
+    assert_eq!(w.code(Header { name: "hub".into(), addrs: two, ..op("away") }), "api/args");
+    let one_there = vec!["a.example:1".into()];
+    assert_eq!(w.code(Header { name: "hub".into(), addrs: one_there, ..on(one, op("away")) }), "api/args");
     w.refused(op("dance"), "unknown operation");
     header(&w, op("away"));
     assert!(header(&w, op("muted")).standing.is_some_and(|s| !s.sync_off && !s.muted));
@@ -192,7 +203,87 @@ fn what_cannot_be_done_says_why() {
     assert!(s.sync_off && (1..=60_000).contains(&s.sync_off_ms), "{s:?}");
     assert!(standing(Header { on: Some(false), ..op("sync") }).sync_off_ms == 0);
     assert!(!standing(Header { on: Some(true), ..op("sync") }).sync_off);
-    assert!(!header(&w, op("hub_allow")).status.unwrap().hub_allow, "off, and asked for by anybody");
+    let hub_allow = |name: &str| header(&w, Header { name: name.into(), ..op("hub_allow") }).status.unwrap().hub_allow;
+    assert!(hub_allow("") && !hub_allow("off") && !hub_allow("") && hub_allow("on"), "on from the join");
+}
+
+/// The host's settings of the group, and what `cbb status` shows of them.
+#[test]
+fn the_host_sets_the_lifetimes_and_makes_admins() {
+    let mut w = World::with("settings", HOST, &[ONE]);
+    header(&w, Header { value: "10m 30s".into(), ..op("ttl") });
+    let s = header(&w, op("status")).status.unwrap();
+    assert_eq!((s.ttl_ms, s.secret_ttl_ms), (600_000, 30_000));
+    header(&w, Header { value: "- 20s".into(), ..op("ttl") });
+    let s = header(&w, op("status")).status.unwrap();
+    assert_eq!((s.ttl_ms, s.secret_ttl_ms), (600_000, 20_000));
+    let admin = |w: &World| header(w, op("devices")).devices.iter().any(|d| d.name == "device 1" && d.admin);
+    assert_eq!(header(&w, on("device 1", op(op::MAKE_ADMIN))).name, "device 1");
+    assert!(admin(&w));
+    w.until("the device knows it", |w| {
+        let id = w.group.ids[ONE];
+        w.group.member(ONE).settings().is_admin(id).then_some(())
+    });
+    assert_eq!(header(&w, on("device 1", op(op::TAKE_ADMIN))).name, "device 1");
+    assert!(!admin(&w));
+}
+
+/// `cbb paste -on`, `cbb action -on`, `cbb mute` and the switches of
+/// another device, each as that device ends it.
+#[test]
+fn a_command_goes_to_another_device_and_its_end_is_said() {
+    let mut w = World::with("commands", ONE, &[HOST, TWO]);
+    let (two, done) = ("device 2", Outcome::Done);
+    let turn = |switch, on, for_ms| Order::Set(Set { switch, on, for_ms });
+    let mut told = |h: Header, payload: &[u8], order: Order| {
+        w.orders.clear();
+        assert_eq!(w.tell(h.clone(), payload, &done).unwrap().header.name, two, "{h:?}");
+        assert_eq!(w.orders, [order], "{h:?}");
+    };
+    let text = |t: &str| What::Text(String::from(t).into());
+    told(
+        Header { kind: "secret".into(), method: "type".into(), enter: true, ..on(two, op("paste_on")) },
+        b"hunter2",
+        Order::Paste(Paste { what: text("hunter2"), secret: true, typed: true, enter: true }),
+    );
+    told(Header { name: "backup".into(), ..on(two, op("action_on")) }, b"", Order::Action("backup".into()));
+    let copy = Header { kind: "media".into(), value: "07".repeat(16), ..on(two, op("paste_on")) };
+    let what = What::Copy(cbb_core::bus::message::Id([7; 16]));
+    told(copy, b"", Order::Paste(Paste { what, secret: false, typed: false, enter: false }));
+
+    // What turns something off everywhere turns it off here too.
+    let off = Header { name: "off".into(), all: true, ..op("paste_receive") };
+    w.tell(off, b"", &done).unwrap();
+    assert!(w.orders.ends_with(&[turn(Switch::Paste, false, 0), turn(Switch::Paste, false, 0)]));
+    w.tell(on(two, op("actions_off")), b"", &done).unwrap();
+    assert_eq!(w.orders.last(), Some(&turn(Switch::Actions, false, 0)));
+
+    // The group itself mutes a device and turns its exchange off.
+    w.tell(on(two, Header { for_ms: 60_000, ..op("mute") }), b"", &done).unwrap();
+    assert!(w.group.member(TWO).muted().is_some());
+    w.tell(on(two, op("unmute")), b"", &done).unwrap();
+    assert!(w.group.member(TWO).muted().is_none());
+    w.tell(on(two, Header { on: Some(false), ..op("sync") }), b"", &done).unwrap();
+    assert!(w.group.member(TWO).off().is_some());
+
+    // This computer's own mute, which its user ends too.
+    assert_eq!(header(&w, on("desk", op("mute"))).name, "desk");
+    assert!(header(&w, op("muted")).standing.unwrap().muted);
+    assert_eq!(header(&w, op("status")).status.unwrap().why[0].code, "muted");
+    header(&w, on("desk", op("unmute")));
+    assert!(!header(&w, op("muted")).standing.unwrap().muted);
+
+    // Refused, and not done.
+    let lock = Header { name: "lock".into(), ..on(two, op("action_on")) };
+    let locked = Outcome::Refused { word: "locked".into(), reason: "nobody is at it".into() };
+    let e = w.tell(lock.clone(), b"", &locked).unwrap_err();
+    assert_eq!(e.find::<EngineError>().unwrap().0.code, "command/locked");
+    assert!(e.message().starts_with("device 2: ") && e.for_log().contains("nobody is at it"), "{}", e.for_log());
+    w.group.stop(TWO);
+    w.until("it is away", |w| w.svc.devices().unwrap().iter().any(|d| d.name == two && !d.online).then_some(()));
+    let e = w.ask(lock).unwrap_err();
+    assert_eq!(e.find::<EngineError>().unwrap().0.code, "command/failed");
+    assert!(e.for_log().contains("the device is offline"), "{}", e.for_log());
 }
 
 /// A device is named by its name, in any case where one alone fits, or by
@@ -207,11 +298,11 @@ fn a_device_is_found_by_its_name_or_the_start_of_its_id() {
     assert!(w.svc.find(&one[..3]).is_err(), "too short to name one");
 }
 
-/// This computer's own switches: on only here, off here and, once CBB sends
-/// commands, elsewhere.
+/// This computer's own switches: on only here, off here and elsewhere.
 #[test]
 fn the_switches_of_this_computer_are_its_users() {
-    let w = World::with("switches", ONE, &[HOST]);
+    use cbb_core::bus::command::Outcome;
+    let mut w = World::with("switches", ONE, &[HOST]);
     let receive = |h: Header| Header { op: "paste_receive".into(), ..h };
     let on_here = receive(Header { name: "on".into(), enter: true, ..Default::default() });
     let p = header(&w, on_here).status.unwrap().paste.unwrap();
@@ -220,7 +311,8 @@ fn the_switches_of_this_computer_are_its_users() {
     w.refused(receive(on("device 0", Header { name: "on".into(), ..Default::default() })), "own user");
     w.refused(receive(Header { name: "off".into(), enter: true, ..Default::default() }), "go with on");
     let all = receive(Header { name: "off".into(), all: true, ..Default::default() });
-    let e = w.ask(all).unwrap_err();
+    let no = Outcome::refused("no_command");
+    let e = w.tell(all, b"", &no).unwrap_err();
     assert!(e.message().contains("remote paste may still be on"), "{}", e.for_log());
     assert!(!remotepaste::load(&w.dir).unwrap().on, "off here at once");
     let p = header(&w, receive(Header { name: "off".into(), ..Default::default() })).status.unwrap().paste.unwrap();
@@ -248,7 +340,94 @@ fn only_the_host_changes_the_group() {
     for h in [on("device 0", op("remove")), op("pair"), op("invite"), Header { value: "10m".into(), ..op("ttl") }] {
         assert_eq!(w.code(h.clone()), "rights/not_root", "{h:?}");
     }
-    assert_eq!(w.code(op(op::LEAVE)), "engine/not_written");
+}
+
+/// A computer that leaves keeps nothing of the group: the order of the tiles,
+/// the logs of what others did here and what they were allowed all go, its
+/// other settings stay.
+#[test]
+fn a_computer_leaves_its_group() {
+    let mut w = World::with("leaves", ONE, &[HOST]);
+    let pastes = remotepaste::Settings { on: true, enter: true, ..Default::default() };
+    remotepaste::save(&w.dir, pastes).unwrap();
+    let mut set = actions::Settings::default();
+    let backup =
+        actions::Action { name: "backup".into(), on: true, command: vec!["true".into()], ..Default::default() };
+    set.set(backup.clone());
+    actions::save(&w.dir, &set).unwrap();
+    header(&w, Header { name: "max-copy".into(), value: "200MB".into(), ..op("config") });
+    let gone = ["arrangement.json", remotepaste::LOG_FILE, actions::LOG_FILE, "networks.json"];
+    gone.iter().for_each(|f| std::fs::write(w.dir.join(f), "{}").unwrap());
+
+    w.tell(op(op::LEAVE), b"", &Outcome::Done).unwrap();
+    let one = w.group.ids[ONE];
+    assert!(w.group.member(HOST).devices().iter().any(|d| d.peer.id == one && d.left), "the host knows");
+    let s = header(&w, op("status")).status.unwrap();
+    assert!(s.group.is_empty() && s.role.is_empty(), "{s:?}");
+    assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["not_in_group"]);
+    for f in gone {
+        assert!(!w.dir.join(f).exists(), "{f}");
+    }
+    assert_eq!(remotepaste::load(&w.dir).unwrap(), remotepaste::Settings::default());
+    assert_eq!(actions::load(&w.dir).unwrap().own(), [actions::Action { on: false, ..backup }]);
+    assert!(std::fs::read_dir(&w.dir).unwrap().any(|f| f.unwrap().file_name() == "limits"), "a setting stays");
+    assert_eq!(w.code(op(op::LEAVE)), "group/none");
+}
+
+/// The other devices know what this computer's user lets them do here, from
+/// its start on and after each change.
+#[test]
+fn the_others_hear_what_the_user_lets_them_do() {
+    let mut w = World::with("carries", ONE, &[HOST]);
+    let me = w.group.ids[ONE];
+    let hears = |w: &mut World, paste, actions| {
+        w.until("the other one hears it", |w| {
+            let one = w.group.member(HOST).devices().into_iter().find(|d| d.peer.id == me)?;
+            (one.carries == Carries { paste, actions }).then_some(())
+        });
+    };
+    let lock = |on| {
+        let a = control::Action { name: "lock".into(), on, ..Default::default() };
+        Header { actions: vec![a], ..op("action_set") }
+    };
+    hears(&mut w, false, false);
+    header(&w, Header { name: "on".into(), ..op("paste_receive") });
+    hears(&mut w, true, false);
+    header(&w, lock(true));
+    hears(&mut w, true, true);
+    header(&w, Header { name: "off".into(), ..op("paste_receive") });
+    hears(&mut w, false, true);
+    // Another device turns them off.
+    let off = Order::Set(Set { switch: Switch::Actions, on: false, for_ms: 0 });
+    assert_eq!(w.told(HOST, off), Outcome::Done);
+    hears(&mut w, false, false);
+}
+
+/// A command refused for a switch of this computer's user is a notice, until
+/// the user hides it or turns the switch on.
+#[test]
+fn a_refusal_the_user_can_lift_is_a_notice() {
+    let mut w = World::with("notice", ONE, &[HOST]);
+    let paste = || {
+        let what = What::Text(Zeroizing::new("ls".into()));
+        Order::Paste(Paste { what, secret: false, typed: false, enter: false })
+    };
+    let notices = |w: &World| header(w, op("status")).status.unwrap().notices;
+    assert_eq!(notices(&w), Vec::<Value>::new());
+    for turn in 0..2 {
+        assert!(matches!(w.told(HOST, paste()), Outcome::Refused { word, .. } if word == "paste_off"));
+        let n = notices(&w);
+        assert_eq!(n.len(), 1, "{n:?}");
+        assert_eq!((&n[0]["kind"], &n[0]["dismissable"]), (&json!("refused"), &json!(true)));
+        assert_eq!((&n[0]["args"]["why"], &n[0]["args"]["by"]), (&json!("paste_off"), &json!("device 0")));
+        let id = n[0]["id"].as_str().unwrap().to_owned();
+        if turn == 0 {
+            header(&w, Header { value: id, ..op("dismiss") });
+        } else {
+            header(&w, Header { name: "on".into(), ..op("paste_receive") });
+        }
+        assert_eq!(notices(&w), Vec::<Value>::new(), "turn {turn}");
+    }
 }
 
 #[test]
@@ -280,4 +459,64 @@ fn a_computer_in_no_group_says_how_to_be_in_one() {
     }
     header(&w, op("version"));
     header(&w, Header { name: "max-copy".into(), value: "200MB".into(), ..op("config") });
+}
+
+/// This computer serves its group over the internet: its own mailbox is
+/// there first, the others hear where it is, and any of them ends that and
+/// begins it again.
+#[test]
+fn this_computer_is_the_hub_of_its_group() {
+    let mut w = World::with("hub", ONE, &[HOST]);
+    let port = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
+    let away = |w: &World| header(w, op("away")).status.unwrap().away.unwrap();
+    let text = |w: &World| crate::status_text::away_text(&header(w, op("status")).status.unwrap());
+    let heard = |w: &mut World| w.group.member(HOST).away().hubs().map(|(_, h)| h.address.to_string()).next();
+    let serves = |w: &mut World| {
+        w.until("it serves", |w| (away(w).serving && away(w).connected).then_some(()));
+        w.until("the host hears of it", |w| heard(w).filter(|a| a.ends_with(&format!(":{port}"))));
+    };
+    let hub = Header { name: "hub".into(), ..op("away") };
+    let said = header(&w, Header { addrs: vec![format!("127.0.0.1:{port}")], ..hub.clone() }).status.unwrap();
+    assert_eq!(said.away, Some(control::Away::default()), "it waits for the way over the internet");
+    assert!(!w.svc.state_dir.join("hub").exists());
+    header(&w, Header { name: "on".into(), consent: true, ..op("away") });
+    serves(&mut w);
+    let now = away(&w);
+    assert_eq!((now.hub.as_str(), now.address.ends_with(&port.to_string())), ("desk", true), "{now:?}");
+    assert!(now.problem.is_none() && now.hub_problem.is_none(), "{now:?}");
+    assert!(text(&w).contains("this computer is a hub of the group"));
+
+    let set = |on| Order::Set(Set { switch: Switch::Hub, on, for_ms: 0 });
+    assert_eq!(w.told(HOST, set(false)), Outcome::Done);
+    assert!(!header(&w, op("status")).status.unwrap().hub_allow);
+    w.until("nobody hears of it", |w| (heard(w).is_none() && !away(w).serving).then_some(()));
+    assert!(text(&w).contains("no device of the group is a hub"));
+    assert_eq!(w.told(HOST, set(true)), Outcome::Done);
+    serves(&mut w);
+    assert!(w.said("ended this computer's being a hub") && w.said("made this computer a hub"));
+
+    let off = Header { name: "hub-off".into(), ..op("away") };
+    let refused = w.ask(off).unwrap_err();
+    assert!(refused.message().contains("no other hub"), "{refused:?}");
+    assert!(w.svc.hub.allowed());
+
+    // Another computer takes its place, unless it cannot.
+    let other = on("device 0", hub);
+    let next = Header { name: "move".into(), ..other.clone() };
+    let not = Outcome::Refused { word: "not_a_hub".into(), reason: String::new() };
+    assert!(w.tell(next.clone(), b"", &not).is_err());
+    assert!(w.svc.hub.allowed());
+    w.tell(next, b"", &Outcome::Done).unwrap();
+    assert!(!w.svc.hub.allowed());
+    w.tell(other.clone(), b"", &Outcome::Done).unwrap();
+    w.tell(Header { name: "hub-off".into(), ..other }, b"", &Outcome::Done).unwrap();
+    assert_eq!(std::mem::take(&mut w.orders), [set(true), set(true), set(true), set(false)]);
+
+    // Off here, nobody makes it a hub.
+    header(&w, Header { name: "off".into(), ..op("away") });
+    assert!(text(&w).contains("off"));
+    let Outcome::Refused { word, .. } = w.told(HOST, set(true)) else { panic!() };
+    assert_eq!(word, "hub_off");
+    header(&w, Header { name: "on".into(), consent: true, ..op("away") });
+    serves(&mut w);
 }

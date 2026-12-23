@@ -577,6 +577,10 @@
         <translation>Hakuna YubiKey iliyochomekwa. Ichomeke kwenye mlango wa USB-C na ujaribu tena.</translation>
     </message>
     <message>
+        <source>No answer from %1. It may have done it: look before you try again.</source>
+        <translation>Hakuna jibu kutoka %1. Huenda ilifanya hivyo: angalia kabla ya kujaribu tena.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>Hakuna kitu kwenye %1 kinachoweza kubandika sasa: hakuna aliyeingia, au CBB haifanyi kazi huko.</translation>
     </message>
@@ -1159,14 +1163,6 @@
         <translation>Vifaa vyote</translation>
     </message>
     <message>
-        <source>An admin muted this phone until %1: its copies do not reach the group.</source>
-        <translation>Msimamizi amenyamazisha simu hii hadi %1: nakala zake hazifiki kwenye kikundi.</translation>
-    </message>
-    <message>
-        <source>An admin muted this phone: its copies do not reach the group until an admin unmutes it.</source>
-        <translation>Msimamizi amenyamazisha simu hii: nakala zake hazifiki kwenye kikundi hadi msimamizi aiondolee unyamazishaji.</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>Rudi kwenye mpangilio wa kikundi</translation>
     </message>
@@ -1295,6 +1291,14 @@
         <translation>Simu bado haina ufunguo. Vuta chini ili kuangalia tena.</translation>
     </message>
     <message>
+        <source>This device is muted until %1: its copies do not reach the group.</source>
+        <translation>Kifaa hiki kimenyamazishwa hadi %1: nakala zake hazifiki kwa kikundi.</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</translation>
+    </message>
+    <message>
         <source>Turn Internet off</source>
         <translation>Zima Intaneti</translation>
     </message>
@@ -1342,10 +1346,6 @@
         <translation>Video</translation>
     </message>
     <message>
-        <source>An admin muted this phone, so its copies stay on it.</source>
-        <translation>Msimamizi amenyamazisha simu hii, kwa hiyo nakala zake hubaki ndani yake.</translation>
-    </message>
-    <message>
         <source>An image</source>
         <translation>Picha</translation>
     </message>
@@ -1360,6 +1360,10 @@
     <message>
         <source>There is nothing to send: no file could be read.</source>
         <translation>Hakuna cha kutuma: hakuna faili iliyoweza kusomwa.</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</translation>
     </message>
 </context>
 <context>
@@ -1385,8 +1389,8 @@
         <translation>Nyamazisha</translation>
     </message>
     <message>
-        <source>Until an admin unmutes it</source>
-        <translation>Hadi msimamizi akiondolee unyamazishaji</translation>
+        <source>Until it is unmuted</source>
+        <translation>Hadi unyamazishaji uondolewe</translation>
     </message>
 </context>
 <context>

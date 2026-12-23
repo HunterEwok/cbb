@@ -102,35 +102,35 @@ socket once the person at the screen confirms it.
 | `devices` | none | `{"devices"}`: this device first, then every device it has exchanged with since it started, `[{id, name, role, os, os_version, form, version, mode, muted, muted_until_ms, admin, root, frozen, online, last_seen_ms, self, listed, actions, forward_only, hub}]` (`control::Device`; empty or zero fields omitted). `root` marks the host of the bus, `actions` what this device may do to it. |
 | `view` | none | `{"view": {"tiles", "online", "others", "custom", "warnings"}}`: ordered tiles and collections (`{"device"}` or `{"collection": {id, name, devices}}`), online and total peer counts, whether a custom order exists, and `warnings` matching `why` when syncing is impaired ([App specification](apps.md)). |
 | `arrange` | `arrange` (`{"op": "move"|"into"|"out"|"new"|"rename"|"ungroup"|"reset", ...}`, as in `testdata/arrangement/vectors.json`) | Same as `view`, after saving the updated arrangement in `arrangement.json`. Rejects invalid edits atomically. |
-| `copy` | the text as the payload, `kind` (`text`, the default, or `secret`), `via` (`copy`, the default, `phone`, or `universal-clipboard`) | `{}`. Sends the text to the group and writes it to this computer's clipboard. A secret is not written yet. |
+| `copy` | the text as the payload, `kind` (`text`, the default, or `secret`), `via` (`copy`, the default, `phone`, or `universal-clipboard`) | `{}`. Sends the text to the group and writes it to this computer's clipboard. |
 | `paste` | none | `{kind}` plus UTF-8 payload of the text in this computer's clipboard. Errors with `the clipboard is empty` if none is available. |
-| `copy_media` | none | Sends images or files, whose stream follows. Not written yet. |
-| `copied_media` | none | A watcher's report of images or files in the clipboard. Not written yet. |
-| `paste_media` | none | Reads the images or files of the clipboard. Not written yet. |
+| `copy_media` | the text beside them as the payload, then the parts and their bytes ([Protocol](protocol.md), section 8) | `{}`. Sends images or files to the group and writes them to this computer's clipboard. Refuses a copy over `max-copy`. |
+| `copied_media` | the same | `{}`. A watcher's report of images or files in the clipboard: goes to the group, unless the group's copy has the same, and is written nowhere. |
+| `paste_media` | `value`? (the ID of a copy, in hex) | `{kind: "media"}` with the text as the payload, then each part and its bytes, then `done`. The images or files of this computer's clipboard, or of the copy named, which come from another device now if they are not here. They are there while the copy lives. |
 | `watch` | `kind`, `via`, `inject` (`desktop`, `tmux`, or `console`), `paste_only`, `act`, `images`, `files`, `html` + initial clipboard payload | `{}` (without `done`), then enters the watcher stream protocol ([Protocol](protocol.md), section 8). |
-| `sync` | `on` (required boolean), `for_ms` (only with `on: false`, up to 30 days; `0` or omitted for indefinite), `device` (another device, by name or ID, without `for_ms`) | The same as `muted`. Not written yet. |
-| `muted` | none | `{"standing": {sync_off, sync_off_ms, muted, muted_ms}}`: whether sync is off here, whether another device muted this one, and for how long (`0` for until lifted). |
-| `mute` | `device` (another device, by name or ID), `for_ms`? (`0` or absent for indefinite) | `{name}`. That device then neither sends its copies nor takes the group's. Not written yet. |
-| `unmute` | `device` | `{name}`. Ends the mute. Not written yet. |
-| `paste_on` | `device`, `method`?, `enter`?, `kind`? (`text` or `secret`) + UTF-8 payload | `{name}` once `device` pasted it ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15). Text is sanitized before it is sent. Not written yet. |
-| `paste_receive` | `name` (`on` or `off`), `enter`?, `console`?, `no_lock_check`?, `device`?, `all`? | `{status}`. `on` saves local remote-paste settings (`no_lock_check` permits pasting when session lock status cannot be queried); `off` disables it here, or on `device` or on `all`, which is not written yet. Admin socket only. |
+| `sync` | `on` (required boolean), `for_ms` (only with `on: false`, up to 30 days; `0` or omitted for indefinite), `device` (another device, by name or ID, without `for_ms`) | The same as `muted`, or `{name}` with `device`. |
+| `muted` | none | `{"standing": {sync_off, sync_off_ms, muted, muted_ms}}`: whether sync is off here, whether this device is muted, and for how long (`0` for until lifted). |
+| `mute` | `device` (by name or ID, this one too), `for_ms`? (`0` or absent for indefinite) | `{name}`. That device then sends none of its own copies ([The switch](bus-group.md#the-switch)). |
+| `unmute` | `device` | `{name}`. Ends the mute. |
+| `paste_on` | `device`, `method`?, `enter`?, `kind`? (`text` or `secret`) + UTF-8 payload | `{name}` once `device` pasted it ([Commands](bus-group.md#commands)). Text is sanitized before it is sent. |
+| `paste_receive` | `name` (`on` or `off`), `enter`?, `console`?, `no_lock_check`?, `device`?, `all`? | `{status}`. `on` saves local remote-paste settings (`no_lock_check` permits pasting when session lock status cannot be queried); `off` disables it here, or on `device` or on `all`. Admin socket only. |
 | `keys` | `name` (`paste` or `enter`), `value` (user ID), `keys` (inject grant token) | `{}` when the grant matches an active `desktop` inject for that user on its first paste or permitted Enter press. Accepted only from root on the control socket (used by the uinput helper). |
-| `action_set` | `actions`: single-element array `[{name, on?, by?, any_key?, command?}]` | `{status}`. Configures a preset or custom quick action locally ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15). Admin socket only. |
+| `action_set` | `actions`: single-element array `[{name, on?, by?, any_key?, command?}]` | `{status}`. Configures a preset or custom quick action locally ([Design](design.md#quick-actions)). Admin socket only. |
 | `action_remove` | `name` | `{status}`. Removes a custom quick action (presets can only be turned off). Admin socket only. |
-| `action_on` | `name`, `device` | `{name}` once `device` ran the action. Not written yet. |
-| `actions_off` | `device` or `all` | `{status}`. Turns every quick action off here, or on `device` or on `all`, which is not written yet. Admin socket only. |
+| `action_on` | `name`, `device` | `{name}` once `device` ran the action. |
+| `actions_off` | `device` or `all` | `{status}`. Turns every quick action off here, or on `device` or on `all`. Admin socket only. |
 | `keyboard` | `name`? (`on`, `off`, `pair`, `type`, or empty for status), `keyboard`? (`{layout?, rate?, pastes?}`) + payload for `type` | `{status}`. Manages the Linux BlueZ Bluetooth HID keyboard (`pair` stays discoverable for 2 minutes). Admin socket only. |
 | `remote` | `name`? (`add`, `code`, `cancel`, `remove`, `pastes`, `type`, or empty), `address`?, `value`?, `new_name`?, `consent`?, `code`?, `device`? + payload for `type` | `{status}` with `status.tvs` (`[{name?, kind, host, pastes?, pairing?}]`). Pairs and drives Android TV / Google TV and Roku (`value: "roku"`, requires `consent`) devices on the local network. Admin socket only. |
 | `new` | none | Makes a new group with this computer as its host. Waits for the bus. |
 | `pair` | none | Adds a device to the group. The host only. Waits for the bus. |
 | `join` | none | Joins a group. Waits for the bus. |
 | `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Waits for the bus. |
-| `leave` | optional `force` (bool) | `{}`. Leaves the group; on the host, with `force`, closes it for everybody. The host waits for the bus, a member's leave is not written yet. |
+| `leave` | optional `force` (bool) | `{}`. Leaves the group; on the host, with `force`, closes it for everybody. The host waits for the bus. |
 | `recover` | none | Makes this computer the group's host with the recovery key. Waits for the bus. |
 | `remove` | `device` (name or device ID, case-insensitive) | `{name}`, of the removed device. The host only. Waits for the bus. |
 | `rename` | `device` (name or ID), `name` (new name) | `{}`. The host only. Waits for the bus. |
-| `make_admin` | `device` | `{name}`. The host only. Not written yet. |
-| `take_admin` | `device` | `{name}`. The host only; the device stays in the group. Not written yet. |
+| `make_admin` | `device` | `{name}`. The host only. |
+| `take_admin` | `device` | `{name}`. The host only; the device stays in the group. |
 | `freeze` | `device` | `{name}`. Freezes a device. Not written yet. |
 | `thaw` | `device` | `{name}`. Ends the freeze. Not written yet. |
 | `resolve` | none | `{}`. Not written yet. |
@@ -138,8 +138,8 @@ socket once the person at the screen confirms it.
 | `ttl` | `value`: `"COPY [SECRET]"` durations (`1m`–`1h` for copies, `5s`–`1m` for secrets, `-` to keep a value) | `{}`. The host only. Not written yet. |
 | `dismiss` | `value`: the notice's ID | `{}`. Hides a notice on this device; allowed on the control socket without admin confirmation. |
 | `network` | none | Marks the networks this computer is on as its group's ([On the bus](bus.md#finding-each-other)). |
-| `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `hub` or `hub-off` with `device`?, `move` with `device`, `relay` with `relays` and `consent`) | `{}`. Sync over the internet, the computer that serves it, and the relays. Changing it is not written yet. |
-| `hub_allow` | `name`? (`on` or `off`; none reads it) | `{status}` with `hub_allow`: whether this computer may serve the group over the internet. Setting it is not written yet. |
+| `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `hub` or `hub-off` with `device`?, `move` with `device`, `relay` with `relays` and `consent`) | `{status}` with `away`: sync over the internet here, and [the hub](bus-group.md#the-hub). `hub` takes one address in `addrs`. `relay` and `forward_only` are not written yet. |
+| `hub_allow` | `name`? (`on` or `off`; none reads it) | `{status}` with `hub_allow`, the Hub setting of this computer, and `away`. |
 | `hubs` | `hubs`: names or device IDs in priority order | `{}`. Which computers serve the group over the internet. Not written yet. |
 | `config` | `name`? (`max-copy` or `max-copy-away`), `value`? (size string such as `200MiB`) | `{status}` with `status.media` (`{max_copy, max_copy_away, failed?}` in bytes). Saves the setting first when `name` is given. |
 | `release` | payload: JSON `{keys, channel, release}` ([Protocol](protocol.md), section 16) | `{}`. Verifies the signed release and keeps it if newer. It does not go to the other devices yet. |

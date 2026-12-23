@@ -90,6 +90,11 @@ updates:
       # request, and CI's firmware build tells whether it fits esp-radio by then.
       - dependency-name: "trouble-host"
         versions: ["0.8.x"]
+      # embassy-usb 0.7 builds on embassy-usb-driver 0.3, while the USB driver of esp-hal's
+      # pinned commit implements 0.2, so the firmware's USB does not build with it. Take it
+      # together with an esp-hal commit whose driver implements 0.3.
+      - dependency-name: "embassy-usb"
+        versions: ["0.7.x"]
     groups:
       cargo:
         patterns: ["*"]

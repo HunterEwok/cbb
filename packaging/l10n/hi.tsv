@@ -1,13 +1,13 @@
   1. Allow incoming TCP %s from %s. Purpose: connections from the group's devices.	  1. आने वाले TCP %s की अनुमति दें, %s से। उद्देश्य: समूह के डिवाइसों से कनेक्शन।
   2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  2. आने वाले UDP 5353 की अनुमति दें, %s से। उद्देश्य: समूह के डिवाइस ढूँढना (mDNS)।
 %s: removed the CBB rules.	%s: CBB के नियम हटा दिए गए।
-Firewall: closed the hub's UDP port %s.	फ़ायरवॉल: हब का UDP पोर्ट %s बंद कर दिया गया।
+Firewall: closed the hub's port %s.	फ़ायरवॉल: हब का पोर्ट %s बंद कर दिया गया।
   In Firewall > Rules, on each interface of the local network (LAN and the others):	  Firewall > Rules में, लोकल नेटवर्क के हर इंटरफ़ेस पर (LAN और बाकी):
     Pass, protocol TCP, source %s, destination This Firewall, port %s	    Pass, प्रोटोकॉल TCP, स्रोत %s, गंतव्य This Firewall, पोर्ट %s
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, प्रोटोकॉल UDP, वही स्रोत, गंतव्य This Firewall, पोर्ट 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  /etc/pf.conf में, रोकने वाले नियमों से पहले, जोड़ें और pfctl -f /etc/pf.conf चलाएँ:
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  और वही पंक्तियाँ उस स्क्रिप्ट में जिसका नाम rc.conf का firewall_script देता है, ताकि वे बनी रहें।
-  In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  WAN पर Firewall > Rules में: Pass, प्रोटोकॉल UDP, स्रोत any, गंतव्य WAN address, पोर्ट %s
+  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  WAN पर Firewall > Rules में: Pass, प्रोटोकॉल TCP, स्रोत any, गंतव्य WAN address, पोर्ट %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	जवाब देने के लिए कोई टर्मिनल नहीं; "नहीं" माना गया।
  (express installation)	 (त्वरित इंस्टॉलेशन)
@@ -104,6 +104,7 @@ Next: open a pairing window on a device of the group, then run %s pair -code her
 this archive has no install-rootless.sh, so it cannot install without root	इस आर्काइव में install-rootless.sh नहीं है, इसलिए यह root के बिना इंस्टॉल नहीं कर सकता
 systemd is required	systemd ज़रूरी है
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	यहाँ cbb नाम का एक खाता है जो इस सेवा का नहीं है (उसकी टिप्पणी "cbb service" नहीं है); उसे समूह की कुंजियाँ मिल जातीं। उसका नाम बदलें या उसे हटाएँ, फिर install.sh फिर से चलाएँ।
+an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	यहाँ %s नाम का एक खाता मौजूद है और वह CBB के हब सर्वर का नहीं है; समूह अपने हब पर जो रखता है, वह उसे पढ़ लेता। उसका नाम बदलें या उसे हटाएँ, फिर install.sh दोबारा चलाएँ।
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	यहाँ cbb नाम का एक समूह है जिसमें सदस्य हैं (%s), और कोई सेवा खाता नहीं; वे सेवा तक पहुँच जाते। समूह का नाम बदलें या उसे हटाएँ, फिर install.sh फिर से चलाएँ।
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	इंस्टॉल नहीं हुआ: ट्रे ऐप, जिसे GTK 4 और WebKitGTK 6.0 चाहिए (Debian और Ubuntu: %s; Fedora: %s)। उन्हें इंस्टॉल करें और इसे जोड़ने के लिए यह फिर से चलाएँ।
 could not load the uinput module now; it loads at the next boot	uinput मॉड्यूल अभी लोड नहीं हो सका; यह अगले बूट पर लोड होगा
@@ -112,6 +113,7 @@ New member and admin keys of this device go into its TPM.	इस डिवाइ
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB 8764 की जगह TCP पोर्ट %s इस्तेमाल करता है। अगर नेटवर्क पर कोई फ़ायरवॉल आने वाले कनेक्शन सीमित करता है, तो लोकल नेटवर्क से TCP %s की अनुमति दें।
 the uinput helper did not start; see journalctl -u cbb-uinput	uinput सहायक शुरू नहीं हुआ; journalctl -u cbb-uinput देखें
 the desktop agent of %s did not start again; it starts at their next login	%s का डेस्कटॉप एजेंट फिर से शुरू नहीं हुआ; यह उनके अगले लॉग इन पर शुरू होगा
+cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow विफल रहा; सेवा चलने पर sudo cbb global allow चलाएँ।
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB TCP पोर्ट %s पर चल रहा है। इसे हटाने के लिए: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	आगे: समूह के किसी डिवाइस पर पेयरिंग विंडो खोलें, फिर यहाँ sudo -u cbb %s pair -code चलाएँ और वह जो छह अंक दिखाती है उन्हें टाइप करें।
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB हटा दिया गया। इसकी कुंजियाँ दोबारा इंस्टॉल के लिए %s/cbb में रहती हैं; --purge उन्हें हटाता है।
@@ -177,6 +179,7 @@ making the %s group	%s समूह बनाया जा रहा है
 adding %s to the %s group	%s को %s समूह में जोड़ा जा रहा है
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add %s के साथ समाप्त हुआ: %s
 creating the service	सेवा बनाई जा रही है
+creating the service of the hub's server	हब के सर्वर की सेवा बनाई जा रही है
 setting the service's path failed with %s	सेवा का पथ सेट करना %s के साथ विफल रहा
 setting the port	पोर्ट सेट किया जा रहा है
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	इस PC पर 100.64.0.0/10 लोकल नेटवर्क माना जाता है (-HomeCgnat on)।
@@ -185,7 +188,7 @@ narrowing %s	%s सीमित किया जा रहा है
 allowing cbb in Windows Firewall	Windows Firewall में cbb की अनुमति दी जा रही है
 the local subnet	स्थानीय सबनेट
 the local subnet and 100.64.0.0/10	स्थानीय सबनेट और 100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the local network.	CBB एक बाहर जाने वाला नियम भी जोड़ता है जो इसकी सेवा को लोकल नेटवर्क पर रखता है।
+CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB एक बाहर जाने वाला नियम भी जोड़ता है जो इसकी सेवा को लोकल नेटवर्क पर रखता है और, cbb global चालू होने पर, इसके समूह के सर्वरों पर।
 keeping the service on the local network	सेवा को लोकल नेटवर्क पर रखा जा रहा है
 starting the service	सेवा शुरू की जा रही है
 starting the agent with every sign-in	हर साइन-इन पर एजेंट शुरू करने की व्यवस्था की जा रही है
@@ -198,6 +201,8 @@ adding CBB to the Start menu	CBB को Start मेनू में जोड�
 registering the uninstaller	अनइंस्टॉलर पंजीकृत किया जा रहा है
 waiting for the service	सेवा की प्रतीक्षा की जा रही है
 the service does not answer; its log is %s	सेवा जवाब नहीं देती; इसका लॉग %s है
+writing the outbound rule for what the service reaches now	सेवा अभी जिन तक पहुँचती है उनके लिए बाहर जाने वाला नियम लिखा जा रहा है
+cbb global allow exited with %s	cbb global allow %s के साथ समाप्त हुआ
 recording how CBB was installed	दर्ज किया जा रहा है कि CBB कैसे इंस्टॉल हुआ
 Could not record how CBB was installed; cbb update takes it as get.ps1.	यह दर्ज नहीं हो सका कि CBB कैसे इंस्टॉल हुआ; cbb update इसे get.ps1 मानेगा।
 setting automatic updates	स्वचालित अपडेट सेट किए जा रहे हैं
