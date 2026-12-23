@@ -904,5 +904,15 @@
  "the sealed secret does not open": "已封装的机密无法解封",
  "the sealed secret is not understood": "无法解析已封装的机密",
  "the sealed secret is too short": "已封装的机密过短",
- "the sealed secret's ephemeral key is not on P-256": "已封装机密的临时密钥不在 P-256 曲线上"
+ "the sealed secret's ephemeral key is not on P-256": "已封装机密的临时密钥不在 P-256 曲线上",
+ "the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB": "副本超过了此设备的 {} 上限；运行 cbb config max-copy SIZE 可调高上限，最高 1 GiB",
+ "the copy ended before its last part": "副本在最后一部分之前就结束了",
+ "expected a part, got {}": "预期为一个部分，实际收到 {}",
+ "a part without its description": "缺少描述的部分",
+ "the bytes of a part did not come as said": "某部分的字节数据未按约定到达",
+ "the copy has no parts": "副本没有任何部分",
+ "the text that goes with the copy is not UTF-8": "副本附带的文本不是 UTF-8",
+ "the clipboard holds no images or files": "剪贴板中没有图片或文件",
+ "the copy's images or files are no longer kept here; copy them again": "该副本的图片或文件已不再保留在此处；请重新复制",
+ "the clipboard holds images or files without a text; cbb paste -o DIR saves them": "剪贴板中是没有文本的图像或文件；cbb paste -o DIR 可保存它们"
 }

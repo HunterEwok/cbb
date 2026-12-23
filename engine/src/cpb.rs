@@ -21,9 +21,11 @@ use std::time::{Duration, Instant};
 
 pub use cbb_api::v1::command_send::Command;
 use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
+use cbb_core::bus::clip::Held;
 use cbb_core::bus::error::Kind;
 use cbb_core::bus::group::Missing;
 use cbb_core::bus::member::{About, Event, Member};
+use cbb_core::bus::message::Id;
 use cbb_core::bus::switch::Off;
 use zeroize::Zeroizing;
 
@@ -32,12 +34,14 @@ use crate::state::Poke;
 use crate::{Answer, Engine, Events, Log};
 
 mod button;
+pub mod content;
 pub mod disk;
 pub mod lan;
 mod running;
 mod show;
 mod tiles;
 
+use content::{Fetched, Outgoing, Shelf};
 use lan::Lan;
 use running::Running;
 pub use running::{Clock, Door, Start, Waker};
@@ -130,6 +134,8 @@ struct Inner {
     group: Mutex<Option<Arc<Running>>>,
     /// The way over the local network, once the group runs.
     lan: Option<Lan>,
+    /// The images and files of the copies, once the group runs.
+    shelf: Option<Shelf>,
     /// Held from a question to the place whether the connections go on until
     /// it is done, so that a later answer is never undone by an earlier one.
     linking: Mutex<()>,
@@ -163,12 +169,15 @@ impl Cpb {
     /// answers every question about it with the error, and the app or the
     /// service goes on.
     pub fn open(setup: Setup, place: Box<dyn Place>, start: Option<Result<Start, api::Error>>) -> Cpb {
-        let lan = start.as_ref().and_then(|s| s.as_ref().ok()?.lan.clone());
+        let starts = start.as_ref().and_then(|s| s.as_ref().ok());
+        let lan = starts.and_then(|s| s.lan.clone());
+        let shelf = starts.map(|s| Shelf::new(s.content.clone()));
         let inner = Arc::new(Inner {
             setup,
             place,
             group: Mutex::default(),
             lan,
+            shelf: shelf.clone(),
             linking: Mutex::default(),
             own: button::Own::default(),
             tiles: Mutex::default(),
@@ -192,7 +201,8 @@ impl Cpb {
                 }
             };
             let about = inner.setup.about.clone();
-            let running = start.and_then(|s| Running::start(s, about, Box::new(told), Box::new(broke)));
+            let shelf = shelf.unwrap_or_else(|| Shelf::new(Default::default()));
+            let running = start.and_then(|s| Running::start(s, about, shelf, Box::new(told), Box::new(broke)));
             let running = running.unwrap_or_else(|e| {
                 let line = cbb_core::said!("the group did not start: {}: {} ({})", e.code, e.message, e.details);
                 (inner.setup.log)(&line);
@@ -323,6 +333,14 @@ impl Inner {
             return Err(e);
         }
         self.lan.as_ref().ok_or_else(|| error::bug("engine/lan", "the group has no way over the local network"))
+    }
+
+    /// The images and files of the copies, or why there are none.
+    fn shelf(&self) -> Result<&Shelf, api::Error> {
+        if let Some(e) = self.group()?.broken() {
+            return Err(e);
+        }
+        self.shelf.as_ref().ok_or_else(|| error::bug("engine/content", "the group has no folder for content"))
     }
 
     fn in_group(&self) -> bool {
@@ -544,8 +562,70 @@ impl Cpb {
         }))
     }
 
-    fn current(&self) -> Result<Option<api::Copy>, api::Error> {
-        self.inner.ask(|m, now, names| m.shown(now).map(|h| show::copy(h, now, names)))
+    fn current(&self) -> Result<Option<button::Current>, api::Error> {
+        self.inner.ask(|m, now, names| {
+            m.shown(now).map(|h| button::Current { copy: show::copy(h, now, names), key: button::key(h) })
+        })
+    }
+
+    /// Images or files the person copies on this device, at most `max` bytes
+    /// of them: [`Cpb::copy_media`] sends them once they are whole.
+    pub fn outgoing(&self, max: u64) -> Result<Outgoing, api::Error> {
+        self.inner.shelf()?.outgoing(max)
+    }
+
+    /// Sends images or files to the group, with `text` for programs that
+    /// take no images. Content that the group's copy has already goes only
+    /// with `again`.
+    pub fn copy_media(&self, text: String, media: Outgoing, again: bool) -> Result<Option<api::Copy>, api::Error> {
+        let s = &self.inner;
+        let media = s.shelf()?.put(media)?;
+        let text = Zeroizing::new(text);
+        let (sent, key) = s
+            .ask(move |m, now, names| {
+                let same = |h: &&Held| h.media.as_ref().is_some_and(|m| m.key() == media.key());
+                if again || m.shown(now).filter(same).is_none() {
+                    m.media(now, text, media)?;
+                }
+                Ok(m.current().map(|h| (show::copy(h, now, names), button::key(h))).unzip())
+            })?
+            .map_err(|e| bus_error(&e))?;
+        s.own.sent_media(key.flatten());
+        Ok(sent)
+    }
+
+    /// The images or files of the group's copy with the ID `copy`, at most
+    /// `max` bytes of them. What is not on this device yet comes from
+    /// another one first, for which it waits.
+    pub fn fetch(&self, copy: &[u8], max: u64) -> Result<Fetched, api::Error> {
+        let s = &self.inner;
+        let id = copy.try_into().map(Id).ok();
+        let held = s.ask(move |m, now, _| m.shown(now).filter(|h| Some(h.id) == id).cloned())?;
+        let held =
+            held.ok_or_else(|| error::refused("clip/gone", "This copy is no longer the group's current copy."))?;
+        let Some(manifest) = held.media else {
+            return Err(error::refused("clip/no_media", "This copy holds no images or files."));
+        };
+        let source = held.source;
+        let ask = |items, sink| s.ask(move |m, now, _| m.fetch(now, source, items, sink));
+        let blob = s.shelf()?.fetch(&manifest, max, ask)?;
+        Ok(Fetched { text: held.text.unwrap_or_default(), manifest, blob })
+    }
+
+    fn send_media(&self, m: api::ClipSendMedia) -> Result<Option<api::Copy>, api::Error> {
+        if m.parts.is_empty() {
+            return Err(error::refused("api/args", "Give the images or files to send."));
+        }
+        let mut media = self.outgoing(u64::MAX)?;
+        for p in &m.parts {
+            if p.dir {
+                media.folder(&p.path)?;
+                continue;
+            }
+            media.part(&p.r#type, &p.path)?;
+            if p.file.is_empty() { media.write(&p.data)? } else { media.file(p.file.as_ref())? }
+        }
+        self.copy_media(m.text, media, true)
     }
 
     fn clip(&self, op: Op) -> Answer {
@@ -553,20 +633,27 @@ impl Cpb {
         Ok(match op {
             Op::ClipSend(c) => {
                 let text = Zeroizing::new(c.text);
-                s.own.sent(&text);
+                s.own.sent(Some(text.to_string()));
                 let sent = s.ask(move |m, now, names| {
                     if c.secret { m.secret(now, text) } else { m.copy(now, text) }?;
                     Ok(m.current().map(|h| show::copy(h, now, names)))
                 })?;
                 R::ClipSend(api::ClipSendResult { copy: sent.map_err(|e| bus_error(&e))? })
             }
-            Op::ClipSendMedia(_) | Op::ClipMedia(_) => return Err(not_written("images and files")),
-            Op::ClipCurrent(_) => R::ClipCurrent(api::ClipCurrentResult { copy: self.current()? }),
+            Op::ClipSendMedia(m) => R::ClipSendMedia(api::ClipSendMediaResult { copy: self.send_media(m)? }),
+            Op::ClipMedia(m) => {
+                let max = if m.max == 0 { content::MAX_COPY } else { m.max };
+                let parts = self.fetch(&m.copy, max)?.save(m.into.as_ref())?;
+                R::ClipMedia(api::ClipMediaResult { parts })
+            }
+            Op::ClipCurrent(_) => R::ClipCurrent(api::ClipCurrentResult { copy: self.current()?.map(|c| c.copy) }),
             Op::ClipButton(b) => R::ClipButton(button::swap(&b.board, self.current()?, &s.own)),
             Op::ClipOpened(o) => R::ClipButton(button::opened(&o.board, o.changed, self.current()?, &s.own)),
             Op::ClipTook(t) => {
-                if let Some(c) = self.current()?.filter(|c| c.id == t.copy) {
-                    s.own.sent(&c.text);
+                // Files are saved, which leaves the clipboard as it was.
+                let files = api::CopyKind::Files as i32;
+                if let Some(c) = self.current()?.filter(|c| c.copy.id == t.copy && c.copy.kind != files) {
+                    s.own.sent(c.key);
                 }
                 R::Done(api::Done {})
             }

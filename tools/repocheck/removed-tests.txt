@@ -1613,8 +1613,7 @@ internal/service/leave_test.go TestAloneLeave D-160: leaving on the records of 0
 internal/service/leave_test.go TestLeave D-160: leaving on the records of 0.6 is gone; leaving and closing the group are the bus's
 internal/service/leave_test.go TestLeaveDamaged D-160: leaving on the records of 0.6 is gone; leaving and closing the group are the bus's
 internal/service/leave_test.go TestRemovedWhileAway D-160: leaving on the records of 0.6 is gone; leaving and closing the group are the bus's
-internal/service/media_away_test.go TestMediaAway D-160: the service carries no images or files yet; back with them (docs/bus.md, "Not built")
-internal/service/media_test.go TestMedia D-160: the service carries no images or files yet; back with them (docs/bus.md, "Not built")
+internal/service/media_away_test.go TestMediaAway D-160: it ran over the internet through a hub, which waits for that way on the bus (docs/bus.md, "Not built"); TestMedia runs on the local network
 internal/service/mute_test.go TestMute D-160: an admin's mute waits for the commands on the bus (docs/bus.md, "Not built")
 internal/service/paste_test.go TestCommandSignedBeforeStart D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
 internal/service/paste_test.go TestPasteLineBreaks D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
@@ -1720,10 +1719,10 @@ member/src/button.rs the_button_keeps_what_the_phone_sent D-160: the phone's but
 member/src/button.rs what_the_app_wrote_is_no_copy D-160: the phone's button link of 0.6 is gone; the phones run on the engine
 member/src/commands/tests.rs a_command_from_no_commander_or_to_another_device_is_refused D-160: the signed commands of 0.6 are gone; commands on the bus are not built yet (docs/bus.md, "Not built")
 member/src/commands/tests.rs the_root_commands_a_member_once D-160: the signed commands of 0.6 are gone; commands on the bus are not built yet (docs/bus.md, "Not built")
-member/src/content.rs a_continued_fetch_is_kept D-160: the 0.6 content of images and files is gone; back with them on the bus (docs/bus.md, "Not built")
-member/src/content.rs an_image_in_memory D-160: the 0.6 content of images and files is gone; back with them on the bus (docs/bus.md, "Not built")
-member/src/content.rs prune_keeps_the_newest D-160: the 0.6 content of images and files is gone; back with them on the bus (docs/bus.md, "Not built")
-member/src/content.rs seals_and_opens_files D-160: the 0.6 content of images and files is gone; back with them on the bus (docs/bus.md, "Not built")
+member/src/content.rs a_continued_fetch_is_kept D-160: the 0.6 content of images and files is gone; engine/src/cpb/content.rs and core/tests/content.rs test the one on the bus
+member/src/content.rs an_image_in_memory D-160: the 0.6 content of images and files is gone; engine/src/cpb/content.rs and core/tests/content.rs test the one on the bus
+member/src/content.rs prune_keeps_the_newest D-160: the 0.6 content of images and files is gone; engine/src/cpb/content.rs and core/tests/content.rs test the one on the bus
+member/src/content.rs seals_and_opens_files D-160: the 0.6 content of images and files is gone; engine/src/cpb/content.rs and core/tests/content.rs test the one on the bus
 member/src/control.rs this_devices_own_requests D-160: the requests of the 0.6 member are gone from the control socket
 member/src/copies.rs parts_round_trip D-160: the member's copies of 0.6 are gone; the engine holds the current copy (engine/tests/cpb.rs)
 member/src/device.rs own_is_clean D-160: the device record of 0.6 is gone; the bus names the devices
@@ -2378,12 +2377,12 @@ core/src/commands/tests.rs orders_are_sealed_to_the_receiver_only D-160: the com
 core/src/commands/tests.rs orders_of_each_type D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
 core/src/commands/tests.rs saved_counters_of_another_shape_are_refused D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
 core/src/commands/tests.rs the_form_and_its_rules_between_fields D-160: the commands of 0.6 are gone; commands to another device are not written yet (docs/bus.md)
-core/src/content/tests.rs a_media_text_at_its_bound D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
-core/src/content/tests.rs any_type_may_be_a_secret D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
-core/src/content/tests.rs every_type_reads_back_padded_to_a_step D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
-core/src/content/tests.rs rows_and_rows_between_fields D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
-core/src/content/tests.rs ttl_is_milliseconds_within_its_bounds D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
-core/src/content/tests.rs what_this_version_does_not_know_is_kept_not_written D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, and images and files are not written yet (docs/bus.md)
+core/src/content/tests.rs a_media_text_at_its_bound D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
+core/src/content/tests.rs any_type_may_be_a_secret D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
+core/src/content/tests.rs every_type_reads_back_padded_to_a_step D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
+core/src/content/tests.rs rows_and_rows_between_fields D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
+core/src/content/tests.rs ttl_is_milliseconds_within_its_bounds D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
+core/src/content/tests.rs what_this_version_does_not_know_is_kept_not_written D-160: the content form of 0.6 is gone; its names are tested in core/src/names/tests.rs, images and files in core/src/bus/message.rs and core/tests/content.rs
 core/src/copies/tests.rs a_blob_holds_at_most_max_segments D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
 core/src/copies/tests.rs a_copy_dated_ahead_stops_no_reader D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule
 core/src/copies/tests.rs a_copy_dated_past_the_last_wall_time_is_refused D-160: the copies of 0.6 are gone; the bus seals them, and core/tests/bus.rs checks their rule

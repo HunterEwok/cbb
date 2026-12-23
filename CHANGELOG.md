@@ -26,6 +26,10 @@ All notable changes to cbb are documented in this file. The format follows
 - Secrets go between the devices of a group ([docs/bus.md](docs/bus.md), "Secrets"): one lives for a
   minute, only the device it was copied on gives it, and a device that does not get it shows that
   there is one.
+- Images, files and texts of up to 1 MiB go between the devices of a group ([docs/bus.md](docs/bus.md),
+  "Images and files"). A copy brings the list, and a device gets the content when it pastes, from the
+  device it was copied on or another one that has it, up to its own limit (`cbb config max-copy`).
+  Their content is there while the copy lives, sealed on the disk under a key that is only in memory.
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of
   the network card ([docs/bus.md](docs/bus.md), "Messages"), and the apps show them with each
   device.

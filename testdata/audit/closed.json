@@ -1370,6 +1370,21 @@
   ]
  },
  {
+  "id": "cbb-audit-115",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/tests/content.rs",
+    "name": "files_are_listed_and_come_when_a_device_asks"
+   },
+   {
+    "lang": "go",
+    "file": "internal/service/media_test.go",
+    "name": "TestMedia"
+   }
+  ]
+ },
+ {
   "id": "cbb-audit-119",
   "tests": [
    {

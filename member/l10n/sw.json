@@ -904,5 +904,15 @@
  "the sealed secret does not open": "siri iliyofungwa haifunguki",
  "the sealed secret is not understood": "siri iliyofungwa haieleweki",
  "the sealed secret is too short": "siri iliyofungwa ni fupi mno",
- "the sealed secret's ephemeral key is not on P-256": "ufunguo wa muda wa siri iliyofungwa hauko kwenye P-256"
+ "the sealed secret's ephemeral key is not on P-256": "ufunguo wa muda wa siri iliyofungwa hauko kwenye P-256",
+ "the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB": "nakala ni kubwa kuliko kikomo cha kifaa hiki cha {}; cbb config max-copy SIZE hukiongeza, hadi GiB 1",
+ "the copy ended before its last part": "nakala iliisha kabla ya sehemu yake ya mwisho",
+ "expected a part, got {}": "ilitarajiwa sehemu, imepatikana {}",
+ "a part without its description": "sehemu isiyo na maelezo yake",
+ "the bytes of a part did not come as said": "baiti za sehemu hazikuja kama ilivyosemwa",
+ "the copy has no parts": "nakala haina sehemu",
+ "the text that goes with the copy is not UTF-8": "maandishi yanayoambatana na nakala si UTF-8",
+ "the clipboard holds no images or files": "ubao wa kunakili hauna picha wala faili",
+ "the copy's images or files are no longer kept here; copy them again": "picha au faili za nakala hazihifadhiwi hapa tena; zinakili tena",
+ "the clipboard holds images or files without a text; cbb paste -o DIR saves them": "ubao wa kunakili una picha au faili zisizo na maandishi; cbb paste -o DIR huzihifadhi"
 }

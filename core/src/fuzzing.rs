@@ -120,6 +120,19 @@ pub fn yubikey_object(data: &[u8]) {
     }
 }
 
+/// A message of another device of the group (docs/bus.md, "Messages"): one
+/// that reads says the same after it is written again.
+pub fn message(data: &[u8]) {
+    use crate::bus::message::{Body, Message};
+    let Ok(m) = Message::decode(data) else { return };
+    // What is not known is not kept, so it is not written.
+    if m.body == Body::Unknown {
+        return;
+    }
+    let again = Message::decode(&m.encode()).expect("a message written again does not read");
+    assert_eq!(again, m, "a message written again says something else");
+}
+
 /// What a neighbour announces (docs/bus.md, "Finding each other"): a line
 /// with the name, then the TXT record. A name that reads is written back as
 /// it was, and so are the marks; no device of the group is recognized.

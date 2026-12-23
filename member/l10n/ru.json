@@ -904,5 +904,15 @@
  "the sealed secret does not open": "запечатанный секрет не открывается",
  "the sealed secret is not understood": "запечатанный секрет не распознан",
  "the sealed secret is too short": "запечатанный секрет слишком короткий",
- "the sealed secret's ephemeral key is not on P-256": "одноразовый ключ запечатанного секрета не на кривой P-256"
+ "the sealed secret's ephemeral key is not on P-256": "одноразовый ключ запечатанного секрета не на кривой P-256",
+ "the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB": "копия превышает лимит этого устройства ({}); cbb config max-copy SIZE увеличивает его до 1 GiB",
+ "the copy ended before its last part": "копия закончилась раньше последней части",
+ "expected a part, got {}": "ожидалась часть, получено {}",
+ "a part without its description": "часть без описания",
+ "the bytes of a part did not come as said": "байты части пришли не так, как было заявлено",
+ "the copy has no parts": "у копии нет частей",
+ "the text that goes with the copy is not UTF-8": "сопроводительный текст копии не в кодировке UTF-8",
+ "the clipboard holds no images or files": "в буфере обмена нет изображений или файлов",
+ "the copy's images or files are no longer kept here; copy them again": "изображения или файлы этой копии здесь больше не хранятся; скопируйте их снова",
+ "the clipboard holds images or files without a text; cbb paste -o DIR saves them": "в буфере обмена изображения или файлы без текста; cbb paste -o DIR сохраняет их"
 }

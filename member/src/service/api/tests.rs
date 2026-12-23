@@ -126,11 +126,18 @@ fn an_app_runs_on_the_service_socket() {
     let e = app.error(Op::ClipSend(api::ClipSend { text: String::new(), secret: false }));
     assert_eq!(e.code, "clip/text");
 
-    // What CBB has not written on the bus says so, on every socket.
+    // The service opens no file and makes no folder for a program: images and
+    // files go over the control socket.
     let mut admin = App::new(&w.svc, true);
     for app in [&mut app, &mut admin] {
-        assert_eq!(app.error(Op::ClipMedia(Default::default())).code, "engine/not_written");
+        for op in [Op::ClipMedia(Default::default()), Op::ClipSendMedia(Default::default())] {
+            assert_eq!(app.error(op).code, "engine/unavailable");
+        }
     }
+    // What CBB has not written on the bus says so.
+    let mute = api::command_send::Command::Mute(Default::default());
+    let c = api::CommandSend { device: w.id(TWO), command: Some(mute) };
+    assert_eq!(admin.error(Op::CommandSend(c)).code, "engine/not_written");
     // The person's own switch needs no confirmation.
     let R::Standing(s) = app.ok(Op::ClipSync(api::ClipSync { on: false, for_ms: 0 })) else { panic!() };
     assert!(s.sync_off && s.sync_off_until_ms == 0);
@@ -634,7 +641,14 @@ fn a_watcher_takes_the_writes_and_reports_its_clipboard() {
     let mut w = World::with("watcher", ONE, &[HOST]);
     let a = w.svc.clone();
     let holds = || a.clipboard.text().map(|t| t.0.to_string());
-    let write = |text: &str, kind, via, seq, ttl| crate::service::WriteReq { text: text.into(), kind, via, seq, ttl };
+    let write = |text: &str, kind, via, seq, ttl| crate::service::WriteReq {
+        text: text.into(),
+        kind,
+        media: None,
+        via,
+        seq,
+        ttl,
+    };
     let watch = |h: Header, clip: &[u8]| {
         let (mut cli, srv) = UnixStream::pair().unwrap();
         let svc = a.clone();

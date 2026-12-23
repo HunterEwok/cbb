@@ -10,7 +10,7 @@ use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self as making, Came, Meet, Missing, Recovery};
 use cbb_core::bus::member::{About, Event, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
-use cbb_core::bus::message::{MAX_SECRET, MAX_TEXT};
+use cbb_core::bus::message::MAX_TEXT;
 use cbb_core::bus::records::{RecordError, RecordName, Records};
 use cbb_core::bus::switch::Off;
 use cpb::device::names::{KeyLocation, Role, StopReason};
@@ -96,7 +96,7 @@ fn the_longest_text_goes_whole_and_a_longer_one_is_refused() {
     let now = g.now;
     let e = g.member(ONE).copy(now, (long + "x").into()).unwrap_err();
     assert_eq!((e.code().as_str(), e.kind()), ("clip/too_long", Kind::Refused));
-    assert_eq!(e.details(), "65537 bytes, at most 65536");
+    assert_eq!(e.details(), "1048577 bytes, at most 1048576");
 }
 
 #[test]
@@ -669,6 +669,7 @@ fn only_its_source_gives_a_secret() {
     g.settle();
     g.path(TWO, false);
     g.settle();
+    g.now += 1_000;
     g.secret_copy(ONE, "hunter2");
     g.settle();
     g.path(ONE, false);
@@ -736,7 +737,7 @@ fn a_secret_made_alone_goes_while_it_lives() {
 #[test]
 fn the_longest_secret_goes_whole_and_a_longer_one_is_refused() {
     let mut g = Group::with(&[HOST, ONE]);
-    let long = "é".repeat(MAX_SECRET / 2);
+    let long = "é".repeat(MAX_TEXT / 2);
     g.secret_copy(ONE, &long);
     g.settle();
     assert!(g.shown(HOST) == Some(long.clone()));
@@ -750,7 +751,7 @@ fn the_longest_secret_goes_whole_and_a_longer_one_is_refused() {
 fn a_long_secret_waits_longer_for_its_answer() {
     let mut g = Group::with(&[HOST, ONE]);
     g.net.hold();
-    g.secret_copy(ONE, &"x".repeat(MAX_SECRET));
+    g.secret_copy(ONE, &"x".repeat(MAX_TEXT));
     g.settle();
     let sent = g.net.sent();
     assert!(sent > 1_024);

@@ -904,5 +904,15 @@
  "the sealed secret does not open": "सील किया गया सीक्रेट नहीं खुलता",
  "the sealed secret is not understood": "सील किया गया सीक्रेट समझ में नहीं आता",
  "the sealed secret is too short": "सील किया गया सीक्रेट बहुत छोटा है",
- "the sealed secret's ephemeral key is not on P-256": "सील किए गए सीक्रेट की अस्थायी कुंजी P-256 पर नहीं है"
+ "the sealed secret's ephemeral key is not on P-256": "सील किए गए सीक्रेट की अस्थायी कुंजी P-256 पर नहीं है",
+ "the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB": "कॉपी इस डिवाइस की {} की सीमा से बड़ी है; cbb config max-copy SIZE इसे 1 GiB तक बढ़ाता है",
+ "the copy ended before its last part": "कॉपी अपने अंतिम भाग से पहले खत्म हो गई",
+ "expected a part, got {}": "एक भाग अपेक्षित था, मिला {}",
+ "a part without its description": "विवरण के बिना एक भाग",
+ "the bytes of a part did not come as said": "एक भाग के बाइट बताए अनुसार नहीं आए",
+ "the copy has no parts": "कॉपी में कोई भाग नहीं है",
+ "the text that goes with the copy is not UTF-8": "कॉपी के साथ जाने वाला टेक्स्ट UTF-8 नहीं है",
+ "the clipboard holds no images or files": "क्लिपबोर्ड में कोई छवि या फ़ाइल नहीं है",
+ "the copy's images or files are no longer kept here; copy them again": "कॉपी की छवियाँ या फ़ाइलें अब यहाँ नहीं रखी जातीं; उन्हें फिर से कॉपी करें",
+ "the clipboard holds images or files without a text; cbb paste -o DIR saves them": "क्लिपबोर्ड में बिना टेक्स्ट वाली छवियाँ या फ़ाइलें हैं; cbb paste -o DIR उन्हें सहेजता है"
 }

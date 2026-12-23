@@ -32,6 +32,11 @@ pub const MAX_NAME: usize = 765;
 
 const TYPES: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "text/html"];
 
+/// Whether clipboard data of the type `kind` goes to the group.
+pub(crate) fn is_type(kind: &str) -> bool {
+    TYPES.contains(&kind)
+}
+
 /// What a media event's content is.
 #[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -125,7 +130,7 @@ impl Manifest {
                 if p.kind.is_empty() || p.dir {
                     return Err(Error::msg(crate::en!("a manifest mixes files and clipboard data")));
                 }
-                if !TYPES.contains(&p.kind.as_str()) {
+                if !is_type(&p.kind) {
                     return Err(Error::msg(crate::en!("unknown media type {}", format!("{:?}", p.kind))));
                 }
                 p.kind.clone()

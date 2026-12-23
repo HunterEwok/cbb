@@ -9,6 +9,7 @@
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
@@ -19,6 +20,7 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::message::{Copy, Id, Last, SecretMark, State};
+use crate::media::Manifest;
 use crate::secret::Redacted;
 
 /// How long things take, in milliseconds.
@@ -45,6 +47,20 @@ impl Default for Times {
 const MAX_SEEN: usize = 1024;
 const SECOND: u64 = 1000;
 
+/// What the person copied.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Content {
+    /// The text; of images what programs that take none paste, often empty.
+    pub text: Zeroizing<String>,
+    /// Whether it is a secret.
+    pub secret: bool,
+    /// The images or files; None for a text.
+    pub media: Option<Arc<Manifest>>,
+}
+
+/// The text of a copy, and its images or files.
+type Inside = (Zeroizing<String>, Option<Arc<Manifest>>);
+
 /// The copy a device holds, or what is left of it.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Held {
@@ -57,6 +73,8 @@ pub struct Held {
     /// Its text; None once its lifetime ended, and for a secret this device
     /// only knows of.
     pub text: Option<Zeroizing<String>>,
+    /// Its images or files, while it lives; None for a text.
+    pub media: Option<Arc<Manifest>>,
     /// Its age when this device got it, and when that was.
     age: u64,
     at: u64,
@@ -88,7 +106,8 @@ impl fmt::Debug for Held {
         let text = self.text.as_ref().map(|t| Redacted(t.len()));
         let mut s = f.debug_struct("Held");
         s.field("id", &self.id).field("source", &self.source).field("secret", &self.secret);
-        s.field("text", &text).finish_non_exhaustive()
+        s.field("text", &text).field("parts", &self.media.as_ref().map_or(0, |m| m.parts.len()));
+        s.finish_non_exhaustive()
     }
 }
 
@@ -233,8 +252,8 @@ impl Clip {
         self.number
     }
 
-    /// The person copied `text` here, a `secret` or not.
-    pub fn copy(&mut self, now: u64, id: Id, text: Zeroizing<String>, secret: bool) {
+    /// The person copied `c` here.
+    pub fn copy(&mut self, now: u64, id: Id, c: Content) {
         // A copy that reached nobody is no copy of the group: this one comes
         // after the one that did.
         let after = match &self.held {
@@ -242,8 +261,9 @@ impl Clip {
             Some(h) => h.after,
             None => None,
         };
+        let Content { text, secret, media } = c;
         let (source, text) = (self.me, Some(text));
-        self.put(Held { id, source, secret, text, age: 0, at: now, shared: false, home: false, after });
+        self.put(Held { id, source, secret, text, media, age: 0, at: now, shared: false, home: false, after });
     }
 
     /// The copy made here is of this device alone: nobody hears of it.
@@ -278,7 +298,7 @@ impl Clip {
         let times = self.times;
         match self.held.as_mut().filter(|h| h.text.is_some() && h.age(now) >= h.life(&times)) {
             Some(h) => {
-                h.text = None;
+                (h.text, h.media) = (None, None);
                 true
             }
             None => false,
@@ -370,6 +390,7 @@ impl Clip {
                     source: m.them,
                     secret: t.state == State::Secret,
                     text: None,
+                    media: None,
                     age: t.age.saturating_mul(SECOND),
                     at: now,
                     shared: true,
@@ -392,7 +413,7 @@ impl Clip {
     pub fn take(&mut self, now: u64, from: DeviceId, c: Copy) -> Taken {
         // Its source gives a secret, nobody else.
         let source = if c.secret { from } else { c.source };
-        self.came(now, from, (c.id, c.number, c.age), (source, c.secret, Some(c.text)))
+        self.came(now, from, (c.id, c.number, c.age), (source, c.secret, Some((c.text, c.media))))
     }
 
     /// `from` says that a secret of it is the current copy.
@@ -405,16 +426,17 @@ impl Clip {
         now: u64,
         from: DeviceId,
         (id, number, age): (Id, u64, u64),
-        (source, secret, text): (DeviceId, bool, Option<Zeroizing<String>>),
+        (source, secret, inside): (DeviceId, bool, Option<Inside>),
     ) -> Taken {
         let late = self.numbers.get(&from).is_some_and(|last| number <= *last);
         self.said(from, number);
         if self.held.as_ref().is_some_and(|h| h.id == id) {
             self.shared(id);
-            let fills = !late && secret && text.is_some() && self.is_hidden(now);
+            let fills = !late && secret && inside.is_some() && self.is_hidden(now);
             let Some(h) = self.held.as_mut().filter(|_| fills) else { return Taken::Have };
             // This device knew of the secret; now it has it.
-            (h.source, h.text) = (source, text);
+            h.source = source;
+            (h.text, h.media) = inside.map_or((None, None), |(text, media)| (Some(text), media));
             return Taken::New { met: false };
         }
         let age = age.saturating_mul(SECOND);
@@ -431,7 +453,8 @@ impl Clip {
         if !met && self.held.as_ref().is_some_and(|h| h.age(now) < age) {
             return Taken::Refused(Why::Older);
         }
-        self.put(Held { id, source, secret, text, age, at: now, shared: true, home: false, after: None });
+        let (text, media) = inside.map_or((None, None), |(text, media)| (Some(text), media));
+        self.put(Held { id, source, secret, text, media, age, at: now, shared: true, home: false, after: None });
         Taken::New { met }
     }
 
@@ -500,8 +523,12 @@ mod tests {
         Zeroizing::new(s.into())
     }
 
+    fn content(s: &str) -> Content {
+        Content { text: text(s), secret: false, media: None }
+    }
+
     fn copy(n: u8, number: u64, source: DeviceId, age: u64) -> Copy {
-        Copy { id: id(n), number, source, age, secret: false, text: text(&format!("copy {n}")) }
+        Copy { id: id(n), number, source, age, secret: false, text: text(&format!("copy {n}")), media: None }
     }
 
     fn shown(c: &Clip) -> Option<&str> {
@@ -576,7 +603,7 @@ mod tests {
     #[test]
     fn what_arrives_last_is_on_the_clipboard() {
         let mut a = clip(A);
-        a.copy(1_000, id(1), text("mine"), false);
+        a.copy(1_000, id(1), content("mine"));
         assert_eq!(a.take(1_050, B, copy(2, 1, B, 0)), Taken::New { met: false });
         assert_eq!(shown(&a), Some("copy 2"));
     }
@@ -584,7 +611,7 @@ mod tests {
     #[test]
     fn an_older_copy_that_comes_late_does_not_replace_a_younger_one() {
         let mut a = clip(A);
-        a.copy(10_000, id(1), text("mine"), false);
+        a.copy(10_000, id(1), content("mine"));
         assert_eq!(a.take(12_000, B, copy(2, 1, B, 5)), Taken::Refused(Why::Older));
         assert_eq!(shown(&a), Some("mine"));
     }
@@ -619,11 +646,11 @@ mod tests {
     fn a_copy_nobody_took_is_unsent_after_30_seconds() {
         let mut a = clip(A);
         assert_eq!(a.take(0, B, copy(1, 1, B, 0)), Taken::New { met: false });
-        a.copy(1_000, id(2), text("alone"), false);
+        a.copy(1_000, id(2), content("alone"));
         assert_eq!(a.last(30_999).unwrap().state, State::Live);
         let l = a.last(31_000).unwrap();
         assert_eq!((l.state, l.after), (State::Unsent, Some(id(1))));
-        a.copy(40_000, id(3), text("alone again"), false);
+        a.copy(40_000, id(3), content("alone again"));
         assert_eq!(a.last(80_000).unwrap().after, Some(id(1)), "the group's copy, not the unsent one");
         a.shared(id(3));
         assert_eq!(a.last(80_000).unwrap().state, State::Live);
@@ -632,7 +659,7 @@ mod tests {
     #[test]
     fn the_copy_that_won_a_meeting_is_taken_whatever_its_age() {
         let mut a = clip(A);
-        a.copy(0, id(2), text("alone"), false);
+        a.copy(0, id(2), content("alone"));
         let (now, theirs) = (40_000, last(1, 200, State::Live));
         let m = a.meeting(B, a.last(now), Some(theirs));
         assert_eq!(m.winner(), Winner::Theirs);
@@ -658,7 +685,7 @@ mod tests {
         let secret = |n, number| Copy { secret: true, ..copy(n, number, C, 0) };
         let mark = |n, number, age| SecretMark { id: id(n), number, age };
         let (mut a, mut b) = (clip(A), clip(B));
-        a.copy(0, id(1), text("pin"), true);
+        a.copy(0, id(1), Content { secret: true, ..content("pin") });
         assert_eq!(a.last(1_000), Some(last(1, 1, State::Secret)));
         // B hears of it, does not have it, and says so; then it comes.
         assert_eq!(b.mark(1_000, A, mark(1, 1, 1)), Taken::New { met: false });
@@ -684,9 +711,9 @@ mod tests {
     #[test]
     fn a_copy_made_during_a_meeting_is_left_alone() {
         let mut a = clip(A);
-        a.copy(0, id(1), text("first"), false);
+        a.copy(0, id(1), content("first"));
         let said = a.last(0);
-        a.copy(1, id(2), text("second"), false);
+        a.copy(1, id(2), content("second"));
         let m = a.meeting(B, said, Some(last(3, 0, State::Gone)));
         assert!(!a.met(2, &m));
         assert_eq!(shown(&a), Some("second"));

@@ -265,9 +265,7 @@ fn is_open(op: &Op) -> bool {
     matches!(
         op,
         Op::EventsSubscribe(_)
-            | Op::ClipSendMedia(_)
             | Op::ClipCurrent(_)
-            | Op::ClipMedia(_)
             | Op::ClipButton(_)
             | Op::ClipOpened(_)
             | Op::ClipTook(_)

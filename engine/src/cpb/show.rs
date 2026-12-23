@@ -60,10 +60,12 @@ pub fn role(m: &Member<'_>) -> Role {
 
 pub fn copy(h: &Held, now: u64, names: &Names) -> api::Copy {
     let hidden = h.text.is_none();
-    let (kind, life) = match h.secret {
-        true if hidden => (api::CopyKind::SecretHidden, SECRET_MS),
-        true => (api::CopyKind::Secret, SECRET_MS),
-        false => (api::CopyKind::Text, COPY_MS),
+    let (kind, life) = match (h.secret, &h.media) {
+        (true, _) if hidden => (api::CopyKind::SecretHidden, SECRET_MS),
+        (true, _) => (api::CopyKind::Secret, SECRET_MS),
+        (false, None) => (api::CopyKind::Text, COPY_MS),
+        (false, Some(m)) if m.files() => (api::CopyKind::Files, COPY_MS),
+        (false, Some(_)) => (api::CopyKind::Media, COPY_MS),
     };
     api::Copy {
         id: h.id.0.to_vec(),
@@ -71,10 +73,10 @@ pub fn copy(h: &Held, now: u64, names: &Names) -> api::Copy {
         age_ms: h.here(now),
         kind: kind as i32,
         text: h.text.as_ref().map(|t| t.as_str().to_owned()).unwrap_or_default(),
+        media: h.media.iter().flat_map(|m| &m.parts).map(super::content::shown).collect(),
         unread: hidden,
         // What the copy lived before it came here is over.
         ttl_ms: life.saturating_sub(h.age(now).saturating_sub(h.here(now))).max(1),
-        ..Default::default()
     }
 }
 

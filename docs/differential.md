@@ -65,6 +65,8 @@ Each verdict line has one of four values:
     the same bytes.
   - `connection`: What a neighbour sends over a connection it made: nothing before its proof, and
     chunk-size independence.
+  - `message`: A message of another device of the group: what is read says the same when it is
+    written again.
   - `release`: Signed release file parsing.
   - `sheet`: Recovery sheet text and QR parsing and round-trip stability.
   - `vless`: VLESS and XHTTP responses split at arbitrary chunk boundaries, checking chunk-size

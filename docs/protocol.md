@@ -316,9 +316,10 @@ A desktop connector or the Mac's pasteboard agent keeps a `watch` connection ope
   age, at least 1 ms); the Go connector uses 60 s when it is missing and gives up the clipboard when
   it expires. A watcher writes a secret with the platform's password-manager marks.
 - A copy of images or files: a watcher whose watch request set `images` (for a copy with an
-  image) or `files` (for a copy of files and folders) gets, once every part is in the cache,
-  a `write` with `kind` `media` whose payload is the plain-text alternative. It fetches the
-  parts with `paste_media` on a connection of its own and writes the image (with the text
+  image) or `files` (for a copy of files and folders) gets a
+  `write` with `kind` `media` whose payload is the plain-text alternative. It fetches the
+  parts with `paste_media` on a connection of its own, which gets them from another device when
+  they are not here, and writes the image (with the text
   next to it) into the clipboard, or saves the files in a new folder of its own and puts
   their paths there, or writes the text alone when the fetch fails. Other watchers get the
   plain-text alternative as a `text` write when there is one, and nothing otherwise. A

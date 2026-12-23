@@ -19,6 +19,7 @@
 //! - [`sealed`] is how a store seals the records;
 //! - [`message`] is CBB's messages, one per transfer;
 //! - [`clip`] is the rule of the current copy, without input or output;
+//! - [`content`] is how its images and files go from one device to another;
 //! - [`member`] puts the three together: one device of the group;
 //! - [`group`] makes and changes the group, and is the one place that says
 //!   what the bus cannot do yet.
@@ -27,6 +28,7 @@
 //! ([`error`]).
 
 pub mod clip;
+pub mod content;
 pub mod error;
 pub mod group;
 pub mod link;

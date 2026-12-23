@@ -144,8 +144,17 @@ impl Service {
     }
 
     fn arrived(&self, c: &api::Copy) {
-        let kind = if c.kind == api::CopyKind::Secret as i32 { Kind::Secret } else { Kind::Text };
         let from = c.origin.as_ref().map(|o| o.name.clone()).unwrap_or_default();
+        if matches!(c.kind(), api::CopyKind::Media | api::CopyKind::Files) {
+            self.clipboard.media(&c.text);
+            let size: u64 = c.media.iter().map(|p| p.size).sum();
+            (self.log)(&cbb_core::said!("cbb: a copy of {} images or files, {size} bytes, from {from}", c.media.len()));
+            let kinds = c.media.iter().map(|p| (p.r#type.as_str(), !p.path.is_empty()));
+            let (media, seq) = (Some(media::Forms::of(kinds)), self.next_write());
+            self.deliver(WriteReq { text: c.text.clone(), kind: Kind::Media, media, via: Via::Copy, seq, ttl: None });
+            return;
+        }
+        let kind = if c.kind == api::CopyKind::Secret as i32 { Kind::Secret } else { Kind::Text };
         if c.text.is_empty() || !self.clipboard.write(&c.text, kind) {
             return;
         }
@@ -153,6 +162,7 @@ impl Service {
         self.deliver(WriteReq {
             text: c.text.clone(),
             kind,
+            media: None,
             via: Via::Copy,
             seq: self.next_write(),
             ttl: (kind == Kind::Secret).then(|| Duration::from_millis(c.ttl_ms.saturating_sub(c.age_ms).max(1))),
@@ -168,7 +178,7 @@ impl Service {
             return Err(error::bug("engine/answer", "clip.send"));
         };
         if self.clipboard.write(&text, kind) {
-            self.deliver(WriteReq { text, kind, via, seq: self.next_write(), ttl: None });
+            self.deliver(WriteReq { text, kind, media: None, via, seq: self.next_write(), ttl: None });
         }
         Ok(sent.copy)
     }

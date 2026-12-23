@@ -104,9 +104,9 @@ socket once the person at the screen confirms it.
 | `arrange` | `arrange` (`{"op": "move"|"into"|"out"|"new"|"rename"|"ungroup"|"reset", ...}`, as in `testdata/arrangement/vectors.json`) | Same as `view`, after saving the updated arrangement in `arrangement.json`. Rejects invalid edits atomically. |
 | `copy` | the text as the payload, `kind` (`text`, the default, or `secret`), `via` (`copy`, the default, `phone`, or `universal-clipboard`) | `{}`. Sends the text to the group and writes it to this computer's clipboard. |
 | `paste` | none | `{kind}` plus UTF-8 payload of the text in this computer's clipboard. Errors with `the clipboard is empty` if none is available. |
-| `copy_media` | none | Sends images or files, whose stream follows. Not written yet. |
-| `copied_media` | none | A watcher's report of images or files in the clipboard. Not written yet. |
-| `paste_media` | none | Reads the images or files of the clipboard. Not written yet. |
+| `copy_media` | the text beside them as the payload, then the parts and their bytes ([Protocol](protocol.md), section 8) | `{}`. Sends images or files to the group and writes them to this computer's clipboard. Refuses a copy over `max-copy`. |
+| `copied_media` | the same | `{}`. A watcher's report of images or files in the clipboard: goes to the group, unless the group's copy has the same, and is written nowhere. |
+| `paste_media` | `value`? (the ID of a copy, in hex) | `{kind: "media"}` with the text as the payload, then each part and its bytes, then `done`. The images or files of this computer's clipboard, or of the copy named, which come from another device now if they are not here. They are there while the copy lives. |
 | `watch` | `kind`, `via`, `inject` (`desktop`, `tmux`, or `console`), `paste_only`, `act`, `images`, `files`, `html` + initial clipboard payload | `{}` (without `done`), then enters the watcher stream protocol ([Protocol](protocol.md), section 8). |
 | `sync` | `on` (required boolean), `for_ms` (only with `on: false`, up to 30 days; `0` or omitted for indefinite), `device` (another device, by name or ID, without `for_ms`) | The same as `muted`. Not written yet. |
 | `muted` | none | `{"standing": {sync_off, sync_off_ms, muted, muted_ms}}`: whether sync is off here, whether another device muted this one, and for how long (`0` for until lifted). |

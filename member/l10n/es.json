@@ -904,5 +904,15 @@
  "the sealed secret does not open": "el secreto sellado no se abre",
  "the sealed secret is not understood": "no se entiende el secreto sellado",
  "the sealed secret is too short": "el secreto sellado es demasiado corto",
- "the sealed secret's ephemeral key is not on P-256": "la clave efímera del secreto sellado no está en P-256"
+ "the sealed secret's ephemeral key is not on P-256": "la clave efímera del secreto sellado no está en P-256",
+ "the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB": "la copia supera el límite de {} de este dispositivo; cbb config max-copy SIZE lo aumenta, hasta 1 GiB",
+ "the copy ended before its last part": "la copia terminó antes de su última parte",
+ "expected a part, got {}": "se esperaba una parte, se recibió {}",
+ "a part without its description": "una parte sin su descripción",
+ "the bytes of a part did not come as said": "los bytes de una parte no llegaron según lo indicado",
+ "the copy has no parts": "la copia no tiene partes",
+ "the text that goes with the copy is not UTF-8": "el texto que acompaña a la copia no es UTF-8",
+ "the clipboard holds no images or files": "el portapapeles no contiene imágenes ni archivos",
+ "the copy's images or files are no longer kept here; copy them again": "las imágenes o archivos de la copia ya no se guardan aquí; vuelve a copiarlos",
+ "the clipboard holds images or files without a text; cbb paste -o DIR saves them": "el portapapeles contiene imágenes o archivos sin texto; cbb paste -o DIR los guarda"
 }

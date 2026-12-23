@@ -25,7 +25,7 @@ pub(super) struct World {
 
 /// What the service runs with as the device `me` of `group`, whose network is
 /// in the memory.
-fn start(group: &Group, me: usize) -> Start {
+fn start(group: &Group, me: usize, content: PathBuf) -> Start {
     let door = Door::default();
     let parts = group.parts(me);
     assert!(group.net.wakes(group.ids[me], door.waker()), "the device is on the network");
@@ -37,6 +37,7 @@ fn start(group: &Group, me: usize) -> Start {
         clock: Arc::new(move || since.elapsed().as_millis() as u64 + 1),
         door,
         lan: None,
+        content,
     }
 }
 
@@ -74,7 +75,7 @@ impl World {
             peers: Vec::new(),
             mdns: false,
         };
-        let start = member.then(|| start(&group, me));
+        let start = member.then(|| start(&group, me, dir.clone()));
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let l = lines.clone();
         let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s| l.lock().unwrap().push(s.to_string()));
@@ -142,7 +143,15 @@ impl World {
     fn add_watcher(&self, target: &str, uid: Option<peer::Who>, act: bool, queue: usize) -> mpsc::Receiver<ToWatcher> {
         let (tx, rx) = mpsc::sync_channel(queue);
         let id = self.svc.next_watcher.fetch_add(1, Ordering::SeqCst);
-        self.svc.watchers.lock().unwrap().push(Watcher { id, target: target.into(), board: false, uid, act, tx });
+        self.svc.watchers.lock().unwrap().push(Watcher {
+            id,
+            target: target.into(),
+            board: false,
+            uid,
+            act,
+            takes: Default::default(),
+            tx,
+        });
         rx
     }
 

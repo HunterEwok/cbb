@@ -904,5 +904,15 @@
  "the sealed secret does not open": "تعذّر فتح السر المختوم",
  "the sealed secret is not understood": "السر المختوم غير مفهوم",
  "the sealed secret is too short": "السر المختوم قصير جدًا",
- "the sealed secret's ephemeral key is not on P-256": "المفتاح المؤقت للسر المختوم ليس على P-256"
+ "the sealed secret's ephemeral key is not on P-256": "المفتاح المؤقت للسر المختوم ليس على P-256",
+ "the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB": "النسخة أكبر من حدّ هذا الجهاز البالغ {}؛ يرفعه الأمر cbb config max-copy SIZE حتى 1 GiB",
+ "the copy ended before its last part": "انتهت النسخة قبل جزئها الأخير",
+ "expected a part, got {}": "كان يُتوقّع جزء، لكن ورد {}",
+ "a part without its description": "جزء بلا وصف",
+ "the bytes of a part did not come as said": "لم ترد بايتات أحد الأجزاء كما ذُكر",
+ "the copy has no parts": "النسخة ليس لها أجزاء",
+ "the text that goes with the copy is not UTF-8": "النص المصاحب للنسخة ليس بترميز UTF-8",
+ "the clipboard holds no images or files": "لا تحتوي الحافظة على صور أو ملفات",
+ "the copy's images or files are no longer kept here; copy them again": "لم تعد صور النسخة أو ملفاتها محفوظة هنا؛ انسخها مجددًا",
+ "the clipboard holds images or files without a text; cbb paste -o DIR saves them": "تحتوي الحافظة على صور أو ملفات بلا نص؛ يحفظها cbb paste -o DIR"
 }

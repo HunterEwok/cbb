@@ -35,7 +35,7 @@ pub(super) fn error(e: api::Error) -> Error {
 }
 
 /// An answer that is not the operation's.
-fn other_answer(op: &str) -> Error {
+pub(super) fn other_answer(op: &str) -> Error {
     error(cbb_engine::error::bug("engine/answer", op))
 }
 
@@ -355,7 +355,11 @@ impl Service {
     /// The text of this computer's clipboard.
     fn paste(&self) -> Result<Message> {
         let Some((text, kind)) = self.clipboard.text() else {
-            return Err(Error::msg(cbb_core::en!("the clipboard is empty")));
+            return Err(Error::msg(if self.clipboard.is_media() {
+                cbb_core::en!("the clipboard holds images or files without a text; cbb paste -o DIR saves them")
+            } else {
+                cbb_core::en!("the clipboard is empty")
+            }));
         };
         Ok(control::reply(Header { kind: kind_name(kind).into(), ..Default::default() }, text.as_bytes().to_vec()))
     }

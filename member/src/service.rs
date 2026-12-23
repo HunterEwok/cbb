@@ -27,6 +27,7 @@ mod api;
 mod clipboard;
 mod engine;
 pub(crate) mod group;
+mod media;
 mod network;
 mod orders;
 #[cfg(any(all(test, unix), feature = "testhooks"))]
@@ -34,11 +35,14 @@ mod testgroup;
 #[cfg(all(test, unix))]
 mod world;
 
-/// A text to put into the member's own clipboard.
+/// What to put into this computer's own clipboard: a text, or images or
+/// files with the text that goes with them.
 #[derive(Clone, Debug)]
 pub struct WriteReq {
     pub text: String,
     pub kind: Kind,
+    /// What the images or files are; None for a text.
+    media: Option<media::Forms>,
     pub via: Via,
     pub seq: u64,
     /// For a secret: how long it may stay in the clipboard.
@@ -144,6 +148,8 @@ struct Watcher {
     uid: Option<peer::Who>,
     /// It runs the quick actions in its user's session (CBB's agent).
     act: bool,
+    /// What its clipboard takes besides text.
+    takes: media::Forms,
     tx: SyncSender<ToWatcher>,
 }
 
@@ -187,6 +193,8 @@ struct Service {
     /// The seq of the latest write. A mutex, as 32-bit MIPS has no 64-bit
     /// atomics.
     latest: Mutex<u64>,
+    /// Why the images or files a program asked for last did not come.
+    fetch_failed: Mutex<String>,
     /// This device's largest copy of images or files (cbb config).
     limits: Mutex<copies::Limits>,
     state_dir: PathBuf,
@@ -495,6 +503,7 @@ impl Service {
             acts: Mutex::new(remotepaste::Limiter::default()),
             pending: Mutex::new(None),
             latest: Mutex::new(0),
+            fetch_failed: Mutex::default(),
             limits: Mutex::new(copies::Limits::load(&cfg.state_dir).unwrap_or_else(|e| {
                 log(&cbb_core::said!("cbb: {}; the largest copy is the default", e.for_log()));
                 copies::Limits::default()
@@ -672,7 +681,8 @@ impl Service {
                 return true;
             }
             boards = true;
-            !matches!(x.tx.try_send(ToWatcher::Write(w.clone())), Err(mpsc::TrySendError::Disconnected(_)))
+            let Some(w) = w.to(x.takes) else { return true };
+            !matches!(x.tx.try_send(ToWatcher::Write(w)), Err(mpsc::TrySendError::Disconnected(_)))
         });
         boards
     }
@@ -767,15 +777,19 @@ impl Service {
             return;
         }
         if m.header.op == "copy_media" || m.header.op == "copied_media" {
-            // What the client still sends is read before the answer, so that
-            // closing the socket does not reset it.
-            drain(&out, &mut r);
-            let e = self
-                .needs_group()
-                .err()
-                .unwrap_or_else(|| group::error(cbb_engine::error::not_written("images and files")));
-            (self.log)(&cbb_core::said!("cbb: {}: {}", m.header.op, e.for_log()));
-            let answer = control::failure(&e);
+            let mut sends = true;
+            let answer = match self.copy_media(&m, &mut r, &mut sends) {
+                Ok(()) => control::reply(Header::default(), Vec::new()),
+                Err(e) => {
+                    (self.log)(&cbb_core::said!("cbb: {}: {}", m.header.op, e.for_log()));
+                    // What the client still sends is read before the answer,
+                    // so that closing the socket does not reset it.
+                    if sends {
+                        drain(&out, &mut r);
+                    }
+                    control::failure(&e)
+                }
+            };
             let _ = control::write(&mut out, &answer);
             return;
         }
@@ -810,11 +824,10 @@ impl Service {
             return;
         }
         if m.header.op == "paste_media" {
-            let e = self
-                .needs_group()
-                .err()
-                .unwrap_or_else(|| group::error(cbb_engine::error::not_written("images and files")));
-            let _ = control::write(&mut out, &control::failure(&e));
+            if let Err(e) = self.paste_media(&mut out, &m.header.value) {
+                (self.log)(&cbb_core::said!("cbb: paste-media: {}", e.for_log()));
+                let _ = control::write(&mut out, &control::failure(&e));
+            }
             return;
         }
         let answer = match self.request(&m) {
@@ -891,7 +904,7 @@ impl Service {
     /// Images and files in cbb status and cbb config.
     fn media_status(&self) -> control::Media {
         let l = *self.limits.lock().unwrap();
-        control::Media { max_copy: l.home, max_copy_away: l.away, failed: String::new() }
+        control::Media { max_copy: l.home, max_copy_away: l.away, failed: self.fetch_failed.lock().unwrap().clone() }
     }
 
     fn request(&self, m: &Message) -> Result<Message> {
@@ -1035,6 +1048,7 @@ impl Service {
             );
             act = false;
         }
+        let takes = media::Forms { images: m.header.images, files: m.header.files, html: m.header.html };
         let board = !m.header.paste_only && target != TMUX && !keyboard;
         // A write decided while no watcher was connected, if the member's
         // own text is still that, goes to this watcher in place of the
@@ -1044,7 +1058,7 @@ impl Service {
         let id = self.next_watcher.fetch_add(1, Ordering::SeqCst);
         let mut ws = self.watchers.lock().unwrap();
         let missed = if board {
-            self.pending.lock().unwrap().take().filter(|w| self.clipboard.text().is_some_and(|(t, _)| *t == w.text))
+            self.pending.lock().unwrap().take().filter(|w| self.clipboard.still(&w.text, w.kind))
         } else {
             None
         };
@@ -1054,10 +1068,10 @@ impl Service {
         {
             self.clipboard.is(&text, kind);
         }
-        if let Some(w) = missed {
+        if let Some(w) = missed.and_then(|w| w.to(takes)) {
             let _ = tx.try_send(ToWatcher::Write(w));
         }
-        ws.push(Watcher { id, target: target.clone(), board, uid, act, tx });
+        ws.push(Watcher { id, target: target.clone(), board, uid, act, takes, tx });
         drop(ws);
         if control::write(&mut out, &Message::new(Header { op: "reply".into(), ..Default::default() }, Vec::new()))
             .is_err()
@@ -1075,7 +1089,7 @@ impl Service {
                         ToWatcher::Write(w) => Message::new(
                             Header {
                                 op: "write".into(),
-                                kind: kind_name(w.kind).into(),
+                                kind: if w.media.is_some() { "media" } else { kind_name(w.kind) }.into(),
                                 via: if w.via == Via::Copy { String::new() } else { via_name(w.via).into() },
                                 seq: w.seq,
                                 ttl_ms: w.ttl.map(|d| d.as_millis() as i64).unwrap_or(0),
@@ -1219,12 +1233,16 @@ fn accept_control(ln: UnixListener, serve: impl Fn(UnixStream) + Send + Sync + '
     }
 }
 
-/// Reads what a client still sends, for a while.
+/// Reads what a client still sends, to its last part or for a while.
 fn drain(out: &UnixStream, r: &mut control::Reader<UnixStream>) {
     if let Ok(c) = out.try_clone() {
         let _ = c.set_read_timeout(Some(Duration::from_secs(5)));
     }
-    while let Ok(Some(_)) = r.read() {}
+    while let Ok(Some(m)) = r.read() {
+        if m.header.op == "part" && m.header.done {
+            break;
+        }
+    }
 }
 
 /// How long a control connection may wait before its first request.

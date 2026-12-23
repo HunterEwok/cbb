@@ -25,9 +25,10 @@ pub const KEY: usize = 32;
 /// What every version begins with: other bytes are damaged, not newer.
 const MARK: [u8; 3] = *b"cbb";
 const NONCE: usize = 12;
-#[cfg(test)]
 const HEAD: usize = MARK.len() + 1 + NONCE;
 const TAG: usize = 16;
+/// How much longer a sealed record is than what is in it.
+pub const OVERHEAD: usize = HEAD + TAG;
 
 /// Why a sealed record does not open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -107,7 +108,7 @@ mod tests {
         let key = StoreKey::random().unwrap();
         for record in [&b""[..], b"a record", &[7; 20_000]] {
             let sealed = key.seal("bus-1-0", record).unwrap();
-            assert_eq!(sealed.len(), HEAD + record.len() + TAG);
+            assert_eq!(sealed.len(), record.len() + OVERHEAD);
             assert_eq!(key.open("bus-1-0", &sealed).unwrap().as_slice(), record);
             assert_eq!(key.open("bus-1-1", &sealed), Err(Closed::Damaged));
             assert_eq!(StoreKey::random().unwrap().open("bus-1-0", &sealed), Err(Closed::Damaged));

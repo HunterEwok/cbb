@@ -461,6 +461,18 @@ impl<'m> Node<'m> {
         token
     }
 
+    /// When a packet of a message of `from` on `protocol` came last, while
+    /// that message is not whole.
+    pub fn coming(&self, from: DeviceId, protocol: u16) -> Option<u64> {
+        let of = self.incoming.iter().filter(|i| i.from == from && i.protocol == protocol);
+        of.map(|i| i.heard).max()
+    }
+
+    /// Whether the message with this token did not go whole yet.
+    pub fn waits(&self, token: u64) -> bool {
+        self.outgoing.iter().any(|o| o.token == token)
+    }
+
     /// The next thing that happened.
     pub fn happened(&mut self) -> Option<Happened> {
         self.happened.pop_front()

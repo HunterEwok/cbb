@@ -904,5 +904,15 @@
  "the sealed secret does not open": "הסוד האטום לא נפתח",
  "the sealed secret is not understood": "הסוד האטום אינו מובן",
  "the sealed secret is too short": "הסוד האטום קצר מדי",
- "the sealed secret's ephemeral key is not on P-256": "המפתח הזמני של הסוד האטום אינו על P-256"
+ "the sealed secret's ephemeral key is not on P-256": "המפתח הזמני של הסוד האטום אינו על P-256",
+ "the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB": "ההעתקה גדולה ממגבלת המכשיר הזה של {}; cbb config max-copy SIZE מגדיל אותה, עד 1 GiB",
+ "the copy ended before its last part": "ההעתקה הסתיימה לפני החלק האחרון שלה",
+ "expected a part, got {}": "היה צפוי חלק, התקבל {}",
+ "a part without its description": "חלק ללא התיאור שלו",
+ "the bytes of a part did not come as said": "הבתים של חלק לא הגיעו כפי שצוין",
+ "the copy has no parts": "להעתקה אין חלקים",
+ "the text that goes with the copy is not UTF-8": "הטקסט הנלווה להעתקה אינו ב־UTF-8",
+ "the clipboard holds no images or files": "הלוח לא מכיל תמונות או קבצים",
+ "the copy's images or files are no longer kept here; copy them again": "התמונות או הקבצים של ההעתקה כבר לא נשמרים כאן; העתיקו אותם שוב",
+ "the clipboard holds images or files without a text; cbb paste -o DIR saves them": "בלוח יש תמונות או קבצים ללא טקסט; cbb paste -o DIR שומרת אותם"
 }

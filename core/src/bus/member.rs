@@ -11,34 +11,42 @@
 //! confirms nothing, so what has no answer is sent again, the messages of the
 //! bus itself among it.
 
+use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use cpb::device::names::{Role, StopReason};
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
-use crate::bus::clip::{Clip, Held, Taken, Times};
+use crate::bus::clip::{Clip, Content, Held, Taken, Times};
+use crate::bus::content::{Contents, Fetch, Item, Sink, Step};
 use crate::bus::error::Error;
 use crate::bus::local::{DAY_MS, Local, Number, Time};
 use crate::bus::memory::Memory;
 use crate::bus::message::{
-    self, Body, Copy, Hello, Id, LIMITS, Last, LocalSecret, MAX_SECRET, MAX_TEXT, Mac, Message, Refused, SecretMark,
-    Takes, protocol,
+    self, Body, Copy, Get, Hello, Id, LIMITS, Last, LocalSecret, MAX_ALT_TEXT, MAX_RANGE, MAX_TEXT, Mac, Message,
+    Range, Refused, SecretMark, Takes, protocol,
 };
 use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
-use crate::bus::records::RecordName;
+use crate::bus::records::{RecordError, RecordName};
 use crate::bus::switch::{self, Off};
+use crate::media::Manifest;
 
 /// What has no answer for this long is sent again, and again after twice
 /// the time, up to [`MAX_AGAIN_MS`].
 const AGAIN_MS: u64 = 5_000;
 const MAX_AGAIN_MS: u64 = 60_000;
-/// A long secret may take this much longer for its way, a second for so many
+/// A long copy may take this much longer for its way, a second for so many
 /// bytes.
 const BYTES_A_SECOND: usize = 64 << 10;
+/// The ranges of content given to one device at once.
+const MAX_GIVEN: usize = 32;
+/// The answer to one that asks for more.
+const BUSY: &str = "busy";
 /// The message IDs of a device remembered, with the answers they got.
 const MAX_ANSWERS: usize = 1024;
 /// Who got the local secret is written after this long, in one go.
@@ -113,6 +121,8 @@ enum Answer {
     Refused(String),
     /// A `hello`: another one always has a new ID.
     None,
+    /// Not remembered: the same message again gets a new answer.
+    Again,
 }
 
 struct Pending {
@@ -164,6 +174,17 @@ struct Other {
     has: Option<Id>,
     giving: Option<Giving>,
     answers: VecDeque<(Id, Answer)>,
+    /// The ranges of content on their way to it in the node.
+    given: Vec<u64>,
+}
+
+/// A device that has no images and files to give.
+struct Nothing;
+
+impl Contents for Nothing {
+    fn read(&mut self, _: &[u8; 32], _: u64, _: usize) -> Result<Option<Zeroizing<Vec<u8>>>, RecordError> {
+        Ok(None)
+    }
 }
 
 /// One device of a group.
@@ -176,6 +197,8 @@ pub struct Member<'m> {
     waiting: Option<Waiting>,
     off: Option<Off>,
     secrets: bool,
+    contents: Box<dyn Contents>,
+    fetches: Vec<Fetch>,
     local: Local,
     /// The time of day, and when it was said.
     wall: Option<(u64, u64)>,
@@ -217,6 +240,8 @@ impl<'m> Member<'m> {
             waiting: Some(Waiting::Host),
             off,
             secrets: true,
+            contents: Box::new(Nothing),
+            fetches: Vec::new(),
             local,
             wall: None,
             local_again: None,
@@ -374,23 +399,45 @@ impl<'m> Member<'m> {
     /// next meeting, by the rule. The error of a record leaves everything
     /// as it was: a number goes out only once it is on the disk.
     pub fn copy(&mut self, now: u64, text: Zeroizing<String>) -> Result<Id, Error> {
-        self.copied(now, text, false)
+        self.copied(now, Content { text, secret: false, media: None })
     }
 
     /// The person copied the secret `text` here. It goes to the devices that
     /// take secrets, from this one alone; the others hear that there is one.
     pub fn secret(&mut self, now: u64, text: Zeroizing<String>) -> Result<Id, Error> {
-        self.copied(now, text, true)
+        self.copied(now, Content { text, secret: true, media: None })
     }
 
-    fn copied(&mut self, now: u64, text: Zeroizing<String>, secret: bool) -> Result<Id, Error> {
-        let limit = if secret { MAX_SECRET } else { MAX_TEXT };
-        if text.len() > limit {
-            return Err(Error::TooLong { length: text.len(), limit });
+    /// The person copied the images or files `media` here, with `text` for
+    /// programs that take no images. The others get the list, and ask for
+    /// the content when they want it: it has to be among what
+    /// [`Member::gives`] reads from.
+    pub fn media(&mut self, now: u64, text: Zeroizing<String>, media: Arc<Manifest>) -> Result<Id, Error> {
+        if !message::media_ok(&media) {
+            return Err(Error::Unsaved);
+        }
+        self.copied(now, Content { text, secret: false, media: Some(media) })
+    }
+
+    /// Where the images and files are that this device gives to others.
+    pub fn gives(&mut self, contents: Box<dyn Contents>) {
+        self.contents = contents;
+    }
+
+    /// Asks for `items` of a copy made on `source`: that device first, then
+    /// any other. They go into `sink`, one after another.
+    pub fn fetch(&mut self, now: u64, source: DeviceId, items: Vec<Item>, sink: Box<dyn Sink>) {
+        self.fetches.push(Fetch::new(now, source, items, sink));
+    }
+
+    fn copied(&mut self, now: u64, c: Content) -> Result<Id, Error> {
+        let limit = if c.media.is_some() { MAX_ALT_TEXT } else { MAX_TEXT };
+        if c.text.len() > limit {
+            return Err(Error::TooLong { length: c.text.len(), limit });
         }
         let id = Id::random()?;
         let number = self.number()?;
-        self.clip.copy(now, id, text, secret);
+        self.clip.copy(now, id, c);
         if self.off.is_some() {
             self.clip.stays();
         }
@@ -461,6 +508,7 @@ impl<'m> Member<'m> {
                 self.events.push_back(Event::Ended(h.id));
             }
             moved |= self.due(now)?;
+            moved |= self.fetch_due(now)?;
             if !moved {
                 return Ok(self.deadline(now, bus));
             }
@@ -478,7 +526,8 @@ impl<'m> Member<'m> {
         let unsent = self.clip.unsent_at().filter(|t| *t > now);
         let on = self.off.and_then(|o| o.until);
         let local = [self.local.deadline(), self.local_again, self.note_at].into_iter().flatten().filter(|_| !stopped);
-        others.chain(bus).chain(self.clip.deadline()).chain(unsent).chain(on).chain(local).min()
+        let fetches = self.fetches.iter().filter_map(Fetch::due);
+        others.chain(fetches).chain(bus).chain(self.clip.deadline()).chain(unsent).chain(on).chain(local).min()
     }
 
     /// Keeps the secret for the local networks as the group and the time
@@ -630,7 +679,7 @@ impl<'m> Member<'m> {
         let body = match answer {
             Answer::Ok => Body::Ok,
             Answer::Refused(code) => Body::Refused(Refused { code: code.clone() }),
-            Answer::None => return Ok(()),
+            Answer::None | Answer::Again => return Ok(()),
         };
         let m = Message { id: Id::random()?, re: Some(re), body };
         self.node.send(to, protocol, m.encode());
@@ -650,6 +699,15 @@ impl<'m> Member<'m> {
                 Answer::None
             }
             (Body::Copy(c), None) if c.secret != (on == protocol::SECRET) => Answer::Refused("protocol".into()),
+            (Body::Get(g), None) => {
+                let answer = self.range(from, m.id, g)?;
+                self.answer(from, on, m.id, &answer)?;
+                Answer::Again
+            }
+            (Body::Range(r), Some(re)) => {
+                self.fetched(re, |f| f.came(now, from, re, r));
+                Answer::Again
+            }
             (Body::Copy(c), None) if c.secret && !self.secrets => Answer::Refused("off".into()),
             (Body::Copy(c), None) => self.came(now, from, c.id, |clip| clip.take(now, from, c)),
             (Body::SecretMark(m), None) => self.came(now, from, m.id, |clip| clip.mark(now, from, m)),
@@ -672,22 +730,95 @@ impl<'m> Member<'m> {
                         Some(r.code.as_str()).filter(|w| w.len() <= 16 && w.bytes().all(|b| b.is_ascii_lowercase()));
                     self.node.log(&format!("{from:?} refused a copy: {}", word.unwrap_or("?")));
                 }
+                // One that is busy is asked again.
+                if r.code != BUSY {
+                    self.fetched(re, |f| {
+                        f.refused(now, from);
+                        Ok(())
+                    });
+                }
                 Answer::None
             }
             (Body::LocalSecret(s), None) => self.local_came(now, from, &s),
             // An answer nobody waits for says nothing.
             (_, Some(_)) => Answer::None,
-            (Body::Ok | Body::Refused(_), None) => Answer::None,
+            (Body::Ok | Body::Refused(_) | Body::Range(_), None) => Answer::None,
             (Body::Unknown, None) => Answer::Refused("unsupported".into()),
         };
         self.answer(from, on, m.id, &answer)?;
-        if let Some(o) = self.others.get_mut(&from) {
+        if let Some(o) = self.others.get_mut(&from).filter(|_| !matches!(answer, Answer::Again)) {
             if o.answers.len() >= MAX_ANSWERS {
                 o.answers.pop_front();
             }
             o.answers.push_back((m.id, answer));
         }
         Ok(())
+    }
+
+    /// `to` asks for a range of an image or a file.
+    fn range(&mut self, to: DeviceId, re: Id, g: Get) -> Result<Answer, Error> {
+        let refused = |word: &str| Ok(Answer::Refused(word.into()));
+        let length = usize::try_from(g.length).ok().filter(|l| (1..=MAX_RANGE).contains(l));
+        let Some(length) = length else { return refused("length") };
+        if self.off.is_some() {
+            return refused("off");
+        }
+        let Some(o) = self.others.get_mut(&to) else { return Ok(Answer::Again) };
+        o.given.retain(|t| self.node.waits(*t));
+        if o.given.len() >= MAX_GIVEN {
+            return refused(BUSY);
+        }
+        let bytes = match self.contents.read(&g.sha256, g.offset, length) {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => return refused("absent"),
+            Err(e) => {
+                self.problem(Error::Keep(e));
+                return refused("failed");
+            }
+        };
+        let body = Body::Range(Range { sha256: g.sha256, offset: g.offset, bytes });
+        let m = Message { id: Id::random()?, re: Some(re), body };
+        o.given.push(self.node.send(to, protocol::CONTENT, m.encode()));
+        Ok(Answer::Again)
+    }
+
+    /// Does `f` with the fetch that sent the message `re`.
+    fn fetched(&mut self, re: Id, f: impl FnOnce(&mut Fetch) -> Result<(), Error>) {
+        let Some(at) = self.fetches.iter().position(|f| f.asked(re)) else { return };
+        if let Some(fetch) = self.fetches.get_mut(at)
+            && let Err(e) = f(fetch)
+        {
+            self.fetches.swap_remove(at).end(Err(e));
+        }
+    }
+
+    /// Asks for the content that is due. True when it gave the node
+    /// something.
+    fn fetch_due(&mut self, now: u64) -> Result<bool, Error> {
+        let talking = self.waiting.is_none();
+        let may = |o: &Other| talking && o.talks() && o.takes.is_some_and(|t| t.copies);
+        let near: Vec<DeviceId> = self.others.iter().filter(|(_, o)| may(o)).map(|(d, _)| *d).collect();
+        let mut moved = false;
+        let mut at = 0;
+        while let Some(f) = self.fetches.get_mut(at) {
+            f.hears(|d| self.node.coming(d, protocol::CONTENT));
+            match f.step(now, &near)? {
+                Step::Ask(to, gets) => {
+                    moved = true;
+                    for (id, get) in gets {
+                        let m = Message { id, re: None, body: Body::Get(get) };
+                        self.node.send(to, protocol::CONTENT, m.encode());
+                    }
+                }
+                Step::Wait => {}
+                Step::Over(result) => {
+                    self.fetches.swap_remove(at).end(result);
+                    continue;
+                }
+            }
+            at = at.saturating_add(1);
+        }
+        Ok(moved)
     }
 
     /// The host gave the secret for the local networks. Nobody else may.
@@ -911,14 +1042,16 @@ impl<'m> Member<'m> {
             return false;
         };
         let (id, number, age, source, secret) = (h.id, c.number, h.age(now) / 1000, h.source, h.secret);
-        let (on, body, long) = if secret && !o.takes.is_some_and(|t| t.secrets) {
-            (protocol::COPY, Body::SecretMark(SecretMark { id, number, age }), 0)
+        let body = if secret && !o.takes.is_some_and(|t| t.secrets) {
+            Body::SecretMark(SecretMark { id, number, age })
         } else {
-            let on = if secret { protocol::SECRET } else { protocol::COPY };
-            (on, Body::Copy(Copy { id, number, source, age, secret, text: text.clone() }), text.len() / BYTES_A_SECOND)
+            Body::Copy(Copy { id, number, source, age, secret, text: text.clone(), media: h.media.clone() })
         };
         let m = Message { id: c.message, re: None, body };
-        c.token = Some(self.node.send(to, on, m.encode()));
+        let bytes = m.encode();
+        let long = bytes.len() / BYTES_A_SECOND;
+        let on = if let Body::Copy(c) = &m.body { c.protocol(bytes.len()) } else { protocol::COPY };
+        c.token = Some(self.node.send(to, on, bytes));
         let way = u64::try_from(long).unwrap_or(0).saturating_mul(1_000);
         c.next = now.saturating_add(c.wait).saturating_add(way);
         c.wait = longer(c.wait);

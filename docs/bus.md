@@ -4,7 +4,7 @@
 For engineers who work on the core. The core stands on the
 [Ciphered Private Bus](https://github.com/HunterEwok/ciphered-private-bus) (CPB): `cbb-core` (`core/`)
 is the second of three levels, and its module `bus` alone calls the bus. The module holds a
-group that exists already and exchanges texts and secrets in it. The service and the phones' apps
+group that exists already and exchanges texts, secrets, images and files in it. The service and the phones' apps
 run on it ([app API](api.md), "The engine on the bus").
 
 ## Three levels
@@ -33,6 +33,7 @@ Rust interface; no C is built.
 | `node` | Drives the bus: gives it what came and gives out what it has, turns transfers into whole messages. |
 | `message` | The messages of CBB. |
 | `clip` | The rule of the current copy, without input or output. |
+| `content` | Images and files on their way, range after range. |
 | `member` | One device: its meetings, its copy, what waits for an answer. |
 | `group` | Making and changing the group: the calls the bus cannot do yet are here, and nowhere else. |
 | `error` | One error, with the cause under it. |
@@ -83,8 +84,9 @@ the state folder of the service or the folder of the app.
 - **A folder that does not open whole** opens not at all, and its files stay as they are. The device
   is in its group still, exchanges nothing, and gives the error for everything about the group; the
   service and the app go on.
-- **No copy is written.** The clipboard stays in memory. A copy that did not reach another device
-  before this one stopped is lost.
+- **No copy is kept.** The clipboard stays in memory. A copy that did not reach another device
+  before this one stopped is lost. Images and files are too large for memory: their content lies in a
+  file that nobody can open after the program ends ([Images and files](#images-and-files)).
 - **Backups.** A device that starts from older records looks to its group like a copied key, and
   stops. So the folder stays out of the iPhone's, the watch's and Android's backups and out of Time
   Machine. The other systems have no mark that all backup programs read: exclude the folder there
@@ -309,8 +311,8 @@ comes.
 
 One transfer carries one message: a map in the [CBOR profile](protocol.md#conventions) with integer keys. A packet
 of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF000` (control),
-128 of `0xF001` (copies) and 1,025 of `0xF003` (secrets), and the bus refuses the rest before it
-arrives.
+128 of `0xF001` (copies), 3,072 of `0xF002` (content) and 1,025 of `0xF003` (secrets), and the bus
+refuses the rest before it arrives.
 
 | Key | Field | Meaning |
 |---|---|---|
@@ -324,10 +326,12 @@ arrives.
 | 1 | `ok` | the request's | none | none |
 | 2 | `refused` | the request's | 4 the reason in a word | none |
 | 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card | `hello` |
-| 4 | `copy` | copies | 4 ID of the copy, 5 number, 6 the device it was copied on, 7 age in seconds, 8 its items, 9 the text | `ok` or `refused` |
+| 4 | `copy` | copies, or content when it is over 128 KiB | 4 ID of the copy, 5 number, 6 the device it was copied on, 7 age in seconds, 8 its items, 9 the text | `ok` or `refused` |
 | 5 | `local-secret` | control | 4 the epoch, 5 the count, 6 [the local secret](#the-local-secret), 7 the return key of the receiver | `ok` or `refused` |
 | 6 | `secret` | secrets | as `copy` | `ok` or `refused` |
 | 7 | `secret-mark` | copies | 4 ID of the copy, 5 number, 6 age in seconds | `ok` or `refused` |
+| 8 | `get` | content | 4 the SHA-256 of an image or a file, 5 the first byte, 6 how many | `range` or `refused` |
+| 9 | `range` | content | 4 the SHA-256, 5 the first byte, 6 the bytes | none |
 
 - **The last copy** in `hello`: 0 its ID, 1 its age in seconds, 2 its state (0 lives, 1 a secret,
   2 over, 3 unsent), 3 the group's copy the device had when it made this one.
@@ -340,8 +344,8 @@ arrives.
   `testdata/bus/hello.json` hold for every reader.
 - **`local-secret`** counts only from the host of the group, and one older than the present secret is
   answered `refused` with `older`. The log and the errors never have the secret.
-- **An item** of a copy: 0 its type, 2 its size, 3 its SHA-256. A text of up to 64 KiB is in the
-  message, a [secret](#secrets) of up to 1 MiB.
+- **An item** of a copy: 0 its type, 1 its path, 2 its size, 3 its SHA-256, 4 whether it is a folder.
+  A text of up to 1 MiB is in the message, beside images or files one of up to 256 KiB.
 - **The number** of a copy is the sender's own and grows with each one it gives. In `hello` it is
   the number up to which nothing more comes to this receiver, so a copy still on its way is not
   taken for a repeated one.
@@ -390,6 +394,29 @@ any other, with these differences:
 A second for each 64 KiB comes on top of the wait for the answer, so that a long secret on a slow way
 goes once.
 
+## Images and files
+
+A copy of images or files is the current copy like a text. The message has the list of them; what is
+in them comes only when a device asks.
+
+- **The list.** An image or HTML has a type (`image/png`, `image/jpeg`, `image/gif`, `text/html`), a file or a
+  folder a path. Up to 10,000 of them, with the names of
+  [Names of devices and files](protocol.md#names-of-devices-and-files): the sender cleans them, and a
+  list that breaks a rule is refused. The text beside them is for programs that take no images.
+- **Asking.** A phone and a program at a computer ask when they paste, the watcher of a computer at
+  once. The device asks for ranges of 255 KiB, up to 512 KiB and 16 ranges at a time; one gives up to
+  1 MiB. It asks the device the copy comes from, and without it any other that has the content.
+- **When one does not answer** for 5 seconds it is asked again, after three times another one is.
+  With nobody left the device waits 30 seconds, then the error is `clip/away`.
+- **What came is checked** by its SHA-256 before anybody gets it. Content that is not what the list
+  says ends with `clip/damaged`, and nothing of it is pasted.
+- **The limit** is that of the device that takes: 100 MiB, or `cbb config max-copy`. A larger copy
+  shows its text and does not come (`clip/too_large`).
+- **On the disk** (`engine/src/cpb/content.rs`). The content of a copy is one file, `NAME.content` in the
+  folder of the records, sealed in pieces of 64 KiB under a random key that is only in memory. The
+  file goes 60 seconds after the copy is over and nobody reads it; a start removes what a power cut
+  left. So the content is there while the copy lives, and after that it is copied again.
+
 ## Not built
 
 **The bus cannot do it yet.** Each call has its final form in `core/src/bus/group.rs` and answers
@@ -408,7 +435,6 @@ this table.
 
 **CBB has not written it yet.** This waits for nothing outside:
 
-- images and files, and texts over 64 KiB, by `get` and `range`;
 - group settings and admins;
 - commands: paste, actions, mute;
 - turning the exchange off from another device, and leaving a group;
@@ -426,8 +452,8 @@ this table.
 ## Tests
 
 `core/tests/bus.rs` runs whole devices on the real bus, with a network and a clock of the test. It
-covers loss, order, restarts, a host that is off, and records that fail; 60 random runs mix them. The
-group is made beforehand
+covers loss, order, restarts, a host that is off, and records that fail; 60 random runs mix them.
+`core/tests/content.rs` does it for images and files. The group is made beforehand
 ([testdata/bus](../testdata/bus/README.md)). `engine/tests/disk.rs` starts devices of it from a folder
 and cuts the power in the middle of their writes. `engine/tests/lan.rs` connects engines over real
 sockets, and `internal/service/lan_test.go` whole services; `core/src/bus/link/tests.rs` plays two

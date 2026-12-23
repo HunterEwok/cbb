@@ -1023,36 +1023,19 @@ HTML is read next to the text, never with a secret, and goes as a copy with imag
 whose text is its alternative, so the phones and the devices without HTML get the text.
 Formatted text over 8 MiB, or whose text is over 256 KiB, goes as its text alone.
 
-#### Manifest and blob
+#### Manifest
 
-The wire format is in docs/protocol.md, section 4, and the
-[format of 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md), sections 10.2 and 10.3. In short:
+How they pass between two devices is in [On the bus](bus.md#images-and-files): the copy carries a
+**manifest**, for each part its type or its path, size and SHA-256, with an optional plain-text
+alternative; the bytes come when a device asks, from the one that copied them or another that has
+them. In the apps and on computers:
 
-- The copy carries a **manifest** inside its sealed content: for each part its type (or
-  name and path inside a copied folder), size and SHA-256, and an optional plain-text
-  alternative. It travels in copies and hellos like a text, and the sync model applies
-  unchanged; duplicates (two Macs reporting one Universal Clipboard image) are recognized by
-  hash once opened.
-- The parts' bytes travel as one sealed **blob**, in segments of 64 KiB that each carry
-  their own tag, so a member in between holds, serves and passes on a copy's bytes without
-  reading them, and learns their total only to 64 KiB.
-- A member that wants the content asks a connected member that holds the blob with `get`,
-  first the member it got the copy from, and receives binary `chunk` frames of at most
-  256 KiB, padded to a multiple of 16 KiB. It asks for 1 MiB at a time, continues from what
-  it holds after a reconnect, and asks another member on `missing` or after 15 s without a
-  chunk.
-- A sealed blob is addressed by its hash, so any member that holds it whole serves it, a hub
-  that reads no copies too. Over the internet the hub serves its clients, which never talk to
-  each other: it fetches each copy of the group within its limit over the internet, whatever
-  its own sync, and serves it once it is whole. Through its tunnel it serves only copies
-  within that limit, so the limit caps its whole star.
-- A receiver fetches in the background once the copy is the group's current one and fits
-  its limit, and writes its clipboard only when every part has arrived and matches its
-  hash, so a paste never gives half a file; a newer copy stops the fetch. Progress shows in
-  `cbb status` and the apps' notification.
+- A paste never gives half a file: a device writes its clipboard once every part has arrived and
+  matches its hash.
+- Two devices that report one copied image (two Macs with Universal Clipboard) are recognized by
+  the hash.
 - Images and files follow sync on and off ("Sync on and off", D-55) like text: a device
-  fetches by itself and offers its own only while sync is on. The hub is the one exception:
-  it fetches to pass copies on, but writes its clipboard only while sync is on.
+  fetches by itself and offers its own only while sync is on.
 - Android fetches images by itself, as it takes texts; files wait for the button, which
   saves them in Downloads. The iPhone fetches on its button, and an image by itself while the
   app runs; its button saves files in the app's folder in Files. Both phones serve their own
@@ -1060,11 +1043,9 @@ The wire format is in docs/protocol.md, section 4, and the
 
 #### Storage
 
-The member keeps sealed blobs as files in the folder `content` of its state directory,
-readable only by the service, so a Pi Zero never holds a large copy in memory. It keeps the
-eight newest whole blobs, which a member that reconnects may still fetch, drops what a
-stopped fetch left after a day, and empties the folder when the service starts. The apps
-keep theirs in their sandbox. Nothing is kept as history.
+The service and the phones keep the content of a copy sealed in a file, under a key that is only in
+memory, while the copy lives ([On the bus](bus.md#images-and-files)), so a Pi Zero never holds a large
+copy in memory. Nothing is kept as history.
 
 The desktop agent (`cbb-helper agent`) fetches a copy's files over the control socket and
 saves them in the user's cache (`~/.cache/cbb/received`, `~/Library/Caches` on a Mac,
@@ -1095,15 +1076,8 @@ Connect Beyond Borders is the wrong tool.
 
 #### Protection of images and files
 
-A copy's images and files are sealed end to end like its text (D-84): only the devices it
-was sealed to open the blob, and the origin's signature covers the blob's hash, so neither a
-member serving from its cache nor a hub can read or change it. Around that, the rules of
-"Sync over the internet" hold unchanged (D-58): on the local network chunks travel inside the member
-connection's mutual TLS 1.3, over the internet only inside the group's WireGuard tunnel with
-member TLS inside it, so the forwarder and the blind relay see neither the blob nor headers
-nor inner addresses. What stays visible: the network between a client and the hub sees that
-roughly so many megabytes went; padding chunk frames to 16 KiB and cover traffic cannot hide
-a large transfer.
+They go between two devices in the sessions of the bus, sealed like a text, and only a device of the
+group gets them. Who watches the network sees that roughly so many megabytes went.
 
 ### Sync over the internet
 

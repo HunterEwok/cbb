@@ -61,6 +61,14 @@ pub enum Error {
         /// The most it may have.
         limit: usize,
     },
+    /// No device that is here has the images or files of a copy.
+    Away,
+    /// What came is not what the copy lists.
+    Damaged,
+    /// What came could not be kept.
+    Keep(RecordError),
+    /// A list of images or files that other devices cannot save.
+    Unsaved,
 }
 
 impl Error {
@@ -100,6 +108,10 @@ impl Error {
             Error::Random(_) => "bus/random".into(),
             Error::Broken(_) => "bus/broken_record".into(),
             Error::TooLong { .. } => "clip/too_long".into(),
+            Error::Away => "clip/away".into(),
+            Error::Damaged => "clip/damaged".into(),
+            Error::Keep(_) => "clip/keep".into(),
+            Error::Unsaved => "clip/names".into(),
         }
     }
 
@@ -112,8 +124,8 @@ impl Error {
                 ErrorClass::NeedsPerson => Kind::Refused,
                 ErrorClass::Unrecoverable => Kind::Bug,
             },
-            Error::Stopped(_) | Error::TooLong { .. } => Kind::Refused,
-            Error::Record { .. } | Error::Random(_) => Kind::Failed,
+            Error::Stopped(_) | Error::TooLong { .. } | Error::Unsaved => Kind::Refused,
+            Error::Record { .. } | Error::Random(_) | Error::Away | Error::Damaged | Error::Keep(_) => Kind::Failed,
             Error::Broken(_) => Kind::Bug,
         }
     }
@@ -128,6 +140,10 @@ impl Error {
             Error::Random(_) => "This device has no random numbers now.".into(),
             Error::Broken(_) => "This device cannot read its saved state.".into(),
             Error::TooLong { .. } => "This text is too long to send.".into(),
+            Error::Away => "The device that has these files is not here now.".into(),
+            Error::Damaged => "The files did not come whole.".into(),
+            Error::Keep(_) => "This device could not save the files.".into(),
+            Error::Unsaved => "Files with these names cannot be sent.".into(),
         }
     }
 
@@ -143,6 +159,10 @@ impl Error {
             Error::Random(e) => e.clone(),
             Error::Broken(rule) => format!("breaks {rule}"),
             Error::TooLong { length, limit } => format!("{length} bytes, at most {limit}"),
+            Error::Away => "no device near has the content of the copy".into(),
+            Error::Damaged => "the SHA-256 of what came is another one".into(),
+            Error::Keep(e) => format!("the content: {e}"),
+            Error::Unsaved => "the list breaks the rules of a manifest (docs/bus.md, \"Images and files\")".into(),
         }
     }
 }
@@ -195,7 +215,8 @@ mod tests {
     #[test]
     fn every_error_has_a_code_words_for_a_person_and_its_cause() {
         let stopped = StopReason::Removed;
-        let record = Error::Record { name: RecordName::Copies, error: RecordError { code: 28, doing: "write" } };
+        let full = RecordError { code: 28, doing: "write" };
+        let record = Error::Record { name: RecordName::Copies, error: full };
         let cases = [
             (
                 Error::bus("send a message", Status::UnknownTransfer, None),
@@ -213,6 +234,10 @@ mod tests {
             (Error::Random("no entropy".into()), "bus/random", Some(Kind::Failed), "no entropy"),
             (Error::Broken("copies/seen"), "bus/broken_record", Some(Kind::Bug), "breaks copies/seen"),
             (Error::TooLong { length: 9, limit: 8 }, "clip/too_long", Some(Kind::Refused), "9 bytes, at most 8"),
+            (Error::Away, "clip/away", Some(Kind::Failed), "no device near"),
+            (Error::Damaged, "clip/damaged", Some(Kind::Failed), "the SHA-256"),
+            (Error::Keep(full), "clip/keep", Some(Kind::Failed), "the content: write, code 28"),
+            (Error::Unsaved, "clip/names", Some(Kind::Refused), "the list"),
         ];
         for (e, code, kind, details) in cases {
             assert_eq!(e.code(), code);

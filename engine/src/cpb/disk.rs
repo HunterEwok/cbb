@@ -322,6 +322,11 @@ impl Disk {
         self.by.as_deref()
     }
 
+    /// The folder. A file in it that is no record goes at the next start.
+    pub fn folder(&self) -> &Path {
+        &self.folder
+    }
+
     /// Room for the group the folder keeps.
     pub fn room(&self) -> Room {
         Room::of(self.loaded.as_deref().unwrap_or_default())
