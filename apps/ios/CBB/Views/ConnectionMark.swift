@@ -132,7 +132,12 @@ struct RoundSwitch: View {
         }
         .buttonStyle(RoundSwitchStyle(disabled: disabled))
         .accessibilityRepresentation {
-            Toggle(isOn: Binding(get: { on }, set: { set($0) })) { title }
+            // The name as a label, not as the switch's text: no text shows,
+            // and one laid out in the button's size counts as clipped in
+            // Xcode's audit.
+            Toggle(isOn: Binding(get: { on }, set: { set($0) })) { EmptyView() }
+                .labelsHidden()
+                .accessibilityLabel(title)
         }
     }
 
