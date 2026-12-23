@@ -8,11 +8,9 @@
 //! (packaging/windows/install.ps1). Sync over the internet reaches the
 //! group's hubs, so cbb global lets the service reach those addresses and
 //! nothing else, and cbb global off takes them away again. Both need root or
-//! an administrator. A hub answers its group wherever that is: Windows lets
-//! the answers to a connection out by itself, and on Linux, whose unit
-//! filters each packet and cannot tell ports apart, the unit of a hub allows
-//! every address and the program's own limit holds: it connects to the
-//! group's hubs only.
+//! an administrator. A hub answers its group wherever that is, which needs
+//! nothing here: the server that does so is a service of its own
+//! (member/src/hubserver.rs).
 
 use std::net::{IpAddr, ToSocketAddrs};
 use std::path::PathBuf;
@@ -45,8 +43,6 @@ pub(crate) struct Grant {
     pub on: bool,
     /// The group's hubs, sorted.
     pub addrs: Vec<IpAddr>,
-    /// This computer is a hub, which answers its group wherever that is.
-    pub hub: bool,
     /// 100.64.0.0/10 is left to the local network (CBB_HOME_CGNAT=1) in the
     /// Windows rule; on Linux the installer's own drop-in does it.
     pub cgnat: bool,
@@ -59,16 +55,15 @@ impl Grant {
         if !self.on || !o.on {
             return self.on == o.on;
         }
-        self.hub == o.hub && self.cgnat == o.cgnat && self.addrs == o.addrs
+        self.cgnat == o.cgnat && self.addrs == o.addrs
     }
 
     /// What the grant allows, for the user.
     pub fn text(&self) -> String {
         let addrs = self.addrs.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
-        match (self.on, self.hub, addrs.is_empty()) {
-            (false, ..) => tr!("the local network only").into(),
-            (_, true, _) => tr!("the local network and, as a hub, the group's devices on the internet").into(),
-            (_, _, true) => tr!("the local network only, as the group has no hub yet").into(),
+        match (self.on, addrs.is_empty()) {
+            (false, _) => tr!("the local network only").into(),
+            (_, true) => tr!("the local network only, as the group has no other hub").into(),
             _ => tr!("the local network and {}", addrs),
         }
     }
@@ -93,7 +88,7 @@ fn grant_for(a: Option<&Away>, cgnat: bool, resolve: &Resolve) -> Grant {
     let mut addrs: Vec<IpAddr> = found.map(|a| a.to_canonical()).collect();
     addrs.sort();
     addrs.dedup();
-    Grant { on: true, addrs, hub: a.port != 0, cgnat }
+    Grant { on: true, addrs, cgnat }
 }
 
 /// One system's way of keeping the service on the local network and the
@@ -105,8 +100,6 @@ pub(crate) trait Limit {
     fn granted(&self) -> Grant;
     /// Lets the service reach g.
     fn set(&self, g: &Grant) -> Result<()>;
-    /// The grant g as this system knows it.
-    fn fits(&self, g: Grant) -> Grant;
     /// Changing it restarts the service.
     fn restarts(&self) -> bool;
     /// 100.64.0.0/10 is the local network to the service.
@@ -147,8 +140,7 @@ impl Net {
 
     /// The grant the service's state asks for, on this system.
     pub fn grant_for(&self, a: Option<&Away>) -> Grant {
-        let g = grant_for(a, self.home_cgnat(), &*self.resolve);
-        self.limit.as_ref().map_or(g.clone(), |l| l.fits(g))
+        grant_for(a, self.home_cgnat(), &*self.resolve)
     }
 
     /// What the system lets the service reach now; without a limit,
@@ -228,15 +220,6 @@ pub(crate) fn drop_in_text(g: &Grant) -> String {
 # nothing else.
 ",
     );
-    if g.hub {
-        b += "# This device is a hub, which answers its group wherever that is. systemd
-# cannot allow one port only, so the service's own limit keeps it from
-# connecting to anything but the group's hubs.
-[Service]
-IPAddressAllow=any
-";
-        return b;
-    }
     b += "[Service]\n";
     if !g.addrs.is_empty() {
         let list: Vec<String> = g.addrs.iter().map(ToString::to_string).collect();
@@ -249,8 +232,10 @@ IPAddressAllow=any
 pub(crate) fn parse_drop_in(text: &str) -> Grant {
     let mut g = Grant { on: true, ..Default::default() };
     for v in text.lines().filter_map(|l| l.trim().strip_prefix("IPAddressAllow=")) {
-        g.hub |= v == "any";
-        g.addrs.extend(v.split_whitespace().filter_map(|f| f.parse::<IpAddr>().ok()));
+        // Every address is more than any group needs: what the group asks for
+        // differs from it, and cbb global allow writes that.
+        let every = |f| if f == "any" { "0.0.0.0" } else { f };
+        g.addrs.extend(v.split_whitespace().filter_map(|f| every(f).parse::<IpAddr>().ok()));
     }
     g
 }
@@ -280,11 +265,6 @@ impl Limit for Systemd {
         }
         (self.systemctl)(&["daemon-reload"])?;
         (self.systemctl)(&["restart", "cbb.service"])
-    }
-
-    /// A hub may reach every address.
-    fn fits(&self, g: Grant) -> Grant {
-        if g.hub { Grant { addrs: Vec::new(), ..g } } else { g }
     }
 
     fn restarts(&self) -> bool {
@@ -362,7 +342,7 @@ pub(crate) fn windows_script(g: &Grant) -> String {
     let block = quote(&blocked(&g.addrs, g.cgnat));
     let mut b = String::from("$ErrorActionPreference = 'Stop'\n");
     b += &format!("$prog = (Get-NetFirewallRule -Name '{FIREWALL_RULE}' | Get-NetFirewallApplicationFilter).Program\n");
-    b += "Get-NetFirewallRule -Group 'cbb' | Where-Object { [string]$_.Direction -eq 'Outbound' } | Remove-NetFirewallRule\n";
+    b += &format!("Get-NetFirewallRule -Name '{FIREWALL_RULE}' | Remove-NetFirewallRule\n");
     let common = "-Group 'cbb' -Direction Outbound -Action Block -Program $prog -Service 'cbb' -Profile Any";
     // PowerShell doubles a quote inside single quotes.
     let desc = "The CBB service reaches only the local network and its group''s hubs; cbb global changes this rule.";
@@ -436,11 +416,6 @@ impl Limit for Windows {
         // the service counts it as home.
         let g = Grant { cgnat: self.home_cgnat(), ..g.clone() };
         (self.powershell)(&windows_script(&g)).map(|_| ())
-    }
-
-    /// A hub needs nothing more.
-    fn fits(&self, g: Grant) -> Grant {
-        Grant { hub: false, ..g }
     }
 
     fn restarts(&self) -> bool {
@@ -518,8 +493,9 @@ mod tests {
         {
             assert_eq!(grant_for(Some(&away(servers, 0)), false, &names), want, "{servers:?}");
         }
+        // A hub is let out no further than the others.
         let hub = grant_for(Some(&away(&["hub.example"], 9000)), true, &names);
-        assert_eq!(hub, Grant { hub: true, cgnat: true, ..want });
+        assert_eq!(hub, Grant { cgnat: true, ..want });
     }
 
     fn net_of(limit: impl Limit + 'static, elevated: bool) -> Net {
@@ -561,21 +537,16 @@ mod tests {
         // Before the group has a hub: on, and nothing beyond the local network.
         net.set(&Grant { on: true, ..Default::default() }).unwrap();
         assert!(!std::fs::read_to_string(&drop_in).unwrap().contains("IPAddressAllow"));
-        // A hub: systemd cannot allow one port only.
-        let hub = net.grant_for(Some(&away(&["hub.example"], 9000)));
-        net.set(&hub).unwrap();
-        assert!(std::fs::read_to_string(&drop_in).unwrap().contains("\nIPAddressAllow=any\n"));
-        let back = net.granted(&Grant::default());
-        assert!(back.on && back.same(&hub));
-        assert_eq!(net.set(&hub).unwrap(), (false, false));
         assert_eq!(net.set(&Grant::default()).unwrap(), (true, true));
         assert!(!drop_in.exists());
-        // A drop-in that is not this grant's is replaced.
+        // A drop-in that allows more than the group needs is replaced.
         std::fs::write(&drop_in, "[Service]\nIPAddressAllow=any\n").unwrap();
-        assert!(net.set(&client).unwrap().0);
-        assert!(net.granted(&Grant::default()).same(&client));
+        let none = Grant { on: true, ..Default::default() };
+        assert!(!net.granted(&Grant::default()).same(&none));
+        assert!(net.set(&none).unwrap().0);
+        assert!(net.granted(&Grant::default()).same(&none));
         net.set(&Grant::default()).unwrap();
-        assert_eq!(calls.borrow().len(), 12);
+        assert_eq!(calls.borrow().len(), 10);
         let _ = std::fs::remove_dir_all(drop_in.parent().unwrap().parent().unwrap());
     }
 
@@ -699,7 +670,7 @@ mod tests {
         // A hub is let out no further than the others.
         let hub = net.grant_for(Some(&away(&["198.51.100.9"], 8765)));
         net.set(&hub).unwrap();
-        assert!(net.granted(&Grant::default()).same(&hub) && !hub.hub);
+        assert!(net.granted(&Grant::default()).same(&hub));
         assert_eq!(net.set(&hub).unwrap(), (false, false));
         assert!(net.set(&Grant::default()).unwrap().0);
         assert!(!net.granted(&Grant::default()).on);
@@ -723,9 +694,7 @@ mod tests {
     fn grant_text() {
         assert_eq!(Grant::default().text(), "the local network only");
         let on = Grant { on: true, ..Default::default() };
-        assert_eq!(on.text(), "the local network only, as the group has no hub yet");
-        let hub = Grant { hub: true, ..on.clone() };
-        assert_eq!(hub.text(), "the local network and, as a hub, the group's devices on the internet");
+        assert_eq!(on.text(), "the local network only, as the group has no other hub");
         let g = Grant { addrs: vec![other_addr(), hub_addr()], ..on };
         assert_eq!(g.text(), "the local network and 198.51.100.9, 203.0.113.7");
     }
@@ -746,9 +715,6 @@ mod tests {
             }
             fn set(&self, _: &Grant) -> Result<()> {
                 unreachable!("status changes nothing")
-            }
-            fn fits(&self, g: Grant) -> Grant {
-                g
             }
             fn restarts(&self) -> bool {
                 false

@@ -3,8 +3,9 @@
 
 //! This computer as a hub of its group (docs/bus-group.md, "The hub"): the
 //! person's setting, the address at which the others reach it, and the server
-//! with the mailboxes, which runs beside the service as a second process of
-//! the same `cbb` (docs/mailbox.md, "The server on a hub").
+//! with the mailboxes, which runs apart from the service, as another user
+//! where the installer made one and else as a second process of the same
+//! `cbb` (docs/mailbox-hub.md).
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -46,8 +47,8 @@ const FAREWELL: Duration = Duration::from_secs(10);
 /// The largest frame of the server.
 const MOST: usize = 64 << 10;
 
-/// What the server gets of the service's environment, besides what Windows
-/// needs to start a program: whether it says the details of its errors.
+/// What a second process gets of the service's environment: whether it says
+/// the details of its errors, and what Windows needs to start a program.
 const KEPT_ENV: [&str; 3] = ["CBB_DEBUG", "SYSTEMROOT", "WINDIR"];
 
 /// The person's setting.
@@ -89,8 +90,16 @@ pub struct Process {
     pub end: Box<dyn FnOnce(Duration) -> String + Send>,
 }
 
-/// Starts a server.
+/// Starts a server, or connects to it.
 pub type Run = Box<dyn Fn() -> std::io::Result<Process> + Send + Sync>;
+
+/// How this computer runs the server.
+pub struct Runs {
+    pub run: Run,
+    /// Has a server with a folder of its own empty it. None for one that
+    /// runs as the service's user, in the folder of the service.
+    pub erase: Option<Box<dyn Fn() -> std::io::Result<()> + Send + Sync>>,
+}
 
 /// What the hub tells the service, on the hub's thread.
 pub enum News {
@@ -112,6 +121,9 @@ struct State {
     /// The public address of this computer's own, at the last look.
     own: Option<Ipv4Addr>,
     entry: Option<[u8; 32]>,
+    /// The server that runs says that the files of others are out of its
+    /// reach.
+    closed: bool,
     error: Option<api::Error>,
     /// Counts the threads with a server: an older one is to end.
     turn: u64,
@@ -151,7 +163,7 @@ impl State {
 struct Shared {
     dir: PathBuf,
     state: Mutex<State>,
-    run: Run,
+    runs: Runs,
     log: Log,
     tell: Tell,
 }
@@ -170,7 +182,7 @@ fn no_address() -> api::Error {
 }
 
 impl Hub {
-    pub fn new(state_dir: &Path, run: Run, log: Log, tell: Tell) -> Hub {
+    pub fn new(state_dir: &Path, runs: Runs, log: Log, tell: Tell) -> Hub {
         let (settings, broken) = match load(state_dir) {
             Ok(s) => (s, None),
             Err(e) => {
@@ -180,12 +192,24 @@ impl Hub {
             }
         };
         let state = Mutex::new(State { settings, broken, ..State::default() });
-        Hub(Arc::new(Shared { dir: state_dir.to_owned(), state, run, log, tell }))
+        Hub(Arc::new(Shared { dir: state_dir.to_owned(), state, runs, log, tell }))
     }
 
     /// The person's setting.
     pub fn allowed(&self) -> bool {
         self.0.state().settings.on
+    }
+
+    /// Whether the server runs as a user of its own, who reads nothing of the
+    /// service's.
+    pub fn apart(&self) -> bool {
+        self.0.runs.erase.is_some()
+    }
+
+    /// Whether the system keeps a server that is not apart from the files of
+    /// the service.
+    pub fn closed(&self) -> bool {
+        self.0.state().closed
     }
 
     /// Whether this computer can serve its group, as the person set it.
@@ -292,6 +316,9 @@ impl Hub {
         let ends = self.0.state().ends.take();
         // A panic there was reported where it happened.
         ends.map(JoinHandle::join);
+        if let Some(erase) = &self.0.runs.erase {
+            erase()?;
+        }
         match std::fs::remove_dir_all(self.0.dir.join(FOLDER)) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
             _ => Ok(()),
@@ -422,7 +449,7 @@ impl Shared {
         let start = |e: std::io::Error| {
             Ended::Broke(error::failed("hub/server", "The server of this hub did not start.").details(e.to_string()))
         };
-        let Process { mut input, output, log, end } = match (self.run)() {
+        let Process { mut input, output, log, end } = match (self.runs.run)() {
             Ok(p) => p,
             Err(e) => return start(e),
         };
@@ -485,7 +512,10 @@ impl Shared {
         };
         let port = want.at.port;
         let listen = SocketAddr::from((std::net::Ipv6Addr::UNSPECIFIED, port)).to_string();
-        let start = of(START, 3, |e| e.uint(1).text(&listen).uint(2).text(folder).uint(4).bytes(&want.entry));
+        let debug = u64::from(crate::error::show_details());
+        let start = of(START, 4, |e| {
+            e.uint(1).text(&listen).uint(2).text(folder).uint(4).bytes(&want.entry).uint(5).uint(debug)
+        });
         // One that is gone already has its end come below, with the reason.
         let mut say = |b: Vec<u8>| drop(input.write_all(&b).and_then(|()| input.flush()));
         say(start);
@@ -522,6 +552,7 @@ impl Shared {
                         Some(READY) => {
                             key = v.get(2).and_then(Value::as_bytes).and_then(|k| k.try_into().ok());
                             holds = sent.pop_front();
+                            self.state().closed = v.get(3).and_then(Value::as_uint) == Some(1);
                             self.say(turn, None);
                         }
                         Some(TAKEN) => holds = sent.pop_front().or(holds),
@@ -548,16 +579,29 @@ impl Shared {
     }
 }
 
-/// How the service starts its server.
+/// How the service runs its server: the one that waits at `socket`, or
+/// without one a second process.
 #[cfg(not(test))]
-pub fn server() -> Run {
-    beside()
+pub fn server(socket: Option<PathBuf>) -> Runs {
+    match socket {
+        Some(at) => apart(at),
+        None => Runs { run: beside(), erase: None },
+    }
 }
 
 /// In the tests of the service this program is no `cbb`.
 #[cfg(test)]
-pub fn server() -> Run {
-    tests::inside()
+pub fn server(socket: Option<PathBuf>) -> Runs {
+    socket.map_or_else(|| Runs { run: tests::inside(), erase: None }, apart)
+}
+
+/// The server of a user of its own, which waits at `socket`.
+pub fn apart(socket: PathBuf) -> Runs {
+    let at = socket.clone();
+    Runs {
+        run: Box::new(move || crate::hubserver::connect(&socket)),
+        erase: Some(Box::new(move || crate::hubserver::erase(&at))),
+    }
 }
 
 /// The server as a second process of this program.

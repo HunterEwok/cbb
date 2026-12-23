@@ -11,7 +11,8 @@ Wants=network-online.target
 Type=simple
 # install.sh --port N writes CBB_PORT here.
 EnvironmentFile=-/etc/cbb/cbb.env
-ExecStart=/usr/local/bin/cbb service
+# A hub's server is a service of its own (cbb-hub.socket).
+ExecStart=/usr/local/bin/cbb service -hub-socket /run/cbb-hub.sock
 User=cbb
 Group=cbb
 StateDirectory=cbb

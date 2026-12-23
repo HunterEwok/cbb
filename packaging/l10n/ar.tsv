@@ -104,6 +104,7 @@ Next: open a pairing window on a device of the group, then run %s pair -code her
 this archive has no install-rootless.sh, so it cannot install without root	لا يحتوي هذا الأرشيف على install-rootless.sh، لذا لا يمكنه التثبيت دون root
 systemd is required	يلزم systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	يوجد هنا حساب باسم cbb لا يخص هذه الخدمة (تعليقه ليس "cbb service")؛ وسيحصل على مفاتيح المجموعة. أعد تسميته أو احذفه، ثم شغّل install.sh مرة أخرى.
+an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	يوجد هنا حساب باسم %s وليس حساب خادم المحور في CBB؛ وسيقرأ ما تحفظه المجموعة على محورها. أعد تسميته أو احذفه، ثم شغّل install.sh مرة أخرى.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	توجد هنا مجموعة مستخدمين باسم cbb فيها أعضاء (%s)، ولا يوجد حساب للخدمة؛ وسيصل أعضاؤها إلى الخدمة. أعد تسمية المجموعة أو احذفها، ثم شغّل install.sh مرة أخرى.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	لم يُثبَّت: تطبيق شريط النظام، الذي يحتاج إلى GTK 4 وWebKitGTK 6.0 (Debian وUbuntu: %s؛ Fedora: %s). ثبّتها وشغّل هذا مرة أخرى لإضافته.
 could not load the uinput module now; it loads at the next boot	تعذّر تحميل وحدة uinput الآن؛ ستُحمَّل عند الإقلاع التالي
@@ -178,6 +179,7 @@ making the %s group	إنشاء مجموعة %s
 adding %s to the %s group	إضافة %s إلى مجموعة %s
 net localgroup %s %s /add exited with %s: %s	انتهى net localgroup %s %s /add بالرمز %s: %s
 creating the service	إنشاء الخدمة
+creating the service of the hub's server	إنشاء خدمة خادم المحور
 setting the service's path failed with %s	فشل ضبط مسار الخدمة: %s
 setting the port	ضبط المنفذ
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	يُعدّ 100.64.0.0/10 شبكة محلية على هذا الحاسوب (-HomeCgnat on).

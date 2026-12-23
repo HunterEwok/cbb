@@ -104,6 +104,7 @@ Next: open a pairing window on a device of the group, then run %s pair -code her
 this archive has no install-rootless.sh, so it cannot install without root	इस आर्काइव में install-rootless.sh नहीं है, इसलिए यह root के बिना इंस्टॉल नहीं कर सकता
 systemd is required	systemd ज़रूरी है
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	यहाँ cbb नाम का एक खाता है जो इस सेवा का नहीं है (उसकी टिप्पणी "cbb service" नहीं है); उसे समूह की कुंजियाँ मिल जातीं। उसका नाम बदलें या उसे हटाएँ, फिर install.sh फिर से चलाएँ।
+an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	यहाँ %s नाम का एक खाता मौजूद है और वह CBB के हब सर्वर का नहीं है; समूह अपने हब पर जो रखता है, वह उसे पढ़ लेता। उसका नाम बदलें या उसे हटाएँ, फिर install.sh दोबारा चलाएँ।
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	यहाँ cbb नाम का एक समूह है जिसमें सदस्य हैं (%s), और कोई सेवा खाता नहीं; वे सेवा तक पहुँच जाते। समूह का नाम बदलें या उसे हटाएँ, फिर install.sh फिर से चलाएँ।
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	इंस्टॉल नहीं हुआ: ट्रे ऐप, जिसे GTK 4 और WebKitGTK 6.0 चाहिए (Debian और Ubuntu: %s; Fedora: %s)। उन्हें इंस्टॉल करें और इसे जोड़ने के लिए यह फिर से चलाएँ।
 could not load the uinput module now; it loads at the next boot	uinput मॉड्यूल अभी लोड नहीं हो सका; यह अगले बूट पर लोड होगा
@@ -178,6 +179,7 @@ making the %s group	%s समूह बनाया जा रहा है
 adding %s to the %s group	%s को %s समूह में जोड़ा जा रहा है
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add %s के साथ समाप्त हुआ: %s
 creating the service	सेवा बनाई जा रही है
+creating the service of the hub's server	हब के सर्वर की सेवा बनाई जा रही है
 setting the service's path failed with %s	सेवा का पथ सेट करना %s के साथ विफल रहा
 setting the port	पोर्ट सेट किया जा रहा है
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	इस PC पर 100.64.0.0/10 लोकल नेटवर्क माना जाता है (-HomeCgnat on)।

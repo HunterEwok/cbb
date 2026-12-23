@@ -13,6 +13,11 @@ gid=$(group_add_next cbb)
 if ! user_exists cbb; then
 	user_add cbb "" "$gid" "CBB" /var/run/cbb /bin/false
 fi
+# The user of the hub's server, which reads nothing of the service's.
+gid=$(group_add_next cbb-hub)
+if ! user_exists cbb-hub; then
+	user_add cbb-hub "" "$gid" "CBB hub server" /var/run/cbb-hub /bin/false
+fi
 mkdir -p /etc/cbb/state
 chmod 0700 /etc/cbb/state
 chown cbb:cbb /etc/cbb/state

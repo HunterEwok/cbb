@@ -104,6 +104,7 @@ Next: open a pairing window on a device of the group, then run %s pair -code her
 this archive has no install-rootless.sh, so it cannot install without root	此压缩包没有 install-rootless.sh，因此无法在没有 root 的情况下安装
 systemd is required	需要 systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	这里已有名为 cbb 的账户，且不属于本服务（其注释不是“cbb service”）；它会获得群组的密钥。请重命名或删除它，然后再次运行 install.sh。
+an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	这里已有名为 %s 的账户，它不属于 CBB 的中心节点服务器；它会读到群组保存在中心节点上的内容。请重命名或删除它，然后重新运行 install.sh。
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	这里已有名为 cbb 的用户组，其中有成员（%s），但没有服务账户；这些成员将能访问服务。请重命名或删除该用户组，然后再次运行 install.sh。
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	未安装：托盘应用，它需要 GTK 4 和 WebKitGTK 6.0（Debian 和 Ubuntu：%s；Fedora：%s）。安装它们后再次运行即可添加。
 could not load the uinput module now; it loads at the next boot	现在无法加载 uinput 模块；它会在下次启动时加载
@@ -178,6 +179,7 @@ making the %s group	创建 %s 用户组
 adding %s to the %s group	将 %s 加入 %s 用户组
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add 退出，代码 %s：%s
 creating the service	创建服务
+creating the service of the hub's server	创建中心节点服务器的服务
 setting the service's path failed with %s	设置服务路径失败：%s
 setting the port	设置端口
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	在这台电脑上，100.64.0.0/10 算作本地网络（-HomeCgnat on）。

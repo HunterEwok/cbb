@@ -669,7 +669,7 @@ setting.
 the core, whose module `mailbox` both ends share: it links nothing of the group's code. A blocking thread serves each connection, and the
 long *live* ones move to a few poll loops. `Gate` charges everything to its source, `Boxes` keeps
 the mailboxes and the items on the disk, `Places` the copies of the groups, and `beside` runs the
-server for the service of a hub over standard input and output. The [device's
+server [for the service of a hub](mailbox-hub.md). The [device's
 side](mailbox-client.md) is `engine/src/mailbox.rs`.
 
 ### Build

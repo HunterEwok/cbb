@@ -20,7 +20,7 @@ pub use uds_windows::{UnixListener, UnixStream};
 #[cfg(windows)]
 mod acl_windows;
 #[cfg(windows)]
-pub use acl_windows::listen as listen_windows;
+pub use acl_windows::{account_sid, listen as listen_windows};
 #[cfg(windows)]
 pub mod service_windows;
 
@@ -318,17 +318,22 @@ pub fn no_dumps() {
 #[cfg(not(unix))]
 pub fn no_dumps() {}
 
-/// Gives up root for the user name, with its groups, as Go's runAs (cbb
-/// service -user, which FreeBSD's rc script passes): root must not come
-/// back. HOME, USER and LOGNAME become the user's.
-#[cfg(any(target_os = "linux", target_os = "freebsd"))]
-pub fn run_as(name: &str) -> Result<()> {
+/// A user of the system.
+#[cfg(unix)]
+struct User {
+    uid: libc::uid_t,
+    #[cfg_attr(target_os = "macos", allow(dead_code, reason = "only run_as asks for it"))]
+    gid: libc::gid_t,
+    #[cfg_attr(target_os = "macos", allow(dead_code, reason = "only run_as asks for it"))]
+    home: String,
+}
+
+#[cfg(unix)]
+fn user(name: &str) -> Result<User> {
     use crate::error::Error;
     use std::ffi::{CStr, CString};
-    if !is_root() {
-        return Err(Error::msg(cbb_core::en!("-user needs root")));
-    }
-    let cname = CString::new(name).map_err(|_| Error::msg(cbb_core::en!("-user names no user")))?;
+    let none = || Error::msg(cbb_core::en!("no user {}", format!("{:?}", name)));
+    let cname = CString::new(name).map_err(|_| none())?;
     // SAFETY: an all-zero passwd is valid for getpwnam_r to fill.
     let mut pw: libc::passwd = unsafe { std::mem::zeroed() };
     let mut buf = vec![0 as libc::c_char; 16 * 1024];
@@ -336,11 +341,31 @@ pub fn run_as(name: &str) -> Result<()> {
     // SAFETY: pw, buf and found are valid, and buf's length is given.
     let rc = unsafe { libc::getpwnam_r(cname.as_ptr(), &mut pw, buf.as_mut_ptr(), buf.len(), &mut found) };
     if rc != 0 || found.is_null() {
-        return Err(Error::msg(cbb_core::en!("no user {}", format!("{:?}", name))));
+        return Err(none());
     }
-    let (uid, gid) = (pw.pw_uid, pw.pw_gid);
     // SAFETY: pw_dir points into buf, a string the call ended with a zero.
     let home = unsafe { CStr::from_ptr(pw.pw_dir) }.to_string_lossy().into_owned();
+    Ok(User { uid: pw.pw_uid, gid: pw.pw_gid, home })
+}
+
+/// The number of the user name.
+#[cfg(unix)]
+pub fn user_id(name: &str) -> Result<u32> {
+    user(name).map(|u| u.uid)
+}
+
+/// Gives up root for the user name, with its groups, as Go's runAs (cbb
+/// service -user, which FreeBSD's rc script passes): root must not come
+/// back. HOME, USER and LOGNAME become the user's.
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+pub fn run_as(name: &str) -> Result<()> {
+    use crate::error::Error;
+    use std::ffi::CString;
+    if !is_root() {
+        return Err(Error::msg(cbb_core::en!("-user needs root")));
+    }
+    let cname = CString::new(name).map_err(|_| Error::msg(cbb_core::en!("-user names no user")))?;
+    let User { uid, gid, home } = user(name)?;
     let mut groups = vec![0 as libc::gid_t; 256];
     let mut n = groups.len() as libc::c_int;
     // SAFETY: groups holds n entries; the call writes at most that many.

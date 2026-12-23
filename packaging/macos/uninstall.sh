@@ -6,15 +6,16 @@
 #
 #   sudo sh /usr/local/share/cbb/uninstall.sh [--purge]
 #
-# It stops the service and the pasteboard agent of every user and removes
+# It stops the service, the server of a hub and the pasteboard agent of every user and removes
 # their plists, the service's entry in the application firewall, the binary
 # in /usr/local/bin (but not Homebrew's link there: brew uninstall removes
 # that), the update timer and cbb update's folder, the settings in
 # /etc/cbb and the logs; after the installer package (pkg.sh), CBB.app in
 # /Applications and the package's receipt too. The device's keys and group, in
-# /Library/Application Support/cbb/state, stay for a reinstall
-# unless --purge; the hidden _cbb user and group stay too, since
-# files may still belong to them.
+# /Library/Application Support/cbb/state, and what the hub's server keeps, in
+# /Library/Application Support/cbb-hub/data, stay for a reinstall unless
+# --purge; the hidden users and groups _cbb and _cbb-hub stay too, since files
+# may still belong to them.
 set -eu
 
 # A failure says so with its exit status; CBB_ERROR_DETAILS=1 shows every
@@ -53,11 +54,14 @@ fi
 daemon=tools.cbb
 agent=tools.cbb.agent
 launchctl bootout "system/$daemon" 2>/dev/null || true
+launchctl bootout "system/$daemon.hub" 2>/dev/null || true
 launchctl bootout "system/$daemon.update" 2>/dev/null || true
-# bootout returns while the service may still be exiting.
-for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
-	launchctl print "system/$daemon" >/dev/null 2>&1 || break
-	sleep 0.5
+# bootout returns while a service may still be exiting.
+for label in "$daemon" "$daemon.hub"; do
+	for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+		launchctl print "system/$label" >/dev/null 2>&1 || break
+		sleep 0.5
+	done
 done
 # The agent runs in each signed-in user's session.
 for uid in $(ps -axo uid=,comm= | awk '$2 ~ /(^|\/)cbb$/ { print $1 }' | sort -u); do
@@ -79,7 +83,7 @@ for right in tools.cbb.admin tools.cbb.admin.each \
 	tools.cbb.admin.each.remote; do
 	security authorizationdb remove "$right" >/dev/null 2>&1 || true
 done
-rm -f "/Library/LaunchDaemons/$daemon.plist" "/Library/LaunchDaemons/$daemon.update.plist" "/Library/LaunchAgents/$agent.plist"
+rm -f "/Library/LaunchDaemons/$daemon.plist" "/Library/LaunchDaemons/$daemon.hub.plist" "/Library/LaunchDaemons/$daemon.update.plist" "/Library/LaunchAgents/$agent.plist"
 rm -rf "/Library/Application Support/cbb-update" "/Library/Application Support/cbb-package"
 if [ -f /usr/local/bin/cbb ] && [ ! -L /usr/local/bin/cbb ]; then
 	rm -f /usr/local/bin/cbb
@@ -93,7 +97,7 @@ fw=/usr/libexec/ApplicationFirewall/socketfilterfw
 if [ -f /etc/cbb/firewall ] && [ -x "$fw" ]; then
 	"$fw" --remove "$(cat /etc/cbb/firewall)" >/dev/null 2>&1 || true
 fi
-rm -rf /Library/Logs/cbb /usr/local/share/cbb /etc/cbb "/Library/Application Support/cbb-bin"
+rm -rf /Library/Logs/cbb /Library/Logs/cbb-hub /usr/local/share/cbb /etc/cbb "/Library/Application Support/cbb-bin"
 # The app the package installed; one put there by hand or from source stays.
 if pkgutil --pkg-info tools.cbb.pkg >/dev/null 2>&1; then
 	pkill -x CBB 2>/dev/null || true
@@ -102,9 +106,9 @@ if pkgutil --pkg-info tools.cbb.pkg >/dev/null 2>&1; then
 fi
 support="/Library/Application Support/cbb"
 if [ "$purge" = yes ]; then
-	rm -rf "$support"
+	rm -rf "$support" "$support-hub"
 	say "CBB is removed, with this Mac's keys; it left its group."
 else
-	rm -f "$support/control.sock" "$support/admin.sock"
+	rm -f "$support/control.sock" "$support/admin.sock" "$support-hub/hub.sock"
 	say "CBB is removed. Its keys stay in %s/state for a reinstall; --purge removes them." "$support"
 fi

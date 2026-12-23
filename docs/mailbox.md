@@ -446,33 +446,6 @@ An error is a map, with a status of HTTP that fits it. The client goes by the co
 server's environment overrides it. It adds the details to the errors in the answers and a line for
 each request to the log. The cause of an error of the server is in the log in both modes.
 
-## The server on a hub
-
-The server is a library, `mailbox/`. The program `cbb-mailbox` runs it with settings of its own, as
-on the project's servers. The service of a hub runs it as a second process of the same `cbb`.
-
-**It is a process apart**: strangers reach it, and the service beside it holds the device's keys and
-the clipboard. The service starts it again after an error, later each time.
-
-The two talk over the process's standard input and output, in the frames of [live](#live): a length
-of 4 bytes, then a CBOR map. Key 0 says which:
-
-| Key 0 | From | Other keys | Meaning |
-|---|---|---|---|
-| 1 `start` | service | 1 address and port to listen on, 2 folder, 3 limits, 4 SHA-256 of the entry | The first frame. |
-| 2 `entry` | service | 1 SHA-256 of the entry | From now on this one is taken, and no other. |
-| 3 `ready` | server | 1 port, 2 `key` | It listens. |
-| 4 `taken` | server | none | The new entry holds; the service gives it out only now. |
-| 5 `state` | server | 1 mailboxes, 2 bytes on the disk, 3 live connections | Once a minute, for the screens. |
-| 6 `failed` | server | 1 an [error](#errors) | It cannot start or go on. |
-
-- The limits are a map: 0 the [tier](#tiers), 1 the room beside `copy`, 2 the disk for copies, 3 for
-  the other slots, 4 mailboxes, 5 live connections, 6 waiting bytes, 7 the disk for groups, 8 places,
-  and 9 the largest copy of a group.
-- When its input ends, the server stops. It never outlives the service.
-- The server learns nothing of the group: no member, no removal, no number.
-- The hub's core has a mailbox like every other device and reaches it over HTTPS.
-
 ## What the server writes down
 
 | Where | What |

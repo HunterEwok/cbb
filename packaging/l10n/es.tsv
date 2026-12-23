@@ -104,6 +104,7 @@ Next: open a pairing window on a device of the group, then run %s pair -code her
 this archive has no install-rootless.sh, so it cannot install without root	este archivo no tiene install-rootless.sh, así que no puede instalar sin root
 systemd is required	se necesita systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	aquí existe una cuenta llamada cbb que no es la de este servicio (su comentario no es "cbb service"); recibiría las claves del grupo. Cámbiele el nombre o elimínela y ejecute install.sh de nuevo.
+an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	aquí existe una cuenta llamada %s que no es la del servidor del hub de CBB; leería lo que el grupo guarda en su hub. Cámbiele el nombre o elimínela y ejecute install.sh de nuevo.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	aquí existe un grupo llamado cbb con miembros (%s) y sin cuenta de servicio; esos miembros llegarían al servicio. Cambie el nombre del grupo o elimínelo y ejecute install.sh de nuevo.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	No instalada: la app de la bandeja, que necesita GTK 4 y WebKitGTK 6.0 (Debian y Ubuntu: %s; Fedora: %s). Instálelos y ejecute esto de nuevo para añadirla.
 could not load the uinput module now; it loads at the next boot	no se pudo cargar ahora el módulo uinput; se cargará en el próximo arranque
@@ -178,6 +179,7 @@ making the %s group	creando el grupo %s
 adding %s to the %s group	añadiendo %s al grupo %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add terminó con %s: %s
 creating the service	creando el servicio
+creating the service of the hub's server	creando el servicio del servidor del hub
 setting the service's path failed with %s	no se pudo fijar la ruta del servicio: %s
 setting the port	fijando el puerto
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	En este PC, 100.64.0.0/10 cuenta como red local (-HomeCgnat on).

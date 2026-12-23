@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 HunterEwok -->
+<!-- The server of a hub, a LaunchDaemon under the hidden _cbb-hub user, who
+     reads nothing of the service tools.cbb. It waits at a socket that only the
+     service may use; on a Mac that is no hub it does nothing. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>tools.cbb.hub</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/local/bin/cbb</string>
+		<string>hub-server</string>
+		<string>-for</string>
+		<string>_cbb</string>
+		<string>-socket</string>
+		<string>/Library/Application Support/cbb-hub/hub.sock</string>
+		<string>-dir</string>
+		<string>/Library/Application Support/cbb-hub/data</string>
+		<string>-log</string>
+		<string>/Library/Logs/cbb-hub/server.log</string>
+	</array>
+	<key>UserName</key>
+	<string>_cbb-hub</string>
+	<key>GroupName</key>
+	<string>_cbb-hub</string>
+	<key>Umask</key>
+	<integer>63</integer>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/Library/Logs/cbb-hub/server.log</string>
+</dict>
+</plist>

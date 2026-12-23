@@ -40,6 +40,7 @@ mod group_cli;
 mod helper;
 mod hub;
 mod hubport;
+mod hubserver;
 mod install;
 mod interfaces;
 mod logfile;
@@ -382,7 +383,10 @@ pub fn main() {
                 "remote" => devices_cli::remote(&g, rest),
                 "next" => std::process::exit(next::run(&g, rest)),
                 "service" => cmd_service(&g, rest),
-                hub::COMMAND if rest.is_empty() => std::process::exit(cbb_mailbox::beside::main()),
+                hub::COMMAND => match hubserver::command(rest) {
+                    Ok(status) => std::process::exit(status),
+                    Err(e) => Err(e),
+                },
                 "agent" if rest.is_empty() => agent::run(&g.socket),
                 "agent" => Err(Error::msg(tr!("cbb agent takes no arguments"))),
                 "copy" => cmd_copy(&g, rest),
@@ -518,6 +522,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         port: Some(settings::get("CBB_PORT").and_then(|p| p.trim().parse().ok()).unwrap_or(cbb_engine::cpb::lan::PORT)),
         peers: Vec::new(),
         mdns: true,
+        hub_socket: None,
     };
     let mut run_user = None;
     let mut i = 0;
@@ -532,6 +537,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
                 cfg.socket = PathBuf::from(next()?);
                 cfg.socket_name = cfg.socket.display().to_string();
             }
+            Some("hub-socket") => cfg.hub_socket = Some(PathBuf::from(next()?)),
             Some("user") => run_user = Some(next()?),
             Some("peer") => cfg.peers.push(resolve(&next()?)?),
             Some("port") => cfg.port = Some(next()?.parse().context(tr!("the port is a number"))?),
@@ -580,7 +586,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
             }
             res
         });
-        match sys::service_windows::run(run, service::request_stop) {
+        match sys::service_windows::run("cbb", run, service::request_stop) {
             Ok(res) => res,
             Err(run) => run(false),
         }

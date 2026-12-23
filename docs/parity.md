@@ -34,7 +34,8 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Inbound restricted to local network (in `cbb`) | yes | yes | yes | Member port drops non-local source addresses |
 | Inbound restricted to local network (by OS) | yes (ufw, firewalld) | **OS** | yes (Windows Firewall) | macOS application firewall filters per binary, not per IP range |
 | Outbound restricted to local network and group servers (in `cbb`) | yes | yes | yes | `engine/src/cpb/lan.rs`; a TV: `internal/netguard` |
-| Outbound restricted to local network and group servers (by OS) | yes (systemd unit; direct-address hub: **OS**) | **OS** | yes (Windows Firewall rule) | systemd cannot allow a single port; macOS lacks per-address app firewall rules |
+| Outbound restricted to local network and group servers (by OS) | yes (systemd unit) | **OS** | yes (Windows Firewall rule) | macOS lacks per-address app firewall rules |
+| Hub's server as a user of its own | yes | yes | yes | Not in a rootless install or a container ([Without a second user](mailbox-hub.md#without-a-second-user)) |
 | Optional `100.64.0.0/10` local network | yes (`--home-cgnat on`) | yes (`--home-cgnat on`) | yes (`-HomeCgnat on`) | Applied consistently to `cbb`, inbound firewall rules, and outbound limits |
 | Skip firewall changes on request | `--no-firewall`, `CBB_FIREWALL=no` | `--no-firewall`, `CBB_FIREWALL=no` | `-NoFirewall`, `CBB_FIREWALL=no` | |
 | Error details switch in `cbb` | `-debug`, `CBB_DEBUG=1` | same | same | |

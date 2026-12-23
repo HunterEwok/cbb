@@ -1230,6 +1230,13 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
+file = "packaging/freebsd/cbb_hub"
+what = "shellcheck SC1091,SC2034"
+reason = "rc.subr is FreeBSD's, and rc reads the variables it sets"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
 file = "packaging/get.sh"
 what = "shellcheck SC2059"
 reason = "the format is the text"

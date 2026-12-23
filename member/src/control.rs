@@ -304,6 +304,13 @@ pub struct Away {
     /// it is none.
     #[serde(skip_serializing_if = "is_default")]
     pub port: u16,
+    /// The server of this hub runs as the user of the service, for want of
+    /// one of its own.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub shares_user: bool,
+    /// The system keeps that server from the files of the service.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub closed: bool,
     /// Why this device does not reach the hub.
     #[serde(skip_serializing_if = "Problem::is_none")]
     pub problem: Problem,

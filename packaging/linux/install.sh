@@ -211,6 +211,11 @@ elif gr=$(getent group cbb) && [ -n "$(printf '%s\n' "$gr" | cut -d: -f4)" ]; th
 	note install.sh "a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again." "$(printf '%s\n' "$gr" | cut -d: -f4)"
 	exit 1
 fi
+# The account of the hub's server reads what the group keeps on its hub.
+if pw=$(getent passwd cbb-hub) && [ "$(printf '%s\n' "$pw" | cut -d: -f5)" != "cbb hub server" ]; then
+	note install.sh "an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again." cbb-hub
+	exit 1
+fi
 
 install -d -m 0755 "${cbb%/*}"
 install -m 0755 "$bin" "$cbb"
@@ -256,6 +261,10 @@ chmod 0644 "$sysusers.new"
 mv "$sysusers.new" "$sysusers"
 systemd-sysusers "$sysusers"
 place 0644 "$here/cbb.service" /etc/systemd/system/cbb.service
+# The server of a hub, as a user of its own; it runs only while this device
+# is a hub.
+place 0644 "$here/cbb-hub.socket" /etc/systemd/system/cbb-hub.socket
+place 0644 "$here/cbb-hub@.service" /etc/systemd/system/cbb-hub@.service
 # Without its helper, cbb runs on small devices, where the BPF maps of the
 # unit's address limit can fail (the Pi Zero): a drop-in lifts the limit,
 # and the member port itself takes only local network addresses.
@@ -475,6 +484,8 @@ if [ "$port" != 8764 ]; then
 fi
 
 systemctl daemon-reload
+systemctl enable cbb-hub.socket
+systemctl restart cbb-hub.socket
 systemctl enable cbb.service
 # A binary that kept failing (an update that cbb update takes back) may have
 # hit systemd's start limit, which a restart does not lift.

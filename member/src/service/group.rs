@@ -440,6 +440,8 @@ impl Service {
             connected: at.connected,
             servers: self.engine().hub_hosts().map_err(error)?,
             port: if a.on { self.hub.port().unwrap_or_default() } else { 0 },
+            shares_user: a.serving && !self.hub.apart(),
+            closed: a.serving && !self.hub.apart() && self.hub.closed(),
             problem: problem(at.error, at.detail),
             hub_problem: problem(a.error, a.detail),
         })

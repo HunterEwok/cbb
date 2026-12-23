@@ -3,7 +3,7 @@
 
 //! The frames of the format, on a live connection and between a hub's
 //! service and the server: a length of 4 bytes, big-endian, then a CBOR map
-//! (docs/mailbox.md, "Live" and "The server on a hub").
+//! (docs/mailbox.md, "Live", and docs/mailbox-hub.md).
 
 use alloc::vec::Vec;
 

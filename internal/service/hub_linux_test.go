@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
+	"os/user"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -36,17 +38,90 @@ func hubServers(t *testing.T, s *testService) []int {
 	return found
 }
 
+// freeAddress is a loopback address on which nothing listens.
+func freeAddress(t *testing.T) string {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = l.Close() }()
+	return l.Addr().String()
+}
+
+// TestHubWithAServerApart: the service of a hub takes the server that waits
+// at the socket the installers name, starts none of its own, says when that
+// one is gone, and goes on when it is back.
+func TestHubWithAServerApart(t *testing.T) {
+	bin := rustService(t)
+	me, err := user.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err := os.MkdirTemp("", "ch")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	socket, data, log := filepath.Join(dir, "hub.sock"), filepath.Join(dir, "data"), filepath.Join(dir, "log")
+	server := func() *exec.Cmd {
+		c := exec.Command(bin, "hub-server", "-for", me.Username, "-socket", socket, "-dir", data, "-log", log)
+		if err := c.Start(); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			_ = c.Process.Kill()
+			_ = c.Wait()
+		})
+		return c
+	}
+	first := server()
+	pi := start(t, bin, "pi", filepath.Join(dir, "s"), []string{"CBB_TEST_GROUP=host"}, "-no-listen", "-no-mdns", "-hub-socket", socket)
+	at := freeAddress(t)
+	for _, args := range [][]string{{"global", "on", "-yes", "-firewall", "no"}, {"global", "hub", at, "-firewall", "no"}} {
+		if out, code := pi.run(t, "", args...); code != 0 {
+			t.Fatalf("cbb %s exited with %d: %s", strings.Join(args, " "), code, out)
+		}
+	}
+	serves := func() bool {
+		out, _ := pi.run(t, "", "global")
+		return strings.HasSuffix(out, "this computer is a hub of the group.\n") && strings.Count(out, "\n") == 1
+	}
+	waitFor(t, "the server serves and the service has its mailbox there", func() bool {
+		return serves() && pi.logged("connected to "+at)
+	})
+	if n := hubServers(t, pi); len(n) != 0 {
+		t.Errorf("the service started servers of its own: %v", n)
+	}
+	if _, err := os.Stat(filepath.Join(pi.dir, "hub")); !os.IsNotExist(err) {
+		t.Errorf("the service keeps something of the server: %v", err)
+	}
+	key, err := os.ReadFile(filepath.Join(data, "cert.der"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_ = first.Process.Kill()
+	waitFor(t, "the service says that the server is gone", func() bool {
+		out, _ := pi.run(t, "", "global")
+		return strings.Contains(out, "The server of this hub")
+	})
+	server()
+	waitFor(t, "the hub serves again", serves)
+	if again, err := os.ReadFile(filepath.Join(data, "cert.der")); err != nil || string(again) != string(key) {
+		t.Errorf("the hub has another key: %v", err)
+	}
+	if said, err := os.ReadFile(log); err != nil || !strings.Contains(string(said), "mailbox: listening on ") || !strings.Contains(string(said), at[strings.LastIndex(at, ":"):]+"\n") {
+		t.Errorf("the log of the server: %v: %s", err, said)
+	}
+}
+
 // TestHub: a computer serves its group over the internet with a server of
 // its own beside the service, which keeps its key and starts again when it
 // ends; it ends with the setting, and with the service.
 func TestHub(t *testing.T) {
 	pi := startInGroup(t, "pi")
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	at := l.Addr().String()
-	_ = l.Close()
+	at := freeAddress(t)
 	run := func(args ...string) string {
 		t.Helper()
 		out, code := pi.run(t, "", args...)
@@ -57,7 +132,9 @@ func TestHub(t *testing.T) {
 	}
 	serves := func() bool {
 		out := run("global")
-		return strings.Contains(out, "this computer is a hub of the group.\n") && strings.Count(out, "\n") == 1 &&
+		said := strings.Contains(out, "this computer is a hub of the group.\n") && strings.Count(out, "\n") == 2
+		// Nobody made the server a user of its own here.
+		return said && strings.Contains(out, "\n  Its server runs as the user of the CBB service") &&
 			len(hubServers(t, pi)) == 1
 	}
 

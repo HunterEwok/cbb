@@ -22,6 +22,8 @@ pub fn inside() -> Run {
             debug: true,
             clock: Arc::new(cbb_mailbox::clock::System),
             log: Arc::new(|_| ()),
+            folder: None,
+            confine: false,
         };
         let runs = std::thread::spawn(move || cbb_mailbox::beside::run(from, to, how));
         let end = move |_| format!("status {}", runs.join().unwrap());
@@ -50,7 +52,7 @@ impl World {
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let log = lines.clone();
         let log = Arc::new(move |l: &str| log.lock().unwrap().push(l.into()));
-        let hub = Hub::new(&dir, run, log, Box::new(move |n| drop(tell.send(n))));
+        let hub = Hub::new(&dir, Runs { run, erase: None }, log, Box::new(move |n| drop(tell.send(n))));
         World { dir, hub, news, lines }
     }
 

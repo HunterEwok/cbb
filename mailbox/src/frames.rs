@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! Reading the frames of the format (cbb_core::mailbox::frames) from the
-//! service of a hub (docs/mailbox.md, "The server on a hub").
+//! service of a hub (docs/mailbox-hub.md).
 
 use std::io::{self, Read};
 

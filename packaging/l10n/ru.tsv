@@ -104,6 +104,7 @@ Next: open a pairing window on a device of the group, then run %s pair -code her
 this archive has no install-rootless.sh, so it cannot install without root	в этом архиве нет install-rootless.sh, поэтому установить без root нельзя
 systemd is required	нужен systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	здесь есть учётная запись cbb, и она не принадлежит службе (её комментарий не «cbb service»); она получила бы ключи группы. Переименуйте или удалите её и запустите install.sh ещё раз.
+an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	здесь есть учётная запись %s, и она не сервера хаба CBB; она читала бы то, что группа хранит на хабе. Переименуйте или удалите её и запустите install.sh снова.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	здесь есть группа cbb с участниками (%s), но нет учётной записи службы; эти участники получили бы доступ к службе. Переименуйте или удалите группу и запустите install.sh ещё раз.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	Не установлено: приложение в трее, ему нужны GTK 4 и WebKitGTK 6.0 (Debian и Ubuntu: %s; Fedora: %s). Установите их и запустите это ещё раз, чтобы добавить его.
 could not load the uinput module now; it loads at the next boot	не удалось загрузить модуль uinput сейчас; он загрузится при следующей загрузке системы
@@ -178,6 +179,7 @@ making the %s group	создание группы %s
 adding %s to the %s group	добавление %s в группу %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add завершился с кодом %s: %s
 creating the service	создание службы
+creating the service of the hub's server	создание службы сервера хаба
 setting the service's path failed with %s	не удалось задать путь службы: %s
 setting the port	настройка порта
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	На этом ПК 100.64.0.0/10 считается локальной сетью (-HomeCgnat on).

@@ -4,3 +4,6 @@
 # The service's own user and group. Members of the group may use the control
 # socket: cbb copy, paste and the desktop connector.
 u cbb - "cbb service" /var/lib/cbb
+# The user of the hub's server (cbb-hub@.service), which is in no group of
+# the service.
+u cbb-hub - "cbb hub server" /var/lib/cbb-hub

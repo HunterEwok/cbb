@@ -11,7 +11,7 @@
 # the settings in /etc/config/cbb, the update's cron line and
 # cbb update's folder. The device's keys and
 # group, in /etc/cbb, stay for a reinstall unless --purge; the
-# cbb user and group stay too.
+# users and groups cbb and cbb-hub stay too.
 set -eu
 
 if [ "${CBB_ERROR_DETAILS:-}" = 1 ]; then
@@ -51,14 +51,14 @@ if [ -x /etc/init.d/cbb ]; then
 fi
 # procd sends the service SIGTERM and returns before it has exited.
 for _ in 1 2 3 4 5 6 7 8 9 10; do
-	pgrep -x -f "/usr/bin/cbb service.*" >/dev/null 2>&1 || break
+	pgrep -x -f "/usr/bin/cbb (service|hub-server).*" >/dev/null 2>&1 || break
 	sleep 1
 done
 rm -f /etc/cbb/firewall.hub
 /etc/init.d/firewall reload >/dev/null 2>&1 || true
 rm -f /etc/init.d/cbb /etc/hotplug.d/ntp/50-cbb /lib/upgrade/keep.d/cbb \
 	/etc/capabilities/cbb.json /etc/config/cbb /usr/bin/cbb /var/state/cbb.time
-rm -rf /usr/share/cbb /var/run/cbb /var/run/cbb.interfaces /etc/cbb-update /tmp/cbb-update
+rm -rf /usr/share/cbb /var/run/cbb /var/run/cbb-hub /var/run/cbb.interfaces /etc/cbb-update /tmp/cbb-update
 if grep -q '# cbb-update$' /etc/crontabs/root 2>/dev/null; then
 	grep -v '# cbb-update$' /etc/crontabs/root >/etc/crontabs/root.new || true
 	mv -f /etc/crontabs/root.new /etc/crontabs/root

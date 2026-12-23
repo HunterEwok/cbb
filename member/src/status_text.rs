@@ -302,6 +302,18 @@ pub fn away_text(st: &Status) -> String {
         _ => tr!("Sync over the internet: on, but the hub {} ({}) is not connected.", a.hub, a.address),
     };
     w.push('\n');
+    let shares = match (a.shares_user, a.closed) {
+        (false, _) => None,
+        (true, true) => Some(tr!(
+            "Its server runs as the user of the CBB service, and the system keeps it from the service's files."
+        )),
+        (true, false) => Some(tr!(
+            "Its server runs as the user of the CBB service: whoever broke into it could read this device's keys. An installation with administrator rights gives it a user of its own."
+        )),
+    };
+    if let Some(line) = shares {
+        let _ = writeln!(w, "  {line}");
+    }
     for p in [&a.problem, &a.hub_problem].into_iter().filter(|p| !p.is_none()) {
         let _ = writeln!(w, "  {}", crate::l10n::translate(&p.message));
         if crate::error::show_details() && !p.details.is_empty() {
@@ -510,6 +522,7 @@ mod tests {
     }
 
     use super::*;
+    use crate::control::Away;
 
     #[test]
     fn devices_table() {
@@ -571,6 +584,24 @@ mod tests {
         assert!(line("deck").contains("member, hub "), "{w}");
         assert!(line("nas").contains("member, hub that only passes copies on"), "{w}");
         assert!(!line("pi").contains("hub"), "{w}");
+    }
+
+    /// A hub whose server has no user of its own says so, and whether the
+    /// system keeps the server from the service's files.
+    #[test]
+    fn the_user_of_a_hubs_server() {
+        let text = |shares_user, closed| {
+            let away = Away { on: true, serving: true, shares_user, closed, ..Default::default() };
+            away_text(&Status { away: Some(away), ..Default::default() })
+        };
+        let hub = "Sync over the internet: on; this computer is a hub of the group.\n";
+        assert_eq!(text(false, false), hub);
+        assert_eq!(text(false, true), hub);
+        let shares = format!("{hub}  Its server runs as the user of the CBB service");
+        let closed = text(true, true);
+        assert!(closed.starts_with(&shares) && closed.contains("keeps it from the service's files"), "{closed}");
+        let open = text(true, false);
+        assert!(open.starts_with(&shares) && open.contains("could read this device's keys"), "{open}");
     }
 
     #[test]

@@ -104,6 +104,7 @@ Next: open a pairing window on a device of the group, then run %s pair -code her
 this archive has no install-rootless.sh, so it cannot install without root	בארכיון הזה אין install-rootless.sh, לכן אי אפשר להתקין בלי root
 systemd is required	נדרש systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	קיים כאן חשבון בשם cbb שאינו של השירות הזה (ההערה שלו אינה "cbb service"); הוא היה מקבל את המפתחות של הקבוצה. שנה את שמו או הסר אותו, ואז הרץ install.sh שוב.
+an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	קיים כאן חשבון בשם %s שאינו של שרת הרכזת של CBB; הוא היה קורא את מה שהקבוצה שומרת ברכזת שלה. שנו את שמו או הסירו אותו, ואז הריצו שוב את install.sh.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	קיימת כאן קבוצה בשם cbb עם חברים (%s), ואין חשבון שירות; הם היו מגיעים לשירות. שנה את שם הקבוצה או הסר אותה, ואז הרץ install.sh שוב.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	לא הותקן: אפליקציית המגש, שצריכה GTK 4 ו-WebKitGTK 6.0 (Debian ו-Ubuntu: %s; Fedora: %s). התקן אותם והרץ את זה שוב כדי להוסיף אותה.
 could not load the uinput module now; it loads at the next boot	לא ניתן לטעון עכשיו את המודול uinput; הוא ייטען באתחול הבא
@@ -178,6 +179,7 @@ making the %s group	יוצר את הקבוצה %s
 adding %s to the %s group	מוסיף את %s לקבוצה %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add הסתיים עם %s: %s
 creating the service	יוצר את השירות
+creating the service of the hub's server	יוצר את השירות של שרת הרכזת
 setting the service's path failed with %s	הגדרת הנתיב של השירות נכשלה עם %s
 setting the port	מגדיר את היציאה
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	100.64.0.0/10 נחשב לרשת המקומית במחשב הזה (-HomeCgnat on).

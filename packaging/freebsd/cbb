@@ -12,7 +12,7 @@
 # runs as the user cbb (-user), starts it again 5 s after it
 # stops, and sends its output to syslog. It waits for ntpd,
 # whose ntpd_sync_on_start steps the clock first: certificates need the
-# right time.
+# right time. The server of a hub is the service cbb_hub.
 #
 # rc.subr reads the variables set here.
 # shellcheck disable=SC1091,SC2034
@@ -40,7 +40,7 @@ command=/usr/sbin/daemon
 run_user=${cbb_user}
 run_group=${cbb_group}
 unset cbb_user cbb_group
-command_args="-f -r -R 5 -S -T ${name} -P ${pidfile} /usr/local/bin/cbb service -user ${run_user} -state /var/db/${name} -socket ${rundir}/control.sock"
+command_args="-f -r -R 5 -S -T ${name} -P ${pidfile} /usr/local/bin/cbb service -user ${run_user} -state /var/db/${name} -socket ${rundir}/control.sock -hub-socket /var/run/cbb-hub/hub.sock"
 cbb_umask=0007
 start_precmd=cbb_prestart
 

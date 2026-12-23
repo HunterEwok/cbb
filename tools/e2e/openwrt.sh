@@ -44,6 +44,8 @@ test -f /lib/upgrade/keep.d/cbb
 test -f /etc/capabilities/cbb.json
 grep -q "^cbb:" /etc/passwd
 grep -q "^cbb:" /etc/group
+grep -q "^cbb-hub:" /etc/passwd
+test "$(id -Gn cbb-hub)" = cbb-hub
 test "$(ls -ld /etc/cbb/state | awk "{print \$3}")" = cbb
 ls /etc/rc.d | grep -q cbb
 ash -n /etc/init.d/cbb
@@ -245,8 +247,19 @@ vm)
 		tar -tzf /tmp/backup.tgz | grep -qx "etc/cbb/state/keep-probe"
 		echo "vm: a sysupgrade keeps the state, the settings and the program"
 
+		# The hub'"'"'s server is another user'"'"'s, with a folder of its own, and
+		# only the group of the service gets to its socket.
+		owner() { ls -ld "$1" | awk "{print \$1, \$3, \$4}"; }
+		for i in $(seq 20); do [ -S /var/run/cbb-hub/hub.sock ] && break; sleep 1; done
+		test "$(owner /var/run/cbb-hub/hub.sock)" = "srw-rw---- cbb-hub cbb"
+		test "$(owner /var/run/cbb-hub)" = "drwxr-s--- cbb-hub cbb"
+		test "$(owner /etc/cbb/hub)" = "drwx------ cbb-hub cbb-hub"
+		hub=$(pgrep -x -f "/usr/bin/cbb hub-server.*")
+		test "$(awk "/^Uid/{print \$2}" /proc/$hub/status)" = "$(id -u cbb-hub)"
+		echo "vm: the server of the hub runs as a user of its own"
+
 		sh /usr/share/cbb/uninstall.sh --purge
-		if pgrep -f "cbb service" >/dev/null; then echo "still running" >&2; exit 1; fi
+		if pgrep -f "cbb (service|hub-server)" >/dev/null; then echo "still running" >&2; exit 1; fi
 	'
 	run "$removed"
 	echo "vm: installed, checked and removed"

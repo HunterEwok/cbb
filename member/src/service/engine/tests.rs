@@ -31,6 +31,7 @@ impl Dir {
             port: None,
             peers: Vec::new(),
             mdns: false,
+            hub_socket: None,
         };
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let l = lines.clone();

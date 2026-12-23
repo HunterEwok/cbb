@@ -3,6 +3,7 @@
 
 //! The server beside a hub's service, and the program cbb-mailbox.
 
+use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, channel};
 
 use super::*;
@@ -18,11 +19,12 @@ struct Service {
     said: Arc<Mutex<Vec<String>>>,
 }
 
-fn beside(state_every: Duration) -> Service {
+fn beside(state_every: Duration, folder: Option<PathBuf>) -> Service {
     let (input, to) = std::io::pipe().unwrap();
     let (from, output) = std::io::pipe().unwrap();
     let w = World::hub();
-    let how = How { times: w.times, state_every, debug: true, clock: w.clock.clone(), log: w.log() };
+    let (clock, log) = (w.clock.clone(), w.log());
+    let how = How { times: w.times, state_every, debug: true, clock, log, folder, confine: false };
     let (tx, status) = channel();
     std::thread::spawn(move || tx.send(run(input, output, how)));
     Service { to: Some(to), from, status, said: w.said.clone() }
@@ -44,7 +46,7 @@ impl Service {
     }
 
     fn started(f: &Folder, state_every: Duration) -> (Service, u16, [u8; 32]) {
-        let mut s = beside(state_every);
+        let mut s = beside(state_every, None);
         s.say(&frames::of(1, 4, |e| {
             start(e, f);
             e
@@ -96,7 +98,7 @@ fn a_service_runs_its_server() {
 #[test]
 fn a_server_that_cannot_run_says_why() {
     let failed = |first: Vec<u8>| {
-        let mut s = beside(Duration::from_secs(600));
+        let mut s = beside(Duration::from_secs(600), None);
         s.say(&first);
         let b = s.hear();
         assert_eq!(s.status.recv().unwrap(), 1);
@@ -150,13 +152,50 @@ fn a_server_that_cannot_run_says_why() {
     assert_eq!(decode(&s.hear()).unwrap().get(0).unwrap().as_uint(), Some(6));
     assert_eq!(s.status.recv().unwrap(), 1);
     // An input that ends before anything was said is no failure.
-    let mut s = beside(Duration::from_secs(600));
+    let mut s = beside(Duration::from_secs(600), None);
     drop(s.to.take());
     assert_eq!(s.status.recv().unwrap(), 0);
 }
 
 fn hash_after(e: &mut Encoder) {
     e.uint(4).bytes(&[0; 32]);
+}
+
+/// A server of a user of its own: the service names no folder, and has it
+/// emptied when its group is left.
+#[test]
+fn a_server_with_a_folder_of_its_own() {
+    let f = Folder::new();
+    let named = Folder::new();
+    let far = Duration::from_secs(600);
+    let mut s = beside(far, Some(f.0.clone()));
+    s.say(&frames::of(1, 4, |e| {
+        start(e, &named);
+        e
+    }));
+    assert_eq!(decode(&s.hear()).unwrap().get(0).unwrap().as_uint(), Some(3));
+    assert!(f.0.join("cert.der").is_file() && !named.0.join("cert.der").exists());
+    drop(s.to.take());
+    assert_eq!(s.status.recv().unwrap(), 0);
+
+    let mut s = beside(far, Some(f.0.clone()));
+    s.say(&frames::of(7, 0, |e| e));
+    assert_eq!(s.hear(), [0xa1, 0, 8]);
+    assert_eq!(s.status.recv().unwrap(), 0);
+    assert_eq!(std::fs::read_dir(&f.0).unwrap().count(), 0);
+
+    // One that cannot be emptied says so; a second process of the service
+    // empties nothing.
+    for (folder, why) in [(Some(f.0.join("none")), "erasing "), (None, "the first frame is not start")] {
+        let mut s = beside(far, folder);
+        s.say(&frames::of(7, 0, |e| e));
+        let b = s.hear();
+        let v = decode(&b).unwrap();
+        assert_eq!(v.get(0).unwrap().as_uint(), Some(6));
+        let said = v.get(1).unwrap().get(3).unwrap().as_text().unwrap();
+        assert!(said.starts_with(why), "{said}");
+        assert_eq!(s.status.recv().unwrap(), 1);
+    }
 }
 
 /// On every address the server takes both kinds of IP.

@@ -104,9 +104,9 @@ computer, router or board of the group that runs one for it (D-159).
   network cards, with port 8765: the service looks for it at each change of the network. A computer
   behind a router has none, so its user names the router's address and forwards the TCP port. No IPv6
   address is taken by itself, because it does not tell whether the router lets anybody in.
-- **The server** is a second process of `cbb` ([The server on a hub](mailbox.md#the-server-on-a-hub)),
-  with the user of the service. `member/src/hub.rs` starts it, starts it again after an error, 1 second
-  later and up to 5 minutes, and ends it with the setting, the way or the group.
+- **The server** is a program of a user of its own ([The server on a hub](mailbox-hub.md)).
+  `member/src/hub.rs` connects to it, does so again after an error, and ends it with the setting, the way
+  or the group.
 - **What the others hear.** A hub says its link and its entry in `hello`, once its server takes
   the entry; another device cannot say it for it. The entry is 32 random bytes, new for each state of
   the group, so a removed device has an old one. The `hello` of a hub that ends has neither.
@@ -125,8 +125,8 @@ computer, router or board of the group that runs one for it (D-159).
 **What the system lets through.** On Linux and Windows the installer keeps the service on the local
 network. `cbb global`, as root or an administrator, adds to that the addresses of the group's hubs
 (`member/src/awaynet.rs`) and, on a hub, asks whether to open its TCP port in the firewall
-(`member/src/hubport.rs`). A Linux hub may answer every address, because systemd cannot allow a single
-port; Windows lets the answers of a server through by itself. `cbb global` says when the limit no longer
+(`member/src/hubport.rs`). The hub's server is outside this limit: it answers its group wherever that
+is, and it holds no key. `cbb global` says when the limit no longer
 fits the hubs, and `cbb global allow` brings it up to date.
 
 ## Leaving

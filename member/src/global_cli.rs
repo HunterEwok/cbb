@@ -334,9 +334,6 @@ mod tests {
                 *self.0.lock().unwrap() = g.clone();
                 Ok(())
             }
-            fn fits(&self, g: Grant) -> Grant {
-                g
-            }
             fn restarts(&self) -> bool {
                 true
             }

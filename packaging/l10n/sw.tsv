@@ -104,6 +104,7 @@ Next: open a pairing window on a device of the group, then run %s pair -code her
 this archive has no install-rootless.sh, so it cannot install without root	kumbukumbu hii haina install-rootless.sh, kwa hiyo haiwezi kusakinisha bila root
 systemd is required	systemd inahitajika
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	akaunti iitwayo cbb ipo hapa na si ya huduma hii (maelezo yake si "cbb service"); ingepata funguo za kikundi. Ibadilishe jina au iondoe, kisha endesha install.sh tena.
+an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	akaunti iitwayo %s ipo hapa na si ya seva ya kitovu ya CBB; ingesoma kile kikundi kinachohifadhi kwenye kitovu chake. Ibadilishe jina au iondoe, kisha endesha install.sh tena.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	kikundi kiitwacho cbb kipo hapa chenye wanachama (%s), na hakuna akaunti ya huduma; wangefikia huduma. Badilisha jina la kikundi au kiondoe, kisha endesha install.sh tena.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	Haijasakinishwa: programu ya trei, inayohitaji GTK 4 na WebKitGTK 6.0 (Debian na Ubuntu: %s; Fedora: %s). Zisakinishe kisha endesha hii tena ili kuiongeza.
 could not load the uinput module now; it loads at the next boot	imeshindwa kupakia moduli ya uinput sasa; itapakiwa wakati wa kuwasha unaofuata
@@ -178,6 +179,7 @@ making the %s group	inaunda kikundi %s
 adding %s to the %s group	inaongeza %s kwenye kikundi %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add imetoka na %s: %s
 creating the service	inaunda huduma
+creating the service of the hub's server	inaunda huduma ya seva ya kitovu
 setting the service's path failed with %s	kuweka njia ya huduma kumeshindwa na %s
 setting the port	inaweka mlango
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	100.64.0.0/10 inahesabiwa kama mtandao wa karibu kwenye PC hii (-HomeCgnat on).

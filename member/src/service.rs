@@ -168,6 +168,9 @@ pub struct Config {
     pub peers: Vec<std::net::SocketAddr>,
     /// Whether to find the others, and be found, by mDNS.
     pub mdns: bool,
+    /// Where the hub's server of a user of its own waits for this service;
+    /// None where it runs as a second process of this one.
+    pub hub_socket: Option<PathBuf>,
 }
 
 struct Service {
@@ -501,7 +504,12 @@ impl Service {
             hub: {
                 let me = me.clone();
                 let says = move |n| me.upgrade().iter().for_each(|s| s.hub_says(&n));
-                crate::hub::Hub::new(&cfg.state_dir, crate::hub::server(), hub_log, Box::new(says))
+                crate::hub::Hub::new(
+                    &cfg.state_dir,
+                    crate::hub::server(cfg.hub_socket.clone()),
+                    hub_log,
+                    Box::new(says),
+                )
             },
             engine: OnceLock::new(),
             clipboard: clipboard::Clipboard::default(),
