@@ -36,6 +36,7 @@ and storage location. What passes between two devices is sealed by the
 | Bug reports | HPKE base mode with X-Wing (KEM `0x647a`, 32-byte secret, 1,216-byte public key, 1,120-byte encapsulated key), HKDF-SHA256, ChaCha20-Poly1305, info `cbb seal v1` | RFC 9180, draft-connolly-cfrg-xwing-kem, FIPS 203 | `core/src/seal.rs` |
 | The recovery secret on a YubiKey | P-256 ECDH with the card's key, HKDF-SHA256, ChaCha20-Poly1305 | NIST SP 800-56A, RFC 5869, RFC 8439 | [Protocol](protocol.md), section 9 |
 | A YubiKey's management key | AES-128/192/256 (firmware 5.7+) or Triple DES (up to 5.6), for the challenge only | NIST SP 800-73 | `member/src/piv/recovery.rs` |
+| Secrets sealed by a TPM | Session: P-256 ECDH, KDFe and KDFa with SHA-256, HMAC-SHA-256, AES-128-CFB | TPM 2.0 Library Specification, version 185 | [Keys in the TPM](tpm.md) |
 | Secrets sealed by a Mac | Secure Enclave: P-256 ECDH, HKDF-SHA256, AES-256-GCM | NIST SP 800-56A, SP 800-38D | [Protocol](protocol.md), section 17 |
 | Hardware key attestation | Android Key Attestation, TPM 2.0 quotes and credential activation | Android, TCG | [Protocol](protocol.md), section 17 |
 | The push platforms | ES256 JWT for APNs, RS256 OAuth assertion for FCM, RFC 8291 P-256 ECDH for UnifiedPush with a VAPID signature (ES256 JWT) | RFC 7515, RFC 8291, RFC 8292 | `member/src/pushd` |

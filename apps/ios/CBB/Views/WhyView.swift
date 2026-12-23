@@ -112,6 +112,7 @@ struct WhyList: View {
         case "no_hub": Text("Internet is on, but the group has no hub.")
         case "host_silent": Text("The group's main device \(device) does not answer.")
         case "broken": Text("An error stopped the group on this device.")
+        case "key_lost": Text("This device's security chip does not have the key to its group.")
         case "alone": Text("Connected, but no other device of the group is online.")
         case "muted": r.until == nil ? Text("This device is muted: its copies do not reach the group.") : Text("This device is muted until \(date): its copies do not reach the group.")
         case "newer": Text("The group has records of a newer version.")
@@ -139,6 +140,12 @@ struct WhyList: View {
         case "no_hub": Text("Make one of your computers the hub, on its page in the app.")
         case "host_silent": Text("Turn it on and bring it to this network.")
         case "broken": Text("Restart this device. To see the cause, turn on Show error details.")
+        case "key_lost":
+            #if os(macOS)
+            Text("If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.")
+            #else
+            Text("Leave the group on this device, then join again.")
+            #endif
         case "alone": Text("Turn on another device of the group.")
         case "muted": Text("Unmute it from a trusted device of the group.")
         case "newer": Text("Update CBB on this device.")

@@ -75,10 +75,10 @@ the state folder of the service or the folder of the app.
 - **The key of the folder** is under a key of the system that does not leave the device. An app gives
   32 bytes of its system's key store (`EngineConfig.folder_key`). A computer's service has the
   hardware seal it (`member/src/vault.rs`): on a Mac the Secure Enclave, which `cbb` uses itself
-  (`member/src/sekey.rs`), on Linux and Windows the TPM, through `cbb-helper`. Where there is neither,
+  (`member/src/sekey.rs`), on Linux and Windows [the TPM](tpm.md) (`member/src/tpm.rs`). Where there is neither,
   where the service may not open the TPM, or with `CBB_TPM=off`, the key lies open in `key.json`, which
   only the service and the system's administrator read; the service's log says why. Hardware that is
-  there and fails, or a helper that does not answer, is an error (`records/key`): the key does not go
+  there and fails is an error (`records/key`): the key does not go
   into a file. `keys_in` in the [status](core-api.md) says which it is.
 - **A write** goes to a new file, which is synced and takes the place of the old one; then the folder
   is synced. Only then the bus hears that the record is kept. After a power cut the folder has the
@@ -99,7 +99,8 @@ the state folder of the service or the folder of the app.
 |---|---|
 | `records/damaged` | A file is missing, or does not open under the key of the folder. |
 | `records/newer` | A later CBB wrote it. |
-| `records/key` | The system does not give the key back: another TPM or key store, or one that does not answer now. |
+| `records/key` | The system does not give the key back now: its hardware does not answer, fails, or is closed to CBB. |
+| `records/key_lost` | The key is gone for good: another TPM or Secure Enclave than the one that sealed it, or a phone's key store without it. The device leaves the group and joins it again. |
 | `records/in_use` | Another program has the folder. |
 | `records/files` | The system refuses to read or write a file; `details` has its error. |
 

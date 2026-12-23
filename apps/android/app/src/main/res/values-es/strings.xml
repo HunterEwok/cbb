@@ -563,6 +563,8 @@
     <string name="why_devices_sync_off_t">La sincronización está desactivada en: %1$s.</string>
     <string name="why_host_silent_d">Enciéndelo y conéctalo a esta red.</string>
     <string name="why_host_silent_t">El dispositivo principal del grupo, %1$s, no responde.</string>
+    <string name="why_key_lost_d">Sal del grupo en este dispositivo y vuelve a unirte.</string>
+    <string name="why_key_lost_t">El chip de seguridad de este dispositivo no tiene la clave de su grupo.</string>
     <string name="why_muted_d">Quítale el silencio desde un dispositivo de confianza del grupo.</string>
     <string name="why_muted_t">Este dispositivo está silenciado: sus copias no llegan al grupo.</string>
     <string name="why_muted_until_t">Este dispositivo está silenciado hasta %1$s: sus copias no llegan al grupo.</string>

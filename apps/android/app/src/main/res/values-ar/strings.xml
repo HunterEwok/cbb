@@ -563,6 +563,8 @@
     <string name="why_devices_sync_off_t">المزامنة متوقفة على: %1$s.</string>
     <string name="why_host_silent_d">شغّله وصِله بهذه الشبكة.</string>
     <string name="why_host_silent_t">الجهاز الرئيسي للمجموعة %1$s لا يستجيب.</string>
+    <string name="why_key_lost_d">غادر المجموعة على هذا الجهاز ثم انضم مجددًا.</string>
+    <string name="why_key_lost_t">شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</string>
     <string name="why_muted_d">ألغِ كتمه من جهاز موثوق في المجموعة.</string>
     <string name="why_muted_t">هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</string>
     <string name="why_muted_until_t">هذا الجهاز مكتوم حتى %1$s: لا تصل نُسخه إلى المجموعة.</string>

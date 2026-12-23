@@ -563,6 +563,8 @@
     <string name="why_devices_sync_off_t">הסנכרון כבוי במכשירים: %1$s.</string>
     <string name="why_host_silent_d">הפעילו אותו וחברו אותו לרשת הזו.</string>
     <string name="why_host_silent_t">המכשיר הראשי של הקבוצה, %1$s, לא עונה.</string>
+    <string name="why_key_lost_d">צאו מהקבוצה במכשיר הזה והצטרפו שוב.</string>
+    <string name="why_key_lost_t">בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</string>
     <string name="why_muted_d">בטלו את ההשתקה שלו ממכשיר מהימן של הקבוצה.</string>
     <string name="why_muted_t">המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</string>
     <string name="why_muted_until_t">המכשיר הזה מושתק עד %1$s: ההעתקות שלו לא מגיעות לקבוצה.</string>

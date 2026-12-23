@@ -25,8 +25,9 @@ export function ensure(which: Which): Promise<Result<Key>> {
 
 // The key that wraps the engine folder's local key (EngineConfig.folderKey,
 // 32 bytes, base64), kept in the file at path sealed by a HUKS key that never
-// leaves the phone, so that the folder alone opens nothing. A file that is
-// there but does not open is a failure, never replaced by a new key.
+// leaves the phone, so that the folder alone opens nothing. Once
+// HUKS has lost that key, the folder gets a new one; a file that does not
+// open for another reason is a failure, never replaced by a new key.
 export function folderKey(path: string): Promise<Result<FolderKey>> {
   return cbb.folderKey(path).then((text: string) => read<FolderKey>(text, 'key: folder'));
 }

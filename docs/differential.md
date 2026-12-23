@@ -78,6 +78,8 @@ Each verdict line has one of four values:
 - **Nightly Rust service fuzz targets** (`cargo-fuzz-service` job, `member/fuzz`, 10 minutes each):
   - `control`: Local control socket and `cbb-helper` channel framing (round-trip stability).
   - `next_frames`: ZX Spectrum Next UART frames and character-set conversion.
+  - `tpm`: What the [TPM](tpm.md) answers: without the session's key nothing is sealed and nothing
+    opens.
 
 Manifests follow the canonical signed-body rules and fail the differential run on disagreement like
 other kinds. `tools/difffuzz compare -report-only KIND` prints disagreements for a kind without

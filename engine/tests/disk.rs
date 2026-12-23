@@ -16,7 +16,7 @@ use cbb_core::bus::member::{About, Member, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::records::Records as _;
 use cbb_engine::cpb::content::Shelf;
-use cbb_engine::cpb::disk::{Disk, Vault, Wrapped};
+use cbb_engine::cpb::disk::{Disk, Unopened, Vault, Wrapped};
 use cbb_engine::whole::faults::{self, How};
 use group::{Group, HOST, ONE, TWO};
 use zeroize::Zeroizing;
@@ -28,7 +28,7 @@ impl Vault for File {
         Ok(None)
     }
 
-    fn unwrap(&self, _: &Wrapped) -> Result<Zeroizing<Vec<u8>>, String> {
+    fn unwrap(&self, _: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
         Err("no key store".into())
     }
 }

@@ -393,6 +393,8 @@
     {"name": "why_devices_sync_off_t", "value": "Sync is off on: %1$s."},
     {"name": "why_host_silent_d", "value": "Turn it on and bring it to this network."},
     {"name": "why_host_silent_t", "value": "The group's main device %1$s does not answer."},
+    {"name": "why_key_lost_d", "value": "Leave the group on this device, then join again."},
+    {"name": "why_key_lost_t", "value": "This device's security chip does not have the key to its group."},
     {"name": "why_muted_d", "value": "Unmute it from a trusted device of the group."},
     {"name": "why_muted_t", "value": "This device is muted: its copies do not reach the group."},
     {"name": "why_muted_until_t", "value": "This device is muted until %1$s: its copies do not reach the group."},

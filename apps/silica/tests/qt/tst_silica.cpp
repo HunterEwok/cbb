@@ -319,6 +319,7 @@ private slots:
         const QList<QPair<QString, QString>> own = {
             {QStringLiteral("clip/too_long"), QStringLiteral("This text is too long.")},
             {QStringLiteral("records/newer"), QStringLiteral("A newer version of CBB saved this group. Update CBB on this device.")},
+            {QStringLiteral("records/key_lost"), QStringLiteral("This device's security chip does not have the key to its group.")},
             {QStringLiteral("group/already"), QStringLiteral("This device is already in a group.")},
             {QStringLiteral("group/none"), QStringLiteral("This device is in no group.")},
             {QStringLiteral("away/consent"), QStringLiteral("Allow sync over the internet first.")},

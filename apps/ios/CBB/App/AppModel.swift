@@ -2123,6 +2123,7 @@ final class AppModel: ObservableObject {
             switch f.code {
             case "clip/too_long": return String(localized: "This text is too long.", bundle: .app)
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
+            case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)
             case "group/already": return String(localized: "This device is already in a group.", bundle: .app)
             case "group/none": return String(localized: "This device is in no group.", bundle: .app)
             case "away/consent": return String(localized: "Allow sync over the internet first.", bundle: .app)

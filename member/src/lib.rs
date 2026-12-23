@@ -73,6 +73,7 @@ mod service;
 mod settings;
 mod sys;
 mod testbuild;
+mod tpm;
 mod update;
 mod update_os;
 pub mod uptime;

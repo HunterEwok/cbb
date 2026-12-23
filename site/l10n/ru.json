@@ -430,6 +430,8 @@
   "Settings, commands and leaving": "Настройки, команды и выход",
   "The user, the folder and the socket of the server on each system, what is closed to it, and what the service tells it.": "Пользователь, папка и сокет сервера в каждой системе, что для него закрыто и что говорит ему служба.",
   "How a device checks the server, asks it, waits, connects again, and what it says when that fails.": "Как устройство проверяет сервер, обращается к нему, ждёт, подключается снова и что сообщает, когда это не удаётся.",
+  "Keys in the TPM": "Ключи в TPM",
+  "How `cbb` uses the TPM of a Linux or Windows computer: the commands, the protected session, how a chip is known again, the errors.": "Как `cbb` использует TPM компьютера с Linux или Windows: команды, защищённый сеанс, как чип узнают снова, ошибки.",
   "That server on a hub": "Этот сервер на хабе",
   "The device's side of that server": "Сторона устройства этого сервера",
   "What the devices of a group on the bus say to each other beside copies: the group's settings, commands, what is turned off, leaving.": "Что устройства группы говорят друг другу по шине кроме копий: настройки группы, команды, что выключено, выход из группы.",

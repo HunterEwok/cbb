@@ -1327,6 +1327,7 @@ class AppModel(private val app: Context) {
                 e.code == "bus/not_built" || e.code == "engine/not_written" -> R.string.error_not_yet
                 e.code == "clip/too_long" -> R.string.error_too_long
                 e.code == "records/newer" -> R.string.error_saved_newer
+                e.code == "records/key_lost" -> R.string.why_key_lost_t
                 e.code == "group/already" -> R.string.error_in_group
                 e.code == "group/none" -> R.string.why_not_in_group_t
                 e.code == "away/consent" -> R.string.error_consent

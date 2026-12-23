@@ -12,8 +12,8 @@
 # adds none and prints the commands that would, --port N moves the member
 # port from 8764 to N, --home-cgnat on counts 100.64.0.0/10 as the home
 # network too (a local network on the carrier-grade NAT range); on Linux,
-# --no-helper leaves out cbb-helper, the Go helper beside cbb (keys in the
-# TPM, the desktop's clipboard and keys, Bluetooth), for a small device that
+# --no-helper leaves out cbb-helper, the Go helper beside cbb (the
+# desktop's clipboard and keys, Bluetooth), for a small device that
 # needs none of it, --console also starts tmux after a login on the text
 # console, and --uinput adds the uinput helper for remote paste on desktops
 # without another way to press keys. The archive of each system decides the

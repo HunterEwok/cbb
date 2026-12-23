@@ -251,9 +251,12 @@ bool folderKey(const std::string &path, std::vector<uint8_t> *key, Failure *fail
     std::vector<uint8_t> file((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     const bool had = in.is_open();
     in.close();
-    if (had) {
-        // Never a new key over a file that does not open: the folder's
-        // local key is wrapped with the old one.
+    // Without its HUKS key the file opens nothing any more: it is another
+    // phone's, or the phone's keys were erased. The folder gets a new key,
+    // and the engine says that the old one is lost (records/key_lost).
+    if (had && r.errorCode != OH_HUKS_ERR_CODE_ITEM_NOT_EXIST) {
+        // Never a new key over a file that does not open for another reason:
+        // the folder's local key is wrapped with the old one.
         if (r.errorCode != OH_HUKS_SUCCESS) {
             *failure = {"The phone's keystore did not answer.", why("look for the folder's key", r)};
             return false;

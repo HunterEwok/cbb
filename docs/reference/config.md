@@ -48,7 +48,7 @@ A variable set in the process environment takes precedence over the same key in 
 | `CBB_ROOTLESS` | `cbb` on Linux | `1` (set by rootless systemd user units) switches `cbb` to user-owned paths (`$XDG_RUNTIME_DIR/cbb`, `~/.config/cbb`, `~/.local/state/cbb`) and prevents the device from acting as main device, admin, or hub. Unset, running `cbb` from `~/.local/bin` enables rootless mode automatically. |
 | `CBB_SOCKET` | `cbb`, Mac app | Override the control socket path. |
 | `CBB_STATE` | `cbb` | Override the state directory path. |
-| `CBB_TPM` | Service on Linux, Windows, macOS | `off` creates new member and admin keys in files instead of a TPM 2.0 or Mac Secure Enclave (existing hardware keys stay in hardware). Unset uses hardware keys when available; hardware that is there and fails is an error ([Keys and attestation](../guide/keys.md)). |
+| `CBB_TPM` | Service on Linux, Windows, macOS | `off` creates new keys in files instead of a TPM 2.0 or Mac Secure Enclave (existing hardware keys stay in hardware). Unset uses hardware keys when available; hardware that is there and fails is an error ([Keys and attestation](../guide/keys.md)). |
 
 ### Servers and infrastructure
 
@@ -154,8 +154,8 @@ These variables do not affect standard installations. See
 | `CBB_TEST_UINPUT` | Go uinput helper tests | `1` fails tests instead of skipping when `/dev/uinput` is absent. |
 | `CBB_TEST_WAYLAND` | Go desktop connector tests | Runs clipboard tests against a live Wayland compositor. |
 | `CBB_TEST_X11` | Go desktop connector tests | Runs clipboard tests against a live X11 server. |
-| `CBB_TPM_REQUIRED` | Go TPM tests | Fails TPM tests instead of skipping when `swtpm` is missing. |
-| `CBB_TPM_SIMULATOR` | `cbb-helper` (`testhooks` build) and Go tests | `host:port` of a TPM simulator command port (platform port is `port + 1`). Ignored in release builds. |
+| `CBB_TPM_REQUIRED` | TPM tests of `cbb` and Go | Fails TPM tests instead of skipping when `swtpm` is missing. |
+| `CBB_TPM_SIMULATOR` | `cbb` and `cbb-helper` (`testhooks` builds) and Go tests | `host:port` of a TPM simulator command port (platform port is `port + 1`). Ignored in release builds. |
 | `CBB_UI_BROWSER` | Tray window tests | Path to Chrome, Chromium, or Edge binary for running tray UI tests. |
 | `CBB_UNLINKED` | ZX Spectrum Next simulated SD card | Directory where files deleted by `.cbb` are backed up for inspection. |
 | `CBB_UPDATE_SCREENSHOTS` | Tray window tests | Any non-empty value regenerates reference screenshots in `apps/desktop/testdata/screenshots`. |

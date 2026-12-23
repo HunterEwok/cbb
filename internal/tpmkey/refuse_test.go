@@ -35,10 +35,6 @@ func TestEveryCommandMayFail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sealed, err := tpm.Seal([]byte("a secret"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	if err := tpm.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -55,8 +51,6 @@ func TestEveryCommandMayFail(t *testing.T) {
 		"a new key":             func(t *tpmkey.TPM) error { _, err := t.NewKey(); return err },
 		"a new attestation key": func(t *tpmkey.TPM) error { _, err := t.NewAK(); return err },
 		"the endorsement key":   func(t *tpmkey.TPM) error { _, err := t.Endorsement(); return err },
-		"sealing":               func(t *tpmkey.TPM) error { _, err := t.Seal([]byte("a secret")); return err },
-		"unsealing":             func(t *tpmkey.TPM) error { _, err := t.Unseal(sealed); return err },
 		"loading and signing": func(t *tpmkey.TPM) error {
 			k, err := t.LoadKey(key.Blob())
 			if err != nil {
@@ -138,10 +132,6 @@ func TestStrangeBlobs(t *testing.T) {
 		t.Fatal(err)
 	}
 	key := k.Blob()
-	sealed, err := tpm.Seal([]byte("a secret"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	with := func(b tpmkey.Blob, f func(*tpmkey.Blob)) tpmkey.Blob {
 		b.Public, b.Private = bytes.Clone(b.Public), bytes.Clone(b.Private)
 		f(&b)
@@ -152,24 +142,11 @@ func TestStrangeBlobs(t *testing.T) {
 	private := func(b *tpmkey.Blob) { b.Private = b.Private[:1] }
 	parent := func(b *tpmkey.Blob) { b.Parent = 5 }
 	for name, b := range map[string]tpmkey.Blob{
-		"no public area": with(key, short), "a public area cut short": with(key, cut), "a sealed object": sealed,
+		"no public area": with(key, short), "a public area cut short": with(key, cut),
 		"no private area": with(key, private), "an unknown parent": with(key, parent),
 	} {
 		if _, err := tpm.LoadKey(b); err == nil {
 			t.Errorf("%s loaded as a key", name)
-		}
-	}
-	for name, b := range map[string]tpmkey.Blob{
-		"no public area": with(sealed, short), "a public area cut short": with(sealed, cut), "a key": key,
-		"no private area": with(sealed, private), "an unknown parent": with(sealed, parent),
-	} {
-		if _, err := tpm.Unseal(b); err == nil {
-			t.Errorf("%s unsealed", name)
-		}
-	}
-	for _, n := range []int{0, tpmkey.MaxSealed + 1} {
-		if _, err := tpm.Seal(make([]byte, n)); err == nil {
-			t.Errorf("%d bytes sealed", n)
 		}
 	}
 }

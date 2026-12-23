@@ -769,6 +769,10 @@
         <translation>هذا الجهاز ليس في أي مجموعة.</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>هذه ليست دعوة CBB.</translation>
     </message>
@@ -1998,6 +2002,10 @@
     <message>
         <source>This device was removed from the group.</source>
         <translation>أُزيل هذا الجهاز من المجموعة.</translation>
+    </message>
+    <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

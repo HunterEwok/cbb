@@ -92,13 +92,13 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 `get.sh` takes the release's archive for this architecture (`cbb-linux-amd64.tar.gz`,
 `-arm64`, `-armv7`, `-armv6`, `-mips` or `-mipsle`), checks it against `SHA256SUMS` and runs its
 `packaging/linux/install.sh`; `--no-helper` leaves `cbb-helper` out, which a small device
-without a desktop, a TPM or Bluetooth needs none of. It installs
+without a desktop or Bluetooth needs none of. It installs
 the program as `/usr/local/bin/cbb`, the `cbb` user and group, the
 service `cbb.service`, the tmux configuration, and, with your consent, mDNS and
 the member port from the local network in the firewall. `--port N`, `--console`, `--express`
 and `--no-firewall` work as on any computer ([the command reference](../docs/reference/cli.md#installers)).
 Running it again updates, and a device installed without the helper stays so. It refuses to
-leave out the helper of a device installed with it, since the helper may hold its keys.
+leave out the helper of a device installed with it: remove `cbb` there first, its group stays.
 Without curl, or for a binary you built, unpack the archive (or make one with
 `sh packaging/archive.sh`) and run `sudo sh cbb/packaging/linux/install.sh --no-helper cbb/cbb`. To remove it:
 `sudo sh /usr/local/share/cbb/uninstall.sh` (`--purge` also deletes the keys). To leave the

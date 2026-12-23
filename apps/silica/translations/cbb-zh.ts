@@ -769,6 +769,10 @@
         <translation>此设备不在任何群组中。</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>此设备的安全芯片中没有其群组的密钥。</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>这不是 CBB 邀请。</translation>
     </message>
@@ -1998,6 +2002,10 @@
     <message>
         <source>This device was removed from the group.</source>
         <translation>此设备已被移出群组。</translation>
+    </message>
+    <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>此设备的安全芯片中没有其群组的密钥。</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

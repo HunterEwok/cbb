@@ -430,6 +430,8 @@
   "Settings, commands and leaving": "Mipangilio, amri na kuondoka",
   "The user, the folder and the socket of the server on each system, what is closed to it, and what the service tells it.": "Mtumiaji, folda na soketi ya seva kwenye kila mfumo, kilichofungwa kwake, na kile ambacho huduma inaiambia.",
   "How a device checks the server, asks it, waits, connects again, and what it says when that fails.": "Jinsi kifaa kinavyokagua seva, kuiomba, kusubiri, kuunganisha tena, na kinachosema hilo linaposhindikana.",
+  "Keys in the TPM": "Funguo katika TPM",
+  "How `cbb` uses the TPM of a Linux or Windows computer: the commands, the protected session, how a chip is known again, the errors.": "Jinsi `cbb` inavyotumia TPM ya kompyuta ya Linux au Windows: amri, kipindi kilicholindwa, jinsi chipu inavyotambuliwa tena, na makosa.",
   "That server on a hub": "Seva hiyo kwenye kitovu",
   "The device's side of that server": "Upande wa kifaa wa seva hiyo",
   "What the devices of a group on the bus say to each other beside copies: the group's settings, commands, what is turned off, leaving.": "Vifaa vya kikundi vinaambiana nini kwenye basi zaidi ya nakala: mipangilio ya kikundi, amri, kilichozimwa na kuondoka.",
