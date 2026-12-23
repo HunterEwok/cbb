@@ -224,6 +224,39 @@ pub(crate) fn bit_string_bits(bits: u8, unused: u8) -> Vec<u8> {
     tagged(0x03, &[unused, bits])
 }
 
+/// Certificates of a CA that exists in a test only.
+#[cfg(any(test, feature = "testkit"))]
+pub mod testing {
+    use super::*;
+
+    /// A certificate for `names` (of the DNS) and for the key `point`, signed
+    /// by the CA whose [`self_signed`] certificate has the name `ca`.
+    pub fn issued(ca: &str, ca_key: &SigningKey, names: &[&str], point: &[u8]) -> Vec<u8> {
+        let alg = seq(&[&oid(&OID_ECDSA_SHA256)]);
+        let issuer = seq(&[&set(&[&seq(&[&oid(&OID_COMMON_NAME), &tagged(0x0c, ca.as_bytes())])])]);
+        let spki = seq(&[&seq(&[&oid(&OID_EC_PUBLIC_KEY), &oid(&OID_P256)]), &bit_string(point)]);
+        let names: Vec<u8> = names.iter().flat_map(|n| tagged(0x82, n.as_bytes())).collect();
+        let san = seq(&[&oid(&ObjectIdentifier::new_unwrap("2.5.29.17")), &tagged(0x04, &tagged(0x30, &names))]);
+        let tbs = seq(&[
+            &tagged(0xa0, &tagged(0x02, &[2])),
+            &tagged(0x02, &[1]),
+            &alg,
+            &issuer,
+            &seq(&[&tagged(0x17, b"700101000000Z"), &tagged(0x18, b"99991231235959Z")]),
+            &seq(&[]),
+            &spki,
+            &tagged(0xa3, &seq(&[&san])),
+        ]);
+        let sig: Signature = ca_key.sign(&tbs);
+        seq(&[&tbs, &alg, &bit_string(sig.to_der().as_bytes())])
+    }
+
+    /// The public point of a key, as [`issued`] takes it.
+    pub fn point(key: &SigningKey) -> Vec<u8> {
+        VerifyingKey::from(key).to_sec1_point(false).as_bytes().to_vec()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

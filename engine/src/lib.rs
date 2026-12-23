@@ -26,6 +26,8 @@ pub mod error;
 pub mod fake;
 #[cfg(feature = "json")]
 pub mod json;
+#[cfg(feature = "cpb")]
+pub mod mailbox;
 pub mod state;
 #[cfg(feature = "cpb")]
 pub mod whole;

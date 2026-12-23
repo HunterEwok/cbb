@@ -141,7 +141,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [announcement, api, cbor, connection, message, release, sheet, vless, wire, yubikey_object]
+        target: [announcement, api, cbor, connection, mailbox, message, release, sheet, vless, wire, yubikey_object]
     defaults:
       run:
         working-directory: core/

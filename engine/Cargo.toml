@@ -22,6 +22,8 @@ cbb-api = { path = "../api" }
 cbb-core = { path = "../core", features = ["std"], optional = true }
 # whole: the random name of a file being written.
 getrandom = { version = "0.4", optional = true }
+# mailbox: TLS with the trust of the system (src/mailbox/trust.rs).
+rustls = { version = "0.23.46", default-features = false, features = ["std"], optional = true }
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
 serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }
@@ -29,9 +31,15 @@ serde_json = { version = "1", optional = true }
 sha2 = { version = "0.11", optional = true }
 zeroize = { version = "1.9", features = ["alloc"], optional = true }
 
+# mailbox: a server's certificate is checked with the system's own trust on
+# Apple's systems and Windows, which keep no CA file that every app may read;
+# the others read the system's CA files.
+[target.'cfg(any(target_vendor = "apple", windows))'.dependencies]
+rustls-platform-verifier = { version = "0.7.1", optional = true }
+
 [features]
 # cpb: the engine on the Ciphered Private Bus (src/cpb.rs).
-cpb = ["json", "cbb-core/tls", "dep:getrandom", "dep:serde", "dep:sha2", "dep:zeroize"]
+cpb = ["json", "cbb-core/web", "dep:getrandom", "dep:rustls", "dep:rustls-platform-verifier", "dep:serde", "dep:sha2", "dep:zeroize"]
 # faults: the tests of a power cut stop the writing of a file at any step
 # (src/whole.rs); never in a release.
 faults = []
@@ -42,6 +50,9 @@ json = ["dep:cbb-core", "dep:serde_json"]
 # The test group of four devices (core/tests/group), which the tests of the
 # engine on the bus run.
 cpb = { workspace = true }
+# The server that the tests of the mailboxes talk to, and a CA for it.
+cbb-core = { path = "../core", features = ["std", "testkit"] }
+cbb-mailbox = { path = "../mailbox" }
 
 [[test]]
 name = "cpb"
@@ -49,6 +60,10 @@ required-features = ["cpb"]
 
 [[test]]
 name = "lan"
+required-features = ["cpb"]
+
+[[test]]
+name = "mailbox"
 required-features = ["cpb"]
 
 [[test]]

@@ -25,8 +25,10 @@ use std::path::{Path, PathBuf};
 use cbb_core::bytes::{hex, random_bytes, sha256};
 use cbb_core::error::{Error, Result};
 
+pub mod places;
+
 use crate::limits::{Room, Slot};
-use crate::names::{Id, Name, Tag, unhex};
+use cbb_core::mailbox::names::{Id, Name, Tag, unhex};
 
 /// The head of a file: eight bytes that say what it is, 48 bytes of fields,
 /// and the start of their SHA-256.
@@ -65,7 +67,7 @@ pub struct Found {
 pub struct Disk {
     dir: PathBuf,
     /// Held until the server ends; the system gives it back.
-    _lock: File,
+    lock: File,
     /// How many steps the tests let it do.
     #[cfg(test)]
     pub steps: std::sync::atomic::AtomicI64,
@@ -196,7 +198,7 @@ impl Disk {
         }
         let d = Disk {
             dir: dir.to_path_buf(),
-            _lock: lock,
+            lock,
             #[cfg(test)]
             steps: std::sync::atomic::AtomicI64::new(i64::MAX),
             #[cfg(test)]
@@ -212,7 +214,7 @@ impl Disk {
         for old in ["copies", "tmp"] {
             missing_ok(fs::remove_dir_all(self.dir.join(old)))?;
         }
-        for new in ["boxes", "copies", "tmp"] {
+        for new in ["boxes", "copies", "groups", "tmp"] {
             private_dir(&self.dir.join(new))?;
         }
         sync_dir(&self.dir)
@@ -263,7 +265,7 @@ impl Disk {
 
     fn item_path(&self, name: &Name, slot: Slot, tag: &Tag, id: &Id) -> PathBuf {
         let id = hex(&id.0);
-        match slot.room() {
+        match Room::of(slot) {
             Room::Copies => self.dir.join("copies").join(&id[..2]).join(id),
             Room::Others => self.box_dir(name).join(format!("{}-{}-{id}", slot.text(), hex(&tag.0))),
         }
@@ -319,7 +321,7 @@ impl Disk {
     pub fn remove(&self, name: &Name, slot: Slot, tag: &Tag, id: &Id, holds: bool) -> io::Result<()> {
         self.step()?;
         missing_ok(fs::remove_file(self.item_path(name, slot, tag, id)))?;
-        if holds && slot.room() == Room::Others {
+        if holds && Room::of(slot) == Room::Others {
             return match sync_dir(&self.box_dir(name)) {
                 // The mailbox went meanwhile, and the item with it.
                 Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
@@ -345,6 +347,12 @@ impl Disk {
             missing_ok(sync_dir(above))?;
         }
         missing_ok(fs::remove_dir_all(hidden))
+    }
+
+    /// Gives the folder back before the program ends.
+    pub fn unlock(&self) {
+        // If the system refuses, it does so at the end.
+        let _ = self.lock.unlock();
     }
 
     /// Writes the server's clock and the date beside it, both in
@@ -500,19 +508,23 @@ impl Upload<'_> {
         if self.left > 0 {
             return Err(io::ErrorKind::UnexpectedEof.into());
         }
-        if self.slot.room() == Room::Others { self.file.sync_all() } else { Ok(()) }
+        if Room::of(self.slot) == Room::Others { self.file.sync_all() } else { Ok(()) }
     }
 
     /// Makes it the mailbox's item, in one step.
     pub fn show(&mut self, name: &Name, tag: &Tag, id: &Id) -> io::Result<()> {
         self.disk.step()?;
         let to = self.disk.item_path(name, self.slot, tag, id);
-        if self.slot.room() == Room::Copies
+        if Room::of(self.slot) == Room::Copies
             && let Some(above) = to.parent()
         {
             private_dir(above)?;
         }
-        fs::rename(&self.tmp, &to)?;
+        self.rename(&to)
+    }
+
+    fn rename(&mut self, to: &Path) -> io::Result<()> {
+        fs::rename(&self.tmp, to)?;
         self.done = true;
         Ok(())
     }
@@ -520,7 +532,7 @@ impl Upload<'_> {
     /// Has the change on the disk, where the slot asks for it.
     pub fn keep(&self, name: &Name) -> io::Result<()> {
         self.disk.step()?;
-        if self.slot.room() == Room::Others {
+        if Room::of(self.slot) == Room::Others {
             missing_ok(sync_dir(&self.disk.box_dir(name)))?;
         }
         Ok(())

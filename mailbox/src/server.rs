@@ -24,14 +24,16 @@ use crate::clock::Clock;
 use crate::disk::Disk;
 use crate::fail::{Code, Fail, Result};
 use crate::gate::{Gate, Held, What};
-use crate::http::{Answer, BYTES, CBOR, Head, Method, Place, next};
-use crate::limits::{Slot, Tier, Times, Totals};
+use crate::http::{Answer, BYTES, CBOR, Head, Method, Target, next};
+use crate::limits::{Slot, Tier, Times, Totals, check_tier};
 use crate::live::{Conn, LEAST, Lives};
-use crate::names::Tag;
 use crate::net::{Cut, Pace, Wire};
+use crate::places::{Given, Shown};
 use crate::sys::{Waker, poll, ready, watch};
 use crate::tls::{Keys, Tls};
 use crate::{Log, lock};
+use cbb_core::mailbox::names::{Id, Tag};
+use cbb_core::mailbox::place::Note;
 
 /// How a client reaches the server.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -156,7 +158,7 @@ impl Server {
     pub fn start(cfg: Config) -> CoreResult<Server> {
         let shares = matches!(cfg.openers, Openers::Anyone);
         for t in &cfg.tiers {
-            t.check()?;
+            check_tier(t)?;
         }
         cfg.totals.check(&cfg.tiers, shares)?;
         let mut totals = cfg.totals;
@@ -184,7 +186,7 @@ impl Server {
             }
         };
         let gate = Gate::new(&totals, shares);
-        let set = Settings { openers: cfg.openers, tiers: cfg.tiers, others: totals.others };
+        let set = Settings { openers: cfg.openers, tiers: cfg.tiers, others: totals.others, group: totals.group };
         let boxes = Boxes::open(disk, gate.clone(), cfg.clock.clone(), set, cfg.log.clone())?;
         let system = |e| Error::with(cbb_core::en!("cannot start the server"), e);
         let listeners = listen(cfg.listen)?;
@@ -267,10 +269,16 @@ impl Server {
             let left = until.saturating_duration_since(Instant::now());
             n = self.s.ended.wait_timeout(n, left).unwrap_or_else(|e| e.into_inner()).0;
         }
+        let all = *n == 0;
         drop(n);
         self.s.lives.stop();
         if let Err(f) = self.s.boxes.save_clock() {
             self.s.note(&f);
+        }
+        if all {
+            // Nobody writes any more: the next server may have the folder,
+            // also before the last thread is quite gone.
+            self.s.boxes.leave();
         }
         (self.s.log)("mailbox: stopped");
     }
@@ -522,8 +530,10 @@ impl Shared {
             if self.stopping() {
                 return;
             }
-            if let Err(f) = self.boxes.expire() {
-                self.note(&f);
+            for r in [self.boxes.expire(), self.boxes.expire_places()] {
+                if let Err(f) = r {
+                    self.note(&f);
+                }
             }
             if minute.elapsed() >= Duration::from_secs(60) {
                 minute = Instant::now();
@@ -573,20 +583,25 @@ impl Drop for End<'_> {
 
 /// The line of a request in debug mode: nothing in it tells whose it was.
 fn said_request(h: &Head, bytes: u64, status: u16, took: Duration, f: Option<&Fail>) -> String {
-    let what = match (h.method, Place::of(&h.path).ok()) {
-        (Method::Get, Some(Place::Server)) => "server",
-        (Method::Put, Some(Place::Box(_))) => "open",
-        (Method::Delete, Some(Place::Box(_))) => "close",
-        (Method::Get, Some(Place::Live(_))) => "live",
-        (Method::Post, Some(Place::Live(_))) => "send",
-        (Method::Get, Some(Place::Items(_))) => "list",
-        (Method::Put, Some(Place::Item(..))) => "put",
-        (Method::Get, Some(Place::Item(..))) => "get",
-        (Method::Delete, Some(Place::Item(..))) => "drop",
+    let what = match (h.method, Target::of(&h.path).ok()) {
+        (Method::Get, Some(Target::Server)) => "server",
+        (Method::Put, Some(Target::Box(_))) => "open",
+        (Method::Delete, Some(Target::Box(_))) => "close",
+        (Method::Get, Some(Target::Live(_))) => "live",
+        (Method::Post, Some(Target::Live(_))) => "send",
+        (Method::Get, Some(Target::Items(_))) => "list",
+        (Method::Put, Some(Target::Item(..))) => "put",
+        (Method::Get, Some(Target::Item(..))) => "get",
+        (Method::Delete, Some(Target::Item(..))) => "drop",
+        (Method::Put, Some(Target::Group(_))) => "group put",
+        (Method::Get, Some(Target::Group(_))) => "group get",
+        (Method::Put, Some(Target::Note(_, Note::Began))) => "group began",
+        (Method::Delete, Some(Target::Note(_, Note::Began))) => "group not begun",
+        (Method::Put, Some(Target::Note(_, Note::Used))) => "group used",
         _ => "another request",
     };
-    let slot = match Place::of(&h.path) {
-        Ok(Place::Item(_, slot, _)) => format!(" {}", slot.text()),
+    let slot = match Target::of(&h.path) {
+        Ok(Target::Item(_, slot, _)) => format!(" {}", slot.text()),
         _ => String::new(),
     };
     let why = f.map_or(String::new(), |f| format!(", {} {}", f.code.text(), f.details));
@@ -620,9 +635,24 @@ impl Seat {
     }
 }
 
+/// The head of so many bytes in CBOR, in its shortest form.
+fn bytes_head(n: u64) -> Vec<u8> {
+    let b = n.to_be_bytes();
+    let (kind, from) = match n {
+        0..24 => return vec![0x40 | b[7]],
+        24..0x100 => (0x58, 7),
+        0x100..0x1_0000 => (0x59, 6),
+        0x1_0000..0x1_0000_0000 => (0x5a, 4),
+        _ => (0x5b, 0),
+    };
+    let mut out = vec![kind];
+    out.extend_from_slice(b.get(from..).unwrap_or_default());
+    out
+}
+
 /// An owner's connection on its way to the threads that watch them.
 struct Live {
-    name: crate::names::Name,
+    name: cbb_core::mailbox::names::Name,
     queue: Arc<crate::live::Queue>,
 }
 
@@ -653,10 +683,10 @@ struct Talk<'a> {
 impl Talk<'_> {
     fn answer(&mut self, h: &mut Head) -> Result<Next> {
         let source = self.source(h)?;
-        let place = Place::of(&h.path);
+        let place = Target::of(&h.path);
         let units = match (h.method, &place) {
-            (Method::Put | Method::Delete, Ok(Place::Box(_))) => LASTING_REQUEST,
-            (Method::Put | Method::Delete, Ok(Place::Item(_, slot, _))) if *slot != Slot::Copy => LASTING_REQUEST,
+            (Method::Put | Method::Delete, Ok(Target::Box(_) | Target::Group(_) | Target::Note(..))) => LASTING_REQUEST,
+            (Method::Put | Method::Delete, Ok(Target::Item(_, slot, _))) if *slot != Slot::Copy => LASTING_REQUEST,
             _ => REQUEST,
         };
         self.s.gate.work(source, units, self.s.clock.boot())?;
@@ -664,7 +694,10 @@ impl Talk<'_> {
             return Err(Fail::new(Code::Stopping).after(5));
         }
         let place = place?;
-        let has_body = matches!((h.method, place), (Method::Put, Place::Item(..)) | (Method::Post, Place::Live(_)));
+        let has_body = matches!(
+            (h.method, place),
+            (Method::Put, Target::Item(..) | Target::Group(_) | Target::Note(..)) | (Method::Post, Target::Live(_))
+        );
         match h.length {
             None if has_body => return Err(Fail::new(Code::NoLength)),
             Some(0) if has_body => return Err(Fail::why(Code::Malformed, "an empty body")),
@@ -674,23 +707,23 @@ impl Talk<'_> {
         let size = h.length.unwrap_or(0);
         let boxes = &self.s.boxes;
         match (h.method, place) {
-            (Method::Get, Place::Server) => self.cbor(self.about()),
-            (Method::Put, Place::Box(name)) => {
+            (Method::Get, Target::Server) => self.cbor(self.about()),
+            (Method::Put, Target::Box(name)) => {
                 let tier = boxes.open_box(&name, &h.token()?, h.entry()?.as_ref(), source)?;
                 let mut e = Encoder::new();
                 tier.encode(&mut e);
                 self.cbor(e.finish())
             }
-            (Method::Delete, Place::Box(name)) => {
+            (Method::Delete, Target::Box(name)) => {
                 boxes.close_box(&name, &h.token()?)?;
                 self.empty()
             }
-            (Method::Get, Place::Live(name)) => {
+            (Method::Get, Target::Live(name)) => {
                 let queue = self.s.lives.queue();
                 boxes.attach(&name, &h.token()?, source, &queue)?;
                 Ok(Next::Live(Live { name, queue }))
             }
-            (Method::Post, Place::Live(name)) => {
+            (Method::Post, Target::Live(name)) => {
                 let token = h.token()?;
                 let meter = boxes.may_send(&name, &token, size)?;
                 let held = self.s.gate.take(What::Waiting, source, size.max(LEAST))?;
@@ -704,8 +737,8 @@ impl Talk<'_> {
                 boxes.send(&name, &token, message, held)?;
                 self.empty()
             }
-            (Method::Get, Place::Items(name)) => self.list(boxes.list(&name, &h.token()?)?, source),
-            (Method::Put, Place::Item(name, slot, tag)) => {
+            (Method::Get, Target::Items(name)) => self.list(boxes.list(&name, &h.token()?)?, source),
+            (Method::Put, Target::Item(name, slot, tag)) => {
                 let (token, life) = (h.token()?, h.life()?);
                 let mut put = boxes.put(&name, &token, Wish { slot, tag, size, life }, source, self.arrived)?;
                 self.seat.body(source)?;
@@ -719,15 +752,89 @@ impl Talk<'_> {
                 }
                 self.cbor(e.finish())
             }
-            (Method::Get, Place::Item(name, slot, tag)) => self.item(h, &name, slot, &tag, source),
-            (Method::Delete, Place::Item(name, slot, tag)) => {
+            (Method::Get, Target::Item(name, slot, tag)) => self.item(h, &name, slot, &tag, source),
+            (Method::Delete, Target::Item(name, slot, tag)) => {
                 let token = h.token()?;
                 let id = h.id("if-match")?.ok_or_else(|| Fail::why(Code::Malformed, "no If-Match"))?;
                 boxes.drop_item(&name, &token, slot, &tag, &id)?;
                 self.empty()
             }
+            (Method::Put, Target::Group(p)) => {
+                let mut put = boxes.put_copy(&p, self.shown(h)?, size, source, self.arrived)?;
+                self.seat.body(source)?;
+                self.receive(&|_| Duration::ZERO, |b| put.write(b))?;
+                self.changed(put.done()?)
+            }
+            (Method::Get, Target::Group(p)) => self.group(boxes.read_place(&p)?, source),
+            (Method::Put, Target::Note(p, note)) => {
+                let shown = self.shown(h)?;
+                boxes.may_note(&p, note, &shown, size)?;
+                self.seat.body(source)?;
+                let mut bytes = Vec::new();
+                self.receive(&|_| Duration::ZERO, |b| {
+                    bytes.extend_from_slice(b);
+                    Ok(())
+                })?;
+                self.changed(boxes.put_note(&p, note, &shown, bytes, source)?)
+            }
+            (Method::Delete, Target::Note(p, Note::Began)) => {
+                let token = h.token()?;
+                let id = h.id("if-match")?.ok_or_else(|| Fail::why(Code::Malformed, "no If-Match"))?;
+                boxes.drop_began(&p, token, id, source)?;
+                self.empty()
+            }
             _ => Err(Fail::new(Code::Unknown)),
         }
+    }
+
+    /// What a change of a place shows of its right.
+    fn shown(&self, h: &Head) -> Result<Shown> {
+        Ok(Shown { token: h.token()?, other: h.other()?, entry: h.entry()?, replaces: h.replaces()? })
+    }
+
+    /// The answer to a put of a copy or of a note.
+    fn changed(&mut self, id: Id) -> Result<Next> {
+        let mut e = Encoder::new();
+        e.map(1).uint(0).bytes(&id.0);
+        self.cbor(e.finish())
+    }
+
+    /// The copy of a group and its notes. The copy goes from the disk to the
+    /// client in pieces, between the head of the map and the rest of it.
+    fn group(&mut self, g: Given, source: Source) -> Result<Next> {
+        let notes = [(3, &g.state.began), (5, &g.state.used)];
+        let notes = || notes.iter().filter_map(|(k, n)| n.as_ref().map(|n| (*k, n)));
+        let mut head = Encoder::new();
+        head.map(if g.copy.is_some() { 3 } else { 0 } + 2 * notes().count());
+        let mut head = head.finish();
+        let mut rest = Vec::new();
+        let mut put = |k: u64, f: &dyn Fn(&mut Encoder)| {
+            let mut e = Encoder::new();
+            e.uint(k);
+            f(&mut e);
+            rest.append(&mut e.finish());
+        };
+        if let Some((i, _)) = &g.copy {
+            put(1, &|e| {
+                e.bytes(&i.id.0).uint(2).uint(g.lay / 1000);
+            });
+        }
+        for (k, (id, b)) in notes() {
+            put(k, &|e| {
+                e.bytes(b).uint(k + 1).bytes(&id.0);
+            });
+        }
+        let (size, file) = g.copy.map_or((0, None), |(i, f)| (i.size, Some(f)));
+        if file.is_some() {
+            head.push(0);
+            head.append(&mut bytes_head(size));
+        }
+        self.seat.body(source)?;
+        let all = (head.len() + rest.len()) as u64 + size;
+        let mut file = file.map(|f| f.take(size));
+        let none: &mut dyn Read = &mut std::io::empty();
+        let file: &mut dyn Read = file.as_mut().map_or(none, |f| f);
+        self.give(Answer::with(200, CBOR, all), &mut (&head[..]).chain(file).chain(&rest[..]), all, &|_| Duration::ZERO)
     }
 
     /// Whom the request is charged to.
@@ -745,7 +852,7 @@ impl Talk<'_> {
     fn about(&self) -> Vec<u8> {
         let (boxes, mut e) = (&self.s.boxes, Encoder::new());
         let entry = boxes.needs_entry();
-        e.map(1 + usize::from(entry));
+        e.map(2 + usize::from(entry));
         if entry {
             e.uint(0).uint(1);
         }
@@ -753,6 +860,7 @@ impl Talk<'_> {
         for t in boxes.tiers() {
             t.encode(&mut e);
         }
+        e.uint(2).uint(self.s.boxes.group_max());
         e.finish()
     }
 
@@ -795,13 +903,16 @@ impl Talk<'_> {
         self.send(Answer::with(200, CBOR, body.len() as u64), &body)
     }
 
-    fn list(&mut self, items: Vec<(Slot, Tag, crate::disk::Item)>, source: Source) -> Result<Next> {
+    fn list(&mut self, (items, more): (Vec<(Slot, Tag, crate::disk::Item)>, bool), source: Source) -> Result<Next> {
         let now = self.s.boxes.now();
         let mut e = Encoder::new();
-        e.map(1).uint(0).array(items.len());
+        e.map(1 + usize::from(more)).uint(0).array(items.len());
         for (slot, tag, i) in items {
             e.map(6).uint(0).text(slot.text()).uint(1).bytes(&tag.0).uint(2).bytes(&i.id.0).uint(3).uint(i.size);
             e.uint(4).uint(now.saturating_sub(i.arrived)).uint(5).uint(i.until.saturating_sub(now));
+        }
+        if more {
+            e.uint(1).uint(1);
         }
         let body = e.finish();
         if body.len() <= SMALL {
@@ -812,7 +923,14 @@ impl Talk<'_> {
         self.give(a, &mut &body[..], body.len() as u64, &|_| Duration::ZERO)
     }
 
-    fn item(&mut self, h: &Head, name: &crate::names::Name, slot: Slot, tag: &Tag, source: Source) -> Result<Next> {
+    fn item(
+        &mut self,
+        h: &Head,
+        name: &cbb_core::mailbox::names::Name,
+        slot: Slot,
+        tag: &Tag,
+        source: Source,
+    ) -> Result<Next> {
         let boxes = &self.s.boxes;
         let (item, meter) = boxes.item(name, &h.token()?, slot, tag)?;
         let from = h.range().filter(|(from, id)| *id == item.id && *from < item.size).map(|(from, _)| from);

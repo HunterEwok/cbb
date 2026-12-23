@@ -65,6 +65,8 @@ Each verdict line has one of four values:
     the same bytes.
   - `connection`: What a neighbour sends over a connection it made: nothing before its proof, and
     chunk-size independence.
+  - `mailbox`: What a [server with mailboxes](mailbox.md) answers, its link, and chunk-size
+    independence of its live connection.
   - `message`: A message of another device of the group: what is read says the same when it is
     written again.
   - `release`: Signed release file parsing.

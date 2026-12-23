@@ -440,11 +440,11 @@ this table.
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;
 - the proof that a device's key is in its hardware;
-- the way over the internet;
+- the way over the internet, on the [device's side](mailbox-client.md) of the server with mailboxes;
 - the sealed copy for a sleeping device, pushes and waking: the phones hand their push token to the
   core already;
-- the device's side of the [server with mailboxes](mailbox.md), and the copy of the group on that
-  server, which has the return secret;
+- the sealed copy of the group, which has the return secret, for the place that the
+  [server](mailbox.md#the-copy-of-the-group) keeps;
 - the window in which a new device finds the group on the local network, and its first local secret.
 
 ## Tests

@@ -21,10 +21,12 @@ use crate::clock::{Clock, ms};
 use crate::disk::{Disk, Found, Item, Meta, Upload};
 use crate::fail::{Code, Fail, Result};
 use crate::gate::{Gate, Held, What};
-use crate::limits::{BOX_LIFE, Slot, Tier};
+use crate::limits::{BOX_LIFE, LIST_MAX, Room, Slot, Tier};
 use crate::live::{Queue, SUPERSEDED};
-use crate::names::{Id, Name, Tag, Token, hash, owns, put_token_of};
+use crate::places::Places;
 use crate::{Log, lock};
+use cbb_core::mailbox::names::{Id, Name, Tag, Token, hash, owns, put_token_of};
+use cbb_core::mailbox::place::Entry;
 
 /// Who may open a mailbox here.
 #[derive(Clone, Copy)]
@@ -34,6 +36,18 @@ pub enum Openers {
     Group([u8; 32]),
     /// Whoever has a pass for a tier, or nothing where tier 0 is on.
     Anyone,
+}
+
+/// An item as a list shows it.
+pub type Listed = (Slot, Tag, Item);
+
+/// What gives the right to open a mailbox.
+#[derive(Clone, Copy)]
+enum Right<'a> {
+    /// The entry that the request shows.
+    Shown(Option<&'a Token>),
+    /// A place that was found to give it.
+    Place,
 }
 
 /// The speed of one mailbox, which all its requests share.
@@ -60,7 +74,7 @@ struct Stored {
 
 /// What one sender has in one slot.
 #[derive(Default)]
-struct Entry {
+struct Shelf {
     stored: Option<Stored>,
     /// The puts under way: their order and what each counts for.
     pending: Vec<(u64, u64)>,
@@ -69,11 +83,11 @@ struct Entry {
     floor: u64,
 }
 
-impl Entry {
+impl Shelf {
     /// What it takes of the mailbox's room: a newer item counts in place of
     /// the older from the start of the put.
     fn charge(&self, slot: Slot) -> u64 {
-        let stored = self.stored.as_ref().map_or(0, |s| slot.room().charge(s.item.size));
+        let stored = self.stored.as_ref().map_or(0, |s| Room::of(slot).charge(s.item.size));
         self.pending.iter().map(|p| p.1).fold(stored, u64::max)
     }
 }
@@ -84,7 +98,7 @@ struct Mailbox {
     put_hash: [u8; 32],
     tier: Tier,
     until: u64,
-    entries: HashMap<(Slot, Tag), Entry>,
+    entries: HashMap<(Slot, Tag), Shelf>,
     /// What the entries count for, by room.
     used: [u64; 2],
     live: Option<(Arc<Queue>, Held)>,
@@ -114,14 +128,15 @@ pub struct Arrival {
 
 pub struct Boxes {
     state: Mutex<State>,
-    disk: Disk,
-    gate: Arc<Gate>,
+    pub(crate) disk: Disk,
+    pub(crate) gate: Arc<Gate>,
+    pub(crate) places: Places,
     clock: Arc<dyn Clock>,
     /// The server's clock at the start, and the time since boot then.
     start: (u64, Duration),
     tiers: Vec<Tier>,
     others: u64,
-    log: Log,
+    pub(crate) log: Log,
 }
 
 /// What opening and using mailboxes needs to know.
@@ -131,6 +146,8 @@ pub struct Settings {
     pub tiers: Vec<Tier>,
     /// The room of one mailbox beside `copy`.
     pub others: u64,
+    /// The largest copy of a group.
+    pub group: u64,
 }
 
 fn meter(t: &Tier, now: Duration) -> Arc<Meter> {
@@ -155,6 +172,8 @@ impl Boxes {
         log: Log,
     ) -> cbb_core::error::Result<Boxes> {
         let (found, spoiled) = disk.load()?;
+        let (places, more) = disk.load_places()?;
+        let spoiled = spoiled + more;
         if spoiled > 0 {
             log(&cbb_core::said!("mailbox: threw away {spoiled} files that were not whole"));
         }
@@ -168,8 +187,10 @@ impl Boxes {
                 None => 0,
             };
         let items = || found.iter().flat_map(|b| &b.items);
-        now = items().map(|(_, _, i)| i.arrived).fold(now, u64::max);
-        let order = items().map(|(_, _, i)| i.order).max().unwrap_or(0);
+        let copies = || places.iter().filter_map(|p| p.copy.as_ref());
+        now = items().map(|(_, _, i)| i.arrived).chain(copies().map(|i| i.arrived)).fold(now, u64::max);
+        let order = items().map(|(_, _, i)| i.order).chain(copies().map(|i| i.order)).max().unwrap_or(0);
+        let places = Places::found(places, &gate, set.group).map_err(|f| Error::msg(f.details))?;
         let mut st = State {
             openers: set.openers,
             boxes: HashMap::new(),
@@ -186,6 +207,7 @@ impl Boxes {
             state: Mutex::new(st),
             disk,
             gate,
+            places,
             clock,
             start: (now, boot),
             tiers: set.tiers,
@@ -203,6 +225,11 @@ impl Boxes {
     /// The server's clock, in milliseconds.
     pub fn now(&self) -> u64 {
         self.start.0.saturating_add(ms(self.clock.boot().saturating_sub(self.start.1)))
+    }
+
+    /// Lets another server have the folder.
+    pub fn leave(&self) {
+        self.disk.unlock();
     }
 
     pub fn save_clock(&self) -> Result<()> {
@@ -225,16 +252,41 @@ impl Boxes {
         matches!(lock(&self.state).openers, Openers::Group(_))
     }
 
+    /// The largest copy of a group.
+    pub fn group_max(&self) -> u64 {
+        self.places.most
+    }
+
+    pub(crate) fn running(&self) -> Result<()> {
+        lock(&self.state).running()
+    }
+
+    /// Whether what a new place shows is the present entry, where it needs
+    /// one.
+    pub(crate) fn checks_entry(&self, entry: Option<&Token>) -> Result<()> {
+        match lock(&self.state).openers {
+            Openers::Group(h) if !entry.is_some_and(|e| ct_eq(&hash(e), &h)) => Err(Fail::new(Code::Entry)),
+            _ => Ok(()),
+        }
+    }
+
+    pub(crate) fn is_open(&self, name: &Name) -> bool {
+        lock(&self.state).boxes.get(name).is_some_and(|b| b.until > self.now())
+    }
+
     pub fn tiers(&self) -> &[Tier] {
         &self.tiers
     }
 
     /// The tier that an opening gets. This is the one place that decides it:
     /// the number on a pass will come in here.
-    fn tier_of(&self, openers: &Openers, entry: Option<&Token>) -> Result<Tier> {
+    fn tier_of(&self, openers: &Openers, right: Right<'_>) -> Result<Tier> {
         let (tier, code) = match openers {
             Openers::Group(h) => {
-                let right = entry.is_some_and(|e| ct_eq(&hash(e), h));
+                let right = match right {
+                    Right::Shown(entry) => entry.is_some_and(|e| ct_eq(&hash(e), h)),
+                    Right::Place => true,
+                };
                 (self.tiers.first().filter(|_| right), Code::Entry)
             }
             Openers::Anyone => (self.tiers.iter().find(|t| t.number == 0), Code::Pass),
@@ -243,14 +295,24 @@ impl Boxes {
     }
 
     /// Opens the mailbox of an owner, or prolongs it.
-    pub fn open_box(&self, name: &Name, secret: &Token, entry: Option<&Token>, source: Source) -> Result<Tier> {
+    pub fn open_box(&self, name: &Name, secret: &Token, entry: Option<&Entry>, source: Source) -> Result<Tier> {
         if !owns(secret, name) {
             return Err(Fail::new(Code::Refused));
         }
+        match entry {
+            None => self.open_with(name, secret, Right::Shown(None), source),
+            Some(Entry::Group(e)) => self.open_with(name, secret, Right::Shown(Some(e)), source),
+            // Where nobody needs an entry, a place gives nothing more.
+            Some(Entry::Place(..)) if !self.needs_entry() => self.open_with(name, secret, Right::Shown(None), source),
+            Some(Entry::Place(p, t)) => self.opens(p, t, name, || self.open_with(name, secret, Right::Place, source)),
+        }
+    }
+
+    fn open_with(&self, name: &Name, secret: &Token, right: Right<'_>, source: Source) -> Result<Tier> {
         loop {
             // An old one of the same name goes with its files first.
             self.expire_box(name)?;
-            if let Some(tier) = self.try_open(name, secret, entry, source)? {
+            if let Some(tier) = self.try_open(name, secret, right, source)? {
                 return Ok(tier);
             }
         }
@@ -258,11 +320,11 @@ impl Boxes {
 
     /// Opens the mailbox, unless it was opened or closed at the same moment:
     /// then the caller looks at it anew.
-    fn try_open(&self, name: &Name, secret: &Token, entry: Option<&Token>, source: Source) -> Result<Option<Tier>> {
+    fn try_open(&self, name: &Name, secret: &Token, right: Right<'_>, source: Source) -> Result<Option<Tier>> {
         let (tier, exists) = {
             let st = lock(&self.state);
             st.running()?;
-            (self.tier_of(&st.openers, entry)?, st.boxes.contains_key(name))
+            (self.tier_of(&st.openers, right)?, st.boxes.contains_key(name))
         };
         let mut held = if exists { None } else { Some(self.gate.take(What::Boxes, source, 1)?) };
         let put_hash = hash(&put_token_of(secret));
@@ -275,7 +337,7 @@ impl Boxes {
             let st = &mut *guard;
             st.running()?;
             // The entry may have changed while the disk wrote.
-            self.tier_of(&st.openers, entry)?;
+            self.tier_of(&st.openers, right)?;
             if exists != st.boxes.contains_key(name) {
                 return Ok(None);
             }
@@ -403,7 +465,7 @@ impl Boxes {
     /// charges it.
     pub fn put(&self, name: &Name, token: &Token, wish: Wish, source: Source, arrived: Arrival) -> Result<Put<'_>> {
         let Wish { slot, tag, size, life } = wish;
-        let charge = slot.room().charge(size);
+        let charge = Room::of(slot).charge(size);
         let (generation, meter) = {
             let mut st = lock(&self.state);
             st.running()?;
@@ -413,7 +475,7 @@ impl Boxes {
             let before = e.charge(slot);
             e.pending.push((arrived.order, charge));
             let after = e.charge(slot);
-            let room = slot.room() as usize;
+            let room = Room::of(slot) as usize;
             let most = if slot == Slot::Copy { b.tier.room } else { self.others };
             b.used[room] = b.used[room] - before + after;
             let full = b.used[room] > most;
@@ -433,7 +495,7 @@ impl Boxes {
             size,
         };
         let mut put = Put { boxes: self, name: *name, slot, tag, item, generation, meter, file: None, held: None };
-        put.held = Some(self.gate.take(slot.room().into(), source, charge)?);
+        put.held = Some(self.gate.take(Room::of(slot).into(), source, charge)?);
         put.file = Some(self.disk.begin(slot, &item).map_err(|e| Fail::disk("cannot write an item", e))?);
         Ok(put)
     }
@@ -456,8 +518,9 @@ impl Boxes {
         }
     }
 
-    /// What is kept, the item put last first.
-    pub fn list(&self, name: &Name, secret: &Token) -> Result<Vec<(Slot, Tag, Item)>> {
+    /// What is kept, the item put last first: as many as a list holds, and
+    /// whether there are more.
+    pub fn list(&self, name: &Name, secret: &Token) -> Result<(Vec<Listed>, bool)> {
         let mut st = lock(&self.state);
         let now = self.now();
         let b = st.owned(name, secret, now)?;
@@ -468,7 +531,9 @@ impl Boxes {
             .filter(|(_, _, i)| i.until > now)
             .collect();
         all.sort_unstable_by_key(|(_, _, i)| std::cmp::Reverse(i.order));
-        Ok(all)
+        let more = all.len() > LIST_MAX;
+        all.truncate(LIST_MAX);
+        Ok((all, more))
     }
 
     /// One item, without its bytes.
@@ -572,7 +637,8 @@ impl Boxes {
     /// The mailboxes, the bytes on the disk and the live connections.
     pub fn counts(&self) -> [u64; 3] {
         let g = &self.gate;
-        [g.held(What::Boxes), g.held(What::Copies) + g.held(What::Others), g.held(What::Lives)]
+        let bytes = [What::Copies, What::Others, What::Groups].map(|w| g.held(w)).iter().sum();
+        [g.held(What::Boxes), bytes, g.held(What::Lives)]
     }
 
     #[cfg(test)]
@@ -615,11 +681,11 @@ impl State {
         items.sort_unstable_by_key(|(_, _, i)| i.order);
         for (slot, tag, item) in items {
             let e = m.entries.entry((slot, tag)).or_default();
-            let charge = slot.room().charge(item.size);
-            m.used[slot.room() as usize] += charge;
-            let stored = Stored { item, _held: take(slot.room().into(), charge)? };
+            let charge = Room::of(slot).charge(item.size);
+            m.used[Room::of(slot) as usize] += charge;
+            let stored = Stored { item, _held: take(Room::of(slot).into(), charge)? };
             if let Some(o) = e.stored.replace(stored) {
-                m.used[slot.room() as usize] -= slot.room().charge(o.item.size);
+                m.used[Room::of(slot) as usize] -= Room::of(slot).charge(o.item.size);
                 self.due.remove(&(o.item.until, b.name, Some((slot, tag))));
                 old.push((b.name, slot, tag, o.item.id));
             }
@@ -678,7 +744,7 @@ impl Mailbox {
     }
 
     fn recount(&mut self, key: &(Slot, Tag), before: u64, after: u64) {
-        let used = &mut self.used[key.0.room() as usize];
+        let used = &mut self.used[Room::of(key.0) as usize];
         *used = *used - before + after;
         if self.entries.get(key).is_some_and(|e| e.stored.is_none() && e.pending.is_empty()) {
             self.entries.remove(key);

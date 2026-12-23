@@ -3,14 +3,15 @@
 
 //! The names, tags, IDs and tokens of the format: lower-case hexadecimal of
 //! a fixed length, and what follows from an owner's secret (docs/mailbox.md,
-//! "Who may do what").
+//! "Who may do what"), and the slots of a mailbox.
 
-use std::fmt;
+use core::fmt;
 
-use cbb_core::secret::ct_eq;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use zeroize::Zeroizing;
+
+use crate::secret::ct_eq;
 
 /// A mailbox's name.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -24,7 +25,11 @@ pub struct Tag(pub [u8; 16]);
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Id(pub [u8; 16]);
 
-/// A token as a request shows it; it is wiped when it goes.
+/// The place of a group's copy.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Place(pub [u8; 32]);
+
+/// A token or an entry as a request shows it; it is wiped when it goes.
 pub type Token = Zeroizing<[u8; 32]>;
 
 // None of them is ever written to the log, also by mistake.
@@ -37,16 +42,16 @@ macro_rules! hidden {
         }
     )*};
 }
-hidden!(Name Tag Id);
+hidden!(Name Tag Id Place);
 
 /// The N bytes of their one spelling: 2N lower-case hexadecimal digits.
 pub fn unhex<const N: usize>(s: &str) -> Option<[u8; N]> {
     let digit = |b: u8| match b {
-        b'0'..=b'9' => Some(b - b'0'),
-        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'0'..=b'9' => Some(b.wrapping_sub(b'0')),
+        b'a'..=b'f' => Some(b.wrapping_sub(b'a').wrapping_add(10)),
         _ => None,
     };
-    if s.len() != 2 * N {
+    if s.len() != N.saturating_mul(2) {
         return None;
     }
     let mut out = [0u8; N];
@@ -78,7 +83,7 @@ pub fn put_token_of(secret: &[u8; 32]) -> Token {
 
 /// What the server remembers of a token.
 pub fn hash(token: &[u8; 32]) -> [u8; 32] {
-    cbb_core::bytes::sha256(token)
+    crate::bytes::sha256(token)
 }
 
 /// Whether secret is the one that name follows from.
@@ -89,18 +94,18 @@ pub fn owns(secret: &[u8; 32], name: &Name) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cbb_core::bytes::hex;
+    use crate::bytes::hex;
 
     /// The example of docs/mailbox.md, which the devices' side follows too.
     #[test]
     fn the_example_of_the_page() {
-        let secret: [u8; 32] = std::array::from_fn(|i| i as u8);
-        let page = include_str!("../../docs/mailbox.md");
+        let secret: [u8; 32] = core::array::from_fn(|i| i as u8);
+        let page = include_str!("../../../docs/mailbox.md");
         let said =
             |what: &str| page.lines().find_map(|l| l.strip_prefix(what)).map(str::trim).unwrap_or_default().to_string();
         assert_eq!(hex(&name_of(&secret).0), said("NAME  "));
         assert_eq!(hex(&*put_token_of(&secret)), said("put token  "));
-        let another = std::array::from_fn(|i| i as u8 + 1);
+        let another = core::array::from_fn(|i| i as u8 + 1);
         assert!(owns(&secret, &name_of(&secret)) && !owns(&another, &name_of(&secret)));
     }
 
@@ -114,7 +119,7 @@ mod tests {
 
     #[test]
     fn no_name_is_written() {
-        let text = format!("{:?} {:?} {:?}", Name([0xab; 32]), Tag([0xab; 16]), Id([0xab; 16]));
-        assert_eq!(text, "Name(..) Tag(..) Id(..)");
+        let text = format!("{:?} {:?} {:?} {:?}", Name([0xab; 32]), Tag([0xab; 16]), Id([0xab; 16]), Place([0xab; 32]));
+        assert_eq!(text, "Name(..) Tag(..) Id(..) Place(..)");
     }
 }

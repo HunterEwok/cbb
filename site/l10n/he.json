@@ -429,6 +429,8 @@
   "On the bus": "על האפיק",
   "The core's second level on the Ciphered Private Bus: its parts, its messages and the rule of the current copy.": "השכבה השנייה של הליבה מעל Ciphered Private Bus: חלקיה, ההודעות שלה והכלל של ההעתק הנוכחי.",
   "Settings, commands and leaving": "הגדרות, פקודות ועזיבה",
+  "How a device checks the server, asks it, waits, connects again, and what it says when that fails.": "איך מכשיר בודק את השרת, פונה אליו, ממתין ומתחבר מחדש, ומה הוא מציג כשזה נכשל.",
+  "The device's side of that server": "הצד של המכשיר מול השרת הזה",
   "What the devices of a group on the bus say to each other beside copies: the group's settings, commands, what is turned off, leaving.": "מה שמכשירי הקבוצה אומרים זה לזה על האפיק מלבד העתקות: הגדרות הקבוצה, פקודות, מה כבוי ועזיבה.",
   "The app API": "ה-API של האפליקציות",
   "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "הודעות Protobuf בין המסכים של אפליקציה למנוע שלה (בשירות `cbb`, בתוך האפליקציה דרך `ffi/`, או מנוע מדומה), שגיאות, תאימות ווקטורי החוזה.",
