@@ -100,7 +100,8 @@ mod tests {
             |what: &str| page.lines().find_map(|l| l.strip_prefix(what)).map(str::trim).unwrap_or_default().to_string();
         assert_eq!(hex(&name_of(&secret).0), said("NAME  "));
         assert_eq!(hex(&*put_token_of(&secret)), said("put token  "));
-        assert!(owns(&secret, &name_of(&secret)) && !owns(&[0; 32], &name_of(&secret)));
+        let another = std::array::from_fn(|i| i as u8 + 1);
+        assert!(owns(&secret, &name_of(&secret)) && !owns(&another, &name_of(&secret)));
     }
 
     #[test]
