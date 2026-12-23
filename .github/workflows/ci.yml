@@ -1316,10 +1316,12 @@ jobs:
             echo "uninstall.sh left the tmux line" >&2
             exit 1
           fi
-          if getent passwd cbb cbb-hub || getent group cbb cbb-hub; then
-            echo "uninstall.sh --purge left an account" >&2
-            exit 1
-          fi
+          for a in cbb cbb-hub; do
+            if getent passwd "$a" || getent group "$a"; then
+              echo "uninstall.sh --purge left the account $a" >&2
+              exit 1
+            fi
+          done
           # An account cbb that is not the service's is never taken over.
           sudo useradd -M -c "someone else" cbb
           if sudo CBB_FIREWALL=no sh packaging/linux/install.sh "$RUNNER_TEMP/cbb" 2>"$RUNNER_TEMP/err"; then
