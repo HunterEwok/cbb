@@ -108,6 +108,8 @@ mod in_memory {
         open: BTreeMap<RecordName, Zeroizing<Vec<u8>>>,
         secret: BTreeMap<RecordName, Zeroizing<Vec<u8>>>,
         fails: Option<i32>,
+        /// The change that alone fails, after so many more, and its code.
+        slips: Option<(usize, i32)>,
         cut: Option<Cut>,
         dark: bool,
     }
@@ -132,6 +134,11 @@ mod in_memory {
             }
             if let Some(code) = self.fails {
                 return (false, failed(code));
+            }
+            match self.slips.take() {
+                Some((0, code)) => return (false, failed(code)),
+                Some((after, code)) => self.slips = Some((after.saturating_sub(1), code)),
+                None => {}
             }
             match self.cut.take() {
                 Some(Cut { after: 0, kept, tell }) => {
@@ -161,6 +168,17 @@ mod in_memory {
         /// Every write fails with `code` from now on, or works again.
         pub fn fail(&self, code: Option<i32>) {
             self.state().fails = code;
+        }
+
+        /// One change of a record fails with `code`, after `after` more of
+        /// them; the disk takes those behind it again.
+        pub fn slip(&self, after: usize, code: i32) {
+            self.state().slips = Some((after, code));
+        }
+
+        /// Whether the change of [`MemoryRecords::slip`] is still to come.
+        pub fn slips(&self) -> bool {
+            self.state().slips.is_some()
         }
 
         /// The power goes at a change of a record, after `after` more of them:
