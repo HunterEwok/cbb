@@ -112,7 +112,7 @@ private extension UIResponder {
     /// The app's first responder.
     static var first: UIResponder? {
         found = nil
-        UIApplication.shared.sendAction(#selector(tellFirst), to: nil, from: nil, for: nil)
+        UIApplication.shared.sendAction(#selector(UIResponder.tellFirst), to: nil, from: nil, for: nil)
         return found
     }
 
