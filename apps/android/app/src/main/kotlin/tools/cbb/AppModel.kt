@@ -898,7 +898,8 @@ class AppModel(private val app: Context) {
      */
     suspend fun changePreview(recovery: LiveGroup.RecoveryInput): ProcessState.Preview? = try {
         if (recovery is LiveGroup.RecoveryInput.Card) cardPrompt = R.string.yubikey_hold
-        group.changePreview(recovery).also { if (recovery is LiveGroup.RecoveryInput.Card) message = Note(R.string.yubikey_opened) }
+        group.changePreview(recovery) { cardPrompt = R.string.yubikey_touch_usb }
+            .also { if (recovery is LiveGroup.RecoveryInput.Card) message = Note(R.string.yubikey_opened) }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

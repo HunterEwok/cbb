@@ -1419,9 +1419,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Starts moving the group's root to this phone with the recovery key
      * (docs/design.md, "Changing the root"): answers the "who stays" list
-     * the engine writes, every device staying.
+     * the engine writes, every device staying. plugged is called when a
+     * YubiKey on USB waits for its touch.
      */
-    suspend fun changePreview(recovery: RecoveryInput): ProcessState.Preview {
+    suspend fun changePreview(recovery: RecoveryInput, plugged: () -> Unit = {}): ProcessState.Preview {
         cancelChangeRoot()
         val opened = withContext(Dispatchers.IO) { call(Request(process_open = ProcessOpen(change_root = ProcessOpen.ChangeRoot()))).process_open }
             ?: throw Failure(Failure.Kind.UNREACHABLE)
@@ -1432,7 +1433,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             when (recovery) {
                 is RecoveryInput.Qr -> withContext(Dispatchers.IO) { answer(ProcessAnswer(process = p, sheet = ProcessAnswer.Sheet(qr = recovery.text))) }
                 is RecoveryInput.Text -> withContext(Dispatchers.IO) { answer(ProcessAnswer(process = p, sheet = ProcessAnswer.Sheet(text = recovery.text))) }
-                is RecoveryInput.Card -> onCard({}) { t -> answer(ProcessAnswer(process = p, card = ProcessAnswer.Card(pin = recovery.pin, transport = t))) }
+                is RecoveryInput.Card -> onCard(plugged) { t -> answer(ProcessAnswer(process = p, card = ProcessAnswer.Card(pin = recovery.pin, transport = t))) }
             }
             return withContext(Dispatchers.IO) { preview(p) }
         } catch (e: Exception) {

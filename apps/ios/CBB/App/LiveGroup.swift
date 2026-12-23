@@ -1523,8 +1523,10 @@ final class LiveGroup: GroupController {
     /// Who stays after moving the group's root to this phone with the
     /// recovery key (docs/design.md, "Changing the root"): the list the
     /// engine writes, with leaveOut unticked. A new key opens a new change;
-    /// the same key only changes who is left out.
-    func changePreview(_ recovery: RecoveryInput, leaveOut: [String]) async throws -> ChangePreview {
+    /// the same key only changes who is left out. plugged is called when a
+    /// YubiKey on USB waits for its touch.
+    func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
+                       plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview {
         if changing?.recovery != recovery {
             cancelChangeRoot()
             var open = Cbb_Api_V1_ProcessOpen()
@@ -1545,7 +1547,7 @@ final class LiveGroup: GroupController {
                     (a.card.pin, a.card.transport) = (pin, "apdu")
                     let answer = a
                     try await onCard(prompt: String(localized: "Hold the YubiKey with the recovery key to the top of the phone.", bundle: .app),
-                                     done: String(localized: "The YubiKey opened the recovery key.", bundle: .app), plugged: {}) { e in
+                                     done: String(localized: "The YubiKey opened the recovery key.", bundle: .app), plugged: plugged) { e in
                         _ = try e.call(.processAnswer(answer))
                     }
                 }
@@ -1575,7 +1577,7 @@ final class LiveGroup: GroupController {
     /// confirm only with overWaiting when a change already waits for its
     /// records; the engine then writes over it.
     func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting _: Bool) async throws {
-        _ = try await changePreview(recovery, leaveOut: leaveOut)
+        _ = try await changePreview(recovery, leaveOut: leaveOut, plugged: {})
         guard let p = changing?.process else { throw Failure.unreachable }
         let before = handedKey()
         do {

@@ -26,6 +26,8 @@ struct ChangeRootView: View {
     /// Why the last step failed, from the model's message: the sheet
     /// covers Home, where the message shows otherwise.
     @State private var failure: String?
+    /// What to do with the YubiKey while the phone reads it.
+    @State private var note: String?
 
     var body: some View {
         NavigationStack {
@@ -36,6 +38,12 @@ struct ChangeRootView: View {
                             .foregroundStyle(palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("change-root-failure")
+                    }
+                }
+                if let note {
+                    Section {
+                        Text(note)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 if let preview {
@@ -129,15 +137,15 @@ struct ChangeRootView: View {
     /// Reads the key: the first preview, with the old main device unticked.
     private func start(_ r: RecoveryInput) {
         guard recovery == nil, !loading else { return }
-        loading = true
+        (loading, failure) = (true, nil)
         Task {
             let old = model.devices.first(where: \.isRoot).map { [$0.id] } ?? []
-            if let p = await model.changePreview(r, leaveOut: old) {
+            if let p = await model.changePreview(r, leaveOut: old, note: { note = $0 }) {
                 (recovery, leaveOut, preview, failure) = (r, Set(old), p, nil)
             } else {
                 failure = model.message
             }
-            loading = false
+            (loading, note) = (false, nil)
         }
     }
 

@@ -164,7 +164,9 @@ protocol GroupController: AnyObject {
     /// Who stays after moving the group's root to this phone with the
     /// recovery key, before anything is signed; leaveOut are the devices
     /// the person unticked.
-    func changePreview(_ recovery: RecoveryInput, leaveOut: [String]) async throws -> ChangePreview
+    /// plugged tells when a YubiKey on USB waits for its touch.
+    func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
+                       plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview
     /// Moves the group's root to this phone with the recovery key: a new
     /// root key in the Secure Enclave, Face ID, and leaveOut removed in the
     /// same act; overWaiting writes over a change whose records never came.
@@ -224,7 +226,8 @@ extension GroupController {
     func dismissNotice(_ id: String) async throws {}
     var rootChanged: AppModel.RootChange? { nil }
     func rootChangeSeen() {}
-    func changePreview(_ recovery: RecoveryInput, leaveOut: [String]) async throws -> ChangePreview { throw LiveGroup.Failure.noGroup }
+    func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
+                       plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview { throw LiveGroup.Failure.noGroup }
     func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async throws { throw LiveGroup.Failure.noGroup }
     /// A stand-in tag for the tests' and previews' groups.
     var groupTag: String? { hasGroup ? "group" : nil }
@@ -1539,9 +1542,13 @@ final class AppModel: ObservableObject {
 
     /// Who stays after moving the group's root to this phone; nil, with
     /// the message set, when the key does not fit or the member refuses.
-    func changePreview(_ recovery: RecoveryInput, leaveOut: [String]) async -> ChangePreview? {
+    /// note gets what the person does with a YubiKey on USB meanwhile.
+    func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
+                       note: @escaping @MainActor (String) -> Void = { _ in }) async -> ChangePreview? {
         do {
-            return try await group.changePreview(recovery, leaveOut: leaveOut)
+            return try await group.changePreview(recovery, leaveOut: leaveOut) {
+                note(String(localized: "Touch the YubiKey when it blinks, and keep it plugged in until this message goes.", bundle: .app))
+            }
         } catch {
             message = Self.describe(error)
             return nil
