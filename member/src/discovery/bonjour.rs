@@ -16,9 +16,10 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::ptr;
 use std::time::{Duration, Instant};
 
+use cbb_core::bus::recognition::{Marks, Place as Announced, txt};
 use cbb_core::bytes::{hex, random_bytes};
 
-use super::{Change, MAX_NAMES, MAX_PLACES, VERSION};
+use super::{At, Change, MAX_NAMES, MAX_PLACES, Marker, SIGNS, VERSION};
 use crate::networks::Interface;
 
 const SERVICE: &CStr = c"_cbb._tcp";
@@ -29,6 +30,9 @@ const LOCAL: &CStr = c"local.";
 const MAX_LOOKS: usize = 16;
 const LOOK: Duration = Duration::from_secs(5);
 const MAX_TRIES: u32 = 5;
+/// How often a place that was found is looked up again, for its new marks: as
+/// often as it makes them.
+const LOOK_AGAIN: Duration = Duration::from_secs(600);
 /// How long more addresses of a place are waited for after the first one.
 const MORE: Duration = Duration::from_millis(200);
 /// How long after an error the search starts again, at first and at most: the
@@ -118,6 +122,14 @@ unsafe extern "C" {
         heard: OnRecord,
         context: *mut c_void,
     ) -> Code;
+    fn DNSServiceUpdateRecord(
+        sd: Ref,
+        record: *mut c_void,
+        flags: u32,
+        len: u16,
+        data: *const c_void,
+        ttl: u32,
+    ) -> Code;
 }
 
 /// What the system said.
@@ -131,7 +143,7 @@ enum Said {
     At {
         host: CString,
         port: u16,
-        version: Option<String>,
+        txt: Vec<u8>,
     },
     Address(SocketAddr),
     /// The announcement stands.
@@ -253,7 +265,7 @@ extern "C" fn on_resolve(
     };
     // SAFETY: the system gives a C string that lives for the call.
     let host = unsafe { CStr::from_ptr(host) }.to_owned();
-    hear(context, Said::At { host, port: u16::from_be(port), version: version(txt) });
+    hear(context, Said::At { host, port: u16::from_be(port), txt: txt.to_vec() });
 }
 
 extern "C" fn on_address(
@@ -321,48 +333,52 @@ fn address(at: *const libc::sockaddr) -> Option<SocketAddr> {
     }
 }
 
-/// The version of a place, of its TXT record: strings with their length
-/// before them, the first of a key counts.
-fn version(txt: &[u8]) -> Option<String> {
-    let mut rest = txt;
-    while let [len, tail @ ..] = rest {
-        let (one, tail) = tail.split_at_checked((*len).into())?;
-        rest = tail;
-        let mut parts = one.splitn(2, |b| *b == b'=');
-        if parts.next().is_some_and(|k| k.eq_ignore_ascii_case(VERSION.0.as_bytes())) {
-            return Some(String::from_utf8_lossy(parts.next().unwrap_or_default()).into_owned());
-        }
-    }
-    None
-}
-
 /// A place the search has, until it is Found.
 struct Look {
     talk: Talk,
     since: Instant,
     /// Its port, once the system said it; then the addresses come.
     port: Option<u16>,
+    /// Its marks, as it writes them.
+    marks: Option<String>,
     addrs: BTreeSet<SocketAddr>,
     first: Option<Instant>,
+}
+
+impl Look {
+    /// What it found as `name`.
+    fn change(self, name: String) -> Change {
+        let addrs = self.addrs.into_iter().collect();
+        Change::found(name, addrs, self.port.unwrap_or(0), self.marks.as_deref())
+    }
 }
 
 struct Place {
     interface: u32,
     tries: u32,
     look: Option<Look>,
-    /// It is passed on.
-    found: bool,
+    /// When it was passed on last.
+    found: Option<Instant>,
+}
+
+/// The announcement of this device.
+struct Own {
+    place: Announced,
+    /// What its marks are of.
+    of: (u64, u64),
+    /// The service on each interface.
+    services: Vec<Talk>,
+    /// The connection that holds the addresses of its host.
+    hosts: Talk,
 }
 
 /// Looks for the devices and announces this one, where it is told to.
 pub struct Finder {
     log: Box<dyn Fn(&str) + Send>,
-    at: Vec<Interface>,
-    port: Option<u16>,
+    marker: Marker,
+    at: At,
     browse: Option<Talk>,
-    /// The announcement: the service on each interface, and the connection
-    /// that holds the addresses of its host.
-    announce: Vec<Talk>,
+    own: Option<Own>,
     names: VecDeque<String>,
     places: BTreeMap<String, Place>,
     changes: VecDeque<Change>,
@@ -373,13 +389,13 @@ pub struct Finder {
 }
 
 impl Finder {
-    pub fn new(log: Box<dyn Fn(&str) + Send>) -> Finder {
+    pub fn new(log: Box<dyn Fn(&str) + Send>, marker: Marker) -> Finder {
         Finder {
             log,
-            at: Vec::new(),
-            port: None,
+            marker,
+            at: At::default(),
             browse: None,
-            announce: Vec::new(),
+            own: None,
             names: VecDeque::new(),
             places: BTreeMap::new(),
             changes: VecDeque::new(),
@@ -389,25 +405,25 @@ impl Finder {
         }
     }
 
-    /// Goes on in other networks, or none, with another port, or none. The
-    /// name changes, and the places found before are gone.
-    pub fn go(&mut self, at: Vec<Interface>, port: Option<u16>) {
+    /// Goes on in other networks, or none. The name changes, and the places
+    /// found before are gone.
+    pub fn go(&mut self, at: At) {
         self.end();
-        (self.at, self.port, self.wait) = (at, port, FIRST_AGAIN);
+        (self.at, self.wait) = (at, FIRST_AGAIN);
         self.start();
     }
 
     fn end(&mut self) {
         // The system says goodbye for the announcement.
-        self.announce.clear();
+        self.own = None;
         self.browse = None;
         self.again = None;
-        let found = std::mem::take(&mut self.places).into_iter().filter(|(_, p)| p.found);
+        let found = std::mem::take(&mut self.places).into_iter().filter(|(_, p)| p.found.is_some());
         self.changes.extend(found.map(|(name, _)| Change::Lost(name)));
     }
 
     fn start(&mut self) {
-        if self.at.is_empty() {
+        if self.at.looks.is_empty() {
             return;
         }
         if let Err(code) = self.try_start() {
@@ -416,16 +432,45 @@ impl Finder {
     }
 
     fn try_start(&mut self) -> Result<(), Code> {
-        if let Some(port) = self.port {
-            let name = hex(&random_bytes::<8>());
-            self.names.push_front(name.clone());
-            self.names.truncate(MAX_NAMES);
-            self.announce = announce(&name, port, &self.at)?;
-        }
+        self.announce()?;
         // SAFETY: the strings live for the call, and the context as long as
         // the reference.
         let browse = |sd, c| unsafe { DNSServiceBrowse(sd, 0, 0, SERVICE.as_ptr(), LOCAL.as_ptr(), on_browse, c) };
         self.browse = Some(Talk::new(browse)?);
+        Ok(())
+    }
+
+    /// Announces this device, and changes what it says whenever its marks are
+    /// other ones. Without marks nobody would connect to it.
+    fn announce(&mut self) -> Result<(), Code> {
+        let Some((port, at)) = self.at.announces() else { return Ok(()) };
+        match &mut self.own {
+            None => {
+                let place = Announced { name: random_bytes(), port };
+                let Some((of, marks)) = (self.marker)(&place) else { return Ok(()) };
+                self.names.push_front(hex(&place.name));
+                self.names.truncate(MAX_NAMES);
+                let (services, hosts) = announce(&place, &marks, at)?;
+                self.own = Some(Own { place, of, services, hosts });
+            }
+            Some(own) => {
+                let Some((of, marks)) = (self.marker)(&own.place).filter(|(of, _)| *of != own.of) else {
+                    return Ok(());
+                };
+                let txt = record(&marks);
+                for t in &own.services {
+                    // SAFETY: t.sd is a service that is announced, whose TXT
+                    // record goes without a reference; txt lives for the call.
+                    let code = unsafe {
+                        DNSServiceUpdateRecord(t.sd, ptr::null_mut(), 0, txt.len() as u16, txt.as_ptr().cast(), 0)
+                    };
+                    if code != 0 {
+                        return Err(code);
+                    }
+                }
+                own.of = of;
+            }
+        }
         Ok(())
     }
 
@@ -449,6 +494,11 @@ impl Finder {
             self.again = None;
             self.start();
         }
+        if self.browse.is_some()
+            && let Err(code) = self.announce()
+        {
+            self.failed(code);
+        }
         self.look_up();
         // A look that has its first address ends soon.
         let soon = self.places.values().any(|p| p.look.as_ref().is_some_and(|l| l.first.is_some()));
@@ -459,13 +509,17 @@ impl Finder {
 
     fn sockets(&self) -> Vec<c_int> {
         let looks = self.places.values().filter_map(|p| p.look.as_ref()).map(|l| &l.talk);
-        self.browse.iter().chain(&self.announce).chain(looks).map(Talk::socket).collect()
+        self.browse.iter().chain(self.announced()).chain(looks).map(Talk::socket).collect()
+    }
+
+    fn announced(&self) -> impl Iterator<Item = &Talk> {
+        self.own.iter().flat_map(|o| o.services.iter().chain([&o.hosts]))
     }
 
     /// Takes what the system said on the sockets `ready`.
     fn hear(&mut self, ready: &[c_int]) {
         let has = |t: &Talk| ready.contains(&t.socket());
-        let own: Vec<Said> = self.announce.iter().filter(|t| has(t)).flat_map(Talk::take).collect();
+        let own: Vec<Said> = self.announced().filter(|t| has(t)).flat_map(Talk::take).collect();
         for said in own {
             match said {
                 Said::Failed(code) => return self.failed(code),
@@ -484,13 +538,16 @@ impl Finder {
             let Some(l) = p.look.as_mut().filter(|l| has(&l.talk)) else { continue };
             for said in l.talk.take() {
                 match said {
-                    Said::At { version, .. } if version.as_deref().is_some_and(|v| v != VERSION.1) => {
-                        // Another CBB, never of this group.
+                    Said::At { txt: t, .. } if txt(&t, VERSION.0) != Some(VERSION.1) => {
+                        // Nobody this device could connect to.
                         (p.look, p.tries) = (None, MAX_TRIES);
                         break;
                     }
-                    Said::At { host, port, .. } if l.port.is_none() => match addresses(&host, p.interface) {
-                        Ok(talk) => (l.talk, l.port) = (talk, Some(port)),
+                    Said::At { host, port, txt: t } if l.port.is_none() => match addresses(&host, p.interface) {
+                        Ok(talk) => {
+                            (l.talk, l.port) = (talk, Some(port));
+                            l.marks = txt(&t, SIGNS).map(str::to_owned);
+                        }
                         Err(_) => p.look = None,
                     },
                     Said::Address(mut a) => {
@@ -506,8 +563,8 @@ impl Finder {
                 break;
             }
             if let Some(l) = p.look.take_if(|l| l.first.is_some_and(|t| t.elapsed() >= MORE)) {
-                p.found = true;
-                self.changes.push_back(Change::Found(name.clone(), l.addrs.into_iter().collect()));
+                (p.found, p.tries) = (Some(Instant::now()), 0);
+                self.changes.push_back(l.change(name.clone()));
             }
         }
     }
@@ -519,10 +576,10 @@ impl Finder {
         }
         if here {
             if self.places.len() < MAX_PLACES {
-                self.places.entry(name).or_insert(Place { interface, tries: 0, look: None, found: false });
+                self.places.entry(name).or_insert(Place { interface, tries: 0, look: None, found: None });
             }
         } else if self.places.get(&name).is_some_and(|p| p.interface == interface)
-            && self.places.remove(&name).is_some_and(|p| p.found)
+            && self.places.remove(&name).is_some_and(|p| p.found.is_some())
         {
             self.changes.push_back(Change::Lost(name));
         }
@@ -538,13 +595,14 @@ impl Finder {
                 enough || l.since.elapsed() >= LOOK
             }) && !l.addrs.is_empty()
             {
-                p.found = true;
-                self.changes.push_back(Change::Found(name.clone(), l.addrs.into_iter().collect()));
+                (p.found, p.tries) = (Some(Instant::now()), 0);
+                self.changes.push_back(l.change(name.clone()));
             }
             running += usize::from(p.look.is_some());
         }
+        let due = |p: &Place| p.look.is_none() && p.found.is_none_or(|t| t.elapsed() >= LOOK_AGAIN);
         let mut waiting: Vec<(&String, &mut Place)> =
-            self.places.iter_mut().filter(|(_, p)| !p.found && p.look.is_none() && p.tries < MAX_TRIES).collect();
+            self.places.iter_mut().filter(|(_, p)| due(p) && p.tries < MAX_TRIES).collect();
         waiting.sort_by_key(|(_, p)| p.tries);
         for (name, p) in waiting.into_iter().take(MAX_LOOKS.saturating_sub(running)) {
             p.tries += 1;
@@ -559,6 +617,7 @@ impl Finder {
                 talk,
                 since: Instant::now(),
                 port: None,
+                marks: None,
                 addrs: BTreeSet::new(),
                 first: None,
             });
@@ -573,13 +632,21 @@ fn addresses(host: &CStr, interface: u32) -> Result<Talk, Code> {
     Talk::new(|sd, c| unsafe { DNSServiceGetAddrInfo(sd, 0, interface, BOTH_IP, host.as_ptr(), on_address, c) })
 }
 
-/// Announces `port` as the place `name` on each interface of `at`, with the
+/// The TXT record of an announcement with `marks`.
+fn record(marks: &Marks) -> Vec<u8> {
+    let of = |(key, value): (&str, &str)| {
+        let one = format!("{key}={value}").into_bytes();
+        [vec![one.len() as u8], one].concat()
+    };
+    [of(VERSION), of((SIGNS, &marks.text()))].concat()
+}
+
+/// Announces `place` with `marks` on each interface of `at`, with the
 /// addresses it has there.
-fn announce(name: &str, port: u16, at: &[Interface]) -> Result<Vec<Talk>, Code> {
+fn announce(place: &Announced, marks: &Marks, at: &[Interface]) -> Result<(Vec<Talk>, Talk), Code> {
     let c = |s: String| CString::new(s).unwrap_or_default();
-    let (service, host) = (c(name.to_owned()), c(format!("{name}.local.")));
-    let mut txt = format!("{}={}", VERSION.0, VERSION.1).into_bytes();
-    txt.insert(0, txt.len() as u8);
+    let (name, port, txt) = (hex(&place.name), place.port, record(marks));
+    let (host, service) = (c(format!("{name}.local.")), c(name));
     // SAFETY: the reference is written by the call alone.
     let hosts = Talk::new(|sd, _| unsafe { DNSServiceCreateConnection(sd) })?;
     let mut all = Vec::new();
@@ -638,8 +705,7 @@ fn announce(name: &str, port: u16, at: &[Interface]) -> Result<Vec<Talk>, Code> 
         };
         all.push(Talk::new(register)?);
     }
-    all.push(hosts);
-    Ok(all)
+    Ok((all, hosts))
 }
 
 /// The sockets that have something to read, waited for `wait` at most.
@@ -657,20 +723,17 @@ fn ready(sockets: &[c_int], wait: Duration) -> Vec<c_int> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
     use super::*;
 
     #[test]
-    fn the_version_of_a_txt_record() {
-        for (txt, want) in [
-            (&b""[..], None),
-            (b"\x03v=2", Some("2")),
-            (b"\x03a=1\x03V=3\x03v=2", Some("3")),
-            (b"\x01v\x03v=2", Some("")),
-            (b"\x05v=2", None),
-            (b"\x00\x03v=1", Some("1")),
-        ] {
-            assert_eq!(version(txt).as_deref(), want, "{txt:?}");
-        }
+    fn the_txt_record_of_an_announcement() {
+        let marks = Marks([[1; 16], [2; 16], [3; 16]]);
+        let r = record(&marks);
+        assert_eq!(txt(&r, VERSION.0), Some(VERSION.1));
+        assert_eq!(txt(&r, SIGNS).and_then(Marks::read), Some(marks));
     }
 
     /// Two devices on this computer find each other through the system's
@@ -682,29 +745,54 @@ mod tests {
             // Without a private address there is nowhere to announce.
             return;
         }
-        let finder = || Finder::new(Box::new(|l: &str| println!("{l}")));
+        let mark = Arc::new(AtomicU64::new(1));
+        let marks = |n: u64| Marks([[n as u8; 16], [2; 16], [3; 16]]);
+        let finder = || {
+            let mark = mark.clone();
+            let marker = move |_: &Announced| {
+                let n = mark.load(Ordering::SeqCst);
+                Some(((n, 0), marks(n)))
+            };
+            Finder::new(Box::new(|l: &str| println!("{l}")), Box::new(marker))
+        };
+        let go = |port| At { looks: at.clone(), serves: at.clone(), port };
         let (mut a, mut b) = (finder(), finder());
-        a.go(at.clone(), Some(18_764));
-        b.go(at.clone(), Some(18_765));
+        a.go(go(Some(18_764)));
+        b.go(go(Some(18_765)));
         let find = |f: &mut Finder, port: u16| {
             let until = Instant::now() + Duration::from_secs(30);
             loop {
                 assert!(Instant::now() < until, "nothing at {port}");
-                if let Some(Change::Found(name, addrs)) = f.next(Duration::from_millis(100))
+                if let Some(Change::Found(name, addrs, place, m)) = f.next(Duration::from_millis(100))
                     && addrs.iter().any(|a| a.port() == port)
                 {
-                    return (name, addrs);
+                    assert_eq!(Announced::of(&name, port), Some(place));
+                    return (name, addrs, m);
                 }
             }
         };
-        let (name, addrs) = find(&mut a, 18_765);
+        let (name, addrs, m) = find(&mut a, 18_765);
+        assert_eq!(m, marks(1));
         assert!(name.len() == 16 && name.bytes().all(|b| b.is_ascii_hexdigit()), "{name}");
         let own: Vec<IpAddr> = at.iter().flat_map(|f| f.prefixes.iter().map(|(a, _)| *a)).collect();
         assert!(addrs.iter().all(|a| own.contains(&a.ip())), "{addrs:?} of {own:?}");
         find(&mut b, 18_764);
 
+        // Its marks change under the same name; who has it looks again.
+        mark.store(2, Ordering::SeqCst);
+        b.next(Duration::from_millis(100));
+        let until = Instant::now() + Duration::from_secs(30);
+        loop {
+            assert!(Instant::now() < until, "never: the new marks");
+            a.places.values_mut().for_each(|p| p.found = p.found.and_then(|t| t.checked_sub(LOOK_AGAIN)));
+            if matches!(a.next(Duration::from_millis(100)), Some(Change::Found(n, .., m)) if n == name && m == marks(2))
+            {
+                break;
+            }
+        }
+
         // In another place it is another one.
-        b.go(at, Some(18_766));
+        b.go(go(Some(18_766)));
         let mut gone = false;
         let until = Instant::now() + Duration::from_secs(30);
         let mut other = None;
@@ -712,13 +800,13 @@ mod tests {
             assert!(Instant::now() < until, "gone: {gone}, {other:?}");
             match a.next(Duration::from_millis(100)) {
                 Some(Change::Lost(n)) => gone |= n == name,
-                Some(Change::Found(n, addrs)) if addrs[0].port() == 18_766 => other = Some(n),
+                Some(Change::Found(n, addrs, ..)) if addrs[0].port() == 18_766 => other = Some(n),
                 _ => {}
             }
         }
         assert_ne!(other, Some(name));
         // Told of no network, it is silent.
-        b.go(Vec::new(), None);
-        assert!(b.browse.is_none() && b.announce.is_empty() && b.places.is_empty());
+        b.go(At::default());
+        assert!(b.browse.is_none() && b.own.is_none() && b.places.is_empty());
     }
 }

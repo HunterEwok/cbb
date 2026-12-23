@@ -2,16 +2,16 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The service on the local network (docs/bus.md, "Finding each other"): one
-//! thread looks where this computer is. On a network of its group it opens
-//! the port, announces this device and looks for the others; on any other one
-//! it does nothing of it.
+//! thread looks where this computer is. It looks for the others in every
+//! network; only in one of its group does it open the port and announce this
+//! device.
 
 use std::thread::JoinHandle;
 
 use cbb_engine::cpb::lan::Lan;
 
 use super::*;
-use crate::nearby::{Interface, Nearby};
+use crate::nearby::{At, Nearby};
 
 /// How often the thread asks the system for its networks, and how soon it
 /// sees that a person made one known.
@@ -45,7 +45,7 @@ impl Service {
         while !STOP.load(Ordering::SeqCst) {
             if !self.in_group() {
                 // The group is over for this device, and its networks with it.
-                nearby.be(&[], None);
+                nearby.be(At::default());
                 self.port.store(0, Ordering::SeqCst);
                 self.forget_networks();
                 return;
@@ -54,10 +54,11 @@ impl Service {
                 self.networks.look();
                 looked = Some(Instant::now());
             }
-            let here = self.networks.here();
-            if nearby.be(&here, port) {
+            let serves = self.networks.here();
+            let looks = serves.iter().cloned().chain(self.networks.strange()).collect();
+            if nearby.be(At { looks, serves, port }) {
                 self.port.store(self.lan.get().and_then(Lan::port).unwrap_or(0).into(), Ordering::SeqCst);
-                self.say_where(&here);
+                self.say_where();
             }
             nearby.step(STEP);
         }
@@ -70,11 +71,12 @@ impl Service {
         }
     }
 
-    fn say_where(&self, here: &[Interface]) {
-        let strange = self.networks.strange();
-        if here.is_empty() && !strange.is_empty() {
+    fn say_where(&self) {
+        let strange = self.quiet();
+        if !strange.is_empty() {
             (self.log)(&cbb_core::said!(
-                "cbb: this network ({}) is none of the group's: this device is silent here; cbb network changes that",
+                "cbb: this network ({}) is none of the group's: this device looks for the others here, but opens no \
+                 port for them; cbb network changes that",
                 strange.join(", ")
             ));
         }
@@ -90,8 +92,9 @@ impl Service {
     }
 
     /// The interfaces in other networks, while this computer is on none of
-    /// its group's.
+    /// its group's and so nobody can connect to it.
     pub(super) fn quiet(&self) -> Vec<String> {
-        if self.networks.here().is_empty() { self.networks.strange() } else { Vec::new() }
+        let strange = if self.networks.here().is_empty() { self.networks.strange() } else { Vec::new() };
+        strange.into_iter().map(|f| f.name).collect()
     }
 }

@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use cbb_engine::Log;
 use cbb_engine::cpb::lan::{Gate, Home, Lan, PORT, plain};
-use cbb_member::nearby::{Nearby, of_phone};
+use cbb_member::nearby::{At, Nearby, of_phone};
 
 /// How often the thread asks the system for its networks and how soon it
 /// sees a change, while a person looks at the app and while nobody does.
@@ -159,14 +159,15 @@ impl Shared {
                 looked = Some(Instant::now());
             }
             *lock(&self.own.0) = at.iter().flat_map(|f| f.prefixes.iter().map(|(ip, _)| *ip)).collect();
-            nearby.be(&at, (does == Does::Serve).then_some(PORT));
+            let serves = if does == Does::Serve { at.clone() } else { Vec::new() };
+            nearby.be(At { looks: at.clone(), serves, port: Some(PORT) });
             self.does(does);
             before = does;
             if does != Does::Nothing {
                 nearby.step(step);
             }
         }
-        nearby.be(&[], None);
+        nearby.be(At::default());
         lock(&self.state).over = true;
         self.changed.notify_all();
     }

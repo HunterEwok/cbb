@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+use super::*;
+use crate::bus::records::MemoryRecords;
+
+const DAY: u64 = 1_800_000_000_000;
+const HERE: [DeviceId; 3] = [DeviceId([1; 32]), DeviceId([2; 32]), DeviceId([3; 32])];
+
+fn at(now: u64) -> Time {
+    Time { now, wall: Some(DAY + now) }
+}
+
+fn given(count: u32, s: u8) -> LocalSecret {
+    LocalSecret {
+        number: Number { epoch: 2, count },
+        secret: Zeroizing::new([s; 32]),
+        return_key: Zeroizing::new([0xAA; 32]),
+    }
+}
+
+/// The device after a new start from what is on its disk.
+fn again(records: &MemoryRecords) -> Local {
+    let all = records.clone().load().unwrap();
+    let of = |name| all.iter().find(|(n, _)| *n == name).map(|(_, b)| b.as_slice());
+    Local::restore(of(RecordName::Local), of(RecordName::Devices)).unwrap()
+}
+
+fn before(l: &Local) -> Option<u8> {
+    l.before.as_ref().filter(|b| b.at.is_some()).map(|b| b.secret[0])
+}
+
+fn present(l: &Local) -> Option<u8> {
+    l.current.as_ref().map(|(_, s)| s[0])
+}
+
+/// A device with the second secret, taken at 0.
+fn device() -> (Local, MemoryRecords) {
+    let mut records = MemoryRecords::default();
+    records.write(RecordName::Local, true, &first(&given(0, 7))).unwrap();
+    let mut l = again(&records);
+    assert_eq!((present(&l), before(&l)), (Some(7), None));
+    assert_eq!(l.take(at(0), &given(1, 8), &mut records), Ok(true));
+    (l, records)
+}
+
+#[test]
+fn the_secret_before_lasts_a_day() {
+    let (mut l, mut records) = device();
+    assert_eq!((present(&l), before(&l)), (Some(8), Some(7)));
+    assert_eq!(l.deadline(), Some(HOUR_MS));
+    for hour in 1..24 {
+        assert_eq!(l.tick(at(hour * HOUR_MS), &mut records), Ok(false));
+        assert_eq!(before(&l), Some(7), "{hour}");
+    }
+    assert_eq!(l.deadline(), Some(BEFORE_MS));
+    assert_eq!(l.tick(at(BEFORE_MS), &mut records), Ok(true));
+    assert_eq!((before(&l), l.deadline()), (None, None));
+    assert!(again(&records).before.is_none(), "it is gone from the disk");
+    assert_eq!(l.tick(at(BEFORE_MS + 1), &mut records), Ok(false));
+}
+
+/// The clock a person sets cannot make it last longer, whatever is done to
+/// it.
+#[test]
+fn a_clock_that_is_set_ends_it_early_and_never_late() {
+    let moved = |now: u64, by: i64| Time { now, wall: Some((DAY + now).checked_add_signed(by).unwrap()) };
+    let minute = 60_000;
+    for (by, lasts) in [(-9 * minute, true), (-11 * minute, false), (HOUR_MS as i64, true), (BEFORE_MS as i64, false)] {
+        let (mut l, mut records) = device();
+        l.tick(moved(1_000, by), &mut records).unwrap();
+        assert_eq!(before(&l).is_some(), lasts, "{by} while it runs");
+        let mut l = again(&device().1);
+        l.tick(moved(1_000, by), &mut records).unwrap();
+        assert_eq!(before(&l).is_some(), lasts, "{by} after a start");
+    }
+    // Set back by a little each hour it lasts no longer than a day.
+    let (mut l, mut records) = device();
+    for hour in 1..=24u64 {
+        l.tick(moved(hour * HOUR_MS, -(9 * minute * hour as i64)), &mut records).unwrap();
+    }
+    assert_eq!(before(&l), None);
+}
+
+#[test]
+fn a_start_goes_on_with_what_was_left() {
+    let (mut l, mut records) = device();
+    l.tick(at(20 * HOUR_MS), &mut records).unwrap();
+    drop(l);
+    let start = |wall: Option<u64>| {
+        let mut l = again(&records);
+        assert_eq!(before(&l), None, "not before the time is known");
+        let changed = l.tick(Time { now: 0, wall }, &mut records.clone()).unwrap();
+        (l, changed)
+    };
+    let (l, changed) = start(Some(DAY + 23 * HOUR_MS));
+    assert!(changed && before(&l) == Some(7));
+    assert_eq!(l.deadline(), Some(HOUR_MS));
+    let (l, changed) = start(None);
+    assert!(!changed && before(&l).is_none() && l.deadline().is_none(), "a device without a clock waits");
+    let (l, _) = start(Some(DAY + 7 * BEFORE_MS));
+    assert_eq!(before(&l), None, "a week switched off");
+}
+
+/// A device that never knew the time counts by its own clock and forgets at
+/// the next start.
+#[test]
+fn without_a_clock_it_lasts_until_the_next_start() {
+    let mut records = MemoryRecords::default();
+    records.write(RecordName::Local, true, &first(&given(0, 7))).unwrap();
+    let mut l = again(&records);
+    l.take(Time { now: 0, wall: None }, &given(1, 8), &mut records).unwrap();
+    assert_eq!(before(&l), Some(7));
+    l.tick(Time { now: HOUR_MS, wall: None }, &mut records).unwrap();
+    assert_eq!(before(&l), Some(7));
+    let mut l = again(&records);
+    l.tick(at(2 * HOUR_MS), &mut records).unwrap();
+    assert_eq!(before(&l), None);
+}
+
+#[test]
+fn an_older_secret_is_refused_and_the_same_is_no_change() {
+    let (mut l, mut records) = device();
+    assert_eq!(l.take(at(5), &given(0, 9), &mut records), Ok(false));
+    assert_eq!(l.take(at(5), &given(1, 8), &mut records), Ok(true));
+    assert_eq!((present(&l), before(&l)), (Some(8), Some(7)));
+    // A new host has another return secret and gives the key made from it.
+    let mut m = given(1, 8);
+    m.return_key = Zeroizing::new([0xBB; 32]);
+    assert_eq!(l.take(at(5), &m, &mut records), Ok(true));
+    assert_eq!((before(&l), again(&records).own), (Some(7), Some(m.return_key)));
+}
+
+#[test]
+fn what_does_not_get_to_the_disk_changes_nothing() {
+    let (mut l, mut records) = device();
+    records.fail(Some(28));
+    assert!(matches!(l.take(at(5), &given(2, 9), &mut records), Err(Error::Record { .. })));
+    assert_eq!((present(&l), before(&l), l.number()), (Some(8), Some(7), Some(Number { epoch: 2, count: 1 })));
+    let (mut h, mut records) = host();
+    records.fail(Some(28));
+    let number = h.number();
+    assert!(h.hosts(at(5), (2, 5), &HERE[..2], &mut records).is_err());
+    assert_eq!((h.number(), h.state()), (number, Some((2, 4))));
+    records.fail(None);
+    assert_eq!(h.hosts(at(6), (2, 5), &HERE[..2], &mut records), Ok(true));
+    assert!(h.number() > number);
+}
+
+/// A host in the state 4 of epoch 2, with the devices of `HERE`.
+fn host() -> (Local, MemoryRecords) {
+    let mut records = MemoryRecords::default();
+    let mut l = again(&records);
+    assert_eq!(l.hosts(at(0), (2, 4), &HERE, &mut records), Ok(true));
+    (l, records)
+}
+
+fn all_answer(l: &mut Local, records: &mut MemoryRecords) {
+    let n = l.number().unwrap();
+    assert!(HERE.iter().all(|d| l.has(*d, n)));
+    l.note(records).unwrap();
+}
+
+#[test]
+fn the_host_gives_each_device_the_secret_once() {
+    let (mut l, mut records) = host();
+    assert_eq!(l.given(), Some((3, 0)));
+    let [a, b, _] = HERE.map(|d| l.for_device(d).unwrap());
+    assert_eq!((a.number, &a.secret), (b.number, &b.secret));
+    assert_ne!(a.return_key, b.return_key);
+    assert_eq!(l.for_device(DeviceId([9; 32])), None, "a stranger");
+    assert_eq!(l.shared().lock().away(), 3);
+    assert!(!l.has(HERE[0], Number { epoch: 2, count: 77 }), "an answer for another one");
+    assert!(l.has(HERE[0], a.number) && !l.has(HERE[0], a.number));
+    assert_eq!((l.for_device(HERE[0]), l.shared().lock().away()), (None, 2));
+    // Before it is written a start asks once more.
+    assert_eq!(again(&records).given(), Some((3, 0)));
+    l.note(&mut records).unwrap();
+    let l = again(&records);
+    assert_eq!((l.given(), l.number()), (Some((3, 1)), Some(a.number)));
+    assert!(l.for_device(HERE[0]).is_none() && l.for_device(HERE[1]).is_some());
+}
+
+/// Admission and renaming keep the secret; a removal and a new owner key do
+/// not.
+#[test]
+fn a_new_secret_comes_when_a_device_left() {
+    let (mut l, mut records) = host();
+    all_answer(&mut l, &mut records);
+    let made = l.number().unwrap();
+    let admitted = [&HERE[..], &[DeviceId([4; 32])]].concat();
+    assert_eq!(l.hosts(at(1), (2, 4), &HERE, &mut records), Ok(false), "the same state");
+    assert_eq!(l.hosts(at(1), (2, 5), &admitted, &mut records), Ok(true));
+    assert_eq!((l.number(), l.given()), (Some(made), Some((4, 3))));
+    l.hosts(at(2), (2, 6), &HERE, &mut records).unwrap();
+    assert_eq!(l.number(), Some(Number { count: made.count + 1, ..made }));
+    assert_eq!((l.given(), before(&l).is_some()), (Some((3, 0)), true));
+    assert!(l.for_device(DeviceId([4; 32])).is_none(), "nothing for the one that left");
+    l.hosts(at(3), (3, 0), &HERE, &mut records).unwrap();
+    assert_eq!(l.number(), Some(Number { epoch: 3, count: 0 }));
+}
+
+/// The device admitted and removed again before anything else was written had
+/// the secret: it counts as known from the moment it could get it.
+#[test]
+fn a_power_cut_between_the_writes_makes_one_secret_more() {
+    let (mut l, mut records) = host();
+    all_answer(&mut l, &mut records);
+    let devices = |r: &MemoryRecords| r.clone().load().unwrap().into_iter().find(|(n, _)| *n == RecordName::Devices);
+    let (_, old) = devices(&records).unwrap();
+    l.hosts(at(1), (2, 5), &HERE[..2], &mut records).unwrap();
+    let made = l.number().unwrap();
+    // The secret is on the disk, the list is not.
+    records.write(RecordName::Devices, false, &old).unwrap();
+    let mut l = again(&records);
+    l.hosts(at(2), (2, 5), &HERE[..2], &mut records).unwrap();
+    assert_eq!(l.number(), Some(Number { count: made.count + 1, ..made }));
+    assert_eq!(l.given(), Some((2, 0)));
+}
+
+/// A new host waits by the keys of the earlier one until everybody answered
+/// it.
+#[test]
+fn a_host_after_a_move_knows_the_devices_by_the_earlier_one() {
+    let (old, _) = host();
+    let mut records = MemoryRecords::default();
+    records.write(RecordName::Local, true, &inherited(&old.returns)).unwrap();
+    let mut l = again(&records);
+    l.hosts(at(0), (4, 0), &HERE, &mut records).unwrap();
+    assert_eq!((l.number(), l.returns.len()), (Some(Number { epoch: 4, count: 0 }), 2));
+    assert_eq!(l.returns[1], old.returns[0]);
+    assert_ne!(l.for_device(HERE[0]).unwrap().return_key, old.for_device(HERE[0]).unwrap().return_key);
+    let shared = l.shared();
+    assert_eq!(shared.lock().next_away(None).map(|(_, keys)| keys.len()), Some(2));
+    all_answer(&mut l, &mut records);
+    assert_eq!((l.returns.len(), again(&records).returns.len()), (1, 1));
+}
+
+#[test]
+fn a_host_that_is_one_no_longer_forgets_what_it_kept() {
+    let (mut l, mut records) = host();
+    l.serves(&mut records).unwrap();
+    assert!(l.given().is_none() && l.returns.is_empty() && l.shared().lock().away() == 0);
+    let l = again(&records);
+    assert!(l.given().is_none() && l.returns.is_empty() && l.number().is_some());
+}
+
+#[test]
+fn the_records_read_back_or_say_what_is_broken() {
+    let (l, records) = host();
+    assert_eq!(records.secret(), [RecordName::Local]);
+    let state = again(&records);
+    assert_eq!((state.state(), state.number()), (l.state(), l.number()));
+    let broken = |kept: Option<&[u8]>, devices: Option<&[u8]>| match Local::restore(kept, devices) {
+        Err(Error::Broken(rule)) => rule,
+        _ => panic!("it reads"),
+    };
+    let map = |fields: Vec<(u16, Value<'_>)>| Value::Map(fields).encode();
+    let of = |fields| broken(Some(&map(fields)), None);
+    let short = Value::Bytes(&[1; 31]);
+    assert_eq!(broken(Some(b"\xff"), None), "local/cbor");
+    assert_eq!(of(vec![(0, Value::Uint(2))]), "local/version");
+    assert_eq!(of(vec![(0, Value::Uint(1)), (3, Value::Bytes(&[1; 32]))]), "local/number");
+    assert_eq!(
+        of(vec![(0, Value::Uint(1)), (4, Value::Bytes(&[1; 32])), (5, Value::Uint(BEFORE_MS + 1))]),
+        "local/left"
+    );
+    assert_eq!(of(vec![(0, Value::Uint(1)), (7, short.clone())]), "local/secret");
+    assert_eq!(of(vec![(0, Value::Uint(1))]), "local/returns");
+    let list = |ids: &[u8], up: &[u8]| {
+        let n = |k| (k, Value::Uint(1));
+        broken(None, Some(&map(vec![n(0), n(1), n(2), (3, Value::Bytes(ids)), (4, Value::Bytes(up))])))
+    };
+    assert_eq!(list(&[1; 33], &[1]), "local/devices");
+    assert_eq!(list(&[1; 32], &[]), "local/devices");
+    assert_eq!(broken(None, Some(b"\xff")), "local/devices");
+}

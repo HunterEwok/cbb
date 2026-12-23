@@ -221,7 +221,40 @@ func writeSeeds(dir, out string) error {
 	if err := writeSheetSeeds(filepath.Join(filepath.Dir(dir), "sheet", "vectors.json"), out); err != nil {
 		return err
 	}
+	if err := writeAnnouncementSeeds(filepath.Join(filepath.Dir(dir), "bus", "recognition.json"), filepath.Join(out, "announcement")); err != nil {
+		return err
+	}
 	return writeAPISeeds(dir, filepath.Join(out, "api"), base)
+}
+
+// writeAnnouncementSeeds writes the seeds of the announcements' reader from
+// the vectors at path: a line with the name, then a TXT record with the
+// version and the marks.
+func writeAnnouncementSeeds(path, out string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var v struct {
+		Marks []struct{ Name, Text string } `json:"marks"`
+	}
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		return err
+	}
+	for i, m := range v.Marks {
+		if len(m.Text) != 64 {
+			return fmt.Errorf("%s: marks of %d characters", path, len(m.Text))
+		}
+		// Each string of a TXT record has its length before it.
+		seed := []byte(m.Name + "\n" + "\x03v=3" + "\x42m=" + m.Text)
+		if err := os.WriteFile(filepath.Join(out, fmt.Sprint(i+1)), seed, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // writeSheetSeeds writes the seeds of the recovery sheet's readers from the

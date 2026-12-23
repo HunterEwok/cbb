@@ -61,6 +61,8 @@ sha2 = { version = "0.11", default-features = false }
 # slhdsa: SLH-DSA-SHA2-128s verification, the post-quantum half of the
 # release files' signatures.
 slh-dsa = { version = "=0.2.0", default-features = false }
+# Locks without the standard library (src/sync.rs).
+spin = { version = "0.12", default-features = false, features = ["mutex", "spin_mutex"] }
 # Secrets are compared in constant time (subtle) and wiped when dropped
 # (zeroize); both are no_std and already in the tree through RustCrypto.
 subtle = { version = "2.6", default-features = false }

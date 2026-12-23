@@ -252,3 +252,119 @@ fn the_verifiers_offer_one_scheme() {
     assert!(ClientCertVerifier::root_hint_subjects(&AnyPeer).is_empty());
     assert!(no_tls12().is_err());
 }
+
+const LABEL: &[u8] = b"EXPORTER-cbb-test";
+
+/// The exporter is rustls's own at both ends of a buffered connection, and
+/// comes once.
+#[test]
+fn the_exporter_matches_rustls() {
+    let ((jc, jk), (mc, mk)) = (device(), device());
+    let mut scfg = server(&jc, &jk, PROTOCOL, &clock()).unwrap();
+    let mut ccfg = client(&mc, &mk, PROTOCOL, &clock()).unwrap();
+    let (sx, cx) = (Arc::new(exporter::Exporter::default()), Arc::new(exporter::Exporter::default()));
+    (scfg.key_log, ccfg.key_log) = (sx.clone(), cx.clone());
+    let mut client = rustls::ClientConnection::new(Arc::new(ccfg), server_name()).unwrap();
+    let mut server = rustls::ServerConnection::new(Arc::new(scfg)).unwrap();
+    while client.is_handshaking() || server.is_handshaking() || client.wants_write() || server.wants_write() {
+        let mut buf = Vec::new();
+        client.write_tls(&mut buf).unwrap();
+        server.read_tls(&mut &buf[..]).unwrap();
+        server.process_new_packets().unwrap();
+        let mut buf = Vec::new();
+        server.write_tls(&mut buf).unwrap();
+        client.read_tls(&mut &buf[..]).unwrap();
+        client.process_new_packets().unwrap();
+    }
+    let want = client.export_keying_material([0u8; 32], LABEL, None).unwrap();
+    assert_eq!(want, server.export_keying_material([0u8; 32], LABEL, None).unwrap());
+    for x in [sx, cx] {
+        assert_eq!(x.take(LABEL).as_deref(), Some(&want));
+        assert!(x.take(LABEL).is_none(), "the secret is gone");
+    }
+}
+
+/// The key log takes the exporter's secret and no other. A rustls that calls
+/// it otherwise gives none, which this test shows first.
+#[test]
+fn both_ends_export_the_same_once() {
+    let mut values = Vec::new();
+    for _ in 0..2 {
+        let ((jc, jk), (mc, mk)) = (device(), device());
+        let scfg = server(&jc, &jk, PROTOCOL, &clock()).unwrap();
+        let ccfg = client(&mc, &mk, PROTOCOL, &clock()).unwrap();
+        let mut c = Session::exporting_client(ccfg, server_name()).unwrap();
+        let mut s = Session::exporting_server(scfg).unwrap();
+        assert!(c.exported(LABEL).is_none(), "the handshake is not over");
+        shuttle(&mut c, &mut s);
+        let value = c.exported(LABEL).expect("the key log got the secret");
+        assert_eq!(s.exported(LABEL), Some(value.clone()));
+        assert!(c.exported(LABEL).is_none() && s.exported(LABEL).is_none(), "once");
+        values.push(value);
+    }
+    assert_ne!(values[0], values[1], "every connection has another one");
+    let log = exporter::Exporter::default();
+    rustls::KeyLog::log(&log, "CLIENT_TRAFFIC_SECRET_0", &[], &[1; 32]);
+    assert!(!rustls::KeyLog::will_log(&log, "CLIENT_TRAFFIC_SECRET_0") && log.take(LABEL).is_none());
+    let (mut c, mut s) = sessions();
+    shuttle(&mut c, &mut s);
+    assert!(c.exported(LABEL).is_none(), "a connection without an exporter has none");
+}
+
+/// This stops compiling when rustls gives its unbuffered connection an
+/// exporter: a method of its own comes before one of a trait. The key log
+/// goes then.
+#[test]
+fn the_unbuffered_connection_has_no_exporter_of_its_own() {
+    trait NoExporter {
+        fn export_keying_material(&self) -> bool {
+            true
+        }
+    }
+    impl NoExporter for rustls::client::UnbufferedClientConnection {}
+    impl NoExporter for rustls::server::UnbufferedServerConnection {}
+    let ((jc, jk), (mc, mk)) = (device(), device());
+    let scfg = Arc::new(server(&jc, &jk, PROTOCOL, &clock()).unwrap());
+    let ccfg = Arc::new(client(&mc, &mk, PROTOCOL, &clock()).unwrap());
+    assert!(rustls::client::UnbufferedClientConnection::new(ccfg, server_name()).unwrap().export_keying_material());
+    assert!(rustls::server::UnbufferedServerConnection::new(scfg).unwrap().export_keying_material());
+}
+
+/// An end that offers X25519 alone is refused, on either side.
+#[test]
+fn a_connection_between_devices_is_hybrid_or_none() {
+    let groups = provider().kx_groups;
+    assert_eq!(groups.len(), 2, "a web server may get X25519 alone");
+    let mut classic = provider();
+    classic.kx_groups.remove(0);
+    for old_client in [true, false] {
+        let ((jc, jk), (mc, mk)) = (device(), device());
+        let (mut scfg, mut ccfg) =
+            (server(&jc, &jk, PROTOCOL, &clock()).unwrap(), client(&mc, &mk, PROTOCOL, &clock()).unwrap());
+        let (chain, key) = super::own_identity(&jc, &jk);
+        if old_client {
+            let builder = rustls::ClientConfig::builder_with_details(Arc::new(classic.clone()), clock());
+            ccfg = builder
+                .with_protocol_versions(&[&rustls::version::TLS13])
+                .unwrap()
+                .dangerous()
+                .with_custom_certificate_verifier(Arc::new(AnyPeer))
+                .with_client_auth_cert(chain, key)
+                .unwrap();
+            ccfg.alpn_protocols = vec![PROTOCOL.to_vec()];
+        } else {
+            let builder = rustls::ServerConfig::builder_with_details(Arc::new(classic.clone()), clock());
+            scfg = builder
+                .with_protocol_versions(&[&rustls::version::TLS13])
+                .unwrap()
+                .with_client_cert_verifier(Arc::new(AnyPeer))
+                .with_single_cert(chain, key)
+                .unwrap();
+            scfg.alpn_protocols = vec![PROTOCOL.to_vec()];
+        }
+        let mut c = Session::client(Arc::new(ccfg), server_name()).unwrap();
+        let mut s = Session::server(Arc::new(scfg)).unwrap();
+        let e = s.feed(&c.take_outgoing()).unwrap_err();
+        assert!(e.details().contains("NoKxGroupsInCommon"), "{}", e.details());
+    }
+}

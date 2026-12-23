@@ -7,7 +7,9 @@
 
 use alloc::vec::Vec;
 
-use cpb::codec::CipherSuite;
+use cpb::codec::{CipherSuite, RefHashInput, RefHashValue, label};
+use cpb::crypto::schedule::ref_hash;
+use cpb::crypto::suite_crypto;
 use cpb::device::config::{Config, Limits};
 use cpb::device::copied::CopiedSlot;
 use cpb::device::events::EventSlot;
@@ -20,6 +22,7 @@ use cpb::device::store::StoreSlot;
 use cpb::device::transfers::{QueueSlot, TransferSlot};
 use cpb::device::{Core, Tables};
 
+use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::records::{RecordName, Stored};
 
@@ -79,6 +82,34 @@ pub fn devices(records: &[Stored]) -> u32 {
         }
     };
     records.iter().filter_map(count).max().unwrap_or(0).into()
+}
+
+/// The devices of a group in one of its states.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Hosted {
+    /// The epoch and the number of the state.
+    pub state: (u16, u32),
+    /// Its devices, the host among them.
+    pub devices: Vec<DeviceId>,
+}
+
+/// The group a host has, from the record of its whole state; None for any
+/// other record.
+pub(crate) fn hosted(name: RecordName, bytes: &[u8]) -> Option<Hosted> {
+    if name != (RecordName::Bus { kind: RecordKind::FullGroupState.value(), index: 0 }) {
+        return None;
+    }
+    let Plan { config, .. } = Plan::new(Room::group(LEAST), KeyLocation::InLibrary).ok()?;
+    let (suite, full, _) = decode_full_group_state(bytes, &config).ok()?;
+    let crypto = suite_crypto(suite)?;
+    let id = |key: &[u8]| {
+        let mut id = [0; 32];
+        let input = RefHashInput { label: label::KEY_REFERENCE, value: RefHashValue::Bytes(key) };
+        ref_hash(crypto, &input, &mut id).ok()?;
+        Some(DeviceId(id))
+    };
+    let devices = full.lines.iter().map(|l| id(l.ok()?.member_key)).collect::<Option<_>>()?;
+    Some(Hosted { state: (full.group_state.group.epoch, full.group_state.group_state_number), devices })
 }
 
 /// Packet numbers a core remembers per transfer: a message of any protocol

@@ -718,6 +718,14 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "core/src/bus/recognition.rs"
+what = "clippy::expect_used"
+count = 2
+reason = "HMAC takes a key of any length and HKDF gives 32 bytes for any input; neither call can fail"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/src/bytes.rs"
 what = "clippy::expect_used"
 reason = "no randomness means no keys; there is nothing to go on with"

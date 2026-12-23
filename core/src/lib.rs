@@ -114,6 +114,7 @@ pub mod sheet;
 pub mod slhdsa;
 pub mod store;
 pub mod strict;
+pub mod sync;
 #[cfg(feature = "tls")]
 pub mod tls;
 #[cfg(test)]

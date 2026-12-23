@@ -26,8 +26,8 @@ rule.
 | Windows | `CBB_INTERFACES` in the service's `Environment` registry value ([Settings files](../reference/config.md#settings-files)) | All interfaces |
 
 Set `CBB_INTERFACES` to interface names separated by commas or spaces (for example,
-`igb1,igb1_vlan20`) on any machine that has a guest, IoT, or WAN interface. Computers also stay
-quiet on unfamiliar networks ([Hardening](hardening.md)), while `CBB_INTERFACES` enforces a hard
+`igb1,igb1_vlan20`) on any machine that has a guest, IoT, or WAN interface. Computers also open
+no port on unfamiliar networks ([Hardening](hardening.md)), while `CBB_INTERFACES` enforces a hard
 interface boundary regardless of network addressing.
 
 ## OpenWrt

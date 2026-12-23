@@ -3,7 +3,8 @@
 
 //! The TLS 1.3 of connections, on rustls without an operating system: the
 //! crypto provider (provider.rs), the configurations of a connection between
-//! two devices, and a connection without I/O (session.rs). Between devices
+//! two devices, a connection without I/O (session.rs) and its exporter
+//! (exporter.rs). Between devices
 //! TLS hides from listeners what the bus says in the clear; each end shows a
 //! throw-away certificate and takes any, and the bus proves the devices. What
 //! a connection to a web server needs is in web.rs.
@@ -12,6 +13,7 @@
 //! given: the system clock on Linux, the clock a microcontroller set from
 //! the network.
 
+mod exporter;
 mod hybrid;
 mod provider;
 mod session;
@@ -84,13 +86,13 @@ fn no_tls12() -> Result<HandshakeSignatureValid, rustls::Error> {
 }
 
 fn client_builder(clock: &Clock) -> Result<rustls::ConfigBuilder<rustls::ClientConfig, rustls::WantsVerifier>> {
-    rustls::ClientConfig::builder_with_details(Arc::new(provider()), clock.clone())
+    rustls::ClientConfig::builder_with_details(Arc::new(provider::hybrid()), clock.clone())
         .with_protocol_versions(&[&rustls::version::TLS13])
         .map_err(|e| Error::with(crate::en!("cannot set up TLS"), TlsError(e)))
 }
 
 fn server_builder(clock: &Clock) -> Result<rustls::ConfigBuilder<rustls::ServerConfig, rustls::WantsVerifier>> {
-    rustls::ServerConfig::builder_with_details(Arc::new(provider()), clock.clone())
+    rustls::ServerConfig::builder_with_details(Arc::new(provider::hybrid()), clock.clone())
         .with_protocol_versions(&[&rustls::version::TLS13])
         .map_err(|e| Error::with(crate::en!("cannot set up TLS"), TlsError(e)))
 }
@@ -176,8 +178,8 @@ fn own_identity(cert: &[u8], key: &[u8]) -> (Vec<CertificateDer<'static>>, Priva
     (vec![CertificateDer::from(cert.to_vec())], PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.to_vec())))
 }
 
-/// The configuration of the end that is dialed: TLS 1.3 only, ALPN
-/// protocol, its certificate with its PKCS #8 key, any client certificate
+/// The configuration of the end that is dialed: TLS 1.3 and X25519MLKEM768
+/// only, ALPN protocol, its certificate with its PKCS #8 key, any client certificate
 /// required, and no session tickets.
 pub fn server(cert: &[u8], key: &[u8], protocol: &[u8], clock: &Clock) -> Result<rustls::ServerConfig> {
     let (chain, key) = own_identity(cert, key);

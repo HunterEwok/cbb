@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 0902652cef1f -->
+<!-- source: 792dc4c67b0f -->
 # Utatuzi wa matatizo
 
 Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa hitilafu. Kila kipengee hapa chini kinaorodhesha **dalili**, **chanzo**, na **suluhisho**.
@@ -41,7 +41,7 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 - **Chanzo:** Ngome ya kompyuta inazuia **mlango wa TCP 8764** unaoingia (au mlango wako maalum wa mwanachama) au **mlango wa UDP 5353** (mDNS).
 - **Suluhisho:** Endesha kisakinishi tena na ujibu `y` kwenye swali la ngome, au ongeza kanuni kwa mkono ukitumia amri zilizo katika [Kusakinisha: ngome](install.md#the-firewall).
 
-### `cbb status` inasema "Quiet on" kwa mtandao wako wa karibu
+### `cbb status` inasema kompyuta nyingine haziwezi kuipata kompyuta hii
 
 - **Chanzo:** Kompyuta hujitangaza na kukubali miunganisho ya ndani kwenye mitandao inayoaminika pekee. Ikiwa ulibadilisha kipanga njia chako au kubadilisha subnet, kompyuta inauchukulia mtandao kuwa usiojulikana.
 - **Suluhisho:** Weka mtandao wa sasa kama mtandao wa karibu: endesha `sudo cbb network` kwenye kompyuta, au bofya **Amini mtandao huu** katika programu ya Mac au programu ya trei.

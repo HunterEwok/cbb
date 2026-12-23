@@ -1935,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 इस समूह का डिवाइस नहीं है।</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>समूह के मुख्य डिवाइस का बदलाव आ रहा है।</translation>
     </message>
@@ -1975,6 +1979,10 @@
         <translation>जाँचें कि हब चालू है और ऑनलाइन है।</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>पता जाँचें।</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>इंटरनेट कनेक्शन जाँचें; CBB खुद फिर कोशिश करता है।</translation>
     </message>
@@ -1985,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>जुड़ा है, पर समूह का कोई दूसरा डिवाइस ऑनलाइन नहीं है।</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>इस डिवाइस को अपने समूह से मिले इतने दिन हुए: %1।</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2063,6 +2075,10 @@
         <translation>यह डिवाइस रीस्टार्ट करें। कारण देखने के लिए “त्रुटि का विवरण दिखाएँ” चालू करें।</translation>
     </message>
     <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>दोनों पर तारीख और समय को अपने-आप सेट होने पर रखें।</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>समूह बनाएँ या किसी में शामिल हों।</translation>
     </message>
@@ -2077,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>इन पर सिंक बंद है: %1।</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>इस डिवाइस पर या समूह के किसी दूसरे डिवाइस पर तारीख या समय गलत है।</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2101,6 +2121,10 @@
     <message>
         <source>The group's main device %1 does not answer.</source>
         <translation>समूह का मुख्य डिवाइस %1 जवाब नहीं दे रहा।</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>इस नेटवर्क पर समूह के दूसरे कंप्यूटर इस कंप्यूटर को नहीं ढूँढ सकते।</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2137,10 +2161,6 @@
     <message>
         <source>The tunnel to the hub %1 does not get through.</source>
         <translation>हब %1 तक सुरंग नहीं पहुँच रही।</translation>
-    </message>
-    <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>यह कंप्यूटर इस नेटवर्क पर अभी अपने समूह से नहीं मिला है।</translation>
     </message>
     <message>
         <source>This device and the group disagree about which device is the main one.</source>
@@ -2189,6 +2209,10 @@
     <message>
         <source>Turn on another device of the group.</source>
         <translation>समूह का कोई दूसरा डिवाइस चालू करें।</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>समूह का कोई दूसरा डिवाइस चालू करें। अगर इस डिवाइस को हटा दिया गया था, तो इस पर समूह छोड़ें।</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

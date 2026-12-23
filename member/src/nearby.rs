@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use cbb_engine::cpb::lan::Lan;
 
+pub use crate::discovery::At;
 use crate::discovery::{Change, Finder};
 pub use crate::networks::{Interface, of_phone};
 
@@ -22,29 +23,30 @@ pub struct Nearby {
     /// None where this device neither searches nor announces itself.
     finder: Option<Finder>,
     log: Log,
-    at: Vec<Interface>,
-    port: Option<u16>,
+    at: At,
 }
 
 impl Nearby {
     /// A device that is nowhere yet.
     pub fn new(lan: Lan, mdns: bool, log: Log) -> Nearby {
         let say = log.clone();
-        let finder = mdns.then(|| Finder::new(Box::new(move |l: &str| say(l))));
-        Nearby { lan, finder, log, at: Vec::new(), port: None }
+        let marks = lan.clone();
+        let marker = move |place: &_| marks.marks(place);
+        let finder = mdns.then(|| Finder::new(Box::new(move |l: &str| say(l)), Box::new(marker)));
+        Nearby { lan, finder, log, at: At::default() }
     }
 
-    /// The device is in the networks `at`, or in none, and takes connections
-    /// at `port`, or takes none. True when that is new.
-    pub fn be(&mut self, at: &[Interface], port: Option<u16>) -> bool {
-        let port = port.filter(|_| !at.is_empty());
-        if self.at == at && self.port == port {
+    /// The device looks for the others and serves them at `at`; without a
+    /// network to serve in it opens no port. True when that is new.
+    pub fn be(&mut self, mut at: At) -> bool {
+        at.port = at.port.filter(|_| !at.serves.is_empty());
+        if self.at == at {
             return false;
         }
-        (self.at, self.port) = (at.to_vec(), port);
+        self.at = at;
         self.serve();
         if let Some(f) = &mut self.finder {
-            f.go(self.at.clone(), self.lan.port());
+            f.go(At { port: self.lan.port(), ..self.at.clone() });
         }
         true
     }
@@ -52,7 +54,7 @@ impl Nearby {
     /// Has the port open, or another one when it is taken, or closed. A
     /// failure is no end: this device may still connect to the others.
     fn serve(&self) {
-        let Some(port) = self.port else { return self.lan.close_port() };
+        let Some(port) = self.at.port else { return self.lan.close_port() };
         if self.lan.port().is_some() {
             return;
         }
@@ -70,7 +72,7 @@ impl Nearby {
     pub fn step(&mut self, wait: Duration) {
         let Some(f) = &mut self.finder else { return std::thread::sleep(wait) };
         match f.next(wait) {
-            Some(Change::Found(name, addrs)) => self.lan.found(&name, &addrs),
+            Some(Change::Found(name, addrs, place, marks)) => self.lan.announced(&name, &addrs, place, marks),
             Some(Change::Lost(name)) => self.lan.lost(&name),
             None => {}
         }

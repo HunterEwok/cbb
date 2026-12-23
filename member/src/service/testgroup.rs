@@ -13,7 +13,7 @@ pub(super) mod group;
 use std::path::Path;
 
 use cbb_api::v1 as api;
-use cbb_core::bus::records::Records as _;
+use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_engine::cpb::disk::{Disk, Vault};
 use group::Group;
 
@@ -21,19 +21,27 @@ use group::Group;
 /// joined there; a device in a group keeps its own.
 pub(super) fn fill(dir: &Path, me: usize, vault: &dyn Vault) -> Result<(), api::Error> {
     let mut disk = Disk::create(dir, vault)?;
-    for (name, bytes) in Group::new().records[me].load().unwrap_or_default() {
+    let mut group = Group::new();
+    let mut records = group.records[me].load().unwrap_or_default();
+    records.push((RecordName::Local, group.recognizes(me)));
+    for (name, bytes) in records {
         let kept = disk.write(name, true, &bytes);
         kept.map_err(|e| api::Error { code: "records/files".into(), details: e.to_string(), ..Default::default() })?;
     }
     Ok(())
 }
 
-/// The group CBB_TEST_GROUP asks for. What keeps it from the disk the start
-/// that follows says.
+/// The group CBB_TEST_GROUP asks for. A device that is in it already keeps
+/// its records; anything else that keeps it from the disk is logged.
 #[cfg(feature = "testhooks")]
-pub(super) fn asked(dir: &Path, vault: &dyn Vault) {
+pub(super) fn asked(dir: &Path, vault: &dyn Vault, log: &dyn Fn(&str)) {
     let Some(name) = crate::testbuild::env_os("CBB_TEST_GROUP") else { return };
     if let Some(me) = ["host", "one", "two"].iter().position(|d| name == *d) {
-        drop(fill(dir, me, vault));
+        match fill(dir, me, vault) {
+            Err(e) if e.code != "group/already" => {
+                log(&cbb_core::said!("cbb: no test group: {}: {}", e.code, e.details))
+            }
+            _ => {}
+        }
     }
 }

@@ -8,11 +8,12 @@ use std::net::{IpAddr, SocketAddr, SocketAddrV6};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use cbb_core::bus::recognition::Place;
 use cbb_core::bytes::{hex, random_bytes};
 use mdns_sd::{IfKind, Receiver, ScopedIp, ServiceDaemon, ServiceEvent, ServiceInfo};
 
-use super::{Change, MAX_NAMES, MAX_PLACES, VERSION};
-use crate::networks::Interface;
+use super::{At, Change, MAX_NAMES, MAX_PLACES, Marker, SIGNS, VERSION};
+use crate::networks::{Interface, within};
 
 const SERVICE: &str = "_cbb._tcp.local.";
 
@@ -51,16 +52,24 @@ struct Mdns {
     events: Receiver<ServiceEvent>,
 }
 
+/// The announcement of this device.
+struct Own {
+    place: Place,
+    /// Its name as the network has it.
+    full: String,
+    addrs: Vec<IpAddr>,
+    /// What the marks it went out with are of; None before it did.
+    of: Option<(u64, u64)>,
+}
+
 /// Looks for the devices and announces this one, where it is told to.
 pub struct Finder {
     log: Box<dyn Fn(&str) + Send>,
-    /// Where: the interfaces, and the port to announce, if any.
-    at: Vec<Interface>,
-    port: Option<u16>,
+    marker: Marker,
+    at: At,
     mdns: Option<Mdns>,
-    /// This device's name now, and those it had, which its own mDNS may
-    /// still find.
-    name: Option<String>,
+    own: Option<Own>,
+    /// The names this device had, which its own mDNS may still find.
     names: VecDeque<String>,
     places: BTreeSet<String>,
     changes: VecDeque<Change>,
@@ -71,13 +80,13 @@ pub struct Finder {
 }
 
 impl Finder {
-    pub fn new(log: Box<dyn Fn(&str) + Send>) -> Finder {
+    pub fn new(log: Box<dyn Fn(&str) + Send>, marker: Marker) -> Finder {
         Finder {
             log,
-            at: Vec::new(),
-            port: None,
+            marker,
+            at: At::default(),
             mdns: None,
-            name: None,
+            own: None,
             names: VecDeque::new(),
             places: BTreeSet::new(),
             changes: VecDeque::new(),
@@ -87,22 +96,23 @@ impl Finder {
         }
     }
 
-    /// Goes on in other networks, or none, with another port, or none. The
-    /// name changes, and the places found before are gone.
-    pub fn go(&mut self, at: Vec<Interface>, port: Option<u16>) {
-        let stay: Vec<Interface> = self.at.iter().filter(|f| at.contains(f)).cloned().collect();
+    /// Goes on in other networks, or none. The name changes, and the places
+    /// found before are gone.
+    pub fn go(&mut self, at: At) {
+        let stay: Vec<Interface> = self.at.looks.iter().filter(|f| at.looks.contains(f)).cloned().collect();
         self.leave(&stay);
-        (self.at, self.port) = (at, port);
+        self.at = at;
         self.start();
     }
 
     /// Takes the announcement back in the networks this device is still in,
     /// and forgets the places.
     fn leave(&mut self, stay: &[Interface]) {
+        let own = self.own.take();
         if let Some(m) = &self.mdns {
             use_only(&m.daemon, stay);
-            if let Some(name) = self.name.take() {
-                drop(m.daemon.unregister(&name));
+            if let Some(own) = own.filter(|o| o.of.is_some()) {
+                drop(m.daemon.unregister(&own.full));
             }
             drop(m.daemon.stop_browse(SERVICE));
             use_only(&m.daemon, &[]);
@@ -112,14 +122,18 @@ impl Finder {
 
     fn start(&mut self) {
         self.again = None;
-        if self.at.is_empty() {
+        if self.at.looks.is_empty() {
             return;
         }
-        if let Err(e) = self.try_start() {
-            (self.log)(&cbb_core::said!("the search for devices by mDNS does not start: {}; it is tried again", e));
-            self.mdns = None;
-            self.again = Some(Instant::now() + AGAIN);
+        if let Err(e) = self.try_start().and_then(|()| self.announce()) {
+            self.failed(&e);
         }
+    }
+
+    fn failed(&mut self, e: &mdns_sd::Error) {
+        (self.log)(&cbb_core::said!("the search for devices by mDNS does not start: {}; it is tried again", e));
+        (self.mdns, self.own) = (None, None);
+        self.again = Some(Instant::now() + AGAIN);
     }
 
     fn try_start(&mut self) -> Result<(), mdns_sd::Error> {
@@ -130,24 +144,39 @@ impl Finder {
                 None => ServiceDaemon::new()?,
             },
         };
-        use_only(&daemon, &self.at);
-        if let Some(port) = self.port {
-            let name = hex(&random_bytes::<8>());
-            let mut addrs: Vec<IpAddr> = self.at.iter().flat_map(|f| &f.prefixes).map(|(a, _)| *a).collect();
-            addrs.sort();
-            addrs.dedup();
-            let host = format!("{name}.local.");
-            let info = ServiceInfo::new(SERVICE, &name, &host, &addrs[..], port, &[VERSION][..])?;
-            let full = info.get_fullname().to_owned();
-            daemon.register(info)?;
-            let shown = addrs.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
-            (self.log)(&cbb_core::said!("devices find this one by mDNS at {}, port {}", shown, port));
-            self.names.push_front(full.clone());
-            self.names.truncate(MAX_NAMES);
-            self.name = Some(full);
-        }
+        use_only(&daemon, &self.at.looks);
         let events = daemon.browse(SERVICE)?;
         self.mdns = Some(Mdns { daemon, events });
+        let addrs = announced(&self.at);
+        if let Some((port, _)) = self.at.announces().filter(|_| !addrs.is_empty()) {
+            let place = Place { name: random_bytes(), port };
+            let full = format!("{}.{SERVICE}", hex(&place.name));
+            self.names.push_front(full.clone());
+            self.names.truncate(MAX_NAMES);
+            self.own = Some(Own { place, full, addrs, of: None });
+        }
+        Ok(())
+    }
+
+    /// Announces this device, and again whenever its marks are other ones.
+    /// Without marks nobody would connect to it.
+    fn announce(&mut self) -> Result<(), mdns_sd::Error> {
+        let (Some(m), Some(own)) = (&self.mdns, &mut self.own) else { return Ok(()) };
+        let Some((of, marks)) = (self.marker)(&own.place).filter(|(of, _)| own.of != Some(*of)) else {
+            return Ok(());
+        };
+        let name = hex(&own.place.name);
+        let (host, marks) = (format!("{name}.local."), marks.text());
+        let txt = [VERSION, (SIGNS, marks.as_str())];
+        let mut info = ServiceInfo::new(SERVICE, &name, &host, &own.addrs[..], own.place.port, &txt[..])?;
+        // Nobody else has this name. Asking the network for it would hold
+        // each new announcement back, and mdns-sd keeps what it asked for.
+        info.set_requires_probe(false);
+        m.daemon.register(info)?;
+        if own.of.replace(of).is_none() {
+            let shown = own.addrs.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
+            (self.log)(&cbb_core::said!("devices find this one by mDNS at {}, port {}", shown, own.place.port));
+        }
         Ok(())
     }
 
@@ -158,6 +187,9 @@ impl Finder {
         }
         if self.again.is_some_and(|t| t <= Instant::now()) {
             self.start();
+        }
+        if let Err(e) = self.announce() {
+            self.failed(&e);
         }
         let Some(m) = &self.mdns else {
             std::thread::sleep(wait);
@@ -184,7 +216,7 @@ impl Finder {
         match event {
             Ok(ServiceEvent::ServiceResolved(s)) => {
                 let own = self.names.contains(&s.fullname);
-                if own || !s.get_property_val_str(VERSION.0).is_none_or(|v| v == VERSION.1) {
+                if own || s.get_property_val_str(VERSION.0) != Some(VERSION.1) {
                     return None;
                 }
                 if self.places.len() >= MAX_PLACES && !self.places.contains(&s.fullname) {
@@ -192,7 +224,7 @@ impl Finder {
                 }
                 let addrs: Vec<SocketAddr> = s.get_addresses().iter().map(|a| dialed(a, s.port)).collect();
                 self.places.insert(s.fullname.clone());
-                Some(Change::Found(s.fullname.clone(), addrs))
+                Some(Change::found(s.fullname.clone(), addrs, s.port, s.get_property_val_str(SIGNS)))
             }
             Ok(ServiceEvent::ServiceRemoved(_, name)) => self.places.remove(&name).then_some(Change::Lost(name)),
             _ => None,
@@ -201,7 +233,7 @@ impl Finder {
 
     /// Ends mDNS with everything it keeps, to start again after `pause`.
     fn end(&mut self, pause: Duration) {
-        let at = self.at.clone();
+        let at = self.at.looks.clone();
         self.leave(&at);
         if let Some(m) = self.mdns.take() {
             drop(m.daemon.shutdown());
@@ -212,7 +244,7 @@ impl Finder {
 
 impl Drop for Finder {
     fn drop(&mut self) {
-        let at = self.at.clone();
+        let at = self.at.looks.clone();
         self.leave(&at);
         if let Some(m) = self.mdns.take()
             && let Ok(done) = m.daemon.shutdown()
@@ -229,6 +261,21 @@ fn use_only(daemon: &ServiceDaemon, at: &[Interface]) {
     if !at.is_empty() {
         drop(daemon.enable_interface(at.iter().map(|f| IfKind::Name(f.name.clone())).collect::<Vec<_>>()));
     }
+}
+
+/// The addresses this device announces itself with. mdns-sd says an address on
+/// every interface whose network it fits, so one that fits a network where
+/// this device only looks stays out: the link-local ones, above all.
+fn announced(at: &At) -> Vec<IpAddr> {
+    let own = |f: &[Interface]| f.iter().flat_map(|f| f.prefixes.clone()).collect::<Vec<_>>();
+    let quiet: Vec<Interface> = at.looks.iter().filter(|f| !at.serves.contains(f)).cloned().collect();
+    let quiet = own(&quiet);
+    let serves = at.announces().map_or_else(Vec::new, |(_, serves)| own(serves));
+    let mut addrs: Vec<IpAddr> = serves.into_iter().map(|(a, _)| a).collect();
+    addrs.retain(|a| !quiet.iter().any(|(net, bits)| within(*a, *net, *bits)));
+    addrs.sort();
+    addrs.dedup();
+    addrs
 }
 
 /// Where to connect to an address of a place: a link-local one is of the
@@ -316,16 +363,86 @@ mod tests {
         assert!(matches!(dialed(&ScopedIp::V6(a), 8764), SocketAddr::V6(a) if a.port() == 8764 && a.scope_id() == 0));
     }
 
+    fn finder(marker: Marker) -> (Finder, std::sync::Arc<Mutex<Vec<String>>>) {
+        let said = std::sync::Arc::new(Mutex::new(Vec::<String>::new()));
+        let l = said.clone();
+        (Finder::new(Box::new(move |s| l.lock().unwrap().push(s.into())), marker), said)
+    }
+
     /// On no network it neither speaks nor listens, and what it had is gone.
     #[test]
     fn silent_on_no_network() {
-        let said = std::sync::Arc::new(Mutex::new(Vec::<String>::new()));
-        let l = said.clone();
-        let mut f = Finder::new(Box::new(move |s| l.lock().unwrap().push(s.into())));
+        let (mut f, said) = finder(Box::new(|_| panic!("nothing to mark")));
         f.places.insert("a._cbb._tcp.local.".into());
-        f.go(Vec::new(), Some(8764));
+        f.go(At { port: Some(8764), ..At::default() });
         assert_eq!(f.next(Duration::ZERO), Some(Change::Lost("a._cbb._tcp.local.".into())));
         assert_eq!(f.next(Duration::ZERO), None);
-        assert!(f.mdns.is_none() && f.name.is_none() && said.lock().unwrap().is_empty());
+        assert!(f.mdns.is_none() && f.own.is_none() && said.lock().unwrap().is_empty());
+    }
+
+    fn at(index: u32, prefixes: &[(&str, u8)]) -> Interface {
+        let prefixes = prefixes.iter().map(|(a, bits)| (a.parse().unwrap(), *bits)).collect();
+        Interface { index, name: format!("e{index}"), prefixes }
+    }
+
+    /// An address of a network where this device only looks is announced
+    /// nowhere.
+    #[test]
+    fn announces_nothing_where_it_only_looks() {
+        let home = at(1, &[("192.168.0.5", 24), ("fd00::5", 64), ("fe80::5", 64)]);
+        let cafe = at(2, &[("10.0.0.5", 24), ("fe80::6", 64)]);
+        let same = at(3, &[("192.168.0.9", 24)]);
+        let shown = |looks: &[&Interface], serves: &[&Interface], port| {
+            let all = |f: &[&Interface]| f.iter().map(|f| (*f).clone()).collect();
+            let a = announced(&At { looks: all(looks), serves: all(serves), port });
+            a.iter().map(ToString::to_string).collect::<Vec<_>>()
+        };
+        assert_eq!(shown(&[&home], &[&home], Some(1)), ["192.168.0.5", "fd00::5", "fe80::5"]);
+        assert_eq!(shown(&[&home, &cafe], &[&home], Some(1)), ["192.168.0.5", "fd00::5"]);
+        assert_eq!(shown(&[&home, &same], &[&home], Some(1)), ["fd00::5", "fe80::5"]);
+        assert!(shown(&[&cafe], &[], Some(1)).is_empty() && shown(&[&home], &[&home], None).is_empty());
+    }
+
+    /// Two devices on this computer: the one that only looks finds the other,
+    /// hears of each new mark under the same name, and is found by nobody.
+    #[test]
+    fn marks_change_under_one_name() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicU64, Ordering};
+
+        use cbb_core::bus::recognition::{MARK, Marks};
+
+        let all = crate::networks::of_phone();
+        if all.is_empty() {
+            // Without a private address there is nowhere to announce.
+            return;
+        }
+        let step = Arc::new(AtomicU64::new(1));
+        let now = step.clone();
+        let marks = |n: u64| Marks([[n as u8; MARK], [2; MARK], [3; MARK]]);
+        let (mut a, _) = finder(Box::new(move |_| {
+            let n = now.load(Ordering::SeqCst);
+            Some(((n, 0), marks(n)))
+        }));
+        let (mut b, _) = finder(Box::new(|_| panic!("it announces nothing")));
+        a.go(At { looks: all.clone(), serves: all.clone(), port: Some(18_770) });
+        b.go(At { looks: all, serves: Vec::new(), port: Some(18_771) });
+        let mut name = None;
+        for n in 1..=3 {
+            step.store(n, Ordering::SeqCst);
+            let until = Instant::now() + Duration::from_secs(30);
+            loop {
+                assert!(Instant::now() < until, "never: mark {n}");
+                assert!(
+                    !matches!(a.next(Duration::from_millis(20)), Some(Change::Found(_, a, ..)) if a[0].port() == 18_771)
+                );
+                let Some(Change::Found(full, _, place, m)) = b.next(Duration::from_millis(20)) else { continue };
+                if place.port == 18_770 && m == marks(n) {
+                    assert_eq!(Place::of(&full, 18_770), Some(place));
+                    assert_eq!(*name.get_or_insert(full.clone()), full);
+                    break;
+                }
+            }
+        }
     }
 }

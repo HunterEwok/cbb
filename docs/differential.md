@@ -56,11 +56,15 @@ Each verdict line has one of four values:
     protocol framing and binary plist decoding.
 - **Nightly Rust core fuzz targets** (`cargo-fuzz` job, `core/fuzz`, 10 minutes each, seeded by
   `go run ./tools/difffuzz seeds -o core/fuzz/corpus` from `testdata`):
+  - `announcement`: What a neighbour announces on the local network: its name, TXT record and
+    marks.
   - `api`: The `cbb_core::api` entry point ([The core's entry point](core-api.md)), verifying every
     input yields a valid ABI response (`ok` or a defined error code) and deterministic repeat
     answers.
   - `cbor`: The strict CBOR profile ([Protocol](protocol.md#conventions)): what is read writes back
     the same bytes.
+  - `connection`: What a neighbour sends over a connection it made: nothing before its proof, and
+    chunk-size independence.
   - `release`: Signed release file parsing.
   - `sheet`: Recovery sheet text and QR parsing and round-trip stability.
   - `vless`: VLESS and XHTTP responses split at arbitrary chunk boundaries, checking chunk-size

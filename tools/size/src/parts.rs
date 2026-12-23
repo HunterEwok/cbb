@@ -93,6 +93,7 @@ fn tls() {
 fn bus() {
     use alloc::boxed::Box;
     use cbb_core::bus::clip::Times;
+    use cbb_core::bus::local::Time;
     use cbb_core::bus::member::{About, Member};
     use cbb_core::bus::memory::Room;
     use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts};
@@ -142,7 +143,9 @@ fn bus() {
         return;
     };
     let about = About { version: "0".into(), form: "board".into(), ..Default::default() };
-    if let Ok(mut m) = Member::start(black_box(0), &mut memory, parts, about, Times::default()) {
+    if let Ok(mut m) =
+        Member::start(black_box(Time { now: 0, wall: None }), &mut memory, parts, about, Times::default())
+    {
         black_box(m.copy(black_box(1), Zeroizing::new("text".into())).is_ok());
         black_box(m.drive(black_box(2)).is_ok());
     }

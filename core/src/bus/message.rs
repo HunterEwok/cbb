@@ -18,6 +18,9 @@ use crate::names::is_hidden;
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
+use crate::bus::local::Number;
+use crate::bus::recognition::Secret;
+use crate::secret::Redacted;
 
 /// The version of the messages.
 pub const VERSION: u64 = 1;
@@ -167,6 +170,24 @@ pub struct Copy {
     pub text: Zeroizing<String>,
 }
 
+/// `local-secret`: what the host gives a device to be recognized by on a
+/// local network ([`crate::bus::local`]).
+#[derive(Clone, PartialEq, Eq)]
+pub struct LocalSecret {
+    /// Its number.
+    pub number: Number,
+    /// The secret of the group.
+    pub secret: Secret,
+    /// The return key of the receiver.
+    pub return_key: Secret,
+}
+
+impl fmt::Debug for LocalSecret {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LocalSecret").field("number", &self.number).field("secret", &Redacted(32)).finish()
+    }
+}
+
 /// Why a device refused, in a word.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refused {
@@ -185,6 +206,9 @@ pub enum Body {
     Hello(Hello),
     /// A copy; answered with `ok` or `refused`.
     Copy(Copy),
+    /// The secret of the group for its local networks, from the host;
+    /// answered with `ok`.
+    LocalSecret(LocalSecret),
     /// A kind or a version this device does not know. Only read, never
     /// written.
     Unknown,
@@ -210,6 +234,7 @@ const OK: u64 = 1;
 const REFUSED: u64 = 2;
 const HELLO: u64 = 3;
 const COPY: u64 = 4;
+const LOCAL_SECRET: u64 = 5;
 
 /// The rule a message breaks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -282,6 +307,7 @@ impl Message {
             Body::Refused(_) => REFUSED,
             Body::Hello(_) => HELLO,
             Body::Copy(_) => COPY,
+            Body::LocalSecret(_) => LOCAL_SECRET,
         };
         let mut m: Fields<'_> =
             vec![(K_VERSION, Value::Uint(VERSION)), (K_KIND, Value::Uint(kind)), (K_ID, Value::Bytes(&self.id.0))];
@@ -327,6 +353,12 @@ impl Message {
                     (9, Value::Text(&c.text)),
                 ]);
             }
+            Body::LocalSecret(s) => m.extend([
+                (4, Value::Uint(s.number.epoch.into())),
+                (5, Value::Uint(s.number.count.into())),
+                (6, Value::Bytes(s.secret.as_slice())),
+                (7, Value::Bytes(s.return_key.as_slice())),
+            ]),
         }
         Zeroizing::new(Value::Map(m).encode())
     }
@@ -352,6 +384,7 @@ impl Message {
                 Some(c) => Body::Copy(c),
                 None => Body::Unknown,
             },
+            LOCAL_SECRET => Body::LocalSecret(read_local_secret(&m)?),
             _ => Body::Unknown,
         };
         Ok(Message { id: message, re, body })
@@ -378,6 +411,23 @@ fn read_hello(m: &Value<'_>) -> Result<Hello, Malformed> {
         os: optional(m.get(10), os_ok, "hello/os")?,
         os_version: optional(m.get(11), os_version_ok, "hello/os_version")?,
         mac: m.get(12).map(mac).transpose()?,
+    })
+}
+
+fn read_local_secret(m: &Value<'_>) -> Result<LocalSecret, Malformed> {
+    let secret = |v: Option<&Value<'_>>, field| {
+        let bytes = v.and_then(Value::as_bytes).and_then(|b| b.try_into().ok());
+        bytes.map(Zeroizing::new).ok_or(Malformed::Field(field))
+    };
+    let epoch = uint(m.get(4), "local/epoch")?;
+    let count = uint(m.get(5), "local/count")?;
+    Ok(LocalSecret {
+        number: Number {
+            epoch: epoch.try_into().map_err(|_| Malformed::Field("local/epoch"))?,
+            count: count.try_into().map_err(|_| Malformed::Field("local/count"))?,
+        },
+        secret: secret(m.get(6), "local/secret")?,
+        return_key: secret(m.get(7), "local/return_key")?,
     })
 }
 
@@ -431,6 +481,11 @@ mod tests {
         Copy { id: Id([1; 16]), number: 3, source: DeviceId([2; 32]), age: 0, text: Zeroizing::new(text.into()) }
     }
 
+    fn local_secret() -> LocalSecret {
+        let (secret, return_key) = (Zeroizing::new([5; 32]), Zeroizing::new([6; 32]));
+        LocalSecret { number: Number { epoch: 2, count: 3 }, secret, return_key }
+    }
+
     fn message(body: Body) -> Message {
         Message { id: Id([9; 16]), re: None, body }
     }
@@ -448,6 +503,7 @@ mod tests {
             (None, Body::Copy(copy("Grüße, 世界"))),
             (None, Body::Copy(copy(""))),
             (None, Body::Copy(copy(&"x".repeat(MAX_TEXT)))),
+            (None, Body::LocalSecret(local_secret())),
         ] {
             let m = Message { id: Id([9; 16]), re, body };
             assert_eq!(Message::decode(&m.encode()), Ok(m));
@@ -554,6 +610,22 @@ mod tests {
         let m = message(Body::Copy(copy("x")));
         let image = Value::Array(vec![Value::Map(vec![(0, Value::Text("image/png"))])]);
         assert_eq!(Message::decode(&with(&m, 8, image)).unwrap().body, Body::Unknown);
+    }
+
+    #[test]
+    fn a_local_secret_is_whole_and_never_shown() {
+        let m = message(Body::LocalSecret(local_secret()));
+        for (key, value, rule) in [
+            (4, Value::Uint(1 << 16), "local/epoch"),
+            (5, Value::Uint(1 << 32), "local/count"),
+            (6, Value::Bytes(&[5; 31]), "local/secret"),
+            (6, Value::Text("x"), "local/secret"),
+            (7, Value::Bytes(&[6; 33]), "local/return_key"),
+        ] {
+            assert_eq!(Message::decode(&with(&m, key, value)), Err(Malformed::Field(rule)));
+        }
+        let shown = format!("{m:?}");
+        assert!(!shown.contains("5, 5") && !shown.contains("6, 6"), "{shown}");
     }
 
     #[test]

@@ -50,6 +50,13 @@ pub fn provider() -> CryptoProvider {
     }
 }
 
+/// The provider of a connection between two devices: X25519MLKEM768 alone.
+/// Both ends are CBB's, so none lacks it, and what somebody records today
+/// stays closed when X25519 is broken.
+pub(super) fn hybrid() -> CryptoProvider {
+    CryptoProvider { kx_groups: Vec::from([&super::hybrid::HYBRID as &dyn SupportedKxGroup]), ..provider() }
+}
+
 /// The signature scheme of every key in a group.
 pub const SCHEME: SignatureScheme = SignatureScheme::ECDSA_NISTP256_SHA256;
 

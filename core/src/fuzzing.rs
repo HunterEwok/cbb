@@ -119,3 +119,63 @@ pub fn yubikey_object(data: &[u8]) {
         panic!("an object nobody sealed opened to {} bytes", secret.len());
     }
 }
+
+/// What a neighbour announces (docs/bus.md, "Finding each other"): a line
+/// with the name, then the TXT record. A name that reads is written back as
+/// it was, and so are the marks; no device of the group is recognized.
+pub fn announcement(data: &[u8]) {
+    use crate::bus::recognition::{Marks, Place, Recognition, Secret, txt};
+    let Some(end) = data.iter().position(|b| *b == b'\n') else { return };
+    let (name, record) = data.split_at(end);
+    let record = record.split_first().map_or(record, |(_, r)| r);
+    let place = core::str::from_utf8(name).ok().and_then(|n| Place::of(n, 8764));
+    if let Some(place) = &place {
+        let digits: alloc::string::String = place.name.iter().map(|b| alloc::format!("{b:02x}")).collect();
+        assert!(name.starts_with(digits.as_bytes()), "took a name that does not write back");
+    }
+    let Some(text) = txt(record, "m") else { return };
+    let Some(marks) = Marks::read(text) else { return };
+    assert_eq!(marks.text(), text, "took marks that do not write back");
+    let mut by = Recognition::default();
+    by.know(Some(&Secret::new([1; 32])), Some(&Secret::new([2; 32])), None);
+    if let Some(place) = &place {
+        assert!(!by.fits(place, &marks, 0), "recognized marks nobody of the group made");
+        let _ = by.clock_off(place, &marks, 0);
+    }
+}
+
+/// What a neighbour sends over a connection it made (docs/bus.md): in pieces
+/// whose sizes the first byte picks, after the proof when that byte is odd.
+/// Without the proof nothing reaches the bus and nothing is answered, and
+/// how the bytes were cut changes nothing.
+pub fn connection(data: &[u8]) {
+    use crate::bus::link::{Act, Links};
+    use crate::bus::recognition::{DIAL, Exported, Secret, Shared};
+    use core::net::{IpAddr, Ipv4Addr};
+    let Some((&step, data)) = data.split_first() else { return };
+    let proves = step % 2 == 1;
+    let exported = Exported::new([3; 32]);
+    let by = Shared::default();
+    by.lock().know(Some(&Secret::new([1; 32])), None, None);
+    let dial = by.lock().dial(&exported, None);
+    let run = |size: usize| {
+        let mut l = Links::default();
+        l.recognize(&by);
+        let c = l.accepted(IpAddr::V4(Ipv4Addr::new(192, 168, 0, 9))).expect("the first connection is taken");
+        assert!(l.opened(0, c, [3; 32], exported.clone()), "an open connection");
+        if proves {
+            let length = u32::try_from(DIAL).unwrap_or_default().to_be_bytes();
+            l.came(0, c, &length);
+            l.came(0, c, &dial);
+        }
+        data.chunks(size).for_each(|piece| l.came(1, c, piece));
+        let got: Vec<Vec<u8>> = core::iter::from_fn(|| l.receive()).map(|(_, m)| m).collect();
+        let answers = core::iter::from_fn(|| l.act()).filter(|a| matches!(a, Act::Write(..))).count();
+        (got, answers)
+    };
+    let (got, answers) = run(usize::from(step).max(1));
+    if !proves {
+        assert!(got.is_empty() && answers == 0, "an end that proved nothing was heard");
+    }
+    assert_eq!(run(data.len().max(1)), (got, answers), "the messages depend on how the bytes came");
+}

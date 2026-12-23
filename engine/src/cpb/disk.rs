@@ -149,6 +149,8 @@ fn file_name(name: RecordName) -> String {
         RecordName::Bus { kind, index } => format!("{kind}-{index}"),
         RecordName::Copies => "copies".into(),
         RecordName::Switch => "switch".into(),
+        RecordName::Local => "local".into(),
+        RecordName::Devices => "devices".into(),
     }
 }
 
@@ -157,6 +159,8 @@ fn record_name(name: &str) -> Option<RecordName> {
     match name {
         "copies" => return Some(RecordName::Copies),
         "switch" => return Some(RecordName::Switch),
+        "local" => return Some(RecordName::Local),
+        "devices" => return Some(RecordName::Devices),
         _ => {}
     }
     let (kind, index) = name.split_once('-')?;

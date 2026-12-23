@@ -1,9 +1,9 @@
 # What tools/size/size.sh measured: part, bytes of flash (riscv32imac, opt-level s).
 none 182
-p256 118640
+p256 118422
 json 20536
-seal 52786
-tls 399462
-bus 506206
-all 917114
-api 395956
+seal 53184
+tls 412440
+bus 597420
+all 1017658
+api 396668

@@ -28,6 +28,8 @@ Rust interface; no C is built.
 | `sealed` | How a store seals the records. |
 | `transport` | The trait `Transport`: how messages of the bus travel. |
 | `link` | The rules of the connections over the local network, without a socket. |
+| `recognition` | How devices of one group recognize each other there: keys, marks, proofs. |
+| `local` | The secrets for that: what a device keeps, what the host makes and gives out. |
 | `node` | Drives the bus: gives it what came and gives out what it has, turns transfers into whole messages. |
 | `message` | The messages of CBB. |
 | `clip` | The rule of the current copy, without input or output. |
@@ -39,8 +41,9 @@ The core needs an allocator and no operating system. Its feature `std` adds a ne
 in memory, which the tests use.
 
 - **Records.** The bus gives a record to write, and sends nothing that depends on it before the
-  store confirms it. One record is CBB's own, `Copies`: the numbers and the IDs of copies. The
-  service and the phones keep them [on a disk](#records-on-a-disk).
+  store confirms it. Three records are CBB's own: `Copies` has the numbers and the IDs of copies,
+  `Local` [the local secret](#the-local-secret), and `Devices`, at the host, who has that secret.
+  The service and the phones keep them [on a disk](#records-on-a-disk).
 - **The device's key** is in the records, or outside behind the trait `Signer`: in a secure element,
   where a signature may wait for a person.
 - **Time** is a monotonic clock in milliseconds that the caller passes in. No two clocks are
@@ -57,7 +60,7 @@ the state folder of the service or the folder of the app.
 
 | File | Holds |
 |---|---|
-| `KIND-INDEX.record`, `copies.record` | One record each. |
+| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record` | One record each. |
 | `index` | The names of the records there are. |
 | `key.json` | The key the other files are sealed with. |
 | `lock` | Nothing: the program that runs has it locked. |
@@ -98,20 +101,22 @@ the state folder of the service or the folder of the app.
 ## Over the local network
 
 `engine/src/cpb/lan.rs` carries the bus between any two devices: TCP with TLS 1.3, ALPN `cbb/5`, the
-certificates made for one connection. The TLS only hides the traffic from who listens; who is in the
-group the bus proves. `cbb_core::bus::link` has the rules, `lan.rs` the sockets and the threads.
+key exchange X25519MLKEM768 and no other, the certificates made for one connection. The TLS hides the
+traffic from who listens; that the other end belongs to the group [the proof](#the-proof) shows, and
+which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs` the sockets and the threads.
 
 - **A message** goes with its length before it, 4 bytes, big-endian; at most 256 KiB. A length of 0
   is a sign of life. A connection sends one after 5 seconds without a message, and ends after 15
   seconds without anything from the other end.
-- **Who speaks first.** The end that connected sends its announcement at once. The other end says
-  nothing of its own until the bus took an announcement of a device of the group from that
-  connection; then it answers with its own. A stranger has 10 seconds, 8 messages of at most 32 KiB,
-  and no more than 4 connections from one address and 16 in all.
+- **Who speaks first.** The first two messages are [the proof](#the-proof), which also says which end
+  announces itself first. The other end says nothing of its own until the bus took an announcement of
+  a device of the group from that connection; then it answers with its own. A stranger has
+  10 seconds, 8 messages of at most 32 KiB, and no more than 4 connections from one address and 16 in
+  all.
 - **Whose a connection is.** An announcement names a device; anybody who heard it can repeat it. The
   first packet that opens under the keys of the session proves the device. Only then is it online.
   Until then a message to it goes over every connection that names it.
-- **Before the proof** a connection has 60 seconds, 64 messages and 512 KiB, whatever keeps it busy.
+- **Before that packet** a connection has 60 seconds, 64 messages and 512 KiB, whatever keeps it busy.
   Of those that others made there are at most 4 of one device, 8 from one address and 64 in all, and
   as many of its own; the next one takes the place of the oldest one from the address that has the
   most. While the host is away nothing is proven, and the devices connect again each minute.
@@ -128,25 +133,123 @@ group the bus proves. `cbb_core::bus::link` has the rules, `lan.rs` the sockets 
 - **The end.** A device that is out of the group, or whose group ended, closes its connections and
   its port. The host of a group that ended stays, to tell the others.
 
+## The local secret
+
+A device names itself on a local network only to an end that proved first that it belongs to the same
+group. All devices of the group share a secret for that. It gives no right: who holds it and is not in
+the group gets no copy, no name and no key.
+
+| | Who has it | Changes |
+|---|---|---|
+| **The local secret** | every device of the group | at each removal and each new owner key |
+| **A return key** of each device | that device and the host | with the host |
+| **The return secret** | the host, and the copy of the group for a new host | with the host |
+
+- **What they are.** 32 bytes each. The host makes the two secrets at random. A return key is
+  HKDF-SHA256 of the return secret with the info `cbb local return v1` followed by the ID of the device.
+  The local secret and a return key each give two keys by HKDF-SHA256, with the info
+  `cbb local mark v1` and `cbb local proof v1`.
+- **The number** of a local secret is the epoch of the group and a count within it. The greater one is
+  newer.
+- **When it changes.** The host makes the new secret once the new group state is in force, writes it to
+  its disk, writes down that nobody has it, and only then gives it out with
+  [`local-secret`](#messages), in sessions under the new state. A removed device has no such session.
+  A host that starts and cannot show that nobody left meanwhile makes a new one. Admission and
+  renaming keep the secret. It does not change by time: who takes it out of a device recognizes the
+  group until that device is removed.
+- **The one before** is taken for 24 hours more, the longest life of a session. It goes sooner when the
+  time of day is 24 hours later than at the change, or more than 10 minutes earlier; a device that
+  starts without knowing the time does not use it.
+- **A device that slept through a change** is found by its return key. The host tries the keys of the
+  devices that did not answer for the present secret, and of no others. The device has to announce
+  itself for that, so on a phone the app has to be open once.
+- **Another host** takes the return secret from the copy of the group (`local::inherited`), finds each
+  device by it, and gives it a new return key. It keeps the return secrets of up to 16 hosts until
+  every device answered.
+
+### The proof
+
+After the handshake each end takes 32 bytes from the TLS connection, the exporter of TLS 1.3 with the
+label `EXPORTER-cbb-local-v1` and no context, which no other connection has.
+
+```
+dial   = HMAC-SHA256(proof key, "cbb dial"   ‖ exporter)
+answer = HMAC-SHA256(proof key, "cbb answer" ‖ exporter)
+```
+
+1. The end that connected sends 96 bytes: `dial` with the present secret, with the one before, and with
+   a return key, its own or, at the host, that of the device it calls. Random bytes stand for one
+   that is missing.
+2. The other end compares the first two with its own secrets, a device also the third with its return
+   key, and answers with 32 bytes: `answer` with the key that fits.
+3. A host that found nothing yet tries the return keys of the devices that are not up to date, at most
+   1,024 for one connection, the next connection the ones after them. So a stranger's 96 random bytes
+   cost it less than the handshake did.
+4. If nothing fits, the end that was called stays silent, and the connection ends as a stranger's. The
+   time until a right answer tells a device that is not up to date, and nobody else, how many of them
+   the host tried before it.
+
+| What fits | Who announces itself first |
+|---|---|
+| the present secret of both ends | the end that connected |
+| the present secret of one end, the one before of the other | the end whose present one it is |
+| a return key | the device whose key it is, never the host |
+| the one before of both ends | nobody; the connection ends |
+
+The rustls connection without the standard library has no exporter, so `core/src/tls/exporter.rs`
+derives it from the secret rustls hands to a key log. A test compares it with rustls's own.
+
+### A device that was removed
+
+For 24 hours it can still see that a device of the group is near, by its old secret, and hears from the
+bus that it was removed. After that nobody on the local network answers it. A device that met no other
+one of its group for 14 days says so with the reason `not_met`; the person turns on another device,
+or leaves the group on this one. The host does not say it of itself.
+
+A device that did not meet the host since a removal has the old secret as its present one. Until it does, the
+removed device recognizes it.
+
 ## Finding each other
 
 A device finds the others of its group by mDNS (`member/src/nearby.rs`, `member/src/discovery.rs`): a
-computer on the networks where it met its group (`member/src/networks.rs`,
-[D-63](decisions/0063-mdns-publishing-only-on-group-networks.md)), a phone while its app runs
+computer in every network, a phone while its app runs
 (`ffi/src/engine/near.rs`). The apps themselves search for nothing.
 
-- **What it announces.** The service `_cbb._tcp`, its port, its private addresses, `v=2`, and as its
-  name and its host's name 8 random bytes in hex. The name is new at each start and after each change
-  of network, port or address. Nothing of the device, its system or its group is in it.
-- **What it takes.** Each place with `v=2` or with no version is one to connect to: whether a device
-  of the group is there, the connection shows.
-- **Known networks.** A computer without a list takes the networks it is on as known, and
-  `cbb network` adds those of the moment. A network is its IPv4 networks (its IPv6 ones when it has
-  none) and, on Linux, the link-layer address of its gateway. `networks.json` in the state folder
-  keeps at most 64, each as a hash under a random key, and goes with the group.
-- **On any other network** a computer is silent: no port, no announcement, no search. An address
-  given with `-peer` it still connects to. The reason `new_network` in `cbb status` and in the apps
-  says so and names the interfaces.
+- **What it announces.** The service `_cbb._tcp`, its port, its private addresses, as its name and its
+  host's name 8 random bytes in hex, and in the TXT record `v=3` and the marks, `m`. The name is new at
+  each start and after each change of network, port or address. Nothing of the device, its system or
+  its group is in it.
+- **The marks** are three times 16 bytes, 64 characters of base64url: with the present local secret,
+  with the one before and with the device's return key, or random bytes for one that is missing. The
+  TXT record gets new ones every 10 minutes, under the same name.
+
+  ```
+  mark = the first 16 bytes of HMAC-SHA256(mark key, "cbb mark" ‖ name ‖ port ‖ step)
+  ```
+
+  The name has 8 bytes, the port 2 and the step 8, big-endian; the step is the Unix time divided by
+  600.
+- **What it connects to.** Places with a mark that fits a secret of its own for the step before, this
+  one or the next, and at the host those whose third mark fits a return key it waits for. The host
+  looks for these at most 250 ms in each step, 10 ms at once, and goes on in the next step
+  where it stopped: with 1,024 strange places and the 650 devices such a step is enough for, a
+  device is found in the first 10 minutes, the last one of 65,535 after some 17 hours. A place
+  without a mark that fits gets no connection; the log counts such places once in 10 minutes.
+- **A clock that is off.** Two devices find each other while their clocks differ by less than
+  10 minutes. A mark that would fit up to 24 hours away connects to nothing and gives the reason
+  `clock_off` while nobody else is near.
+- **A place somebody named** (`cbb service -peer`, `host.found`) needs no mark. When the other end does
+  not prove that it is of the group, the reason `no_proof` names the place.
+- **Known networks** (`member/src/networks.rs`,
+  [D-63](decisions/0063-mdns-publishing-only-on-group-networks.md)). A computer without a list takes
+  the networks it is on as known, and `cbb network` adds those of the moment. A network is its IPv4
+  networks (its IPv6 ones when it has none) and, on Linux, the link-layer address of its gateway.
+  `networks.json` in the state folder keeps at most 64, each as a hash under a random key, and goes
+  with the group.
+- **On any other network** a computer looks for the others and connects to them, but opens no port and
+  announces nothing. So it meets a phone whose app is on the screen, and a computer that knows the
+  network; two computers that do not know it do not meet. While nobody is near, the reason
+  `new_network` in `cbb status` and in the apps says so and names the interfaces.
 - **Interfaces.** `CBB_INTERFACES` limits all of it to the interfaces it names.
 - **Floods.** With more than 1,024 records mDNS starts again empty, and waits up to a minute before
   it does while the flood lasts.
@@ -221,6 +324,7 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
 | 2 | `refused` | the request's | 4 the reason in a word | none |
 | 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card | `hello` |
 | 4 | `copy` | copies | 4 ID of the copy, 5 number, 6 the device it was copied on, 7 age in seconds, 8 its items, 9 the text | `ok` or `refused` |
+| 5 | `local-secret` | control | 4 the epoch, 5 the count, 6 [the local secret](#the-local-secret), 7 the return key of the receiver | `ok` or `refused` |
 
 - **The last copy** in `hello`: 0 its ID, 1 its age in seconds, 2 its state (0 lives, 1 a secret,
   2 over, 3 unsent), 3 the group's copy the device had when it made this one.
@@ -231,6 +335,8 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
   `hello` that breaks this is not taken, and the log names the field (`hello/os`,
   `hello/os_version`, `hello/mac`), never what stood in it. The examples in
   `testdata/bus/hello.json` hold for every reader.
+- **`local-secret`** counts only from the host of the group, and one older than the present secret is
+  answered `refused` with `older`. The log and the errors never have the secret.
 - **An item** of a copy: 0 its type, 2 its size, 3 its SHA-256. A text of up to 64 KiB is in the
   message.
 - **The number** of a copy is the sender's own and grows with each one it gives. In `hello` it is
@@ -295,7 +401,8 @@ this table.
 - the sealed copy for a sleeping device, pushes and waking: the phones hand their push token to the
   core already;
 - the device's side of the [server with mailboxes](mailbox.md), and the copy of the group on that
-  server.
+  server, which has the return secret;
+- the window in which a new device finds the group on the local network, and its first local secret.
 
 ## Tests
 
@@ -305,4 +412,5 @@ group is made beforehand
 ([testdata/bus](../testdata/bus/README.md)). `engine/tests/disk.rs` starts devices of it from a folder
 and cuts the power in the middle of their writes. `engine/tests/lan.rs` connects engines over real
 sockets, and `internal/service/lan_test.go` whole services; `core/src/bus/link/tests.rs` plays two
-devices that connect to each other in 399 orders.
+devices that connect to each other in 399 orders. `testdata/bus/recognition.json` has keys, marks and
+proofs made by another program.

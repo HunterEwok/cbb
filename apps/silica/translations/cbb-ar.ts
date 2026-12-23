@@ -1935,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 ليس جهازًا من هذه المجموعة.</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>تغيير الجهاز الرئيسي للمجموعة في الطريق.</translation>
     </message>
@@ -1975,6 +1979,10 @@
         <translation>تأكد من أن المحور يعمل ومتصل بالشبكة.</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>تحقّق من العنوان.</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>تحقق من الاتصال بالإنترنت؛ يعيد CBB المحاولة تلقائيًا.</translation>
     </message>
@@ -1985,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>متصل، لكن لا يوجد جهاز آخر من المجموعة متصل.</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>عدد الأيام منذ آخر لقاء لهذا الجهاز بمجموعته: %1.</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2063,6 +2075,10 @@
         <translation>أعد تشغيل هذا الجهاز. لمعرفة السبب، فعّل عرض تفاصيل الأخطاء في الإعدادات.</translation>
     </message>
     <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>فعّل ضبط التاريخ والوقت تلقائيًا على كليهما.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>أنشئ مجموعة أو انضم إلى واحدة.</translation>
     </message>
@@ -2077,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>المزامنة متوقفة على: %1.</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>التاريخ أو الوقت غير صحيح على هذا الجهاز أو على جهاز آخر من المجموعة.</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2101,6 +2121,10 @@
     <message>
         <source>The group's main device %1 does not answer.</source>
         <translation>الجهاز الرئيسي للمجموعة %1 لا يستجيب.</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>لا تستطيع حواسيب المجموعة الأخرى العثور على هذا الحاسوب على هذه الشبكة.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2137,10 +2161,6 @@
     <message>
         <source>The tunnel to the hub %1 does not get through.</source>
         <translation>النفق إلى المحور %1 لا يمر.</translation>
-    </message>
-    <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>لم يلتقِ هذا الحاسوب بمجموعته على هذه الشبكة بعد.</translation>
     </message>
     <message>
         <source>This device and the group disagree about which device is the main one.</source>
@@ -2189,6 +2209,10 @@
     <message>
         <source>Turn on another device of the group.</source>
         <translation>شغّل جهازًا آخر من المجموعة.</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>شغّل جهازًا آخر من المجموعة. وإن كان هذا الجهاز قد أُزيل، فغادر المجموعة عليه.</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

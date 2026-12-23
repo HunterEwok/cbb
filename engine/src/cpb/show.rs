@@ -75,6 +75,15 @@ pub fn wall_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or_default()
 }
 
+/// Milliseconds since 1970, unless the clock of this device was never set: a
+/// small one without a battery begins somewhere in the past.
+pub fn time_of_day() -> Option<u64> {
+    Some(wall_ms()).filter(|ms| *ms >= FIRST_MS)
+}
+
+/// The first of January 2026: no clock that is right says an earlier time.
+const FIRST_MS: u64 = 1_767_225_600_000;
+
 /// Whether this device exchanges copies.
 pub fn standing(m: &Member<'_>) -> api::Standing {
     let off = m.off();
@@ -188,10 +197,51 @@ pub fn broken(e: &api::Error) -> api::Why {
     api::Why { value: e.code.clone(), detail, ..reason("broken", Level::Stop) }
 }
 
+/// What the local network says of this device.
+#[derive(Default)]
+pub struct Network {
+    /// The interfaces in networks where it opens no port, while it opens it in
+    /// no other one.
+    pub quiet: Vec<String>,
+    /// A place whose clock is off, or else the one here, and by how many
+    /// minutes it is ahead.
+    pub clock_off: Option<(String, i64)>,
+    /// The addresses a person named where somebody else is.
+    pub unproven: Vec<String>,
+}
+
+/// After so many days without its group a device says so: it may have been
+/// removed while it was off, and nobody tells it.
+const UNMET_DAYS: u64 = 14;
+
+/// Why nobody of the group is here, what the person can change first.
+fn nobody(m: &Member<'_>, now: u64, net: &Network) -> Vec<api::Why> {
+    let named = |n: &String| api::DeviceRef { name: n.clone(), ..Default::default() };
+    let stop = |code, detail| api::Why { detail, ..reason(code, Level::Stop) };
+    let mut all = Vec::new();
+    if let Some((place, ahead)) = &net.clock_off {
+        all.push(stop("clock_off", format!("the clock of {place} is {ahead} min ahead of the one here")));
+    }
+    if !net.quiet.is_empty() {
+        all.push(api::Why { devices: net.quiet.iter().map(named).collect(), ..reason("new_network", Level::Stop) });
+    }
+    if let Some((met, days)) = m.met(now).filter(|(_, days)| *days >= UNMET_DAYS && role(m) != Role::Root) {
+        all.push(api::Why { value: days.to_string(), ..stop("not_met", format!("last met at {met} ms since 1970")) });
+    }
+    all
+}
+
+/// The addresses a person named that are of no device of the group.
+fn no_proof(net: &Network, level: Level) -> impl Iterator<Item = api::Why> {
+    net.unproven.iter().map(move |at| api::Why { value: at.clone(), ..reason("no_proof", level) })
+}
+
 /// Why this device does not sync, the reason that stops the most first;
 /// empty when everything does.
-pub fn why(m: &Member<'_>, names: &Names, quiet: &[String]) -> Vec<api::Why> {
+pub fn why(m: &Member<'_>, now: u64, names: &Names, net: &Network) -> Vec<api::Why> {
     let near_any = m.devices().iter().any(|d| d.near);
+    let mut here = if near_any { Vec::new() } else { nobody(m, now, net) };
+    here.extend(no_proof(net, Level::Stop).filter(|_| !near_any));
     match m.waiting() {
         Some(Waiting::Stopped(StopReason::Removed)) => return vec![reason("removed", Level::Stop)],
         Some(Waiting::Stopped(r)) => {
@@ -202,11 +252,8 @@ pub fn why(m: &Member<'_>, names: &Names, quiet: &[String]) -> Vec<api::Why> {
             let until_ms = m.off().map_or(0, |o| o.wall);
             return vec![api::Why { until_ms, ..reason("sync_off", Level::Stop) }];
         }
-        // A device that keeps silent here meets nobody, the host neither.
-        _ if !quiet.is_empty() && !near_any => {
-            let devices = quiet.iter().map(|n| api::DeviceRef { name: n.clone(), ..Default::default() }).collect();
-            return vec![api::Why { devices, ..reason("new_network", Level::Stop) }];
-        }
+        // A device that meets nobody does not meet the host either.
+        _ if !here.is_empty() => return here,
         // The host answers each session of a device before it exchanges.
         Some(Waiting::Host) => {
             return vec![api::Why { device: host(m, names), ..reason("host_silent", Level::Stop) }];
@@ -223,5 +270,6 @@ pub fn why(m: &Member<'_>, names: &Names, quiet: &[String]) -> Vec<api::Why> {
         of("devices_offline", away.iter().map(|d| names.device(d.peer.id)).collect()),
         of("devices_sync_off", off.map(|d| names.device(d.peer.id)).collect()),
     ];
-    found.into_iter().filter(|w| !w.devices.is_empty()).collect()
+    let found = found.into_iter().filter(|w| !w.devices.is_empty());
+    found.chain(no_proof(net, Level::Info)).collect()
 }

@@ -5,9 +5,9 @@
 //! self-signed certificates, run a TLS 1.3 handshake through the core's
 //! sans-I/O sessions and pass a message, with the time each step takes.
 
-use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+use cbb_core::bus::recognition::EXPORTER;
 use cbb_core::certs::{new_key, self_signed, signing_key};
 use cbb_core::error::{Error, Result};
 use cbb_core::tls::{self, Session, server_name};
@@ -50,13 +50,19 @@ pub fn run() -> Result<()> {
     let t = Instant::now();
     let scfg = tls::server(&jc, &jk, PROTOCOL, &clock)?;
     let ccfg = tls::client(&mc, &mk, PROTOCOL, &clock)?;
-    let mut client = Session::client(Arc::new(ccfg), server_name())?;
-    let mut server = Session::server(Arc::new(scfg))?;
+    // As two devices of a group connect: X25519MLKEM768 alone, and a value
+    // of the connection for the proof (docs/bus.md, "The local secret").
+    let mut client = Session::exporting_client(ccfg, server_name())?;
+    let mut server = Session::exporting_server(scfg)?;
     shuttle(&mut client, &mut server)?;
     if client.is_handshaking() || server.is_handshaking() {
         return Err(Error::msg("the handshake did not finish"));
     }
-    step("TLS 1.3 handshake", t);
+    match (client.exported(EXPORTER), server.exported(EXPORTER)) {
+        (Some(a), Some(b)) if a == b => {}
+        _ => return Err(Error::msg("the ends have no common value of the connection")),
+    }
+    step("TLS 1.3 handshake (X25519MLKEM768)", t);
 
     let t = Instant::now();
     client.write(b"hello from the chip")?;

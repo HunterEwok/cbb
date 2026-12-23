@@ -1935,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 si kifaa cha kikundi hiki.</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>Mabadiliko ya kifaa kikuu cha kikundi yako njiani.</translation>
     </message>
@@ -1975,6 +1979,10 @@
         <translation>Hakikisha kitovu kimewashwa na kiko mtandaoni.</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>Kagua anwani.</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>Angalia muunganisho wa intaneti; CBB hujaribu tena yenyewe.</translation>
     </message>
@@ -1985,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>Imeunganishwa, lakini hakuna kifaa kingine cha kikundi kilicho mtandaoni.</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>Siku tangu kifaa hiki kikutane na kikundi chake mara ya mwisho: %1.</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2063,6 +2075,10 @@
         <translation>Washa upya kifaa hiki. Ili kuona sababu, washa “Onyesha maelezo ya hitilafu”.</translation>
     </message>
     <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>Weka tarehe na saa zijiweke kiotomatiki kwenye vyote viwili.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>Anzisha kikundi au ujiunge na kimoja.</translation>
     </message>
@@ -2077,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>Usawazishaji umezimwa kwenye: %1.</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>Tarehe au saa si sahihi kwenye kifaa hiki au kwenye kifaa kingine cha kikundi.</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2101,6 +2121,10 @@
     <message>
         <source>The group's main device %1 does not answer.</source>
         <translation>Kifaa kikuu cha kikundi, %1, hakijibu.</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>Kompyuta nyingine za kikundi haziwezi kuipata kompyuta hii kwenye mtandao huu.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2137,10 +2161,6 @@
     <message>
         <source>The tunnel to the hub %1 does not get through.</source>
         <translation>Handaki kwenda kitovu %1 halipiti.</translation>
-    </message>
-    <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>Kompyuta hii bado haijakutana na kikundi chake kwenye mtandao huu.</translation>
     </message>
     <message>
         <source>This device and the group disagree about which device is the main one.</source>
@@ -2189,6 +2209,10 @@
     <message>
         <source>Turn on another device of the group.</source>
         <translation>Washa kifaa kingine cha kikundi.</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>Washa kifaa kingine cha kikundi. Ikiwa kifaa hiki kiliondolewa, ondoka kwenye kikundi juu yake.</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

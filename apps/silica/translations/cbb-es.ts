@@ -1935,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 no es un dispositivo de este grupo.</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>Está en camino un cambio del dispositivo principal del grupo.</translation>
     </message>
@@ -1975,6 +1979,10 @@
         <translation>Comprueba que el hub está encendido y conectado.</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>Comprueba la dirección.</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>Comprueba la conexión a internet; CBB vuelve a intentarlo por sí solo.</translation>
     </message>
@@ -1985,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>Conectado, pero ningún otro dispositivo del grupo está en línea.</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>Días desde la última vez que este dispositivo encontró a su grupo: %1.</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2063,6 +2075,10 @@
         <translation>Reinicia este dispositivo. Para ver la causa, activa «Mostrar detalles de los errores».</translation>
     </message>
     <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>Activa el ajuste automático de fecha y hora en ambos.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>Crea un grupo o únete a uno.</translation>
     </message>
@@ -2077,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>La sincronización está desactivada en: %1.</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>La fecha o la hora no es correcta en este dispositivo o en otro del grupo.</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2101,6 +2121,10 @@
     <message>
         <source>The group's main device %1 does not answer.</source>
         <translation>El dispositivo principal del grupo, %1, no responde.</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>En esta red, los demás ordenadores del grupo no pueden encontrar este.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2137,10 +2161,6 @@
     <message>
         <source>The tunnel to the hub %1 does not get through.</source>
         <translation>El túnel al hub %1 no consigue pasar.</translation>
-    </message>
-    <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>Este ordenador aún no ha encontrado su grupo en esta red.</translation>
     </message>
     <message>
         <source>This device and the group disagree about which device is the main one.</source>
@@ -2189,6 +2209,10 @@
     <message>
         <source>Turn on another device of the group.</source>
         <translation>Enciende otro dispositivo del grupo.</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>Enciende otro dispositivo del grupo. Si este dispositivo se eliminó, sal del grupo en él.</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

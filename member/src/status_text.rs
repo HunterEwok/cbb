@@ -153,8 +153,21 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "away_off" => format!("{} {}", tr!("No device of the group is on this network."), tr!("Turn on Internet.")),
         "new_network" => format!(
             "{} {}",
-            tr!("This computer has not met its group on this network."),
+            tr!("The group's other computers cannot find this one on this network."),
             tr!("If you trust this network, run sudo cbb network.")
+        ),
+        "clock_off" => format!(
+            "{} {}",
+            tr!("The date or time is wrong on this device or on another one of the group."),
+            tr!("Set the date and time to automatic on both.")
+        ),
+        "no_proof" => {
+            format!("{} {}", tr!("{} is not a device of this group.", r.value), tr!("Check the address."))
+        }
+        "not_met" => format!(
+            "{} {}",
+            tr!("Days since this device last met its group: {}.", r.value),
+            tr!("Turn on another device of the group. If this device was removed, leave the group on it.")
         ),
         "no_hub" => format!(
             "{} {}",

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 1a78b5a6eb2a -->
+<!-- source: 31b6a6e52878 -->
 # Faragha: nani anaona nini
 
 Kwa yeyote anayetaka kujua data gani inaondoka kwenye vifaa vyake, kile ambacho kila seva na jukwaa vinaweza kuona, na jinsi ya kupunguza au kuzima kila ufichuzi.
@@ -45,7 +45,7 @@ Jedwali hapa chini linaorodhesha kila upande nje ya kikundi chako unaoweza kuona
 
 | Upande | Wanachoweza kuona | Jinsi ya kuepuka au kupunguza |
 |---|---|---|
-| **Vifaa vingine kwenye mtandao wa karibu** | Matangazo ya mDNS yanayoonyesha kuwa vifaa vinaendesha Connect Beyond Borders, na mlango wao, chini ya jina la nasibu linalobadilika kila vinapoanza; kwa kifaa kinachojibu kama kimoja wao, ufunguo wa umma wa kifaa kinachounganisha nacho; anwani zipi za IP za ndani zinaunganisha na kiasi gani cha data kinapita. Kamwe si majina ya vifaa wala maudhui ya ubao wa kunakili | Kompyuta hutangaza kwenye mitandao inayoaminika pekee na hukaa kimya kwenye Wi-Fi isiyojulikana |
+| **Vifaa vingine kwenye mtandao wa karibu** | Matangazo ya mDNS yanayoonyesha kuwa vifaa vinaendesha Connect Beyond Borders, na mlango wao, chini ya jina la nasibu linalobadilika kila vinapoanza; anwani zipi za IP za ndani zinaunganisha na kiasi gani cha data kinapita. Kamwe si majina ya vifaa wala maudhui ya ubao wa kunakili | Kompyuta hujitangaza kwenye mitandao inayoaminika pekee; kwenye Wi-Fi isiyojulikana huuliza tu kama vifaa vyako viko karibu |
 | **Mitandao mingine** (mkahawa, hoteli, mwendeshaji wa simu, ISP) | Pakiti za UDP za WireGuard/AmneziaWG zilizosimbwa — au kwa VLESS, muunganisho wa HTTPS kwenda kikoa cha kisambazaji (inayoonekana katika TLS SNI) — pamoja na nyakati na kiasi cha trafiki | Endesha VPN ya mfumo kwenye kifaa chako ili kuficha vituo na nyakati |
 | **Kisambazaji** (cha mradi kwenye `cbb.tools`, au chako mwenyewe) | Anwani za IP zinazobadilishana pakiti zilizosimbwa za WireGuard na kitovu chako, nyakati za pakiti, na ukubwa wa pakiti; lebo za vitambulisho vya seva zinazobadilika pekee, kamwe si majina ya vifaa, uanachama wa kikundi, wala maudhui ya ubao wa kunakili | Elekeza mlango wa UDP 8764 moja kwa moja kwenye kitovu chako ili kisambazaji kisitumike, au [endesha kisambazaji chako mwenyewe](../admin/self-hosting.md#a-forwarder) |
 | **Relei pofu** (ya mradi kwenye `cbb.tools`, au yako mwenyewe) | Majina bandia yanayobadilika ya vifaa vilivyo mtandaoni kwa wakati mmoja, anwani zao za IP, majina bandia yapi yanazungumza, nyakati, na kiasi (huhifadhiwa kwenye kumbukumbu pekee, kamwe hayaandikwi kwenye kumbukumbu za faili). Kamwe si maudhui ya ubao wa kunakili wala majina ya vifaa | Tumia kitovu chako mwenyewe badala ya relei pofu, au [endesha relei yako mwenyewe](../admin/self-hosting.md#a-blind-relay) |

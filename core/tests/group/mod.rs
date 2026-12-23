@@ -9,10 +9,13 @@ use std::sync::{Arc, Mutex};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::error::Error;
+use cbb_core::bus::local::{self, Number, Time};
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::{Room, SUITE};
 use cbb_core::bus::message::Id;
+use cbb_core::bus::message::LocalSecret;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
+use cbb_core::bus::recognition::{Secret, return_key};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
 use cbb_core::bus::transport::{Network, To, Transport};
 use cpb::codec::{
@@ -251,8 +254,27 @@ impl Group {
         // A test ends before the memory of its few devices matters.
         let memory = Box::leak(Box::new(parts.memory(Room::group(4))?));
         let about = self.about.clone();
-        self.members[device] = Some(Member::start(self.now + self.ahead[device], memory, parts, about, self.times)?);
+        self.members[device] = Some(Member::start(self.time(device), memory, parts, about, self.times)?);
         Ok(())
+    }
+
+    /// The secret the devices of the test recognize each other by on a local
+    /// network until the host gives them its own.
+    pub fn secret() -> Secret {
+        Secret::new([0x5e; 32])
+    }
+
+    /// The record of a device that has [`Group::secret`].
+    pub fn recognizes(&self, device: usize) -> Zeroizing<Vec<u8>> {
+        let return_key = return_key(&Secret::new([0x7e; 32]), self.ids[device]);
+        local::first(&LocalSecret { number: Number::default(), secret: Group::secret(), return_key })
+    }
+
+    /// What time it is for a device: on the first of January 2030 the test
+    /// begins.
+    pub fn time(&self, device: usize) -> Time {
+        let now = self.now + self.ahead[device];
+        Time { now, wall: Some(1_893_456_000_000 + self.now) }
     }
 
     /// Turns a device off.

@@ -180,7 +180,8 @@ them:
 
 ## 3. Discovery (mDNS)
 
-[On the bus](bus.md#finding-each-other) has what a device announces and which places it connects to.
+[On the bus](bus.md#finding-each-other) has what a device announces and which places it connects to,
+and [the secret](bus.md#the-local-secret) by which the devices of a group recognize each other.
 Release 0.6: [its protocol, section 3](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#3-discovery-mdns).
 
 ## 4. Member protocol

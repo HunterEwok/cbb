@@ -1935,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 不是此群组的设备。</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>群组主设备的更换即将生效。</translation>
     </message>
@@ -1975,6 +1979,10 @@
         <translation>请确认中心节点已开机并联网。</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>请检查地址。</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>请检查网络连接；CBB 会自动重试。</translation>
     </message>
@@ -1985,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>已连接，但群组中没有其他设备在线。</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>此设备已有 %1 天没有遇到它的群组。</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2063,6 +2075,10 @@
         <translation>请重启此设备。要查看原因，请打开“显示错误详情”。</translation>
     </message>
     <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>请在两台设备上都开启自动设置日期和时间。</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>创建一个群组或加入一个群组。</translation>
     </message>
@@ -2077,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>以下设备已关闭同步：%1。</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>这台设备或群组中另一台设备的日期或时间不正确。</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2101,6 +2121,10 @@
     <message>
         <source>The group's main device %1 does not answer.</source>
         <translation>群组的主设备 %1 没有响应。</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>在此网络中，群组的其他电脑找不到这台电脑。</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2137,10 +2161,6 @@
     <message>
         <source>The tunnel to the hub %1 does not get through.</source>
         <translation>通往中心节点 %1 的隧道无法连通。</translation>
-    </message>
-    <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>这台电脑尚未在此网络中遇到它的群组。</translation>
     </message>
     <message>
         <source>This device and the group disagree about which device is the main one.</source>
@@ -2189,6 +2209,10 @@
     <message>
         <source>Turn on another device of the group.</source>
         <translation>打开群组中的另一台设备。</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>打开群组中的另一台设备。如果这台设备已被移除，请在它上面退出群组。</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

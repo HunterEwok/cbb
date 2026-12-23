@@ -7,7 +7,9 @@
 //!
 //! A thread of each connection reads and another writes; one more has the
 //! clock of the rules, and each open port one that waits for connections. The
-//! certificates are made for this one use and say nothing.
+//! certificates are made for this one use and say nothing; that the other end
+//! is of the group shows inside the connection, before the bus says anything
+//! ([`cbb_core::bus::recognition`]).
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::io::{self, Read, Write};
@@ -18,15 +20,16 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::link::{Act, Conn, Links, Tag, Why};
+use cbb_core::bus::recognition::{EXPORTER, Exported, Marks, Place, Shared as Recognized};
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 use cbb_core::bytes::sha256;
 use cbb_core::certs::{new_key, self_signed, signing_key};
-use cbb_core::error::{Context, Result};
+use cbb_core::error::{Context, Error, Result};
 use cbb_core::tls::rustls::pki_types::UnixTime;
 use cbb_core::tls::rustls::time_provider::TimeProvider;
 use cbb_core::tls::{self, Session, rustls};
 
-use super::{Clock, Waker, lock};
+use super::{Clock, Waker, lock, show};
 use crate::Log;
 
 /// What the two ends of a connection speak, as ALPN names it: the messages
@@ -47,6 +50,13 @@ const MAX_ADDRESSES: usize = 8;
 /// time, and how many of them are remembered.
 const QUIET: Duration = Duration::from_secs(600);
 const MAX_QUIET: usize = 256;
+/// How long the return keys of the devices that are not up to date are tried
+/// on unknown places in one step, and how long at once: the connections wait
+/// meanwhile. The next step goes on with the devices after them.
+const SEARCH: Duration = Duration::from_millis(250);
+const SLICE: Duration = Duration::from_millis(10);
+/// How long the clock of the rules sleeps at most: somebody may set the time.
+const NAP: Duration = Duration::from_secs(60);
 
 /// Which connections the device takes and makes.
 pub trait Gate: Send + Sync {
@@ -155,6 +165,8 @@ struct State {
     port: Option<Port>,
     /// Counts the ports opened: a thread of an earlier one ends.
     opened: u64,
+    /// The step of the marks, and how long the return keys were tried in it.
+    searched: (u64, Duration),
     /// The group takes no further step, or the engine closes.
     over: bool,
 }
@@ -280,21 +292,66 @@ impl Lan {
     }
 
     /// Logs what may repeat all day once in a while.
-    fn log_once(&self, line: &str) {
+    pub(super) fn log_once(&self, line: &str) {
         if lock(&self.0.said).is_new(line) {
             self.log(line);
         }
     }
 
-    /// The network has a device at `addrs`, under a name of the caller's. The
+    /// The state, with the rules told what time it is.
+    fn timed(&self) -> MutexGuard<'_, State> {
+        let mut s = self.state();
+        self.tell_time(&mut s);
+        s
+    }
+
+    fn tell_time(&self, s: &mut State) {
+        s.links.time_of_day(self.now(), show::time_of_day().map(|ms| ms / 1000));
+    }
+
+    /// The marks this device announces itself with at `place`, and what they
+    /// are of: when that is another one, there are others. None while it does
+    /// not know the time.
+    pub fn marks(&self, place: &Place) -> Option<((u64, u64), Marks)> {
+        self.timed().links.marks(self.now(), place)
+    }
+
+    /// A place whose clock is off, or else the one here, and by how many
+    /// minutes it is ahead.
+    pub fn clock_off(&self) -> Option<(String, i64)> {
+        self.state().links.clock_off().map(|(name, off)| (name.to_owned(), off))
+    }
+
+    /// The places a person or the app named that did not prove to be of the
+    /// group.
+    pub fn unproven(&self) -> Vec<String> {
+        self.state().links.unproven()
+    }
+
+    /// How many places on the network are of nobody this device knows.
+    pub fn strange(&self) -> usize {
+        self.state().links.strange()
+    }
+
+    /// The device `name` is at `addrs`, as a person or the app says. The
     /// addresses the device may not connect to are left out.
     pub fn found(&self, name: &str, addrs: &[SocketAddr]) {
+        self.find(name, addrs, None);
+    }
+
+    /// Somebody announced themselves on the network as `name`, at `addrs`:
+    /// with marks of the group, it is a place to connect to.
+    pub fn announced(&self, name: &str, addrs: &[SocketAddr], place: Place, marks: Marks) {
+        self.find(name, addrs, Some((place, marks)));
+    }
+
+    fn find(&self, name: &str, addrs: &[SocketAddr], marked: Option<(Place, Marks)>) {
         let addrs = in_order(addrs.iter().copied().filter(|a| self.0.gate.dials(a.ip())).collect());
         if addrs.is_empty() {
             return self.log_once(&cbb_core::said!("{} has no address of the local network", name));
         }
-        let mut s = self.state();
-        if !s.links.found(self.now(), name, addrs) {
+        let mut s = self.timed();
+        if !s.links.found(self.now(), name, addrs, marked) {
             self.log_once("too many devices on the network: the new ones are passed over");
         }
         self.0.due.notify_all();
@@ -324,7 +381,7 @@ impl Lan {
             Err(e) => return Err(e),
         }
         let config = throw_away().and_then(|(cert, key)| tls::server(&cert, &key, PROTOCOL, &tls_clock()));
-        let config = Arc::new(config.map_err(|e| io::Error::other(e.for_log()))?);
+        let config = config.map_err(|e| io::Error::other(e.for_log()))?;
         let mut s = self.state();
         if s.over {
             return Err(io::Error::other("the group stopped"));
@@ -446,11 +503,25 @@ impl Lan {
     fn keep_time(&self) {
         let mut s = self.state();
         while !s.over {
-            let next = s.links.tick(self.now());
+            self.tell_time(&mut s);
+            let mut next = s.links.tick(self.now());
+            let before = s.links.strange();
+            let more = self.search(&mut s);
+            if s.links.strange() != before {
+                next = s.links.tick(self.now());
+            }
             self.act(&mut s);
+            if more {
+                // The others get their turn between two slices.
+                drop(s);
+                std::thread::sleep(Duration::from_millis(1));
+                s = self.state();
+                continue;
+            }
+            self.log_strange(&s);
             s = match next {
                 Some(at) => {
-                    let wait = Duration::from_millis(at.saturating_sub(self.now()));
+                    let wait = Duration::from_millis(at.saturating_sub(self.now())).min(NAP);
                     self.0.due.wait_timeout(s, wait).unwrap_or_else(PoisonError::into_inner).0
                 }
                 None => self.0.due.wait(s).unwrap_or_else(PoisonError::into_inner),
@@ -458,8 +529,43 @@ impl Lan {
         }
     }
 
+    /// Tries return keys for a slice of time; true when there is more to do
+    /// in this step.
+    fn search(&self, s: &mut State) -> bool {
+        let now = self.now();
+        let Some((step, _)) = s.links.marks_of(now) else { return false };
+        if s.searched.0 != step {
+            s.searched = (step, Duration::ZERO);
+        }
+        if s.searched.1 >= SEARCH {
+            return false;
+        }
+        let since = Instant::now();
+        let more = s.links.search(now, &mut || since.elapsed() < SLICE);
+        s.searched.1 += since.elapsed();
+        more
+    }
+
+    fn log_strange(&self, s: &State) {
+        let count = s.links.strange();
+        if count == 0 {
+            return;
+        }
+        if let Some((name, ahead)) = s.links.clock_off() {
+            self.log_once(&cbb_core::said!(
+                "a device of the group at {} is not recognized: its clock is {} min ahead of the one here",
+                name,
+                ahead
+            ));
+        }
+        // One line whatever their number is.
+        if lock(&self.0.said).is_new("strange places") {
+            self.log(&cbb_core::said!("places on the network that are not of this group: {}", count));
+        }
+    }
+
     /// Takes the connections of one port, until it is closed.
-    fn wait(&self, ear: &TcpListener, turn: u64, config: &Arc<rustls::ServerConfig>) {
+    fn wait(&self, ear: &TcpListener, turn: u64, config: &rustls::ServerConfig) {
         loop {
             let came = ear.accept();
             if self.state().opened != turn {
@@ -483,7 +589,7 @@ impl Lan {
             let Some(c) = self.state().links.accepted(plain(remote.ip())) else { continue };
             let (me, config) = (self.clone(), config.clone());
             let serve = std::thread::Builder::new().name("cbb-link".into()).spawn(move || {
-                me.serve(c, sock, remote, Session::server(config), None);
+                me.serve(c, sock, remote, Session::exporting_server(config), None);
             });
             if serve.is_err() {
                 self.state().links.closed(self.now(), c);
@@ -499,7 +605,7 @@ impl Lan {
                 Ok(sock) => {
                     let made = throw_away().and_then(|(cert, key)| {
                         let config = tls::client(&cert, &key, PROTOCOL, &tls_clock())?;
-                        Ok((Session::client(Arc::new(config), tls::server_name())?, sha256(&cert)))
+                        Ok((Session::exporting_client(config, tls::server_name())?, sha256(&cert)))
                     });
                     let (session, tag) = match made {
                         Ok((s, tag)) => (Ok(s), Some(tag)),
@@ -526,10 +632,12 @@ impl Lan {
             shake(&mut s, &sock, HANDSHAKE)?;
             Ok(s)
         });
-        let ended = up.and_then(|session| {
+        let ended = up.and_then(|mut session| {
             let theirs = session.peer_certificates().and_then(|p| p.first()).map(|p| sha256(p));
             let tag = tag.or(theirs).unwrap_or_default();
-            self.read(c, sock, at, session, tag).context("the connection broke off")
+            let exported = session.exported(EXPORTER);
+            let exported = exported.ok_or_else(|| Error::msg("the TLS connection gave no exporter"))?;
+            self.read(c, sock, at, session, (tag, exported)).context("the connection broke off")
         });
         if let Err(e) = ended {
             self.log_once(&cbb_core::said!("the connection with {}: {}", plain(at.ip()), e.for_log()));
@@ -549,7 +657,8 @@ impl Lan {
         (self.0.waker)();
     }
 
-    fn read(&self, c: Conn, sock: TcpStream, at: SocketAddr, session: Session, tag: Tag) -> io::Result<()> {
+    /// `of` is what both ends call the connection, and what its TLS gave them.
+    fn read(&self, c: Conn, sock: TcpStream, at: SocketAddr, session: Session, of: (Tag, Exported)) -> io::Result<()> {
         let mut from = sock.try_clone()?;
         let line =
             Arc::new(Line { sock, session: Mutex::new(session), queue: Mutex::default(), ready: Condvar::new() });
@@ -557,7 +666,7 @@ impl Lan {
         std::thread::Builder::new().name("cbb-write".into()).spawn(move || me.write(c, &writes))?;
         {
             let mut s = self.state();
-            if !s.links.opened(self.now(), c, tag) {
+            if !s.links.opened(self.now(), c, of.0, of.1) {
                 line.push(|q| q.ends = true);
                 return Ok(());
             }
@@ -638,6 +747,11 @@ impl Lan {
 const BOTH: bool = !cfg!(any(windows, target_os = "freebsd", target_os = "openbsd"));
 
 impl Transport for Lan {
+    fn recognizes(&mut self, by: &Recognized) {
+        self.state().links.recognize(by);
+        self.0.due.notify_all();
+    }
+
     fn send(&mut self, to: To, message: &[u8]) -> Result<(), SendError> {
         let mut s = self.state();
         let sent = s.links.send(self.now(), to, message);

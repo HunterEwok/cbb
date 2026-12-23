@@ -11,6 +11,7 @@ use cpb::codec::MessageKind;
 pub use cpb::device::transmit::TransportAddress as Address;
 
 use crate::bus::DeviceId;
+use crate::bus::recognition::Shared;
 
 /// Where a message goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,6 +71,10 @@ pub trait Transport: Send {
     /// says that nobody but the device can have sent it now; an announcement
     /// anybody can send again who heard it.
     fn whose(&mut self, _from: &Address, _device: DeviceId, _proven: bool) {}
+
+    /// What this device recognizes the devices of its group by, before the
+    /// bus says who they are; called again after each change of it.
+    fn recognizes(&mut self, _by: &Shared) {}
 
     /// The device takes no further step in its group: no way is open any
     /// longer.

@@ -14,12 +14,14 @@ use std::time::Duration;
 
 use cbb_api::v1 as api;
 use cbb_core::bus::clip::Times;
+use cbb_core::bus::local::Time;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts};
 
 use super::disk::Disk;
 use super::lan::{Gate, Lan};
+use super::show::time_of_day;
 use super::{bus_error, lock};
 use crate::{Log, error};
 
@@ -186,11 +188,14 @@ type Ready = Sender<Result<(), api::Error>>;
 fn run(start: Start, about: About, told: &Told, ready: &Ready) -> Result<(), cbb_core::bus::error::Error> {
     let Start { parts, room, times, clock, door, .. } = start;
     let mut memory = parts.memory(room)?;
-    let mut m = Member::start(clock(), &mut memory, parts, about, times)?;
-    m.time_of_day(clock(), super::show::wall_ms());
+    let time = Time { now: clock(), wall: time_of_day() };
+    let mut m = Member::start(time, &mut memory, parts, about, times)?;
     drop(ready.send(Ok(())));
     loop {
         let now = clock();
+        if let Some(wall) = time_of_day() {
+            m.time_of_day(now, wall);
+        }
         let due = m.drive(now)?;
         while let Some(e) = m.event() {
             told(&m, now, e);

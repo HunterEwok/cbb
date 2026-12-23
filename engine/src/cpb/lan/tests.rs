@@ -7,6 +7,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use cbb_core::bus::recognition::{Secret, step};
 use cbb_core::bus::transport::announces;
 
 use super::*;
@@ -29,12 +30,20 @@ impl Drop for End {
     }
 }
 
+/// What the devices of the group `n` recognize each other by.
+fn of_group(n: u8) -> Recognized {
+    let by = Recognized::default();
+    by.lock().know(Some(&Secret::new([n; 32])), None, None);
+    by
+}
+
 fn end(id: DeviceId, gate: impl Gate + 'static) -> End {
     let lines = Arc::new(Mutex::new(Vec::<String>::new()));
     let (since, to) = (Instant::now(), lines.clone());
     let clock = Arc::new(move || since.elapsed().as_millis() as u64);
     let log = Arc::new(move |l: &str| lock(&to).push(l.to_owned()));
     let mut lan = Lan::new(clock, Arc::new(|| ()), Box::new(gate), log).unwrap();
+    lan.recognizes(&of_group(1));
     // A message as the bus has it, as far as the way looks into it.
     let kind = (0..=u8::MAX).find(|k| announces(&[1, 0, *k])).unwrap();
     let hello = [&[1, 0, kind][..], &id.0].concat();
@@ -193,9 +202,11 @@ fn a_stranger_hears_nothing() {
         clear
     };
     let quiet = call(b"");
+    let guess = call(&[&96u32.to_be_bytes()[..], &[7; 96]].concat());
     let junk = call(&u32::MAX.to_be_bytes());
     assert_eq!(heard(junk), b"", "a length no message has ends the connection");
     assert_eq!(heard(quiet), b"", "silence ends it in time");
+    assert_eq!(heard(guess), b"", "a wrong proof is answered by silence");
     assert!(b.takes().is_empty() && b.lan.reached().is_empty());
     assert!(b.says(Why::Broken.word()) && b.says(Why::Stranger.word()), "{:?}", b.lines);
     assert!(!b.hello.is_empty());
@@ -299,4 +310,45 @@ fn handshake_has_one_deadline() {
     let (failed, took) = server.join().unwrap();
     assert!(failed, "the handshake did not fail");
     assert!(took >= limit && took < limit * 2, "the handshake took {took:?}, past its {limit:?}");
+}
+
+/// A place somebody announced is connected to only while its marks are of the
+/// group; a device of another group beside it is a stranger.
+#[test]
+fn only_announced_places_of_the_group() {
+    let (mut a, mut b, mut c) = (end(A, home()), end(B, home()), end(B, home()));
+    c.lan.recognizes(&of_group(2));
+    let announce = |e: &End, name: &str| {
+        let port = e.lan.listen(0).unwrap();
+        let place = Place::of(name, port).unwrap();
+        let (_, marks) = e.lan.marks(&place).unwrap();
+        a.lan.announced(name, &[e.local()], place, marks);
+    };
+    announce(&c, "00000000000000cc");
+    until("it is told apart", || a.lan.strange() == 1);
+    // One of the group, an hour ahead.
+    let place = Place { name: [0xdd; 8], port: 1 };
+    let ahead = step(show::wall_ms() / 1000) + 6;
+    let marks = of_group(1).lock().marks(&place, ahead);
+    a.lan.announced("ahead", &["127.0.0.1:1".parse().unwrap()], place, marks);
+    assert_eq!(a.lan.clock_off(), Some(("ahead".to_owned(), 60)));
+    until("the log has it", || a.says("its clock is 60 min ahead"));
+    announce(&b, "00000000000000bb");
+    meet(&mut a, &mut b);
+    until("the log has the number alone", || a.says("not of this group: "));
+    assert!(!a.says("00cc"));
+    assert!(c.takes().is_empty() && lock(&c.lines).is_empty(), "nobody called it");
+}
+
+/// Two ends of different groups, one of which a person named, hear nothing of
+/// each other, and the one that called says that the other proved nothing.
+#[test]
+fn a_named_place_of_another_group() {
+    let (mut a, mut b) = (end(A, home()), end(B, home()));
+    b.lan.recognizes(&of_group(2));
+    b.lan.listen(0).unwrap();
+    a.lan.found("b", &[b.local()]);
+    until("the end that was called gives up", || b.says(Why::Stranger.word()));
+    until("the end that called says it", || a.lan.unproven() == ["b"]);
+    assert!(a.takes().is_empty() && b.takes().is_empty());
 }

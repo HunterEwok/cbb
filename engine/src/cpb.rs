@@ -53,7 +53,7 @@ pub trait Place: Send + Sync {
     /// What `engine.hello` lists.
     fn capabilities(&self) -> Vec<String>;
 
-    /// The interfaces on networks where this device keeps silent, while it is
+    /// The interfaces on networks where this device opens no port, while it is
     /// on none of its group's.
     fn quiet_on(&self) -> Vec<String> {
         Vec::new()
@@ -360,8 +360,17 @@ impl Inner {
         if let Some(e) = group.broken() {
             return Ok(vec![show::broken(&e)]);
         }
-        let quiet = self.place.quiet_on();
-        self.ask(move |m, _, names| show::why(m, names, &quiet))
+        let mut net = show::Network { quiet: self.place.quiet_on(), ..Default::default() };
+        if let Ok(lan) = self.lan() {
+            (net.clock_off, net.unproven) = (lan.clock_off(), lan.unproven());
+        }
+        let why = self.ask(move |m, now, names| show::why(m, now, names, &net))?;
+        if let Some(w) = why.iter().find(|w| w.code == "not_met")
+            && let Ok(lan) = self.lan()
+        {
+            lan.log_once(&cbb_core::said!("this device has not met its group for {} days: {}", w.value, w.detail));
+        }
+        Ok(why)
     }
 }
 

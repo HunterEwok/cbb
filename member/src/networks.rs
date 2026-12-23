@@ -2,8 +2,8 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The networks where this computer met its group (docs/bus.md, "Finding
-//! each other"). Only there does it open its port, announce itself and look
-//! for the others; in a hotel or a café it says nothing.
+//! each other"). Only there does it open its port and announce itself; in a
+//! hotel or a café it only looks for the others.
 //!
 //! `networks.json` in the state folder has a random key and, under it, a mark
 //! of each network, so that the file tells nothing about them.
@@ -63,7 +63,7 @@ struct Inner {
     /// finds any.
     learns: bool,
     here: Vec<Interface>,
-    strange: Vec<String>,
+    strange: Vec<Interface>,
 }
 
 pub struct Networks {
@@ -110,9 +110,8 @@ impl Networks {
         for f in ifs {
             let (known, bound) = i.file.knows(&f, gates.get(&f.index));
             changed |= bound;
-            if known { here.push(f) } else { strange.push(f.name) }
+            if known { here.push(f) } else { strange.push(f) }
         }
-        strange.sort();
         (i.here, i.strange) = (here, strange);
         if changed {
             self.save(&i);
@@ -132,8 +131,8 @@ impl Networks {
         self.inner().here.clone()
     }
 
-    /// The names of the interfaces on other networks.
-    pub fn strange(&self) -> Vec<String> {
+    /// The interfaces on other networks.
+    pub fn strange(&self) -> Vec<Interface> {
         self.inner().strange.clone()
     }
 
@@ -285,6 +284,21 @@ fn elsewhere(name: &str) -> bool {
     MODEM.iter().chain(&LINKS).any(|p| name.starts_with(p))
 }
 
+/// Whether `ip` is in the network of `bits` bits that `net` is in.
+pub fn within(ip: IpAddr, net: IpAddr, prefix: u8) -> bool {
+    match (ip, net) {
+        (IpAddr::V4(a), IpAddr::V4(n)) => {
+            let mask = if prefix == 0 { 0 } else { u32::MAX << (32 - u32::from(prefix.min(32))) };
+            u32::from(a) & mask == u32::from(n) & mask
+        }
+        (IpAddr::V6(a), IpAddr::V6(n)) => {
+            let mask = if prefix == 0 { 0 } else { u128::MAX << (128 - u32::from(prefix.min(128))) };
+            u128::from(a) & mask == u128::from(n) & mask
+        }
+        _ => false,
+    }
+}
+
 /// Whether an address may be announced: private IPv4, unique-local and
 /// link-local IPv6.
 fn local(ip: IpAddr) -> bool {
@@ -427,7 +441,7 @@ mod tests {
         t.to("wlan0", "192.168.0.5/24", Some("11:22:33:44:55:66"));
         let n = open(dir.path(), &t);
         assert!(n.here().is_empty() && !n.has("192.168.0.5".parse().unwrap()));
-        assert_eq!(n.strange(), ["wlan0"]);
+        assert!(matches!(&n.strange()[..], [f] if f.name == "wlan0"));
         // Until the person says that the group is here too.
         assert!(n.learn());
         assert!(n.strange().is_empty());

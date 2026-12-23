@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 1a78b5a6eb2a -->
+<!-- source: 31b6a6e52878 -->
 # Privacidad: quién ve qué
 
 Para cualquiera que quiera saber qué datos salen de sus dispositivos, qué puede observar cada servidor y plataforma y cómo limitar o desactivar cada exposición.
@@ -45,7 +45,7 @@ La tabla siguiente enumera a todos los actores ajenos a tu grupo que pueden obse
 
 | Actor | Qué puede ver | Cómo evitarlo o limitarlo |
 |---|---|---|
-| **Otros dispositivos en la red local** | Anuncios mDNS que muestran que hay dispositivos ejecutando Connect Beyond Borders, y su puerto, con un nombre aleatorio que cambia en cada inicio; a un dispositivo que responde como si fuera uno de ellos, la clave pública del dispositivo que se conecta a él; qué direcciones IP locales se conectan y cuántos datos se mueven. Nunca nombres de dispositivos ni contenido del portapapeles | Los ordenadores solo se anuncian en redes de confianza y permanecen en silencio en redes Wi-Fi desconocidas |
+| **Otros dispositivos en la red local** | Anuncios mDNS que muestran que hay dispositivos ejecutando Connect Beyond Borders, y su puerto, con un nombre aleatorio que cambia en cada inicio; qué direcciones IP locales se conectan y cuántos datos se mueven. Nunca nombres de dispositivos ni contenido del portapapeles | Los ordenadores solo se anuncian en redes de confianza; en redes Wi-Fi desconocidas solo preguntan si tus dispositivos están cerca |
 | **Otras redes** (cafetería, hotel, operador móvil, proveedor de internet) | Paquetes UDP cifrados de WireGuard/AmneziaWG —o con VLESS, una conexión HTTPS al dominio del reenviador (visible en TLS SNI)— además de los momentos y el volumen de tráfico | Usa una VPN del sistema en tu dispositivo para ocultar destinos y momentos |
 | **Reenviador** (el del proyecto en `cbb.tools`, o el tuyo propio) | Direcciones IP que intercambian paquetes WireGuard cifrados con tu hub, momentos de los paquetes y tamaños de los paquetes; solo etiquetas rotatorias de credenciales de servidor, nunca nombres de dispositivos, pertenencia al grupo ni contenido del portapapeles | Redirige el puerto UDP 8764 directamente a tu hub para no usar ningún reenviador, o [ejecuta tu propio reenviador](../admin/self-hosting.md#a-forwarder) |
 | **Relé ciego** (el del proyecto en `cbb.tools`, o el tuyo propio) | Seudónimos rotatorios de dispositivos en línea al mismo tiempo, sus direcciones IP, qué seudónimos hablan entre sí, los momentos y el volumen (mantenidos solo en memoria, nunca escritos en registros). Nunca contenido del portapapeles ni nombres de dispositivos | Usa un hub propio en lugar de un relé ciego, o [ejecuta tu propio relé](../admin/self-hosting.md#a-blind-relay) |

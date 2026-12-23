@@ -179,7 +179,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | D1 | mDNS: every member, with and without its helper, publishes and browses; avahi, systemd-resolved, mDNSResponder and the Windows DNS client keep working beside it; another group's records are ignored | real, fleet | |
 | D2 | Who dials: of two computers the lower ID dials; the other dials after 30 s when that is blocked; one connection per pair stays [P4] | fleet, real | |
 | D3 | Members that dial dial those that publish `r=listen` at once, whatever their device IDs; of two that dial, the lower device ID dials and the other does after 30 s; phones dial everyone, and no member dials a phone (`r=phone`) | fleet, ui | |
-| D6 | Known networks: a member is quiet on a network it does not know; it learns one by making or joining a group, a pairing window or a member connection; `cbb status` names quiet networks; `sudo cbb network` after a new router | fleet | |
+| D6 | Known networks: on a network it does not know a member opens no port and announces nothing, but finds and connects to the others; it learns one by making or joining a group, a pairing window or a member connection; `cbb status` names such networks while nobody is near; `sudo cbb network` after a new router | fleet | |
 | D7 | Only private, unique-local and link-local addresses are published and accepted; a public source address on the member port is refused by the program and by the unit's limits | fleet | |
 | D8 | Only IPv6 between two members; link-local addresses tried last [P19] | fleet, real | |
 | D9 | Across subnets: `-peer`; the router's mDNS reflector on and off [P18] | real | |

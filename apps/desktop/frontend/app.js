@@ -1231,7 +1231,10 @@ function whyTitle(r) {
     case "sync_off": return r.until_ms ? t("Sync is off on this device until %s.", date) : t("Sync is off on this device.");
     case "only_device": return t("This is the group's only device.");
     case "away_off": return t("No device of the group is on this network.");
-    case "new_network": return t("This computer has not met its group on this network.");
+    case "new_network": return t("The group's other computers cannot find this one on this network.");
+    case "clock_off": return t("The date or time is wrong on this device or on another one of the group.");
+    case "no_proof": return t("%s is not a device of this group.", r.value);
+    case "not_met": return t("Days since this device last met its group: %s.", r.value);
     case "no_hub": return t("Internet is on, but the group has no hub.");
     case "hub_not_met": return t("Internet is on, but this device has not been on the hub's local network yet.");
     case "tunnel_blocked": return t("The tunnel to the hub %s does not get through.", r.device);
@@ -1274,6 +1277,9 @@ function whyAction(r) {
     case "only_device": return t("Add a phone or a computer.");
     case "away_off": return t("Turn on Internet.");
     case "new_network": return t("If you trust this network, mark it as trusted.");
+    case "clock_off": return t("Set the date and time to automatic on both.");
+    case "no_proof": return t("Check the address.");
+    case "not_met": return t("Turn on another device of the group. If this device was removed, leave the group on it.");
     case "no_hub": return t("Make one of your computers the hub, on its page in the app.");
     case "hub_not_met": return t("Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.");
     case "tunnel_blocked": return t("This network may block tunnels: turn on Strict networks on the hub.");

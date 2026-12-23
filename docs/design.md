@@ -778,8 +778,9 @@ sync over the internet, the admins, and remote paste.
 
 ### Discovery
 
-The computers of a group find each other by mDNS under a name that says nothing of them, and only on
-the networks where they met their group; the program runs its own mDNS beside the system's, since no
+The computers of a group find each other by mDNS under a name that says nothing of them, and by marks
+that only their group can read. They announce themselves only on the networks where they met their
+group; the program runs its own mDNS beside the system's, since no
 library of a system is on all of them. How, and what a router's interface list limits:
 [On the bus](bus.md#finding-each-other).
 

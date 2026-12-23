@@ -32,7 +32,8 @@ use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
 use crate::bus::error::{Error, cause};
-use crate::bus::memory::{Memory, Plan, Room, SUITE};
+use crate::bus::memory::{Hosted, Memory, Plan, Room, SUITE, hosted};
+use crate::bus::recognition::Shared;
 use crate::bus::records::{RecordName, Records};
 use crate::bus::transport::{Address, Path, To, Transport, announces};
 
@@ -254,6 +255,8 @@ pub struct Node<'m> {
     kept: BTreeMap<DeviceId, Kept>,
     /// Whether the core was given packets since it had nothing to send.
     fed: bool,
+    /// On the host, the group as its record has it.
+    hosted: Option<Hosted>,
 }
 
 impl<'m> Node<'m> {
@@ -300,6 +303,7 @@ impl<'m> Node<'m> {
             announced: None,
             kept: BTreeMap::new(),
             fed: false,
+            hosted: records.iter().find_map(|(name, bytes)| hosted(*name, bytes)),
         };
         node.name_outside_key()?;
         let started = node.core.start_session(now);
@@ -361,6 +365,18 @@ impl<'m> Node<'m> {
                 })
             })
             .collect()
+    }
+
+    /// The whole group in the state in force, on its host.
+    pub fn hosted(&self) -> Option<&Hosted> {
+        let s = self.core.state();
+        let current = |h: &&Hosted| h.state == (s.epoch, s.group_state_number);
+        self.hosted.as_ref().filter(|_| s.role == Role::Host).filter(current)
+    }
+
+    /// What the ways of this device recognize the group by changed.
+    pub fn recognizes(&mut self, by: &Shared) {
+        self.parts.transport.recognizes(by);
     }
 
     /// The other devices there is a path to now.
@@ -558,6 +574,12 @@ impl<'m> Node<'m> {
                 StoreOperation::Write => self.parts.records.write(name, secret, &whole),
                 StoreOperation::Delete => self.parts.records.delete(name),
             };
+            if done.is_ok()
+                && operation == StoreOperation::Write
+                && let Some(h) = hosted(name, &whole)
+            {
+                self.hosted = Some(h);
+            }
             let confirmed = match done {
                 Ok(()) => self.core.confirm_store(id, Status::Ok.value(), 0),
                 Err(e) => {

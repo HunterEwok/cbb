@@ -71,3 +71,5 @@ For normative wire bounds, see [Protocol](../protocol.md).
 |---|---|
 | Devices per group | 65,535, the limit of the [bus](../bus.md) |
 | Known local networks per computer | 64 |
+| Places of other devices a device keeps on the local network | 1,024 |
+| Difference of two clocks up to which devices find each other on the local network | 10 minutes |

@@ -155,33 +155,43 @@ func TestAvahiFindsTheService(t *testing.T) {
 	})
 }
 
-// TestStrangeNetwork: where a device never met its group it opens no port
-// and neither looks for the others nor is found, until its person says that
-// the group is there.
+// TestStrangeNetwork: where a device never met its group it looks for the
+// others, but opens no port and is not found. So two of them do not meet
+// until the person says on one that the group is there; the other one, which
+// still opens no port, then finds it.
 func TestStrangeNetwork(t *testing.T) {
-	host := startFinder(t, "host", "-port", "0")
-	host.addr(t)
-	host.stop()
-	// A list of networks without this one.
-	list := `{"key":"` + base64.StdEncoding.EncodeToString(make([]byte, 32)) + `","known":[]}`
-	if err := os.WriteFile(filepath.Join(host.dir, "networks.json"), []byte(list), 0o600); err != nil {
-		t.Fatal(err)
+	strange := func(name string) *testService {
+		d := startFinder(t, name, "-port", "0")
+		d.addr(t)
+		d.stop()
+		// A list of networks without this one.
+		list := `{"key":"` + base64.StdEncoding.EncodeToString(make([]byte, 32)) + `","known":[]}`
+		if err := os.WriteFile(filepath.Join(d.dir, "networks.json"), []byte(list), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return restartService(t, d)
 	}
-	host = restartService(t, host)
-	one := startFinder(t, "one", "-port", "0")
-	waitFor(t, "the host is silent", func() bool { return len(host.status(t).Quiet) > 0 })
-	one.addr(t)
+	host, one := strange("host"), strange("one")
+	for _, d := range []*testService{host, one} {
+		waitFor(t, "the device knows that the network is strange", func() bool { return len(d.status(t).Quiet) > 0 })
+	}
 	time.Sleep(3 * time.Second)
-	if s := host.status(t); s.Port != 0 || len(s.Peers) != 0 || len(one.status(t).Peers) != 0 {
-		t.Errorf("in a strange network: port %d, connected to %v", s.Port, s.Peers)
-	}
-	if why := host.status(t).Why; len(why) != 1 || why[0].Code != "new_network" {
-		t.Errorf("why: %+v", why)
+	for _, d := range []*testService{host, one} {
+		s := d.status(t)
+		if s.Port != 0 || len(s.Peers) != 0 {
+			t.Errorf("in a strange network: port %d, connected to %v", s.Port, s.Peers)
+		}
+		if len(s.Why) != 1 || s.Why[0].Code != "new_network" {
+			t.Errorf("why: %+v", s.Why)
+		}
 	}
 	host.must(t, control.Header{Op: "network"}, "")
 	online(t, host, one)
 	if q := host.status(t).Quiet; len(q) != 0 {
-		t.Errorf("still silent on %v", q)
+		t.Errorf("still strange: %v", q)
+	}
+	if s := one.status(t); s.Port != 0 || len(s.Quiet) == 0 {
+		t.Errorf("the other one: port %d, strange %v", s.Port, s.Quiet)
 	}
 	host = restartService(t, host)
 	online(t, host, one)

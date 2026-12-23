@@ -13,7 +13,7 @@ use std::sync::{Arc, OnceLock};
 
 use cbb_engine::cpb::lan::{Gate, Home, plain};
 
-use crate::networks::Networks;
+use crate::networks::{Networks, within};
 
 /// What this computer's settings let in and out.
 pub struct Reach {
@@ -111,20 +111,6 @@ fn on_link(ifs: &[Iface], only: &[String], local: SocketAddr, remote: SocketAddr
         }
         ifs.iter().filter(|i| i.name == dev.name).any(|i| within(r, i.ip, i.prefix))
     })
-}
-
-fn within(ip: IpAddr, net: IpAddr, prefix: u8) -> bool {
-    match (ip, net) {
-        (IpAddr::V4(a), IpAddr::V4(n)) => {
-            let mask = if prefix == 0 { 0 } else { u32::MAX << (32 - u32::from(prefix.min(32))) };
-            u32::from(a) & mask == u32::from(n) & mask
-        }
-        (IpAddr::V6(a), IpAddr::V6(n)) => {
-            let mask = if prefix == 0 { 0 } else { u128::MAX << (128 - u32::from(prefix.min(128))) };
-            u128::from(a) & mask == u128::from(n) & mask
-        }
-        _ => false,
-    }
 }
 
 #[cfg(test)]

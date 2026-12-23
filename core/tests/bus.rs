@@ -82,7 +82,8 @@ fn a_device_whose_key_is_held_outside_takes_part() {
         assert_eq!(g.shown(d).as_deref(), Some("signed outside"));
     }
     let secret = g.records[OUTSIDE].secret();
-    assert_eq!(secret, [RecordName::Bus { kind: 2, index: 0 }], "its records hold the random seed and no key");
+    let kept = [RecordName::Bus { kind: 2, index: 0 }, RecordName::Local];
+    assert_eq!(secret, kept, "its records hold the random seed, the local secret and no key");
 }
 
 #[test]
@@ -342,14 +343,16 @@ fn an_exchange_that_is_off_for_a_while_turns_on_by_itself() {
 
     // Over a start the time of day tells how much of the while is left.
     let now = g.now;
-    let off = Off { until: Some(now + 30_000), ..off };
-    g.member(ONE).turn(now, Some(off)).unwrap();
+    let wall = g.time(ONE).wall.unwrap();
+    let ends = |ms| Off { until: Some(now + 30_000), wall: wall.checked_add_signed(ms).unwrap() };
+    g.member(ONE).turn(now, Some(ends(5_000))).unwrap();
     g.start(ONE).unwrap();
-    assert_eq!(g.member(ONE).off(), Some(Off { until: None, ..off }));
-    g.member(ONE).time_of_day(now, off.wall - 5_000);
-    assert_eq!(g.member(ONE).off(), Some(Off { until: Some(now + 5_000), ..off }));
-    g.member(ONE).time_of_day(now, off.wall + 5_000);
-    g.pass(1);
+    let left = Some(Off { until: Some(now + 5_000), ..ends(5_000) });
+    assert_eq!(g.member(ONE).off(), left);
+    g.member(ONE).time_of_day(now, wall + 4_000);
+    assert_eq!(g.member(ONE).off(), left, "a clock that is set changes nothing after that");
+    g.member(ONE).turn(now, Some(ends(-5_000))).unwrap();
+    g.start(ONE).unwrap();
     assert_eq!(g.member(ONE).off(), None);
 
     // A switch that cannot be written stays as it was.
@@ -598,7 +601,8 @@ fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
 #[test]
 fn the_records_with_keys_and_seeds_are_kept_apart() {
     let g = Group::with(&[HOST, ONE]);
-    let secret = [RecordName::Bus { kind: 1, index: 0 }, RecordName::Bus { kind: 2, index: 0 }];
+    let bus = |kind| RecordName::Bus { kind, index: 0 };
+    let secret = [bus(1), bus(2), RecordName::Local];
     assert_eq!(g.records[ONE].secret(), secret);
 }
 
@@ -739,4 +743,97 @@ fn the_memory_has_room_for_the_group_the_records_hold() {
         assert_eq!(Room::of(&records), Room::group(16), "a small group grows without a new start");
     }
     assert_eq!(cbb_core::bus::memory::devices(&[]), 0);
+}
+
+/// How many devices the host waits for, and how many of them have the local
+/// secret it has.
+fn given(g: &mut Group) -> Option<(usize, usize)> {
+    g.member(HOST).local_given()
+}
+
+/// The host makes the local secret at its first start and gives it to each
+/// device it meets, once.
+#[test]
+fn the_host_gives_every_device_the_local_secret() {
+    let mut g = Group::with(&[HOST, ONE]);
+    assert_eq!(given(&mut g), Some((3, 1)));
+    let of = |g: &mut Group, d| g.member(d).local_number();
+    let first = of(&mut g, HOST);
+    assert!(first.is_some());
+    assert_eq!(of(&mut g, ONE), first);
+    // Who comes later gets it then; a lost message goes again.
+    g.net.lose(12);
+    g.start(TWO).unwrap();
+    g.start(OUTSIDE).unwrap();
+    g.pass(120_000);
+    assert_eq!((given(&mut g), of(&mut g, TWO), of(&mut g, OUTSIDE)), (Some((3, 3)), first, first));
+    // A start changes nothing: who answered is on the disk by now.
+    let sent = |g: &mut Group| g.net.sent();
+    g.start(HOST).unwrap();
+    assert_eq!(given(&mut g), Some((3, 3)));
+    g.settle();
+    let before = sent(&mut g);
+    g.pass(60_000);
+    assert_eq!((of(&mut g, HOST), sent(&mut g)), (first, before));
+    for d in [HOST, ONE, TWO, OUTSIDE] {
+        assert!(!g.log(d).contains("secret of"), "{}", g.log(d));
+    }
+}
+
+/// Without a disk for it nothing goes out, and the app learns why; then the
+/// host tries again by itself.
+#[test]
+fn a_local_secret_that_cannot_be_written_is_not_given() {
+    let mut g = Group::with(&[HOST]);
+    g.start(ONE).unwrap();
+    g.records[ONE].fail(Some(28));
+    g.settle();
+    let told = |e: &Event| matches!(e, Event::Problem(Error::Record { name: RecordName::Local, .. }));
+    assert!(g.events[ONE].iter().any(told), "{:?}", g.events[ONE]);
+    assert_eq!((given(&mut g), g.member(ONE).local_number()), (Some((3, 0)), None));
+    g.records[ONE].fail(None);
+    g.pass(60_000);
+    assert_eq!(given(&mut g), Some((3, 1)));
+}
+
+/// A device knows for how long it met nobody of its group, over a start as
+/// well, and writes it down once a day.
+#[test]
+fn a_device_knows_when_it_met_its_group() {
+    const DAY: u64 = 86_400_000;
+    let mut g = Group::with(&[HOST, ONE]);
+    let last = |g: &mut Group| {
+        let now = g.now;
+        g.member(ONE).met(now).unwrap()
+    };
+    let days = |g: &mut Group| last(g).1;
+    assert_eq!(days(&mut g), 0);
+    g.pass(2 * DAY);
+    g.settle();
+    assert_eq!(days(&mut g), 0, "they are together all the while");
+    let (met, _) = last(&mut g);
+    g.stop(HOST);
+    g.pass(3 * DAY);
+    assert_eq!(days(&mut g), (g.time(ONE).wall.unwrap() - met) / DAY);
+    g.stop(ONE);
+    g.now += 20 * DAY;
+    g.start(ONE).unwrap();
+    assert!(days(&mut g) >= 23, "{:?}", last(&mut g));
+    g.start(HOST).unwrap();
+    g.pass(60_000);
+    assert_eq!(days(&mut g), 0);
+}
+
+/// The first secret of a device gives way to the one its host has.
+#[test]
+fn the_host_replaces_the_first_secret() {
+    let mut g = Group::with(&[HOST]);
+    let first = g.recognizes(ONE);
+    g.records[ONE].write(RecordName::Local, true, &first).unwrap();
+    g.start(ONE).unwrap();
+    assert_eq!(g.member(ONE).local_number(), Some(Default::default()));
+    g.settle();
+    let number = g.member(HOST).local_number();
+    assert!(number > Some(Default::default()));
+    assert_eq!(g.member(ONE).local_number(), number);
 }

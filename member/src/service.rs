@@ -518,7 +518,7 @@ impl Service {
         let start = start.map(Ok).or_else(|| {
             let vault = crate::vault::Hardware::here(svc.helper.clone(), svc.log.clone());
             #[cfg(feature = "testhooks")]
-            testgroup::asked(&svc.state_dir, &vault);
+            testgroup::asked(&svc.state_dir, &vault, &*svc.log);
             svc.saved_group(&vault)
         });
         let engine = svc.open_engine(start);

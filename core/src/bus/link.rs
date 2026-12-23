@@ -7,8 +7,11 @@
 //! next is tried. The caller has the sockets and the TLS, tells [`Links`]
 //! what happened to them and does what [`Links::act`] says.
 //!
-//! Neither a name on the network nor TLS says who the other end is. The bus
-//! does, in two steps:
+//! Neither a name on the network nor TLS says who the other end is. Before
+//! either end says who it is, both prove over the new connection that they
+//! know a secret of the group ([`crate::bus::recognition`]); a place whose
+//! announcement carries no mark of the group is not dialed at all. Who the
+//! other end is then says the bus, in two steps:
 //!
 //! 1. It took an announcement of a device that came over the connection. The
 //!    announcement is signed, but whoever heard it once can send it again. The
@@ -17,8 +20,9 @@
 //! 2. It opened a packet that came over the connection. Only the device
 //!    itself makes one, and only once. Now the connection is proven to be its.
 //!
-//! The end that was dialed says nothing before the first step, so that whoever
-//! only looks for open ports learns nothing of the group.
+//! The end that goes second says nothing before the first step, and to who
+//! proves nothing neither end says anything: whoever only looks for open ports
+//! or announces a place of their own learns nothing of the group.
 
 use alloc::borrow::ToOwned;
 use alloc::collections::{BTreeMap, VecDeque};
@@ -28,6 +32,7 @@ use core::cmp::Reverse;
 use core::net::{IpAddr, SocketAddr};
 
 use crate::bus::DeviceId;
+use crate::bus::recognition::{DIAL, Exported, First, Marks, PROOF, Place, STEP_S, Shared, step};
 use crate::bus::transport::{Address, Path, SendError, To, announces};
 
 /// A connection, by a number of its own. No two have the same one, so an
@@ -73,6 +78,13 @@ const MAX_DIALS: usize = 16;
 const MAX_UNREAD: usize = 1 << 20;
 const MAX_UNWRITTEN: usize = 4 << 20;
 
+/// The return keys a host tries on one end that proves nothing else. The next
+/// one goes on where this one stopped: so a device of a large group is found
+/// after a few tries, and a stranger costs little more than its TLS did.
+const MAX_TRIED: usize = 1024;
+/// The places in one step that are looked at for a clock that is off.
+const MAX_CLOCKS: usize = 16;
+
 /// How long an end may be unknown.
 const STRANGER_MS: u64 = 10_000;
 /// How long the proof may take. A session needs a few messages; with the
@@ -114,6 +126,8 @@ pub enum Act {
 pub enum Why {
     /// The other end did not show, or not prove, a device of the group.
     Stranger,
+    /// The end this device dialed answered what no device of the group does.
+    NoProof,
     /// Nothing came for too long.
     Silent,
     /// The device has a better connection.
@@ -129,6 +143,7 @@ impl Why {
     pub fn word(self) -> &'static str {
         match self {
             Why::Stranger => "it did not prove to be a device of the group",
+            Why::NoProof => "what it answered proves nothing",
             Why::Silent => "it is silent",
             Why::Double => "the device has another connection",
             Why::Broken => "what it sent is no message",
@@ -137,9 +152,33 @@ impl Why {
     }
 }
 
+/// By what this device takes a place for one of its group.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Fit {
+    /// The marks of the local secret, or a person named the place.
+    Group,
+    /// The third mark: of this device, by this one of its return keys.
+    Return(DeviceId, usize),
+}
+
+/// The marks of a place, and when they were looked at.
+struct Marked {
+    place: Place,
+    marks: Marks,
+    /// By how many minutes its clock is ahead, where that keeps its marks from
+    /// fitting.
+    clock_off: Option<i64>,
+}
+
 /// A place on the network where a device may be.
 struct Found {
     addrs: Vec<SocketAddr>,
+    /// None for a place a person or the app named.
+    marked: Option<Marked>,
+    /// None for a place of somebody else: it is not dialed.
+    fit: Option<Fit>,
+    /// The last connection there proved nothing.
+    unproven: bool,
     /// The device that was there last.
     device: Option<DeviceId>,
     conn: Option<Conn>,
@@ -147,7 +186,22 @@ struct Found {
     wait: u64,
 }
 
+/// How far the proof at the start of a connection is.
+enum Stage {
+    /// The TLS is not up.
+    Closed,
+    /// This end dialed and waits for the answer.
+    Dialed(Exported, Option<(DeviceId, usize)>),
+    /// The other end dialed, and its proof has to come.
+    Called(Exported),
+    /// It proved nothing, and hears nothing until its time is over.
+    Strange,
+    /// Both know a secret of the group; one of them goes first.
+    Proved(First),
+}
+
 struct Link {
+    stage: Stage,
     /// The place this device dialed; None when the other end did.
     dialed: Option<String>,
     /// Where the other end dialed from.
@@ -173,6 +227,7 @@ struct Link {
 impl Link {
     fn new(dialed: Option<String>, from: Option<IpAddr>) -> Link {
         Link {
+            stage: Stage::Closed,
             dialed,
             from,
             tag: None,
@@ -197,6 +252,12 @@ impl Link {
     /// Whether the next message, of `length` bytes, is more than an end may
     /// send that proved nothing.
     fn is_too_much(&mut self, length: usize) -> bool {
+        match self.stage {
+            Stage::Dialed(..) => return length != PROOF,
+            Stage::Called(_) => return length != DIAL,
+            Stage::Closed | Stage::Strange => return true,
+            Stage::Proved(_) => {}
+        }
         if self.proven {
             return length > MAX_MESSAGE;
         }
@@ -205,6 +266,11 @@ impl Link {
             Some(_) => (MAX_MESSAGE, MAX_UNPROVEN_MESSAGES, MAX_UNPROVEN_BYTES),
         };
         length > long || self.messages >= messages || self.bytes.saturating_add(length) > bytes
+    }
+
+    /// Whether this end says first who it is, and may do so now.
+    fn goes_first(&self) -> bool {
+        matches!(self.stage, Stage::Proved(First::This))
     }
 
     /// Whether it carries what is sent to `device`.
@@ -223,6 +289,19 @@ pub struct Links {
     acts: VecDeque<Act>,
     last: Conn,
     on: bool,
+    /// What the group is recognized by.
+    by: Shared,
+    /// The time of day in seconds since 1970, and when it was said.
+    wall: Option<(u64, u64)>,
+    /// The step and the version of `by` the marks were looked at with.
+    looked: Option<(u64, u64)>,
+    clocks: usize,
+    /// The search for the devices that are not up to date: the last one
+    /// tried, and how many are left in this round; and the last one tried on
+    /// an end that dialed.
+    searched: Option<DeviceId>,
+    left: usize,
+    tried: Option<DeviceId>,
 }
 
 impl Default for Links {
@@ -235,6 +314,13 @@ impl Default for Links {
             acts: VecDeque::new(),
             last: 0,
             on: true,
+            by: Shared::default(),
+            wall: None,
+            looked: None,
+            clocks: 0,
+            searched: None,
+            left: 0,
+            tried: None,
         }
     }
 }
@@ -253,24 +339,162 @@ impl Links {
         self.acts.pop_front()
     }
 
+    /// What the group is recognized by from now on. Call it after each change.
+    pub fn recognize(&mut self, by: &Shared) {
+        self.by = by.clone();
+    }
+
+    /// Says what time it is in seconds since 1970, or that nobody knows; call
+    /// it before [`Links::tick`]. Without it no mark is made or read.
+    pub fn time_of_day(&mut self, now: u64, unix: Option<u64>) {
+        self.wall = unix.map(|unix| (now, unix));
+    }
+
+    /// The step now, and the seconds of it that are over.
+    fn step(&self, now: u64) -> Option<(u64, u64)> {
+        let (at, unix) = self.wall?;
+        let unix = unix.saturating_add(now.saturating_sub(at) / 1000);
+        Some((step(unix), unix % STEP_S))
+    }
+
+    /// The marks of this device at `place`, and what they are of: with
+    /// another step or another secret there are others.
+    pub fn marks(&self, now: u64, place: &Place) -> Option<((u64, u64), Marks)> {
+        let (step, _) = self.step(now)?;
+        let by = self.by.lock();
+        Some(((step, by.version()), by.marks(place, step)))
+    }
+
+    /// What [`Links::marks`] would say its marks are of.
+    pub fn marks_of(&self, now: u64) -> Option<(u64, u64)> {
+        Some((self.step(now)?.0, self.by.lock().version()))
+    }
+
     /// The network has a device at `addrs`, under a name of the caller's; the
-    /// first address is tried first. Known places come first: past
-    /// [`MAX_FOUND`] of them a new one is not taken, and the answer is false.
-    pub fn found(&mut self, now: u64, name: &str, addrs: Vec<SocketAddr>) -> bool {
+    /// first address is tried first. `marked` is what it announced; a place a
+    /// person or the app named has none and is dialed as it is. Known places
+    /// come first: past [`MAX_FOUND`] of them a new one is not taken, and the
+    /// answer is false.
+    pub fn found(&mut self, now: u64, name: &str, addrs: Vec<SocketAddr>, marked: Option<(Place, Marks)>) -> bool {
         let full = self.found.len() >= MAX_FOUND;
+        let marked = marked.map(|(place, marks)| Marked { place, marks, clock_off: None });
+        let fit = if marked.is_none() { Some(Fit::Group) } else { None };
         match self.found.get_mut(name) {
-            Some(f) if f.addrs == addrs => {}
             Some(f) => {
-                f.addrs = addrs;
-                (f.next, f.wait) = (now, AGAIN_MS);
+                if f.addrs != addrs {
+                    f.addrs = addrs;
+                    (f.next, f.wait) = (now, AGAIN_MS);
+                }
+                let same = |a: &Marked, b: &Marked| a.place == b.place && a.marks == b.marks;
+                match (&f.marked, &marked) {
+                    (Some(a), Some(b)) if same(a, b) => return true,
+                    (None, None) => return true,
+                    _ => f.marked = marked,
+                }
+                if f.marked.is_none() {
+                    f.fit = fit;
+                }
             }
             None if full => return false,
             None => {
-                let f = Found { addrs, device: None, conn: None, next: now, wait: AGAIN_MS };
+                let f =
+                    Found { addrs, marked, fit, unproven: false, device: None, conn: None, next: now, wait: AGAIN_MS };
                 self.found.insert(name.to_owned(), f);
             }
         }
+        self.look_at(now, name);
         true
+    }
+
+    /// Looks whether the marks of the place `name` are of this group now.
+    fn look_at(&mut self, now: u64, name: &str) {
+        let step = self.step(now).map(|(s, _)| s);
+        let meets = self.links.values().any(|l| l.proven);
+        let Some(f) = self.found.get_mut(name) else { return };
+        let Some(m) = &mut f.marked else { return };
+        let by = self.by.lock();
+        let calls = |fit: &Fit| match (*fit, step) {
+            (Fit::Return(d, at), Some(s)) => by.key(d, at).is_some_and(|k| k.calls(&m.place, &m.marks, s)),
+            _ => false,
+        };
+        let fits = step.is_some_and(|s| by.fits(&m.place, &m.marks, s));
+        let fit = if fits { Some(Fit::Group) } else { f.fit.filter(calls) };
+        if fit.is_some() && f.fit.is_none() {
+            (f.next, f.wait) = (now, AGAIN_MS);
+        }
+        f.fit = fit;
+        m.clock_off = None;
+        if fit.is_none() {
+            // The devices that are not up to date are all tried on it.
+            self.left = by.away();
+            if !meets && self.clocks < MAX_CLOCKS {
+                self.clocks = self.clocks.saturating_add(1);
+                m.clock_off = step.and_then(|s| by.clock_off(&m.place, &m.marks, s));
+            }
+        }
+    }
+
+    /// Looks at all places again when the step or a secret is another one.
+    fn look(&mut self, now: u64) {
+        let of = self.marks_of(now);
+        if of == self.looked {
+            return;
+        }
+        (self.looked, self.clocks) = (of, 0);
+        let marked = self.found.iter().filter(|(_, f)| f.marked.is_some());
+        let names: Vec<String> = marked.map(|(name, _)| name.clone()).collect();
+        for name in names {
+            self.look_at(now, &name);
+        }
+    }
+
+    /// Tries the return keys of the devices that are not up to date on the
+    /// places nobody knows, for as long as `goes_on` says so; it is asked
+    /// after each device. True when there is more to do: the caller goes on
+    /// later, in this step or in the next.
+    pub fn search(&mut self, now: u64, goes_on: &mut dyn FnMut() -> bool) -> bool {
+        let Some((step, _)) = self.step(now) else { return false };
+        let by = self.by.lock();
+        self.left = self.left.min(by.away());
+        let unknown = self.found.values_mut().filter(|f| f.fit.is_none());
+        let mut unknown: Vec<&mut Found> = unknown.collect();
+        while self.left > 0 && !unknown.is_empty() {
+            let Some((device, keys)) = by.next_away(self.searched) else { break };
+            (self.searched, self.left) = (Some(device), self.left.saturating_sub(1));
+            unknown.retain_mut(|f| {
+                let Some(m) = &f.marked else { return false };
+                let at = keys.iter().position(|k| k.calls(&m.place, &m.marks, step));
+                if let Some(at) = at {
+                    f.fit = Some(Fit::Return(device, at));
+                    (f.next, f.wait) = (now, AGAIN_MS);
+                }
+                at.is_none()
+            });
+            if !goes_on() {
+                return self.left > 0 && !unknown.is_empty();
+            }
+        }
+        self.left = 0;
+        false
+    }
+
+    /// How many places have marks of no secret this device knows.
+    pub fn strange(&self) -> usize {
+        self.found.values().filter(|f| f.fit.is_none()).count()
+    }
+
+    /// A place whose marks would fit if its clock were not off, and by how
+    /// many minutes it is ahead of the one here.
+    pub fn clock_off(&self) -> Option<(&str, i64)> {
+        let off = |f: &Found| f.marked.as_ref()?.clock_off;
+        self.found.iter().find_map(|(name, f)| Some((name.as_str(), off(f)?)))
+    }
+
+    /// The places a person or the app named that were reached and did not
+    /// prove to be of the group.
+    pub fn unproven(&self) -> Vec<String> {
+        let failed = self.found.iter().filter(|(_, f)| f.marked.is_none() && f.unproven);
+        failed.map(|(name, _)| name.clone()).collect()
     }
 
     /// The network no longer has the device `name`. Its connection stays as
@@ -300,27 +524,79 @@ impl Links {
         self.last
     }
 
-    /// The TLS of `conn` is up. False when the connection is over here.
-    pub fn opened(&mut self, now: u64, conn: Conn, tag: Tag) -> bool {
+    /// The TLS of `conn` is up, and gave `exported`. The proof begins. False
+    /// when the connection is over here.
+    pub fn opened(&mut self, now: u64, conn: Conn, tag: Tag, exported: Exported) -> bool {
         let Some(l) = self.links.get_mut(&conn) else { return false };
         l.tag = Some(tag);
         (l.opened, l.heard, l.wrote) = (now, now, now);
-        if l.dialed.is_some()
+        let Some(name) = &l.dialed else {
+            l.stage = Stage::Called(exported);
+            return true;
+        };
+        let returns = match self.found.get(name).and_then(|f| f.fit) {
+            Some(Fit::Return(d, at)) => Some((d, at)),
+            _ => None,
+        };
+        let dial = self.by.lock().dial(&exported, returns);
+        l.stage = Stage::Dialed(exported, returns);
+        // The first message of a connection has room.
+        let _ = self.write(now, conn, &dial);
+        true
+    }
+
+    /// What came at the start of `conn`, of the length it has to have.
+    fn prove(&mut self, now: u64, conn: Conn, message: &[u8]) -> Result<(), Why> {
+        let Some(l) = self.links.get_mut(&conn) else { return Ok(()) };
+        match core::mem::replace(&mut l.stage, Stage::Strange) {
+            Stage::Dialed(exported, returns) => {
+                let answer = message.try_into().map_err(|_| Why::Broken)?;
+                let first = self.by.lock().answered(answer, &exported, returns).ok_or(Why::NoProof)?;
+                l.stage = Stage::Proved(first);
+                if let Some(f) = l.dialed.as_ref().and_then(|name| self.found.get_mut(name)) {
+                    f.unproven = false;
+                }
+            }
+            Stage::Called(exported) => {
+                let dial = message.try_into().map_err(|_| Why::Broken)?;
+                let by = self.by.lock();
+                let fits = by.answer(dial, &exported).or_else(|| {
+                    // Only now the return keys, so that the rest of the group
+                    // never waits for them.
+                    for _ in 0..by.away().min(MAX_TRIED) {
+                        let (device, _) = by.next_away(self.tried)?;
+                        self.tried = Some(device);
+                        if let Some(answer) = by.finds(dial, &exported, device) {
+                            return Some((answer, First::Other));
+                        }
+                    }
+                    None
+                });
+                drop(by);
+                // Who proved nothing hears nothing, and ends as a stranger.
+                let Some((answer, first)) = fits else { return Ok(()) };
+                l.stage = Stage::Proved(first);
+                let _ = self.write(now, conn, &answer);
+            }
+            stage => l.stage = stage,
+        }
+        if self.links.get(&conn).is_some_and(Link::goes_first)
             && let Some(m) = self.announced.clone()
         {
-            // The first message of a connection has room.
             let _ = self.write(now, conn, &m);
         }
-        true
+        Ok(())
     }
 
     /// `conn` ended, or did not come to be. What came over it before counts.
     pub fn closed(&mut self, now: u64, conn: Conn) {
         let Some(l) = self.links.remove(&conn) else { return };
+        let unproven = l.is_open() && !matches!(l.stage, Stage::Proved(_));
         let held = l.is_open() && l.device.is_some() && l.opened.saturating_add(HELD_MS) <= now;
         for (name, f) in &mut self.found {
             if l.dialed.as_ref() == Some(name) {
                 f.conn = None;
+                f.unproven |= unproven;
                 if held {
                     f.wait = AGAIN_MS;
                 }
@@ -337,7 +613,7 @@ impl Links {
     fn close(&mut self, now: u64, conn: Conn, why: Why) {
         if self.links.contains_key(&conn) {
             self.closed(now, conn);
-            if matches!(why, Why::Stranger | Why::Broken | Why::Off) {
+            if matches!(why, Why::Stranger | Why::NoProof | Why::Broken | Why::Off) {
                 self.inbox.retain(|(c, _)| *c != conn);
             }
             self.acts.push_back(Act::Close(conn, why));
@@ -349,25 +625,30 @@ impl Links {
         let Some(l) = self.links.get_mut(&conn).filter(|l| l.is_open()) else { return };
         l.heard = now;
         l.part.extend_from_slice(bytes);
-        let mut broken = false;
-        while let Some((head, _)) = l.part.split_first_chunk::<HEAD>() {
+        while let Some(l) = self.links.get_mut(&conn)
+            && let Some((head, _)) = l.part.split_first_chunk::<HEAD>()
+        {
             let length = usize::try_from(u32::from_be_bytes(*head)).unwrap_or(usize::MAX);
             // Before the message is there, so that nobody has it kept.
             if length > 0 && l.is_too_much(length) {
-                broken = true;
-                break;
+                return self.close(now, conn, Why::Broken);
             }
-            let Some(message) = l.part.get(HEAD..HEAD.saturating_add(length)) else { break };
-            if !message.is_empty() {
-                l.messages = l.messages.saturating_add(1);
-                l.bytes = l.bytes.saturating_add(length);
-                l.unread = l.unread.saturating_add(length);
-                self.inbox.push_back((conn, message.to_vec()));
+            let end = HEAD.saturating_add(length);
+            let Some(message) = l.part.get(HEAD..end).map(<[u8]>::to_vec) else { return };
+            l.part.drain(..end);
+            if message.is_empty() {
+                continue;
             }
-            l.part.drain(..HEAD.saturating_add(length));
-        }
-        if broken {
-            self.close(now, conn, Why::Broken);
+            if !matches!(l.stage, Stage::Proved(_)) {
+                if let Err(why) = self.prove(now, conn, &message) {
+                    return self.close(now, conn, why);
+                }
+                continue;
+            }
+            l.messages = l.messages.saturating_add(1);
+            l.bytes = l.bytes.saturating_add(length);
+            l.unread = l.unread.saturating_add(length);
+            self.inbox.push_back((conn, message));
         }
     }
 
@@ -404,8 +685,8 @@ impl Links {
     }
 
     /// Sends a message of the bus ([`crate::bus::transport::Transport::send`]).
-    /// A message to everybody goes to the devices and to the ends this one
-    /// dialed, never to one that only dialed this device.
+    /// A message to everybody goes to the devices and to the ends this one says
+    /// first who it is, never to another one that is still to show itself.
     pub fn send(&mut self, now: u64, to: To, message: &[u8]) -> Result<(), SendError> {
         let one = match to {
             To::All => {
@@ -414,7 +695,7 @@ impl Links {
                     // Who did not know the last session may know this one.
                     self.try_again(now);
                 }
-                let knows = |l: &Link| l.is_open() && (l.device.is_some() || l.dialed.is_some());
+                let knows = |l: &Link| l.is_open() && (l.device.is_some() || l.goes_first());
                 let all: Vec<Conn> = self.links.iter().filter(|(_, l)| knows(l)).map(|(c, _)| *c).collect();
                 // One that fails keeps it from no other.
                 let mut sent = Ok(());
@@ -483,7 +764,7 @@ impl Links {
             return false;
         }
         l.proven |= proven;
-        let place = l.dialed.clone();
+        let (place, goes_first) = (l.dialed.clone(), l.goes_first());
         if let Some(f) = place.as_ref().and_then(|name| self.found.get_mut(name)) {
             f.device = Some(device);
         }
@@ -497,11 +778,11 @@ impl Links {
             }
         }
         if new
-            && place.is_none()
+            && !goes_first
             && let Some(m) = self.announced.clone()
         {
             // The answer goes over this very connection, whichever is the
-            // best one: so the end that dialed learns whose place it is.
+            // best one: so the other end learns whose it is.
             let _ = self.write(now, c, &m);
         }
         new
@@ -563,6 +844,7 @@ impl Links {
 
     /// Does what is due and says when to call again at the latest.
     pub fn tick(&mut self, now: u64) -> Option<u64> {
+        self.look(now);
         let due: Vec<(Conn, Why)> =
             self.links.iter().filter_map(|(c, l)| self.ends(l).filter(|e| e.0 <= now).map(|e| (*c, e.1))).collect();
         for (c, why) in due {
@@ -583,7 +865,10 @@ impl Links {
         let ends = self.links.values().filter_map(|l| self.ends(l).map(|e| e.0));
         let pings = self.links.values().filter_map(pings);
         let dials = self.waiting().filter(|_| self.may_dial()).map(|(_, f)| f.next);
-        ends.chain(pings).chain(dials).min()
+        let marks = self.found.values().any(|f| f.marked.is_some());
+        let over = self.step(now).filter(|_| marks).map(|(_, over)| STEP_S.saturating_sub(over));
+        let step = over.map(|left| now.saturating_add(left.saturating_mul(1000)));
+        ends.chain(pings).chain(dials).chain(step).min()
     }
 
     /// When an open connection ends if nothing comes, and why.
@@ -611,10 +896,11 @@ impl Links {
         Some(silent)
     }
 
-    /// The places without a connection whose device has proven none either.
+    /// The places of the group without a connection whose device has proven
+    /// none either.
     fn waiting(&self) -> impl Iterator<Item = (&String, &Found)> {
         let has = |d: DeviceId| self.links.values().any(|l| l.proven && l.serves(&d));
-        self.found.iter().filter(move |(_, f)| f.conn.is_none() && !f.device.is_some_and(has))
+        self.found.iter().filter(move |(_, f)| f.fit.is_some() && f.conn.is_none() && !f.device.is_some_and(has))
     }
 
     fn may_dial(&self) -> bool {

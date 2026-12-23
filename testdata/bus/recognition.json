@@ -1,0 +1,119 @@
+{
+  "keys": [
+    {
+      "what": "local secret",
+      "secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "mark_key": "bf32f063c11bfa26b6424c2d4b4f3c144adc5447f4236aefbb0f825cb445aba7",
+      "proof_key": "19d2b34de46a7eeffaaa05e3e22ffb387a7610b08d301e8d2212252106ee21bb"
+    },
+    {
+      "what": "local secret before",
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "mark_key": "53ec73bad9385ca288f07912cf5e06cbad4761bda001b00a0ec20b386a7a9b90",
+      "proof_key": "0b817246e5b45cf7aff891efb37883c8cc305eaf8d978f6ffa3155a29d0d2f01"
+    },
+    {
+      "what": "return key",
+      "secret": "99104a9b06f4a1676c744238234c6b8af6b49930dda8552191c37a04d4a46296",
+      "mark_key": "ce32e7d9017db7544408325371506d48d01f980bae61a9df3cb8db285defcadf",
+      "proof_key": "45c246e8e79bb898c52475826c8f306a9c19bad57d92aac97bc741c74f3463eb"
+    }
+  ],
+  "marks": [
+    {
+      "name": "0123456789abcdef",
+      "port": 8764,
+      "unix": 1766462400,
+      "step": 2944104,
+      "marks": [
+        "0f385d437df404d54aaa59f5e731dc58",
+        "f57e63b9f5d1dade940d2a1909888d82",
+        "2d5054b9463f368fd8755ac0b0e261d2"
+      ],
+      "text": "DzhdQ330BNVKqln15zHcWPV-Y7n10drelA0qGQmIjYItUFS5Rj82j9h1WsCw4mHS"
+    },
+    {
+      "name": "ffffffffffffffff",
+      "port": 65535,
+      "unix": 2576980381199,
+      "step": 4294967301,
+      "marks": [
+        "8581d38251fca7da1a14311eadd88b30",
+        "a7921e1b7967fc2cd9c36c2bc6162819",
+        "ebdab80e2ac5a3e086b5198eabede6d1"
+      ],
+      "text": "hYHTglH8p9oaFDEerdiLMKeSHht5Z_ws2cNsK8YWKBnr2rgOKsWj4Ia1GY6r7ebR"
+    },
+    {
+      "name": "0000000000000000",
+      "port": 1,
+      "unix": 0,
+      "step": 0,
+      "marks": [
+        "b2e02e114fee9d4cbc8ac3776ad12d3f",
+        "77ba19eb1a0cef7ff3e31a341425b522",
+        "afc37b2a9e64ab228b642c42d327c2b9"
+      ],
+      "text": "suAuEU_unUy8isN3atEtP3e6GesaDO9_8-MaNBQltSKvw3sqnmSrIotkLELTJ8K5"
+    }
+  ],
+  "proofs": [
+    {
+      "exported": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+      "dial": "c7d3b6c69e1b7978253581c3c3418b1cbb7ad9f1697ba3280eb3a3993ff053b86046a0018e49cced18fcfb2a47a4bab210403c4edc0ca15dbe3fe4f93111a621ad6e9c3552c788f8bb94a8ce8d8f25f9e12699443d394d166dbc244897b82e92",
+      "answers": [
+        "c67efbfc1aea802cff30a21e2ea62fa943cf05cd7f7d9c990614481a14f0450e",
+        "5293cbde6595fb2d2980d291ee45b9a494710cd8be32250496b7d2d548895255",
+        "024b32b82cb96c2487fe0b05376ed132b76dfa69b4991e58f0f219196b9a4d3e"
+      ]
+    },
+    {
+      "exported": "0000000000000000000000000000000000000000000000000000000000000000",
+      "dial": "4cd72b43d2fb5bf12bd63d92935c3a96329f2d3eedaccd9b6c580168d40d1db289e9d7f4645c776d567a7f8eda5aaa8e1fea0ddb6765ec6c43a25f76538f0d88ef99072937a4e8e8b9b514264a7659192d2ec69bb3c77b86f95c5ed73c7e3cd3",
+      "answers": [
+        "fb74405602c2449f1d98fb5b8730e925ca1c604b9c1dbb46ea7f96c6662d28ea",
+        "3c1c13b4a72711924cdd2ff34d91d428460eaf5dc4b58e3d025b4f35880d062b",
+        "46a51357a16212038e771a05f7608b4d198099065c9de47c492ebfe4706c7c0c"
+      ]
+    }
+  ],
+  "refused_marks": [
+    {
+      "what": "empty",
+      "text": ""
+    },
+    {
+      "what": "cut short by a byte",
+      "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "what": "a byte longer",
+      "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "what": "one of 17 bytes behind two",
+      "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "what": "a character that is no digit of it",
+      "text": "DzhdQ330BNVKqln15zHcWPV-Y7n10drelA0qGQmIjYItUFS5Rj82j9h1WsCw4mH*"
+    },
+    {
+      "what": "the other alphabet",
+      "text": "+/hdQ330BNVKqln15zHcWPV-Y7n10drelA0qGQmIjYItUFS5Rj82j9h1WsCw4mHS"
+    },
+    {
+      "what": "with padding",
+      "text": "DzhdQ330BNVKqln15zHcWPV-Y7n10drelA0qGQmIjYItUFS5Rj82j9h1WsCw4mHS===="
+    },
+    {
+      "what": "a space behind",
+      "text": "DzhdQ330BNVKqln15zHcWPV-Y7n10drelA0qGQmIjYItUFS5Rj82j9h1WsCw4mHS "
+    }
+  ],
+  "return": {
+    "return_secret": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+    "device": "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+    "return_key": "99104a9b06f4a1676c744238234c6b8af6b49930dda8552191c37a04d4a46296"
+  }
+}

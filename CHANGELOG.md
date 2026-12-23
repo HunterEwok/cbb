@@ -21,8 +21,7 @@ All notable changes to cbb are documented in this file. The format follows
 - The devices of a group exchange texts over the local network ([docs/bus.md](docs/bus.md), "Over the
   local network"): each opens port 8764, two devices keep one connection, and a stranger who connects
   hears nothing. Computers find each other by mDNS under a random name that changes at each start
-  ([docs/bus.md](docs/bus.md), "Finding each other"); on a network where a computer never met its
-  group it opens no port, announces nothing and looks for nobody, until `cbb network`. `cbb service`
+  ([docs/bus.md](docs/bus.md), "Finding each other"). `cbb service`
   has `-port`, `-peer`, `-no-listen` and `-no-mdns` again, and its status names the port.
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of
   the network card ([docs/bus.md](docs/bus.md), "Messages"), and the apps show them with each
@@ -31,6 +30,16 @@ All notable changes to cbb are documented in this file. The format follows
   other"), on the iPhone through the system's Bonjour; the apps' own search is gone. A phone opens its
   port and announces itself only while its app is on the screen and its exchange is on. With its
   exchange off it does nothing on the local network, so the others show it as away.
+- The devices of a group recognize each other on a local network before they name themselves
+  ([docs/bus.md](docs/bus.md), "The local secret"): by marks in the announcement, new every
+  10 minutes, and by a proof inside the connection. A stranger sees that CBB is there and nothing more,
+  and a removed device recognizes nobody after a day. TLS between two devices uses X25519MLKEM768
+  alone.
+- On a network where a computer never met its group it looks for the other devices and connects to
+  them, for example to a phone with the app on the screen, with nothing to press (D-63). It opens no
+  port and announces nothing there, so two such computers do not meet until `cbb network`.
+- New reasons why a device does not sync: the date or time of a device is wrong, an address somebody
+  typed is of no device of the group, and this device has not met its group for two weeks or longer.
 - The exchange of a device turns off and on again, for good or for a while, and stays so over a
   restart ([docs/bus.md](docs/bus.md), "The switch"). What is copied there meanwhile stays there.
 - The server with mailboxes ([docs/mailbox.md](docs/mailbox.md)): the program `cbb-mailbox` passes

@@ -14,6 +14,8 @@
 //!   into whole messages;
 //! - [`link`] is the rules of the connections a transport over a network
 //!   makes;
+//! - [`recognition`] is how devices of a group recognize each other before one
+//!   says who it is, and [`local`] the secrets for it;
 //! - [`sealed`] is how a store seals the records;
 //! - [`message`] is CBB's messages, one per transfer;
 //! - [`clip`] is the rule of the current copy, without input or output;
@@ -28,10 +30,12 @@ pub mod clip;
 pub mod error;
 pub mod group;
 pub mod link;
+pub mod local;
 pub mod member;
 pub mod memory;
 pub mod message;
 pub mod node;
+pub mod recognition;
 pub mod records;
 pub mod sealed;
 pub mod switch;

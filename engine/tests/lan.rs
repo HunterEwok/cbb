@@ -13,11 +13,13 @@ use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
+use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R, why::Level};
+use cbb_core::bus::local::{DAY_MS, Local, Time};
 use cbb_core::bus::member::About;
-use cbb_core::bus::records::Records as _;
+use cbb_core::bus::recognition::{DIAL, EXPORTER, PROOF, Shared};
+use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::announces;
 use cbb_core::certs::{new_key, self_signed, signing_key};
 use cbb_core::tls::{self, Session};
@@ -112,6 +114,7 @@ impl Device {
         for (name, bytes) in g.records[device].clone().load().unwrap() {
             disk.write(name, true, &bytes).unwrap();
         }
+        disk.write(RecordName::Local, true, &g.recognizes(device)).unwrap();
         drop(disk);
         let id = g.ids[device].0.to_vec();
         let (copies, lines, exchanges) = Default::default();
@@ -364,9 +367,9 @@ fn stranger(sock: &mut TcpStream, calls: bool) -> Session {
     let cert = self_signed("x", &signing_key(&key).unwrap()).unwrap();
     let mut s = if calls {
         let config = tls::client(&cert, &key, b"cbb/5", &tls_clock()).unwrap();
-        Session::client(Arc::new(config), tls::server_name()).unwrap()
+        Session::exporting_client(config, tls::server_name()).unwrap()
     } else {
-        Session::server(Arc::new(tls::server(&cert, &key, b"cbb/5", &tls_clock()).unwrap())).unwrap()
+        Session::exporting_server(tls::server(&cert, &key, b"cbb/5", &tls_clock()).unwrap()).unwrap()
     };
     let mut buf = [0; 16 << 10];
     loop {
@@ -401,13 +404,29 @@ fn next(s: &mut Session, sock: &mut TcpStream, clear: &mut Vec<u8>) -> Option<Ve
     }
 }
 
-/// A connection of a stranger to `at`, over which `message` goes.
-fn give(at: SocketAddr, message: &[u8]) -> (Session, TcpStream) {
-    let mut sock = TcpStream::connect(at).unwrap();
-    let mut s = stranger(&mut sock, true);
+fn say(s: &mut Session, sock: &mut TcpStream, message: &[u8]) {
     s.write(&u32::try_from(message.len()).unwrap().to_be_bytes()).unwrap();
     s.write(message).unwrap();
     sock.write_all(&s.take_outgoing()).unwrap();
+}
+
+/// What somebody has who took the local secret out of a device, but not its
+/// key.
+fn thief() -> Shared {
+    let by = Shared::default();
+    by.lock().know(Some(&Group::secret()), None, None);
+    by
+}
+
+/// A connection of a thief to `at`, over which `message` goes.
+fn give(at: SocketAddr, message: &[u8]) -> (Session, TcpStream) {
+    let mut sock = TcpStream::connect(at).unwrap();
+    let mut s = stranger(&mut sock, true);
+    let exported = s.exported(EXPORTER).unwrap();
+    say(&mut s, &mut sock, &thief().lock().dial(&exported, None));
+    let answer = next(&mut s, &mut sock, &mut Vec::new()).expect("who has the secret is answered");
+    assert_eq!(answer.len(), PROOF);
+    say(&mut s, &mut sock, message);
     (s, sock)
 }
 
@@ -434,17 +453,36 @@ fn a_group_that_ended_has_no_connection() {
     gone(&two, at_two);
 }
 
-/// Whoever publishes a place of its own hears a device's announcement, and
-/// may give it to another device of the group: that one takes the connection
-/// for nobody it reaches, and the real device gets through beside it.
+/// Whoever takes the address of a device, or names a place of their own, hears
+/// nothing of the device that connects but its proof.
+#[test]
+fn a_place_without_the_secret_hears_no_name() {
+    let one = Device::new("trap", ONE);
+    let trap = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    one.found("trap", trap.local_addr().unwrap());
+    let (mut sock, _) = trap.accept().unwrap();
+    let (mut s, mut clear) = (stranger(&mut sock, false), Vec::new());
+    assert_eq!(next(&mut s, &mut sock, &mut clear).map(|m| m.len()), Some(DIAL));
+    say(&mut s, &mut sock, &[7; PROOF]);
+    assert_eq!(next(&mut s, &mut sock, &mut clear), None);
+    assert!(clear.is_empty(), "{clear:?}");
+}
+
+/// Whoever has the local secret hears a device's announcement, and may give
+/// it to another device of the group: that one takes the connection for
+/// nobody it reaches, and the real device gets through beside it.
 #[test]
 fn a_recorded_announcement_makes_nobody_online() {
     let (host, one) = (Device::new("recorded", HOST), Device::new("recorded", ONE));
     let trap = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     one.found("trap", trap.local_addr().unwrap());
     let (mut sock, _) = trap.accept().unwrap();
-    let mut s = stranger(&mut sock, false);
-    let hello = next(&mut s, &mut sock, &mut Vec::new()).expect("a device it dialed announces itself");
+    let (mut s, mut clear) = (stranger(&mut sock, false), Vec::new());
+    let exported = s.exported(EXPORTER).unwrap();
+    let dial = next(&mut s, &mut sock, &mut clear).unwrap();
+    let (answer, _) = thief().lock().answer(&dial.try_into().unwrap(), &exported).unwrap();
+    say(&mut s, &mut sock, &answer);
+    let hello = next(&mut s, &mut sock, &mut clear).expect("a device it dialed announces itself");
     assert!(announces(&hello));
 
     let at = host.listen();
@@ -457,4 +495,54 @@ fn a_recorded_announcement_makes_nobody_online() {
     one.copy("the real one");
     until("the copy arrives", &[&host, &one], || host.has("the real one"));
     assert!(host.said("connected to ") >= 1);
+}
+
+fn why(d: &Device) -> Vec<api::Why> {
+    let R::DevicesWhy(w) = d.call(Op::DevicesWhy(api::DevicesWhy {})) else { panic!("no reasons") };
+    w.why
+}
+
+/// A place a person named where somebody else is: the reason names it, in
+/// the way of everything only while nobody of the group is here.
+#[test]
+fn a_named_place_of_nobody_in_the_group_is_a_reason() {
+    let (host, one) = (Device::new("named", HOST), Device::new("named", ONE));
+    let trap = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    one.found("10.0.0.7:8764", trap.local_addr().unwrap());
+    let (mut sock, _) = trap.accept().unwrap();
+    let mut s = stranger(&mut sock, false);
+    say(&mut s, &mut sock, &[7; PROOF]);
+    let is = |level: Level| {
+        move |w: &api::Why| (w.code.as_str(), w.value.as_str(), w.level()) == ("no_proof", "10.0.0.7:8764", level)
+    };
+    until("the reason is there", &[&one], || matches!(&why(&one)[..], [w] if is(Level::Stop)(w)));
+    one.found("host", host.listen());
+    meet(&[&host, &one]);
+    assert!(why(&one).iter().any(is(Level::Info)), "{:?}", why(&one));
+}
+
+/// A device that met nobody for weeks may have been removed meanwhile, and
+/// nobody would tell it: it says for how long, and the log has it.
+#[test]
+fn a_device_that_met_nobody_for_weeks_says_so() {
+    let mut one = Device::new("weeks", ONE);
+    let waits = |one: &Device| why(one).iter().map(|w| (w.code.clone(), w.value.clone())).collect::<Vec<_>>();
+    assert_eq!(waits(&one), [("host_silent".to_owned(), String::new())]);
+    one.off();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    let then = Time { now: 0, wall: Some(now - 20 * DAY_MS - 1) };
+    let mut disk = Disk::open(&one.dir, &File).unwrap().unwrap();
+    let mut local = Local::restore(Some(&Group::new().recognizes(ONE)), None).unwrap();
+    local.meets(then, true, &mut disk).unwrap();
+    drop(disk);
+    one.on();
+    for _ in 0..3 {
+        assert_eq!(waits(&one), [("not_met".to_owned(), "20".to_owned())]);
+    }
+    assert!(why(&one)[0].detail.contains(&then.wall.unwrap().to_string()));
+    assert_eq!(one.said("has not met its group for 20 days"), 1);
+    let host = Device::new("weeks", HOST);
+    one.found("host", host.listen());
+    meet(&[&host, &one]);
+    assert!(waits(&one).is_empty());
 }

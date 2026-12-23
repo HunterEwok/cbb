@@ -51,8 +51,8 @@ operating system's local clipboard (readable by any process running under the si
    OP-TEE, and the app wipes its own bytes of it at once and clears the dialog's fields (copies
    Qt Quick keeps of a field's text are out of its reach), stopping anyone holding an unlocked
    phone (compromised code inside the app or root is out of scope).
-2. **The local network.** Every connection uses TLS 1.3 with certificates that name nobody; the bus
-   inside it proves the device ([On the bus](bus.md#over-the-local-network)). The port accepts only
+2. **The local network.** Every connection uses TLS 1.3 with certificates that name nobody. Inside it
+   each end proves first that it knows the secret of the group, and the bus then proves the device ([On the bus](bus.md#over-the-local-network)). The port accepts only
    private, unique-local, and link-local addresses (and on routers, only home-zone interfaces).
 3. **Intermediary members.** The copying device seals each copy end to end for reading devices only
    and signs it with its member key (D-84). Intermediaries—including hubs—cannot read, alter, or
@@ -72,6 +72,8 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 |---|---|---|---|---|---|
 | 1 | Local network | I | A LAN observer reads traffic | The bus encrypts every message under the keys of the session; TLS 1.3 around it hides which devices speak | `core/src/bus`, `engine/src/cpb/lan.rs` |
 | 2 | Local network | S | A rogue LAN device impersonates a member (for example via mDNS) | A device counts as online once a packet opens under the keys of its session, which only a device of the group has; a connection that only repeats an announcement ends after a minute, and such connections are few (`docs/bus.md`, "Over the local network") | `core/src/bus/link.rs`, `core/src/bus/node.rs` |
+| 34 | Local network | I | A stranger, or a device that was removed, recognizes the group's devices from place to place by what they send | A device connects only to an announcement with a mark of the group's secret, and names itself only after the other end proved that secret, bound to the TLS exporter of this connection; the secret changes at each removal, and the one before serves 24 hours (`docs/bus.md`, "The local secret") | `core/src/bus/recognition.rs`, `core/src/bus/local.rs`, `core/src/bus/link.rs` |
+| 35 | Local network | I | Someone records connections and breaks the key exchange later | X25519MLKEM768 is the only key exchange between two devices; the bus's messages inside have keys of their own | `core/src/tls/provider.rs` |
 | 3 | Local network | S | An attacker guesses or intercepts a pairing code | CPace inside TLS bound to the TLS exporter: one online guess per attempt, 3 attempts per 5-minute window, no offline guessing; code never passed on the command line | `core/src/join`, `member/src/pair.rs`, `member/src/joining.rs` |
 | 4 | Local network | S | Man-in-the-middle attack during phone QR pairing | QR code carries the pairing secret spent in CPace bound to the TLS exporter, as in threat 3 | `core/src/join`, phone kits |
 | 5 | Local network | D | Flood of TCP connections | At most 16 connections of strangers, 4 from one address, each with 10 seconds, 8 messages and one deadline for its whole handshake; at most 1,024 connections and 1,024 places in all; a device of the group that is online keeps its connection. Residual (Low): a LAN host using multiple addresses can fill the strangers' places and delay a device that connects | `core/src/bus/link.rs`, `engine/src/cpb/lan.rs` |
@@ -114,18 +116,22 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   device immediately.
 - **Server metadata**: A blind relay and a forwarder observe client IP addresses and activity times
   (threat 10).
-- **A device can be recognized on the local network**: An announcement carries the device's public
-  key, the epoch of the group and the device's line in it, the same in every network. A device
-  announces itself to each address it connects to, so whoever publishes a place of its own hears it.
-  A computer connects by mDNS only on the networks where it met its group. A phone keeps no such
-  list: with its exchange on it searches and connects on every local network, and with its app on
-  the screen as well it announces itself, under a random name. With its exchange off it does
-  nothing there.
-  The device that was called stays silent until the caller announces a device of the group; whoever
-  recorded such an announcement can repeat it and hears one back. The host also answers a device that
-  is not in its epoch, which shows that a host is there. Whoever repeats an announcement from several
-  addresses can delay the connection of that device, which then tries again. None of them gets keys, the names of the
-  devices or a copy, or makes a device look online.
+- **What the local network shows**: Everybody on it sees that CBB is used there, by the announcements and
+  by the search for them, which address connects to which, when, and how much is sent. A computer
+  announces itself and opens its port only on the networks where it met its group, and only searches
+  on others. A phone announces itself on every network while its app is on the screen; with its
+  exchange off it does nothing there.
+- **A mark played back** within 20 minutes in another place, or put in front of an address by who
+  took it, makes a device of the group connect. That shows that some device of the group is there, not
+  which one. Who passes a whole connection on between two networks learns that both have a device of one
+  group; the bus still proves both ends to each other.
+- **The secret of the local network taken out of a device** shows, until that device is removed, that a
+  device of the group is near, but not which, and gives no copy. The devices that did not meet the host
+  since a removal are still recognized by the removed device, and name themselves to it.
+- **A lost host** in a stranger's hands holds the return keys. It recognizes each device that did not
+  meet the new host yet, and that device names itself to it.
+- **A clock set by a stranger** makes an old mark fit again, or keeps two devices from finding each
+  other; the app then says that a clock is wrong. The proof uses no time.
 - **The devices of a group see what the others are**: Every device tells each other one of its group,
   and nobody else, its system and the system's version, its kind, the version of CBB and, on Linux, the
   MAC address of its network card. A version of a system tells which of its faults are still open there.

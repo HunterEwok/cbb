@@ -137,9 +137,9 @@ Direct syncing on the local network requires at least one computer or small devi
 phones only start outgoing connections.
 
 **Known local networks**: Computers remember the local networks where they meet your group
-(identified by the network and its router). On an unfamiliar network, such as café or hotel
-Wi-Fi, a computer stays quiet: it does not announce itself on the local network or accept
-incoming connections.
+(identified by the network and its router). On an unfamiliar network, such as café or hotel Wi-Fi, a
+computer stays quiet: it does not announce itself or accept incoming connections, but it finds and
+connects to a device of yours that is there, such as a phone with the app open.
 
 **Separate networks on the local network**: Local network discovery (mDNS) does not cross routers between
 separate local networks, such as a dedicated network for smart devices. You can join two local networks in three ways:

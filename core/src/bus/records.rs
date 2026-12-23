@@ -29,6 +29,12 @@ pub enum RecordName {
     Copies,
     /// Whether the device exchanges copies ([`crate::bus::switch`]).
     Switch,
+    /// The secrets the devices of the group recognize each other by
+    /// ([`crate::bus::local`]). Secret.
+    Local,
+    /// On the host, the devices of the group and who of them has the present
+    /// secret.
+    Devices,
 }
 
 impl fmt::Display for RecordName {
@@ -37,6 +43,8 @@ impl fmt::Display for RecordName {
             RecordName::Bus { kind, index } => write!(f, "record {kind}.{index} of the bus"),
             RecordName::Copies => f.write_str("record of the copies"),
             RecordName::Switch => f.write_str("record of the switch"),
+            RecordName::Local => f.write_str("record of the local secret"),
+            RecordName::Devices => f.write_str("record of the devices"),
         }
     }
 }

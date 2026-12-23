@@ -70,3 +70,17 @@ path = "fuzz_targets/yubikey_object.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "announcement"
+path = "fuzz_targets/announcement.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "connection"
+path = "fuzz_targets/connection.rs"
+test = false
+doc = false
+bench = false

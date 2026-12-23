@@ -1935,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 — не устройство этой группы.</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>Смена главного устройства группы уже в пути.</translation>
     </message>
@@ -1975,6 +1979,10 @@
         <translation>Проверьте, что хаб включён и в сети.</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>Проверьте адрес.</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>Проверьте подключение к интернету; CBB попробует снова сам.</translation>
     </message>
@@ -1985,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>Связь есть, но других устройств группы нет в сети.</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>Дней с тех пор, как это устройство встречалось со своей группой: %1.</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2063,6 +2075,10 @@
         <translation>Перезагрузите это устройство. Причину покажет настройка «Показывать подробности ошибок».</translation>
     </message>
     <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>Включите автоматическую установку даты и времени на обоих.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>Создайте группу или вступите в неё.</translation>
     </message>
@@ -2077,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>Синхронизация выключена на: %1.</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>Неверная дата или время: это устройство или другое устройство группы.</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2101,6 +2121,10 @@
     <message>
         <source>The group's main device %1 does not answer.</source>
         <translation>Главное устройство группы, %1, не отвечает.</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>В этой сети другие компьютеры группы не могут найти этот.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2137,10 +2161,6 @@
     <message>
         <source>The tunnel to the hub %1 does not get through.</source>
         <translation>Туннель к хабу %1 не проходит.</translation>
-    </message>
-    <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>Этот компьютер ещё не встречал свою группу в этой сети.</translation>
     </message>
     <message>
         <source>This device and the group disagree about which device is the main one.</source>
@@ -2189,6 +2209,10 @@
     <message>
         <source>Turn on another device of the group.</source>
         <translation>Включите другое устройство группы.</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>Включите другое устройство группы. Если это устройство удалили, выйдите на нём из группы.</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>
