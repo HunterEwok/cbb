@@ -74,6 +74,12 @@ final class PadUITests: XCTestCase {
         // after the key, and the first snapshot came back after the limit).
         XCTAssertTrue(thinkpad.becomesSelected(timeout: 20), "the right arrow chooses the next device")
 
+        // And back: a press that moved the choice twice would leave it on
+        // another tile in one of the two.
+        app.settle("the next device's card")
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(mac.becomesSelected(timeout: 20), "the left arrow chooses the device before it")
+
         app.settle("the next device's card")
         app.typeKey(.simulatorEscape, modifierFlags: [])
         XCTAssertTrue(app.buttons["Close"].waitForNonExistence(timeout: 5), "Escape closes the card")

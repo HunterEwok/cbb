@@ -1792,7 +1792,8 @@ document.addEventListener("keydown", (e) => {
   // End with Alt to the start and the end.
   const c = document.activeElement?.closest?.(".cell");
   if (c && e.altKey) {
-    const steps = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Home: -Infinity, End: Infinity }[e.key];
+    const on = document.documentElement.dir === "rtl" ? -1 : 1;
+    const steps = { ArrowLeft: -on, ArrowUp: -1, ArrowRight: on, ArrowDown: 1, Home: -Infinity, End: Infinity }[e.key];
     if (steps !== undefined) {
       e.preventDefault();
       const ref = c.dataset.ref;

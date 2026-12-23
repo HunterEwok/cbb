@@ -513,6 +513,9 @@ All notable changes to cbb are documented in this file. The format follows
   The push server of 0.6 stays on release 0.6.3.
 
 ### Fixed
+- On the iPad one press of an arrow key moves the choice by one device. A press could move it twice.
+- In a right-to-left language the left arrow goes on to the next tile and the right one goes back, on
+  the iPad, Android tablets, HarmonyOS computers and, in Arrange mode, on the Mac and in the tray.
 - Every app says "CBB cannot do this yet." for what CBB does not do yet, such as creating a group.
   The iPhone and Android apps said that the computer refused and asked to run `cbb pair` again; the
   others showed a general text.

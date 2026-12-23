@@ -380,6 +380,9 @@ func (w *window) collections(t *testing.T) {
 	if len(after) != len(before) {
 		t.Errorf("the keyboard's move changed the tiles from %q to %q", before, after)
 	}
+	// From right to left the left arrow goes on, and the tile is back.
+	w.eval(`document.documentElement.dir = "rtl"; $q('.cell[data-ref="d:tv"] .tile').focus(); document.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowLeft", altKey: true, bubbles: true})); document.documentElement.dir = "ltr"; true`, nil)
+	w.wait(`$order().indexOf("d:tv") === ` + fmt.Sprint(indexOf(before, "d:tv")))
 
 	// The collection's page, then a rename from its menu.
 	w.eval(fmt.Sprintf(`$click('[data-open="%s"]')`, id), nil)

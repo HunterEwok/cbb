@@ -107,6 +107,7 @@ struct ArrangedTile<Tile: View>: View {
     @EnvironmentObject private var arrange: ArrangeState
     @Environment(\.palette) private var palette
     @Environment(\.themeStyle) private var style
+    @Environment(\.layoutDirection) private var direction
 
     /// This device's tile, which always stays first and never moves.
     private var fixed: Bool { model.this.map { ref == .device($0.id) } ?? false }
@@ -127,9 +128,10 @@ struct ArrangedTile<Tile: View>: View {
                     .focusable()
                     .onKeyPress(keys: [.leftArrow, .upArrow, .rightArrow, .downArrow, .home, .end], phases: .down) { press in
                         guard press.modifiers.contains(.option) else { return .ignored }
+                        let back: KeyEquivalent = direction == .rightToLeft ? .rightArrow : .leftArrow
                         switch press.key {
-                        case .leftArrow, .upArrow: moves.earlier()
-                        case .rightArrow, .downArrow: moves.later()
+                        case .upArrow, back: moves.earlier()
+                        case .leftArrow, .rightArrow, .downArrow: moves.later()
                         case .home: moves.toStart()
                         default: moves.toEnd()
                         }

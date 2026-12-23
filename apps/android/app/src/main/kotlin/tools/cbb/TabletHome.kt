@@ -68,6 +68,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -76,6 +77,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -431,13 +433,16 @@ private fun DeviceSection(
     val arrange = LocalArrange.current
     var layout by remember { mutableStateOf(model.settings.wideLayout) }
     val shown = shownDevices(model, section, search)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Column(
         Modifier.fillMaxSize().padding(Tokens.spacingLarge).onKeyEvent { e ->
             // The arrows choose the next device while the details stand beside.
             if (e.type != KeyEventType.KeyDown || !beside || arrange.on || shown.isEmpty()) return@onKeyEvent false
             val step = when (e.key) {
-                Key.DirectionLeft, Key.DirectionUp -> -1
-                Key.DirectionRight, Key.DirectionDown -> 1
+                Key.DirectionUp -> -1
+                Key.DirectionDown -> 1
+                Key.DirectionLeft -> if (rtl) 1 else -1
+                Key.DirectionRight -> if (rtl) -1 else 1
                 else -> return@onKeyEvent false
             }
             val ids = shown.map { it.id }

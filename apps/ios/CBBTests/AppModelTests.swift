@@ -554,6 +554,41 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(AppModel.describe(other, details: false), String(localized: "Something went wrong. Try again.", bundle: .app))
     }
 
+    /// The arrow keys go through the devices by one and stop at the ends.
+    func testArrowSteps() {
+        let ids = ["a", "b", "c"]
+        XCTAssertEqual(ArrowKeys.step(1, from: "a", in: ids), "b")
+        XCTAssertEqual(ArrowKeys.step(-1, from: "b", in: ids), "a")
+        XCTAssertEqual(ArrowKeys.step(1, from: "c", in: ids), "c")
+        XCTAssertEqual(ArrowKeys.step(-1, from: "a", in: ids), "a")
+        XCTAssertEqual(ArrowKeys.step(1, from: nil, in: ids), "a")
+        XCTAssertEqual(ArrowKeys.step(-1, from: "gone", in: ids), "c")
+        XCTAssertNil(ArrowKeys.step(1, from: nil, in: [String]()))
+    }
+
+    /// Each key has one command, before the system's own, and a command is
+    /// one step; from right to left the arrows change sides.
+    @MainActor func testArrowKeys() throws {
+        let view = ArrowKeys.KeysView()
+        XCTAssertEqual(view.keyCommands, [])
+        (view.arrows, view.escape) = (true, true)
+        let keys = try XCTUnwrap(view.keyCommands)
+        XCTAssertEqual(Set(keys.map(\.input)).count, 5)
+        XCTAssertEqual(keys.count, 5)
+        XCTAssertTrue(keys.allSatisfy(\.wantsPriorityOverSystemBehavior))
+        var steps: [Int] = [], closed = 0
+        view.move = { steps.append($0) }
+        view.close = { closed += 1 }
+        for key in keys.dropLast() { view.arrow(key) }
+        XCTAssertEqual(steps, [-1, -1, 1, 1])
+        view.mirrored = true
+        steps = []
+        for key in keys.dropLast() { view.arrow(key) }
+        XCTAssertEqual(steps, [1, -1, -1, 1])
+        view.escaped(keys[4])
+        XCTAssertEqual(closed, 1)
+    }
+
     func testThemes() {
         XCTAssertEqual(Tokens.themes.count, 11)
         XCTAssertEqual(Tokens.themes[0].name, "board")

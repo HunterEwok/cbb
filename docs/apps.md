@@ -581,8 +581,8 @@ phone-level trust; without both, the device warns before creating a group.
     selected tile. When less than 360 pt remains for the device list, the card pushes as a separate
     page. Switching sidebar sections closes the detail card.
   - **Keyboard:** `Command-1` through `Command-9` select sidebar sections in order, `Command-,`
-    opens Settings, `Command-N` adds a device, arrow keys move selection, and `Escape` closes the
-    detail card.
+    opens Settings, `Command-N` adds a device, one press of an arrow key moves the choice by one
+    device, and `Escape` closes the detail card.
   - **Pointer and drag-and-drop:** Tiles lift on hover; right-click or touch-and-hold opens a
     context menu with remote paste, mute/unmute (for admins), and arrangement actions. Dropping
     text, an image, or files onto a tile that accepts remote paste pastes them there (for admins);

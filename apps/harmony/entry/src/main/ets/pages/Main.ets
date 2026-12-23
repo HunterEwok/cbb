@@ -17,6 +17,7 @@
 import { unifiedDataChannel, uniformTypeDescriptor } from '@kit.ArkData';
 import { router } from '@kit.ArkUI';
 import { KeyCode } from '@kit.InputKit';
+import { i18n } from '@kit.LocalizationKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { Errors } from '../core/Errors';
 import { t } from '../core/Text';
@@ -319,12 +320,14 @@ struct Main {
     if (ctrl || this.section.startsWith('s:')) {
       return false;
     }
-    if (e.keyCode === KeyCode.KEYCODE_DPAD_RIGHT || e.keyCode === KeyCode.KEYCODE_DPAD_DOWN) {
-      this.step(1);
+    if (e.keyCode === KeyCode.KEYCODE_DPAD_DOWN || e.keyCode === KeyCode.KEYCODE_DPAD_UP) {
+      this.step(e.keyCode === KeyCode.KEYCODE_DPAD_DOWN ? 1 : -1);
       return true;
     }
-    if (e.keyCode === KeyCode.KEYCODE_DPAD_LEFT || e.keyCode === KeyCode.KEYCODE_DPAD_UP) {
-      this.step(-1);
+    if (e.keyCode === KeyCode.KEYCODE_DPAD_RIGHT || e.keyCode === KeyCode.KEYCODE_DPAD_LEFT) {
+      // From right to left the left arrow goes on, as the tiles stand.
+      const on = i18n.isRTL(i18n.System.getAppPreferredLanguage()) ? KeyCode.KEYCODE_DPAD_LEFT : KeyCode.KEYCODE_DPAD_RIGHT;
+      this.step(e.keyCode === on ? 1 : -1);
       return true;
     }
     if (e.keyCode === KeyCode.KEYCODE_ESCAPE && (this.selected.length > 0 || this.drawer)) {
