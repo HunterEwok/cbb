@@ -72,39 +72,46 @@ cat >"$work/scripts/postinstall" <<'EOF'
 # given before about the firewall and automatic updates, and asks nothing.
 set -eu
 pkg="/Library/Application Support/cbb-package"
-# Only root may have changed what runs as root here: the folder, every
-# folder above it and the files run are root's, no symbolic link, and
-# nobody else may write to them.
-d=$pkg
-set --
-for f in "$pkg/cbb" "$pkg/cbb-helper" "$pkg/update.sh" "$pkg/l10n.sh" "$pkg/l10n" "$pkg/l10n/"* "$pkg/macos" "$pkg/macos/"*; do
-	set -- "$f" "$@"
-done
-while :; do
-	set -- "$d" "$@"
-	[ "$d" = / ] && break
-	d=$(dirname "$d")
-done
-for f in "$@"; do
-	if [ -L "$f" ] || [ ! -e "$f" ]; then
-		echo "cbb: $f is a symbolic link or missing; not installing" >&2
-		exit 1
-	fi
-	case $(stat -f '%u %Lp' "$f") in
-	'0 '?[0145][0145] | '0 '[0-7]?[0145][0145]) ;;
-	*)
-		echo "cbb: $f is not root's alone; not installing" >&2
-		exit 1
-		;;
-	esac
-done
+# alone names the first of the paths given, or of the folders above the
+# last one, that others than root may have changed: every one is root's, no
+# symbolic link, and nobody else may write to it.
+alone() {
+	for d in "$@"; do :; done
+	while [ "$d" != / ]; do
+		d=$(dirname "$d")
+		set -- "$d" "$@"
+	done
+	for f in "$@"; do
+		if [ -L "$f" ] || [ ! -e "$f" ]; then
+			echo "$f is a symbolic link or missing"
+			return 1
+		fi
+		case $(stat -f '%u %Lp' "$f") in
+		'0 '?[0145][0145] | '0 '[0-7]?[0145][0145]) ;;
+		*)
+			echo "$f is not root's alone"
+			return 1
+			;;
+		esac
+	done
+}
+# Only root may have changed what runs as root here.
+if ! why=$(alone "$pkg/cbb" "$pkg/cbb-helper" "$pkg/update.sh" "$pkg/l10n.sh" "$pkg/l10n" "$pkg/l10n/"* "$pkg/macos" "$pkg/macos/"* "$pkg"); then
+	echo "cbb: $why; not installing" >&2
+	exit 1
+fi
 # cbb update has installed this release's service and takes the app alone:
-# the file, in a folder only root may change, names the version
+# the file, which only root may have written, names the version
 # (member/src/update_os.rs, install_app). It counts once and for half an
 # hour: one left by a cbb update that was cut off never stops a later install.
 only="/Library/Application Support/cbb-update/app-only"
-if [ -n "$(find "$only" -type f -user root -mmin -30 2>/dev/null)" ]; then
-	for_version=$(cat "$only")
+if [ -n "$(find "$only" -type f -mmin -30 2>/dev/null)" ]; then
+	if why=$(alone "$only"); then
+		for_version=$(cat "$only")
+	else
+		echo "cbb: $why; installing the service too" >&2
+		for_version=
+	fi
 	rm -f "$only"
 	if [ "$for_version" = "$(cat "$(dirname "$0")/version")" ]; then
 		rm -rf "$pkg"
