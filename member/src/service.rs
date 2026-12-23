@@ -213,6 +213,8 @@ struct Service {
     lan: OnceLock<cbb_engine::cpb::lan::Lan>,
     /// The networks where this computer met its group.
     networks: Arc<crate::networks::Networks>,
+    /// This computer as a hub of its group.
+    hub: crate::hub::Hub,
     /// This start erased a group of 0.6 (`cbb_engine::erase`), which status
     /// says while the device is in no group.
     left_old: bool,
@@ -494,7 +496,13 @@ impl Service {
         let releases =
             crate::releases::Releases::open(&cfg.state_dir, crate::update::release_roots(), uptime::wall_ms(), &*log);
         let networks_log = log.clone();
-        let svc = Arc::new(Service {
+        let hub_log = log.clone();
+        let svc = Arc::new_cyclic(|me: &std::sync::Weak<Service>| Service {
+            hub: {
+                let me = me.clone();
+                let says = move |n| me.upgrade().iter().for_each(|s| s.hub_says(&n));
+                crate::hub::Hub::new(&cfg.state_dir, crate::hub::server(), hub_log, Box::new(says))
+            },
             engine: OnceLock::new(),
             clipboard: clipboard::Clipboard::default(),
             watchers: Mutex::new(Vec::new()),
@@ -958,15 +966,7 @@ impl Service {
             )),
             "status" => Ok(control::reply(Header { status: Some(self.status()?), ..Default::default() }, Vec::new())),
             "paste_receive" => self.set_receive(h),
-            // Whether this computer serves the group over the internet, which
-            // is not written on the bus yet: off, and it stays off.
-            "hub_allow" if h.name.is_empty() => {
-                Ok(control::reply(Header { status: Some(Status::default()), ..Default::default() }, Vec::new()))
-            }
-            "hub_allow" => {
-                self.needs_group()?;
-                Err(group::error(cbb_engine::error::not_written("a computer that serves the group over the internet")))
-            }
+            "hub_allow" => self.hub_allow(h),
             "keyboard" | "remote" => {
                 let p = self.peripherals.serve(&h.op, h, &m.payload)?;
                 // With the paste targets, which a TV that pastes joins, as

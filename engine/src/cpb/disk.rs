@@ -151,6 +151,7 @@ fn file_name(name: RecordName) -> String {
         RecordName::Switch => "switch".into(),
         RecordName::Settings => "settings".into(),
         RecordName::Local => "local".into(),
+        RecordName::Away => "away".into(),
         RecordName::Devices => "devices".into(),
     }
 }
@@ -162,6 +163,7 @@ fn record_name(name: &str) -> Option<RecordName> {
         "switch" => return Some(RecordName::Switch),
         "settings" => return Some(RecordName::Settings),
         "local" => return Some(RecordName::Local),
+        "away" => return Some(RecordName::Away),
         "devices" => return Some(RecordName::Devices),
         _ => {}
     }

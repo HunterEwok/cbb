@@ -10,7 +10,7 @@ use std::fmt::Write;
 use crate::control::{Device, Media, Status};
 
 /// The whole status, as Go's writeStatus; now_ms is the wall clock.
-pub fn write_status(st: &Status, devs: &[Device], now_ms: i64) -> String {
+pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> String {
     let mut w = String::new();
     let _ = writeln!(w, "{}", st.version);
     if !st.update.is_empty() {
@@ -22,6 +22,7 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64) -> String {
             w.push_str(tr!("This device left its group of CBB 0.6: groups are set up again from 0.7 on.\n"));
         }
         w.push_str(tr!("Not in a group. Run cbb new here to start one, or cbb pair to join one.\n"));
+        w.push_str(limit);
         return w;
     }
     let _ = writeln!(w, "{}", tr!("Device {} ({}, {}), group {}", st.device, os_name(&st.os), st.role, st.group));
@@ -60,7 +61,8 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64) -> String {
             )
         );
     }
-    w.push_str(away_line());
+    w.push_str(&away_text(st));
+    w.push_str(limit);
     write_media(&mut w, st.media.as_ref());
     if st.peers.is_empty() {
         w.push_str(tr!("No members connected.\n"));
@@ -286,9 +288,27 @@ pub fn sync_line(st: &Status) -> String {
     )
 }
 
-/// Sync over the internet, which no device of a group has yet.
-pub fn away_line() -> &'static str {
-    tr!("Sync over the internet: off (cbb global on turns it on).\n")
+/// The way over the internet: whether it is on, through which hub, and what
+/// is wrong with it. Empty where nobody knows, as in no group.
+pub fn away_text(st: &Status) -> String {
+    let Some(a) = &st.away else { return String::new() };
+    if !a.on {
+        return tr!("Sync over the internet: off (cbb global on turns it on).\n").into();
+    }
+    let mut w = match (a.serving, a.hub.is_empty()) {
+        (true, _) => tr!("Sync over the internet: on; this computer is a hub of the group.").to_string(),
+        (_, true) => tr!("Sync over the internet: on, but no device of the group is a hub.").into(),
+        _ if a.connected => tr!("Sync over the internet: on, through the hub {} ({}).", a.hub, a.address),
+        _ => tr!("Sync over the internet: on, but the hub {} ({}) is not connected.", a.hub, a.address),
+    };
+    w.push('\n');
+    for p in [&a.problem, &a.hub_problem].into_iter().filter(|p| !p.is_none()) {
+        let _ = writeln!(w, "  {}", crate::l10n::translate(&p.message));
+        if crate::error::show_details() && !p.details.is_empty() {
+            let _ = writeln!(w, "  {}", p.details);
+        }
+    }
+    w
 }
 
 /// Why the last copy of images or files was not fetched, as Go's
@@ -441,7 +461,7 @@ mod tests {
                 value: String::new(),
                 detail: String::new(),
             }];
-            write_status(&Status { group: "g".into(), why, ..Default::default() }, &[], 1)
+            write_status(&Status { group: "g".into(), why, ..Default::default() }, &[], 1, "")
         };
         let w = of("alone");
         assert!(w.contains("Why it does not sync: Connected, but no other device of the group is online."), "{w}");
@@ -557,16 +577,16 @@ mod tests {
     fn no_group() {
         let st = Status { version: "cbb dev".into(), ..Default::default() };
         assert_eq!(
-            write_status(&st, &[], 0),
+            write_status(&st, &[], 0, ""),
             "cbb dev\nNot in a group. Run cbb new here to start one, or cbb pair to join one.\n"
         );
         let left = Status { left_old_group: true, update: "0.7.0".into(), ..st };
-        let w = write_status(&left, &[], 0);
+        let w = write_status(&left, &[], 0, "");
         assert!(w.contains("CBB 0.7.0 is available") && w.contains("left its group of CBB 0.6"), "{w}");
         assert!(w.contains(&format!("To install it: {}\n", update_command())), "{w}");
         // A copy a package manager installed names that manager's command.
         let brew = Status { update_command: "brew upgrade cbb".into(), ..left };
-        let w = write_status(&brew, &[], 0);
+        let w = write_status(&brew, &[], 0, "");
         assert!(w.contains("CBB 0.7.0 is available. To install it: brew upgrade cbb\n"), "{w}");
     }
 
@@ -584,7 +604,7 @@ mod tests {
             os: "linux".into(),
             ..Default::default()
         };
-        let w = |st: &Status| write_status(st, &[], now);
+        let w = |st: &Status| write_status(st, &[], now, "");
         assert!(w(&Status { removed: true, frozen: true, ..base.clone() }).contains("was removed from the group"));
         assert!(w(&Status { frozen: true, ..base.clone() }).contains("froze this computer's admin key"));
         assert!(w(&Status { stop: "full".into(), ..base.clone() }).contains("The group is stopped"));
@@ -650,7 +670,7 @@ mod tests {
     #[test]
     fn the_key_level_is_said() {
         let of = |level: &str| {
-            write_status(&Status { group: "g".into(), key_level: level.into(), ..Default::default() }, &[], 0)
+            write_status(&Status { group: "g".into(), key_level: level.into(), ..Default::default() }, &[], 0, "")
         };
         assert!(!of("hardware").contains("hardware"));
         assert!(of("proven").contains("Attestation required"));

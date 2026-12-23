@@ -11,7 +11,7 @@ use cbb_core::bytes::hex;
 use cbb_core::refusal;
 use cbb_engine::Engine as _;
 use cbb_engine::cpb::{Command, Commander};
-use cbb_engine::error::{self, Details, not_written};
+use cbb_engine::error::{self, Details};
 
 use super::*;
 
@@ -113,12 +113,13 @@ impl Service {
                 (self.log)(&cbb_core::said!("cbb: {who} turned the quick actions off here"));
                 Ok(())
             }
-            Command::AwayOff(_) => Err(not_written("the way over the internet")),
-            // The group itself mutes this device and turns its exchange off.
-            Command::Mute(_) | Command::Unmute(_) | Command::SyncOff(_) | Command::SyncOn(_) => {
+            Command::Relay(r) => self.ended(who, "", self.hub_from(who, r.on)),
+            // The group itself mutes this device, and turns its exchange and
+            // its way over the internet off.
+            Command::Mute(_) | Command::Unmute(_) | Command::SyncOff(_) | Command::SyncOn(_) | Command::AwayOff(_) => {
                 Err(error::unavailable("this command, from the group"))
             }
-            Command::Attest(_) | Command::Relay(_) => Err(error::unavailable("this command, on a computer")),
+            Command::Attest(_) => Err(error::unavailable("this command, on a computer")),
         }
     }
 
@@ -128,6 +129,29 @@ impl Service {
         let mut set = actions::load(&self.state_dir)?;
         set.all_off();
         self.save_actions(&set)
+    }
+
+    /// The device `who` makes this computer a hub, or ends that.
+    fn hub_from(&self, who: &str, on: bool) -> Ended {
+        let refused = |why: &str, reason: String| Ended { status: "refused".into(), why: why.into(), reason };
+        if let Err(e) = self.hub.allow(on) {
+            return Ended { status: "failed".into(), reason: e.for_log(), ..Default::default() };
+        }
+        let turned = if on { "made this computer a hub" } else { "ended this computer's being a hub" };
+        (self.log)(&cbb_core::said!("cbb: {who} {turned}"));
+        self.engine().hub_changed();
+        if on && !self.hub.serves() {
+            return refused(refusal::NOT_A_HUB, "no address leads to this computer from the internet".into());
+        }
+        if on && !self.internet() {
+            return refused(refusal::HUB_OFF, "the way over the internet is off here".into());
+        }
+        Ended { status: "done".into(), ..Default::default() }
+    }
+
+    /// Whether the way over the internet is on here.
+    fn internet(&self) -> bool {
+        matches!(self.engine().call(Op::AwayStatus(api::AwayStatus {})), Ok(R::Away(a)) if a.on)
     }
 
     /// The group's copy with this ID, for which it waits a little.

@@ -165,9 +165,9 @@ vm)
 		# The port of the hub: service data, which fw4 loads. fw4 names such
 		# a rule by its source (ubus:cbb[instance1] rule N) in
 		# its comment, not by the name in the data.
-		sh /usr/share/cbb/firewall.sh hub-open 51820
-		test "$(sh /usr/share/cbb/firewall.sh hub-port)" = 51820
-		hubrule() { nft list ruleset | grep "ubus:cbb" | grep -q "dport 51820"; }
+		sh /usr/share/cbb/firewall.sh hub-open 8765
+		test "$(sh /usr/share/cbb/firewall.sh hub-port)" = 8765
+		hubrule() { nft list ruleset | grep "ubus:cbb" | grep -q "tcp dport 8765"; }
 		for i in $(seq 20); do hubrule && break; sleep 1; done
 		if ! hubrule; then
 			echo "no hub rule in nftables; the service data and what fw4 makes of it:" >&2

@@ -82,15 +82,16 @@ freeze an admin (`freeze`, `unfreeze`), or use the internet (`global`). [On the 
 | `cbb copy [-text TEXT] [-type png\|jpeg\|gif\|html] FILE...` | Sends files and folders to the group and this device's clipboard up to `max-copy`. Recursively includes folders, skips links and special files, and sanitizes names across operating systems. `-text` attaches plain-text fallback. `-type` (`png`, `jpeg`, `jpg`, `gif`, `html`, or their MIME types) sends a single file as typed clipboard data. |
 | `cbb freeze NAME` | On an admin: freezes admin `NAME` (name or device ID). Records it signed before the freeze remain valid; later signatures are ignored and members refuse its connections until an admin unfreezes or removes it. Cannot freeze the main device or a device that is no admin. |
 | `cbb global` | Shows sync over the internet status on this device: on or off, and how the group is reached. |
-| `cbb global hub [ADDRESS:PORT...]` | Makes this device a hub, reached at `ADDRESS:PORT...`. |
+| `cbb global allow` | Lets the service reach the group's hubs as they are now, where the system limits it (Linux with systemd, Windows). Run as root or an administrator; `cbb global` says when it is needed. |
+| `cbb global hub [-firewall ask\|yes\|no] [ADDRESS:PORT]` | Makes this computer a hub, reached at `ADDRESS:PORT` or, without it, at its own public address and TCP port 8765. `-firewall`: whether to open that port in this computer's firewall; it asks by default. |
 | `cbb global hub allow [on\|off]` | Shows or sets the Hub setting: on, this computer is one of the group's hubs while sync over the internet is on here, with no command; off, it is none. On from the join; each change is confirmed by this computer's user (Touch ID, polkit or Windows Hello), and leaving the group deletes it. A hub command turns it on, and stopping the hub turns it off. The apps' **Advanced** settings call it **Hub**. |
-| `cbb global hub off [-on DEVICE] [-yes]` | Stops this device from acting as a hub, or on an admin stops `DEVICE`. Connected clients move to the next hub. Refuses to stop the group's only hub unless `-yes` is passed. |
-| `cbb global hub -on DEVICE [-forward-only] [ADDRESS:PORT...]` | On an admin: makes `DEVICE` a hub. With `-forward-only`, it passes copies on and reads none. |
+| `cbb global hub off [-on DEVICE] [-yes]` | Stops this device from acting as a hub, or stops `DEVICE`. Connected clients move to the next hub. Refuses to stop the group's only hub unless `-yes` is passed. |
+| `cbb global hub -on DEVICE [-forward-only]` | Makes `DEVICE` a hub, while its own user has sync over the internet on. With `-forward-only`, it passes copies on and reads none (not written yet). |
 | `cbb global hubs NAME...` | On the main device or a hub-capable admin: sets 1 to 256 primary hubs (by name or device ID) in priority order, before the others ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11, "Several hubs"). The main device's list takes precedence over an admin's. |
 | `cbb global move DEVICE` | On a hub: hands the hub role to `DEVICE`. |
 | `cbb global off` | Turns sync over the internet off on this device. |
 | `cbb global off -on DEVICE` | On an admin: turns sync over the internet off on `DEVICE` |
-| `cbb global on [-yes]` | Turns sync over the internet on for this device, after a confirmation unless `-yes` is passed. |
+| `cbb global on [-yes] [-firewall ask\|yes\|no]` | Turns sync over the internet on for this device, after a confirmation unless `-yes` is passed. `-firewall` as in `cbb global hub`. |
 | `cbb global relay ADDRESS:PORT` | On the main device: sets the relay where the group's devices meet over the internet. |
 | `cbb global relay off` | On the main device: removes the relay from the group's settings. |
 | `cbb help [advanced\|all\|COMMAND]` | Prints the short command summary (also `-h`, `-help`, `--help`, and `cbb` alone, which exits with code 2); `advanced` adds the admins', internet-sync and remote-control commands, `all` lists every command a person types, `COMMAND` its entries. |

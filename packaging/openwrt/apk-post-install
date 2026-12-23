@@ -16,8 +16,8 @@ fi
 mkdir -p /etc/cbb/state
 chmod 0700 /etc/cbb/state
 chown cbb:cbb /etc/cbb/state
-# The service is no hub: a port opened for one is closed.
-rm -f /etc/cbb/firewall.hub
+# A port that a hub of 0.6 took its clients on, over UDP, is closed.
+grep -q ' tcp$' /etc/cbb/firewall.hub 2>/dev/null || rm -f /etc/cbb/firewall.hub
 
 # An image being built: the service starts at its first boot, after NTP.
 [ -z "$IPKG_INSTROOT" ] || exit 0

@@ -1,13 +1,13 @@
   1. Allow incoming TCP %s from %s. Purpose: connections from the group's devices.	  1. לאפשר TCP %s נכנס מ-%s. מטרה: חיבורים מהמכשירים של הקבוצה.
   2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  2. לאפשר UDP 5353 נכנס מ-%s. מטרה: מציאת המכשירים של הקבוצה (mDNS).
 %s: removed the CBB rules.	%s: כללי CBB הוסרו.
-Firewall: closed the hub's UDP port %s.	חומת אש: יציאת UDP %s של הרכזת נסגרה.
+Firewall: closed the hub's port %s.	חומת אש: יציאת %s של הרכזת נסגרה.
   In Firewall > Rules, on each interface of the local network (LAN and the others):	  ב-Firewall > Rules, בכל ממשק של הרשת המקומית (LAN והאחרים):
     Pass, protocol TCP, source %s, destination This Firewall, port %s	    Pass, פרוטוקול TCP, מקור %s, יעד This Firewall, יציאה %s
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, פרוטוקול UDP, אותם מקורות, יעד This Firewall, יציאה 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  הוסף ל-/etc/pf.conf, לפני הכללים שחוסמים, והרץ pfctl -f /etc/pf.conf:
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  ואת אותן שורות בסקריפט ש-firewall_script ב-rc.conf מציין, כדי לשמור אותן.
-  In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  ב-Firewall > Rules ב-WAN: Pass, פרוטוקול UDP, מקור any, יעד WAN address, יציאה %s
+  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  ב-Firewall > Rules ב-WAN: Pass, פרוטוקול TCP, מקור any, יעד WAN address, יציאה %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	אין מסוף לענות בו; נחשב כ"לא".
  (express installation)	 (התקנה מהירה)
@@ -112,6 +112,7 @@ New member and admin keys of this device go into its TPM.	מפתחות חבר ו
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB משתמש ביציאת TCP %s במקום 8764. אם חומת אש ברשת מגבילה חיבורים נכנסים, אפשר TCP %s מהרשת המקומית.
 the uinput helper did not start; see journalctl -u cbb-uinput	עוזר uinput לא הופעל; ראה journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	סוכן שולחן העבודה של %s לא הופעל מחדש; הוא יופעל בכניסה הבאה שלו
+cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow נכשל; הרץ sudo cbb global allow כשהשירות רץ.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB רץ ביציאת TCP %s. להסרה: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	הבא: פתח חלון צימוד במכשיר של הקבוצה, ואז הרץ כאן sudo -u cbb %s pair -code והקלד את שש הספרות שהוא מציג.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB הוסר. המפתחות שלו נשארים ב-%s/cbb להתקנה מחדש; --purge מסיר אותם.
@@ -185,7 +186,7 @@ narrowing %s	מצמצם את %s
 allowing cbb in Windows Firewall	מאפשר את cbb בחומת האש של Windows
 the local subnet	תת-הרשת המקומית
 the local subnet and 100.64.0.0/10	תת-הרשת המקומית ו-100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the local network.	CBB מוסיף גם כלל יוצא שמשאיר את השירות שלו ברשת המקומית.
+CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB מוסיף גם כלל יוצא שמשאיר את השירות שלו ברשת המקומית ובשרתים של הקבוצה שלו, כש-cbb global פועל.
 keeping the service on the local network	משאיר את השירות ברשת המקומית
 starting the service	מפעיל את השירות
 starting the agent with every sign-in	מפעיל את הסוכן בכל כניסה
@@ -198,6 +199,8 @@ adding CBB to the Start menu	מוסיף את CBB לתפריט התחל
 registering the uninstaller	רושם את מסיר ההתקנה
 waiting for the service	ממתין לשירות
 the service does not answer; its log is %s	השירות לא עונה; היומן שלו הוא %s
+writing the outbound rule for what the service reaches now	כותב את הכלל היוצא למה שהשירות מגיע אליו עכשיו
+cbb global allow exited with %s	cbb global allow הסתיים עם %s
 recording how CBB was installed	רושם איך CBB הותקן
 Could not record how CBB was installed; cbb update takes it as get.ps1.	לא ניתן לרשום איך CBB הותקן; cbb update יתייחס לזה כ-get.ps1.
 setting automatic updates	מגדיר עדכונים אוטומטיים

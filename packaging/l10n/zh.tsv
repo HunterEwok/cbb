@@ -1,13 +1,13 @@
   1. Allow incoming TCP %s from %s. Purpose: connections from the group's devices.	  1. 允许入站 TCP %s，来源 %s。用途：群组设备的连接。
   2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  2. 允许来自 %s 的入站 UDP 5353。用途：查找群组的设备（mDNS）。
 %s: removed the CBB rules.	%s：已移除 CBB 的规则。
-Firewall: closed the hub's UDP port %s.	防火墙：已关闭中心节点的 UDP 端口 %s。
+Firewall: closed the hub's port %s.	防火墙：已关闭中心节点的端口 %s。
   In Firewall > Rules, on each interface of the local network (LAN and the others):	  在 Firewall > Rules 中，本地网络的每个接口（LAN 及其他）上：
     Pass, protocol TCP, source %s, destination This Firewall, port %s	    Pass，协议 TCP，来源 %s，目标 This Firewall，端口 %s
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass，协议 UDP，相同来源，目标 This Firewall，端口 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  添加到 /etc/pf.conf 中拦截规则之前，然后运行 pfctl -f /etc/pf.conf：
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  并把相同的行加入 rc.conf 中 firewall_script 指定的脚本，以便保留。
-  In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  在 WAN 的 Firewall > Rules 中：Pass，协议 UDP，来源 any，目标 WAN address，端口 %s
+  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  在 WAN 的 Firewall > Rules 中：Pass，协议 TCP，来源 any，目标 WAN address，端口 %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	没有可回答的终端；按“否”处理。
  (express installation)	（快速安装）
@@ -112,6 +112,7 @@ New member and admin keys of this device go into its TPM.	此设备新的成员�
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB 使用 TCP 端口 %s，而不是 8764。如果网络上的防火墙限制入站连接，请允许来自本地网络的 TCP %s。
 the uinput helper did not start; see journalctl -u cbb-uinput	uinput 辅助程序未启动；请查看 journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	%s 的桌面代理未能重新启动；它会在该用户下次登录时启动
+cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow 失败；服务运行后请执行 sudo cbb global allow。
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB 正在 TCP 端口 %s 上运行。卸载：sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	下一步：在群组中的某台设备上打开配对窗口，然后在这里运行 sudo -u cbb %s pair -code，并输入它显示的六位数字。
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 %s/cbb 中以便重新安装；--purge 会删除它们。
@@ -185,7 +186,7 @@ narrowing %s	收紧 %s 的权限
 allowing cbb in Windows Firewall	在 Windows 防火墙中允许 cbb
 the local subnet	本地子网
 the local subnet and 100.64.0.0/10	本地子网和 100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the local network.	CBB 还会添加一条出站规则，把其服务限制在本地网络内。
+CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB 还会添加一条出站规则，把其服务限制在本地网络内，启用 cbb global on 时还包括其群组的服务器。
 keeping the service on the local network	把服务限制在本地网络内
 starting the service	启动服务
 starting the agent with every sign-in	设置每次登录时启动代理
@@ -198,6 +199,8 @@ adding CBB to the Start menu	将 CBB 加入开始菜单
 registering the uninstaller	注册卸载程序
 waiting for the service	等待服务
 the service does not answer; its log is %s	服务没有响应；其日志在 %s
+writing the outbound rule for what the service reaches now	为服务当前访问的地址写入出站规则
+cbb global allow exited with %s	cbb global allow 退出，代码 %s
 recording how CBB was installed	记录 CBB 的安装方式
 Could not record how CBB was installed; cbb update takes it as get.ps1.	无法记录 CBB 的安装方式；cbb update 将把它视为 get.ps1。
 setting automatic updates	设置自动更新

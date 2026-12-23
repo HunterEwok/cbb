@@ -1683,14 +1683,6 @@ member/src/away/serve.rs registers_under_the_period_it_serves D-160: the paths o
 member/src/away/serve.rs the_project_s_forwarder D-160: the paths over the internet of 0.6 are gone; back on the bus (docs/bus.md, "Not built")
 member/src/away/toward.rs the_keys_toward_a_hub D-160: the paths over the internet of 0.6 are gone; back on the bus (docs/bus.md, "Not built")
 member/src/away/toward.rs the_status_names_the_hub_by_the_order D-160: the paths over the internet of 0.6 are gone; back on the bus (docs/bus.md, "Not built")
-member/src/awaynet.rs a_drop_in_cut_short_is_the_one_before D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs blocked_ranges D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs grant_from_status D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs grant_text D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs systemd_drop_in D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs systemd_needs_root D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs the_status_says_when_the_limit_does_not_fit D-160: the service reaches no server on the internet, so nothing lifts its limit
-member/src/awaynet.rs windows_rules D-160: the service reaches no server on the internet, so nothing lifts its limit
 member/src/awg.rs foreign_messages_are_dropped D-160: the tunnel of 0.6 is gone
 member/src/awg.rs handshakes_and_data_go_both_ways D-160: the tunnel of 0.6 is gone
 member/src/awg.rs junk_sizes_stay_in_bounds D-160: the tunnel of 0.6 is gone
@@ -1762,14 +1754,14 @@ member/src/forward.rs ways_in_over_vless D-160: the forwarder's client of 0.6 is
 member/src/forward/v3.rs each_message_reads_as_written_and_checks_against_its_table D-160: the forwarder's client of 0.6 is gone
 member/src/founding.rs a_new_group_has_this_device_as_its_root_and_a_sheet_that_reads D-160: making a group on the records of 0.6 is gone; creating a group is the bus's
 member/src/fuzzing.rs the_relay_wire_target_holds_on_its_seeds D-160: the readers of 0.6 that the target fuzzed are gone
-member/src/global_cli.rs addresses D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs allow_lets_the_service_reach_what_its_state_asks_for D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs entries_round_trip D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs flags_as_go D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs project_servers D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs relay_args D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs the_hub_commands_ask_the_service_what_they_name D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
-member/src/global_cli.rs the_warning_follows_the_key_store D-160: the settings of the 0.6 hub and relay are gone; member/src/group_cli.rs reads the commands that stay
+member/src/global_cli.rs addresses D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs allow_lets_the_service_reach_what_its_state_asks_for D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs entries_round_trip D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs flags_as_go D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs project_servers D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs relay_args D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs the_hub_commands_ask_the_service_what_they_name D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
+member/src/global_cli.rs the_warning_follows_the_key_store D-160: the settings of the 0.6 hub and relay are gone; member/src/global_cli.rs reads the commands that stay
 member/src/hello.rs a_hello_reads_back_as_written_and_checks D-160: the hello of 0.6 is gone; the bus opens a connection
 member/src/hub.rs a_client_reaches_only_the_member_listener D-160: the hub of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
 member/src/hub.rs a_clients_handshakes_keep_the_index_table_bounded D-160: the hub of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
@@ -1788,9 +1780,6 @@ member/src/hub.rs only_the_hubs_own_dial_names_a_tunnel_address D-160: the hub o
 member/src/hub.rs open_connections_are_shared_by_source D-160: the hub of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
 member/src/hub.rs refuses_clients_twice D-160: the hub of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
 member/src/huballow.rs off_until_its_user_turns_it_on D-160: the hub setting of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
-member/src/hubport.rs a_port_no_longer_needed_and_who_may_open_one D-160: the hub's port of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
-member/src/hubport.rs opens_asks_and_closes D-160: the hub's port of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
-member/src/hubport.rs the_systems_firewalls D-160: the hub's port of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
 member/src/join/tests.rs a_declined_device_ends_its_attempt D-160: joining on the records of 0.6 is gone; joining is the bus's
 member/src/join/tests.rs a_device_joins_a_home_window_over_tls D-160: joining on the records of 0.6 is gone; joining is the bus's
 member/src/join/tests.rs a_device_joins_by_an_invitation_over_tls D-160: joining on the records of 0.6 is gone; joining is the bus's

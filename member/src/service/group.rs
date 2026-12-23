@@ -28,6 +28,10 @@ pub(super) fn error(e: api::Error) -> Error {
         }
         "bus/not_built" | "engine/not_written" => cbb_core::en!("CBB cannot do this yet").into(),
         "rights/not_root" => cbb_core::en!("only the group's main device does this").into(),
+        "hub/last" => cbb_core::en!(
+            "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes"
+        )
+        .into(),
         "group/already" => cbb_core::en!("this device is in a group already: leave it first (cbb leave)").into(),
         _ => e.message.clone(),
     };
@@ -380,21 +384,65 @@ impl Service {
 
     /// cbb global: sync over the internet.
     fn away(&self, h: &Header) -> Result<Message> {
-        let device = |h: &Header| if h.device.is_empty() { Ok(Vec::new()) } else { self.id_of(&h.device) };
         self.ask(match h.name.as_str() {
-            "" => Op::AwayStatus(api::AwayStatus {}),
+            "" => return self.away_said(),
             "off" if !h.device.is_empty() => {
                 const HERE: &str = cbb_core::en!("-on names this device; cbb global off turns it off here");
                 return self.tell_other(h, HERE, Command::AwayOff(command_send::Empty {}));
             }
             "on" | "off" => Op::AwaySet(api::AwaySet { on: h.name == "on", consent: h.consent }),
             "relay" => Op::AwayRelays(api::AwayRelays { relays: h.relays.clone(), consent: h.consent }),
-            "hub" | "hub-off" | "move" => {
-                Op::AwayServe(api::AwayServe { device: device(h)?, on: h.name != "hub-off", ..Default::default() })
+            "hub" | "hub-off" => {
+                let on = h.name == "hub";
+                if !h.device.is_empty() && h.addrs.is_empty() && !h.forward_only {
+                    let d = self.find(&h.device)?;
+                    if !d.this {
+                        if !on && !h.force {
+                            self.engine().not_the_last_hub(&self.id_of(&h.device)?).map_err(error)?;
+                        }
+                        return named(self.tell(&d, Command::Relay(command_send::Relay { on }))?);
+                    }
+                }
+                let device = if h.device.is_empty() { Vec::new() } else { self.id_of(&h.device)? };
+                let (addrs, forward_only, force) = (h.addrs.clone(), h.forward_only, h.force);
+                Op::AwayServe(api::AwayServe { device, on, addrs, forward_only, force, ..Default::default() })
+            }
+            "move" => {
+                const HERE: &str = cbb_core::en!("this device is the hub: name the one that takes its place");
+                let taken = self.tell_other(h, HERE, Command::Relay(command_send::Relay { on: true }))?;
+                self.ask(Op::AwayServe(api::AwayServe { on: false, force: true, ..Default::default() }))?;
+                let mut now = self.away_said()?;
+                now.header.name = taken.header.name;
+                return Ok(now);
             }
             n => return Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", n)))),
         })?;
-        done()
+        self.away_said()
+    }
+
+    fn away_said(&self) -> Result<Message> {
+        let status = Status { away: Some(self.away_status()?), ..Default::default() };
+        Ok(control::reply(Header { status: Some(status), ..Default::default() }, Vec::new()))
+    }
+
+    /// How the way over the internet stands here.
+    pub(super) fn away_status(&self) -> Result<control::Away> {
+        let R::Away(a) = self.ask(Op::AwayStatus(api::AwayStatus {}))? else {
+            return Err(other_answer("away.status"));
+        };
+        let problem = |message, details| control::Problem { message, details };
+        let at = a.relay.unwrap_or_default();
+        Ok(control::Away {
+            on: a.on,
+            serving: a.serving,
+            hub: a.hub.map(|d| if d.name.is_empty() { hex(&d.id) } else { d.name }).unwrap_or_default(),
+            address: at.endpoint,
+            connected: at.connected,
+            servers: self.engine().hub_hosts().map_err(error)?,
+            port: if a.on { self.hub.port().unwrap_or_default() } else { 0 },
+            problem: problem(at.error, at.detail),
+            hub_problem: problem(a.error, a.detail),
+        })
     }
 
     /// Answers an operation about the group or its clipboard; None for any
@@ -577,6 +625,10 @@ impl Service {
             Err(_) if broken => api::Standing::default(),
             Err(e) => return Err(e),
         };
+        let away = match self.away_status() {
+            Err(e) if !broken => return Err(e),
+            a => a.ok(),
+        };
         let full = g.stop == api::group_snapshot_result::Stop::Full as i32;
         // A group that stopped by an error answers its error and no devices.
         let peers = self.devices().unwrap_or_default().into_iter().filter(|d| d.online && !d.this).collect();
@@ -589,6 +641,8 @@ impl Service {
             muted: standing.muted,
             muted_until_ms: ms(standing.muted_until_ms),
             paste: self.paste_status(),
+            hub_allow: self.hub.allowed(),
+            away,
             removed: here.why.iter().any(|w| w.code == "removed"),
             stop: if full { "full" } else { "" }.into(),
             key_level: "hardware".into(),

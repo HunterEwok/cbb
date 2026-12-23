@@ -13,7 +13,7 @@
 # (CBB_INTERFACES), never on wan. The firewall rules it needs are the
 # service's own data, which fw4 reads while the service runs and drops when
 # it stops: the member port and mDNS from the listed zones other than lan
-# (lan accepts input already), and the hub's UDP port from wan while this
+# (lan accepts input already), and the hub's TCP port from wan while this
 # router is the hub (/etc/cbb/firewall.hub, which cbb global
 # writes through firewall.sh). /etc/config/firewall is never touched.
 
@@ -77,7 +77,7 @@ hub_rule() {
 	json_add_string type rule
 	json_add_string name "cbb hub"
 	json_add_string src wan
-	json_add_string proto udp
+	json_add_string proto tcp
 	json_add_string dest_port "$1"
 	json_add_string target ACCEPT
 	json_close_object
@@ -140,7 +140,7 @@ start_service() {
 	json_add_array firewall
 	zone_rules "$port"
 	if [ -f "$HUBSTATE" ]; then
-		read -r _ hub <"$HUBSTATE" || true
+		read -r _ hub _ <"$HUBSTATE" || true
 		[ -n "$hub" ] && hub_rule "$hub"
 	fi
 	json_close_array

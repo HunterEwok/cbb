@@ -157,6 +157,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cbb-mailbox"
+version = "0.1.0"
+dependencies = [
+ "cbb-core",
+ "libc",
+ "rustls",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "cbb-member"
 version = "0.1.0"
 dependencies = [
@@ -166,6 +176,7 @@ dependencies = [
  "cbb-api",
  "cbb-core",
  "cbb-engine",
+ "cbb-mailbox",
  "des",
  "getrandom 0.4.3",
  "hkdf",

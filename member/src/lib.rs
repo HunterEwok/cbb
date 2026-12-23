@@ -16,6 +16,7 @@ mod l10n;
 mod actions;
 mod admin;
 mod agent;
+mod awaynet;
 mod benchtime;
 #[cfg(feature = "web")]
 pub mod bugd;
@@ -34,8 +35,11 @@ pub mod files;
 #[cfg(any(feature = "fuzzing", test))]
 #[allow(clippy::expect_used, clippy::panic, reason = "a fuzz target reports a broken promise by panicking")]
 pub mod fuzzing;
+mod global_cli;
 mod group_cli;
 mod helper;
+mod hub;
+mod hubport;
 mod install;
 mod interfaces;
 mod logfile;
@@ -378,13 +382,14 @@ pub fn main() {
                 "remote" => devices_cli::remote(&g, rest),
                 "next" => std::process::exit(next::run(&g, rest)),
                 "service" => cmd_service(&g, rest),
+                hub::COMMAND if rest.is_empty() => std::process::exit(cbb_mailbox::beside::main()),
                 "agent" if rest.is_empty() => agent::run(&g.socket),
                 "agent" => Err(Error::msg(tr!("cbb agent takes no arguments"))),
                 "copy" => cmd_copy(&g, rest),
                 "paste" => cmd_paste(&g, rest),
                 "status" => cmd_status(&g, rest),
                 "leave" => group_cli::leave(&g, rest),
-                "global" => group_cli::global(&g, rest),
+                "global" => global_cli::global(&g, rest),
                 "watch" => cmd_watch(&g, rest),
                 "sync" => cmd_sync(&g, rest),
                 "paste-receive" => cmd_paste_receive(&g, rest),
@@ -807,7 +812,8 @@ fn cmd_status(g: &Global, args: &[String]) -> Result<()> {
     };
     let s = ask("status")?.header.status.ok_or_else(|| Error::msg(tr!("the service sent no status")))?;
     let devs = if s.group.is_empty() { Vec::new() } else { ask("devices")?.header.devices };
-    print!("{}", status_text::write_status(&s, &devs, uptime::wall_ms()));
+    let limit = awaynet::limit_note(&awaynet::Net::system(), s.away.as_ref());
+    print!("{}", status_text::write_status(&s, &devs, uptime::wall_ms(), &limit));
     Ok(())
 }
 

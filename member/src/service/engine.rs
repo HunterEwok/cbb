@@ -20,6 +20,7 @@ use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
 
 use super::*;
+use crate::hub;
 
 /// The order of the tiles, in the service's state folder.
 const ARRANGEMENT: &str = "arrangement.json";
@@ -87,6 +88,24 @@ impl Place for Around {
 
     fn carries(&self) -> Carries {
         self.0.upgrade().map(|s| s.carries()).unwrap_or_default()
+    }
+
+    fn serves(&self) -> bool {
+        self.0.upgrade().is_some_and(|s| s.hub.serves())
+    }
+
+    fn serve(&self, a: &api::AwayServe) -> Result<(), api::Error> {
+        self.service()?.hub.serve(a)
+    }
+
+    fn entry(&self, entry: Option<[u8; 32]>) {
+        if let Some(s) = self.0.upgrade() {
+            s.hub.entry(entry);
+        }
+    }
+
+    fn hub_error(&self) -> Option<api::Error> {
+        self.0.upgrade()?.hub.error()
     }
 
     fn command(&self, from: &Commander, command: Command) -> Result<(), api::Error> {
@@ -239,6 +258,37 @@ impl Service {
         Ok(())
     }
 
+    /// The hub's server has news for the group. It runs on the hub's thread.
+    pub(super) fn hub_says(&self, n: &hub::News) {
+        // The server may be faster than the start of this service.
+        let e = self.engine.wait();
+        match n {
+            hub::News::Serving(there, here, entry) => e.serving(there.clone(), here.clone(), *entry),
+            hub::News::Error => e.hub_changed(),
+        }
+    }
+
+    /// This computer's public address may be another one now.
+    pub(super) fn look_for_address(&self) {
+        if self.hub.look(hub::own_address())
+            && let Some(e) = self.engine.get()
+        {
+            e.hub_changed();
+        }
+    }
+
+    /// The person's setting whether this computer is a hub.
+    pub(super) fn hub_allow(&self, h: &Header) -> Result<Message> {
+        if !h.name.is_empty() {
+            self.needs_group()?;
+            self.hub.allow(h.name == "on")?;
+            self.engine().hub_changed();
+        }
+        let away = if self.in_group() { Some(self.away_status()?) } else { None };
+        let status = Status { hub_allow: self.hub.allowed(), away, ..Default::default() };
+        Ok(control::reply(Header { status: Some(status), ..Default::default() }, Vec::new()))
+    }
+
     /// The others hear what this computer carries out now.
     fn carries_changed(&self) {
         if let Some(e) = self.engine.get() {
@@ -253,6 +303,9 @@ impl Service {
         Disk::erase(&self.state_dir)?;
         self.forget_networks();
         self.refusals.clear();
+        if let Err(e) = self.hub.erase() {
+            (self.log)(&cbb_core::said!("cbb: what this hub kept for the group that is left stays: {}", e));
+        }
         for name in [ARRANGEMENT, remotepaste::LOG_FILE, actions::LOG_FILE] {
             let path = self.state_dir.join(name);
             if let Err(e) = std::fs::remove_file(&path).or_else(|e| match e.kind() {

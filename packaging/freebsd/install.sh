@@ -212,9 +212,11 @@ if [ -z "$appliance" ]; then
 	install -d -m 0755 /usr/local/etc/xdg/autostart
 	install -m 0644 "$here/cbb-desktop.desktop" /usr/local/etc/xdg/autostart/cbb-desktop.desktop
 fi
+# A port that a hub of 0.6 took its clients on, over UDP, is closed.
+if ! grep -q ' tcp$' /usr/local/etc/cbb/firewall.hub 2>/dev/null; then
+	sh /usr/local/share/cbb/firewall.sh hub-close
+fi
 sh /usr/local/share/cbb/firewall.sh setup "$firewall" "$port"
-# The service is no hub: a port opened for one is closed.
-sh /usr/local/share/cbb/firewall.sh hub-close
 if [ "$port" != 8764 ]; then
 	say "CBB uses TCP port %s instead of 8764." "$port"
 fi

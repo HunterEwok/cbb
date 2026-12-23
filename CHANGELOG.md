@@ -64,10 +64,16 @@ All notable changes to cbb are documented in this file. The format follows
   sealed messages between the devices of a group over the internet and keeps sealed items for a
   device that sleeps. It holds no key of a group. Its settings say what a mailbox may hold, in
   tiers. It also keeps the sealed copy of a group for a new main device, with the notes that a move
-  began and that the recovery key was used. The devices do not use it yet.
+  began and that the recovery key was used.
 - The engine can talk to such a server ([docs/mailbox-client.md](docs/mailbox-client.md)): it checks the
   server's key, or its certificate by the CAs of the system, before it says anything, goes on with an
   item that broke off, and connects again by itself. No exchange goes over it yet.
+- A computer is a hub of its group again ([docs/bus-group.md](docs/bus-group.md), "The hub"): with sync
+  over the internet and its Hub setting on, `cbb` runs the server with mailboxes as a second process,
+  at the address its user gave or at its own public one, on TCP port 8765. The other devices hear of
+  it over the local network and keep their mailbox open there; `cbb global` and `cbb status` say how
+  that stands. No copy goes that way yet. `cbb global` takes `-firewall ask|yes|no` for the port of a
+  hub, and on Linux and Windows `cbb global allow` lets the service reach the hubs as they are now.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:

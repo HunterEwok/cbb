@@ -20,6 +20,7 @@ use crate::names::{files_ok, is_hidden};
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
+use crate::bus::away::Hub;
 use crate::bus::command::{MAX_ACTION, MAX_FOR_MS, MAX_PASTE, MAX_REASON, Order, Paste, Set, Switch, What};
 use crate::bus::local::Number;
 use crate::bus::recognition::Secret;
@@ -171,6 +172,8 @@ pub struct Hello {
     /// It gives no copies of its own, for so many seconds more; 0 until
     /// somebody ends it.
     pub muted: Option<u64>,
+    /// It is a hub of the group.
+    pub hub: Option<Hub>,
 }
 
 /// The hardware address of a network card.
@@ -479,6 +482,7 @@ impl Message {
             vec![(K_VERSION, Value::Uint(VERSION)), (K_KIND, Value::Uint(kind)), (K_ID, Value::Bytes(&self.id.0))];
         m.extend(self.re.as_ref().map(|r| (K_RE, Value::Bytes(&r.0))));
         let digest;
+        let link;
         match &self.body {
             Body::Ok | Body::Unknown | Body::Open | Body::Leave => {}
             Body::Refused(r) => {
@@ -486,6 +490,7 @@ impl Message {
                 m.extend((!r.reason.is_empty()).then_some((5, Value::Text(&r.reason))));
             }
             Body::Hello(h) => {
+                link = h.hub.as_ref().map(|h| h.address.link());
                 m.extend([(4, Value::Text(&h.version)), (5, Value::Text(&h.form))]);
                 m.extend(h.last.as_ref().map(|l| (6, last_value(l))));
                 m.extend([(7, Value::Uint(h.number)), (8, Value::Uint(h.settings))]);
@@ -497,6 +502,8 @@ impl Message {
                 m.extend(h.os_version.as_deref().map(|v| (11, Value::Text(v))));
                 m.extend(h.mac.as_ref().map(|v| (12, Value::Bytes(v))));
                 m.extend(h.muted.map(|s| (13, Value::Uint(s))));
+                m.extend(link.as_deref().map(|l| (14, Value::Text(l))));
+                m.extend(h.hub.as_ref().map(|h| (15, Value::Bytes(h.entry.as_slice()))));
             }
             Body::Copy(c) => {
                 digest = sha256(c.text.as_bytes());
@@ -671,6 +678,10 @@ fn read_hello(m: &Value<'_>) -> Result<Hello, Malformed> {
         os_version: optional(m.get(11), os_version_ok, "hello/os_version")?,
         mac: m.get(12).map(mac).transpose()?,
         muted: m.get(13).map(|s| uint(Some(s), "hello/muted")).transpose()?,
+        hub: match (m.get(14), m.get(15)) {
+            (None, None) => None,
+            (link, entry) => Some(Hub::read(link, entry).ok_or(Malformed::Field("hello/hub"))?),
+        },
     })
 }
 
@@ -769,6 +780,7 @@ mod tests {
             os_version: Some("Debian 13".into()),
             mac: Some([2, 0, 0, 0, 0, 1]),
             muted: Some(60),
+            hub: Hub::read(Some(&Value::Text("cbb://hub?addr=a%3A1")), Some(&Value::Bytes(&[3; 32]))),
         }
     }
 
@@ -809,7 +821,7 @@ mod tests {
     fn every_message_reads_back() {
         let mut empty = hello();
         empty.last = None;
-        (empty.os, empty.os_version, empty.mac, empty.muted) = (None, None, None, None);
+        (empty.os, empty.os_version, empty.mac, empty.muted, empty.hub) = (None, None, None, None, None);
         for (re, body) in [
             (Some(Id([1; 16])), Body::Ok),
             (Some(Id([1; 16])), Body::Refused(Refused { code: "older".into(), reason: String::new() })),
@@ -918,6 +930,7 @@ mod tests {
             paste: bool,
             #[serde(default)]
             actions: bool,
+            hub: Option<String>,
             refused: Option<String>,
         }
         let examples: Vec<Example> =
@@ -940,6 +953,7 @@ mod tests {
             let mac = h.mac.map(|m| m.map(|b| crate::bytes::hex(&[b])).join(":"));
             assert_eq!((h.os, h.os_version, mac), (e.os, e.os_version, e.mac), "{}", e.what);
             assert_eq!(h.takes.carries, Carries { paste: e.paste, actions: e.actions }, "{}", e.what);
+            assert_eq!(h.hub.map(|h| h.address.link()), e.hub, "{}", e.what);
         }
     }
 

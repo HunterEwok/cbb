@@ -39,7 +39,7 @@ fn the_status_says_the_group_and_what_this_computer_has() {
         assert_eq!(devices.len(), 2, "this device and the one it exchanged with");
         assert!(devices[0].this && devices[0].name == "desk", "this device goes first");
         // What cbb status prints of it (docs/scenario.md, HM18).
-        let text = crate::status_text::write_status(&header(&w, op("status")).status.unwrap(), &devices, 0);
+        let text = crate::status_text::write_status(&header(&w, op("status")).status.unwrap(), &devices, 0, "");
         for name in ["desk".to_owned(), format!("device {other}")] {
             assert!(text.contains(&name), "{name}: {text}");
         }
@@ -153,9 +153,7 @@ fn what_cannot_be_done_says_why() {
         on(one, op("freeze")),
         on(one, op("thaw")),
         Header { value: "hardware".into(), ..op(op::KEY_LEVEL) },
-        Header { name: "on".into(), consent: true, ..op("away") },
-        Header { name: "hub".into(), ..op("away") },
-        Header { name: "on".into(), ..op("hub_allow") },
+        Header { name: "hub".into(), forward_only: true, ..on(one, op("away")) },
         Header { hubs: vec![one.into()], ..op("hubs") },
         op("entries"),
         op("update_way"),
@@ -190,6 +188,13 @@ fn what_cannot_be_done_says_why() {
     w.refused(on(one, Header { name: "no such/name".into(), ..op("action_on") }), "not an action's name");
     w.refused(on("desk", Header { name: "off".into(), ..op("away") }), "names this device");
     w.refused(Header { name: "sideways".into(), ..op("away") }, "unknown operation");
+    w.refused(on("desk", Header { name: "move".into(), ..op("away") }), "this device is the hub");
+    assert_eq!(w.code(Header { name: "on".into(), ..op("away") }), "away/consent");
+    assert_eq!(w.code(Header { name: "hub".into(), ..op("away") }), "hub/no_address");
+    let two = vec!["a.example:1".into(), "b.example:1".into()];
+    assert_eq!(w.code(Header { name: "hub".into(), addrs: two, ..op("away") }), "api/args");
+    let one_there = vec!["a.example:1".into()];
+    assert_eq!(w.code(Header { name: "hub".into(), addrs: one_there, ..on(one, op("away")) }), "api/args");
     w.refused(op("dance"), "unknown operation");
     header(&w, op("away"));
     assert!(header(&w, op("muted")).standing.is_some_and(|s| !s.sync_off && !s.muted));
@@ -198,7 +203,8 @@ fn what_cannot_be_done_says_why() {
     assert!(s.sync_off && (1..=60_000).contains(&s.sync_off_ms), "{s:?}");
     assert!(standing(Header { on: Some(false), ..op("sync") }).sync_off_ms == 0);
     assert!(!standing(Header { on: Some(true), ..op("sync") }).sync_off);
-    assert!(!header(&w, op("hub_allow")).status.unwrap().hub_allow, "off, and asked for by anybody");
+    let hub_allow = |name: &str| header(&w, Header { name: name.into(), ..op("hub_allow") }).status.unwrap().hub_allow;
+    assert!(hub_allow("") && !hub_allow("off") && !hub_allow("") && hub_allow("on"), "on from the join");
 }
 
 /// The host's settings of the group, and what `cbb status` shows of them.
@@ -453,4 +459,64 @@ fn a_computer_in_no_group_says_how_to_be_in_one() {
     }
     header(&w, op("version"));
     header(&w, Header { name: "max-copy".into(), value: "200MB".into(), ..op("config") });
+}
+
+/// This computer serves its group over the internet: its own mailbox is
+/// there first, the others hear where it is, and any of them ends that and
+/// begins it again.
+#[test]
+fn this_computer_is_the_hub_of_its_group() {
+    let mut w = World::with("hub", ONE, &[HOST]);
+    let port = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
+    let away = |w: &World| header(w, op("away")).status.unwrap().away.unwrap();
+    let text = |w: &World| crate::status_text::away_text(&header(w, op("status")).status.unwrap());
+    let heard = |w: &mut World| w.group.member(HOST).away().hubs().map(|(_, h)| h.address.to_string()).next();
+    let serves = |w: &mut World| {
+        w.until("it serves", |w| (away(w).serving && away(w).connected).then_some(()));
+        w.until("the host hears of it", |w| heard(w).filter(|a| a.ends_with(&format!(":{port}"))));
+    };
+    let hub = Header { name: "hub".into(), ..op("away") };
+    let said = header(&w, Header { addrs: vec![format!("127.0.0.1:{port}")], ..hub.clone() }).status.unwrap();
+    assert_eq!(said.away, Some(control::Away::default()), "it waits for the way over the internet");
+    assert!(!w.svc.state_dir.join("hub").exists());
+    header(&w, Header { name: "on".into(), consent: true, ..op("away") });
+    serves(&mut w);
+    let now = away(&w);
+    assert_eq!((now.hub.as_str(), now.address.ends_with(&port.to_string())), ("desk", true), "{now:?}");
+    assert!(now.problem.is_none() && now.hub_problem.is_none(), "{now:?}");
+    assert!(text(&w).contains("this computer is a hub of the group"));
+
+    let set = |on| Order::Set(Set { switch: Switch::Hub, on, for_ms: 0 });
+    assert_eq!(w.told(HOST, set(false)), Outcome::Done);
+    assert!(!header(&w, op("status")).status.unwrap().hub_allow);
+    w.until("nobody hears of it", |w| (heard(w).is_none() && !away(w).serving).then_some(()));
+    assert!(text(&w).contains("no device of the group is a hub"));
+    assert_eq!(w.told(HOST, set(true)), Outcome::Done);
+    serves(&mut w);
+    assert!(w.said("ended this computer's being a hub") && w.said("made this computer a hub"));
+
+    let off = Header { name: "hub-off".into(), ..op("away") };
+    let refused = w.ask(off).unwrap_err();
+    assert!(refused.message().contains("no other hub"), "{refused:?}");
+    assert!(w.svc.hub.allowed());
+
+    // Another computer takes its place, unless it cannot.
+    let other = on("device 0", hub);
+    let next = Header { name: "move".into(), ..other.clone() };
+    let not = Outcome::Refused { word: "not_a_hub".into(), reason: String::new() };
+    assert!(w.tell(next.clone(), b"", &not).is_err());
+    assert!(w.svc.hub.allowed());
+    w.tell(next, b"", &Outcome::Done).unwrap();
+    assert!(!w.svc.hub.allowed());
+    w.tell(other.clone(), b"", &Outcome::Done).unwrap();
+    w.tell(Header { name: "hub-off".into(), ..other }, b"", &Outcome::Done).unwrap();
+    assert_eq!(std::mem::take(&mut w.orders), [set(true), set(true), set(true), set(false)]);
+
+    // Off here, nobody makes it a hub.
+    header(&w, Header { name: "off".into(), ..op("away") });
+    assert!(text(&w).contains("off"));
+    let Outcome::Refused { word, .. } = w.told(HOST, set(true)) else { panic!() };
+    assert_eq!(word, "hub_off");
+    header(&w, Header { name: "on".into(), consent: true, ..op("away") });
+    serves(&mut w);
 }

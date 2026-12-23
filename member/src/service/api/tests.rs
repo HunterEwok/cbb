@@ -135,7 +135,7 @@ fn an_app_runs_on_the_service_socket() {
         }
     }
     // What CBB has not written on the bus says so.
-    let away = Op::AwaySet(api::AwaySet { on: true, consent: true });
+    let away = Op::AwayRelays(api::AwayRelays { relays: vec!["relay.example:443".into()], consent: true });
     assert_eq!(admin.error(away).code, "engine/not_written");
     // A command to another device goes over the admin socket only.
     let off = api::command_send::Command::PasteOff(Default::default());
@@ -609,14 +609,16 @@ fn an_app_reads_and_sets_a_computers_settings() {
     let R::Standing(st) = app.ok(Op::ClipStanding(Default::default())) else { panic!("no standing") };
     assert!(!st.sync_off && !st.muted && st.by.is_none(), "{st:?}");
     let R::Away(away) = app.ok(Op::AwayStatus(Default::default())) else { panic!("no away") };
-    assert!(!away.on && away.hub.is_none(), "{away:?}");
+    assert!(!away.on && !away.serving && away.hub.is_none() && away.relay.is_none(), "{away:?}");
     let R::ActionsList(acts) = app.ok(Op::ActionsList(Default::default())) else { panic!("no actions") };
     assert!(acts.actions.iter().all(|a| a.by.is_empty()), "{acts:?}");
     let receive = api::ComputerPasteReceive { on: true, console: true, ..Default::default() };
     let R::ComputerPasteReceive(p) = app.ok(Op::ComputerPasteReceive(receive)) else { panic!("no paste") };
     assert_eq!(p.state, Some(receive));
-    let R::ComputerHubAllow(h) = app.ok(Op::ComputerHubAllow(Default::default())) else { panic!("no hub") };
-    assert!(!h.on);
+    for (set, on) in [(None, true), (Some(false), false), (None, false)] {
+        let R::ComputerHubAllow(h) = app.ok(Op::ComputerHubAllow(api::ComputerHubAllow { on: set })) else { panic!() };
+        assert_eq!(h.on, on, "{set:?}");
+    }
     assert!(matches!(app.ok(Op::DevicesWhy(Default::default())), R::DevicesWhy(_)));
     assert!(matches!(app.ok(Op::GroupNotices(Default::default())), R::GroupNotices(_)));
     let reset = api::DevicesArrange { op: Some(api::devices_arrange::Op::Reset(Default::default())) };

@@ -326,3 +326,48 @@ fn the_host_does_not_leave() {
     let met = g.member(ONE).devices().into_iter().find(|d| d.peer.id == host).unwrap();
     assert!(met.near && !met.left, "{met:?}");
 }
+
+/// The way over the internet stays as the person left it. Another device
+/// turns it off here, but not on.
+#[test]
+fn the_way_over_the_internet_is_turned_on_here_and_off_from_anywhere() {
+    let mut g = group();
+    let now = g.now;
+    let away = |g: &mut Group| std::mem::take(&mut g.events[ONE]).contains(&Event::Away);
+    assert!(!g.member(ONE).away().on() && g.member(ONE).away().secret().is_none());
+    g.member(ONE).internet(now, true).unwrap();
+    g.settle();
+    assert!(away(&mut g));
+    let secret = g.member(ONE).away().secret().cloned().unwrap();
+    g.stop(ONE);
+    g.start(ONE).unwrap();
+    g.pass(20_000);
+    assert_eq!(g.member(ONE).away().secret(), Some(&secret), "it is the same mailbox");
+    let now = g.now;
+    g.member(ONE).serve(now, true).unwrap();
+    // To turn it on, or to make it a hub, is for the program around the core.
+    for (order, ends) in [(turn(Switch::Internet, true, 0), Outcome::Done), (turn(Switch::Hub, true, 0), Outcome::Done)]
+    {
+        let e = tell(&mut g, HOST, ONE, order.clone());
+        g.settle();
+        let got = asked(&mut g, ONE);
+        assert_eq!(got.iter().map(|(_, o)| o).collect::<Vec<_>>(), [&order]);
+        done(&mut g, ONE, HOST, got[0].0, ends.clone());
+        g.settle();
+        assert_eq!(outcome(&e), Some(ends));
+    }
+    // A record that cannot be written changes nothing, and says why.
+    g.records[ONE].fail(Some(28));
+    let e = tell(&mut g, TWO, ONE, turn(Switch::Internet, false, 0));
+    g.settle();
+    let Some(Outcome::Refused { word, reason }) = outcome(&e) else { panic!("{e:?}") };
+    assert!(word.is_empty() && reason.contains("record"), "{reason}");
+    assert!(g.member(ONE).away().on() && g.member(ONE).away().entry().is_some());
+    g.records[ONE].fail(None);
+    let e = tell(&mut g, TWO, ONE, turn(Switch::Internet, false, 0));
+    g.settle();
+    assert_eq!(outcome(&e), Some(Outcome::Done));
+    assert!(away(&mut g));
+    let kept = g.member(ONE).away();
+    assert!(!kept.on() && kept.secret().is_none() && kept.entry().is_none(), "and it is no hub");
+}

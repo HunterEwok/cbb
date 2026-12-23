@@ -270,8 +270,12 @@ fn another_device_turns_the_switches_off() {
     assert!(actions::load(&w.dir).unwrap().all().iter().all(|a| !a.on));
     assert!(w.said("phone turned the quick actions off here"));
 
-    assert_eq!(end(tell(Command::AwayOff(command_send::Empty {}))).0, "engine/not_written");
-    for c in [Command::Mute(command_send::Mute::default()), Command::SyncOn(command_send::Empty {})] {
+    let relay = |on| end(tell(Command::Relay(command_send::Relay { on })));
+    assert_eq!(relay(true).0, refusal("not_a_hub"));
+    assert!(w.svc.hub.allowed(), "it waits for an address");
+    assert_eq!(w.svc.hub.error(), None);
+    let c = command_send::Empty {};
+    for c in [Command::Mute(command_send::Mute::default()), Command::SyncOn(c), Command::AwayOff(c)] {
         assert_eq!(end(tell(c.clone())).0, "engine/unavailable", "the group's own: {c:?}");
     }
     assert_eq!(end(tell(Command::Paste(Paste::default()))).0, "api/args");

@@ -51,7 +51,7 @@ fn order(command: Command) -> Result<Order, api::Error> {
             Ok(Order::Paste(command::Paste { what, secret: p.secret, typed: p.r#type, enter: p.enter }))
         }
         Command::Attest(_) => Err(not_written("the proof that a device's key is in its hardware")),
-        Command::Relay(_) => Err(not_written("the way over the internet")),
+        Command::Relay(r) => set(Switch::Hub, r.on, 0),
     }
 }
 
@@ -79,6 +79,7 @@ fn asked(order: Order) -> Option<Command> {
         Order::Set(Set { switch: Switch::Paste, on: false, .. }) => Command::PasteOff(c::Empty {}),
         Order::Set(Set { switch: Switch::Actions, on: false, .. }) => Command::ActionsOff(c::Empty {}),
         Order::Set(Set { switch: Switch::Internet, on: false, .. }) => Command::AwayOff(c::Empty {}),
+        Order::Set(Set { switch: Switch::Hub, on, .. }) => Command::Relay(c::Relay { on }),
         // The core turns the other two itself.
         Order::Set(_) => return None,
         Order::Action(id) => Command::Action(c::Action { id }),
@@ -228,13 +229,15 @@ mod tests {
             Command::PasteOff(c::Empty {}),
             Command::ActionsOff(c::Empty {}),
             Command::AwayOff(c::Empty {}),
+            Command::Relay(c::Relay { on: true }),
+            Command::Relay(c::Relay { on: false }),
             Command::Action(c::Action { id: "lock".into() }),
             Command::Paste(paste(c::paste::What::Text("ls".into()))),
             Command::Paste(paste(c::paste::What::Copy(vec![7; 16]))),
         ] {
             assert_eq!(asked(order(command.clone()).unwrap()), Some(command));
         }
-        // Nobody turns something of another device on, but its exchange.
+        // Nobody turns something of another device on, but its exchange and the hub.
         assert_eq!(asked(Order::Set(Set { switch: Switch::Paste, on: true, for_ms: 0 })), None);
     }
 
@@ -250,7 +253,6 @@ mod tests {
         assert_eq!(code(Command::Mute(c::Mute { for_ms: command::MAX_FOR_MS + 1 })), "api/args");
         assert_eq!(code(Command::Action(c::Action { id: String::new() })), "api/args");
         assert_eq!(code(Command::Attest(c::Empty {})), "engine/not_written");
-        assert_eq!(code(Command::Relay(c::Relay { on: true })), "engine/not_written");
     }
 
     #[test]

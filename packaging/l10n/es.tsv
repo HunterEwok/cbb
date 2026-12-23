@@ -1,13 +1,13 @@
   1. Allow incoming TCP %s from %s. Purpose: connections from the group's devices.	  1. Permitir TCP %s entrante desde %s. Para: las conexiones de los dispositivos del grupo.
   2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  2. Permitir UDP 5353 entrante desde %s. Para: encontrar los dispositivos del grupo (mDNS).
 %s: removed the CBB rules.	%s: se quitaron las reglas de CBB.
-Firewall: closed the hub's UDP port %s.	Cortafuegos: se cerró el puerto UDP %s del hub.
+Firewall: closed the hub's port %s.	Cortafuegos: se cerró el puerto %s del hub.
   In Firewall > Rules, on each interface of the local network (LAN and the others):	  En Firewall > Rules, en cada interfaz de la red local (LAN y las demás):
     Pass, protocol TCP, source %s, destination This Firewall, port %s	    Pass, protocolo TCP, origen %s, destino This Firewall, puerto %s
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, protocolo UDP, los mismos orígenes, destino This Firewall, puerto 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  Añada a /etc/pf.conf, antes de las reglas que bloquean, y ejecute pfctl -f /etc/pf.conf:
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  y las mismas líneas en el script que nombra firewall_script en rc.conf, para conservarlas.
-  In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  En Firewall > Rules en WAN: Pass, protocolo UDP, origen any, destino WAN address, puerto %s
+  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  En Firewall > Rules en WAN: Pass, protocolo TCP, origen any, destino WAN address, puerto %s
 %s [y/N]	%s [s/N]
 No terminal to answer on; taken as No.	No hay terminal para responder; se toma como No.
  (express installation)	 (instalación rápida)
@@ -112,6 +112,7 @@ New member and admin keys of this device go into its TPM.	Las nuevas claves de m
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB usa el puerto TCP %s en lugar de 8764. Si un cortafuegos de la red limita las conexiones entrantes, permita TCP %s desde la red local.
 the uinput helper did not start; see journalctl -u cbb-uinput	el ayudante uinput no arrancó; vea journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	el agente de escritorio de %s no volvió a arrancar; arrancará en su próximo inicio de sesión
+cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow falló; ejecute sudo cbb global allow cuando el servicio esté en marcha.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB funciona en el puerto TCP %s. Para quitarlo: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	Siguiente: abra una ventana de emparejamiento en un dispositivo del grupo, luego ejecute aquí sudo -u cbb %s pair -code y escriba los seis dígitos que muestra.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB se quitó. Sus claves quedan en %s/cbb para reinstalarlo; --purge las borra.
@@ -185,7 +186,7 @@ narrowing %s	restringiendo %s
 allowing cbb in Windows Firewall	permitiendo cbb en el Firewall de Windows
 the local subnet	la subred local
 the local subnet and 100.64.0.0/10	la subred local y 100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the local network.	CBB también añade una regla de salida que limita su servicio a la red local.
+CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB también añade una regla de salida que limita su servicio a la red local y, con cbb global on, a los servidores de su grupo.
 keeping the service on the local network	limitando el servicio a la red local
 starting the service	iniciando el servicio
 starting the agent with every sign-in	iniciando el agente en cada inicio de sesión
@@ -198,6 +199,8 @@ adding CBB to the Start menu	añadiendo CBB al menú Inicio
 registering the uninstaller	registrando el desinstalador
 waiting for the service	esperando al servicio
 the service does not answer; its log is %s	el servicio no responde; su registro es %s
+writing the outbound rule for what the service reaches now	escribiendo la regla de salida para lo que el servicio alcanza ahora
+cbb global allow exited with %s	cbb global allow terminó con %s
 recording how CBB was installed	guardando cómo se instaló CBB
 Could not record how CBB was installed; cbb update takes it as get.ps1.	No se pudo guardar cómo se instaló CBB; cbb update lo tomará como get.ps1.
 setting automatic updates	configurando las actualizaciones automáticas

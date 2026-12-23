@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-# Settings, commands and leaving
+# Settings, commands, the hub and leaving
 
 For engineers who work on the core: what the devices of a group on the [bus](bus.md) say to each other
 beside copies. The kinds of the messages and their protocols are in [On the bus](bus.md#messages).
@@ -41,6 +41,7 @@ twice as long each time, until the answer comes.
 | 3 | remote paste | off |
 | 4 | the quick actions | off |
 | 5 | the exchange over the internet | off |
+| 6 | [the hub](#the-hub) | on and off |
 
 Field 5 says 1 for on and 0 for off, field 6 for how long in milliseconds: 30 days at most, 0 until
 somebody turns it back. For what only the device's own user turns on, the answer is `no_command`.
@@ -91,6 +92,43 @@ and which other device did it. Who comes last decides, also the device's own per
   person sends. What is copied there meanwhile stays there. `hello` has the seconds until its end, 0 for
   no end, so all devices show it.
 
+## The hub
+
+Over the internet the devices of a group meet at a [server with mailboxes](mailbox.md). A **hub** is a
+computer, router or board of the group that runs one for it (D-159).
+
+- **Two switches.** Sync over the internet is off on every device until its own user turns it on and
+  agrees to reach a server on the internet. The Hub setting of a computer is on from the join. With both
+  on, and with an address that leads to it, the computer is a hub.
+- **The address** is the one its user gave, `HOST:PORT`, or the public IPv4 address of one of its own
+  network cards, with port 8765: the service looks for it at each change of the network. A computer
+  behind a router has none, so its user names the router's address and forwards the TCP port. No IPv6
+  address is taken by itself, because it does not tell whether the router lets anybody in.
+- **The server** is a second process of `cbb` ([The server on a hub](mailbox.md#the-server-on-a-hub)),
+  with the user of the service. `member/src/hub.rs` starts it, starts it again after an error, 1 second
+  later and up to 5 minutes, and ends it with the setting, the way or the group.
+- **What the others hear.** A hub says its link and its entry in `hello`, once its server takes
+  the entry; another device cannot say it for it. The entry is 32 random bytes, new for each state of
+  the group, so a removed device has an old one. The `hello` of a hub that ends has neither.
+- **What a device keeps** (`core/src/bus/away.rs`), in the record `away`: its switch, the secret of its
+  mailbox, and up to 16 hubs. It forgets a hub that says it is none, that leaves, or that it did not hear
+  for 35 days; for one more than 16 it forgets the one it heard of the longest ago.
+- **The mailbox** (`engine/src/cpb/away.rs`) is open at one hub: a hub uses its own, another
+  device the first it knows. When that is out of reach for a minute, the next one gets its turn. A phone
+  whose app is not on the screen has none open.
+- **From another device** the switch `hub` turns the Hub setting on or off. The answer is
+  `not_a_hub` when no address leads to the computer, and `hub_off` when sync over the internet is off there:
+  only its own user turns that on.
+- **The last hub** ends only when the person says so again (`hub/last`), on any device: without a hub the
+  devices that connect over the internet stop syncing.
+
+**What the system lets through.** On Linux and Windows the installer keeps the service on the local
+network. `cbb global`, as root or an administrator, adds to that the addresses of the group's hubs
+(`member/src/awaynet.rs`) and, on a hub, asks whether to open its TCP port in the firewall
+(`member/src/hubport.rs`). A Linux hub may answer every address, because systemd cannot allow a single
+port; Windows lets the answers of a server through by itself. `cbb global` says when the limit no longer
+fits the hubs, and `cbb global allow` brings it up to date.
+
 ## Leaving
 
 A device leaves by itself (`Cpb::leave` in the engine).
@@ -100,7 +138,8 @@ A device leaves by itself (`Cpb::leave` in the engine).
 2. It erases its records and the key of their folder ([Records on a disk](bus.md#records-on-a-disk)).
    The key goes first, so what a power cut leaves behind opens for nobody.
 3. The service or the app forgets what belongs to the group: known networks, the order of the devices,
-   and on a computer remote paste, the quick actions and their logs. Other settings stay.
+   and on a computer remote paste, the quick actions and their logs, and what its hub kept. Other
+   settings stay.
 
 - **The others** give a device that left nothing more, show the notice `device_left`, and do not
   count it as away. It is gone from their lists. The host keeps it in its list with

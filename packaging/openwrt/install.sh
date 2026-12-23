@@ -124,8 +124,8 @@ put 0644 "$here/cbb.keep" /lib/upgrade/keep.d/cbb
 put 0644 "$here/cbb.json" /etc/capabilities/cbb.json
 put 0644 "$here/firewall.sh" /usr/share/cbb/firewall.sh
 put 0644 "$here/uninstall.sh" /usr/share/cbb/uninstall.sh
-# The service is no hub: a port opened for one is closed.
-rm -f /etc/cbb/firewall.hub
+# A port that a hub of 0.6 took its clients on, over UDP, is closed.
+grep -q ' tcp$' /etc/cbb/firewall.hub 2>/dev/null || rm -f /etc/cbb/firewall.hub
 # uninstall.sh speaks the user's language too: only in this one, as a
 # router's flash is small.
 put 0644 "$here/../l10n.sh" /usr/share/cbb/l10n.sh

@@ -13,8 +13,8 @@ of it, how long it waits, and what it says when something fails.
 | `engine/src/mailbox/keeper.rs` | `Keeper`: the owner's mailbox stays open, with one live connection. |
 
 **It carries sealed bytes.** Nothing here has a key of the group, opens an item, or derives a secret
-of a mailbox or a place. The engine does not use it for the exchange yet
-([On the bus](bus.md#not-built)).
+of a mailbox or a place. The engine keeps the device's mailbox open with it at
+[a hub](bus-group.md#the-hub); no exchange goes over it yet ([On the bus](bus.md#not-built)).
 
 ## The right server
 

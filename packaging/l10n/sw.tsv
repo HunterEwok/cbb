@@ -1,13 +1,13 @@
   1. Allow incoming TCP %s from %s. Purpose: connections from the group's devices.	  1. Ruhusu TCP %s inayoingia kutoka %s. Lengo: miunganisho kutoka kwa vifaa vya kikundi.
   2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  2. Ruhusu UDP 5353 inayoingia kutoka %s. Lengo: kupata vifaa vya kikundi (mDNS).
 %s: removed the CBB rules.	%s: kanuni za CBB zimeondolewa.
-Firewall: closed the hub's UDP port %s.	Firewall: mlango wa UDP %s wa kitovu umefungwa.
+Firewall: closed the hub's port %s.	Firewall: mlango wa %s wa kitovu umefungwa.
   In Firewall > Rules, on each interface of the local network (LAN and the others):	  Katika Firewall > Rules, kwenye kila kiolesura cha mtandao wa karibu (LAN na vingine):
     Pass, protocol TCP, source %s, destination This Firewall, port %s	    Pass, itifaki TCP, chanzo %s, lengwa This Firewall, mlango %s
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, itifaki UDP, vyanzo vilevile, lengwa This Firewall, mlango 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  Ongeza kwenye /etc/pf.conf, kabla ya kanuni zinazozuia, kisha endesha pfctl -f /etc/pf.conf:
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  na mistari hiyohiyo kwenye skripti ambayo firewall_script katika rc.conf inaitaja, ili ibaki.
-  In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  Katika Firewall > Rules kwenye WAN: Pass, itifaki UDP, chanzo any, lengwa WAN address, mlango %s
+  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  Katika Firewall > Rules kwenye WAN: Pass, itifaki TCP, chanzo any, lengwa WAN address, mlango %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	Hakuna terminal ya kujibu; imechukuliwa kama Hapana.
  (express installation)	 (usakinishaji wa haraka)
@@ -112,6 +112,7 @@ New member and admin keys of this device go into its TPM.	Funguo mpya za mwanach
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB inatumia mlango wa TCP %s badala ya 8764. Ikiwa firewall kwenye mtandao inazuia miunganisho inayoingia, ruhusu TCP %s kutoka mtandao wa karibu.
 the uinput helper did not start; see journalctl -u cbb-uinput	msaidizi wa uinput haukuanza; angalia journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	wakala wa eneo-kazi wa %s haukuanza tena; utaanza watakapoingia tena
+cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow imeshindwa; endesha sudo cbb global allow huduma ikishaanza.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB inaendeshwa kwenye mlango wa TCP %s. Kuiondoa: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	Kinachofuata: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha endesha sudo -u cbb %s pair -code hapa na uandike tarakimu sita zinazoonyeshwa.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika %s/cbb kwa usakinishaji upya; --purge huziondoa.
@@ -185,7 +186,7 @@ narrowing %s	inabana %s
 allowing cbb in Windows Firewall	inaruhusu cbb katika Windows Firewall
 the local subnet	subnet ya ndani
 the local subnet and 100.64.0.0/10	subnet ya ndani na 100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the local network.	CBB pia huongeza kanuni ya kutoka inayoweka huduma yake kwenye mtandao wa karibu.
+CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB pia huongeza kanuni ya kutoka inayoweka huduma yake kwenye mtandao wa karibu na, cbb global ikiwa imewashwa, kwenye seva za kikundi chake.
 keeping the service on the local network	inaweka huduma kwenye mtandao wa karibu
 starting the service	inaanzisha huduma
 starting the agent with every sign-in	inaweka wakala kuanza kila unapoingia
@@ -198,6 +199,8 @@ adding CBB to the Start menu	inaongeza CBB kwenye menyu ya Start
 registering the uninstaller	inasajili kiondoa-usakinishaji
 waiting for the service	inasubiri huduma
 the service does not answer; its log is %s	huduma haijibu; kumbukumbu yake ni %s
+writing the outbound rule for what the service reaches now	inaandika kanuni ya kutoka kwa kile huduma inachofikia sasa
+cbb global allow exited with %s	cbb global allow imetoka na %s
 recording how CBB was installed	inarekodi jinsi CBB ilivyosakinishwa
 Could not record how CBB was installed; cbb update takes it as get.ps1.	Imeshindwa kurekodi jinsi CBB ilivyosakinishwa; cbb update itaichukulia kama get.ps1.
 setting automatic updates	inaweka masasisho ya kiotomatiki

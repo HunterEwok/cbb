@@ -43,7 +43,7 @@ quick actions remain disabled on every device until that device's own user enabl
 |---|---|---|---|
 | TCP `8764` | Every computer and small device | Local network | TLS connections between the group's devices (`cbb/5`). Configurable via `--port` / `CBB_PORT`. |
 | UDP `5353` | Every device | Local network | Local network discovery (mDNS). |
-| UDP `8764` | Hub | Internet | WireGuard/AmneziaWG tunnel for sync over the internet (requires router port forwarding or IPv6 when reached directly). |
+| TCP `8765` | Hub | Internet | The [server with mailboxes](https://github.com/HunterEwok/cbb/blob/main/docs/mailbox.md) of its group (HTTPS). Behind a router the port is forwarded. Another port stands in the hub's address. |
 | UDP and TCP `8765` | Project open blind relay (`cbb.tools:8765`) | Internet | Default open blind relay for groups without a hub. |
 | TCP `8767` | Push service of release 0.6 | Internet | Sealed wake-up push relay for closed phone apps. |
 | TCP `8791` | Bug report receiver (`cbb-bug`) | Loopback only | Sealed bug report intake behind nginx (`packaging/linux/cbb-bug.service`). |

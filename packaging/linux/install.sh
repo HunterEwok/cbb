@@ -409,9 +409,7 @@ else
 	chmod 0644 "$env"
 fi
 # The unit allows the local network's addresses only; a local network on
-# 100.64.0.0/10 is added by a drop-in of its own. A drop-in with addresses
-# on the internet (away.conf) goes: the service reaches none.
-rm -f /etc/systemd/system/cbb.service.d/away.conf
+# 100.64.0.0/10 is added by a drop-in of its own, beside cbb global's.
 cgnatconf=/etc/systemd/system/cbb.service.d/cgnat.conf
 if [ "$cgnat" = 1 ]; then
 	install -d -m 0755 "${cgnatconf%/*}"
@@ -467,9 +465,11 @@ yes) firewall=ask ;; # what get.sh passed before --express
 	exit 2
 	;;
 esac
+# A port that a hub of 0.6 took its clients on, over UDP, is closed.
+if ! grep -q ' tcp$' /etc/cbb/firewall.hub 2>/dev/null; then
+	sh "$share/firewall.sh" hub-close
+fi
 sh "$share/firewall.sh" setup "$firewall" "$port"
-# The service is no hub: a port opened for one is closed.
-sh "$share/firewall.sh" hub-close
 if [ "$port" != 8764 ]; then
 	say "CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network." "$port" "$port"
 fi
@@ -521,6 +521,13 @@ if [ "$helper" = yes ]; then
 				note install.sh "the desktop agent of %s did not start again; it starts at their next login" "$user"
 		fi
 	done
+fi
+# A limit that cbb global wrote is brought in line with what the service
+# asks for, once it answers.
+if [ -f /etc/systemd/system/cbb.service.d/away.conf ]; then
+	if ! "$cbb" global allow; then
+		note install.sh "cbb global allow failed; run sudo cbb global allow once the service runs."
+	fi
 fi
 # How this copy came, and automatic updates.
 # shellcheck source=packaging/update.sh

@@ -20,6 +20,7 @@
 //! - [`message`] is CBB's messages, one per transfer;
 //! - [`clip`] is the rule of the current copy, without input or output;
 //! - [`settings`] is what the group owner set for the whole group;
+//! - [`away`] is the way over the internet, and what a hub says of itself;
 //! - [`content`] is how its images and files go from one device to another;
 //! - [`command`] is what one device tells another to do;
 //! - [`member`] puts them together: one device of the group;
@@ -29,6 +30,7 @@
 //! Every error of the bus reaches the caller with its code and its cause
 //! ([`error`]).
 
+pub mod away;
 pub mod clip;
 pub mod command;
 pub mod content;

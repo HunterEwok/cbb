@@ -22,6 +22,7 @@ use cpb::device::names::{Role, StopReason};
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
+use crate::bus::away::{Away, Hub};
 use crate::bus::clip::{Clip, Content, Held, Taken, Times};
 use crate::bus::command::{Commands, End, Order, Outcome, Set, Switch};
 use crate::bus::content::{Contents, Fetch, Given, Item, Sink, Step};
@@ -36,6 +37,7 @@ use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
 use crate::bus::records::{RecordError, RecordName};
 use crate::bus::settings::Settings;
 use crate::bus::switch::{self, Off, Switches};
+use crate::mailbox::address::Address;
 use crate::media::Manifest;
 use crate::refusal::BUSY as TARGET_BUSY;
 
@@ -129,6 +131,12 @@ pub enum Event {
         /// What.
         order: Order,
     },
+    /// What concerns the way over the internet is other now: see
+    /// [`Member::away`].
+    Away,
+    /// This hub has a new entry, which its server has to take: see
+    /// [`Away::entry`].
+    Entry,
     /// The settings of the group are others now: see [`Member::settings`].
     Settings,
     /// Something did not work and nobody asked for it, so nobody has its
@@ -233,6 +241,7 @@ pub struct Member<'m> {
     fetches: Vec<Fetch>,
     local: Local,
     settings: Settings,
+    away: Away,
     /// The time of day, and when it was said.
     wall: Option<(u64, u64)>,
     /// When a failed write of the local secret is tried again, and when who
@@ -265,6 +274,7 @@ impl<'m> Member<'m> {
         if let Some(kept) = of(RecordName::Copies) {
             clip.restore(now, kept)?;
         }
+        let away = of(RecordName::Away).map_or(Ok(Away::default()), Away::restore)?;
         let settings = of(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
         if settings.number > 0 {
             clip.lifetimes(settings.copy_ms, settings.secret_ms);
@@ -285,6 +295,7 @@ impl<'m> Member<'m> {
             fetches: Vec::new(),
             local,
             settings,
+            away,
             wall: None,
             local_again: None,
             note_at: None,
@@ -468,6 +479,96 @@ impl<'m> Member<'m> {
         self.takes(now, Takes { secrets: takes, ..self.takes });
     }
 
+    /// What this device keeps of the way over the internet.
+    pub fn away(&self) -> &Away {
+        &self.away
+    }
+
+    /// The person turns the way over the internet on or off here. Off, this
+    /// device is no hub either.
+    pub fn internet(&mut self, now: u64, on: bool) -> Result<(), Error> {
+        let mut away = self.away.clone();
+        away.turn(on)?;
+        self.keep_away(away)?;
+        if on || self.away.entry().is_none() { Ok(()) } else { self.serve(now, false) }
+    }
+
+    /// This device serves the group as a hub from now on, or does not. Its
+    /// server has to take the entry ([`Event::Entry`]).
+    pub fn serve(&mut self, now: u64, on: bool) -> Result<(), Error> {
+        let said = self.away.says().is_some();
+        self.away.serve(on, self.node.standing().group)?;
+        self.events.push_back(if on { Event::Entry } else { Event::Away });
+        if said {
+            self.others.values_mut().for_each(|o| o.meet(now));
+        }
+        Ok(())
+    }
+
+    /// The server of this hub is at `address` and takes the entry with the
+    /// hash `entry`: the others hear of it. An older entry says nothing.
+    pub fn serving(&mut self, now: u64, address: Address, entry: [u8; 32]) {
+        if self.away.serving(address, entry) {
+            self.events.push_back(Event::Away);
+            self.others.values_mut().for_each(|o| o.meet(now));
+        }
+    }
+
+    fn keep_away(&mut self, away: Away) -> Result<(), Error> {
+        let name = RecordName::Away;
+        self.node.records().write(name, true, &away.keep()).map_err(|error| Error::Record { name, error })?;
+        let same = away.on() == self.away.on() && away.hubs().eq(self.away.hubs());
+        self.away = away;
+        if !same {
+            self.events.push_back(Event::Away);
+        }
+        Ok(())
+    }
+
+    /// Another device turns the way over the internet off here.
+    fn internet_came(&mut self, now: u64, from: DeviceId) -> Answer {
+        self.node.log(&format!("{from:?} turns the way over the internet off"));
+        match self.internet(now, false) {
+            Ok(()) => Answer::Ok,
+            Err(e) => {
+                let reason = format!("{e}");
+                self.problem(e);
+                Answer::Of(Outcome::Refused { word: String::new(), reason })
+            }
+        }
+    }
+
+    /// A hub makes a new entry for each state of the group, and a hub that
+    /// says nothing any more is forgotten.
+    fn hubs(&mut self, now: u64) {
+        match self.away.group(self.node.standing().group) {
+            Ok(false) => {}
+            Ok(true) => self.events.push_back(Event::Entry),
+            Err(e) => self.problem(e),
+        }
+        let Some(wall) = self.wall_at(now).filter(|_| self.away.hubs().next().is_some()) else { return };
+        let mut away = self.away.clone();
+        if away.forget_old(wall)
+            && let Err(e) = self.keep_away(away)
+        {
+            self.problem(e);
+        }
+    }
+
+    /// `from` says that it is a hub, or that it is none.
+    fn hub_came(&mut self, now: u64, from: DeviceId, hub: Option<Hub>) {
+        let wall = self.wall_at(now);
+        let mut away = self.away.clone();
+        let new = match hub {
+            Some(hub) => away.heard(from, hub, wall),
+            None => away.forget(from),
+        };
+        if new && let Err(e) = self.keep_away(away) {
+            // It says so again at the next meeting.
+            self.problem(e);
+        }
+    }
+
     /// What this device carries out for the others; nothing unless told to.
     /// They hear it, so that they offer their person no more than that.
     pub fn carries_out(&mut self, now: u64, carries: Carries) {
@@ -555,7 +656,8 @@ impl<'m> Member<'m> {
         let to = match s.switch {
             Switch::Mute => Switches { muted: off(s.on), ..self.switches },
             Switch::Exchange => Switches { off: off(!s.on), ..self.switches },
-            Switch::Paste | Switch::Actions | Switch::Internet => {
+            Switch::Internet if !s.on => return self.internet_came(now, from),
+            Switch::Paste | Switch::Actions | Switch::Internet | Switch::Hub => {
                 return self.order_came(from, id, protocol::CONTROL, Order::Set(s));
             }
         };
@@ -698,6 +800,7 @@ impl<'m> Member<'m> {
             self.look(now);
             self.turn_on_when_due(now);
             self.local_secret(now);
+            self.hubs(now);
             if self.clip.tick(now)
                 && let Some(h) = self.clip.held()
             {
@@ -985,6 +1088,7 @@ impl<'m> Member<'m> {
                     o.left = true;
                     o.meet(now);
                 }
+                self.hub_came(now, from, None);
                 self.node.log(&format!("{from:?} left the group"));
                 self.events.push_back(Event::Devices);
                 Answer::Ok
@@ -1197,6 +1301,7 @@ impl<'m> Member<'m> {
                 self.events.push_back(Event::Devices);
             }
         }
+        self.hub_came(now, from, h.hub);
         // The clipboard of a device whose exchange is off is its own.
         if self.off().is_some() || !h.takes.copies {
             return Ok(());
@@ -1259,6 +1364,7 @@ impl<'m> Member<'m> {
             os_version: Some(self.about.os_version.clone()).filter(|v| message::os_version_ok(v)),
             mac: self.about.mac,
             muted,
+            hub: self.away.says().cloned(),
         };
         let m = Message { id, re, body: Body::Hello(hello) };
         self.node.send(to, protocol::CONTROL, m.encode());

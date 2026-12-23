@@ -364,7 +364,8 @@ are apart, so copies cannot crowd out a new group state or the copy of a group.
 **The number of senders has no limit of its own**, because a group may have 65,535 devices. Instead
 a small item counts for more than it is: as 16 KiB at least in `copy`, and as 1 KiB at least in the
 other slots; a message that waits, as 256 bytes at least; a place, as 16 KiB beside its copy. A
-mailbox has room for 6,400 small copies at 100 MiB, and for 8,192 small cards. While a device moves to another mailbox, it has two: 1,024 mailboxes are enough for 500 devices.
+mailbox has room for 6,400 small copies at 100 MiB, and for 8,192 small cards. While a device moves
+to another mailbox, it has two: 1,024 mailboxes are enough for 500 devices.
 
 In its mailbox a newer item counts in place of the older from the start of the put. On the disk both
 count until the change. Without a free file handle the server waits a moment and accepts again.
@@ -450,9 +451,8 @@ each request to the log. The cause of an error of the server is in the log in bo
 The server is a library, `mailbox/`. The program `cbb-mailbox` runs it with settings of its own, as
 on the project's servers. The service of a hub runs it as a second process of the same `cbb`.
 
-**It is a process apart**, with a user of its own where the system has one: strangers reach it, and
-the service beside it holds the device's keys and the clipboard. The service starts it again after
-an error, later each time.
+**It is a process apart**: strangers reach it, and the service beside it holds the device's keys and
+the clipboard. The service starts it again after an error, later each time.
 
 The two talk over the process's standard input and output, in the frames of [live](#live): a length
 of 4 bytes, then a CBOR map. Key 0 says which:

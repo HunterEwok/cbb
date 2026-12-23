@@ -35,7 +35,7 @@ Rust interface; no C is built.
 | `message` | The messages of CBB. |
 | `clip` | The rule of the current copy, without input or output. |
 | `content` | Images and files on their way, range after range. |
-| `settings`, `command`, `switch` | [Settings, commands and what is turned off](bus-group.md). |
+| `settings`, `command`, `switch`, `away` | [Settings, commands and what is turned off](bus-group.md). |
 | `member` | One device: its meetings, its copy, what waits for an answer. |
 | `group` | Making and changing the group: the calls the bus cannot do yet are here, and nowhere else. |
 | `error` | One error, with the cause under it. |
@@ -64,7 +64,7 @@ the state folder of the service or the folder of the app.
 
 | File | Holds |
 |---|---|
-| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record` | One record each. |
+| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record`, `away.record` | One record each. |
 | `index` | The names of the records there are. |
 | `key.json` | The key the other files are sealed with. |
 | `lock` | Nothing: the program that runs has it locked. |
@@ -317,7 +317,7 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
 |---|---|---|---|---|
 | 1 | `ok` | the request's | none | none |
 | 2 | `refused` | the request's | 4 the reason in a word, 5 the reason in up to 512 bytes, for the log | none |
-| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card, 13 while it is muted, for how many seconds, 0 for no end | `hello` |
+| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card, 13 while it is muted, for how many seconds, 0 for no end, 14 and 15 on [a hub](bus-group.md#the-hub) its link and its entry | `hello` |
 | 4 | `copy` | copies, or content when it is over 128 KiB | 4 ID of the copy, 5 number, 6 the device it was copied on, 7 age in seconds, 8 its items, 9 the text | `ok` or `refused` |
 | 5 | `local-secret` | control | 4 the epoch, 5 the count, 6 [the local secret](#the-local-secret), 7 the return key of the receiver | `ok` or `refused` |
 | 6 | `secret` | secrets | as `copy` | `ok` or `refused` |
@@ -339,7 +339,7 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
   digits (`linux`, `ios`). Its version is a text of 1 to 32 bytes without control or invisible
   characters. The address is the 6 bytes of the MAC address; only a computer on Linux sends it. A
   `hello` that breaks this is not taken, and the log names the field (`hello/os`,
-  `hello/os_version`, `hello/mac`), never what stood in it. The examples in
+  `hello/os_version`, `hello/mac`, `hello/hub`), never what stood in it. The examples in
   `testdata/bus/hello.json` hold for every reader.
 - **`local-secret`** counts only from the host of the group, and one older than the present secret is
   answered `refused` with `older`. The log and the errors never have the secret.
@@ -441,7 +441,10 @@ this table.
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;
 - the proof that a device's key is in its hardware;
-- the way over the internet, on the [device's side](mailbox-client.md) of the server with mailboxes;
+- the exchange over the internet: each device has its mailbox open at [a hub](bus-group.md#the-hub),
+  and nothing goes over it yet;
+- a hub at a server that is not in the group, and one that hides what it is;
+- a user of its own for the server of a hub;
 - the sealed copy for a sleeping device, pushes and waking: the phones hand their push token to the
   core already;
 - the sealed copy of the group, which has the return secret, for the place that the

@@ -59,11 +59,19 @@ pub enum Switch {
     Actions,
     /// It exchanges over the internet.
     Internet,
+    /// It serves the group as its hub.
+    Hub,
 }
 
 impl Switch {
-    const ALL: [(Switch, u64); 5] =
-        [(Switch::Mute, 1), (Switch::Exchange, 2), (Switch::Paste, 3), (Switch::Actions, 4), (Switch::Internet, 5)];
+    const ALL: [(Switch, u64); 6] = [
+        (Switch::Mute, 1),
+        (Switch::Exchange, 2),
+        (Switch::Paste, 3),
+        (Switch::Actions, 4),
+        (Switch::Internet, 5),
+        (Switch::Hub, 6),
+    ];
 
     /// Its number in a message.
     pub fn number(self) -> u64 {
@@ -183,7 +191,7 @@ pub type End = Box<dyn FnOnce(Outcome) + Send>;
 /// What goes out.
 enum Goes {
     /// A message that changes nothing twice: again until the answer comes.
-    Again(Body),
+    Again(Box<Body>),
     /// A command, once, with a ticket.
     Once(Order),
 }
@@ -223,7 +231,7 @@ impl Commands {
     /// Tells `to` to do `order`; `end` hears the outcome.
     pub fn send(&mut self, now: u64, to: DeviceId, order: Order, end: End) -> Result<(), Error> {
         let goes = match order {
-            Order::Set(set) => Goes::Again(Body::Set(set)),
+            Order::Set(set) => Goes::Again(Box::new(Body::Set(set))),
             Order::Paste(_) | Order::Action(_) => Goes::Once(order),
         };
         self.put(now, to, goes, end)
@@ -232,7 +240,7 @@ impl Commands {
     /// Tells `to` that this device leaves the group; `end` hears when `to`
     /// knows it.
     pub fn leave(&mut self, now: u64, to: DeviceId, end: End) -> Result<(), Error> {
-        self.put(now, to, Goes::Again(Body::Leave), end)
+        self.put(now, to, Goes::Again(Box::new(Body::Leave)), end)
     }
 
     fn put(&mut self, now: u64, to: DeviceId, goes: Goes, end: End) -> Result<(), Error> {
@@ -264,7 +272,7 @@ impl Commands {
         s.next = now.saturating_add(s.wait);
         s.wait = s.wait.saturating_mul(2);
         let (on, body) = match &s.goes {
-            Goes::Again(body) => (protocol::CONTROL, body.clone()),
+            Goes::Again(body) => (protocol::CONTROL, (**body).clone()),
             Goes::Once(_) => (protocol::COMMAND, Body::Open),
         };
         Some((s.to, on, Message { id: s.message, re: None, body }))
@@ -355,7 +363,7 @@ mod tests {
         for (s, n) in Switch::ALL {
             assert_eq!((s.number(), Switch::from_number(n)), (n, Some(s)));
         }
-        assert_eq!(Switch::from_number(6), None);
+        assert_eq!(Switch::from_number(7), None);
     }
 
     #[test]

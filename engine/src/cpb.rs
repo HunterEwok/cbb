@@ -30,12 +30,14 @@ use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::message::{Carries, Id};
 use cbb_core::bus::node::Role as BusRole;
 use cbb_core::bus::switch::Off;
+use cbb_core::mailbox::address::{Address, Host};
 use zeroize::Zeroizing;
 
 use crate::error::{self, Details, not_written};
 use crate::state::Poke;
 use crate::{Answer, Engine, Events, Log};
 
+mod away;
 mod button;
 pub mod content;
 pub mod disk;
@@ -45,6 +47,7 @@ mod running;
 mod show;
 mod tiles;
 
+use away::{Mail, Want};
 use content::{Fetched, Outgoing, Shelf};
 use lan::Lan;
 use running::Running;
@@ -114,6 +117,28 @@ pub trait Place: Send + Sync {
         Carries::default()
     }
 
+    /// Whether this device serves its group as a hub while the way over the
+    /// internet is on here. It runs on the group's thread; after a change the
+    /// place calls [`Cpb::hub_changed`].
+    fn serves(&self) -> bool {
+        false
+    }
+
+    /// The person makes this device a hub, or ends that.
+    fn serve(&self, _: &api::AwayServe) -> Result<(), api::Error> {
+        Err(error::unavailable("a hub: only a computer serves the group"))
+    }
+
+    /// The server of this hub has to take the entry with this hash, which
+    /// [`Cpb::serving`] says once it does; None: this device is no hub, and
+    /// its server ends. It runs on the group's thread.
+    fn entry(&self, _: Option<[u8; 32]>) {}
+
+    /// Why the server of this hub does not run.
+    fn hub_error(&self) -> Option<api::Error> {
+        None
+    }
+
     /// Carries out what another device of the group tells this one to do, on
     /// a thread of its own. An error `command/<word>` is a refusal with that
     /// word of `cbb_core::refusal`.
@@ -168,6 +193,8 @@ struct Inner {
     lan: Option<Lan>,
     /// The images and files of the copies, once the group runs.
     shelf: Option<Shelf>,
+    /// The mailbox of this device.
+    mail: Mail,
     /// Held from a question to the place whether the connections go on until
     /// it is done, so that a later answer is never undone by an earlier one.
     linking: Mutex<()>,
@@ -212,7 +239,8 @@ impl Cpb {
         let starts = start.as_ref().and_then(|s| s.as_ref().ok());
         let lan = starts.and_then(|s| s.lan.clone());
         let shelf = starts.map(|s| Shelf::new(s.content.clone()));
-        let inner = Arc::new(Inner {
+        let inner = Arc::new_cyclic(|engine: &Weak<Inner>| Inner {
+            mail: Mail::new(Box::new(changed(engine.clone())), setup.log.clone()),
             setup,
             place,
             group: Mutex::default(),
@@ -257,8 +285,21 @@ impl Cpb {
                 inner.exchanges(off.is_none());
             }
             inner.carries();
+            inner.hub();
+            // Err: as above.
+            let me = inner.clone();
+            let _ = inner.ask(move |m, _, _| me.away_came(m));
         }
         Cpb { inner }
+    }
+}
+
+/// The mailbox has something new to show.
+fn changed(engine: Weak<Inner>) -> impl Fn() + Send + Sync {
+    move || {
+        if let Some(inner) = engine.upgrade() {
+            inner.poke();
+        }
     }
 }
 
@@ -301,6 +342,7 @@ impl Inner {
                 self.exchanges(m.off().is_none());
                 self.emit(E::ClipStanding(show::standing(m, &self.names(m))));
             }
+            Event::Away | Event::Entry => self.away_came(m),
             Event::Order { from, id, order } => self.asked(m, from, id, order),
             Event::Problem(e) => {
                 let e = bus_error(&e);
@@ -334,9 +376,30 @@ impl Inner {
 
     /// Tells the group what this device carries out for the others.
     fn carries(self: &Arc<Self>) {
-        let carries = self.place.carries();
-        // Err: it is in no group, or its group stopped and says why.
-        let _ = self.ask(move |m, now, _| m.carries_out(now, carries));
+        let me = self.clone();
+        // Asked there, so that the last answer is the one that stays. Err: it
+        // is in no group, or its group stopped and says why.
+        let _ = self.ask(move |m, now, _| m.carries_out(now, me.place.carries()));
+    }
+
+    /// This device becomes a hub or ends that, as the place says.
+    fn hub(self: &Arc<Self>) {
+        let me = self.clone();
+        // Err: as in `carries`.
+        let _ = self.ask(move |m, now, _| {
+            let on = m.away().on() && me.place.serves();
+            if on != m.away().entry().is_some()
+                && let Err(e) = m.serve(now, on)
+            {
+                me.told(m, now, Event::Problem(e));
+            }
+        });
+    }
+
+    /// The group has news of the way over the internet.
+    fn away_came(&self, m: &Member<'_>) {
+        self.place.entry(m.away().entry());
+        self.mail.want(Want::of(m.away(), m.standing().me));
     }
 
     fn exchanges(&self, on: bool) {
@@ -348,6 +411,7 @@ impl Inner {
         let _held = lock(&self.linking);
         if let Some(on) = asks(&*self.place) {
             self.lan.iter().for_each(if on { Lan::resume } else { Lan::pause });
+            self.mail.quiet(!on);
         }
     }
 
@@ -385,9 +449,16 @@ impl Inner {
     fn broke(&self, e: &api::Error) {
         (self.setup.log)(&cbb_core::said!("the group stopped: {}: {} ({})", e.code, e.message, e.details));
         self.lan.iter().for_each(Lan::close);
+        self.no_away();
         self.emit(E::EngineBug(e.clone()));
         self.poke();
         self.count();
+    }
+
+    /// The group does not run any more.
+    fn no_away(&self) {
+        self.place.entry(None);
+        self.mail.close();
     }
 
     fn names(&self, m: &Member<'_>) -> show::Names {
@@ -525,11 +596,10 @@ impl Engine for Cpb {
             | Op::AdminsThaw(_)
             | Op::AdminsResolve(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
-            Op::AwayStatus(_) => {
-                s.group()?;
-                Ok(R::Away(api::Away::default()))
-            }
-            Op::AwaySet(_) | Op::AwayRelays(_) | Op::AwayHubs(_) | Op::AwayServe(_) => {
+            Op::AwayStatus(_) => self.away(),
+            Op::AwaySet(a) => self.internet(&a),
+            Op::AwayServe(a) => self.serve(&a),
+            Op::AwayRelays(_) | Op::AwayHubs(_) => {
                 s.group()?;
                 Err(not_written("the way over the internet"))
             }
@@ -610,6 +680,7 @@ impl Engine for Cpb {
             // The port is free before the records are, which the next service
             // waits for.
             self.inner.lan.iter().for_each(Lan::close);
+            self.inner.no_away();
             g.stop();
             self.inner.count();
         }
@@ -634,6 +705,7 @@ impl Cpb {
             standing: s.in_group().then_some(standing),
             why: if s.in_group() { why } else { Vec::new() },
             bug,
+            away_on: s.in_group() && s.ask(|m, _, _| m.away().on()).unwrap_or_default(),
             ..Default::default()
         }))
     }
@@ -646,6 +718,35 @@ impl Cpb {
     /// What this device carries out ([`Place::carries`]) is other now.
     pub fn carries_changed(&self) {
         self.inner.carries();
+    }
+
+    /// Whether this device serves its group ([`Place::serves`]), or how its
+    /// server does ([`Place::hub_error`]), is other now.
+    pub fn hub_changed(&self) {
+        self.inner.hub();
+        self.inner.poke();
+    }
+
+    /// The server of this hub takes the entry with the hash `entry`: the
+    /// others reach it at `address`, this device at `own`.
+    pub fn serving(&self, address: Address, own: Address, entry: [u8; 32]) {
+        self.inner.mail.own(Some(own));
+        // Err: the group ended meanwhile, and the server with it.
+        let _ = self.inner.ask(move |m, now, _| m.serving(now, address, entry));
+    }
+
+    /// The hosts of the other hubs of the group, which this device connects
+    /// to.
+    pub fn hub_hosts(&self) -> Result<Vec<String>, api::Error> {
+        self.inner.ask(|m, _, _| {
+            m.away()
+                .hubs()
+                .map(|(_, h)| match &h.address.host {
+                    Host::Name(n) => n.clone(),
+                    Host::Ip(a) => a.to_string(),
+                })
+                .collect()
+        })
     }
 
     fn current(&self) -> Result<Option<button::Current>, api::Error> {
@@ -830,6 +931,7 @@ impl Cpb {
             s.farewell()?;
         }
         s.lan.iter().for_each(Lan::close);
+        s.no_away();
         group.stop();
         drop(group);
         if let Err(e) = s.place.forget_group() {

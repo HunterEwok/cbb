@@ -34,6 +34,8 @@ pub enum RecordName {
     /// The secrets the devices of the group recognize each other by
     /// ([`crate::bus::local`]). Secret.
     Local,
+    /// The way over the internet ([`crate::bus::away`]). Secret.
+    Away,
     /// On the host, the devices of the group and who of them has the present
     /// secret.
     Devices,
@@ -47,6 +49,7 @@ impl fmt::Display for RecordName {
             RecordName::Switch => f.write_str("record of the switch"),
             RecordName::Settings => f.write_str("record of the settings"),
             RecordName::Local => f.write_str("record of the local secret"),
+            RecordName::Away => f.write_str("record of the way over the internet"),
             RecordName::Devices => f.write_str("record of the devices"),
         }
     }
