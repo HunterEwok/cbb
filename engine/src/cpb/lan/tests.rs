@@ -207,7 +207,7 @@ fn the_gate_is_asked() {
     struct Shut(AtomicBool);
     impl Gate for Arc<Shut> {
         fn takes(&self, local: SocketAddr, remote: SocketAddr) -> bool {
-            assert!(local.ip().is_loopback() && remote.ip().is_loopback());
+            assert!(plain(local.ip()).is_loopback() && plain(remote.ip()).is_loopback());
             self.0.load(Ordering::SeqCst)
         }
 

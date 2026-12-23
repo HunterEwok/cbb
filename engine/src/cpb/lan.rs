@@ -51,6 +51,7 @@ const MAX_QUIET: usize = 256;
 /// Which connections the device takes and makes.
 pub trait Gate: Send + Sync {
     /// Whether a connection from `remote` that arrived at `local` may stay.
+    /// On a port of both kinds an IPv4 address comes as IPv6 ([`plain`]).
     fn takes(&self, local: SocketAddr, remote: SocketAddr) -> bool;
 
     /// Whether this device may connect to `remote`.

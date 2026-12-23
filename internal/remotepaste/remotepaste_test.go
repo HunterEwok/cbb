@@ -29,7 +29,13 @@ func TestLoad(t *testing.T) {
 	if _, err := Load(dir); err == nil {
 		t.Error("broken settings read")
 	}
-	if _, err := Load(file); err == nil {
-		t.Error("a file read as the state directory")
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(file, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(dir); err == nil {
+		t.Error("a folder read as the settings")
 	}
 }
