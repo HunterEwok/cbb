@@ -215,9 +215,9 @@ fn a_source_pays_for_its_handshakes() {
     let mut n = 0;
     loop {
         let mut tcp = TcpStream::connect(("127.0.0.1", s.port())).unwrap();
-        // One that is refused is closed without a word.
-        tcp.write_all(b"\x16").unwrap();
-        tcp.shutdown(std::net::Shutdown::Write).unwrap();
+        // One that is refused is closed without a word, maybe before this
+        // writes: what counts is what the gate has left.
+        let _ = tcp.write_all(b"\x16").and_then(|()| tcp.shutdown(std::net::Shutdown::Write));
         let _ = tcp.read_to_end(&mut Vec::new());
         n += 1;
         let spent = s.gate().work(crate::budget::Source::at("127.0.0.1".parse().unwrap()), 1.0, w_now(&w)).is_err();

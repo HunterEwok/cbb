@@ -442,12 +442,13 @@ fn a_mailbox_has_its_room() {
     c.put(me, Slot::Copy, 2, 60, &big).ok();
     c.put(me, Slot::Card, 9, 60, b"another room").ok();
     // Small items count for more than they are, and there may be more of
-    // them than a group had devices once.
+    // them than a group had devices once. They live past the time this
+    // takes, so that none goes and gives its room to another.
     for tag in 0..4 {
-        c.put(me, Slot::Copy, tag, 60, b"small").ok();
+        c.put(me, Slot::Copy, tag, 600, b"small").ok();
     }
     let o = me.path();
-    let life = [("CBB-Life", "60")];
+    let life = [("CBB-Life", "600")];
     let mut n = 4;
     loop {
         w.clock.pass(1000);
