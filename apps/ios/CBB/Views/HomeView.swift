@@ -307,7 +307,7 @@ struct SyncSwitches: View {
             let off = model.syncOff
             VStack(alignment: .leading, spacing: 2) {
                 Toggle(isOn: Binding(get: { off == nil }, set: { model.turnSync($0) })) {
-                    Label { Text("Local network") } icon: { Image(systemName: "wifi") }
+                    SwitchLabel(title: Text("Local network"), symbol: "wifi")
                 }
                 if let off {
                     Text(verbatim: Self.syncOffTitle(until: off.until)).font(.caption).foregroundStyle(palette.danger)
@@ -323,7 +323,7 @@ struct SyncSwitches: View {
                         askingAway = true
                     }
                 })) {
-                    Label { Text("Internet") } icon: { Image(systemName: "globe") }
+                    SwitchLabel(title: Text("Internet"), symbol: "globe")
                 }
                 .disabled(off != nil || model.busy)
             }
@@ -343,6 +343,26 @@ struct SyncSwitches: View {
     static func syncOffTitle(until: Date?) -> String {
         guard let until = MuteTime.until(until) else { return String(localized: "Sync off", bundle: .app) }
         return String(localized: "Sync off until \(until)", bundle: .app)
+    }
+}
+
+/// A switch's name with its symbol: beside it, and above it at the
+/// accessibility text sizes. A Label there runs its text around the symbol,
+/// outside the text's own frame, which the accessibility audit reports as
+/// clipped. One layout changes to the other with the same views.
+struct SwitchLabel: View {
+    let title: Text
+    let symbol: String
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: Tokens.spacingSmall))
+        layout {
+            Image(systemName: symbol).accessibilityHidden(true)
+            title.fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

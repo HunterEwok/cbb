@@ -459,7 +459,8 @@ their screens, words and behaviour. What they share:
 - **Switches.** **Local network** (Wi-Fi symbol) turns sync on or off, with a menu of times to turn it
   off for; **Internet** (globe) turns sync over the internet on after a question. They sit in
   the window's or the screen's header, as Apple's guidelines put switches in content, on the
-  iPhone and iPad always under the count of devices online, and the Watch shows the same two.
+  iPhone and iPad always under the count of devices online, with each symbol above its name at the
+  accessibility text sizes, and the Watch shows the same two.
 - **Device card.** A button shows only when the action can be taken now, as the engine lists it in
   `Device.actions` ([core-api.md](core-api.md)); a paired action shows its opposite once taken:
   **Make it an admin** and **Remove admin rights** (`admins.take`, `cbb admin -revoke`), **Make it
