@@ -381,13 +381,15 @@ final class MacModel: ObservableObject {
 
     /// Installs the newest signed release the group passed around, as cbb
     /// update does as the administrator: the installer needs the
-    /// administrator, which the service never is for the app.
+    /// administrator, which the service never is for the app. The update
+    /// brings the app too, which then opens anew.
     func update() async {
         let details = Self.showsErrorDetails
-        await act {
+        let updated = await act {
             _ = try await Admin.run(["update"], details: details)
             return String(localized: "CBB is updated.")
         }
+        if updated { AppUpdate.openAnew(quietly: false) }
     }
 
     /// Moves the group to this Mac with its recovery key, typed from the

@@ -818,7 +818,8 @@ polls status and devices every 4 seconds.
   launch via `SMAppService.mainApp`, toggled by **Open at sign-in**. Opened by the user (Finder,
   Launchpad, Spotlight, or opened again while it runs) it shows the main window; started at sign-in
   it stays in the menu bar, and opens the window once if not in a group. Closing the window leaves
-  it in the menu bar.
+  it in the menu bar. After `cbb update` replaced the app it opens itself anew (`AppUpdate.swift`;
+  [design.md](design.md), "Per platform").
 - **Start window:** When not in a group, offers **Create a group** (`cbb new`), **Join a group**
   (`JoinSheet.swift`: this Mac's own code, the API's `join` with `own_code`, beside a field for a
   window's 6 digits or its pasted `cbb://pair?...` link, and **Scan QR Code** only on a Mac with a

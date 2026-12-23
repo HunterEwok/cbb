@@ -17,7 +17,8 @@
 # Support/cbb-package, a folder that only root may change; its postinstall
 # script checks that, then runs install.sh, as get.sh does with sudo, for the
 # user signed in at the screen, and opens the app in the menu bar.
-# uninstall.sh removes the app and the package's receipt with the rest.
+# uninstall.sh removes the app and the package's receipt with the rest. cbb
+# update installs the app alone from the package.
 set -eu
 
 if [ $# -ne 4 ] && [ $# -ne 5 ]; then
@@ -61,6 +62,7 @@ done
 cp "$here/../update.sh" "$here/../l10n.sh" "$share/"
 cp -R "$here/../l10n" "$share/"
 
+echo "$version" >"$work/scripts/version"
 cat >"$work/scripts/postinstall" <<'EOF'
 #!/bin/sh
 # The package's files are in place; this installs the service from them, as
@@ -96,6 +98,19 @@ for f in "$@"; do
 		;;
 	esac
 done
+# cbb update has installed this release's service and takes the app alone:
+# the file, in a folder only root may change, names the version
+# (member/src/update_os.rs, install_app). It counts once and for half an
+# hour: one left by a cbb update that was cut off never stops a later install.
+only="/Library/Application Support/cbb-update/app-only"
+if [ -n "$(find "$only" -type f -user root -mmin -30 2>/dev/null)" ]; then
+	for_version=$(cat "$only")
+	rm -f "$only"
+	if [ "$for_version" = "$(cat "$(dirname "$0")/version")" ]; then
+		rm -rf "$pkg"
+		exit 0
+	fi
+fi
 user=$(stat -f %Su /dev/console 2>/dev/null || true)
 case $user in root | loginwindow | _mbsetupuser) user= ;; esac
 SUDO_USER=$user sh "$pkg/macos/install.sh" "$pkg/cbb"

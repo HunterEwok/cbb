@@ -797,6 +797,7 @@
  "{} has no {} for this device": "لا يتضمّن {} ملف {} لهذا الجهاز",
  "release.json lists no cbb in {}": "لا يدرج release.json أي cbb في {}",
  "the release came from the group, which no longer answers": "جاء الإصدار من المجموعة، وهي لم تعد تستجيب",
+ "CBB {} is installed, but the app is still the old one: {}": "تم تثبيت CBB {}، لكن التطبيق ما زال قديمًا: {}",
  "cannot unpack {}: {}": "تعذّر فك ضغط {}: {}",
  "{} in {} does not match release.json": "{} في {} لا يطابق release.json",
  "cannot keep a copy of {}": "تعذّر الاحتفاظ بنسخة من {}",

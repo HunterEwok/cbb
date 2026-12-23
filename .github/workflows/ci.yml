@@ -660,6 +660,20 @@ jobs:
           [ ! -e "/Library/Application Support/cbb-package" ]
           # The service's folder is the _cbb account's alone.
           [ -x /usr/local/bin/cbb-helper ] && sudo test -x "/Library/Application Support/cbb-bin/cbb-helper"
+          # cbb update takes the app alone from the package (install_app in
+          # member/src/update_os.rs): the app comes back, the running
+          # service stays, and the mark counts once.
+          daemon() { sudo launchctl print system/tools.cbb | awk '$1 == "pid" {print $3; exit}'; }
+          before=$(daemon)
+          only="/Library/Application Support/cbb-update/app-only"
+          sudo mkdir -p "$(dirname "$only")"
+          printf 0.0.1 | sudo tee "$only" >/dev/null
+          sudo rm -rf /Applications/CBB.app
+          sudo installer -pkg "$RUNNER_TEMP/cbb-0.0.1.pkg" -target / -verboseR
+          [ -x /Applications/CBB.app/Contents/MacOS/CBB ]
+          [ -n "$before" ] && [ "$(daemon)" = "$before" ]
+          [ ! -e "/Library/Application Support/cbb-package" ]
+          sudo test ! -e "$only"
           sudo sh /usr/local/share/cbb/uninstall.sh --purge
           for f in /Applications/CBB.app /usr/local/bin/cbb /usr/local/bin/cbb-helper "/Library/Application Support/cbb" /Library/LaunchDaemons/tools.cbb.plist; do
             if [ -e "$f" ]; then

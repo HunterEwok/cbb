@@ -231,6 +231,9 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
+- On a Mac set up with the `.pkg`, `cbb update` updates the app together with the service, by hand
+  and by the daily timer, and the app opens itself anew. An app from Homebrew or built from source
+  stays with its own tool.
 - The guides about the internet, the README, [parity](docs/parity.md) and
   [devices](docs/reference/devices.md) say which release they describe and what the version after it
   does not do yet. In the [scenario](docs/scenario.md) a new device shows eight digits, which are

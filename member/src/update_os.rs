@@ -157,6 +157,46 @@ pub fn install(root: &Path, bin: &Path) -> Result<()> {
     Err(Error::msg(cbb_core::en!("{} failed: {}", name, failure(&text, &name))))
 }
 
+/// The Mac's installer package of a release (packaging/macos/pkg.sh).
+pub fn package_name(version: &str) -> String {
+    format!("cbb-{version}.pkg")
+}
+
+/// The package's receipt, which macOS keeps while the app it put in
+/// /Applications is there.
+const RECEIPT: &str = "tools.cbb.pkg";
+
+/// Whether the Mac app came with the installer package and is not of this
+/// version. An app put there by hand, or none, is not cbb update's.
+pub fn app_behind(version: &str) -> bool {
+    if !cfg!(target_os = "macos") || !Path::new("/Applications/CBB.app").is_dir() {
+        return false;
+    }
+    Command::new("/usr/sbin/pkgutil")
+        .args(["--pkg-info", RECEIPT])
+        .output()
+        .is_ok_and(|o| o.status.success() && behind(&String::from_utf8_lossy(&o.stdout), version))
+}
+
+/// Whether pkgutil's lines about the receipt name another version.
+fn behind(info: &str, version: &str) -> bool {
+    info.lines().find_map(|l| l.strip_prefix("version: ")).is_some_and(|v| v.trim() != version)
+}
+
+/// Installs the app alone from the checked package at pkg, whose release
+/// the service already runs: the file app-only in the updater's folder,
+/// which only root may change, names the version, and the package's
+/// postinstall then leaves the service be (packaging/macos/pkg.sh). macOS's
+/// installer puts the app in place, as the system lets no other program
+/// change an app. The running app starts itself anew (AppUpdate.swift).
+pub fn install_app(pkg: &Path, version: &str) -> Result<()> {
+    let mark = paths().0.join("app-only");
+    write_atomic(&mark, version.as_bytes(), 0o600)?;
+    let res = run("/usr/sbin/installer", &["-pkg", &pkg.display().to_string(), "-target", "/"]);
+    remove(&mark)?;
+    res
+}
+
 /// The installer's own line about what failed ("install.sh: ..."), or
 /// else its last lines.
 pub fn failure(out: &str, script: &str) -> String {
@@ -417,6 +457,20 @@ mod tests {
         assert_eq!(archive_of("linux", "armv6").as_deref(), Some("cbb-linux-armv6.tar.gz"));
         assert_eq!(archive_of("freebsd", "amd64").as_deref(), Some("cbb-freebsd-amd64.tar.gz"));
         assert_eq!(archive_of("openbsd", "amd64"), None);
+    }
+
+    /// The app is behind when the package's receipt names another version;
+    /// a receipt that names none says nothing.
+    #[test]
+    fn app_by_the_receipt() {
+        let info = "package-id: tools.cbb.pkg\nversion: 0.7.0\nvolume: /\nlocation: \ninstall-time: 1\n";
+        assert!(!behind(info, "0.7.0"));
+        assert!(behind(info, "0.7.1"));
+        assert!(!behind("package-id: tools.cbb.pkg\n", "0.7.1"));
+        assert_eq!(package_name("0.7.1"), "cbb-0.7.1.pkg");
+        if !cfg!(target_os = "macos") {
+            assert!(!app_behind("0.7.1"));
+        }
     }
 
     #[test]

@@ -574,6 +574,57 @@ impl Updater<'_> {
         }
     }
 
+    /// Downloads the release's file asset from the source the release came
+    /// from to path, and checks it against release.json.
+    fn download(&self, source: usize, r: &Release, asset: &release::Asset, path: &Path) -> Result<()> {
+        let max = MAX_ARCHIVE.min(asset.size.max(0) as u64);
+        match (source, self.group) {
+            (FROM_GROUP, Some(g)) => g.get(&asset.sha256, asset.size, path)?,
+            (FROM_GROUP, None) => {
+                return Err(Error::msg(cbb_core::en!("the release came from the group, which no longer answers")));
+            }
+            _ => self.sources[source].fetch_to(&asset.name, &r.version, path, max)?,
+        }
+        let data = fs::read(path).context(cbb_core::en!("cannot read the downloaded archive"))?;
+        r.check_file(&asset.name, &data)
+    }
+
+    /// Installs the Mac app of the release from its installer package, once
+    /// the service runs that release: install gets the package and puts the
+    /// app alone in place (update_os::install_app). The service stays as it
+    /// is when this fails, and the next cbb update tries again. The group
+    /// passes only the service's archives around, so a release that came
+    /// from it leaves the app for an update that reaches a server.
+    pub fn apply_app(&self, source: usize, r: &Release, install: &dyn Fn(&Path) -> Result<()>) -> Result<()> {
+        if source == FROM_GROUP {
+            (self.log)(&cbb_core::said!(
+                "The CBB app waits for a server of the releases; the service is {}.",
+                r.version
+            ));
+            return Ok(());
+        }
+        let name = crate::update_os::package_name(&r.version);
+        let res = (|| {
+            let asset = r
+                .files
+                .iter()
+                .find(|a| a.name == name)
+                .ok_or_else(|| Error::msg(cbb_core::en!("{} is not in the release", name)))?;
+            work_dir(&self.work)?;
+            (self.log)(&cbb_core::said!("Downloading {} ({})...", asset.name, r.version));
+            let file = self.work.join(&asset.name);
+            let _gone = Remove(&file);
+            self.download(source, r, asset, &file)?;
+            install(&file)
+        })();
+        res.map_err(|e: Error| {
+            let m = cbb_core::en!("CBB {} is installed, but the app is still the old one: {}", r.version, e.message());
+            e.context(m)
+        })?;
+        (self.log)(&cbb_core::said!("The CBB app {} is installed.", r.version));
+        Ok(())
+    }
+
     /// Downloads the archive, checks it and the program in it, installs it
     /// with its own installer and waits for the service to report the new
     /// version; otherwise it installs the previous program again and adds
@@ -603,17 +654,7 @@ impl Updater<'_> {
         work_dir(&new)?;
         (self.log)(&cbb_core::said!("Downloading {} ({})...", asset.name, r.version));
         let file = self.work.join(&asset.name);
-        let max = MAX_ARCHIVE.min(asset.size.max(0) as u64);
-        match (source, self.group) {
-            (FROM_GROUP, Some(g)) => g.get(&asset.sha256, asset.size, &file)?,
-            (FROM_GROUP, None) => {
-                return Err(Error::msg(cbb_core::en!("the release came from the group, which no longer answers")));
-            }
-            _ => self.sources[source].fetch_to(&asset.name, &r.version, &file, max)?,
-        }
-        let data = fs::read(&file).context(cbb_core::en!("cannot read the downloaded archive"))?;
-        r.check_file(&asset.name, &data)?;
-        drop(data);
+        self.download(source, r, asset, &file)?;
         // The archive's hash is the signed one, so its names are the
         // project's; tar unpacks it into a folder of its own.
         let out = crate::update_os::unpack(&file, &new).inspect_err(|_| {
@@ -1043,6 +1084,77 @@ mod tests {
         write(dir, "keys.json", &keys);
         write(dir, "release.json", &r);
         write(dir, "stable.json", &ch);
+    }
+
+    /// The Mac app comes from the release's package, checked before it is
+    /// installed; a failure names itself and says that the service is up to
+    /// date, and a release from the group leaves the app alone.
+    #[test]
+    fn the_app_from_the_package() {
+        let dir = tmp("app");
+        let name = crate::update_os::package_name("0.3.0");
+        let pkg = b"the package";
+        let publish_pkg = |listed: &[u8]| {
+            publish_with(
+                &dir,
+                "0.3.0",
+                7,
+                None,
+                |_| {},
+                |r| {
+                    r["files"]
+                        .as_array_mut()
+                        .unwrap()
+                        .push(serde_json::json!({"name": name, "size": listed.len(), "sha256": hex(&sha256(listed))}));
+                },
+            );
+            fs::write(dir.join(&name), pkg).unwrap();
+        };
+        let lines = RefCell::new(Vec::new());
+        let u = Updater {
+            work: dir.join("work"),
+            roots: key(1).root("root-1"),
+            sources: vec![Source::Dir(dir.clone())],
+            installed: "0.3.0".into(),
+            archive: ARCHIVE.into(),
+            programs: Vec::new(),
+            now_ms: NOW,
+            install: &|_, _| panic!("the service is installed again"),
+            healthy: &|_, _| Ok(()),
+            log: &|l| lines.borrow_mut().push(l.to_string()),
+            group: None,
+        };
+        let got = RefCell::new(Vec::new());
+        let install = |p: &Path| -> Result<()> {
+            got.borrow_mut().push(fs::read(p).unwrap());
+            Ok(())
+        };
+        publish_pkg(pkg);
+        let f = u.check(&State::default()).unwrap();
+        assert!(!f.newer);
+        u.apply_app(f.source, &f.release, &install).unwrap();
+        assert_eq!(*got.borrow(), [pkg.to_vec()]);
+        assert!(lines.borrow().last().unwrap().contains("app 0.3.0 is installed"));
+        assert!(!u.work.join(&name).exists(), "the package was left");
+
+        // What macOS's installer said reaches the person.
+        let err = u.apply_app(f.source, &f.release, &|_| Err(Error::msg("no room"))).unwrap_err();
+        assert!(err.message().contains("the app is still the old one") && err.message().contains("no room"), "{err}");
+
+        // From the group: nothing to fetch, nothing installed.
+        u.apply_app(FROM_GROUP, &f.release, &install).unwrap();
+        assert_eq!(got.borrow().len(), 1);
+
+        // Another file under the package's name, then no package at all.
+        publish_pkg(b"the pack4ge");
+        let f = u.check(&State::default()).unwrap();
+        assert!(u.apply_app(f.source, &f.release, &install).is_err());
+        publish_with(&dir, "0.3.0", 7, None, |_| {}, |_| {});
+        let f = u.check(&State::default()).unwrap();
+        let err = u.apply_app(f.source, &f.release, &install).unwrap_err();
+        assert!(err.message().contains("is not in the release"), "{err}");
+        assert_eq!(got.borrow().len(), 1);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     fn base64(b: &[u8]) -> String {

@@ -308,6 +308,31 @@ final class CBBMacTests: XCTestCase {
         XCTAssertNil(MacModel.shownCode("١٢٣٤٥٦"), "only ASCII digits")
     }
 
+    /// The app opens anew only when its bundle on disk names another
+    /// version or build; a bundle half replaced says nothing.
+    func testReplacedApp() throws {
+        let app = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-app-\(UUID().uuidString)")
+        let contents = app.appendingPathComponent("Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: app) }
+        func put(_ info: [String: Any]) throws {
+            try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+                .write(to: contents.appendingPathComponent("Info.plist"))
+        }
+        let running = AppUpdate.version(["CFBundleShortVersionString": "0.7.0", "CFBundleVersion": "70"])
+        XCTAssertEqual(running, "0.7.0 (70)")
+        XCTAssertFalse(AppUpdate.replaced(running, at: app))
+        try put(["CFBundleShortVersionString": "0.7.0", "CFBundleVersion": "70"])
+        XCTAssertFalse(AppUpdate.replaced(running, at: app))
+        XCTAssertFalse(AppUpdate.replaced(nil, at: app))
+        try put(["CFBundleShortVersionString": "0.7.0", "CFBundleVersion": "71"])
+        XCTAssertTrue(AppUpdate.replaced(running, at: app))
+        try put(["CFBundleShortVersionString": "0.7.1", "CFBundleVersion": "70"])
+        XCTAssertTrue(AppUpdate.replaced(running, at: app))
+        try put(["CFBundleName": "CBB"])
+        XCTAssertFalse(AppUpdate.replaced(running, at: app))
+    }
+
     func testAdminFailure() {
         XCTAssertEqual(Admin.failure("0:80: execution error: User canceled. (-128)"), .cancelled)
         XCTAssertEqual(

@@ -2213,7 +2213,16 @@ wire format and the keys are in docs/protocol.md, section 16.
   manager installed it shows that manager's command instead.
 - **The Mac app** comes in the release's installer package (`packaging/macos/pkg.sh`) and
   through Homebrew; it has no updater of its own. Its "Update to X" runs `cbb update`, and
-  for Homebrew's copy it shows brew's command to copy into Terminal instead.
+  for Homebrew's copy it shows brew's command to copy into Terminal instead. Where the
+  package's receipt says that it brought the app, `cbb update` installs the app from the new
+  release's package, checked against the manifest, once the new service answers
+  (`update_os::install_app`). macOS's `installer` does it, since the system lets no other
+  program change an app; the file `app-only` in the updater's folder tells the package to
+  leave the service be. If the app fails, the service stays updated, `cbb update` says why,
+  and the next run tries the app again. The group passes only the service's archives
+  around, so a release that came from it leaves the app for a run that reaches a server. The
+  running app opens anew when its bundle names another version (`AppUpdate.swift`): at once
+  after its own button, else within 15 minutes, with no window open.
 - **Android, sideloaded APK:** the app checks the manifest, downloads the APK, checks its
   SHA-256 and that its signing certificate matches the installed app's, and hands it to
   `PackageInstaller` (`ApkUpdate.kt`, docs/apps.md, "Updates"). On Android 12 and later an
