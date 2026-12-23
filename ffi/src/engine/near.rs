@@ -3,8 +3,8 @@
 
 //! A phone on the local network (docs/bus.md, "Finding each other"): one
 //! thread looks where the phone is and finds the devices of its group there.
-//! The port and the announcement are there only while the app is on the
-//! screen and the exchange of this phone is on.
+//! With the exchange of this phone off it does nothing at all. The port and
+//! the announcement are there only while the app is on the screen as well.
 
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -78,10 +78,14 @@ impl State {
     fn wants(&self, goes_on: bool) -> Does {
         match (self.screen, self.exchange) {
             (true, true) => Does::Serve,
-            (true, false) => Does::Search,
             (false, true) if goes_on => Does::Search,
             _ => Does::Nothing,
         }
+    }
+
+    /// Whether the phone keeps its connections and makes new ones.
+    fn connects(&self, goes_on: bool) -> bool {
+        self.wants(goes_on) != Does::Nothing
     }
 }
 
@@ -110,18 +114,22 @@ impl Near {
     pub fn on_screen(&self, on: bool) -> bool {
         let mut s = lock(&self.0.state);
         s.screen = on;
+        let connects = s.connects(self.0.goes_on);
         self.0.changed.notify_all();
         if !on {
             let waits = |s: &mut State| s.does != s.wants(self.0.goes_on) && !s.over;
             drop(self.0.changed.wait_timeout_while(s, GOODBYE, waits));
         }
-        on || self.0.goes_on
+        connects
     }
 
-    /// The exchange of this phone is on, or off.
-    pub fn exchanges(&self, on: bool) {
-        lock(&self.0.state).exchange = on;
+    /// The exchange of this phone is on, or off. The answer is whether the
+    /// connections go on.
+    pub fn exchanges(&self, on: bool) -> bool {
+        let mut s = lock(&self.0.state);
+        s.exchange = on;
         self.0.changed.notify_all();
+        s.connects(self.0.goes_on)
     }
 }
 

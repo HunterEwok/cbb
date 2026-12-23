@@ -204,8 +204,8 @@ impl Place for App {
         self.near.as_ref().map_or(on, |n| n.on_screen(on))
     }
 
-    fn exchanges(&self, on: bool) {
-        self.near.iter().for_each(|n| n.exchanges(on));
+    fn exchanges(&self, on: bool) -> Option<bool> {
+        self.near.as_ref().map(|n| n.exchanges(on))
     }
 
     fn bug_waits(&self) -> bool {

@@ -25,7 +25,8 @@ All notable changes to cbb are documented in this file. The format follows
   has `-port`, `-peer`, `-no-listen` and `-no-mdns` again, and its status names the port.
 - The core finds the other devices on the phones too ([docs/bus.md](docs/bus.md), "Finding each
   other"), on the iPhone through the system's Bonjour; the apps' own search is gone. A phone opens its
-  port and announces itself only while its app is on the screen and its exchange is on.
+  port and announces itself only while its app is on the screen and its exchange is on. With its
+  exchange off it does nothing on the local network, so the others show it as away.
 - The exchange of a device turns off and on again, for good or for a while, and stays so over a
   restart ([docs/bus.md](docs/bus.md), "The switch"). What is copied there meanwhile stays there.
 - The server with mailboxes ([docs/mailbox.md](docs/mailbox.md)): the program `cbb-mailbox` passes

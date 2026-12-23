@@ -149,9 +149,11 @@ computer on the networks where it met its group (`member/src/networks.rs`,
   it does while the flood lasts.
 - **A phone** opens its port and announces itself only while its app is on the screen and its exchange
   is on, also during a background refresh of the iPhone; when the app leaves the screen, both are gone
-  before `host.pause` answers. With the exchange off it still searches and connects, so that it learns
-  of changes in the group. In the background Android's foreground service, Aurora OS and Sailfish OS
+  before `host.pause` answers. In the background Android's foreground service, Aurora OS and Sailfish OS
   let it search and keep its connections; on iOS and HarmonyOS everything closes.
+- **A phone with its exchange off** does nothing on the local network: no search, no connection, no
+  announcement, no port, and what is open closes. So it learns that the group changed, or that it was
+  removed, only once its exchange is on again.
 - **A phone's networks** are those with a private address that are neither a tunnel nor the mobile
   network. It takes no connection that arrived at another address. It keeps no list of known networks.
 - **On an iPhone** the system's Bonjour searches and announces (`member/src/discovery/bonjour.rs`):
@@ -163,9 +165,10 @@ computer on the networks where it met its group (`member/src/networks.rs`,
 ## The switch
 
 `clip.sync` turns the exchange of this device off, for good or for a while (`core/src/bus/switch.rs`).
-The device stays connected and says so in `hello`: it takes no copies and names none of its own. A
-copy that comes all the same is refused with `off`. What is copied there meanwhile stays there, also
-after the exchange is on again; the group's copy comes then. The others show the device as off.
+A computer stays connected and says so in `hello`: it takes no copies and names none of its own, and
+the others show it as off. A phone leaves the network ("Finding each other"), so the others show it
+as away. A copy that comes all the same is refused with `off`. What is copied there meanwhile stays
+there, also after the exchange is on again; the group's copy comes then.
 
 The record `switch` keeps it over a start, with its end by the time of day. Another device cannot
 turn it yet.

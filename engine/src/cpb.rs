@@ -66,8 +66,11 @@ pub trait Place: Send + Sync {
     }
 
     /// The exchange of this device is on, or off. The engine says it at its
-    /// start and at each change.
-    fn exchanges(&self, _on: bool) {}
+    /// start and at each change. The answer is whether the connections of the
+    /// group go on; None leaves them as they are.
+    fn exchanges(&self, _on: bool) -> Option<bool> {
+        None
+    }
 
     /// Whether a bug report waits for the person.
     fn bug_waits(&self) -> bool;
@@ -130,6 +133,9 @@ struct Inner {
     group: Mutex<Option<Arc<Running>>>,
     /// The way over the local network, once the group runs.
     lan: Option<Lan>,
+    /// Held from a question to the place whether the connections go on until
+    /// it is done, so that a later answer is never undone by an earlier one.
+    linking: Mutex<()>,
     own: button::Own,
     tiles: Mutex<()>,
     /// The devices the app reaches now over a link of its own (host.near).
@@ -166,6 +172,7 @@ impl Cpb {
             place,
             group: Mutex::default(),
             lan,
+            linking: Mutex::default(),
             own: button::Own::default(),
             tiles: Mutex::default(),
             near: Mutex::default(),
@@ -198,7 +205,7 @@ impl Cpb {
             *lock(&inner.group) = Some(Arc::new(running));
             // One that did not start says why by itself.
             if let Ok(off) = inner.ask(|m, _, _| m.off()) {
-                inner.place.exchanges(off.is_none());
+                inner.exchanges(off.is_none());
             }
         }
         Cpb { inner }
@@ -241,7 +248,7 @@ impl Inner {
             }
             Event::Ended(_) => {}
             Event::Switch => {
-                self.place.exchanges(m.off().is_none());
+                self.exchanges(m.off().is_none());
                 self.emit(E::ClipStanding(show::standing(m)));
             }
             Event::Problem(e) => {
@@ -252,6 +259,18 @@ impl Inner {
         }
         self.poke();
         self.count();
+    }
+
+    fn exchanges(&self, on: bool) {
+        self.link(|place| place.exchanges(on));
+    }
+
+    /// Has the connections go on, or closes them, as the place says.
+    fn link(&self, asks: impl FnOnce(&dyn Place) -> Option<bool>) {
+        let _held = lock(&self.linking);
+        if let Some(on) = asks(&*self.place) {
+            self.lan.iter().for_each(if on { Lan::resume } else { Lan::pause });
+        }
     }
 
     /// Wakes those who wait for something in the group.
@@ -438,8 +457,7 @@ impl Engine for Cpb {
             op @ (Op::HostPause(_) | Op::HostResume(_)) => {
                 let group = s.group()?;
                 let on = matches!(op, Op::HostResume(_));
-                let connects = s.place.on_screen(on);
-                s.lan.iter().for_each(if connects { Lan::resume } else { Lan::pause });
+                s.link(|place| Some(place.on_screen(on)));
                 group.wake();
                 done()
             }

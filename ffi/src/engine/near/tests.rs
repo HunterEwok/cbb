@@ -8,16 +8,19 @@ fn state(screen: bool, exchange: bool) -> State {
 }
 
 #[test]
-fn others_find_the_phone_only_on_the_screen_and_with_the_exchange_on() {
+fn the_phone_does_nothing_with_its_exchange_off_and_is_found_only_on_the_screen() {
     for (screen, exchange, goes_on, does) in [
         (true, true, false, Does::Serve),
         (true, true, true, Does::Serve),
-        (true, false, true, Does::Search),
+        (true, false, false, Does::Nothing),
+        (true, false, true, Does::Nothing),
         (false, true, false, Does::Nothing),
         (false, true, true, Does::Search),
         (false, false, true, Does::Nothing),
     ] {
-        assert_eq!(state(screen, exchange).wants(goes_on), does, "{screen} {exchange} {goes_on}");
+        let s = state(screen, exchange);
+        assert_eq!(s.wants(goes_on), does, "{screen} {exchange} {goes_on}");
+        assert_eq!(s.connects(goes_on), does != Does::Nothing, "{screen} {exchange} {goes_on}");
     }
 }
 
@@ -56,7 +59,7 @@ fn the_port_closes_with_the_screen_and_with_the_exchange() -> std::io::Result<()
     let gate = OwnNetworks { own: own.clone(), anywhere: false };
     let lan = Lan::new(clock, Arc::new(|| {}), Box::new(gate), log.clone())?;
     let near = Near::start(lan.clone(), own.clone(), false, log)?;
-    near.exchanges(true);
+    assert!(!near.exchanges(true), "connections while not on the screen");
     std::thread::sleep(STEP * 2);
     assert_eq!(lan.port(), None, "not on the screen yet");
     assert!(near.on_screen(true));
@@ -66,9 +69,11 @@ fn the_port_closes_with_the_screen_and_with_the_exchange() -> std::io::Result<()
     }
     until("no port on the screen", || lan.port().is_some());
     assert!(!lock(&own.0).is_empty());
-    near.exchanges(false);
+    assert!(!near.exchanges(false), "connections with the exchange off");
     until("a port with the exchange off", || lan.port().is_none());
-    near.exchanges(true);
+    assert!(lock(&own.0).is_empty(), "the phone looks where it is with the exchange off");
+    assert!(!near.on_screen(true), "the screen brings connections with the exchange off");
+    assert!(near.exchanges(true));
     until("no port with the exchange on again", || lan.port().is_some());
     // Once it is told, all of it is over.
     assert!(!near.on_screen(false));

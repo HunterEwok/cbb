@@ -44,11 +44,20 @@ impl Vault for File {
 }
 
 /// The program around the engine: it hears whether the device exchanges.
-struct Around(Arc<Mutex<Vec<bool>>>);
+struct Around {
+    exchanges: Arc<Mutex<Vec<bool>>>,
+    /// As a phone, it keeps no connections while the device does not.
+    phone: bool,
+}
 
 impl Place for Around {
-    fn exchanges(&self, on: bool) {
-        self.0.lock().unwrap().push(on);
+    fn on_screen(&self, on: bool) -> bool {
+        on && (!self.phone || self.exchanges.lock().unwrap().last() == Some(&true))
+    }
+
+    fn exchanges(&self, on: bool) -> Option<bool> {
+        self.exchanges.lock().unwrap().push(on);
+        self.phone.then_some(on)
     }
 
     fn call(&self, _: Op, _: &dyn Fn() -> Vec<String>) -> Answer {
@@ -79,6 +88,7 @@ struct Device {
     copies: Arc<Mutex<Vec<String>>>,
     lines: Arc<Mutex<Vec<String>>>,
     exchanges: Arc<Mutex<Vec<bool>>>,
+    phone: bool,
 }
 
 impl Drop for Device {
@@ -90,6 +100,10 @@ impl Drop for Device {
 
 impl Device {
     fn new(tag: &str, device: usize) -> Device {
+        Device::of(tag, device, false)
+    }
+
+    fn of(tag: &str, device: usize, phone: bool) -> Device {
         let dir = std::env::temp_dir().join(format!("cbb-engine-lan-{tag}-{device}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -101,7 +115,7 @@ impl Device {
         drop(disk);
         let id = g.ids[device].0.to_vec();
         let (copies, lines, exchanges) = Default::default();
-        let mut d = Device { engine: None, dir, id, copies, lines, exchanges };
+        let mut d = Device { engine: None, dir, id, copies, lines, exchanges, phone };
         d.on();
         d
     }
@@ -119,6 +133,7 @@ impl Device {
         let clock = Arc::new(move || since.elapsed().as_millis() as u64 + 1);
         let disk = Disk::open(&self.dir, &File).unwrap().expect("the device is in a group");
         let start = Start::of(disk, Box::new(Home { cgnat: false }), clock, log.clone());
+        let around = Around { exchanges: self.exchanges.clone(), phone: self.phone };
         let setup = Setup {
             place: "inapp",
             name: "test".into(),
@@ -132,7 +147,7 @@ impl Device {
             }),
             log,
         };
-        self.engine = Some(Cpb::open(setup, Box::new(Around(self.exchanges.clone())), Some(start)));
+        self.engine = Some(Cpb::open(setup, Box::new(around), Some(start)));
     }
 
     fn call(&self, op: Op) -> R {
@@ -289,6 +304,34 @@ fn the_exchange_is_off() {
     until("the group's copy comes", &[&host, &one], || one.has("not for one"));
     assert_eq!(turn(&one, true, 0), (false, 0));
     assert_eq!(*one.exchanges.lock().unwrap(), [true, false, false, false, true, true]);
+}
+
+/// A phone with its exchange off is on no connection, whatever is found and
+/// whoever comes, also after its app was away and after a start.
+#[test]
+fn a_phone_with_its_exchange_off_is_away() {
+    let (host, mut one) = (Device::new("away", HOST), Device::of("away", ONE, true));
+    let at = host.listen();
+    let switch = |d: &Device, on| d.call(Op::ClipSync(api::ClipSync { on, for_ms: 0 }));
+    let away = |one: &Device| {
+        one.found("host", at);
+        one.call(Op::HostPause(api::HostPause {}));
+        one.call(Op::HostResume(api::HostResume {}));
+        host.found("one", one.listen());
+        let R::HostWait(w) = one.call(Op::HostWait(api::HostWait { timeout_ms: 1_000 })) else { panic!("no answer") };
+        assert!(!w.connected && !host.sees(one), "{:?}", one.lines);
+    };
+    one.found("host", at);
+    meet(&[&host, &one]);
+    switch(&one, false);
+    until("both know", &[&host, &one], || !host.sees(&one) && !one.sees(&host));
+    away(&one);
+    one.off();
+    one.on();
+    away(&one);
+    host.copy("meanwhile");
+    switch(&one, true);
+    until("what it missed arrives", &[&host, &one], || one.has("meanwhile"));
 }
 
 /// The background of a phone waits for a device to connect.
