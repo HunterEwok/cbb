@@ -2013,6 +2013,9 @@ jobs:
       - name: vet and test
         env:
           CBB_SCREENSHOT_OUT: ${{ runner.temp }}/screenshots
+          # The sheet of the dangerous screens in every language, drawn on
+          # Linux (dangerous_test.go).
+          CBB_DANGEROUS_SHEET: ${{ runner.temp }}/dangerous-screens
           # The window's scripts' coverage, for the coverage job's row js-tray.
           CBB_JS_COVERAGE: ${{ runner.os == 'Linux' && format('{0}/coverage-js-tray.info', github.workspace) || '' }}
         shell: bash
@@ -2040,6 +2043,15 @@ jobs:
           name: tray-screenshots
           path: ${{ runner.temp }}/screenshots
           if-no-files-found: ignore
+          retention-days: 7
+      # For a native speaker of each language to read (docs/testing.md,
+      # "Dangerous screens").
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          name: dangerous-screens
+          path: ${{ runner.temp }}/dangerous-screens
+          if-no-files-found: error
           retention-days: 7
       - name: build
         shell: bash
@@ -2144,6 +2156,9 @@ jobs:
         working-directory: apps/android
         # The runner image has the Android SDK; Gradle fetches a missing platform. The app
         # has three builds, full, play and fdroid (docs/apps.md, "F-Droid").
+        env:
+          # The dangerous screens in every language (DangerousScreensTest).
+          CBB_DANGEROUS_SHEET: ${{ runner.temp }}/dangerous-screens
         run: |
           # verifyRoborazziFullDebug is the full build's unit tests with the
           # screenshots compared with app/src/test/screenshots (ScreenshotTest).
@@ -2194,6 +2209,12 @@ jobs:
           name: android-screenshots
           path: apps/android/app/build/outputs/roborazzi
           if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dangerous-screens-android
+          path: ${{ runner.temp }}/dangerous-screens
+          if-no-files-found: error
           retention-days: 7
       # The release APKs, shrunk as a release's, for the mobsf job.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -328,15 +328,16 @@ job's `tray-screenshots` artifact.
 ### Dangerous screens
 
 `TestWindow/dangerous screens` (`apps/desktop/dangerous_test.go`) renders every security-critical
-tray screen in all eight languages into a single HTML review sheet with captions: the six-digit
-pairing code, invitation fingerprint comparison, removing a device, promoting an admin computer,
-conflict and split-group alerts, voiding conflicting histories, moving the group with the recovery
-key, and lost-group warnings. `DangerousScreensTest` on Android Robolectric contributes the
-Android invitation fingerprint, removing a device or main device, conflict alerts, and recovery
-sheet screens.
+tray screen in all eight languages into a single HTML review sheet with captions: what joining
+allows, this computer's code, invitation fingerprint comparison, removing a device, promoting an
+admin computer, conflict and split-group alerts, voiding conflicting histories, moving the group
+with the recovery key, and lost-group warnings. `DangerousScreensTest` on Android Robolectric
+contributes the Android invitation fingerprint, removing a device, and the recovery sheet's screens.
 
-This sheet is for human and native-speaker review before a release and is not pixel-compared. Run
-Android first so the tray test embeds its images into the HTML sheet:
+This sheet is for human and native-speaker review before a release and is not pixel-compared. CI
+draws both on every run and uploads them as the artifacts `dangerous-screens` and
+`dangerous-screens-android`. For one sheet with both, run Android first, so that the tray test embeds
+its images:
 
 ```sh
 export CBB_DANGEROUS_SHEET=/tmp/sheet

@@ -393,7 +393,7 @@
     <string name="recovery_file_warning">Сохранённый файл и есть ключ группы: перенесите его с телефона на бумагу или накопитель в надёжном месте, а здесь удалите.</string>
     <string name="recovery_kept">Сохранил</string>
     <string name="recovery_leave_unsaved">Выйти без сохранения</string>
-    <string name="recovery_made">Сделан %1$s.</string>
+    <string name="recovery_made">Сделан %1$s</string>
     <string name="recovery_page_how">Чтобы перенести группу на другое её устройство: на телефоне выберите в настройках «Перенести группу на этот телефон» и отсканируйте код; на компьютере запустите cbb recovery и введите ключ.</string>
     <string name="recovery_page_keep">Храните этот лист в надёжном месте, отдельно от телефонов. Любой, у кого есть он и устройство группы, может перенести вашу группу на это устройство.</string>
     <string name="recovery_page_title">Ключ восстановления CBB</string>

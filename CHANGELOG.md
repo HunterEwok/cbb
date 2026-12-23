@@ -542,6 +542,7 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone's rights, after its own passcode; the watches of Wear OS and HarmonyOS show the group.
 
 ### Fixed
+- The recovery sheet's date in Russian ended with two dots on the iPhone and Android.
 - An Apple Watch no longer shows itself offline: it is always online to itself, and its app asks
   the iPhone for the state as it is now when it opens.
 - Turning CBB off and on again on the iPhone or the Mac no longer leaves Internet off.
