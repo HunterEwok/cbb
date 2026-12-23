@@ -563,6 +563,8 @@
     <string name="why_devices_sync_off_t">इन पर सिंक बंद है: %1$s।</string>
     <string name="why_host_silent_d">उसे चालू करें और इस नेटवर्क से जोड़ें।</string>
     <string name="why_host_silent_t">समूह का मुख्य डिवाइस %1$s जवाब नहीं दे रहा।</string>
+    <string name="why_key_lost_d">इस डिवाइस पर समूह छोड़ें, फिर दोबारा शामिल हों।</string>
+    <string name="why_key_lost_t">इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</string>
     <string name="why_muted_d">समूह के किसी भरोसेमंद डिवाइस से इसे अनम्यूट करें।</string>
     <string name="why_muted_t">यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>
     <string name="why_muted_until_t">यह डिवाइस %1$s तक म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>

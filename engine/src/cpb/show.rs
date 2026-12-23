@@ -251,10 +251,12 @@ pub fn not_in_group() -> api::Why {
     reason("not_in_group", Level::Stop)
 }
 
-/// The group stopped on this device by an error.
+/// The group stopped on this device by an error. A key that is lost has a
+/// reason of its own: the person leaves the group and joins it again.
 pub fn broken(e: &api::Error) -> api::Why {
     let detail = format!("{}: {} ({})", e.code, e.message, e.details);
-    api::Why { value: e.code.clone(), detail, ..reason("broken", Level::Stop) }
+    let code = if e.code == "records/key_lost" { "key_lost" } else { "broken" };
+    api::Why { value: e.code.clone(), detail, ..reason(code, Level::Stop) }
 }
 
 /// What the local network says of this device.

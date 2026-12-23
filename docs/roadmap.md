@@ -78,9 +78,9 @@ documentation describes them.
   Deck, and running the first published release end to end.
 - **11.** **`cbb` in Rust**: Complete on Linux, macOS, Windows, FreeBSD, and OpenWrt. Remaining:
   additional ESP32 boards beyond the Arduino Nano ESP32 (item 15) on the shared `core/`.
-- **13.** **Device keys in hardware**: The helper makes keys and seals secrets in a TPM 2.0 on Linux and
-  Windows (`internal/tpmkey`, untested on a physical Windows PC); on a Mac `cbb` seals secrets with the
-  Secure Enclave itself (`member/src/sekey.rs`). Remaining: the device's key on the bus in hardware, physical Windows PC testing,
+- **13.** **Device keys in hardware**: `cbb` seals secrets in a TPM 2.0 on Linux and Windows
+  (`member/src/tpm.rs`, untested on physical computers) and with the Secure Enclave on a Mac
+  (`member/src/sekey.rs`); the helper makes keys in the TPM (`internal/tpmkey`). Remaining: the device's key on the bus in hardware, physical Windows PC testing,
   protecting fallback file keys on Linux with `systemd-creds` and on Intel Macs with the system
   keychain, and storing a computer main device's root key in hardware. See
   [Device keys in hardware](#device-keys-in-hardware).
@@ -543,16 +543,16 @@ Current gaps and remaining work:
 
 Partly built (item 13, D-44). Phones keep member, root, and admin keys in the Secure Enclave,
 Android Keystore, OP-TEE (Aurora 5), or HUKS (HarmonyOS). On Linux and Windows computers with TPM 2.0
-the helper makes keys in hardware and seals secrets with them (`internal/tpmkey`; Linux installer
-opens `/dev/tpmrm0` via a systemd drop-in in `packaging/linux/install.sh`), on Macs with Apple
-silicon or a T2 chip `cbb` itself (`member/src/sekey.rs`). The service seals the key of its group's
+`cbb` seals secrets in hardware ([Keys in the TPM](tpm.md); the Linux installer opens `/dev/tpmrm0`
+via a systemd drop-in in `packaging/linux/install.sh`) and the helper makes keys there
+(`internal/tpmkey`), on Macs with Apple silicon or a T2 chip `cbb` does both (`member/src/sekey.rs`). The service seals the key of its group's
 [records](bus.md#records-on-a-disk) this way; its device key [on the bus](bus.md#not-built) is not in
 hardware yet.
 
 Remaining work:
 
-- **Physical Windows PC verification**: Windows TPM 2.0 support (via TBS and Platform Crypto
-  Provider) is tested in CI and a VM, not yet on physical PC hardware.
+- **Verification on physical computers**: `cbb` has used only a software TPM (`swtpm`). Real chips, on
+  Linux with `/dev/tpmrm0` and on Windows through TPM Base Services, are not tried yet.
 - **Protected fallback key files**: On computers without hardware security chips (older PCs,
   Raspberry Pis, Intel Macs without T2), seal file-backed keys with `systemd-creds` on Linux and
   store them in the system keychain on Intel Macs to protect offline disk copies and backups while

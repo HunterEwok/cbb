@@ -769,6 +769,10 @@
         <translation>Kifaa hiki hakimo kwenye kikundi chochote.</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Huu si mwaliko wa CBB.</translation>
     </message>
@@ -1998,6 +2002,10 @@
     <message>
         <source>This device was removed from the group.</source>
         <translation>Kifaa hiki kiliondolewa kwenye kikundi.</translation>
+    </message>
+    <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

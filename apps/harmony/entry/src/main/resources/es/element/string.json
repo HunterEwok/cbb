@@ -391,6 +391,8 @@
     {"name": "why_devices_sync_off_t", "value": "La sincronización está desactivada en: %1$s."},
     {"name": "why_host_silent_d", "value": "Enciéndelo y conéctalo a esta red."},
     {"name": "why_host_silent_t", "value": "El dispositivo principal del grupo, %1$s, no responde."},
+    {"name": "why_key_lost_d", "value": "Sal del grupo en este dispositivo y vuelve a unirte."},
+    {"name": "why_key_lost_t", "value": "El chip de seguridad de este dispositivo no tiene la clave de su grupo."},
     {"name": "why_muted_d", "value": "Quítale el silencio desde un dispositivo de confianza del grupo."},
     {"name": "why_muted_t", "value": "Este dispositivo está silenciado: sus copias no llegan al grupo."},
     {"name": "why_muted_until_t", "value": "Este dispositivo está silenciado hasta %1$s: sus copias no llegan al grupo."},

@@ -28,7 +28,7 @@ func (s *testService) why(t *testing.T) control.WhyReason {
 
 // TestGroupInTheTPM: the key of a group's records is sealed by the TPM, a
 // restart goes on in the group, and the state folder on another computer
-// opens nothing and is left as it is.
+// opens nothing, says that the key is lost and is left as it is.
 func TestGroupInTheTPM(t *testing.T) {
 	tpmtest.Start(t)
 	s := startInGroup(t, "pi")
@@ -45,8 +45,11 @@ func TestGroupInTheTPM(t *testing.T) {
 	// Another computer has another TPM.
 	tpmtest.Start(t)
 	s = restartService(t, s)
-	if w := s.why(t); w.Code != "broken" || w.Value != "records/key" || !strings.Contains(w.Detail, "tpm") {
+	if w := s.why(t); w.Code != "key_lost" || w.Value != "records/key_lost" || !strings.Contains(w.Detail, "another TPM") {
 		t.Errorf("on another computer: %+v", w)
+	}
+	if !s.logged("records/key_lost") {
+		t.Error("the log does not say it")
 	}
 }
 

@@ -16,8 +16,6 @@ import (
 
 	"github.com/HunterEwok/cbb/internal/control"
 	"github.com/HunterEwok/cbb/internal/group"
-	"github.com/HunterEwok/cbb/internal/keyseal"
-	"github.com/HunterEwok/cbb/internal/tpmkey"
 )
 
 // The operations on keys that hardware holds (docs/design.md, "The service
@@ -31,26 +29,7 @@ const (
 	// OpKeySign signs a SHA-256 digest with the key a Sign names; the
 	// answer's payload is the ECDSA signature, DER.
 	OpKeySign = "key-sign"
-	// OpSeal seals a secret with the TPM or the Secure Enclave
-	// (group.Sealer); the request and the answer are a Sealed, the
-	// answer with no blob and its reason where nothing sealed it.
-	OpSeal = "seal"
-	// OpUnseal opens what seal sealed; the request and the answer are a
-	// Sealed.
-	OpUnseal = "unseal"
 )
-
-// Sealed is a secret and the blob the hardware sealed it in, as the state
-// files keep it: key_tpm or key_se. Reason says, when seal gave no blob,
-// which case it is (group.TPMOff and the ones after it), and Why what failed,
-// if anything did.
-type Sealed struct {
-	Secret []byte          `json:"secret,omitempty"`
-	TPM    *tpmkey.Blob    `json:"tpm,omitempty"`
-	SE     json.RawMessage `json:"se,omitempty"`
-	Reason string          `json:"reason,omitempty"`
-	Why    string          `json:"why,omitempty"`
-}
 
 // Key is a device key that hardware holds: where the identity file keeps it,
 // and its public key, SEC1 uncompressed. Why says, when key-new made no key
@@ -80,42 +59,12 @@ func (s *Server) HandleKeys() {
 	s.Handle(OpKeyNew, k.new)
 	s.Handle(OpKeyPublic, k.public)
 	s.Handle(OpKeySign, k.sign)
-	s.Handle(OpSeal, seal)
-	s.Handle(OpUnseal, unseal)
 	a := &attestation{keys: k}
 	s.Handle(OpAttestAndroid, a.android)
 	s.Handle(OpAttestTPM, a.tpm)
 	s.Handle(OpTPMEvidence, a.evidence)
 	s.Handle(OpTPMActivate, a.activate)
 	s.Handle(OpAttestStatus, fetchStatus)
-}
-
-func seal(req *control.Message) (*control.Message, error) {
-	var r Sealed
-	if err := json.Unmarshal(req.Payload, &r); err != nil || len(r.Secret) == 0 {
-		return nil, errors.New("a sealing request that is not understood")
-	}
-	b, err := group.Sealer{}.Seal(r.Secret)
-	if err != nil {
-		return answer(Sealed{Reason: group.TPMFailed, Why: err.Error()})
-	}
-	if b == nil {
-		reason, why := group.WhyNotSealed()
-		return answer(Sealed{Reason: reason, Why: why})
-	}
-	return answer(Sealed{TPM: b.TPM, SE: b.SE})
-}
-
-func unseal(req *control.Message) (*control.Message, error) {
-	var r Sealed
-	if err := json.Unmarshal(req.Payload, &r); err != nil || r.TPM == nil && r.SE == nil {
-		return nil, errors.New("an unsealing request that is not understood")
-	}
-	secret, err := group.Sealer{}.Unseal(&keyseal.Blob{TPM: r.TPM, SE: r.SE})
-	if err != nil {
-		return nil, err
-	}
-	return answer(Sealed{Secret: secret})
 }
 
 func answer(v any) (*control.Message, error) {

@@ -9,6 +9,8 @@
  "cannot reach the CBB service at {}; {}": "无法连接到 {} 处的 CBB 服务；{}",
  "An error stopped the group on this device: {}.": "一个错误使此设备上的群组停止：{}。",
  "The service's log has the cause.": "原因见服务日志。",
+ "This device's security chip does not have the key to its group.": "此设备的安全芯片中没有其群组的密钥。",
+ "If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.": "如果其磁盘原先在另一台电脑中，请将它装回那台电脑。否则，请在此设备上退出群组，然后重新加入。",
  "The group sends no secrets until its root decides.": "在群组根设备作出决定之前，群组不发送机密。",
  "Left the group: cbb pair joins one.": "已退出群组：cbb pair 可加入群组。",
  "Sync is on: copies here go to the group, and the group's copies come here.": "同步已开启：这里的副本发往群组，群组的副本传到这里。",

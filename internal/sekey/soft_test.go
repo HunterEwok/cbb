@@ -5,12 +5,10 @@ package sekey
 
 import (
 	"crypto"
-	"crypto/ecdh"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"testing"
 )
@@ -33,23 +31,8 @@ func (r softRef) sign(d []byte) ([]byte, error) {
 	return ecdsa.SignASN1(rand.Reader, r.k, d)
 }
 
-func (r softRef) agree(pub []byte) ([]byte, error) {
-	if r.fail != nil {
-		return nil, r.fail
-	}
-	k, err := r.k.ECDH()
-	if err != nil {
-		return nil, err
-	}
-	p, err := ecdh.P256().NewPublicKey(pub)
-	if err != nil {
-		return nil, err
-	}
-	return k.ECDH(p)
-}
-
 // soft is a software enclave for a test: it counts the keys it released
-// and makes its keys' sign and agree fail with fail.
+// and makes its keys' sign fail with fail.
 type soft struct {
 	released int
 	fail     error
@@ -95,7 +78,6 @@ func TestSoftEnclave(t *testing.T) {
 		t.Fatal("not available")
 	}
 	checkKeys(t)
-	checkSeal(t)
 	if s.released == 0 {
 		t.Error("released no key")
 	}
@@ -120,14 +102,7 @@ func TestSoftEnclave(t *testing.T) {
 	}
 
 	// An enclave that fails, and one that gives a key off the curve.
-	b, err := Seal([]byte("secret"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	s.fail = errors.New("the enclave failed")
-	if _, err := Unseal(b); err == nil {
-		t.Error("unsealed with a failing enclave")
-	}
 	if k, err := New(); err != nil {
 		t.Fatal(err)
 	} else if _, err := k.Sign(nil, d[:], crypto.SHA256); err == nil {
@@ -141,39 +116,5 @@ func TestSoftEnclave(t *testing.T) {
 	s.pub[0] = 4
 	if _, err := New(); err == nil {
 		t.Error("took a public key off the curve")
-	}
-	if _, err := Seal([]byte("x")); err == nil {
-		t.Error("sealed to a key off the curve")
-	}
-}
-
-func TestUnsealRefuses(t *testing.T) {
-	useSoft(t)
-	b, err := Seal([]byte("secret"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var good sealed
-	_ = json.Unmarshal(b, &good)
-	for name, change := range map[string]func(*sealed){
-		"a version 2":       func(s *sealed) { s.V = 2 },
-		"no ephemeral key":  func(s *sealed) { s.Eph = nil },
-		"a damaged key":     func(s *sealed) { s.Key = s.Key[1:] },
-		"a box too short":   func(s *sealed) { s.Box = s.Box[:5] },
-		"another ephemeral": func(s *sealed) { e, _ := ecdh.P256().GenerateKey(rand.Reader); s.Eph = e.PublicKey().Bytes() },
-	} {
-		s := good
-		s.Key = append([]byte(nil), good.Key...)
-		change(&s)
-		bad, _ := json.Marshal(s)
-		if _, err := Unseal(bad); err == nil {
-			t.Errorf("%s: unsealed", name)
-		}
-	}
-	if _, err := Unseal([]byte("{")); err == nil {
-		t.Error("unsealed broken JSON")
-	}
-	if _, err := sealAEAD(make([]byte, 31), nil, nil); err == nil {
-		t.Error("took a short agreed secret")
 	}
 }

@@ -90,11 +90,12 @@ func TestDescribe(t *testing.T) {
 	}
 	// The other codes of the engine that have words of their own.
 	for code, text := range map[string]string{
-		"clip/too_long": "This text is too long.",
-		"records/newer": "A newer version of CBB saved this group. Update CBB on this device.",
-		"group/already": "This device is already in a group.",
-		"group/none":    "This device is in no group.",
-		"away/consent":  "Allow sync over the internet first.",
+		"clip/too_long":    "This text is too long.",
+		"records/newer":    "A newer version of CBB saved this group. Update CBB on this device.",
+		"records/key_lost": "This device's security chip does not have the key to its group.",
+		"group/already":    "This device is already in a group.",
+		"group/none":       "This device is in no group.",
+		"away/consent":     "Allow sync over the internet first.",
 	} {
 		d.tr[text] = "T:" + text
 		req := &control.RequestError{Msg: "no", Detail: code + ": x"}

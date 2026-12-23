@@ -1126,6 +1126,17 @@ fn a_group_that_does_not_start_says_why_and_the_app_goes_on() {
     a.d.close();
 }
 
+/// Waiting does not help there, so the person is told another thing.
+#[test]
+fn a_lost_key_is_a_reason_of_its_own() {
+    let e = error::refused("records/key_lost", "This device's security chip does not have the key.");
+    let a = App::open(Group::new(), ONE, Some(Err(error::Details::details(e, "another Name"))));
+    let why = a.why();
+    assert_eq!((why[0].code.as_str(), why[0].value.as_str()), ("key_lost", "records/key_lost"));
+    assert!(why[0].detail.contains("another Name"), "{why:?}");
+    a.d.close();
+}
+
 #[test]
 fn a_closed_engine_answers_that_it_stopped() {
     let mut a = App::start(ONE, &[HOST]);

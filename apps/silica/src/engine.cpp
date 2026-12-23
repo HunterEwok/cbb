@@ -111,6 +111,8 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "This text is too long.");
     if (code == QLatin1String("records/newer"))
         return QCoreApplication::translate("Errors", "A newer version of CBB saved this group. Update CBB on this device.");
+    if (code == QLatin1String("records/key_lost"))
+        return QCoreApplication::translate("Errors", "This device's security chip does not have the key to its group.");
     if (code == QLatin1String("group/already"))
         return QCoreApplication::translate("Errors", "This device is already in a group.");
     if (code == QLatin1String("group/none"))

@@ -109,7 +109,7 @@ a group named cbb exists here with members (%s), and no service account; they wo
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	לא הותקן: אפליקציית המגש, שצריכה GTK 4 ו-WebKitGTK 6.0 (Debian ו-Ubuntu: %s; Fedora: %s). התקן אותם והרץ את זה שוב כדי להוסיף אותה.
 could not load the uinput module now; it loads at the next boot	לא ניתן לטעון עכשיו את המודול uinput; הוא ייטען באתחול הבא
 100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	100.64.0.0/10 נחשב לרשת המקומית במכשיר הזה (--home-cgnat on).
-New member and admin keys of this device go into its TPM.	מפתחות חבר ומנהל חדשים של המכשיר הזה נשמרים ב-TPM שלו.
+This device's TPM keeps the key of its group.	ה-TPM של המכשיר הזה שומר את המפתח לקבוצה שלו.
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB משתמש ביציאת TCP %s במקום 8764. אם חומת אש ברשת מגבילה חיבורים נכנסים, אפשר TCP %s מהרשת המקומית.
 the uinput helper did not start; see journalctl -u cbb-uinput	עוזר uinput לא הופעל; ראה journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	סוכן שולחן העבודה של %s לא הופעל מחדש; הוא יופעל בכניסה הבאה שלו
@@ -227,7 +227,7 @@ removing %s and the %s group	מסיר את %s ואת הקבוצה %s
 CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB הוסר. המפתחות שלו נשארים ב-%s להתקנה מחדש; -Purge מסיר אותם.
 cbb for MIPS has no sync over the internet yet (roadmap item 37).	ל־cbb עבור MIPS עדיין אין סנכרון דרך האינטרנט (סעיף 37 במפת הדרכים).
 --no-helper is for Linux	‏--no-helper מיועד ל־Linux בלבד
-cbb runs here with its helper, which may hold its keys; without it cbb cannot use them. Remove it first: %s	כאן cbb פועל עם העוזר שלו, שעשוי להחזיק את המפתחות שלו; בלעדיו cbb לא יכול להשתמש בהם. הסירו אותו קודם: %s
+cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	כאן cbb פועל עם העוזר שלו, ותוכנית ההתקנה הזו לא מסירה את העוזר. הסירו קודם את cbb; הקבוצה שלו נשארת: %s
 --uinput needs cbb's helper, which runs the desktop connector	‏--uinput דורש את העוזר של cbb, שמריץ את המחבר של שולחן העבודה
 the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead	פעולות polkit שמאשרות פעולות ניהול לא נכתבו; היישומים יבקשו במקום זאת את סיסמת המנהל
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	ההרשאות שמאשרות פעולות ניהול לא נכתבו; יישום ה-Mac יבקש במקום זאת את סיסמת המנהל

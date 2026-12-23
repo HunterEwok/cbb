@@ -23,7 +23,7 @@ use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::announces;
 use cbb_core::certs::{new_key, self_signed, signing_key};
 use cbb_core::tls::{self, Session};
-use cbb_engine::cpb::disk::{Disk, Vault, Wrapped};
+use cbb_engine::cpb::disk::{Disk, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::lan::{Home, tls_clock};
 use cbb_engine::cpb::{Cpb, Place, Setup, Start};
 use cbb_engine::{Answer, Engine, error};
@@ -40,7 +40,7 @@ impl Vault for File {
         Ok(None)
     }
 
-    fn unwrap(&self, _: &Wrapped) -> Result<Zeroizing<Vec<u8>>, String> {
+    fn unwrap(&self, _: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
         Err("no key store".into())
     }
 }

@@ -325,7 +325,8 @@ export class Member {
   // The key that wraps the folder's local key, kept in the folder sealed by
   // HUKS (the file folder-key), so the files alone open nothing. Empty
   // when HUKS cannot open it now: the engine then opens nothing a key wrapped,
-  // and a key is never made over one that did not open.
+  // and a key is made only over one that HUKS has lost: the engine then says
+  // so (records/key_lost).
   private async folderKey(dir: string): Promise<Uint8Array> {
     const kept = await folderKey(`${dir}/folder-key`);
     if (kept.ok === undefined) {

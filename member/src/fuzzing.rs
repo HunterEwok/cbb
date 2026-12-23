@@ -47,6 +47,12 @@ pub fn next_frames(data: &[u8]) {
     let _ = crate::next::to_spectrum(&text);
 }
 
+/// What the TPM of this computer answers, or somebody on its wires: nothing
+/// is sealed and nothing opens without the key of the session.
+pub fn tpm(data: &[u8]) {
+    crate::tpm::answers::hold(data);
+}
+
 #[cfg(test)]
 mod seeds {
     use crate::control::{self, Header, Message};
@@ -99,5 +105,14 @@ mod seeds {
         all.extend_from_slice(b"\x7f text \x60");
         super::next_frames(&all);
         mutate(&all, super::next_frames);
+    }
+
+    /// The answers of a chip up to the first one whose HMAC is wrong.
+    #[test]
+    fn the_tpm_target_holds_on_its_seeds() {
+        for all in crate::tpm::answers::seeds() {
+            super::tpm(&all);
+            mutate(&all, super::tpm);
+        }
     }
 }

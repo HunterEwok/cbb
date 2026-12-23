@@ -563,6 +563,8 @@
     <string name="why_devices_sync_off_t">Синхронизация выключена на: %1$s.</string>
     <string name="why_host_silent_d">Включите его и подключите к этой сети.</string>
     <string name="why_host_silent_t">Главное устройство группы, %1$s, не отвечает.</string>
+    <string name="why_key_lost_d">Выйдите из группы на этом устройстве и вступите снова.</string>
+    <string name="why_key_lost_t">В чипе безопасности этого устройства нет ключа к его группе.</string>
     <string name="why_muted_d">Снимите заглушение с доверенного устройства группы.</string>
     <string name="why_muted_t">Это устройство заглушено: его копии не доходят до группы.</string>
     <string name="why_muted_until_t">Это устройство заглушено до %1$s: его копии не доходят до группы.</string>

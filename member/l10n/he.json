@@ -9,6 +9,8 @@
  "cannot reach the CBB service at {}; {}": "אין גישה לשירות של CBB ב־{}; {}",
  "An error stopped the group on this device: {}.": "שגיאה עצרה את הקבוצה במכשיר הזה: {}.",
  "The service's log has the cause.": "הסיבה נמצאת ביומן של השירות.",
+ "This device's security chip does not have the key to its group.": "בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.",
+ "If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.": "אם הדיסק שלו היה במחשב אחר, החזירו אותו לשם. אחרת צאו מהקבוצה במכשיר הזה והצטרפו שוב.",
  "The group sends no secrets until its root decides.": "הקבוצה לא שולחת סודות עד שהמכשיר הראשי שלה יחליט.",
  "Left the group: cbb pair joins one.": "עזבתם את הקבוצה: cbb pair מצטרף לקבוצה.",
  "Sync is on: copies here go to the group, and the group's copies come here.": "הסנכרון פועל: העתקות מכאן הולכות לקבוצה, והעתקות הקבוצה מגיעות לכאן.",

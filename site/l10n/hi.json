@@ -430,6 +430,8 @@
   "Settings, commands and leaving": "सेटिंग्स, आदेश और छोड़ना",
   "The user, the folder and the socket of the server on each system, what is closed to it, and what the service tells it.": "हर सिस्टम पर सर्वर का उपयोगकर्ता, फ़ोल्डर और सॉकेट, उसके लिए क्या बंद है, और सेवा उसे क्या बताती है।",
   "How a device checks the server, asks it, waits, connects again, and what it says when that fails.": "डिवाइस सर्वर की जाँच कैसे करता है, उससे अनुरोध कैसे करता है, प्रतीक्षा और दोबारा कनेक्ट कैसे करता है, और विफल होने पर क्या बताता है।",
+  "Keys in the TPM": "TPM में कुंजियाँ",
+  "How `cbb` uses the TPM of a Linux or Windows computer: the commands, the protected session, how a chip is known again, the errors.": "`cbb` Linux या Windows कंप्यूटर के TPM का उपयोग कैसे करता है: कमांड, सुरक्षित सत्र, चिप को दोबारा कैसे पहचाना जाता है, और त्रुटियाँ।",
   "That server on a hub": "हब पर वह सर्वर",
   "The device's side of that server": "उस सर्वर के लिए डिवाइस का पक्ष",
   "What the devices of a group on the bus say to each other beside copies: the group's settings, commands, what is turned off, leaving.": "कॉपियों के अलावा समूह के डिवाइस बस पर एक-दूसरे से क्या कहते हैं: समूह की सेटिंग्स, आदेश, क्या बंद है और छोड़ना।",

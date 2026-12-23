@@ -539,15 +539,13 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * 32 bytes), kept beside the folder sealed by a Keystore key that never
      * leaves the phone, so that the folder alone opens nothing. Empty when the
      * Keystore cannot open it now: the engine then opens nothing a key
-     * wrapped, and a key is never made over one that did not open.
+     * wrapped, and a key is made only over one the Keystore has lost: the
+     * engine then says so (records/key_lost).
      */
     private fun folderKey(): ByteArray {
         val sealed = SealedFile(File(file.parentFile, FOLDER_KEY_FILE), FOLDER_KEY_ALIAS)
         return try {
-            sealed.read()?.takeIf { it.size == 32 } ?: ByteArray(32).also {
-                java.security.SecureRandom().nextBytes(it)
-                sealed.write(it)
-            }
+            sealed.secret()
         } catch (x: Exception) {
             Log.e(TAG, "the folder's key", x)
             ByteArray(0)

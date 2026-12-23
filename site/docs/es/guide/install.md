@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e4a72c696ddd -->
+<!-- source: a9d2bdacfe7e -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -30,7 +30,7 @@ Puedes pasar opciones adicionales a `get.sh` después de `sh -s --`:
   ```
 
 - **Omitir los cuadros de diálogo de pegado en el escritorio (`--uinput`):** En GNOME y KDE, el pegado remoto pregunta una vez en un cuadro de diálogo del sistema antes de pulsar teclas. Añadir `--uinput` instala `cbb-uinput.service` y carga el módulo del núcleo `uinput` para que Connect Beyond Borders pulse directamente las teclas de pegado (nunca en una pantalla de inicio de sesión o de bloqueo). Esta opción requiere `cbb-helper`.
-- **Dispositivos pequeños sin el ayudante (`--no-helper`):** Deja fuera `cbb-helper` (el programa ayudante que gestiona claves en TPM, portapapeles de escritorio, inyección de teclas del pegado remoto, teclados Bluetooth y mandos de televisor) en dispositivos pequeños que solo sincronizan:
+- **Dispositivos pequeños sin el ayudante (`--no-helper`):** Deja fuera `cbb-helper` (el programa ayudante que gestiona portapapeles de escritorio, inyección de teclas del pegado remoto, teclados Bluetooth y mandos de televisor) en dispositivos pequeños que solo sincronizan:
 
   ```sh
   curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sudo sh -s -- --no-helper

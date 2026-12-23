@@ -429,9 +429,7 @@ pub(crate) mod tests {
                     Vec::new(),
                 ),
                 "attest-status" => Message::new(h, b"{}".to_vec()),
-                "key-new" | "key-public" | "key-sign" | "seal" | "unseal" => {
-                    Message::new(h, key_answer(&m.header.op, &m.payload))
-                }
+                "key-new" | "key-public" | "key-sign" => Message::new(h, key_answer(&m.header.op, &m.payload)),
                 "sleep" => continue,
                 "exit" => std::process::exit(3),
                 _ => Message::new(Header { error: "unknown".into(), ..h }, Vec::new()),
@@ -442,27 +440,18 @@ pub(crate) mod tests {
     }
 
     /// The fake helper's answers about keys (crate::keys): a key held in
-    /// the TPM unless the request names one of the cases below, a
-    /// signature, and secrets it seals and opens.
+    /// the TPM unless the request names one of the cases below, and a
+    /// signature.
     #[cfg(unix)]
     fn key_answer(op: &str, payload: &[u8]) -> Vec<u8> {
         const PUBLIC: &str = "BAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=";
         let req: serde_json::Value = serde_json::from_slice(payload).unwrap_or_default();
         let tpm = req.get("key_tpm").cloned().unwrap_or(serde_json::json!({"blob": "new"}));
-        let ans = match (op, tpm.as_str(), req.get("tpm").and_then(|t| t.as_str())) {
-            ("key-public", Some("two"), _) => serde_json::json!({"key_tpm": "two", "key_se": "AQ==", "public": PUBLIC}),
-            ("key-public", Some("short"), _) => serde_json::json!({"key_tpm": "short", "public": "BQEC"}),
-            ("key-public", Some("none"), _) => serde_json::json!({}),
+        let ans = match (op, tpm.as_str()) {
+            ("key-public", Some("two")) => serde_json::json!({"key_tpm": "two", "key_se": "AQ==", "public": PUBLIC}),
+            ("key-public", Some("short")) => serde_json::json!({"key_tpm": "short", "public": "BQEC"}),
+            ("key-public", Some("none")) => serde_json::json!({}),
             ("key-sign", ..) => return b"signed".to_vec(),
-            ("seal", ..) => match req.get("secret").and_then(|s| s.as_str()) {
-                Some("AA==") => serde_json::json!({"reason": "none"}),
-                Some("AQ==") => serde_json::json!({"reason": "denied", "why": "the TPM: permission denied"}),
-                Some("Ag==") => serde_json::json!({"reason": "failed", "why": "the TPM: gone"}),
-                Some("Aw==") => serde_json::json!({}),
-                _ => serde_json::json!({"tpm": req["secret"]}),
-            },
-            ("unseal", _, Some("empty")) => serde_json::json!({}),
-            ("unseal", ..) => serde_json::json!({"secret": req["tpm"]}),
             _ => serde_json::json!({"key_tpm": tpm, "public": PUBLIC}),
         };
         serde_json::to_vec(&ans).unwrap()

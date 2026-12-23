@@ -15,8 +15,12 @@ impl Dir {
         let dir = std::env::temp_dir().join(format!("cbb-saved-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        testgroup::fill(&dir, ONE, &Hardware { enclave: None, off: false, helper: None, log: Arc::new(|_| {}) })
-            .unwrap();
+        testgroup::fill(
+            &dir,
+            ONE,
+            &Hardware { enclave: None, tpm: crate::tpm::tests::none(), off: false, log: Arc::new(|_| {}) },
+        )
+        .unwrap();
         Dir(dir)
     }
 

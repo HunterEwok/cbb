@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2a2079f5f543 -->
+<!-- source: 7da1bc895e44 -->
 # Funguo na uthibitisho
 
 Kwa yeyote anayetaka kuelewa kila kifaa kinahifadhi wapi funguo zake za kriptografia, jinsi vifaa vinavyothibitisha kuwa funguo zao ziko kwenye maunzi ya usalama, na lini **kuhitaji uthibitisho** katika kikundi chake. Kwa vipimo kamili vya mtandao, tazama [Itifaki](../protocol.md), sehemu ya 17, na [Kriptografia](../cryptography.md).
@@ -20,8 +20,8 @@ Orodha ya vifaa kwenye programu na safu ya `KEYS` ya `cbb status` huonyesha ngaz
 | **Simu au kompyuta kibao ya HarmonyOS 5+** | HUKS (TEE, maunzi) | Uso, alama ya kidole, au PIN (User Authentication Kit) | `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye kifaa hicho pekee baada ya uthibitishaji |
 | **Mac yenye Apple silicon au chipu ya T2** | Secure Enclave (maunzi); siri za ndani na za handaki zimefungwa na Secure Enclave | Touch ID ya macOS au nywila ya msimamizi wa mfumo kupitia ombi la mfumo | `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye Mac hiyo pekee |
 | **Mac ya Intel bila chipu ya T2** | Faili za hali ya huduma (`/Library/Application Support/cbb/state`) | Nywila ya msimamizi wa mfumo wa macOS | `in a file` | Nakala ya faili za funguo ikiwa diski inasomeka; simba kwa FileVault |
-| **Kompyuta ya Linux au Windows yenye TPM 2.0 na `cbb-helper`** | TPM 2.0 (maunzi); siri za ndani na za handaki zimefungwa na TPM | polkit ya Linux au Windows Hello / ombi la msimamizi wa mfumo | `proven hardware` (yenye cheti cha EK ndani ya chipu) au `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye kompyuta hiyo pekee |
-| **Kompyuta ya Linux au Windows bila TPM, FreeBSD, OpenWrt, OPNsense, vifaa vidogo bila `cbb-helper`, Docker** | Faili za hali ya huduma (zinasomeka na akaunti ya huduma pekee) | Haki za msimamizi wa mfumo (`sudo` au terminal ya msimamizi) | `in a file` | Nakala ya faili za funguo ikiwa diski au juzuu inasomeka; simba diski (LUKS, BitLocker) |
+| **Kompyuta ya Linux au Windows yenye TPM 2.0** | TPM 2.0 (maunzi); siri za ndani na za handaki zimefungwa na TPM | polkit ya Linux au Windows Hello / ombi la msimamizi wa mfumo | `proven hardware` (yenye cheti cha EK ndani ya chipu) au `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye kompyuta hiyo pekee |
+| **Kompyuta ya Linux au Windows bila TPM, FreeBSD, OpenWrt, OPNsense, vifaa vidogo, Docker** | Faili za hali ya huduma (zinasomeka na akaunti ya huduma pekee) | Haki za msimamizi wa mfumo (`sudo` au terminal ya msimamizi) | `in a file` | Nakala ya faili za funguo ikiwa diski au juzuu inasomeka; simba diski (LUKS, BitLocker) |
 | **Usakinishaji wa Linux bila root (`--rootless`)** | Faili za mtumiaji katika `~/.local/state/cbb` | Hakuna (programu yoyote ya mtumiaji wako inaweza kuzisoma) | `in a file, rootless` | Programu yoyote inayoendeshwa chini ya akaunti yako inaweza kunakili faili za funguo; kamwe si kifaa kikuu, msimamizi, wala kitovu |
 
 iPhone iliyojiunga na kikundi chake kwa toleo la kabla ya 0.6.4 huhifadhi ufunguo wake wa mwanachama kwenye keychain, si kwenye Secure Enclave, hadi itakapoondoka kwenye kikundi; programu huunda ufunguo huo tena kwenye Secure Enclave kabla haijajiunga tena. Rekodi yake bado inasema `hardware`.

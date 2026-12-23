@@ -430,6 +430,8 @@
   "Settings, commands and leaving": "Ajustes, órdenes y salida",
   "The user, the folder and the socket of the server on each system, what is closed to it, and what the service tells it.": "El usuario, la carpeta y el socket del servidor en cada sistema, qué tiene cerrado y qué le indica el servicio.",
   "How a device checks the server, asks it, waits, connects again, and what it says when that fails.": "Cómo un dispositivo comprueba el servidor, le hace peticiones, espera, se vuelve a conectar y qué indica cuando eso falla.",
+  "Keys in the TPM": "Claves en el TPM",
+  "How `cbb` uses the TPM of a Linux or Windows computer: the commands, the protected session, how a chip is known again, the errors.": "Cómo usa `cbb` el TPM de un ordenador con Linux o Windows: los comandos, la sesión protegida, cómo se reconoce de nuevo un chip y los errores.",
   "That server on a hub": "Ese servidor en un hub",
   "The device's side of that server": "El lado del dispositivo de ese servidor",
   "What the devices of a group on the bus say to each other beside copies: the group's settings, commands, what is turned off, leaving.": "Lo que los dispositivos de un grupo se dicen en el bus además de las copias: los ajustes del grupo, las órdenes, lo que está desactivado y la salida.",

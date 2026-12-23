@@ -92,7 +92,7 @@ For a Wear OS 3 watch paired with that phone, install \`cbb-wear-$version.apk\` 
 the watch (with \`adb install\` over the watch's wireless debugging).
 
 **Small Linux devices** (a router, a Raspberry Pi Zero) take the same installer; \`--no-helper\`
-leaves out \`cbb-helper\`, which such a device without a desktop, a TPM or Bluetooth needs none of:
+leaves out \`cbb-helper\`, which such a device without a desktop or Bluetooth needs none of:
 
 \`\`\`sh
 curl -fsSLo get.sh $repo/releases/download/$tag/get.sh

@@ -147,7 +147,7 @@ hand only for debugging or custom setups.
 Small devices installed without `cbb-helper` (`get.sh --no-helper`; see
 [Small devices](../../member/README.md)) run the same `cbb` binary, paths, and service. Commands
 that require `cbb-helper` report that the helper is missing: `cbb keyboard`, `cbb remote`,
-`cbb paste-helper uinput`, TPM and Secure Enclave keys, and hardware attestations.
+`cbb paste-helper uinput`, and hardware attestations.
 
 In addition to `cbb pair -code` and `cbb service` flags above, `cbb` provides commands for the ZX
 Spectrum Next ([ZX Spectrum Next](../../member/README.md#zx-spectrum-next)):

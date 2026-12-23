@@ -9,6 +9,8 @@
  "cannot reach the CBB service at {}; {}": "no se puede llegar al servicio de CBB en {}; {}",
  "An error stopped the group on this device: {}.": "Un error detuvo el grupo en este dispositivo: {}.",
  "The service's log has the cause.": "La causa está en el registro del servicio.",
+ "This device's security chip does not have the key to its group.": "El chip de seguridad de este dispositivo no tiene la clave de su grupo.",
+ "If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.": "Si su disco estaba en otro ordenador, devuélvelo allí. Si no, sal del grupo en este dispositivo y vuelve a unirte.",
  "The group sends no secrets until its root decides.": "El grupo no envía secretos hasta que decida su raíz.",
  "Left the group: cbb pair joins one.": "Has salido del grupo: cbb pair te une a uno.",
  "Sync is on: copies here go to the group, and the group's copies come here.": "La sincronización está activada: las copias de aquí van al grupo y las del grupo llegan aquí.",

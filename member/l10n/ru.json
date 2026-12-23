@@ -9,6 +9,8 @@
  "cannot reach the CBB service at {}; {}": "служба CBB недоступна по адресу {}; {}",
  "An error stopped the group on this device: {}.": "Ошибка остановила группу на этом устройстве: {}.",
  "The service's log has the cause.": "Причина записана в журнале службы.",
+ "This device's security chip does not have the key to its group.": "В чипе безопасности этого устройства нет ключа к его группе.",
+ "If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.": "Если его диск стоял в другом компьютере, верните диск туда. Иначе выйдите из группы на этом устройстве и вступите снова.",
  "The group sends no secrets until its root decides.": "Группа не отправляет секреты, пока её главное устройство не решит.",
  "Left the group: cbb pair joins one.": "Вы вышли из группы: вступить в группу можно командой cbb pair.",
  "Sync is on: copies here go to the group, and the group's copies come here.": "Синхронизация включена: копии отсюда уходят в группу, а копии группы приходят сюда.",

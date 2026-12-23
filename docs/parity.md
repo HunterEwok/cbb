@@ -43,7 +43,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Text-console helper (`tmux`) | yes (`--console`) | **OS** | **OS** | Intended for headless Linux machines |
 | Uninstall from OS app list | — | **OS** | yes (Settings, Apps) | Linux has no single system app list |
 | Signed binaries and packages | — | Developer ID, notarized, signed `.pkg` with Mac app | Ready; requires Authenticode certificate | Release workflow signs Windows binaries when a certificate secret is present |
-| Hardware-backed device keys | yes (TPM 2.0 via `internal/tpmkey`) | yes (Secure Enclave on Apple silicon or T2 via `member/src/sekey.rs`) | yes (TPM 2.0; not yet tested on physical PC hardware) | Falls back to service-only files when no hardware is present |
+| Hardware-backed device keys | yes (TPM 2.0 via `member/src/tpm.rs` and `internal/tpmkey`) | yes (Secure Enclave on Apple silicon or T2 via `member/src/sekey.rs`) | yes (TPM 2.0; not yet tested on physical PC hardware) | Falls back to service-only files when no hardware is present |
 | Self-update (manual and daily timer) | yes (`cbb update`) | yes (`cbb update` or Homebrew) | yes (`cbb update` or winget) | [Installing: updating](guide/install.md#updating) |
 | Remote paste and quick actions as target | yes | yes | yes | Disabled by default until enabled locally by that device's user |
 | Consent-based firewall rules (`--express` / `-Express` skips prompts) | yes | yes | yes | Prints manual commands for nftables and iptables |

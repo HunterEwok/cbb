@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e4a72c696ddd -->
+<!-- source: a9d2bdacfe7e -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -30,7 +30,7 @@ Unaweza kupitisha chaguo za ziada kwa `get.sh` baada ya `sh -s --`:
   ```
 
 - **Ruka visanduku vya kubandika vya eneo-kazi (`--uinput`):** Kwenye GNOME na KDE, kubandika kwa mbali huuliza mara moja kwenye kisanduku cha mfumo kabla ya kubonyeza vitufe. Kuongeza `--uinput` husakinisha `cbb-uinput.service` na kupakia moduli ya kiini ya `uinput` ili Connect Beyond Borders ibonyeze vitufe vya kubandika moja kwa moja (kamwe si kwenye skrini ya kuingia au ya kufunga). Chaguo hili linahitaji `cbb-helper`.
-- **Vifaa vidogo bila msaidizi (`--no-helper`):** Huacha `cbb-helper` (programu msaidizi inayoshughulikia funguo za TPM, mbao za kunakili za eneo-kazi, uingizaji wa vitufe vya kubandika kwa mbali, kibodi za Bluetooth, na rimoti za TV) kwenye vifaa vidogo vinavyosawazisha tu:
+- **Vifaa vidogo bila msaidizi (`--no-helper`):** Huacha `cbb-helper` (programu msaidizi inayoshughulikia mbao za kunakili za eneo-kazi, uingizaji wa vitufe vya kubandika kwa mbali, kibodi za Bluetooth, na rimoti za TV) kwenye vifaa vidogo vinavyosawazisha tu:
 
   ```sh
   curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sudo sh -s -- --no-helper

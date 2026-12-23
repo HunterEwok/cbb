@@ -77,31 +77,6 @@ func TestKeysInTPM(t *testing.T) {
 	}
 }
 
-// TestSealInTPM: seal seals a secret in the TPM, unseal in a new helper
-// opens it, and a broken request is refused.
-func TestSealInTPM(t *testing.T) {
-	tpmtest.Start(t)
-	group.ReopenTPM()
-	t.Cleanup(group.ReopenTPM)
-	s := New("test")
-	s.HandleKeys()
-	got := exchange(t, s, request(t, OpSeal, 1, Sealed{Secret: []byte("a tunnel key")}))
-	var b Sealed
-	if err := json.Unmarshal(got[1].Payload, &b); err != nil || got[1].Error != "" || b.TPM == nil || b.Secret != nil {
-		t.Fatalf("seal: %v, %+v, %+v", err, got[1].Header, b)
-	}
-	s = New("test")
-	s.HandleKeys()
-	got = exchange(t, s, request(t, OpUnseal, 2, b), request(t, OpUnseal, 3, Sealed{}))
-	var open Sealed
-	if err := json.Unmarshal(got[2].Payload, &open); err != nil || string(open.Secret) != "a tunnel key" {
-		t.Fatalf("unseal: %v, %+v", err, got[2].Header)
-	}
-	if got[3].Error == "" {
-		t.Error("unseal took a request without a blob")
-	}
-}
-
 // TestKeysWithoutHardware: where new keys go into a file, key-new makes
 // none and says why, so that cbb keeps the key in its own file.
 func TestKeysWithoutHardware(t *testing.T) {
@@ -116,16 +91,10 @@ func TestKeysWithoutHardware(t *testing.T) {
 	if k.TPM != nil || k.SE != nil || len(k.Public) != 0 || !strings.Contains(k.Why, group.TPMEnv) {
 		t.Errorf("key-new without hardware: %+v", k)
 	}
-	got = exchange(t, s, request(t, OpSeal, 2, Sealed{Secret: []byte("a tunnel key")}))
-	var b Sealed
-	if err := json.Unmarshal(got[2].Payload, &b); err != nil || got[2].Error != "" || b.TPM != nil || b.SE != nil || b.Reason != group.TPMOff || !strings.Contains(b.Why, group.TPMEnv) {
-		t.Errorf("seal without hardware: %v, %+v, %+v", err, got[2].Header, b)
-	}
 }
 
-// TestKeyRequestsNotUnderstood: a sealing, key or signing request that is
-// no JSON of its kind, a seal of nothing, or a key that does not load is
-// refused; a device key is a P-256 key, so an RSA or P-384 key gives no
+// TestKeyRequestsNotUnderstood: a key or signing request that is no
+// JSON of its kind, or a key that does not load, is refused; a device key is a P-256 key, so an RSA or P-384 key gives no
 // public key.
 func TestKeyRequestsNotUnderstood(t *testing.T) {
 	t.Setenv(group.TPMEnv, "off")
@@ -135,11 +104,10 @@ func TestKeyRequestsNotUnderstood(t *testing.T) {
 		return control.Message{Header: control.Header{Op: op, Seq: seq}, Payload: []byte("not JSON")}
 	}
 	got := exchange(t, s,
-		broken(OpSeal, 1), broken(OpKeyPublic, 2), broken(OpKeySign, 3),
-		request(t, OpSeal, 4, Sealed{}),
-		request(t, OpKeyPublic, 5, group.HeldKey{SE: []byte("a Secure Enclave key, which this computer has not")}),
+		broken(OpKeyPublic, 1), broken(OpKeySign, 2),
+		request(t, OpKeyPublic, 3, group.HeldKey{SE: []byte("a Secure Enclave key, which this computer has not")}),
 	)
-	for seq := uint64(1); seq <= 5; seq++ {
+	for seq := uint64(1); seq <= 3; seq++ {
 		if got[seq].Error == "" {
 			t.Errorf("request %d was taken", seq)
 		}

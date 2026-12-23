@@ -566,6 +566,8 @@
     <string name="why_devices_sync_off_t">Sync is off on: %1$s.</string>
     <string name="why_host_silent_d">Turn it on and bring it to this network.</string>
     <string name="why_host_silent_t">The group\'s main device %1$s does not answer.</string>
+    <string name="why_key_lost_d">Leave the group on this device, then join again.</string>
+    <string name="why_key_lost_t">This device\'s security chip does not have the key to its group.</string>
     <string name="why_muted_d">Unmute it from a trusted device of the group.</string>
     <string name="why_muted_t">This device is muted: its copies do not reach the group.</string>
     <string name="why_muted_until_t">This device is muted until %1$s: its copies do not reach the group.</string>
