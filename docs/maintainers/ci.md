@@ -117,6 +117,12 @@ Companion workflows outside `ci.yml`:
   with `# zizmor: ignore[...]`).
 - Resolve every `zizmor` finding or document a required exception with `# zizmor: ignore[<audit>]`
   stating the reason.
+- In a job that runs Gradle, call
+  [`.github/actions/maven-mirror`](../../.github/actions/maven-mirror/action.yml) before the first
+  `./gradlew`. Gradle then takes Maven Central's files from Google's mirror, because Maven Central
+  refuses a runner that asks often (status 429). `verification-metadata.xml` checks the files as
+  before. A version that Maven Central published within the last hours can be missing from the
+  mirror.
 - Never pass secrets to pull request workflows.
 - Pin Go development tools (`staticcheck`, `govulncheck`, `actionlint`) in `go.mod` and run them
   with `go tool`. Allow them explicitly in

@@ -466,6 +466,8 @@ jobs:
         # gradlew runs gradle-wrapper.jar before anything else, here beside
         # the release key, so it is checked against Gradle's own checksums.
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Google's mirror in place of Maven Central
+        uses: ./.github/actions/maven-mirror # zizmor: ignore[self-repository]
       - name: build the signed APK
         working-directory: apps/android
         # The release key lives in the environment release's secrets (docs/apps.md, "Releasing the
