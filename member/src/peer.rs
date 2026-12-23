@@ -90,7 +90,7 @@ pub fn own_sid() -> Option<String> {
 
 /// The SID of the user at the other end of s, and whether its process runs
 /// in an active session: at the console or over Remote Desktop.
-#[cfg(windows)]
+#[cfg(all(windows, feature = "web"))]
 pub fn sid_at_screen(s: &UnixStream) -> Option<(String, bool)> {
     let pid = s.peer_pid()?;
     let session = win::session_of(pid)?;
@@ -99,7 +99,7 @@ pub fn sid_at_screen(s: &UnixStream) -> Option<(String, bool)> {
 
 /// The session of the process at the other end of s, where the service
 /// shows what a confirmation is for.
-#[cfg(windows)]
+#[cfg(all(windows, feature = "web"))]
 pub fn session(s: &UnixStream) -> Option<u32> {
     win::session_of(s.peer_pid()?)
 }

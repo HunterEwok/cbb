@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 792dc4c67b0f -->
+<!-- source: 544f09c4f544 -->
 # Solución de problemas
 
 Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o devuelvan errores. Cada entrada siguiente indica el **síntoma**, la **causa** y la **solución**.
@@ -58,7 +58,7 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 
 ### Dos dispositivos están en línea pero nunca intercambian copias
 
-- **Causa:** Uno de los dispositivos está en otro grupo, **Sincronizar** está desactivado o un administrador silenció el dispositivo.
+- **Causa:** Uno de los dispositivos está en otro grupo, **Sincronizar** está desactivado o el dispositivo está silenciado.
 - **Solución:**
   - Comprueba **Sincronizar** en ambos dispositivos (`cbb status` o **Inicio** en la app) y asegúrate de que ninguno esté silenciado.
   - Comprueba la etiqueta del grupo en `cbb status`. Si un ordenador está en el grupo equivocado, ejecuta `sudo cbb leave` en él, emparéjalo con el grupo correcto y quita su entrada antigua del grupo equivocado.

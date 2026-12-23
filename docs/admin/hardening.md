@@ -60,7 +60,7 @@ leaves your local network until you turn syncing over the internet on.
 - **Pause syncing or mute untrusted clipboards.** Turn **Sync** off (`cbb sync off`) on a computer
   whose desktop clipboard should stay local while remaining connected (manual `cbb copy` and
   `cbb paste` still work). To prevent a device from sending copies to the group at all, mute it
-  from an admin (`sudo cbb mute -on DEVICE`).
+  from any computer of the group (`sudo cbb mute -on DEVICE`).
 - **Mark secrets and shorten secret lifetimes.** Password manager secrets are skipped
   automatically, and items sent with `cbb copy -secret` stay in memory only and clear when they
   expire (60 seconds by default). To shorten the group's secret lifetime down to 5 seconds, run

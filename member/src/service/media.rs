@@ -45,6 +45,12 @@ impl Forms {
         }
         f
     }
+
+    /// Whether a clipboard that takes these takes all of a copy that has
+    /// `has`.
+    pub fn whole(self, has: Forms) -> bool {
+        if has.files { self.files } else { has.images && self.images || has.html && self.html }
+    }
 }
 
 impl WriteReq {
@@ -52,8 +58,7 @@ impl WriteReq {
     /// text alone; None when it can write nothing of it.
     pub(super) fn to(&self, takes: Forms) -> Option<WriteReq> {
         let Some(has) = self.media else { return Some(self.clone()) };
-        let whole = if has.files { takes.files } else { has.images && takes.images || has.html && takes.html };
-        if whole {
+        if takes.whole(has) {
             return Some(self.clone());
         }
         (!self.text.is_empty()).then(|| WriteReq { kind: Kind::Text, media: None, ..self.clone() })
@@ -168,7 +173,7 @@ impl Service {
 
     /// The ID of the copy whose images or files this computer's clipboard
     /// holds.
-    fn media_held(&self) -> Result<Vec<u8>> {
+    pub(super) fn media_held(&self) -> Result<Vec<u8>> {
         if !self.clipboard.is_media() {
             return Err(Error::msg(cbb_core::en!("the clipboard holds no images or files")));
         }

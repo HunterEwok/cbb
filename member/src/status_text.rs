@@ -49,13 +49,13 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64) -> String {
         let _ = writeln!(w, "{}", tr!("Why it does not sync: {}", why_line(r)));
     }
     if st.muted && st.muted_until_ms == 0 {
-        w.push_str(tr!("An admin muted this device: its copies do not reach the group until an admin unmutes it.\n"));
+        w.push_str(tr!("This device is muted: its copies do not reach the group until it is unmuted.\n"));
     } else if st.muted {
         let _ = writeln!(
             w,
             "{}",
             tr!(
-                "An admin muted this device until {}: its copies do not reach the group until then.",
+                "This device is muted until {}: its copies do not reach the group until then.",
                 crate::cli::local_minute(st.muted_until_ms)
             )
         );
@@ -214,15 +214,15 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "muted" if r.until_ms > 0 => format!(
             "{} {}",
             tr!(
-                "An admin muted this device until {}: its copies do not reach the group.",
+                "This device is muted until {}: its copies do not reach the group.",
                 crate::cli::local_minute(r.until_ms)
             ),
-            tr!("Ask an admin to unmute it.")
+            tr!("cbb unmute -on with this device's name ends it.")
         ),
         "muted" => format!(
             "{} {}",
-            tr!("An admin muted this device: its copies do not reach the group."),
-            tr!("Ask an admin to unmute it.")
+            tr!("This device is muted: its copies do not reach the group."),
+            tr!("cbb unmute -on with this device's name ends it.")
         ),
         "forwarder_down" => format!(
             "{} {}",
@@ -244,7 +244,7 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         ),
         "devices_offline" => tr!("Offline: {}.", r.devices.join(", ")).to_string(),
         "devices_sync_off" => tr!("Sync is off on: {}.", r.devices.join(", ")).to_string(),
-        "devices_muted" => tr!("Muted by an admin: {}.", r.devices.join(", ")).to_string(),
+        "devices_muted" => tr!("Muted: {}.", r.devices.join(", ")).to_string(),
         "update" => tr!("CBB {} is available.", r.value).to_string(),
         other => other.to_string(),
     }
@@ -588,9 +588,10 @@ mod tests {
         assert!(w(&Status { removed: true, frozen: true, ..base.clone() }).contains("was removed from the group"));
         assert!(w(&Status { frozen: true, ..base.clone() }).contains("froze this computer's admin key"));
         assert!(w(&Status { stop: "full".into(), ..base.clone() }).contains("The group is stopped"));
-        assert!(w(&Status { muted: true, ..base.clone() }).contains("until an admin unmutes it"));
+        assert!(w(&Status { muted: true, ..base.clone() }).contains("until it is unmuted"));
         assert!(
-            w(&Status { muted: true, muted_until_ms: now + day, ..base.clone() }).contains("muted this device until")
+            w(&Status { muted: true, muted_until_ms: now + day, ..base.clone() })
+                .contains("This device is muted until")
         );
         assert!(w(&Status { mode: "own".into(), ..base.clone() }).contains("Sync is off until cbb sync on"));
         assert!(

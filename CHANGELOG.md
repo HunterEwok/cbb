@@ -48,7 +48,17 @@ All notable changes to cbb are documented in this file. The format follows
 - New reasons why a device does not sync: the date or time of a device is wrong, an address somebody
   typed is of no device of the group, and this device has not met its group for two weeks or longer.
 - The exchange of a device turns off and on again, for good or for a while, and stays so over a
-  restart ([docs/bus.md](docs/bus.md), "The switch"). What is copied there meanwhile stays there.
+  restart ([docs/bus-group.md](docs/bus-group.md), "The switch"). What is copied there meanwhile stays
+  there.
+- The settings of a group: the main device sets how long copies and secrets live (`cbb ttl`) and which
+  devices are admins, and gives that to every device ([docs/bus-group.md](docs/bus-group.md)).
+- One device tells another what to do: a remote paste of a text, images or files, a quick action, sync
+  on or off, mute, and turning remote paste or the quick actions off
+  ([docs/bus-group.md](docs/bus-group.md), "Commands"). Any device of the group may, not only an admin.
+  A paste or an action never happens twice, and when no answer comes the sender hears that it may have
+  happened.
+- A device leaves its group by itself: it tells the devices that are connected, which show it, and
+  erases its keys and records ([docs/bus-group.md](docs/bus-group.md), "Leaving").
 - The server with mailboxes ([docs/mailbox.md](docs/mailbox.md)): the program `cbb-mailbox` passes
   sealed messages between the devices of a group over the internet and keeps sealed items for a
   device that sleeps. It holds no key of a group. Its settings say what a mailbox may hold, in

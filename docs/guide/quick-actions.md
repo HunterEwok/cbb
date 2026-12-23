@@ -2,10 +2,10 @@
 # Quick actions
 
 For anyone who wants to lock, sleep, restart, shut down, or run a fixed program on a computer from
-an admin phone or another admin computer in the group.
+a phone or another computer in the group.
 
-An **admin** runs a quick action with one tap or one command, and the target computer runs it only
-while that action is on there. Every quick action is on from the moment the computer joins your
+Another device runs a quick action with one tap or one command, and the target computer runs it
+only while that action is on there. Every quick action is on from the moment the computer joins your
 group; its own user turns any of them off locally, and nobody can turn an action on remotely.
 
 ## Built-in actions
@@ -48,21 +48,20 @@ administrator terminal without `sudo` on Windows):
 
    Read what the action allows and type `yes` (or pass `-yes` in scripts).
 
-   **Result:** The action turns on for every admin in your group. On Linux, Connect Beyond Borders
+   **Result:** The action turns on for every device in your group. On Linux, Connect Beyond Borders
    writes `/etc/polkit-1/rules.d/60-cbb.rules` granting the service only the polkit rights needed
    for the enabled actions.
 
-3. Optionally restrict which admins can run an action:
-   - Limit by signer kind with `-by` (`root` for the main device, `phone` for admin phones,
-     `computer` for admin computers, `watch` for a watch signer):
+3. Optionally restrict which devices can run an action:
+   - Limit by kind with `-by` (`root` for the main device, `phone` for phones,
+     `computer` for computers, `watch` for watches):
 
      ```sh
      sudo cbb action enable reboot -by root,phone
      ```
 
-   - By default, `reboot` and `shutdown` accept only admins whose keys live in hardware (a phone,
-     a Mac with Secure Enclave, or a PC with TPM 2.0). To allow admins with file keys too, add
-     `-any-key`:
+   - By default, `reboot` and `shutdown` accept only devices that prove their keys live in hardware.
+     No device can prove that yet, so allow these actions with `-any-key`:
 
      ```sh
      sudo cbb action enable reboot -any-key
@@ -101,9 +100,9 @@ To remove a custom action:
 sudo cbb action remove backup
 ```
 
-## 3. Run an action from an admin
+## 3. Run an action from another device
 
-- **From an admin computer (terminal):**
+- **From a computer (terminal):**
 
   ```sh
   cbb action -on DEVICE NAME
@@ -114,7 +113,7 @@ sudo cbb action remove backup
 
   **Result:** `cbb` prints whether the action ran or why the target refused it.
 
-- **From an admin phone:**
+- **From the main device or an admin phone:**
   1. Open **CBB** and tap the online target computer on **Home**.
   2. Under **Quick actions**, tap the action you want to run.
   3. Confirm with your face, fingerprint, passcode, or (on Aurora OS) your admin PIN. `reboot`
@@ -130,14 +129,15 @@ sudo cbb action remove backup
   sudo cbb action off
   ```
 
-- **Remotely from any admin computer:**
+- **Remotely from any computer in the group:**
 
   ```sh
   sudo cbb action off -on DEVICE     # one computer
   sudo cbb action off -all           # every computer in the group
   ```
 
-- **Remotely from an admin phone:** Open the device page on **Home** and tap **Turn all off**.
+- **Remotely from the main device or an admin phone:** Open the device page on **Home** and tap
+  **Turn all off**.
 
 **Result:** Every quick action on the affected computers turns off immediately. Only each
 computer's own user can turn them on again locally.

@@ -25,11 +25,17 @@ import (
 // group: host, one or two. It knows the others by -peer alone.
 func startMember(t *testing.T, device string, args ...string) *testService {
 	t.Helper()
-	return startFinder(t, device, append(args, "-no-mdns")...)
+	return startMemberEnv(t, device, nil, append(args, "-no-mdns")...)
 }
 
 // startFinder starts such a service that looks for the others by mDNS.
 func startFinder(t *testing.T, device string, args ...string) *testService {
+	t.Helper()
+	return startMemberEnv(t, device, nil, args...)
+}
+
+// startMemberEnv starts such a service with env added to its environment.
+func startMemberEnv(t *testing.T, device string, env []string, args ...string) *testService {
 	t.Helper()
 	bin := rustService(t)
 	dir, err := os.MkdirTemp("", "cb")
@@ -37,7 +43,38 @@ func startFinder(t *testing.T, device string, args ...string) *testService {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	return start(t, bin, device, dir, []string{"CBB_TEST_GROUP=" + device, "CBB_TPM=off"}, args...)
+	return start(t, bin, device, dir, append(env, "CBB_TEST_GROUP="+device, "CBB_TPM=off"), args...)
+}
+
+// startTwo starts the host and another device of the group and waits until
+// they are connected; the other has env added to its environment.
+func startTwo(t *testing.T, env ...string) (host, one *testService) {
+	t.Helper()
+	host = startMember(t, "host", "-port", "0")
+	one = startMemberEnv(t, "one", env, "-no-mdns", "-no-listen", "-peer", host.addr(t))
+	online(t, host, one)
+	return host, one
+}
+
+// nameOf is the name under which s lists other, or itself.
+func (s *testService) nameOf(t *testing.T, other *testService) string {
+	t.Helper()
+	d := s.device(t, other.status(t).Device)
+	if d == nil {
+		t.Fatalf("%s does not list %s", s.name, other.name)
+	}
+	return d.Name
+}
+
+// device is the device with this ID as s lists it, nil without one.
+func (s *testService) device(t *testing.T, id string) *control.Device {
+	t.Helper()
+	all := s.must(t, control.Header{Op: control.OpDevices}, "").Devices
+	i := slices.IndexFunc(all, func(d control.Device) bool { return d.ID == id })
+	if i < 0 {
+		return nil
+	}
+	return &all[i]
 }
 
 // restartMember starts a service again with other arguments.

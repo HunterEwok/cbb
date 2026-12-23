@@ -47,8 +47,8 @@ Connect Beyond Borders protects every copy in layers:
   carries a group-wide lifetime (5 minutes by default for ordinary copies, and 60 seconds for
   secrets). Once that time passes, devices stop writing the copy to clipboards.
 - **Pausing sync**: Each device has a **Sync** switch. Turning **Sync** off keeps your clipboard
-  private to that device while the device stays connected to the group. An admin can also mute a
-  device whose clipboard misbehaves.
+  private to that device while the device stays connected to the group. Another device
+  can also mute one whose clipboard misbehaves.
 
 ## The group
 

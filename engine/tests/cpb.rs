@@ -17,11 +17,13 @@ use std::time::{Duration, Instant};
 
 use cbb_api::v1::{self as api, engine_hello_result::Role, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::clip::Times;
+use cbb_core::bus::command::{Order, Outcome, Set, Switch};
 use cbb_core::bus::member::About;
+use cbb_core::bus::member::Event;
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 use cbb_engine::cpb::content::Shelf;
-use cbb_engine::cpb::{Cpb, Door, Place, Setup, Start};
+use cbb_engine::cpb::{Command, Commander, Cpb, Door, Place, Setup, Start};
 use cbb_engine::state::{Stateful, Timing};
 use cbb_engine::{API, Answer, Dispatcher, error};
 use group::{Group, HOST, ONE, TWO};
@@ -29,10 +31,11 @@ use group::{Group, HOST, ONE, TWO};
 /// How long a test waits for what it expects at most.
 const PATIENCE: Duration = Duration::from_secs(60);
 
-/// The program around the engine: it keeps the arrangement, and answers one
-/// operation of its own.
+/// The program around the engine: it keeps the arrangement, answers one
+/// operation of its own, and carries out the quick action `lock` and pastes.
+/// The last says how forgetting the group ends.
 #[derive(Clone, Default)]
-struct Around(Arc<Mutex<Option<Vec<u8>>>>);
+struct Around(Arc<Mutex<Option<Vec<u8>>>>, Arc<Mutex<Vec<(Commander, Command)>>>, Arc<Mutex<Option<api::Error>>>);
 
 impl Place for Around {
     fn call(&self, op: Op, names: &dyn Fn() -> Vec<String>) -> Answer {
@@ -52,6 +55,18 @@ impl Place for Around {
         true
     }
 
+    fn command(&self, from: &Commander, command: Command) -> Result<(), api::Error> {
+        let result = match &command {
+            Command::Paste(_) => Ok(()),
+            Command::Action(a) if a.id == "lock" => Ok(()),
+            Command::Action(a) if a.id == "break" => panic!("it broke"),
+            Command::Action(_) => Err(error::command_refused("action_missing", "no such action")),
+            _ => Err(error::unavailable("the rest")),
+        };
+        self.1.lock().unwrap().push((from.clone(), command));
+        result
+    }
+
     fn arrangement(&self) -> Option<Vec<u8>> {
         self.0.lock().unwrap().clone()
     }
@@ -59,6 +74,23 @@ impl Place for Around {
     fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error> {
         *self.0.lock().unwrap() = Some(bytes.to_vec());
         Ok(())
+    }
+
+    fn forget_group(&self) -> Result<(), api::Error> {
+        if let Some(e) = self.2.lock().unwrap().take() {
+            return Err(e);
+        }
+        *self.0.lock().unwrap() = None;
+        Ok(())
+    }
+
+    fn notices(&self) -> Vec<api::Notice> {
+        let own = api::Notice { id: "own".into(), kind: "refused".into(), dismissable: true, ..Default::default() };
+        if self.0.lock().unwrap().is_some() { vec![own] } else { Vec::new() }
+    }
+
+    fn dismiss(&self, id: &str) -> bool {
+        id == "own" && self.0.lock().unwrap().take().is_some()
     }
 }
 
@@ -181,6 +213,21 @@ impl App {
         let d = self.d.clone();
         let asked = std::thread::spawn(move || call(&d, op));
         self.until("the answer", |_| asked.is_finished().then_some(()));
+        asked.join().unwrap()
+    }
+
+    /// The same, while the device `other` ends each order with `outcome`.
+    fn wait_with(&mut self, op: Op, other: usize, outcome: &Outcome) -> Answer {
+        let d = self.d.clone();
+        let asked = std::thread::spawn(move || call(&d, op));
+        self.until("the answer", |a| {
+            for e in std::mem::take(&mut a.group.events[other]) {
+                if let Event::Order { from, id, .. } = e {
+                    a.group.member(other).ordered(from, id, outcome.clone()).unwrap();
+                }
+            }
+            asked.is_finished().then_some(())
+        });
         asked.join().unwrap()
     }
 
@@ -317,7 +364,8 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
             assert_eq!((d.os.as_str(), d.os_version.as_str()), ("linux", "Debian 13"));
             assert_eq!(d.mac, "02:00:00:00:0a:ff");
             assert_eq!(d.kind, api::DeviceKind::Computer as i32);
-            assert_eq!(d.actions.is_empty(), me != HOST, "only the host changes the group");
+            let host = ["rename", "remove", "make_admin", "mute"];
+            assert_eq!(d.actions, if me == HOST { &host[..] } else { &host[3..] }, "only the host changes the group");
         }
     }
 }
@@ -614,9 +662,8 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
             open(K::AdmitRequest(p::AdmitRequest::default())),
         ]
     };
-    let unwritten =
-        || vec![Op::CommandSend(api::CommandSend::default()), Op::AwaySet(api::AwaySet { on: true, consent: true })];
-    let host_only = [Op::GroupLifetimes(api::GroupLifetimes::default()), Op::AdminsMake(api::AdminsMake::default())];
+    let unwritten = || vec![Op::AwaySet(api::AwaySet { on: true, consent: true })];
+    let host_only = [Op::GroupKeyLevel(api::GroupKeyLevel::default()), Op::AdminsFreeze(api::AdminsFreeze::default())];
     let mut host = App::start(HOST, &[ONE]);
     host.meet(1);
     let mut member = App::start(ONE, &[HOST]);
@@ -653,8 +700,231 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
         assert_eq!(host.code(op.clone()), "engine/not_written");
         assert_eq!(member.code(op), "rights/not_root");
     }
-    assert_eq!(member.code(Op::GroupLeave(api::GroupLeave::default())), "engine/not_written");
     assert_eq!((host.snapshot(), host.devices().len()), before, "nothing changed");
+}
+
+const LEAVE: Op = Op::GroupLeave(api::GroupLeave { wait_ms: 0, remove_all: false });
+
+/// What could not be erased is a group still, which says why, and the person
+/// may leave once more.
+#[test]
+fn leaving_that_fails_may_be_tried_again() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    let full = api::Error { details: "ENOSPC".into(), ..error::failed("records/unsaved", "The disk is full.") };
+    *a.around.2.lock().unwrap() = Some(full.clone());
+    let e = a.wait(LEAVE).unwrap_err();
+    assert_eq!((&e.code, &e.details), (&full.code, &full.details));
+    let one = a.id(ONE);
+    let met = a.group.member(HOST).devices();
+    assert!(met.iter().any(|d| d.peer.id.0[..] == one[..] && d.left), "the others know it: {met:?}");
+    assert!(a.hello().in_group);
+    assert!(a.why().iter().any(|w| w.code == "broken" && w.detail.contains("ENOSPC")), "{:?}", a.why());
+    assert_eq!(a.code(send("x")), "records/unsaved");
+    let done = api::GroupLeaveResult::default();
+    assert_eq!(a.call(LEAVE), Ok(R::GroupLeave(done)));
+    assert!(!a.hello().in_group);
+    assert_eq!(a.snapshot(), api::GroupSnapshotResult::default());
+    let none = error::no_group().code;
+    assert_eq!([LEAVE, send("x")].map(|op| a.code(op)), [none.clone(), none]);
+    assert!(a.lines.lock().unwrap().iter().any(|l| l == "this device left its group"));
+}
+
+/// The way out of a group whose records do not open.
+#[test]
+fn a_device_leaves_a_group_that_does_not_run() {
+    let broken = error::failed("records/damaged", "The records are damaged.");
+    let a = App::open(Group::new(), ONE, Some(Err(broken)));
+    assert_eq!(a.code(send("x")), "records/damaged");
+    a.call(LEAVE).unwrap();
+    assert!(!a.hello().in_group);
+}
+
+/// The notices of the group and of the program around are one list, and each
+/// closes for good.
+#[test]
+fn the_notices() {
+    let mut a = App::start(HOST, &[ONE, TWO]);
+    a.meet(2);
+    a.around.keep_arrangement(b"x").unwrap();
+    let now = a.group.now;
+    a.group.member(TWO).leave(now, |_| Box::new(|_| {})).unwrap();
+    let get = |a: &App| match a.call(Op::GroupNotices(api::GroupNotices {})) {
+        Ok(R::GroupNotices(n)) => n.notices,
+        r => panic!("{r:?}"),
+    };
+    let notices = a.until("both notices", |a| Some(get(a)).filter(|n| n.len() == 2));
+    let kinds: Vec<&str> = notices.iter().map(|n| n.kind.as_str()).collect();
+    assert_eq!(kinds, ["device_left", "refused"]);
+    let away = a.why().into_iter().filter(|w| w.code == "devices_offline").count();
+    assert_eq!(away, 0, "one that left is not away");
+    let left = a.id(TWO);
+    let state = a.until("the state says it", |a| match a.call(Op::StateGet(api::StateGet {})) {
+        Ok(R::State(s)) => Some(s).filter(|s| s.notices.len() == 2),
+        r => panic!("{r:?}"),
+    });
+    assert!(state.devices.iter().any(|d| d.id == left && d.leaving && !d.online));
+    for n in notices {
+        a.call(Op::GroupDismiss(api::GroupDismiss { id: n.id.clone() })).unwrap();
+        assert_eq!(a.code(Op::GroupDismiss(api::GroupDismiss { id: format!("own{}", n.id) })), "notice/unknown");
+    }
+    assert_eq!(get(&a), []);
+}
+
+fn tell(device: &[u8], command: Command) -> Op {
+    Op::CommandSend(api::CommandSend { device: device.to_vec(), command: Some(command) })
+}
+
+fn paste(text: &str) -> Command {
+    let what = Some(api::command_send::paste::What::Text(text.into()));
+    Command::Paste(api::command_send::Paste { what, enter: true, ..Default::default() })
+}
+
+fn action(id: &str) -> Command {
+    Command::Action(api::command_send::Action { id: id.into() })
+}
+
+/// The app pastes on another device and hears how it ended.
+#[test]
+fn a_command_of_the_app_is_carried_out_and_its_end_comes_back() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    a.meet(2);
+    let two = a.id(TWO);
+    let refused = Outcome::Refused { word: "locked".into(), reason: "nobody is here".into() };
+    let r = |a: Answer| if let Ok(R::CommandSend(r)) = a { r } else { panic!("{a:?}") };
+    let done = r(a.wait_with(tell(&two, paste("ls\n")), TWO, &Outcome::Done));
+    assert_eq!((done.status, done.device.unwrap().id), (api::CommandStatus::Done as i32, two.clone()));
+    let not = a.wait_with(tell(&two, paste("ls\n")), TWO, &refused).unwrap_err();
+    assert_eq!((not.code.as_str(), not.details.as_str()), ("command/locked", "nobody is here"));
+    a.group.stop(TWO);
+    a.until("it is away", |a| a.devices().iter().any(|d| d.id == two && !d.online).then_some(()));
+    let away = a.call(tell(&two, paste("x"))).unwrap_err();
+    assert_eq!((away.code.as_str(), away.details.as_str()), ("commands/not_done", "the device is offline"));
+    assert_eq!(a.code(tell(b"nobody", paste("x"))), "devices/unknown");
+    assert_eq!(a.code(tell(&[9; 32], paste("x"))), "devices/unknown");
+    assert_eq!(a.code(tell(&a.id(ONE), paste("x"))), "api/args", "not on itself");
+    assert_eq!(a.code(Op::CommandSend(api::CommandSend { device: two, command: None })), "api/args");
+}
+
+/// What another device asks for reaches the program around, and it hears how
+/// that ended.
+#[test]
+fn a_command_of_another_device_is_carried_out() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    let me = a.group.ids[ONE];
+    let ask = |a: &mut App, order: Order| {
+        let (ended, now) = (Arc::new(Mutex::new(None)), a.group.now);
+        let end = ended.clone();
+        a.group.member(HOST).command(now, me, order, Box::new(move |o| *end.lock().unwrap() = Some(o))).unwrap();
+        a.until("the command ended", |_| ended.lock().unwrap().clone())
+    };
+    let act = |name: &str| Order::Action(name.into());
+    assert_eq!(ask(&mut a, act("lock")), Outcome::Done);
+    let (from, command) = a.around.1.lock().unwrap().last().cloned().unwrap();
+    assert_eq!((from.device.id, from.host, from.kind), (a.id(HOST), true, api::DeviceKind::Computer));
+    assert_eq!(command, action("lock"));
+    let missing = Outcome::Refused { word: "action_missing".into(), reason: "no such action".into() };
+    assert_eq!(ask(&mut a, act("dance")), missing);
+    let Outcome::Refused { word, reason } = ask(&mut a, act("break")) else { panic!("it broke") };
+    assert!(word.is_empty() && reason.contains("it broke"), "{word}: {reason}");
+    let turn = |switch, on| Order::Set(Set { switch, on, for_ms: 0 });
+    assert_eq!(ask(&mut a, turn(Switch::Paste, false)), Outcome::refused("no_command"));
+    assert_eq!(ask(&mut a, turn(Switch::Actions, true)), Outcome::refused("no_command"));
+    assert!(a.lines.lock().unwrap().iter().any(|l| l.contains("action_missing: no such action")));
+}
+
+/// A device muted by another one says who did it, and ends it itself.
+#[test]
+fn a_mute_shows_on_both_ends_and_the_device_ends_it() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    let (now, me, host) = (a.group.now, a.group.ids[ONE], a.id(HOST));
+    let mute = |for_ms| Order::Set(Set { switch: Switch::Mute, on: true, for_ms });
+    a.group.member(HOST).command(now, me, mute(3_600_000), Box::new(|_| {})).unwrap();
+    let standing = |a: &App| match a.call(Op::ClipStanding(api::ClipStanding {})) {
+        Ok(R::Standing(s)) => s,
+        r => panic!("{r:?}"),
+    };
+    a.until("the app is muted", |a| standing(a).muted.then_some(()));
+    let s = standing(&a);
+    assert!(s.muted_until_ms > 0 && !s.sync_off);
+    assert_eq!(s.by, Some(api::DeviceRef { id: host.clone(), name: format!("device {HOST}") }));
+    let why = a.why();
+    assert_eq!((why[0].code.as_str(), why[0].until_ms), ("muted", s.muted_until_ms));
+    assert_eq!(a.devices()[0].actions, ["unmute"]);
+    a.call(tell(&a.id(ONE), Command::Unmute(api::command_send::Empty {}))).unwrap();
+    assert!(!standing(&a).muted);
+    // The app mutes the other one.
+    let muted = |a: &App| a.devices().into_iter().find(|d| d.id == host).unwrap();
+    assert_eq!(muted(&a).actions, ["mute"]);
+    let r = a.wait(tell(&host, Command::Mute(api::command_send::Mute { for_ms: 60_000 })));
+    assert!(matches!(r, Ok(R::CommandSend(r)) if r.status == api::CommandStatus::Done as i32));
+    a.until("the other shows as muted", |a| muted(a).standing.filter(|s| s.muted && s.muted_until_ms > 0));
+    assert_eq!(muted(&a).actions, ["unmute"]);
+    assert!(a.why().iter().any(|w| w.code == "devices_muted" && w.devices[0].id == host));
+    for (command, off) in [
+        (Command::SyncOff(api::command_send::Mute::default()), true),
+        (Command::SyncOn(api::command_send::Empty {}), false),
+    ] {
+        a.call(tell(&a.id(ONE), command)).unwrap();
+        assert_eq!(standing(&a).sync_off, off);
+    }
+}
+
+/// The host sets how long copies live and who is an admin; every device of
+/// the group shows it.
+#[test]
+fn the_host_sets_the_lifetimes_and_the_admins() {
+    let lives = |copy_ms, secret_ms| Op::GroupLifetimes(api::GroupLifetimes { copy_ms, secret_ms });
+    let make = |device: &[u8]| Op::AdminsMake(api::AdminsMake { device: device.to_vec() });
+    let take = |device: &[u8]| Op::AdminsTake(api::AdminsTake { device: device.to_vec() });
+    let mut host = App::start(HOST, &[ONE]);
+    host.meet(1);
+    let one = host.id(ONE);
+    let snapshot = host.snapshot();
+    assert_eq!((snapshot.copy_ttl_ms, snapshot.secret_ttl_ms), (300_000, 60_000));
+    let set = host.call(lives(Some(600_000), None)).unwrap();
+    assert_eq!(set, R::GroupLifetimes(api::GroupLifetimesResult { copy_ms: 600_000, secret_ms: 60_000 }));
+    host.call(send("ten minutes")).unwrap();
+    let Ok(R::ClipCurrent(c)) = host.call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!("no copy") };
+    assert!(c.copy.unwrap().ttl_ms > 590_000);
+    assert_eq!(host.code(lives(Some(1), None)), "group/lifetime");
+    let device = Some(api::DeviceRef { id: one.clone(), name: format!("device {ONE}") });
+    assert_eq!(host.call(make(&one)).unwrap(), R::AdminsMake(api::AdminsMakeResult { device: device.clone() }));
+    let shown = |a: &App| {
+        let d = a.devices().into_iter().find(|d| d.id == one).unwrap();
+        (d.admin, d.actions)
+    };
+    assert_eq!(shown(&host), (true, ["rename", "remove", "take_admin", "mute"].map(String::from).to_vec()));
+    host.until("the admin has the settings", |a| {
+        let s = a.group.member(ONE).settings().clone();
+        (s.copy_ms == 600_000 && s.is_admin(a.group.ids[ONE])).then_some(())
+    });
+    assert_eq!(host.call(take(&one)).unwrap(), R::AdminsTake(api::AdminsTakeResult { device }));
+    assert_eq!(shown(&host).1[2], "make_admin");
+    assert_eq!(host.code(take(&one)), "rights/take_admin");
+    assert_eq!((host.code(make(&host.id(HOST))), host.code(make(b"x"))), ("devices/unknown".into(), "api/args".into()));
+    assert_eq!(host.call(Op::AdminsResolve(api::AdminsResolve {})), Ok(R::AdminsResolve(Default::default())));
+}
+
+/// An admin sees that it is one, and still changes nothing itself.
+#[test]
+fn an_admin_knows_it_and_changes_no_settings() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    let (now, one) = (a.group.now, a.group.ids[ONE]);
+    a.group.member(HOST).set_admin(now, one, true).unwrap();
+    a.until("the app is an admin's", |a| (a.snapshot().role == Role::Admin as i32).then_some(()));
+    assert_eq!((a.hello().role, a.status().role), (Role::Admin as i32, Role::Admin as i32));
+    assert!(a.devices()[0].admin && a.devices()[1].actions == ["mute"]);
+    for op in [
+        Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(60_000), secret_ms: None }),
+        Op::AdminsTake(api::AdminsTake { device: a.id(ONE) }),
+        Op::AdminsResolve(api::AdminsResolve {}),
+    ] {
+        assert_eq!(a.code(op), "rights/not_root");
+    }
 }
 
 #[test]

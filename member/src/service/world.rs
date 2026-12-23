@@ -6,6 +6,8 @@
 //! test drives. A test waits for what it expects, never for a fixed time.
 
 use cbb_core::bus::clip::Times;
+use cbb_core::bus::command::{Order, Outcome};
+use cbb_core::bus::member::Event;
 use cbb_core::bus::memory::Room;
 use cbb_engine::cpb::{Door, Start};
 
@@ -19,6 +21,8 @@ pub(super) struct World {
     pub svc: Arc<Service>,
     pub dir: PathBuf,
     pub group: Group,
+    /// What this computer told the others to do.
+    pub orders: Vec<Order>,
     me: usize,
     lines: Arc<Mutex<Vec<String>>>,
 }
@@ -79,7 +83,7 @@ impl World {
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let l = lines.clone();
         let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s| l.lock().unwrap().push(s.to_string()));
-        World { svc: Service::new(&cfg, log, false, start).unwrap(), dir, group, me, lines }
+        World { svc: Service::new(&cfg, log, false, start).unwrap(), dir, group, orders: Vec::new(), me, lines }
     }
 
     /// Lets the others work until `f` gives something.
@@ -113,6 +117,35 @@ impl World {
     /// Runs a request of the JSON table.
     pub fn ask(&self, h: Header) -> Result<Message> {
         self.svc.request(&Message::new(h, Vec::new()))
+    }
+
+    /// Runs a request that waits for the other devices, which end each
+    /// order of this computer with `outcome` meanwhile.
+    pub fn tell(&mut self, h: Header, payload: &[u8], outcome: &Outcome) -> Result<Message> {
+        let (svc, m) = (self.svc.clone(), Message::new(h, payload.to_vec()));
+        let asked = std::thread::spawn(move || svc.request(&m));
+        self.until("the answer", |w| {
+            for d in [HOST, ONE, TWO] {
+                for e in std::mem::take(&mut w.group.events[d]) {
+                    if let Event::Order { from, id, order } = e {
+                        w.group.member(d).ordered(from, id, outcome.clone()).unwrap();
+                        w.orders.push(order);
+                    }
+                }
+            }
+            asked.is_finished().then_some(())
+        });
+        asked.join().unwrap()
+    }
+
+    /// Tells this computer to do `order`, as the device `from`.
+    pub fn told(&mut self, from: usize, order: Order) -> Outcome {
+        let (now, me) = (self.group.now, self.group.ids[self.me]);
+        let ended = Arc::new(Mutex::new(None));
+        let end = ended.clone();
+        let end = Box::new(move |o| *end.lock().unwrap() = Some(o));
+        self.group.member(from).command(now, me, order, end).unwrap();
+        self.until("the command ended", |_| ended.lock().unwrap().clone())
     }
 
     /// The code of the engine's error a request ends with.

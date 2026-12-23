@@ -10,7 +10,7 @@ use cbb_core::bytes::hex;
 use cbb_core::why::{Level, Reason};
 use cbb_engine::Engine;
 use cbb_engine::cpb::Command;
-use cbb_engine::error::not_written;
+use cbb_engine::error::{Details, command_refused, failed, not_written};
 use serde_json::{Value, json};
 
 use super::*;
@@ -55,6 +55,7 @@ fn device(d: &api::Device) -> Device {
         Ok(api::DeviceKind::Small) => "board",
         _ => "",
     };
+    let standing = d.standing.clone().unwrap_or_default();
     Device {
         id: hex(&d.id),
         name: if d.display_name.is_empty() { d.name.clone() } else { d.display_name.clone() },
@@ -63,11 +64,13 @@ fn device(d: &api::Device) -> Device {
         os_version: d.os_version.clone(),
         version: d.version.clone(),
         form: form.into(),
-        mode: "shared".into(),
+        mode: if standing.sync_off { "own" } else { "shared" }.into(),
         root: d.root,
         admin: d.admin,
         frozen: d.frozen,
         actions: d.actions.clone(),
+        muted: standing.muted,
+        muted_until_ms: i64::try_from(standing.muted_until_ms).unwrap_or(i64::MAX),
         online: d.online,
         last_seen_ms: i64::try_from(d.last_seen_ms).unwrap_or(0),
         this: d.self_,
@@ -244,13 +247,11 @@ impl Service {
         match self.ask(Op::CommandSend(api::CommandSend { device, command: Some(command) }))? {
             R::CommandSend(r) if r.status == api::CommandStatus::Done as i32 => Ok(d.name.clone()),
             R::CommandSend(r) => {
-                let e = if r.status == api::CommandStatus::RefusedByTarget as i32 {
-                    cbb_engine::error::command_refused(&r.why, &r.reason)
-                } else {
-                    cbb_engine::error::Details::details(
-                        cbb_engine::error::failed("command/failed", "The device could not do it."),
-                        r.reason,
-                    )
+                let e = match r.status() {
+                    api::CommandStatus::RefusedByTarget | api::CommandStatus::Unknown => {
+                        command_refused(&r.why, &r.reason)
+                    }
+                    _ => failed("command/failed", "The device could not do it.").details(r.reason),
                 };
                 let said = format!("{}: {}", d.name, e.message);
                 Err(error(e).context(said))
@@ -312,10 +313,10 @@ impl Service {
     /// cbb paste -on.
     fn paste_on(&self, h: &Header, payload: &[u8]) -> Result<Message> {
         const HERE: &str = cbb_core::en!("remote paste is for another device; this one is where you type");
-        let secret = match h.kind.as_str() {
-            "" | "text" => false,
-            "secret" => true,
-            "media" => return Err(error(not_written("a remote paste of the group's copy"))),
+        let (secret, media) = match h.kind.as_str() {
+            "" | "text" => (false, false),
+            "secret" => (true, false),
+            "media" => (false, true),
             k => return Err(Error::msg(cbb_core::en!("a paste is a text or a secret, not {}", format!("{:?}", k)))),
         };
         let typed = match h.method.as_str() {
@@ -326,13 +327,14 @@ impl Service {
         if h.device.is_empty() {
             return Err(Error::msg(HERE));
         }
-        let text = remotepaste::to_paste(&String::from_utf8_lossy(payload))?;
-        let paste = command_send::Paste {
-            what: Some(command_send::paste::What::Text(text)),
-            secret,
-            r#type: typed,
-            enter: h.enter,
+        let what = if !media {
+            command_send::paste::What::Text(remotepaste::to_paste(&String::from_utf8_lossy(payload))?)
+        } else if h.value.is_empty() {
+            command_send::paste::What::Copy(self.media_held()?)
+        } else {
+            command_send::paste::What::Copy(crate::releases::unhex(&h.value).unwrap_or_default())
         };
+        let paste = command_send::Paste { what: Some(what), secret, r#type: typed, enter: h.enter };
         self.tell_other(h, HERE, Command::Paste(paste))
     }
 
@@ -478,20 +480,18 @@ impl Service {
         self.tell_other(h, HERE, command)
     }
 
-    /// cbb mute and cbb unmute, which name another device.
+    /// cbb mute and cbb unmute, which name a device: another one, or this
+    /// one, whose user may end what another device began.
     fn mute(&self, h: &Header) -> Result<Message> {
-        const HERE: &str = cbb_core::en!(
-            "cbb mute and cbb unmute name another device with -on; cbb sync off turns this device's own sync off"
-        );
         if h.device.is_empty() {
-            return Err(Error::msg(HERE));
+            return Err(Error::msg(cbb_core::en!("cbb mute and cbb unmute name a device with -on")));
         }
         let command = if h.op == "mute" {
             Command::Mute(command_send::Mute { for_ms: for_ms(h.for_ms)? })
         } else {
             Command::Unmute(command_send::Empty {})
         };
-        self.tell_other(h, HERE, command)
+        named(self.tell(&self.find(&h.device)?, command)?)
     }
 
     fn action_on(&self, h: &Header) -> Result<Message> {
@@ -551,6 +551,7 @@ impl Service {
             tvs: peripherals.map(|p| p.tvs).unwrap_or_default(),
             bug: self.bugs.waiting(),
             why: self.why()?,
+            notices: self.notices(),
             ..Default::default()
         };
         if !self.in_group() {
@@ -559,16 +560,23 @@ impl Service {
         let R::EngineStatus(e) = self.ask(Op::EngineStatus(api::EngineStatus {}))? else {
             return Err(other_answer("engine.status"));
         };
+        // Why a group stopped by an error says the error (`here`).
+        let broken = here.why.iter().any(|w| w.code == "broken");
         let g = match self.ask(Op::GroupSnapshot(api::GroupSnapshot {})) {
             Ok(R::GroupSnapshot(g)) => g,
             Ok(_) => return Err(other_answer("group.snapshot")),
-            // Why a group stopped by an error says the error (`here`).
-            Err(_) if here.why.iter().any(|w| w.code == "broken") => api::GroupSnapshotResult::default(),
+            Err(_) if broken => api::GroupSnapshotResult::default(),
             Err(e) => return Err(e),
         };
         let release = self.releases.version(uptime::wall_ms()).unwrap_or_default();
         let update = if crate::releases::offered(&release) { release.clone() } else { String::new() };
         let ms = |v: u64| i64::try_from(v).unwrap_or(i64::MAX);
+        let standing = match self.ask(Op::ClipStanding(api::ClipStanding {})) {
+            Ok(R::Standing(s)) => s,
+            Ok(_) => return Err(other_answer("clip.standing")),
+            Err(_) if broken => api::Standing::default(),
+            Err(e) => return Err(e),
+        };
         let full = g.stop == api::group_snapshot_result::Stop::Full as i32;
         // A group that stopped by an error answers its error and no devices.
         let peers = self.devices().unwrap_or_default().into_iter().filter(|d| d.online && !d.this).collect();
@@ -576,7 +584,10 @@ impl Service {
             device: e.device.map(|d| hex(&d.id)).unwrap_or_default(),
             group: e.group,
             peers,
-            mode: "shared".into(),
+            mode: if standing.sync_off { "own" } else { "shared" }.into(),
+            sync_until_ms: ms(standing.sync_off_until_ms),
+            muted: standing.muted,
+            muted_until_ms: ms(standing.muted_until_ms),
             paste: self.paste_status(),
             removed: here.why.iter().any(|w| w.code == "removed"),
             stop: if full { "full" } else { "" }.into(),
@@ -593,6 +604,15 @@ impl Service {
             quiet: self.quiet(),
             ..here
         })
+    }
+
+    /// The notices of the group and of this computer, as the tray reads them;
+    /// none in no group.
+    fn notices(&self) -> Vec<Value> {
+        let Ok(R::GroupNotices(n)) = self.ask(Op::GroupNotices(api::GroupNotices {})) else { return Vec::new() };
+        let notice =
+            |n: api::Notice| json!({ "id": n.id, "kind": n.kind, "args": n.args, "dismissable": n.dismissable });
+        n.notices.into_iter().map(notice).collect()
     }
 
     /// The names of the group's devices, which a bug report replaces.

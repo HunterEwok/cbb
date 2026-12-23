@@ -72,6 +72,18 @@ impl Place for Around {
         })
     }
 
+    fn forget_group(&self) -> Result<(), api::Error> {
+        self.service()?.forget_group()
+    }
+
+    fn notices(&self) -> Vec<api::Notice> {
+        self.0.upgrade().map(|s| s.refusals.notices(uptime::wall_ms())).unwrap_or_default()
+    }
+
+    fn dismiss(&self, id: &str) -> bool {
+        self.0.upgrade().is_some_and(|s| s.refusals.dismiss(id))
+    }
+
     fn command(&self, from: &Commander, command: Command) -> Result<(), api::Error> {
         self.service()?.carry_out(from, command)
     }
@@ -191,6 +203,39 @@ impl Service {
         }
         let c = api::ClipSend { text: text.to_owned(), secret: kind == Kind::Secret };
         self.engine().call(Op::ClipSend(c)).map(drop).map_err(group::error)
+    }
+
+    /// The refusals the user may lift are others now.
+    pub(super) fn notices_changed(&self) {
+        if let Some(e) = self.engine.get() {
+            e.notices_changed();
+        }
+    }
+
+    /// Forgets the group: its records, and what this computer kept of it.
+    /// Remote paste and the quick actions turn off, since they were allowed to
+    /// the devices of the group that is left; the other settings stay.
+    fn forget_group(&self) -> Result<(), api::Error> {
+        Disk::erase(&self.state_dir)?;
+        self.forget_networks();
+        self.refusals.clear();
+        for name in [ARRANGEMENT, remotepaste::LOG_FILE, actions::LOG_FILE] {
+            let path = self.state_dir.join(name);
+            if let Err(e) = std::fs::remove_file(&path).or_else(|e| match e.kind() {
+                std::io::ErrorKind::NotFound => Ok(()),
+                _ => Err(e),
+            }) {
+                (self.log)(&cbb_core::said!("cbb: {} of the group that is left stays: {}", path.display(), e));
+            }
+        }
+        // The group is gone, so what fails here only goes to the log.
+        if let Err(e) = remotepaste::save(&self.state_dir, remotepaste::Settings::default()) {
+            (self.log)(&cbb_core::said!("cbb: remote paste could not be turned off: {}", e.for_log()));
+        }
+        if let Err(e) = self.actions_off() {
+            (self.log)(&cbb_core::said!("cbb: the quick actions could not be turned off: {}", e.for_log()));
+        }
+        Ok(())
     }
 
     pub(super) fn in_group(&self) -> bool {

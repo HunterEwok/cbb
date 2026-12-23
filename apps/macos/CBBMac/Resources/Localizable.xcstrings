@@ -2347,98 +2347,6 @@
         }
       }
     },
-    "An admin muted this Mac until %@: its copies do not reach the group.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كتم مشرف هذا الـMac حتى %@: لا تصل نسخه إلى المجموعة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un administrador silenció este Mac hasta %@: sus copias no llegan al grupo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מנהל השתיק את ה־Mac הזה עד %@: ההעתקות שלו לא מגיעות לקבוצה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "एक एडमिन ने इस Mac को %@ तक म्यूट किया: इसकी कॉपी समूह तक नहीं पहुँचतीं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Администратор заглушил этот Mac до %@: его копии не доходят до группы."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Msimamizi amenyamazisha Mac hii hadi %@: nakala zake hazifiki kwenye kikundi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "管理员已将这台 Mac 静音至 %@：它的副本不会传到群组。"
-          }
-        }
-      }
-    },
-    "An admin muted this Mac: its copies do not reach the group until an admin unmutes it.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كتم مشرف هذا الـMac: لا تصل نسخه إلى المجموعة حتى يلغي مشرف الكتم."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un administrador silenció este Mac: sus copias no llegan al grupo hasta que un administrador lo reactive."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מנהל השתיק את ה־Mac הזה: ההעתקות שלו לא מגיעות לקבוצה עד שמנהל יבטל את ההשתקה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "एक एडमिन ने इस Mac को म्यूट किया: जब तक कोई एडमिन अनम्यूट न करे, इसकी कॉपी समूह तक नहीं पहुँचतीं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Администратор заглушил этот Mac: его копии не доходят до группы, пока администратор не снимет заглушение."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Msimamizi amenyamazisha Mac hii: nakala zake hazifiki kwenye kikundi hadi msimamizi aondoe unyamazishaji."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "管理员已将这台 Mac 静音：在管理员取消静音之前，它的副本不会传到群组。"
-          }
-        }
-      }
-    },
     "An admin of the group ends it.": {
       "localizations": {
         "ar": {
@@ -10117,6 +10025,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "新合集…"
+          }
+        }
+      }
+    },
+    "No answer from %@. It may have done it: look before you try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا رد من %@. ربما نفّذ الأمر: تحقق قبل المحاولة من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no respondió. Puede que lo haya hecho: compruébalo antes de volver a intentarlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין תשובה מ־%@. ייתכן שהפעולה בוצעה: בדקו לפני שתנסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ से कोई जवाब नहीं आया। हो सकता है यह हो गया हो: फिर से कोशिश करने से पहले देख लें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет ответа от %@. Возможно, действие выполнено: проверьте, прежде чем повторять."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakuna jibu kutoka %@. Huenda ilifanya hivyo: angalia kabla ya kujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没有回应。它可能已经执行：重试前请先查看。"
           }
         }
       }

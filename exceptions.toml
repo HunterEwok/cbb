@@ -804,6 +804,13 @@ review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
+file = "core/tests/commands.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/tests/content.rs"
 what = "dead_code"
 reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"

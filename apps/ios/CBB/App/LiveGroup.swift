@@ -64,7 +64,7 @@ final class LiveGroup: GroupController {
         /// The device a command or a fetch needs is not connected, nor is a
         /// hub that passes it on.
         case notConnected
-        /// An admin muted this phone: its copies do not reach the group.
+        /// This phone is muted: its copies do not reach the group.
         case muted
         /// The device keeps its keys in a file (D-151), or is a rootless
         /// install (D-79): it is never an admin.
@@ -574,7 +574,7 @@ final class LiveGroup: GroupController {
         }
     }
 
-    /// An admin muted or unmuted this phone, or turned its sync off or on;
+    /// Another device muted or unmuted this phone, or turned its sync off or on;
     /// the phone shows it and keeps the mode it means.
     private func standingChanged(_ s: Cbb_Api_V1_Standing) {
         let before = standing
@@ -1426,7 +1426,7 @@ final class LiveGroup: GroupController {
     }
 
     /// Mutes a device for the whole group for forMS milliseconds, 0 for
-    /// until an admin unmutes it, or with on false ends its mute: a command
+    /// until it is unmuted, or with on false ends its mute: a command
     /// signed with this phone's root or admin key after Face ID, passed on
     /// by a hub when this phone is not connected to it.
     func setMuted(_ id: String, _ on: Bool, forMS: Int64 = 0) async throws {
@@ -2049,8 +2049,8 @@ final class LiveGroup: GroupController {
         return !s.syncOff || (until > 0 && until <= UInt64(Self.nowMS)) ? "shared" : m
     }
 
-    /// Until when an admin muted this phone, 0 for until an admin unmutes
-    /// it; nil while it is not muted.
+    /// Until when this phone is muted, 0 for until it is
+    /// unmuted; nil while it is not muted.
     var mutedUntilMS: Int64? {
         guard let s = standing, s.muted else { return nil }
         let until = Int64(clamping: s.mutedUntilMs)

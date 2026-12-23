@@ -26,8 +26,8 @@ export function isMuted(d: DeviceInfo): boolean {
   return app.member.mutedPeers.indexOf(d.id) >= 0;
 }
 
-// An admin mutes a device for the whole group, for a time or until an admin
-// unmutes it (docs/design.md, "Muting a device"), as on the iPhone: one
+// A device is muted for the whole group, for a time or until it is
+// unmuted (docs/design.md, "Muting a device"), as on the iPhone: one
 // Mute, then how long.
 export function muteMenu(ui: UIContext, device: string): void {
   const minutes = [15, 60, 8 * 60, 0];

@@ -22,6 +22,7 @@ use crate::files;
 use crate::peer;
 use crate::remotepaste;
 use crate::uptime;
+use cbb_core::refusal;
 
 mod api;
 mod clipboard;
@@ -215,6 +216,9 @@ struct Service {
     /// This start erased a group of 0.6 (`cbb_engine::erase`), which status
     /// says while the device is in no group.
     left_old: bool,
+    /// The commands this computer refused for a switch of its user, which its
+    /// app offers to turn on.
+    refusals: crate::refusals::Refusals,
     /// The signed release this device holds.
     releases: crate::releases::Releases,
     /// The bug report of a panic before the last restart (src/bugs.rs).
@@ -521,6 +525,7 @@ impl Service {
             )),
             name: cfg.name.clone(),
             left_old,
+            refusals: crate::refusals::Refusals::default(),
             releases,
             bugs: crate::bugs::Bugs::new(&cfg.state_dir),
         });
@@ -568,6 +573,13 @@ impl Service {
         };
         set.set(actions::Action { name: a.name.clone(), on: a.on, by: by.clone(), any_key: a.any_key, command });
         actions::save(&self.state_dir, &set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
+        if a.on {
+            self.refusals.lifted_for(refusal::ACTION_OFF, &a.name);
+        }
+        if a.on && a.any_key {
+            self.refusals.lifted_for(refusal::ACTION_KEY_IN_FILE, &a.name);
+        }
+        self.notices_changed();
         (self.log)(&cbb_core::said!(
             "cbb: the action {} is {} here (by {by:?}, any key {})",
             a.name,
@@ -643,6 +655,9 @@ impl Service {
             remotepaste::Settings { on: true, enter: h.enter, console: h.console, no_lock_check: h.no_lock_check };
         remotepaste::save(&self.state_dir, set)
             .map_err(|e| e.context(cbb_core::en!("saving the remote paste settings")))?;
+        let on = [(true, refusal::PASTE_OFF), (set.enter, refusal::ENTER_OFF), (set.console, refusal::CONSOLE_OFF)];
+        on.iter().filter(|(on, _)| *on).for_each(|(_, word)| self.refusals.lifted(word));
+        self.notices_changed();
         (self.log)(&cbb_core::said!(
             "cbb: remote paste is {} here (enter {}, console {}, no lock check {})",
             h.name,

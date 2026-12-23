@@ -366,12 +366,12 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                 C::Action(a) => (header("action_on", json!({ "name": a.id, "device": d }))?, none()),
                 C::Paste(p) => {
                     let method = if p.r#type { "type" } else { "paste" };
-                    let (kind, text) = match &p.what {
-                        Some(What::Text(t)) => (if p.secret { "secret" } else { "text" }, t.clone()),
-                        Some(What::Copy(_)) => ("media", String::new()),
+                    let (kind, copy, text) = match &p.what {
+                        Some(What::Text(t)) => (if p.secret { "secret" } else { "text" }, String::new(), t.clone()),
+                        Some(What::Copy(id)) => ("media", hex(id), String::new()),
                         None => return Err(need("Say what to paste.")),
                     };
-                    let args = json!({ "device": d, "method": method, "enter": p.enter, "kind": kind });
+                    let args = json!({ "device": d, "method": method, "enter": p.enter, "kind": kind, "value": copy });
                     (header("paste_on", args)?, text.into_bytes())
                 }
                 C::Attest(_) | C::Relay(_) => return Ok(None),

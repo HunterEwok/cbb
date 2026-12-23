@@ -491,6 +491,8 @@ static QString refusal(const QString &why, const QString &name)
         return tr("%1 cannot be a hub.").arg(d);
     if (why == QLatin1String("no_command"))
         return tr("%1 does not have this command.").arg(d);
+    if (why == QLatin1String("no_answer"))
+        return tr("No answer from %1. It may have done it: look before you try again.").arg(d);
     return tr("%1 refused it.").arg(d);
 }
 

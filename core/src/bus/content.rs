@@ -32,6 +32,11 @@ const TIMES: u32 = 3;
 /// How long a device that has the content is waited for.
 const AWAY_MS: u64 = 30_000;
 
+/// The ranges on their way to one device at most, and their bytes; then the
+/// same to all devices, which bounds the memory they take here.
+const TO_ONE: (usize, usize) = (32, 4 << 20);
+const TO_ALL: (usize, usize) = (256, 16 << 20);
+
 /// The images and files this device can give to others.
 pub trait Contents: Send {
     /// `length` bytes from `offset` of the content with this SHA-256, fewer
@@ -238,5 +243,70 @@ impl Fetch {
             }
         }
         Ok(())
+    }
+}
+
+/// The ranges this device gives, on their way in the node.
+#[derive(Default)]
+pub struct Given(Vec<OnItsWay>);
+
+struct OnItsWay {
+    to: DeviceId,
+    /// The node's token of the message.
+    token: u64,
+    length: usize,
+}
+
+impl Given {
+    /// Whether `length` bytes more may go to `to` now. `waits` says whether a
+    /// message is still on its way.
+    pub fn room(&mut self, to: DeviceId, length: usize, waits: impl Fn(u64) -> bool) -> bool {
+        self.0.retain(|g| waits(g.token));
+        let (mut one, mut all) = ((1usize, length), (1usize, length));
+        for g in &self.0 {
+            for sum in [Some(&mut all), (g.to == to).then_some(&mut one)].into_iter().flatten() {
+                *sum = (sum.0.saturating_add(1), sum.1.saturating_add(g.length));
+            }
+        }
+        let within = |sum: (usize, usize), most: (usize, usize)| sum.0 <= most.0 && sum.1 <= most.1;
+        within(one, TO_ONE) && within(all, TO_ALL)
+    }
+
+    pub fn went(&mut self, to: DeviceId, token: u64, length: usize) {
+        self.0.push(OnItsWay { to, token, length });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How many ranges of `length` bytes go before there is no room, to
+    /// devices one after another.
+    fn go(given: &mut Given, devices: u8, length: usize) -> usize {
+        let mut went = 0;
+        for d in (0..devices).cycle() {
+            let to = DeviceId([d; 32]);
+            if !given.room(to, length, |_| true) {
+                break;
+            }
+            given.went(to, went as u64, length);
+            went += 1;
+        }
+        went
+    }
+
+    #[test]
+    fn what_is_given_at_once_has_a_limit_for_one_device_and_for_all() {
+        assert_eq!(go(&mut Given::default(), 1, 1), 32);
+        assert_eq!(go(&mut Given::default(), 1, 1 << 20), 4);
+        assert_eq!(go(&mut Given::default(), 100, 1), 256);
+        let mut given = Given::default();
+        assert_eq!(go(&mut given, 100, 1 << 20), 16);
+        // One that arrived makes room for one.
+        let to = DeviceId([200; 32]);
+        assert!(!given.room(to, 1, |_| true));
+        assert!(given.room(to, 1 << 20, |token| token != 3));
+        assert!(!given.room(to, (1 << 20) + 1, |_| true));
     }
 }

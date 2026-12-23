@@ -380,7 +380,7 @@ final class AppModel: ObservableObject {
         var mayHub = false
         /// A hub that only passes the copies on: none is sealed to it.
         var forwardOnly = false
-        /// An admin muted it: its copies stay its own (design.md, "Muting a
+        /// It is muted: its copies stay its own (design.md, "Muting a
         /// device"). This phone's own, or what a connected device's hello says.
         var muted: Hold?
         /// Sync is off on this phone, until when or until turned on; only on
@@ -2163,6 +2163,7 @@ final class AppModel: ObservableObject {
         case "hub_off": return String(localized: "\(d) becomes a hub once Internet is turned on there.", bundle: .app)
         case "not_a_hub": return String(localized: "\(d) cannot be a hub.", bundle: .app)
         case "no_command": return String(localized: "\(d) does not have this command.", bundle: .app)
+        case "no_answer": return String(localized: "No answer from \(d). It may have done it: look before you try again.", bundle: .app)
         default: return String(localized: "\(d) refused it.", bundle: .app)
         }
     }
@@ -2184,7 +2185,7 @@ final class AppModel: ObservableObject {
             case .hubUnreachable:
                 return String(localized: "The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.", bundle: .app)
             case .notConnected: return String(localized: "The computer is not connected to this phone. Try again when it shows online.", bundle: .app)
-            case .muted: return String(localized: "An admin muted this phone, so its copies stay on it.", bundle: .app)
+            case .muted: return String(localized: "This device is muted: its copies do not reach the group.", bundle: .app)
             case .rootless:
                 return String(localized: "This computer is installed without root, so any of its programs can read its keys. It can never be an admin.", bundle: .app)
             case .belowKeyLevel:

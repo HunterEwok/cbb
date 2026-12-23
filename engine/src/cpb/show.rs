@@ -15,11 +15,6 @@ use cbb_core::bus::node::{Role as BusRole, StopReason};
 
 use super::Setup;
 
-/// How long a copy and a secret live in a group whose settings say nothing
-/// else.
-const COPY_MS: u64 = 300_000;
-const SECRET_MS: u64 = 60_000;
-
 /// What the devices are called: another device by the name the group owner
 /// gave it, this one by its own.
 pub struct Names {
@@ -52,20 +47,23 @@ impl Names {
 pub fn role(m: &Member<'_>) -> Role {
     match m.standing().role {
         BusRole::Host | BusRole::HostAfterClosure => Role::Root,
+        BusRole::Member if m.standing().me.is_some_and(|me| m.settings().is_admin(me)) => Role::Admin,
         BusRole::Member | BusRole::NewDevice => Role::Member,
         // One that stopped no longer knows what it was.
         BusRole::Outside | BusRole::Stopped => Role::Unspecified,
     }
 }
 
-pub fn copy(h: &Held, now: u64, names: &Names) -> api::Copy {
+/// The copy `h` of the device `m`.
+pub fn copy(m: &Member<'_>, h: &Held, now: u64, names: &Names) -> api::Copy {
     let hidden = h.text.is_none();
+    let (copy_ms, secret_ms) = (m.settings().copy_ms, m.settings().secret_ms);
     let (kind, life) = match (h.secret, &h.media) {
-        (true, _) if hidden => (api::CopyKind::SecretHidden, SECRET_MS),
-        (true, _) => (api::CopyKind::Secret, SECRET_MS),
-        (false, None) => (api::CopyKind::Text, COPY_MS),
-        (false, Some(m)) if m.files() => (api::CopyKind::Files, COPY_MS),
-        (false, Some(_)) => (api::CopyKind::Media, COPY_MS),
+        (true, _) if hidden => (api::CopyKind::SecretHidden, secret_ms),
+        (true, _) => (api::CopyKind::Secret, secret_ms),
+        (false, None) => (api::CopyKind::Text, copy_ms),
+        (false, Some(m)) if m.files() => (api::CopyKind::Files, copy_ms),
+        (false, Some(_)) => (api::CopyKind::Media, copy_ms),
     };
     api::Copy {
         id: h.id.0.to_vec(),
@@ -94,10 +92,16 @@ pub fn time_of_day() -> Option<u64> {
 /// The first of January 2026: no clock that is right says an earlier time.
 const FIRST_MS: u64 = 1_767_225_600_000;
 
-/// Whether this device exchanges copies.
-pub fn standing(m: &Member<'_>) -> api::Standing {
-    let off = m.off();
-    api::Standing { sync_off: off.is_some(), sync_off_until_ms: off.map_or(0, |o| o.wall), ..Default::default() }
+/// Whether this device exchanges copies, and whether it is muted.
+pub fn standing(m: &Member<'_>, names: &Names) -> api::Standing {
+    let (off, muted) = (m.off(), m.muted());
+    api::Standing {
+        sync_off: off.is_some(),
+        sync_off_until_ms: off.map_or(0, |o| o.wall),
+        muted: muted.is_some(),
+        muted_until_ms: muted.map_or(0, |o| o.wall),
+        by: off.and_then(|o| o.by).or(muted.and_then(|o| o.by)).map(|d| names.device(d)),
+    }
 }
 
 fn host(m: &Member<'_>, names: &Names) -> Option<api::DeviceRef> {
@@ -125,13 +129,13 @@ pub fn snapshot(m: &Member<'_>, names: &Names) -> api::GroupSnapshotResult {
         frozen: m.waiting() == Some(Waiting::Suspended),
         stop: if stopped { Stop::Full } else { Stop::None } as i32,
         halted: stopped,
-        copy_ttl_ms: COPY_MS,
-        secret_ttl_ms: SECRET_MS,
+        copy_ttl_ms: m.settings().copy_ms,
+        secret_ttl_ms: m.settings().secret_ms,
         ..Default::default()
     }
 }
 
-fn kind(form: &str) -> api::DeviceKind {
+pub fn kind(form: &str) -> api::DeviceKind {
     match form {
         "phone" | "tablet" => api::DeviceKind::Phone,
         "watch" => api::DeviceKind::Watch,
@@ -160,17 +164,34 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         form: setup.about.form.clone(),
         online: true,
         root: role(m) == Role::Root,
+        admin: role(m) == Role::Admin,
         self_: true,
+        actions: m.muted().iter().map(|_| "unmute".to_owned()).collect(),
         ..Default::default()
     };
     // The bus has the person's changes of the group on its host alone, and
     // no name of its own beside the group owner's.
-    let actions: Vec<String> = if me.root { ["rename", "remove"].map(String::from).to_vec() } else { Vec::new() };
+    let host = me.root;
+    let actions = |admin: bool, near: bool, muted: bool| -> Vec<String> {
+        let mark = if admin { "take_admin" } else { "make_admin" };
+        let owner = ["rename", "remove", mark].into_iter().filter(|_| host);
+        // Any device mutes another one that hears it now.
+        let mute = near.then_some(if muted { "unmute" } else { "mute" });
+        owner.chain(mute).map(String::from).collect()
+    };
     let wall = wall_ms();
     let other = |d: Met| {
         let about = d.about.unwrap_or_default();
         let id = d.peer.id.0.to_vec();
         let close = !d.near && near.contains(&id);
+        let admin = m.settings().is_admin(d.peer.id);
+        let muted = d.muted.filter(|o| !o.over(now));
+        let standing = api::Standing {
+            sync_off: d.off,
+            muted: muted.is_some(),
+            muted_until_ms: muted.map_or(0, |o| o.wall),
+            ..Default::default()
+        };
         api::Device {
             id,
             name: d.peer.name,
@@ -184,13 +205,32 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
             near: close,
             last_seen_ms: wall.saturating_sub(now.saturating_sub(d.peer.heard)),
             root: d.peer.host,
-            actions: actions.clone(),
-            standing: d.off.then(|| api::Standing { sync_off: true, ..Default::default() }),
+            admin,
+            leaving: d.left,
+            actions: actions(admin, d.near, muted.is_some()),
+            standing: (d.off || muted.is_some()).then_some(standing),
             ..Default::default()
         }
     };
-    let others = m.devices().into_iter().map(other);
+    // One that left is the host's to remove; for the others it is gone.
+    let others = m.devices().into_iter().filter(|d| host || !d.left).map(other);
+    let others: Vec<api::Device> = others.collect();
     [me].into_iter().chain(others).collect()
+}
+
+/// What the group tells the person: which devices left it by themselves.
+pub fn notices(m: &Member<'_>) -> Vec<api::Notice> {
+    let left = m.devices().into_iter().filter(|d| d.left).map(|d| {
+        let device = cbb_core::bytes::hex(&d.peer.id.0);
+        api::Notice {
+            // The number of its session: it may come and leave once more.
+            id: format!("left/{device}/{}", d.peer.boots),
+            kind: "device_left".into(),
+            args: [("device".to_owned(), device), ("name".to_owned(), d.peer.name)].into(),
+            dismissable: true,
+        }
+    });
+    left.collect()
 }
 
 fn reason(code: &str, level: Level) -> api::Why {
@@ -270,16 +310,19 @@ pub fn why(m: &Member<'_>, now: u64, names: &Names, net: &Network) -> Vec<api::W
         }
         None => {}
     }
-    let (near, away): (Vec<Met>, Vec<Met>) = m.devices().into_iter().partition(|d| d.near);
+    let (near, away): (Vec<Met>, Vec<Met>) = m.devices().into_iter().filter(|d| !d.left).partition(|d| d.near);
     if near.is_empty() {
         return vec![reason("alone", Level::Stop)];
     }
     let off = near.iter().filter(|d| d.off);
+    let muted = near.iter().filter(|d| d.muted.is_some_and(|o| !o.over(now)));
     let of = |code, devices: Vec<api::DeviceRef>| api::Why { devices, ..reason(code, Level::Info) };
     let found = [
         of("devices_offline", away.iter().map(|d| names.device(d.peer.id)).collect()),
         of("devices_sync_off", off.map(|d| names.device(d.peer.id)).collect()),
+        of("devices_muted", muted.map(|d| names.device(d.peer.id)).collect()),
     ];
     let found = found.into_iter().filter(|w| !w.devices.is_empty());
-    found.chain(no_proof(net, Level::Info)).collect()
+    let me = m.muted().map(|o| api::Why { until_ms: o.wall, ..reason("muted", Level::Warn) });
+    me.into_iter().chain(found).chain(no_proof(net, Level::Info)).collect()
 }

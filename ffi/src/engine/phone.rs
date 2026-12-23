@@ -223,6 +223,18 @@ impl Place for App {
             error::failed("devices/arrange", "The order of the devices could not be kept.").details(e.for_log())
         })
     }
+
+    fn forget_group(&self) -> Result<(), api::Error> {
+        Disk::erase(&self.dir)?;
+        let tiles = self.dir.join(ARRANGEMENT);
+        if let Err(e) = std::fs::remove_file(&tiles)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            // The group is gone, so this only goes to the log.
+            (self.log)(&cbb_core::said!("engine: {} stays: {}", tiles.display(), e));
+        }
+        Ok(())
+    }
 }
 
 impl App {

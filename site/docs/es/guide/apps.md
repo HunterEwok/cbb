@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b1d1ea63b542 -->
+<!-- source: 252c8968c32b -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -79,7 +79,7 @@ Toca cualquier dispositivo en **Inicio** para ver su estado, función, sistema o
 
 Si tu teléfono es el dispositivo principal o un administrador, la página de un dispositivo te permite:
 
-- **Sincronizar** o **Silenciar / Quitar silencio:** Activar o desactivar la sincronización en un ordenador conectado, o silenciar cualquier dispositivo durante 15 minutos, 1 hora, 8 horas o hasta que un administrador le quite el silencio (también puedes silenciar directamente desde el botón de la esquina de un mosaico de dispositivo).
+- **Sincronizar** o **Silenciar / Quitar silencio:** Activar o desactivar la sincronización en un ordenador conectado, o silenciar cualquier dispositivo durante 15 minutos, 1 hora, 8 horas o hasta que se le quite el silencio (también puedes silenciar directamente desde el botón de la esquina de un mosaico de dispositivo).
 - **Pegar:** Enviar texto, imágenes o archivos directamente a la app activa de un ordenador que tenga activado el pegado remoto ([Pegado remoto](remote-paste.md)).
 - **Acciones rápidas:** Ejecutar acciones permitidas como bloquear o suspender un ordenador ([Acciones rápidas](quick-actions.md)).
 - **Renombrar:** Cambiar el nombre del dispositivo en todo el grupo.

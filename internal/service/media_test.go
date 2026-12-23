@@ -54,9 +54,16 @@ func (s *testService) copyMedia(t *testing.T, text string, parts ...sentPart) er
 // does.
 func (s *testService) pasteMedia(t *testing.T) (string, []sentPart, error) {
 	t.Helper()
+	return s.pasteMediaOf(t, "")
+}
+
+// pasteMediaOf asks for the copy with this ID, as a connector does for a
+// remote paste; without one, for the clipboard's.
+func (s *testService) pasteMediaOf(t *testing.T, id string) (string, []sentPart, error) {
+	t.Helper()
 	c := s.dial(t)
 	defer func() { _ = c.Close() }()
-	m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpPasteMedia}})
+	m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpPasteMedia, Value: id}})
 	if err != nil {
 		return "", nil, err
 	}

@@ -137,7 +137,7 @@ version, with extra technical details (device type, MAC address, device ID) unde
 If your phone is the main device or an admin, a device's page lets you:
 
 - **Sync** or **Mute / Unmute:** Turn sync on or off on a connected computer, or mute any device
-  for 15 minutes, 1 hour, 8 hours, or until an admin unmutes it (you can also mute directly from
+  for 15 minutes, 1 hour, 8 hours, or until it is unmuted (you can also mute directly from
   the corner button on a device tile).
 - **Paste:** Send text, images, or files directly into the focused app on a computer that has
   remote paste enabled ([Remote paste](remote-paste.md)).

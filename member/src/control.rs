@@ -228,8 +228,7 @@ pub struct Standing {
     /// Sync is off here for sync_off_ms more, 0 for until it is turned on.
     pub sync_off: bool,
     pub sync_off_ms: i64,
-    /// An admin muted this device for muted_ms more, 0 for until an admin
-    /// unmutes it.
+    /// This device is muted for muted_ms more, 0 for until it is unmuted.
     pub muted: bool,
     pub muted_ms: i64,
 }
@@ -320,8 +319,8 @@ pub struct Status {
     /// cancel its bug report (ops `bug`, `bug_allow`, `bug_cancel`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub bug: bool,
-    /// Whether an admin muted this device, until muted_until_ms in Unix
-    /// milliseconds, 0 for until an admin unmutes it.
+    /// Whether this device is muted, until muted_until_ms in Unix
+    /// milliseconds, 0 for until it is unmuted.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub muted: bool,
     #[serde(default, skip_serializing_if = "is_zero_i")]
@@ -382,6 +381,11 @@ pub struct Status {
     /// everything syncs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub why: Vec<cbb_core::why::Reason>,
+    /// The notices for the person (docs/apps.md, "Notices"), as the phones'
+    /// apps get them: `{id, kind, args, dismissable}`; the op `dismiss` hides
+    /// one whose dismissable is true.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notices: Vec<serde_json::Value>,
 }
 
 /// A quick action as the device's user set it, with the names of the Go
@@ -439,8 +443,8 @@ pub struct Device {
     /// Its sync mode, as its hello says.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub mode: String,
-    /// An admin muted it, until muted_until_ms (Unix milliseconds; 0 for
-    /// until an admin unmutes it).
+    /// It is muted, until muted_until_ms (Unix milliseconds; 0 for until it
+    /// is unmuted).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub muted: bool,
     #[serde(default, skip_serializing_if = "is_zero_i")]

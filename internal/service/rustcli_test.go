@@ -60,7 +60,7 @@ func TestRustCommandLine(t *testing.T) {
 	misuse("remove")
 
 	notYet("pair")
-	notYet("ttl", "2m", "30s")
+	want(" 2m in the group and a secret 30s", "ttl", "2m", "30s")
 
 	if out, code := pi.run(t, "a secret", "copy", "-secret"); code != 0 {
 		t.Fatalf("cbb copy -secret exited with %d: %s", code, out)

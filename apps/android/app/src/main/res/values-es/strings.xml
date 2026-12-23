@@ -122,7 +122,7 @@
     <string name="error_hub_unreachable">El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo.</string>
     <string name="error_image_too_large">Esta imagen ocupa más de 100 MB, así que se queda en el ordenador.</string>
     <string name="error_image_unavailable">No se pudo obtener la imagen de los ordenadores. Cópiala allí de nuevo y vuelve a intentarlo.</string>
-    <string name="error_muted">Un administrador silenció este teléfono, así que sus copias se quedan en él.</string>
+    <string name="error_muted">Este dispositivo está silenciado: sus copias no llegan al grupo.</string>
     <string name="error_nfc_off">El NFC está desactivado. Actívalo en los ajustes del teléfono y vuelve a intentarlo.</string>
     <string name="error_no_answer">El ordenador no respondió. Puede estar desconectado o tener una versión antigua de CBB.</string>
     <string name="error_no_biometric">Primero añade una huella o una cara en este teléfono: en Android 10 las claves del grupo lo necesitan.</string>
@@ -296,13 +296,13 @@
     <string name="move_start">Mover al principio</string>
     <string name="mute">Silenciar</string>
     <string name="mute_done">El dispositivo está silenciado: sus copias se quedan en él.</string>
-    <string name="mute_ever">Hasta que un administrador le quite el silencio</string>
+    <string name="mute_ever">Hasta que se le quite el silencio</string>
     <string name="mute_note">Entonces sus copias no llegan a ningún dispositivo del grupo; sigue recibiendo las de ellos.</string>
     <string name="muted_mark">silenciado</string>
-    <string name="muted_self">Un administrador silenció este teléfono: sus copias se quedan en él hasta que un administrador lo reactive.</string>
-    <string name="muted_self_until">Un administrador silenció este teléfono hasta %1$s: sus copias se quedan en él.</string>
+    <string name="muted_self">Este dispositivo está silenciado: sus copias no llegan al grupo.</string>
+    <string name="muted_self_until">Este dispositivo está silenciado hasta %1$s: sus copias no llegan al grupo.</string>
     <string name="muted_until">Silenciado hasta %1$s</string>
-    <string name="muted_until_unmuted">Silenciado hasta que un administrador le quite el silencio</string>
+    <string name="muted_until_unmuted">Silenciado hasta que se le quite el silencio</string>
     <string name="name">Nombre</string>
     <string name="needs_attention">Requiere atención</string>
     <string name="no_computers">No hay ordenadores conectados.</string>
@@ -423,6 +423,7 @@
     <string name="refused_enter_off">%1$s no acepta Intro ni saltos de línea. Envía una sola línea o permite Intro allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</string>
     <string name="refused_hub_off">%1$s será un hub cuando se active Internet en él.</string>
     <string name="refused_locked">%1$s está bloqueado o no hay nadie en él. Desbloquéalo e inténtalo de nuevo.</string>
+    <string name="refused_no_answer">%1$s no respondió. Puede que lo haya hecho: compruébalo antes de volver a intentarlo.</string>
     <string name="refused_no_command">%1$s no tiene este comando.</string>
     <string name="refused_no_target">En %1$s nada puede pegar ahora: nadie ha iniciado sesión o CBB no se está ejecutando allí.</string>
     <string name="refused_not_a_hub">%1$s no puede ser un hub.</string>

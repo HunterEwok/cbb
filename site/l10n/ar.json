@@ -428,6 +428,8 @@
   "yours: the main device or an admin, a computer or router on the local network": "جهازك: الجهاز الرئيسي أو مشرف، حاسوب أو موجّه في الشبكة المحلية",
   "On the bus": "على الناقل",
   "The core's second level on the Ciphered Private Bus: its parts, its messages and the rule of the current copy.": "المستوى الثاني من النواة فوق Ciphered Private Bus: أجزاؤه ورسائله وقاعدة النسخة الحالية.",
+  "Settings, commands and leaving": "الإعدادات والأوامر والمغادرة",
+  "What the devices of a group on the bus say to each other beside copies: the group's settings, commands, what is turned off, leaving.": "ما تقوله أجهزة المجموعة بعضها لبعض على الناقل إلى جانب النسخ: إعدادات المجموعة والأوامر وما هو متوقف والمغادرة.",
   "The app API": "واجهة برمجة التطبيقات",
   "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "رسائل Protobuf بين شاشات التطبيق ومحرّكه (في خدمة `cbb`، أو داخل التطبيق عبر `ffi/`، أو محرّك وهمي)، والأخطاء، والتوافق، ومتجهات العقد.",
   "What the phone apps may use": "ما الذي قد تستخدمه تطبيقات الهاتف",

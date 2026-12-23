@@ -69,6 +69,13 @@ pub enum Error {
     Keep(RecordError),
     /// A list of images or files that other devices cannot save.
     Unsaved,
+    /// A change of the group's settings that a rule forbids.
+    Rule {
+        /// Its code.
+        code: &'static str,
+        /// What the person hears.
+        message: &'static str,
+    },
 }
 
 impl Error {
@@ -112,6 +119,7 @@ impl Error {
             Error::Damaged => "clip/damaged".into(),
             Error::Keep(_) => "clip/keep".into(),
             Error::Unsaved => "clip/names".into(),
+            Error::Rule { code, .. } => (*code).into(),
         }
     }
 
@@ -124,7 +132,7 @@ impl Error {
                 ErrorClass::NeedsPerson => Kind::Refused,
                 ErrorClass::Unrecoverable => Kind::Bug,
             },
-            Error::Stopped(_) | Error::TooLong { .. } | Error::Unsaved => Kind::Refused,
+            Error::Stopped(_) | Error::TooLong { .. } | Error::Unsaved | Error::Rule { .. } => Kind::Refused,
             Error::Record { .. } | Error::Random(_) | Error::Away | Error::Damaged | Error::Keep(_) => Kind::Failed,
             Error::Broken(_) => Kind::Bug,
         }
@@ -144,6 +152,7 @@ impl Error {
             Error::Damaged => "The files did not come whole.".into(),
             Error::Keep(_) => "This device could not save the files.".into(),
             Error::Unsaved => "Files with these names cannot be sent.".into(),
+            Error::Rule { message, .. } => (*message).into(),
         }
     }
 
@@ -163,6 +172,7 @@ impl Error {
             Error::Damaged => "the SHA-256 of what came is another one".into(),
             Error::Keep(e) => format!("the content: {e}"),
             Error::Unsaved => "the list breaks the rules of a manifest (docs/bus.md, \"Images and files\")".into(),
+            Error::Rule { .. } => "a rule of the group's settings (docs/bus-group.md)".into(),
         }
     }
 }
@@ -238,6 +248,7 @@ mod tests {
             (Error::Damaged, "clip/damaged", Some(Kind::Failed), "the SHA-256"),
             (Error::Keep(full), "clip/keep", Some(Kind::Failed), "the content: write, code 28"),
             (Error::Unsaved, "clip/names", Some(Kind::Refused), "the list"),
+            (Error::Rule { code: "a/b", message: "No." }, "a/b", Some(Kind::Refused), "a rule"),
         ];
         for (e, code, kind, details) in cases {
             assert_eq!(e.code(), code);

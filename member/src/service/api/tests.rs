@@ -135,9 +135,12 @@ fn an_app_runs_on_the_service_socket() {
         }
     }
     // What CBB has not written on the bus says so.
-    let mute = api::command_send::Command::Mute(Default::default());
-    let c = api::CommandSend { device: w.id(TWO), command: Some(mute) };
-    assert_eq!(admin.error(Op::CommandSend(c)).code, "engine/not_written");
+    let away = Op::AwaySet(api::AwaySet { on: true, consent: true });
+    assert_eq!(admin.error(away).code, "engine/not_written");
+    // A command to another device goes over the admin socket only.
+    let off = api::command_send::Command::PasteOff(Default::default());
+    let off = Op::CommandSend(api::CommandSend { device: w.id(TWO), command: Some(off) });
+    assert_eq!(app.error(off).code, "core/refused");
     // The person's own switch needs no confirmation.
     let R::Standing(s) = app.ok(Op::ClipSync(api::ClipSync { on: false, for_ms: 0 })) else { panic!() };
     assert!(s.sync_off && s.sync_off_until_ms == 0);

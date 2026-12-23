@@ -1,0 +1,110 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# Settings, commands and leaving
+
+For engineers who work on the core: what the devices of a group on the [bus](bus.md) say to each other
+beside copies. The kinds of the messages and their protocols are in [On the bus](bus.md#messages).
+
+## The settings of the group
+
+How long a copy and a secret live, and which devices are admins (`core/src/bus/settings.rs`). The
+person changes them on the host, the host gives them to every device, and nobody else may.
+
+| Field | Holds |
+|---|---|
+| 4 | The number of the settings: the epoch of the group in the upper 32 bits, the count of changes below. The greater one is newer, so those of a new host are newer than all before it. |
+| 5 | How long a copy lives, in milliseconds: 1 minute to 1 hour, 5 minutes by default. |
+| 6 | How long a secret lives: 5 seconds to 1 minute, 1 minute by default. |
+| 7 | The IDs of the admins, 16 at most. |
+
+- **Giving them out.** Each `hello` has the number of the settings its sender has. The host sends
+  `settings` to a device with a lesser one, again until the answer comes, and to every connected
+  device when they change. The answer `older` says that the device has newer ones.
+- **At the host** the first settings of an epoch are its own, and a device that is out of the group is no
+  admin any more.
+- **The record** `settings` keeps them. Until the host gave any, the defaults hold.
+- **An admin** has no right of its own on the bus: only the host changes the group. The apps show who is
+  one.
+
+## Commands
+
+Any device of the group may tell another one to do something (`core/src/bus/command.rs`). The bus proves
+who sent it, so a command has no signature. Remote paste and each quick action go through switches of
+the computer, which only its own user turns on ([Design](design.md#remote-paste)).
+
+**What may be said twice** is the message `set`, on `control`. It goes again after 3 seconds, then after
+twice as long each time, until the answer comes.
+
+| Field 4 | Switch | From another device |
+|---|---|---|
+| 1 | mute | on and off |
+| 2 | the exchange | on and off |
+| 3 | remote paste | off |
+| 4 | the quick actions | off |
+| 5 | the exchange over the internet | off |
+
+Field 5 says 1 for on and 0 for off, field 6 for how long in milliseconds: 30 days at most, 0 until
+somebody turns it back. For what only the device's own user turns on, the answer is `no_command`.
+
+**What must not happen twice** is a remote paste or a quick action:
+
+1. The device sends `open`, again until an answer comes. The answer is `ticket`: 16 random bytes that
+   are good once, for that device and for 30 seconds by the clock of the one that gave them. So no two
+   clocks are compared, and a command the network held back arrives with a dead ticket.
+2. It sends `order` with the ticket, once.
+3. The other device does it and answers `ok` or `refused` with a
+   [word](reference/errors.md#refused-commands) and a reason for the log.
+
+| Field of `order` | Holds |
+|---|---|
+| 4 | The ticket. |
+| 5 | 1 a paste, 2 a quick action. |
+| 6 | The text of the paste, up to 1 MiB, or the name of the action, up to 64 bytes. |
+| 7 | Instead of a text: the ID of the group's copy to paste. |
+| 8, 9, 10 | The paste is a secret; it is typed key by key; Enter follows. Each 0 or 1. |
+
+- **Without an answer** the wait ends after 30 seconds, or when the path to the device is gone. Before
+  the `order` went out nothing happened there: the device was not reached. After it nobody knows, and
+  the sender says so with the word `no_answer`; nothing sends the command again.
+- **How many.** A device gives another one at most 2 tickets at a time and 32 in all, and carries out
+  8 commands at once; one more is refused with `busy`. The service counts pastes and actions for each device
+  ([limits](reference/limits.md#remote-paste-and-quick-actions)).
+- **A copy to paste** goes as a copy of the group, and the command names it. The computer waits up to
+  5 seconds for it, then answers `copy_missing`.
+- **Nothing prints** the text of a paste.
+
+## The switch
+
+Two things turn off on a device, for good or for a while, by its own person or with `set` from another
+device (`core/src/bus/switch.rs`). The record `switch` keeps both over a start: the end by the time of day,
+and which other device did it. Who comes last decides, also the device's own person.
+
+- **The exchange** (`clip.sync`). A computer stays connected and says so in `hello`: it takes no copies
+  and names none of its own, and the others show it as off. A phone leaves the network
+  ([Finding each other](bus.md#finding-each-other)), so the others show it as away and cannot turn it on.
+  A copy that comes all the same is refused with `off`. What is copied there meanwhile stays there,
+  also after the exchange is on again; the group's copy comes then.
+- **Mute.** A muted device takes the copies of the others and gives none of its own, also none that a
+  person sends. What is copied there meanwhile stays there. `hello` has the seconds until its end, 0 for
+  no end, so all devices show it.
+
+## Leaving
+
+A device leaves by itself (`Cpb::leave` in the engine).
+
+1. It takes and gives no copy any more and says `leave` to every device it has a path to. They answer
+   `ok`, and it waits for the answers, 3 seconds at most.
+2. It erases its records and the key of their folder ([Records on a disk](bus.md#records-on-a-disk)).
+   The key goes first, so what a power cut leaves behind opens for nobody.
+3. The service or the app forgets what belongs to the group: known networks, the order of the devices,
+   and on a computer remote paste, the quick actions and their logs. Other settings stay.
+
+- **The others** give a device that left nothing more, show the notice `device_left`, and do not
+  count it as away. It is gone from their lists. The host keeps it in its list with
+  `leaving`: only the host can take it out of the group, which the bus
+  [cannot do yet](bus.md#not-built). When the device starts anew in the group, it is back.
+- **Those who were away** see it as away: nobody tells them.
+- **The host does not leave.** The group would have nobody to change it, so it ends the group, and the
+  bus cannot do that yet. `leave` from the host is refused with `host`.
+- **Records that do not open** are erased without a word to the others, whatever the device was.
+- **When erasing fails** the group stays stopped on the device, the error says why, and the person can try
+  again.

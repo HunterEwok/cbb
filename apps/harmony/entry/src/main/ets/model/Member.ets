@@ -65,7 +65,7 @@ export interface Device {
   version?: string;
   os_version?: string;
   mac?: string;
-  // An admin muted it, as its standing says.
+  // It is muted, as its standing says.
   muted?: boolean;
   // Where its keys are, as the group's records say: "file", "hardware" or
   // "proven"; "" when unknown.
@@ -239,7 +239,7 @@ export class Member {
   // (ms since the epoch) or, when 0, until the user turns it on.
   @Trace paused: boolean = false;
   @Trace pausedUntil: number = 0;
-  // An admin muted the phone, until mutedUntil or, when 0, until unmuted.
+  // The phone is muted, until mutedUntil or, when 0, until unmuted.
   @Trace muted: boolean = false;
   @Trace mutedUntil: number = 0;
   // Images or files of the group's copy are coming to the phone.

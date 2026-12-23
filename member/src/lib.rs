@@ -54,6 +54,7 @@ mod peripheral;
 pub mod piv;
 #[cfg(feature = "web")]
 pub mod pushd;
+mod refusals;
 mod releases;
 mod remotepaste;
 mod rootless;
@@ -133,11 +134,6 @@ fn help_advanced() -> &'static str {
                           copy 1m to 1h (5m by default), a secret 5s to 1m (1m by
                           default); every device's copies then carry it; - keeps a
                           value as it is.
-  sync -on DEVICE on|off  Turn sync on or off on another device of the group.
-  mute -on DEVICE [-for DURATION]
-                          Keep a device's copies from the group for a while, or until
-                          another admin's cbb unmute -on.
-  unmute -on DEVICE       End a device's mute.
   freeze <name or ID>     Stop an admin, such as a stolen computer, until an admin
                           unfreezes or removes it.
   unfreeze <name or ID>   Make a frozen admin an admin again.
@@ -155,15 +151,20 @@ Over the internet
                           Meet the group's other devices over the internet at a relay.
 
 Remote control
+  sync -on DEVICE on|off  Turn sync on or off on another device of the group.
+  mute -on DEVICE [-for DURATION]
+                          Keep a device's copies from the group for a while, or until
+                          cbb unmute -on ends it.
+  unmute -on DEVICE       End a device's mute.
   paste -on DEVICE [-type] [-enter] [-secret]
-                          On an admin: put standard input, or this clipboard, where the
-                          focus is on another device that allows remote paste.
+                          Put standard input, or this clipboard, where the focus is on
+                          another device that allows remote paste.
   paste-receive [on [-enter] [-console] [-no-lock-check] | off]
                           Show, or turn on or off, remote paste on this device;
-                          off -on DEVICE or off -all on an admin turns it off elsewhere.
+                          off -on DEVICE or off -all turns it off elsewhere.
   action [enable NAME [-by KINDS] [-any-key] | disable NAME | off]
                           Show this device's quick actions, or turn one on or off here.
-  action -on DEVICE NAME  On an admin: run the quick action NAME on another device;
+  action -on DEVICE NAME  Run the quick action NAME on another device;
                           action off -on DEVICE or -all turns them off elsewhere.
   keyboard [on [-layout us|ru] [-rate N] [-pastes] | off | pair | type [TEXT]]
                           Make this Linux computer a Bluetooth keyboard for a TV, a tablet

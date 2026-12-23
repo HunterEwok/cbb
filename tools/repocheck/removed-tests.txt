@@ -1571,8 +1571,8 @@ internal/service/admin_test.go TestRename D-160: the admins' keys and records of
 internal/service/alone_test.go TestAloneKeysGrant D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
 internal/service/alone_test.go TestAloneMember D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
 internal/service/alone_test.go TestAloneMemberAwayXHTTP D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
-internal/service/alone_test.go TestAloneQuickActions D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
-internal/service/alone_test.go TestAloneRemotePaste D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
+internal/service/alone_test.go TestAloneQuickActions D-160: the member of 0.6 is gone; TestActionOnAnotherDevice in paste_test.go runs an action on the bus
+internal/service/alone_test.go TestAloneRemotePaste D-160: the member of 0.6 is gone; TestRemotePaste pastes on the bus
 internal/service/alone_test.go TestAloneRootless D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
 internal/service/aloneadmin_test.go TestAloneAdminCommands D-160: the admin commands of 0.6 are gone; member/src/service/orders/tests.rs checks the commands on the bus
 internal/service/aloneadmin_test.go TestAloneOwnActions D-160: the admin commands of 0.6 are gone; member/src/service/orders/tests.rs checks the commands on the bus
@@ -1602,24 +1602,18 @@ internal/service/evidence_tpm_test.go TestRootKeyLevelFollowsItsStore D-160: the
 internal/service/evidence_tpm_test.go TestTPMEvidence D-160: the evidence on the records of 0.6 is gone; admission is the bus's
 internal/service/evidence_tpm_test.go TestTPMEvidenceUnknownMaker D-160: the evidence on the records of 0.6 is gone; admission is the bus's
 internal/service/helper_test.go TestAloneTPM D-160: the member keys of 0.6 are gone; sealing the bus's records in the TPM is not built yet
-internal/service/incoming_test.go TestCopyLifetimes D-160: the member port of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
+internal/service/incoming_test.go TestCopyLifetimes D-160: the member port of 0.6 is gone; TestCopyLifetimes in sync_test.go sets them on the bus
 internal/service/incoming_test.go TestRemovedDevicesCopyIsDropped D-160: the member port of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
 internal/service/invite_test.go TestInvite D-160: the invitation and the guest tunnel of 0.6 are gone; joining is the bus's
 internal/service/invite_test.go TestInviteApp D-160: the invitation and the guest tunnel of 0.6 are gone; joining is the bus's
 internal/service/invite_test.go TestInviteDeclined D-160: the invitation and the guest tunnel of 0.6 are gone; joining is the bus's
 internal/service/invite_test.go TestInviteThroughHub D-160: the invitation and the guest tunnel of 0.6 are gone; joining is the bus's
 internal/service/joincode_test.go TestJoinByShownCode D-160: the pairing window of 0.6 is gone; joining is the bus's
-internal/service/leave_test.go TestAloneLeave D-160: leaving on the records of 0.6 is gone; leaving and closing the group are the bus's
-internal/service/leave_test.go TestLeave D-160: leaving on the records of 0.6 is gone; leaving and closing the group are the bus's
-internal/service/leave_test.go TestLeaveDamaged D-160: leaving on the records of 0.6 is gone; leaving and closing the group are the bus's
+internal/service/leave_test.go TestAloneLeave D-160: the member of 0.6 is gone; TestLeave leaves the group on the bus
 internal/service/leave_test.go TestRemovedWhileAway D-160: leaving on the records of 0.6 is gone; leaving and closing the group are the bus's
 internal/service/media_away_test.go TestMediaAway D-160: it ran over the internet through a hub, which waits for that way on the bus (docs/bus.md, "Not built"); TestMedia runs on the local network
-internal/service/mute_test.go TestMute D-160: an admin's mute waits for the commands on the bus (docs/bus.md, "Not built")
-internal/service/paste_test.go TestCommandSignedBeforeStart D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
-internal/service/paste_test.go TestPasteLineBreaks D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
-internal/service/paste_test.go TestPasteTargetHasNoClipboard D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
-internal/service/paste_test.go TestRemotePaste D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
-internal/service/pastemedia_test.go TestRemotePasteMedia D-160: typing on another device waits for the commands on the bus (docs/bus.md, "Not built")
+internal/service/paste_test.go TestCommandSignedBeforeStart D-160: commands carry no signature and no counter now, but a ticket that is good once (core/tests/commands.rs)
+internal/service/pastemedia_test.go TestRemotePasteMedia D-160: the admins of 0.6 are gone; TestRemotePasteMedia in paste_test.go pastes on the bus
 internal/service/projectrelay_refetch_test.go TestProjectRelayRefetch D-160: the relay of 0.6 is gone from the service
 internal/service/projectrelay_test.go TestProjectRelayNewKey D-160: the relay of 0.6 is gone from the service
 internal/service/realforwarder_test.go TestAwayThroughRealForwarder D-160: the hub's tunnel of 0.6 is gone from the service
@@ -1649,9 +1643,7 @@ internal/service/service_test.go TestThawReconnectsAtOnce D-160: the members, th
 internal/service/service_test.go TestThreeMembers D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestUnfrozenAfterTakeover D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestWrongCode D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
-internal/service/sync_test.go TestAdminTurnsSync D-160: sync between two services waits for the local network's transport (docs/bus.md, "Not built"); engine/tests/cpb.rs syncs devices on the bus
-internal/service/sync_test.go TestSyncOffForAWhileTurnsOn D-160: sync between two services waits for the local network's transport (docs/bus.md, "Not built"); engine/tests/cpb.rs syncs devices on the bus
-internal/service/sync_test.go TestSyncOnOff D-160: sync between two services waits for the local network's transport (docs/bus.md, "Not built"); engine/tests/cpb.rs syncs devices on the bus
+internal/service/sync_test.go TestAdminTurnsSync D-160: the admins of 0.6 are gone; TestSyncOfAnotherDevice, as any device of the group may
 internal/service/time_test.go TestPairingWindowCloses D-160: the clocks in the records of 0.6 are gone; the bus counts with its own
 internal/service/time_test.go TestSetWallClockMovesNoRunningTime D-160: the clocks in the records of 0.6 are gone; the bus counts with its own
 internal/service/tunnel_test.go TestAwayFromHome D-160: the hub's tunnel of 0.6 is gone from the service
@@ -1967,7 +1959,6 @@ member/src/pushd/tests.rs the_sender_drops_a_token_the_platform_says_is_gone D-1
 member/src/pushd/tests.rs the_sender_wakes_a_phone_once_and_never_one_that_is_connected D-160: the registrations of the 0.6 members are gone from cbb-push
 member/src/pusher.rs a_full_queue_drops_the_oldest_body D-160: the member's pushes of 0.6 are gone; pushes on the bus are not built yet (docs/bus.md, "Not built")
 member/src/pusher.rs only_what_the_person_must_know_shows D-160: the member's pushes of 0.6 are gone; pushes on the bus are not built yet (docs/bus.md, "Not built")
-member/src/refusals.rs keeps_what_the_user_can_lift_here_once_per_sender D-160: the refusals between the 0.6 members are gone
 member/src/relay.rs dialed_port_takes_its_own_user D-160: the relay's client of 0.6 is gone
 member/src/relay.rs names_and_tickets D-160: the relay's client of 0.6 is gone
 member/src/relay/v3.rs the_relays_messages_read_as_it_writes_them D-160: the relay's client of 0.6 is gone

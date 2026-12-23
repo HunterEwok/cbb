@@ -5,7 +5,8 @@ For engineers who work on the core. The core stands on the
 [Ciphered Private Bus](https://github.com/HunterEwok/ciphered-private-bus) (CPB): `cbb-core` (`core/`)
 is the second of three levels, and its module `bus` alone calls the bus. The module holds a
 group that exists already and exchanges texts, secrets, images and files in it. The service and the phones' apps
-run on it ([app API](api.md), "The engine on the bus").
+run on it ([app API](api.md), "The engine on the bus"). Its settings, commands between devices, turning
+things off and leaving are on [a page of their own](bus-group.md).
 
 ## Three levels
 
@@ -34,6 +35,7 @@ Rust interface; no C is built.
 | `message` | The messages of CBB. |
 | `clip` | The rule of the current copy, without input or output. |
 | `content` | Images and files on their way, range after range. |
+| `settings`, `command`, `switch` | [Settings, commands and what is turned off](bus-group.md). |
 | `member` | One device: its meetings, its copy, what waits for an answer. |
 | `group` | Making and changing the group: the calls the bus cannot do yet are here, and nowhere else. |
 | `error` | One error, with the cause under it. |
@@ -42,8 +44,9 @@ The core needs an allocator and no operating system. Its feature `std` adds a ne
 in memory, which the tests use.
 
 - **Records.** The bus gives a record to write, and sends nothing that depends on it before the
-  store confirms it. Three records are CBB's own: `Copies` has the numbers and the IDs of copies,
-  `Local` [the local secret](#the-local-secret), and `Devices`, at the host, who has that secret.
+  store confirms it. Five records are CBB's own: `Copies` has the numbers and the IDs of copies,
+  `Local` [the local secret](#the-local-secret), `Devices`, at the host, who has that secret, and
+  `Settings` and `Switch` [the settings and what is turned off](bus-group.md).
   The service and the phones keep them [on a disk](#records-on-a-disk).
 - **The device's key** is in the records, or outside behind the trait `Signer`: in a secure element,
   where a signature may wait for a person.
@@ -61,7 +64,7 @@ the state folder of the service or the folder of the app.
 
 | File | Holds |
 |---|---|
-| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record` | One record each. |
+| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record` | One record each. |
 | `index` | The names of the records there are. |
 | `key.json` | The key the other files are sealed with. |
 | `lock` | Nothing: the program that runs has it locked. |
@@ -270,17 +273,6 @@ computer in every network, a phone while its app runs
 - **Beside others.** Port 5353 is shared with avahi and the system's own mDNS. On FreeBSD that takes
   a socket that root opened, so `cbb service -user` opens it before it gives up root.
 
-## The switch
-
-`clip.sync` turns the exchange of this device off, for good or for a while (`core/src/bus/switch.rs`).
-A computer stays connected and says so in `hello`: it takes no copies and names none of its own, and
-the others show it as off. A phone leaves the network ("Finding each other"), so the others show it
-as away. A copy that comes all the same is refused with `off`. What is copied there meanwhile stays
-there, also after the exchange is on again; the group's copy comes then.
-
-The record `switch` keeps it over a start, with its end by the time of day. Another device cannot
-turn it yet.
-
 ## Joining the exchange
 
 A device exchanges only after the host answered in this session. Until then `Member::waiting` says
@@ -311,8 +303,8 @@ comes.
 
 One transfer carries one message: a map in the [CBOR profile](protocol.md#conventions) with integer keys. A packet
 of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF000` (control),
-128 of `0xF001` (copies), 3,072 of `0xF002` (content) and 1,025 of `0xF003` (secrets), and the bus
-refuses the rest before it arrives.
+128 of `0xF001` (copies), 3,072 of `0xF002` (content), 1,025 of `0xF003` (secrets) and 1,025 of
+`0xF004` (commands), and the bus refuses the rest before it arrives.
 
 | Key | Field | Meaning |
 |---|---|---|
@@ -324,18 +316,24 @@ refuses the rest before it arrives.
 | Kind | Name | Protocol | Fields | Answer |
 |---|---|---|---|---|
 | 1 | `ok` | the request's | none | none |
-| 2 | `refused` | the request's | 4 the reason in a word | none |
-| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card | `hello` |
+| 2 | `refused` | the request's | 4 the reason in a word, 5 the reason in up to 512 bytes, for the log | none |
+| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card, 13 while it is muted, for how many seconds, 0 for no end | `hello` |
 | 4 | `copy` | copies, or content when it is over 128 KiB | 4 ID of the copy, 5 number, 6 the device it was copied on, 7 age in seconds, 8 its items, 9 the text | `ok` or `refused` |
 | 5 | `local-secret` | control | 4 the epoch, 5 the count, 6 [the local secret](#the-local-secret), 7 the return key of the receiver | `ok` or `refused` |
 | 6 | `secret` | secrets | as `copy` | `ok` or `refused` |
 | 7 | `secret-mark` | copies | 4 ID of the copy, 5 number, 6 age in seconds | `ok` or `refused` |
 | 8 | `get` | content | 4 the SHA-256 of an image or a file, 5 the first byte, 6 how many | `range` or `refused` |
 | 9 | `range` | content | 4 the SHA-256, 5 the first byte, 6 the bytes | none |
+| 10 | `settings` | control | [the settings of the group](bus-group.md#the-settings-of-the-group) | `ok` or `refused` |
+| 11 | `set` | control | [what to turn off or on](bus-group.md#commands) | `ok` or `refused` |
+| 12 | `open` | commands | none | `ticket` or `refused` |
+| 13 | `ticket` | commands | 4 the ticket | none |
+| 14 | `order` | commands | [a paste or a quick action](bus-group.md#commands) | `ok` or `refused` |
+| 15 | `leave` | control | none | `ok` or `refused` |
 
 - **The last copy** in `hello`: 0 its ID, 1 its age in seconds, 2 its state (0 lives, 1 a secret,
   2 over, 3 unsent), 3 the group's copy the device had when it made this one.
-- **What a device takes**: 0 copies, 1 secrets, 2 pastes, 3 actions; each 0 or 1.
+- **What a device takes**: 0 copies, 1 secrets; each 0 or 1.
 - **What a device is.** Fields 10 to 12 may be absent. The system is 1 to 16 lowercase letters and
   digits (`linux`, `ios`). Its version is a text of 1 to 32 bytes without control or invisible
   characters. The address is the 6 bytes of the MAC address; only a computer on Linux sends it. A
@@ -404,8 +402,10 @@ in them comes only when a device asks.
   [Names of devices and files](protocol.md#names-of-devices-and-files): the sender cleans them, and a
   list that breaks a rule is refused. The text beside them is for programs that take no images.
 - **Asking.** A phone and a program at a computer ask when they paste, the watcher of a computer at
-  once. The device asks for ranges of 255 KiB, up to 512 KiB and 16 ranges at a time; one gives up to
-  1 MiB. It asks the device the copy comes from, and without it any other that has the content.
+  once. The device asks for ranges of 255 KiB, up to 512 KiB and 16 ranges at a time. It asks the
+  device the copy comes from, and without it any other that has the content.
+- **Giving.** A range is up to 1 MiB. At most 32 of them and 4 MiB are on their way to one device, and
+  256 and 16 MiB to all. One that asks for more hears `busy` and asks again.
 - **When one does not answer** for 5 seconds it is asked again, after three times another one is.
   With nobody left the device waits 30 seconds, then the error is `clip/away`.
 - **What came is checked** by its SHA-256 before anybody gets it. Content that is not what the list
@@ -435,9 +435,7 @@ this table.
 
 **CBB has not written it yet.** This waits for nothing outside:
 
-- group settings and admins;
-- commands: paste, actions, mute;
-- turning the exchange off from another device, and leaving a group;
+- freezing a device;
 - a device's name at joining, and everything allowed on it by default (D-152);
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;

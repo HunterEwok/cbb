@@ -577,6 +577,10 @@
         <translation>لا يوجد YubiKey موصول. أدخله في منفذ USB-C وحاول مرة أخرى.</translation>
     </message>
     <message>
+        <source>No answer from %1. It may have done it: look before you try again.</source>
+        <translation>لا رد من %1. ربما نفّذ الأمر: تحقق قبل المحاولة من جديد.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>لا شيء على %1 يستطيع اللصق الآن: لم يسجّل أحد الدخول، أو أن CBB لا يعمل هناك.</translation>
     </message>
@@ -1159,14 +1163,6 @@
         <translation>كل الأجهزة</translation>
     </message>
     <message>
-        <source>An admin muted this phone until %1: its copies do not reach the group.</source>
-        <translation>كتم مشرف هذا الهاتف حتى %1: لا تصل نسخه إلى المجموعة.</translation>
-    </message>
-    <message>
-        <source>An admin muted this phone: its copies do not reach the group until an admin unmutes it.</source>
-        <translation>كتم مشرف هذا الهاتف: لا تصل نسخه إلى المجموعة حتى يلغي مشرف الكتم.</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>العودة إلى ترتيب المجموعة</translation>
     </message>
@@ -1295,6 +1291,14 @@
         <translation>لا يملك الهاتف مفتاحًا بعد. اسحب للأسفل للتحقق مرة أخرى.</translation>
     </message>
     <message>
+        <source>This device is muted until %1: its copies do not reach the group.</source>
+        <translation>هذا الجهاز مكتوم حتى %1: لا تصل نُسخه إلى المجموعة.</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</translation>
+    </message>
+    <message>
         <source>Turn Internet off</source>
         <translation>إيقاف «الإنترنت»</translation>
     </message>
@@ -1342,10 +1346,6 @@
         <translation>مقطع فيديو</translation>
     </message>
     <message>
-        <source>An admin muted this phone, so its copies stay on it.</source>
-        <translation>كتم مشرف هذا الهاتف، لذا تبقى نسخه عليه.</translation>
-    </message>
-    <message>
         <source>An image</source>
         <translation>صورة</translation>
     </message>
@@ -1360,6 +1360,10 @@
     <message>
         <source>There is nothing to send: no file could be read.</source>
         <translation>لا يوجد ما يُرسل: تعذّرت قراءة أي ملف.</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</translation>
     </message>
 </context>
 <context>
@@ -1385,8 +1389,8 @@
         <translation>كتم</translation>
     </message>
     <message>
-        <source>Until an admin unmutes it</source>
-        <translation>حتى يلغي مشرف كتمه</translation>
+        <source>Until it is unmuted</source>
+        <translation>حتى يُلغى كتمه</translation>
     </message>
 </context>
 <context>

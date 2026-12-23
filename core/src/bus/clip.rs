@@ -235,6 +235,11 @@ impl Clip {
         Clip { me, times, held: None, number: 0, numbers: BTreeMap::new(), seen: Vec::new(), awaited: None }
     }
 
+    /// A copy and a secret live so long from now on, the one here as well.
+    pub fn lifetimes(&mut self, copy_ms: u64, secret_ms: u64) {
+        (self.times.life, self.times.secret) = (copy_ms, secret_ms);
+    }
+
     /// The copy on the clipboard, or what is left of it.
     pub fn held(&self) -> Option<&Held> {
         self.held.as_ref()
