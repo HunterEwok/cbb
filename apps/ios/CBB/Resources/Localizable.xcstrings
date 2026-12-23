@@ -4098,6 +4098,52 @@
         }
       }
     },
+    "CBB cannot do this yet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستطيع CBB فعل ذلك بعد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB todavía no puede hacer esto."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB עדיין לא יכול לעשות זאת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB यह अभी नहीं कर सकता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB пока этого не умеет."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB bado haiwezi kufanya hivi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB 目前还无法执行此操作。"
+          }
+        }
+      }
+    },
     "CBB recovery key": {
       "localizations": {
         "ar": {
@@ -21068,52 +21114,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "电脑未连接到这部手机。等它显示在线后再试。"
-          }
-        }
-      }
-    },
-    "The computer refused. Run cbb pair on it again.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "رفض الحاسوب. شغّل cbb pair عليه مرة أخرى."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El ordenador lo rechazó. Vuelve a ejecutar cbb pair en él."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המחשב סירב. הריצו שוב cbb pair בו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कंप्यूटर ने मना कर दिया। उस पर cbb pair फिर से चलाएँ।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Компьютер отказал. Запустите на нём cbb pair ещё раз."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kompyuta ilikataa. Endesha cbb pair kwenye kompyuta hiyo tena."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "电脑拒绝了。请在它上面再次运行 cbb pair。"
           }
         }
       }

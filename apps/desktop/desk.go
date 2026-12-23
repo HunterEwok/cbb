@@ -632,6 +632,14 @@ func (d *Desk) describe(err error) string {
 	return text
 }
 
+// notYet tells whether the service's details name an error of what CBB does
+// not do yet: not built on the bus, or not written in CBB (docs/bus.md, "Not
+// built"). The details begin with the engine's code.
+func notYet(details string) bool {
+	code, _, _ := strings.Cut(details, ":")
+	return code == "bus/not_built" || code == "engine/not_written"
+}
+
 func (d *Desk) summary(err error) (string, string) {
 	var dial *control.DialError
 	var req *control.RequestError
@@ -648,6 +656,9 @@ func (d *Desk) summary(err error) (string, string) {
 		// and logs").
 		if t, ok := d.translated(req.Msg); ok {
 			return t, req.Detail
+		}
+		if notYet(req.Detail) {
+			return d.T("CBB cannot do this yet."), strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
 		}
 		return d.T("The service could not do it. Try again."), strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
 	case errors.As(err, &adm):

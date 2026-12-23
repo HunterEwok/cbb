@@ -1270,6 +1270,8 @@ final class MacModel: ObservableObject {
         if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }
         if f.code.hasPrefix("rights/") { return String(localized: "Only an admin can do this.") }
         if f.code == "group/refused" { return String(localized: "The group does not allow this now.") }
+        // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
+        if f.code == "bus/not_built" || f.code == "engine/not_written" { return String(localized: "CBB cannot do this yet.") }
         switch f.error.kind {
         case .unavailable: return String(localized: "This device cannot do this yet.")
         case .bug: return String(localized: "The service answered something unexpected.")

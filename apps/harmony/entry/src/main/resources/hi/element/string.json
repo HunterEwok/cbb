@@ -125,6 +125,7 @@
     {"name": "error_no_nfc", "value": "इस फ़ोन में न NFC है, न ऐसा USB पोर्ट जिसमें YubiKey लगे।"},
     {"name": "error_not_admin", "value": "समूह के डिवाइस केवल उसका एडमिन बदलता है।"},
     {"name": "error_not_running", "value": "फ़ोन अभी अपने समूह से नहीं जुड़ा है। थोड़ी देर में फिर कोशिश करें।"},
+    {"name": "error_not_yet", "value": "CBB यह अभी नहीं कर सकता।"},
     {"name": "error_only_admin", "value": "यह केवल एडमिन कर सकता है।"},
     {"name": "error_pasteboard", "value": "फ़ोन के क्लिपबोर्ड ने जवाब नहीं दिया।"},
     {"name": "error_save_files", "value": "फ़ाइलें सहेजी नहीं जा सकीं।"},

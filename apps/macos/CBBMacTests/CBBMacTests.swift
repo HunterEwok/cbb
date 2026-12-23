@@ -211,6 +211,11 @@ final class CBBMacTests: XCTestCase {
         let (text, detail) = MacModel.summary(rights)
         XCTAssertEqual(text, String(localized: "Only an admin can do this."))
         XCTAssertTrue(detail.contains("only an admin does this"), detail)
+        for code in ["bus/not_built", "engine/not_written"] {
+            let (text, detail) = MacModel.summary(ApiFailure(code: code, kind: .refused, message: "CBB cannot do this yet."))
+            XCTAssertEqual(text, String(localized: "CBB cannot do this yet."))
+            XCTAssertTrue(detail.contains(code), detail)
+        }
         let gone = ApiFailure(code: "core/failed", kind: .failed, message: "MacBook: the device is not connected")
         XCTAssertEqual(MacModel.summary(gone).0, String(localized: "The device is not connected. Try again when it shows as connected."))
         XCTAssertEqual(MacModel.summary(ApiFailure(code: "core/failed", kind: .failed, message: "something")).0,

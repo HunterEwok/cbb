@@ -1418,10 +1418,12 @@ class AppModel(private val app: Context) {
                 e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code.startsWith("rights/") -> R.string.error_not_admin
                 e.code == "group/refused" -> R.string.error_group_refused
+                // Not built on the bus, or not written in CBB (docs/bus.md,
+                // "Not built"): never as another device's refusal.
+                e.code == "bus/not_built" || e.code == "engine/not_written" -> R.string.error_not_yet
                 // The engine cannot do it on this phone (engine/unavailable):
                 // said as such, never as a network fault.
                 e.error.kind == cbb.api.v1.Error.Kind.UNAVAILABLE -> R.string.error_unavailable_here
-                e.error.kind == cbb.api.v1.Error.Kind.REFUSED -> R.string.error_refused
                 else -> R.string.error_generic
             }
             is LiveGroup.FileKey -> R.string.error_file_key

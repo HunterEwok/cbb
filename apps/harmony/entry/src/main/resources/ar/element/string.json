@@ -125,6 +125,7 @@
     {"name": "error_no_nfc", "value": "لا يحتوي هذا الهاتف على NFC ولا على منفذ USB يقبل YubiKey."},
     {"name": "error_not_admin", "value": "لا يغيّر أجهزة المجموعة إلا مشرفها."},
     {"name": "error_not_running", "value": "الهاتف غير متصل بمجموعته بعد. حاول مرة أخرى بعد قليل."},
+    {"name": "error_not_yet", "value": "لا يستطيع CBB فعل ذلك بعد."},
     {"name": "error_only_admin", "value": "لا يستطيع ذلك إلا مشرف."},
     {"name": "error_pasteboard", "value": "لم تستجب حافظة الهاتف."},
     {"name": "error_save_files", "value": "تعذّر حفظ الملفات."},

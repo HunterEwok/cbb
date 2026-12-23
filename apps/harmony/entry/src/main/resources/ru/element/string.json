@@ -125,6 +125,7 @@
     {"name": "error_no_nfc", "value": "В этом телефоне нет ни NFC, ни порта USB, к которому можно подключить YubiKey."},
     {"name": "error_not_admin", "value": "Менять устройства группы может только её администратор."},
     {"name": "error_not_running", "value": "Телефон ещё не подключился к своей группе. Попробуйте чуть позже."},
+    {"name": "error_not_yet", "value": "CBB пока этого не умеет."},
     {"name": "error_only_admin", "value": "Это может сделать только администратор."},
     {"name": "error_pasteboard", "value": "Буфер обмена телефона не ответил."},
     {"name": "error_save_files", "value": "Не удалось сохранить файлы."},

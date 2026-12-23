@@ -513,6 +513,9 @@ All notable changes to cbb are documented in this file. The format follows
   The push server of 0.6 stays on release 0.6.3.
 
 ### Fixed
+- Every app says "CBB cannot do this yet." for what CBB does not do yet, such as creating a group.
+  The iPhone and Android apps said that the computer refused and asked to run `cbb pair` again; the
+  others showed a general text.
 - A copy that a program writes while another program starts to watch the clipboard gets its answer
   at once; it stayed without one until the next copy.
 - Home's header on the iPhone and iPad keeps the count of devices online above the switches at every

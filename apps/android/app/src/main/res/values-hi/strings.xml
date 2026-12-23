@@ -133,10 +133,10 @@
     <string name="error_not_admin">केवल एडमिन फ़ोन ही यह कर सकता है।</string>
     <string name="error_not_authenticated">फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक की पुष्टि नहीं हुई, इसलिए कुछ नहीं बदला।</string>
     <string name="error_not_confirmed">कंप्यूटर जुड़ गया पर उसने पुष्टि नहीं की। उस पर cbb status देखें।</string>
+    <string name="error_not_yet">CBB यह अभी नहीं कर सकता।</string>
     <string name="error_nothing_to_leave">यह फ़ोन किसी समूह में नहीं है, इसलिए छोड़ने को कुछ नहीं है।</string>
     <string name="error_old_key">इस फ़ोन की समूह कुंजी ऐप के पुराने संस्करण ने बनाई थी। इस फ़ोन पर समूह छोड़ें और इसे फिर से सेट करें।</string>
     <string name="error_paste_refused">डिवाइस ने पेस्ट नहीं किया।</string>
-    <string name="error_refused">कंप्यूटर ने मना कर दिया। उस पर cbb pair फिर से चलाएँ।</string>
     <string name="error_root_leaves">यह डिवाइस समूह का मुख्य डिवाइस है, इसलिए छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं: %1$s।</string>
     <string name="error_rootless">यह कंप्यूटर बिना रूट के इंस्टॉल है, इसलिए इसका कोई भी प्रोग्राम इसकी कुंजियाँ पढ़ सकता है। यह कभी एडमिन नहीं बन सकता।</string>
     <string name="error_timed_out">पाँच मिनट में किसी फ़ोन ने कोड स्कैन नहीं किया। दोबारा कोशिश करें।</string>

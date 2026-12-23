@@ -133,10 +133,10 @@
     <string name="error_not_admin">Solo un teléfono administrador puede hacer esto.</string>
     <string name="error_not_authenticated">No se confirmó la huella, la cara ni el bloqueo de pantalla, así que nada cambió.</string>
     <string name="error_not_confirmed">El ordenador se unió pero no lo confirmó. Revisa cbb status en él.</string>
+    <string name="error_not_yet">CBB todavía no puede hacer esto.</string>
     <string name="error_nothing_to_leave">Este teléfono no está en ningún grupo, así que no hay nada que abandonar.</string>
     <string name="error_old_key">La clave de grupo de este teléfono la creó una versión anterior de la app. Abandona el grupo en este teléfono y vuelve a configurarlo.</string>
     <string name="error_paste_refused">El dispositivo no pegó.</string>
-    <string name="error_refused">El ordenador lo rechazó. Vuelve a ejecutar cbb pair en él.</string>
     <string name="error_root_leaves">Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %1$s.</string>
     <string name="error_rootless">Este ordenador está instalado sin root, así que cualquiera de sus programas puede leer sus claves. Nunca puede ser administrador.</string>
     <string name="error_timed_out">Ningún teléfono escaneó el código en cinco minutos. Vuelve a intentarlo.</string>

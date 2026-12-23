@@ -135,10 +135,10 @@
     <string name="error_not_admin">Only an admin phone can do this.</string>
     <string name="error_not_authenticated">The fingerprint, face or screen lock was not confirmed, so nothing changed.</string>
     <string name="error_not_confirmed">The computer joined but did not confirm it. Check cbb status on it.</string>
+    <string name="error_not_yet">CBB cannot do this yet.</string>
     <string name="error_nothing_to_leave">This phone is in no group, so there is nothing to leave.</string>
     <string name="error_old_key">This phone\'s group key was made by an earlier version of the app. Leave the group on this phone and set it up again.</string>
     <string name="error_paste_refused">The device did not paste.</string>
-    <string name="error_refused">The computer refused. Run cbb pair on it again.</string>
     <string name="error_root_leaves">This device is the group\'s main device, so leaving removes every other device first: %1$s.</string>
     <string name="error_rootless">This computer is installed without root, so any of its programs can read its keys. It can never be an admin.</string>
     <string name="error_timed_out">No phone scanned the code in five minutes. Try again.</string>

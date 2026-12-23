@@ -561,6 +561,10 @@
         <translation>Чтобы добавить устройство, нужен PIN администратора.</translation>
     </message>
     <message>
+        <source>CBB cannot do this yet.</source>
+        <translation>CBB пока этого не умеет.</translation>
+    </message>
+    <message>
         <source>Choose a PIN of at least six digits that is not easy to guess.</source>
         <translation>Выберите PIN не короче шести цифр, который трудно угадать.</translation>
     </message>

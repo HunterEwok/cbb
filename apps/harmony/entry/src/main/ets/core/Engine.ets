@@ -40,6 +40,10 @@ function ownText(code: string, kind: number, words: string): string {
   if (code === 'group/refused') {
     return t('error_group_refused');
   }
+  // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
+  if (code === 'bus/not_built' || code === 'engine/not_written') {
+    return t('error_not_yet');
+  }
   if (kind === cbb.api.v1.Error.Kind.UNAVAILABLE) {
     return t('error_unavailable_here');
   }

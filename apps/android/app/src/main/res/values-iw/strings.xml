@@ -133,10 +133,10 @@
     <string name="error_not_admin">רק טלפון מנהל יכול לעשות זאת.</string>
     <string name="error_not_authenticated">טביעת האצבע, הפנים או נעילת המסך לא אושרו, ולכן שום דבר לא השתנה.</string>
     <string name="error_not_confirmed">המחשב הצטרף אבל לא אישר זאת. בדקו את cbb status בו.</string>
+    <string name="error_not_yet">CBB עדיין לא יכול לעשות זאת.</string>
     <string name="error_nothing_to_leave">הטלפון הזה לא בשום קבוצה, ולכן אין ממה לצאת.</string>
     <string name="error_old_key">מפתח הקבוצה של הטלפון הזה נוצר בגרסה קודמת של האפליקציה. עזבו את הקבוצה בטלפון הזה והגדירו אותו מחדש.</string>
     <string name="error_paste_refused">המכשיר לא הדביק.</string>
-    <string name="error_refused">המחשב סירב. הריצו שוב cbb pair בו.</string>
     <string name="error_root_leaves">המכשיר הזה הוא המכשיר הראשי של הקבוצה, ולכן העזיבה מסירה קודם את כל שאר המכשירים: %1$s.</string>
     <string name="error_rootless">המחשב הזה מותקן ללא root, ולכן כל אחת מהתוכנות שלו יכולה לקרוא את המפתחות שלו. הוא לעולם לא יכול להיות מנהל.</string>
     <string name="error_timed_out">אף טלפון לא סרק את הקוד בתוך חמש דקות. נסו שוב.</string>

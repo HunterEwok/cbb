@@ -2241,18 +2241,16 @@ final class AppModel: ObservableObject {
             if f.code == "group/refused" {
                 // An admin action the group's rules do not allow now: said
                 // as such, the rule's own words in the details.
-                let shown = String(localized: "The group does not allow this now.", bundle: .app)
-                return Self.showsErrorDetails ? shown + "\n\n" + f.error.message : shown
+                return String(localized: "The group does not allow this now.", bundle: .app)
             }
-            switch f.error.kind {
-            case .unavailable:
-                // The engine cannot do it on this phone (engine/unavailable):
-                // said as such, never as a network fault.
-                let shown = String(localized: "This phone cannot do this yet.", bundle: .app)
-                return Self.showsErrorDetails ? shown + "\n\n" + f.error.details : shown
-            case .refused: return String(localized: "The computer refused. Run cbb pair on it again.", bundle: .app)
-            default: break
+            // Not built on the bus, or not written in CBB (docs/bus.md, "Not
+            // built"): said as such, never as another device's refusal.
+            if f.code == "bus/not_built" || f.code == "engine/not_written" {
+                return String(localized: "CBB cannot do this yet.", bundle: .app)
             }
+            // The engine cannot do it on this phone (engine/unavailable):
+            // said as such, never as a network fault.
+            if f.error.kind == .unavailable { return String(localized: "This phone cannot do this yet.", bundle: .app) }
         }
         if let f = error as? Content.Failure, case .tooLarge = f {
             return String(localized: "This image is larger than 100 MB, so it stays on the computer.", bundle: .app)

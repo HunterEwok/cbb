@@ -561,6 +561,10 @@
         <translation>添加设备需要管理员 PIN。</translation>
     </message>
     <message>
+        <source>CBB cannot do this yet.</source>
+        <translation>CBB 目前还无法执行此操作。</translation>
+    </message>
+    <message>
         <source>Choose a PIN of at least six digits that is not easy to guess.</source>
         <translation>请选择至少六位、不易被猜到的 PIN。</translation>
     </message>

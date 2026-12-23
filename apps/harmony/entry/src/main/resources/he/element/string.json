@@ -125,6 +125,7 @@
     {"name": "error_no_nfc", "value": "בטלפון הזה אין NFC וגם לא יציאת USB שמקבלת YubiKey."},
     {"name": "error_not_admin", "value": "רק מנהל של הקבוצה משנה את המכשירים שלה."},
     {"name": "error_not_running", "value": "הטלפון עדיין לא מחובר לקבוצה שלו. נסו שוב בעוד רגע."},
+    {"name": "error_not_yet", "value": "CBB עדיין לא יכול לעשות זאת."},
     {"name": "error_only_admin", "value": "רק מנהל יכול לעשות זאת."},
     {"name": "error_pasteboard", "value": "הלוח של הטלפון לא ענה."},
     {"name": "error_save_files", "value": "לא ניתן לשמור את הקבצים."},

@@ -312,6 +312,10 @@ private slots:
         QCOMPARE(f.details, QStringLiteral("engine: group/none (refused)\nwhy\nNot in a group."));
         e.code = a.str(QStringLiteral("rights/not_root"));
         QCOMPARE(Api::failure(e).message, QStringLiteral("Only an admin can do this."));
+        for (const char *code : {"bus/not_built", "engine/not_written"}) {
+            e.code = a.str(QLatin1String(code));
+            QCOMPARE(Api::failure(e).message, QStringLiteral("CBB cannot do this yet."));
+        }
         e.code = a.str(QStringLiteral("group/none"));
         e.message = nullptr;
         e.details = nullptr;

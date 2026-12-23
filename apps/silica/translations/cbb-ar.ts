@@ -561,6 +561,10 @@
         <translation>إضافة جهاز تتطلب رمز PIN للمشرف.</translation>
     </message>
     <message>
+        <source>CBB cannot do this yet.</source>
+        <translation>لا يستطيع CBB فعل ذلك بعد.</translation>
+    </message>
+    <message>
         <source>Choose a PIN of at least six digits that is not easy to guess.</source>
         <translation>اختر رمز PIN من ستة أرقام على الأقل يصعب تخمينه.</translation>
     </message>

@@ -80,6 +80,14 @@ func TestDescribe(t *testing.T) {
 	if got := d.describe(&control.RequestError{Msg: "the hub needs a forwarder", Detail: "x"}); got != "G\n\nthe hub needs a forwarder: x" {
 		t.Errorf("general: %q", got)
 	}
+	// What CBB does not do yet is said as such, by the engine's code.
+	d.tr["CBB cannot do this yet."] = "Y"
+	for _, code := range []string{"bus/not_built", "engine/not_written"} {
+		req := &control.RequestError{Msg: "CBB cannot do this yet", Detail: code + ": x"}
+		if got := d.describe(req); got != "Y\n\nCBB cannot do this yet: "+code+": x" {
+			t.Errorf("%s: %q", code, got)
+		}
+	}
 	d.lang = ""
 	d.tr = map[string]string{"Something failed on this computer.": "X"}
 	if got := d.describe(errors.New("boom")); got != "X\n\nboom" {

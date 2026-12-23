@@ -125,6 +125,7 @@
     {"name": "error_no_nfc", "value": "这部手机既没有 NFC，也没有可连接 YubiKey 的 USB 接口。"},
     {"name": "error_not_admin", "value": "只有群组管理员可以更改其设备。"},
     {"name": "error_not_running", "value": "手机尚未连接到其群组。请稍后再试。"},
+    {"name": "error_not_yet", "value": "CBB 目前还无法执行此操作。"},
     {"name": "error_only_admin", "value": "只有管理员才能执行此操作。"},
     {"name": "error_pasteboard", "value": "手机的剪贴板没有响应。"},
     {"name": "error_save_files", "value": "无法保存文件。"},

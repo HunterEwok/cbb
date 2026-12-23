@@ -561,6 +561,10 @@
         <translation>Kuongeza kifaa kunahitaji PIN ya msimamizi.</translation>
     </message>
     <message>
+        <source>CBB cannot do this yet.</source>
+        <translation>CBB bado haiwezi kufanya hivi.</translation>
+    </message>
+    <message>
         <source>Choose a PIN of at least six digits that is not easy to guess.</source>
         <translation>Chagua PIN ya angalau tarakimu sita ambayo si rahisi kukisia.</translation>
     </message>

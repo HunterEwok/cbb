@@ -133,10 +133,10 @@
     <string name="error_not_admin">Это может только телефон-администратор.</string>
     <string name="error_not_authenticated">Отпечаток, лицо или блокировка экрана не подтверждены, поэтому ничего не изменилось.</string>
     <string name="error_not_confirmed">Компьютер вступил в группу, но не подтвердил это. Проверьте cbb status на нём.</string>
+    <string name="error_not_yet">CBB пока этого не умеет.</string>
     <string name="error_nothing_to_leave">Этот телефон не состоит в группе, выходить неоткуда.</string>
     <string name="error_old_key">Ключ группы на этом телефоне создан прежней версией приложения. Выйдите из группы на этом телефоне и настройте её заново.</string>
     <string name="error_paste_refused">Устройство не вставило текст.</string>
-    <string name="error_refused">Компьютер отказал. Запустите на нём cbb pair ещё раз.</string>
     <string name="error_root_leaves">Это устройство — главное устройство группы, поэтому при выходе оно сначала удаляет все остальные устройства: %1$s.</string>
     <string name="error_rootless">Этот компьютер установлен без root, поэтому его ключи может прочитать любая его программа. Он никогда не станет администратором.</string>
     <string name="error_timed_out">За пять минут код никто не отсканировал. Попробуйте снова.</string>

@@ -561,6 +561,10 @@
         <translation>Añadir un dispositivo requiere el PIN de administrador.</translation>
     </message>
     <message>
+        <source>CBB cannot do this yet.</source>
+        <translation>CBB todavía no puede hacer esto.</translation>
+    </message>
+    <message>
         <source>Choose a PIN of at least six digits that is not easy to guess.</source>
         <translation>Elige un PIN de al menos seis cifras que no sea fácil de adivinar.</translation>
     </message>

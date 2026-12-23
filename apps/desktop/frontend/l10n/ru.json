@@ -58,6 +58,7 @@
   "Both histories are void. The device signs its records again by itself.": "Обе истории отменены. Устройство само подпишет свои записи заново.",
   "CBB %s is available.": "Доступна CBB %s.",
   "CBB %s is out.": "Вышла CBB %s.",
+  "CBB cannot do this yet.": "CBB пока этого не умеет.",
   "CBB is updated.": "CBB обновлён.",
   "Cancel": "Отмена",
   "Chalkboard": "Доска",

@@ -125,6 +125,7 @@
     {"name": "error_no_nfc", "value": "Este teléfono no tiene NFC ni un puerto USB que admita una YubiKey."},
     {"name": "error_not_admin", "value": "Solo un administrador del grupo cambia sus dispositivos."},
     {"name": "error_not_running", "value": "El teléfono aún no está conectado a su grupo. Inténtalo de nuevo en un momento."},
+    {"name": "error_not_yet", "value": "CBB todavía no puede hacer esto."},
     {"name": "error_only_admin", "value": "Solo un administrador puede hacerlo."},
     {"name": "error_pasteboard", "value": "El portapapeles del teléfono no respondió."},
     {"name": "error_save_files", "value": "No se pudieron guardar los archivos."},

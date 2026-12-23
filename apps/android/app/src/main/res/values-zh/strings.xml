@@ -133,10 +133,10 @@
     <string name="error_not_admin">只有管理员手机可以执行此操作。</string>
     <string name="error_not_authenticated">指纹、面容或屏幕锁定未确认，因此没有任何更改。</string>
     <string name="error_not_confirmed">电脑已加入但未确认。请在它上面查看 cbb status。</string>
+    <string name="error_not_yet">CBB 目前还无法执行此操作。</string>
     <string name="error_nothing_to_leave">这部手机不在任何群组中，因此无需离开。</string>
     <string name="error_old_key">这部手机的群组密钥由旧版应用生成。请在这部手机上退出群组并重新设置。</string>
     <string name="error_paste_refused">设备未粘贴。</string>
-    <string name="error_refused">电脑拒绝了。请在它上面再次运行 cbb pair。</string>
     <string name="error_root_leaves">这台设备是群组的主设备，所以退出时会先移除所有其他设备：%1$s。</string>
     <string name="error_rootless">这台电脑以无 root 方式安装，因此它的任何程序都能读取它的密钥。它永远不能成为管理员。</string>
     <string name="error_timed_out">五分钟内没有手机扫描二维码。请重试。</string>

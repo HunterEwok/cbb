@@ -133,10 +133,10 @@
     <string name="error_not_admin">Simu ya msimamizi pekee inaweza kufanya hivi.</string>
     <string name="error_not_authenticated">Alama ya kidole, uso au kufuli ya skrini haikuthibitishwa, kwa hivyo hakuna kilichobadilika.</string>
     <string name="error_not_confirmed">Kompyuta ilijiunga lakini haikuthibitisha. Kagua cbb status kwenye kompyuta hiyo.</string>
+    <string name="error_not_yet">CBB bado haiwezi kufanya hivi.</string>
     <string name="error_nothing_to_leave">Simu hii haiko kwenye kikundi chochote, kwa hivyo hakuna cha kuondoka.</string>
     <string name="error_old_key">Ufunguo wa kikundi wa simu hii uliundwa na toleo la awali la programu. Ondoka kwenye kikundi kwenye simu hii na uiweke upya.</string>
     <string name="error_paste_refused">Kifaa hakikubandika.</string>
-    <string name="error_refused">Kompyuta ilikataa. Endesha cbb pair kwenye kompyuta hiyo tena.</string>
     <string name="error_root_leaves">Kifaa hiki ndicho kifaa kikuu cha kikundi, kwa hiyo kuondoka kunaondoa kwanza vifaa vingine vyote: %1$s.</string>
     <string name="error_rootless">Kompyuta hii imesakinishwa bila root, kwa hivyo programu yake yoyote inaweza kusoma funguo zake. Haiwezi kamwe kuwa msimamizi.</string>
     <string name="error_timed_out">Hakuna simu iliyochanganua msimbo ndani ya dakika tano. Jaribu tena.</string>

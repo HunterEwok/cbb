@@ -541,6 +541,19 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(AppModel.describe(LiveGroup.Failure.unreachable, details: true).contains("unreachable"))
     }
 
+    /// What CBB does not do yet is said as such, by the engine's code, and
+    /// the code stands in the details; any other refusal has the general
+    /// text.
+    func testDescribeNotYet() {
+        for code in ["bus/not_built", "engine/not_written"] {
+            let e = Engine.Failure(code: code, kind: .refused, message: "CBB cannot do this yet.", details: "x")
+            XCTAssertEqual(AppModel.describe(e, details: false), String(localized: "CBB cannot do this yet.", bundle: .app))
+            XCTAssertTrue(AppModel.describe(e, details: true).contains(code))
+        }
+        let other = Engine.Failure(code: "records/newer", kind: .refused, message: "no")
+        XCTAssertEqual(AppModel.describe(other, details: false), String(localized: "Something went wrong. Try again.", bundle: .app))
+    }
+
     func testThemes() {
         XCTAssertEqual(Tokens.themes.count, 11)
         XCTAssertEqual(Tokens.themes[0].name, "board")

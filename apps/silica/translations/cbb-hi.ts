@@ -561,6 +561,10 @@
         <translation>डिवाइस जोड़ने के लिए एडमिन PIN चाहिए।</translation>
     </message>
     <message>
+        <source>CBB cannot do this yet.</source>
+        <translation>CBB यह अभी नहीं कर सकता।</translation>
+    </message>
+    <message>
         <source>Choose a PIN of at least six digits that is not easy to guess.</source>
         <translation>कम से कम छह अंकों का ऐसा PIN चुनें जिसका अनुमान लगाना आसान न हो।</translation>
     </message>
