@@ -589,6 +589,10 @@
         <translation>कोई YubiKey लगी नहीं है। उसे USB-C पोर्ट में लगाएँ और फिर से कोशिश करें।</translation>
     </message>
     <message>
+        <source>No answer from %1. It may have done it: look before you try again.</source>
+        <translation>%1 से कोई जवाब नहीं आया। हो सकता है यह हो गया हो: फिर से कोशिश करने से पहले देख लें।</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>%1 पर अभी कुछ भी पेस्ट नहीं कर सकता: कोई साइन इन नहीं है, या वहाँ CBB नहीं चल रहा।</translation>
     </message>
@@ -1175,14 +1179,6 @@
         <translation>सभी डिवाइस</translation>
     </message>
     <message>
-        <source>An admin muted this phone until %1: its copies do not reach the group.</source>
-        <translation>एक एडमिन ने इस फ़ोन को %1 तक म्यूट किया है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
-    </message>
-    <message>
-        <source>An admin muted this phone: its copies do not reach the group until an admin unmutes it.</source>
-        <translation>एक एडमिन ने इस फ़ोन को म्यूट किया है: जब तक कोई एडमिन अनम्यूट न करे, इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>समूह के क्रम पर लौटें</translation>
     </message>
@@ -1299,6 +1295,14 @@
         <translation>फ़ोन के पास अभी कोई कुंजी नहीं है। फिर से जाँचने के लिए नीचे खींचें।</translation>
     </message>
     <message>
+        <source>This device is muted until %1: its copies do not reach the group.</source>
+        <translation>यह डिवाइस %1 तक म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
+    </message>
+    <message>
         <source>Through the hub %1.</source>
         <translation>हब %1 के ज़रिए।</translation>
     </message>
@@ -1354,10 +1358,6 @@
         <translation>एक वीडियो</translation>
     </message>
     <message>
-        <source>An admin muted this phone, so its copies stay on it.</source>
-        <translation>एक एडमिन ने इस फ़ोन को म्यूट किया, इसलिए इसकी कॉपी इसी पर रहती हैं।</translation>
-    </message>
-    <message>
         <source>An image</source>
         <translation>एक छवि</translation>
     </message>
@@ -1372,6 +1372,10 @@
     <message>
         <source>There is nothing to send: no file could be read.</source>
         <translation>भेजने को कुछ नहीं: कोई फ़ाइल पढ़ी नहीं जा सकी।</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
     </message>
 </context>
 <context>
@@ -1397,8 +1401,8 @@
         <translation>म्यूट करें</translation>
     </message>
     <message>
-        <source>Until an admin unmutes it</source>
-        <translation>जब तक कोई एडमिन अनम्यूट न करे</translation>
+        <source>Until it is unmuted</source>
+        <translation>अनम्यूट होने तक</translation>
     </message>
 </context>
 <context>

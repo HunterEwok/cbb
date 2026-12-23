@@ -126,12 +126,21 @@ fn an_app_runs_on_the_service_socket() {
     let e = app.error(Op::ClipSend(api::ClipSend { text: String::new(), secret: false }));
     assert_eq!(e.code, "clip/text");
 
-    // What CBB has not written on the bus says so, on every socket.
+    // The service opens no file and makes no folder for a program: images and
+    // files go over the control socket.
     let mut admin = App::new(&w.svc, true);
     for app in [&mut app, &mut admin] {
-        let secret = api::ClipSend { text: "a secret".into(), secret: true };
-        assert_eq!(app.error(Op::ClipSend(secret)).code, "engine/not_written");
+        for op in [Op::ClipMedia(Default::default()), Op::ClipSendMedia(Default::default())] {
+            assert_eq!(app.error(op).code, "engine/unavailable");
+        }
     }
+    // What CBB has not written on the bus says so.
+    let away = Op::AwayRelays(api::AwayRelays { relays: vec!["relay.example:443".into()], consent: true });
+    assert_eq!(admin.error(away).code, "engine/not_written");
+    // A command to another device goes over the admin socket only.
+    let off = api::command_send::Command::PasteOff(Default::default());
+    let off = Op::CommandSend(api::CommandSend { device: w.id(TWO), command: Some(off) });
+    assert_eq!(app.error(off).code, "core/refused");
     // The person's own switch needs no confirmation.
     let R::Standing(s) = app.ok(Op::ClipSync(api::ClipSync { on: false, for_ms: 0 })) else { panic!() };
     assert!(s.sync_off && s.sync_off_until_ms == 0);
@@ -600,14 +609,16 @@ fn an_app_reads_and_sets_a_computers_settings() {
     let R::Standing(st) = app.ok(Op::ClipStanding(Default::default())) else { panic!("no standing") };
     assert!(!st.sync_off && !st.muted && st.by.is_none(), "{st:?}");
     let R::Away(away) = app.ok(Op::AwayStatus(Default::default())) else { panic!("no away") };
-    assert!(!away.on && away.hub.is_none(), "{away:?}");
+    assert!(!away.on && !away.serving && away.hub.is_none() && away.relay.is_none(), "{away:?}");
     let R::ActionsList(acts) = app.ok(Op::ActionsList(Default::default())) else { panic!("no actions") };
     assert!(acts.actions.iter().all(|a| a.by.is_empty()), "{acts:?}");
     let receive = api::ComputerPasteReceive { on: true, console: true, ..Default::default() };
     let R::ComputerPasteReceive(p) = app.ok(Op::ComputerPasteReceive(receive)) else { panic!("no paste") };
     assert_eq!(p.state, Some(receive));
-    let R::ComputerHubAllow(h) = app.ok(Op::ComputerHubAllow(Default::default())) else { panic!("no hub") };
-    assert!(!h.on);
+    for (set, on) in [(None, true), (Some(false), false), (None, false)] {
+        let R::ComputerHubAllow(h) = app.ok(Op::ComputerHubAllow(api::ComputerHubAllow { on: set })) else { panic!() };
+        assert_eq!(h.on, on, "{set:?}");
+    }
     assert!(matches!(app.ok(Op::DevicesWhy(Default::default())), R::DevicesWhy(_)));
     assert!(matches!(app.ok(Op::GroupNotices(Default::default())), R::GroupNotices(_)));
     let reset = api::DevicesArrange { op: Some(api::devices_arrange::Op::Reset(Default::default())) };
@@ -635,7 +646,14 @@ fn a_watcher_takes_the_writes_and_reports_its_clipboard() {
     let mut w = World::with("watcher", ONE, &[HOST]);
     let a = w.svc.clone();
     let holds = || a.clipboard.text().map(|t| t.0.to_string());
-    let write = |text: &str, kind, via, seq, ttl| crate::service::WriteReq { text: text.into(), kind, via, seq, ttl };
+    let write = |text: &str, kind, via, seq, ttl| crate::service::WriteReq {
+        text: text.into(),
+        kind,
+        media: None,
+        via,
+        seq,
+        ttl,
+    };
     let watch = |h: Header, clip: &[u8]| {
         let (mut cli, srv) = UnixStream::pair().unwrap();
         let svc = a.clone();
@@ -728,6 +746,25 @@ fn a_copy_of_the_group_goes_to_the_watcher_and_does_not_come_back() {
     w.group.arrived(HOST);
     w.until("the user's own copy is the group's", |w| {
         (w.group.shown(HOST).as_deref() == Some("typed here")).then_some(())
+    });
+    assert_eq!(w.group.arrived(HOST).len(), 1, "the echo is not sent");
+
+    // A secret stays in the clipboard no longer than its minute, and its
+    // echo stays one.
+    w.group.now += 1_000;
+    w.group.secret_copy(HOST, "hunter2");
+    let m = w.until("the secret is in the clipboard", |w| {
+        w.svc.clipboard.text().filter(|t| t.1 == Kind::Secret).map(|_| r.read().unwrap().unwrap())
+    });
+    assert_eq!((m.header.kind.as_str(), m.payload.as_slice()), ("secret", &b"hunter2"[..]));
+    assert!((1..=60_000).contains(&m.header.ttl_ms), "{}", m.header.ttl_ms);
+    let copied = Header { op: "copied".into(), kind: "secret".into(), ..Default::default() };
+    control::write(&mut cli, &Message::new(copied.clone(), b"hunter2".to_vec())).unwrap();
+    control::write(&mut cli, &Message::new(copied, b"a code of the user".to_vec())).unwrap();
+    w.until("the user's secret is the group's", |w| {
+        let now = w.group.now;
+        let shown = w.group.member(HOST).shown(now)?;
+        (shown.secret && shown.text.as_ref().is_some_and(|t| t.as_str() == "a code of the user")).then_some(())
     });
     assert_eq!(w.group.arrived(HOST).len(), 1, "the echo is not sent");
     drop((cli, r));

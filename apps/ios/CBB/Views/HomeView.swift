@@ -241,8 +241,8 @@ struct GroupHeader: View {
             }
             // An admin's mute of this phone, which an admin ends.
             if let m = model.devices.first(where: \.isSelf)?.muted {
-                (m.until.map { Text("An admin muted this device until \($0.formatted(date: .abbreviated, time: .shortened)): its copies stay on it.") }
-                    ?? Text("An admin muted this device: its copies stay on it until an admin unmutes it."))
+                (m.until.map { Text("This device is muted until \($0.formatted(date: .abbreviated, time: .shortened)): its copies do not reach the group.") }
+                    ?? Text("This device is muted: its copies do not reach the group."))
                     .font(.footnote)
                     .foregroundStyle(palette.danger)
             }

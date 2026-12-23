@@ -124,7 +124,7 @@
     <string name="error_image_too_large">התמונה הזו גדולה מ-100 MB, ולכן היא נשארת במחשב.</string>
     <string name="error_image_unavailable">לא ניתן היה לקבל את התמונה מהמחשבים. העתיקו אותה שם שוב ונסו שוב.</string>
     <string name="error_in_group">המכשיר הזה כבר בקבוצה.</string>
-    <string name="error_muted">מנהל השתיק את הטלפון הזה, ולכן ההעתקות שלו נשארות בו.</string>
+    <string name="error_muted">המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</string>
     <string name="error_nfc_off">NFC כבוי. הפעילו אותו בהגדרות הטלפון ונסו שוב.</string>
     <string name="error_no_answer">המחשב לא ענה. ייתכן שהוא לא מחובר, או מריץ גרסה ישנה יותר של CBB.</string>
     <string name="error_no_biometric">הוסיפו קודם טביעת אצבע או פנים בטלפון הזה: ב־Android 10 מפתחות הקבוצה צריכים זאת.</string>
@@ -299,13 +299,13 @@
     <string name="move_start">העברה להתחלה</string>
     <string name="mute">השתקה</string>
     <string name="mute_done">המכשיר מושתק: ההעתקות שלו נשארות אצלו.</string>
-    <string name="mute_ever">עד שמנהל יבטל את ההשתקה</string>
+    <string name="mute_ever">עד לביטול ההשתקה</string>
     <string name="mute_note">אז ההעתקות שלו לא מגיעות לאף מכשיר בקבוצה; הוא עדיין מקבל את שלהם.</string>
     <string name="muted_mark">מושתק</string>
-    <string name="muted_self">מנהל השתיק את הטלפון הזה: ההעתקות שלו נשארות בו עד שמנהל יבטל את ההשתקה.</string>
-    <string name="muted_self_until">מנהל השתיק את הטלפון הזה עד %1$s: ההעתקות שלו נשארות בו.</string>
+    <string name="muted_self">המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</string>
+    <string name="muted_self_until">המכשיר הזה מושתק עד %1$s: ההעתקות שלו לא מגיעות לקבוצה.</string>
     <string name="muted_until">מושתק עד %1$s</string>
-    <string name="muted_until_unmuted">מושתק עד שמנהל יבטל את ההשתקה</string>
+    <string name="muted_until_unmuted">מושתק עד לביטול ההשתקה</string>
     <string name="name">שם</string>
     <string name="needs_attention">דורש תשומת לב</string>
     <string name="no_computers">אין מחשבים מחוברים.</string>
@@ -422,6 +422,7 @@
     <string name="refused_enter_off">%1$s לא מקבל Enter או מעברי שורה. שלחו שורה אחת, או התירו Enter שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים.</string>
     <string name="refused_hub_off">%1$s יהפוך לרכזת כשיופעל בו ״אינטרנט״.</string>
     <string name="refused_locked">%1$s נעול, או שאף אחד לא נמצא לידו. בטלו את הנעילה ונסו שוב.</string>
+    <string name="refused_no_answer">אין תשובה מ־%1$s. ייתכן שהפעולה בוצעה: בדקו לפני שתנסו שוב.</string>
     <string name="refused_no_command">ל־%1$s אין את הפקודה הזו.</string>
     <string name="refused_no_target">שום דבר ב־%1$s לא יכול להדביק עכשיו: אף אחד לא מחובר, או ש־CBB לא פועל שם.</string>
     <string name="refused_not_a_hub">%1$s אינו יכול להיות רכזת.</string>

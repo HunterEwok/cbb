@@ -1257,6 +1257,7 @@ class AppModel(private val app: Context) {
             "hub_off" -> R.string.refused_hub_off
             "not_a_hub" -> R.string.refused_not_a_hub
             "no_command" -> R.string.refused_no_command
+            "no_answer" -> R.string.refused_no_answer
             else -> R.string.refused_other
         }
         return Note(text, if (settings.showsErrorDetails) e.message else null, error = true, args = listOf(name))

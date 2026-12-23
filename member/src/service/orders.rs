@@ -6,11 +6,12 @@
 //! turning both off. Each goes through the switches of this computer's own
 //! user first, and is kept in this computer's log of pastes or actions.
 
-use cbb_api::v1::{self as api, command_send::paste::What};
+use cbb_api::v1::{self as api, command_send::paste::What, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bytes::hex;
 use cbb_core::refusal;
+use cbb_engine::Engine as _;
 use cbb_engine::cpb::{Command, Commander};
-use cbb_engine::error::{self, Details, not_written};
+use cbb_engine::error::{self, Details};
 
 use super::*;
 
@@ -18,9 +19,18 @@ use super::*;
 /// request, so that the answer reaches that device first.
 const RESTART_AFTER: Duration = Duration::from_millis(500);
 
-/// The text of a remote paste.
+/// How long the group's copy of a remote paste has to come, when the command
+/// was faster.
+const COPY_WAIT: Duration = Duration::from_secs(5);
+/// How long the user's session has to put images or files in.
+const COPY_PASTE_WAIT: Duration = Duration::from_secs(8);
+
+/// A remote paste.
 struct RemotePaste {
+    /// Its text, or the ID of the group's copy, in hex.
     text: String,
+    /// It is a copy of images or files, whose ID `text` is.
+    media: bool,
     secret: bool,
     /// Typed out rather than pasted.
     typed: bool,
@@ -30,6 +40,14 @@ struct RemotePaste {
 impl RemotePaste {
     fn method(&self) -> &'static str {
         if self.typed { "type" } else { "paste" }
+    }
+
+    fn kind(&self) -> &'static str {
+        match self {
+            RemotePaste { media: true, .. } => "media",
+            RemotePaste { secret: true, .. } => "secret",
+            _ => "text",
+        }
     }
 }
 
@@ -52,19 +70,41 @@ fn not_saved(e: &Error) -> api::Error {
 }
 
 impl Service {
+    /// The outcome of a paste or of the quick action `action` from the device
+    /// `who`. A refusal that this computer's user can lift here becomes a
+    /// notice, with which the app offers to.
+    fn ended(&self, who: &str, action: &str, e: Ended) -> Result<(), api::Error> {
+        if let Some(n) = self.refusals.note(&e.why, who, action, uptime::wall_ms()) {
+            self.api.emit(E::GroupNotice(n));
+            self.notices_changed();
+        }
+        outcome(e)
+    }
+
     pub(super) fn carry_out(&self, from: &Commander, command: Command) -> Result<(), api::Error> {
         let who = &from.device.name;
         match command {
-            Command::Paste(p) => match p.what {
-                Some(What::Text(text)) => outcome(
-                    self.paste_from(from, &RemotePaste { text, secret: p.secret, typed: p.r#type, enter: p.enter }),
-                ),
-                Some(What::Copy(_)) => Err(not_written("a remote paste of the group's copy")),
-                None => Err(error::refused("api/args", "Say what to paste.")),
-            },
-            Command::Action(a) => outcome(self.act_from(from, &a.id)),
+            Command::Paste(p) => {
+                let (text, media, secret) = match p.what {
+                    Some(What::Text(text)) => (text, false, p.secret),
+                    Some(What::Copy(id)) => match self.copy_to_paste(&id) {
+                        Some(c) if matches!(c.kind(), api::CopyKind::Media | api::CopyKind::Files) => {
+                            (hex(&id), true, false)
+                        }
+                        Some(c) => (c.text.clone(), false, c.kind() == api::CopyKind::Secret),
+                        None => {
+                            (self.log)(&cbb_core::said!("cbb: {who} asked to paste a copy that is not here"));
+                            return Err(error::command_refused(refusal::COPY_MISSING, "the group's copy is not here"));
+                        }
+                    },
+                    None => return Err(error::refused("api/args", "Say what to paste.")),
+                };
+                let paste = RemotePaste { text, media, secret, typed: p.r#type, enter: p.enter };
+                self.ended(who, "", self.paste_from(from, &paste))
+            }
+            Command::Action(a) => self.ended(who, &a.id, self.act_from(from, &a.id)),
             Command::PasteOff(_) => {
-                remotepaste::save(&self.state_dir, remotepaste::Settings::default()).map_err(|e| not_saved(&e))?;
+                self.save_paste(remotepaste::Settings::default()).map_err(|e| not_saved(&e))?;
                 (self.log)(&cbb_core::said!("cbb: {who} turned remote paste off here"));
                 Ok(())
             }
@@ -73,11 +113,13 @@ impl Service {
                 (self.log)(&cbb_core::said!("cbb: {who} turned the quick actions off here"));
                 Ok(())
             }
-            Command::Mute(_) | Command::Unmute(_) | Command::SyncOff(_) | Command::SyncOn(_) => {
-                Err(not_written("turning the exchange off from another device"))
+            Command::Relay(r) => self.ended(who, "", self.hub_from(who, r.on)),
+            // The group itself mutes this device, and turns its exchange and
+            // its way over the internet off.
+            Command::Mute(_) | Command::Unmute(_) | Command::SyncOff(_) | Command::SyncOn(_) | Command::AwayOff(_) => {
+                Err(error::unavailable("this command, from the group"))
             }
-            Command::AwayOff(_) => Err(not_written("the way over the internet")),
-            Command::Attest(_) | Command::Relay(_) => Err(error::unavailable("this command, on a computer")),
+            Command::Attest(_) => Err(error::unavailable("this command, on a computer")),
         }
     }
 
@@ -86,7 +128,43 @@ impl Service {
     pub(super) fn actions_off(&self) -> Result<()> {
         let mut set = actions::load(&self.state_dir)?;
         set.all_off();
-        actions::save(&self.state_dir, &set)
+        self.save_actions(&set)
+    }
+
+    /// The device `who` makes this computer a hub, or ends that.
+    fn hub_from(&self, who: &str, on: bool) -> Ended {
+        let refused = |why: &str, reason: String| Ended { status: "refused".into(), why: why.into(), reason };
+        if let Err(e) = self.hub.allow(on) {
+            return Ended { status: "failed".into(), reason: e.for_log(), ..Default::default() };
+        }
+        let turned = if on { "made this computer a hub" } else { "ended this computer's being a hub" };
+        (self.log)(&cbb_core::said!("cbb: {who} {turned}"));
+        self.engine().hub_changed();
+        if on && !self.hub.serves() {
+            return refused(refusal::NOT_A_HUB, "no address leads to this computer from the internet".into());
+        }
+        if on && !self.internet() {
+            return refused(refusal::HUB_OFF, "the way over the internet is off here".into());
+        }
+        Ended { status: "done".into(), ..Default::default() }
+    }
+
+    /// Whether the way over the internet is on here.
+    fn internet(&self) -> bool {
+        matches!(self.engine().call(Op::AwayStatus(api::AwayStatus {})), Ok(R::Away(a)) if a.on)
+    }
+
+    /// The group's copy with this ID, for which it waits a little.
+    fn copy_to_paste(&self, id: &[u8]) -> Option<api::Copy> {
+        let until = Instant::now() + COPY_WAIT;
+        loop {
+            let now = self.engine.get()?.call(Op::ClipCurrent(api::ClipCurrent {}));
+            match now {
+                Ok(R::ClipCurrent(c)) if c.copy.as_ref().is_some_and(|c| c.id == id) => return c.copy,
+                Ok(_) if Instant::now() < until => std::thread::sleep(Duration::from_millis(100)),
+                _ => return None,
+            }
+        }
     }
 
     /// Runs the quick action `name` for `from`, where this computer's user
@@ -103,9 +181,13 @@ impl Service {
                 res.reason = format!("this device has no action {:?}", name);
             }
             Ok(set) => {
-                // Every member of the bus's group has its role; the host is
-                // the group's main device.
-                let signer = actions::Signer { root: from.host, role: "member".into(), store: String::new() };
+                let role = match from.kind {
+                    api::DeviceKind::Phone => "phone",
+                    api::DeviceKind::Watch => "watch",
+                    _ => "member",
+                };
+                // Where the sender's key is comes with the proof of it.
+                let signer = actions::Signer { root: from.host, role: role.into(), store: String::new() };
                 if let Some((word, why)) = actions::check(&set.get(name), &signer) {
                     res.why = word.into();
                     res.reason = why;
@@ -239,6 +321,7 @@ impl Service {
                 res.why = refusal::TOO_MANY.into();
                 res.reason = "too many pastes: at most one a second and 30 a minute from one device".into();
             }
+            Ok(set) if body.media => res = self.inject_copy(body, set, &from.device.name),
             Ok(set) => {
                 let text = remotepaste::clean(&body.text);
                 match (!text.is_empty()).then(|| self.peripherals.paste(&text, set.enter, body.enter)).flatten() {
@@ -249,7 +332,9 @@ impl Service {
                 }
             }
         }
-        if res.status == "done" {
+        if res.status == "done" && body.media {
+            (self.log)(&cbb_core::said!("cbb: {} pasted the group's copy {} here", from.device.name, body.text));
+        } else if res.status == "done" {
             (self.log)(&cbb_core::said!("cbb: {} pasted {} bytes here", from.device.name, body.text.len()));
         } else {
             (self.log)(&cbb_core::said!("cbb: a paste from {}: {}: {}", from.device.name, res.status, res.reason));
@@ -260,7 +345,7 @@ impl Service {
                 by: hex(&from.device.id),
                 name: from.device.name.clone(),
                 unverified: false,
-                len: body.text.len(),
+                len: if body.media { 0 } else { body.text.len() },
                 method: body.method().into(),
                 enter: body.enter,
                 result: res.status.clone(),
@@ -326,6 +411,57 @@ impl Service {
             }
         };
         let wait = inject_wait(body.method(), text.len());
+        self.hand(body, text, set, name, targets, wait)
+    }
+
+    /// Hands a copy of images or files to the desktop sessions whose
+    /// clipboard takes it, once all of it is here.
+    fn inject_copy(&self, body: &RemotePaste, set: remotepaste::Settings, name: &str) -> Ended {
+        let mut res = Ended { status: "refused".into(), ..Default::default() };
+        let id = crate::releases::unhex(&body.text).unwrap_or_default();
+        let limit = u64::try_from(self.limits.lock().unwrap().home).unwrap_or(0);
+        let has = match self.engine().fetch(&id, limit) {
+            Ok(f) => media::Forms::of(f.manifest.parts.iter().map(|p| (p.kind.as_str(), !p.path.is_empty()))),
+            Err(e) => {
+                res.why = refusal::COPY_MISSING.into();
+                res.reason = format!("the copy's images or files did not arrive here: {} ({})", e.message, e.details);
+                return res;
+            }
+        };
+        let (targets, others) = {
+            let ws = self.watchers.lock().unwrap();
+            let targets = ws.iter().filter(|w| w.target == DESKTOP && w.takes.whole(has));
+            let targets: Vec<_> = targets.map(|w| (w.target.clone(), w.uid, w.tx.clone())).collect();
+            (targets, ws.iter().any(|w| !w.target.is_empty()))
+        };
+        if targets.is_empty() {
+            res.why = refusal::NO_TARGET.into();
+            res.reason = if others {
+                "the paste targets here take only text: tmux, a text console, the ZX Spectrum Next, or a desktop whose clipboard takes no images or files"
+            } else {
+                "nothing on this device can paste images or files: no desktop session of CBB runs here"
+            }
+            .into();
+            return res;
+        }
+        match paste_takers(targets, false, peer::at_screen) {
+            Ok(targets) => self.hand(body, &body.text, set, name, targets, COPY_PASTE_WAIT),
+            Err(why) => Ended { why: refusal::LOCKED.into(), reason: why.into(), ..res },
+        }
+    }
+
+    /// Hands a paste to each of the targets in turn until one did it, each
+    /// within `wait`.
+    fn hand(
+        &self,
+        body: &RemotePaste,
+        text: &str,
+        set: remotepaste::Settings,
+        name: &str,
+        targets: Vec<(String, Option<peer::Who>, SyncSender<ToWatcher>)>,
+        wait: Duration,
+    ) -> Ended {
+        let mut res = Ended { status: "refused".into(), ..Default::default() };
         let mut reasons: Vec<String> = Vec::new();
         for (target, uid, tx) in targets {
             let (done, answer) = mpsc::sync_channel(1);
@@ -339,7 +475,7 @@ impl Service {
                 enter: body.enter,
                 no_lock_check: set.no_lock_check,
                 keys: keys.clone(),
-                kind: if body.secret { "secret" } else { "text" }.into(),
+                kind: body.kind().into(),
                 name: name.to_string(),
                 done,
             };

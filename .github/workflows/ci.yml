@@ -552,6 +552,18 @@ jobs:
           plutil -lint "/Library/LaunchDaemons/$daemon.plist" "/Library/LaunchAgents/$daemon.agent.plist"
           for _ in $(seq 20); do sudo "$opt/bin/cbb" status && break; sleep 0.5; done
           sudo "$opt/bin/cbb" status | grep -q 'Not in a group'
+          # The hub's server has a user of its own and answers the service's only.
+          hub="/Library/Application Support/cbb-hub"
+          grep -qF "<string>$service</string>" "/Library/LaunchDaemons/$daemon.hub.plist"
+          plutil -lint "/Library/LaunchDaemons/$daemon.hub.plist"
+          for _ in $(seq 20); do sudo test -S "$hub/hub.sock" && break; sleep 0.5; done
+          test "$(sudo stat -f '%Su %Sg %Lp' "$hub/hub.sock")" = '_cbb-hub _cbb 660'
+          test "$(sudo stat -f '%Su %Sg %Lp' "$hub")" = '_cbb-hub _cbb 750'
+          test "$(sudo stat -f '%Su %Lp' "$hub/data")" = '_cbb-hub 700'
+          cp .github/hubserver.py /tmp/hubserver.py
+          sudo -u _cbb /usr/bin/python3 /tmp/hubserver.py "$hub/hub.sock" || { sudo cat /Library/Logs/cbb-hub/server.log; exit 1; }
+          /usr/bin/python3 /tmp/hubserver.py "$hub/hub.sock" refused
+          sudo /usr/bin/python3 /tmp/hubserver.py "$hub/hub.sock" refused
           sudo "$fw" --listapps | grep -qF "$service"
           # Again, as after an upgrade: it restarts the service and keeps the answer.
           sudo sh "$share/install.sh" --in-place "$opt/bin/cbb" | tee "$RUNNER_TEMP/install.out"
@@ -561,13 +573,14 @@ jobs:
           for _ in $(seq 20); do sudo "$opt/bin/cbb" status && break; sleep 0.5; done
           sudo sh "$share/uninstall.sh" --purge
           for f in "/Library/LaunchDaemons/$daemon.plist" "/Library/LaunchAgents/$daemon.agent.plist" \
-            "/Library/Application Support/cbb" /Library/Logs/cbb; do
+            "/Library/LaunchDaemons/$daemon.hub.plist" "/Library/Application Support/cbb" "/Library/Application Support/cbb-hub" \
+            /Library/Logs/cbb /Library/Logs/cbb-hub; do
             if [ -e "$f" ]; then
               echo "uninstall.sh left $f" >&2
               exit 1
             fi
           done
-          if sudo launchctl print "system/$daemon" >/dev/null 2>&1; then
+          if sudo launchctl print "system/$daemon" >/dev/null 2>&1 || sudo launchctl print "system/$daemon.hub" >/dev/null 2>&1; then
             echo "uninstall.sh left the service running" >&2
             exit 1
           fi
@@ -683,7 +696,7 @@ jobs:
           [ ! -e "/Library/Application Support/cbb-package" ]
           sudo test ! -e "$only"
           sudo sh /usr/local/share/cbb/uninstall.sh --purge
-          for f in /Applications/CBB.app /usr/local/bin/cbb /usr/local/bin/cbb-helper "/Library/Application Support/cbb" /Library/LaunchDaemons/tools.cbb.plist; do
+          for f in /Applications/CBB.app /usr/local/bin/cbb /usr/local/bin/cbb-helper "/Library/Application Support/cbb" /Library/LaunchDaemons/tools.cbb.plist /Library/LaunchDaemons/tools.cbb.hub.plist; do
             if [ -e "$f" ]; then
               echo "uninstall.sh left $f" >&2
               exit 1
@@ -842,18 +855,26 @@ jobs:
             ps -ax -o user= -o comm= | grep -Eq '^cbb +cbb$' || failed "cbb service does not run as cbb"
             if ps -ax -o user= -o comm= | grep -Eq '^root +cbb$'; then failed "cbb service runs as root"; fi
             cbb status 2>&1 | grep -Eq 'in a group|no group' || failed "cbb status got no answer"
+            # The hub's server has a user, a folder and a socket of its own.
+            service cbb_hub status || failed "cbb_hub does not run"
+            ps -ax -o user= -o comm= | grep -Eq '^cbb-hub +cbb$' || failed "the hub's server does not run as cbb-hub"
+            test "$(id -Gn cbb-hub)" = cbb-hub
+            test "$(stat -f '%Su %Sg %Lp' /var/run/cbb-hub)" = 'cbb-hub cbb 750'
+            test "$(stat -f '%Su %Sg %Lp' /var/run/cbb-hub/hub.sock)" = 'cbb-hub cbb 660'
+            test "$(stat -f '%Su %Lp' /var/db/cbb-hub)" = 'cbb-hub 700'
             kldload -n pf
             touch /etc/pf.conf
             pfctl -e
             sh /usr/local/share/cbb/firewall.sh open 8764
             pfctl -a cbb -s rules | grep -q 'port = 8764'
-            sh /usr/local/share/cbb/firewall.sh hub-open 51820
-            pfctl -a cbb -s rules | grep -q 'port = 51820'
+            sh /usr/local/share/cbb/firewall.sh hub-open 8765
+            pfctl -a cbb -s rules | grep -q 'tcp .*port = 8765'
             sh /usr/local/share/cbb/firewall.sh hub-close
             sh /usr/local/share/cbb/uninstall.sh --purge
             if grep -q cbb /etc/pf.conf; then exit 1; fi
             if pfctl -a cbb -s rules 2>/dev/null | grep -q pass; then exit 1; fi
-            if [ -e /usr/local/bin/cbb ] || [ -e /var/db/cbb ]; then exit 1; fi
+            if [ -e /usr/local/bin/cbb ] || [ -e /var/db/cbb ] || [ -e /var/db/cbb-hub ]; then exit 1; fi
+            if [ -e /usr/local/etc/rc.d/cbb_hub ] || grep -q cbb /etc/rc.conf; then exit 1; fi
             if [ -e /usr/local/etc/xdg/autostart/cbb-desktop.desktop ]; then exit 1; fi
             # OPNsense, played by its version file and a configctl that loads a
             # ruleset naming the anchor, as the plugin hook makes OPNsense's.
@@ -878,7 +899,7 @@ jobs:
             echo pfSense >/etc/platform
             test "$(sh packaging/freebsd/firewall.sh kind)" = pfsense
             sh packaging/freebsd/firewall.sh commands 8764 | grep -q 'Firewall > Rules'
-            sh packaging/freebsd/firewall.sh hub-commands 51820 | grep -q 'port 51820'
+            sh packaging/freebsd/firewall.sh hub-commands 8765 | grep -q 'TCP.*port 8765'
             sh packaging/freebsd/firewall.sh open 8764 2>&1 | grep -q 'nothing was added' || { echo "open changed pfSense's rules" >&2; exit 1; }
             rm -f /etc/platform
             # ipfw, with pf off; it lets everything else in, as this VM's
@@ -890,14 +911,14 @@ jobs:
             k=$(sh packaging/freebsd/firewall.sh kind)
             test "$k" = ipfw || { echo "firewall.sh found $k, not ipfw" >&2; kldstat; exit 1; }
             sh packaging/freebsd/firewall.sh open 8764
-            sh packaging/freebsd/firewall.sh hub-open 51820
+            sh packaging/freebsd/firewall.sh hub-open 8765
             ipfw list
             # ipfw shows "allow tcp ... in ip4" as "allow ip4 ... proto tcp in".
             ipfw list | grep -qE 'allow (tcp|ip4) from 192\.168\.0\.0/16 to me 8764( proto tcp)? in' || { echo "ipfw has no rule for the member port" >&2; exit 1; }
-            ipfw list | grep -qE 'allow (udp|ip) from any to me 51820( proto udp)? in' || { echo "ipfw has no rule for the hub's port" >&2; exit 1; }
+            ipfw list | grep -qE 'allow (tcp|ip) from any to me 8765( proto tcp)? in' || { echo "ipfw has no rule for the hub's port" >&2; exit 1; }
             sh packaging/freebsd/firewall.sh hub-close
             sh packaging/freebsd/firewall.sh close
-            if ipfw list | grep -qE 'to me (8764|51820)'; then echo "ipfw kept the rules" >&2; ipfw list; exit 1; fi
+            if ipfw list | grep -qE 'to me (8764|8765)'; then echo "ipfw kept the rules" >&2; ipfw list; exit 1; fi
       - name: how QEMU ran the machine (-enable-kvm or accel=kvm under KVM)
         if: always()
         run: ps -ww -o args= -C qemu-system-x86_64 || true
@@ -1060,6 +1081,8 @@ jobs:
           sudo systemd-sysusers "$PWD/packaging/linux/cbb.sysusers"
           systemd-analyze verify packaging/linux/cbb.service
           systemd-analyze security --offline=true packaging/linux/cbb.service --threshold=30 # 3.0 on the scale it prints
+          systemd-analyze verify packaging/linux/cbb-hub.socket packaging/linux/cbb-hub@.service
+          systemd-analyze security --offline=true packaging/linux/cbb-hub@.service --threshold=30
           # The unit with the drop-in that install.sh writes for cbb
           # without its helper (small.conf).
           sudo install -m 0644 packaging/linux/cbb.service /etc/systemd/system/cbb.service
@@ -1287,6 +1310,13 @@ jobs:
           for _ in $(seq 1 50); do [ -S /run/cbb-keys/keys ] && break; sleep 0.2; done
           test -S /run/cbb-keys/keys || { journalctl -u cbb-uinput --no-pager; exit 1; }
           test ! -e /etc/cbb/cbb.env
+          # The hub's server has a user of its own and answers the service's only.
+          systemctl is-active -q cbb-hub.socket
+          test "$(id -Gn cbb-hub)" = cbb-hub
+          cp .github/hubserver.py /tmp/hubserver.py
+          sudo -u cbb python3 /tmp/hubserver.py /run/cbb-hub.sock closed || { journalctl -u 'cbb-hub@*' --no-pager; exit 1; }
+          sudo -u nobody python3 /tmp/hubserver.py /run/cbb-hub.sock refused
+          test "$(sudo stat -c '%U %a' /var/lib/cbb-hub)" = "cbb-hub 700"
           # A CBB_INTERFACES line set by hand survives the next install.
           dev=$(ip route show default | awk '{print $5; exit}')
           echo "CBB_INTERFACES=$dev" | sudo tee /etc/cbb/cbb.env >/dev/null
@@ -1297,6 +1327,7 @@ jobs:
           sudo sh /usr/local/share/cbb/uninstall.sh --purge
           for f in /usr/local/bin/cbb /usr/local/bin/cbb-helper /etc/systemd/system/cbb.service /etc/systemd/system/cbb-console.service /usr/local/share/cbb /etc/cbb /var/lib/cbb /var/lib/cbb-update \
             /etc/systemd/system/cbb-uinput.service /etc/modules-load.d/cbb-uinput.conf /run/cbb-keys \
+            /etc/systemd/system/cbb-hub.socket /etc/systemd/system/cbb-hub@.service /run/cbb-hub.sock /var/lib/cbb-hub \
             /etc/systemd/user/cbb-agent.service /etc/systemd/user/graphical-session.target.wants/cbb-agent.service; do
             if [ -e "$f" ]; then
               echo "uninstall.sh left $f" >&2
@@ -1307,10 +1338,12 @@ jobs:
             echo "uninstall.sh left the tmux line" >&2
             exit 1
           fi
-          if getent passwd cbb || getent group cbb; then
-            echo "uninstall.sh --purge left the account cbb" >&2
-            exit 1
-          fi
+          for a in cbb cbb-hub; do
+            if getent passwd "$a" || getent group "$a"; then
+              echo "uninstall.sh --purge left the account $a" >&2
+              exit 1
+            fi
+          done
           # An account cbb that is not the service's is never taken over.
           sudo useradd -M -c "someone else" cbb
           if sudo CBB_FIREWALL=no sh packaging/linux/install.sh "$RUNNER_TEMP/cbb" 2>"$RUNNER_TEMP/err"; then
@@ -1320,6 +1353,13 @@ jobs:
           grep -q 'not this service' "$RUNNER_TEMP/err"
           test ! -e /usr/local/bin/cbb
           sudo userdel cbb
+          sudo useradd -M -c "someone else" cbb-hub
+          if sudo CBB_FIREWALL=no sh packaging/linux/install.sh "$RUNNER_TEMP/cbb" 2>"$RUNNER_TEMP/err"; then
+            echo "install.sh took over another account named cbb-hub" >&2
+            exit 1
+          fi
+          grep -q "not that of CBB's hub server" "$RUNNER_TEMP/err"
+          sudo userdel cbb-hub
       - name: install.sh on SteamOS puts it in /opt with a keep list, and uninstall.sh removes it all
         run: |
           printf 'NAME="SteamOS"\nID=steamos\n' >"$RUNNER_TEMP/os-release"
@@ -1330,11 +1370,12 @@ jobs:
           test ! -e /usr/lib/sysusers.d/cbb.conf
           grep -qx "m $USER cbb" /etc/sysusers.d/cbb.conf
           systemctl is-active -q cbb.service
-          systemctl cat cbb.service | grep -qx 'ExecStart=/opt/cbb/bin/cbb service'
+          systemctl cat cbb.service | grep -qx 'ExecStart=/opt/cbb/bin/cbb service -hub-socket /run/cbb-hub.sock'
           grep -qx 'ExecStart=/opt/cbb/bin/cbb agent' /etc/systemd/user/cbb-agent.service
           grep -qx 'Exec=/opt/cbb/bin/cbb agent' /etc/xdg/autostart/cbb-desktop.desktop
           grep -qxF 'source-file -q /opt/cbb/share/tmux.conf' /etc/tmux.conf
           grep -qx '/etc/sysusers.d/cbb.conf' /etc/atomic-update.conf.d/cbb.conf
+          systemctl cat cbb-hub@.service | grep -qx 'ExecStart=/opt/cbb/bin/cbb hub-server -for cbb'
           sudo /opt/cbb/bin/cbb status | grep -q 'Not in a group'
           # cbb update's folder and timer follow the program to /opt.
           sudo /opt/cbb/bin/cbb update -auto on
@@ -1454,6 +1495,22 @@ jobs:
             if ($dir -eq $data -and -not $acl.AreAccessRulesProtected) { throw "$dir inherits its access list" }
             if (@($sids | Where-Object { $_ -notin @('S-1-5-18', 'S-1-5-32-544', $service) }).Count -ne 0) { throw "$dir lets in $($sids -join ', ')" }
           }
+          # The hub's server is a service of its own: its data lets in its account and
+          # not the service cbb, which reaches the socket in run\ alone.
+          if ((Get-Service cbb-hub).Status -ne 'Running') { throw 'the server of the hub does not run' }
+          $hub = Join-Path $env:ProgramData 'cbb-hub'
+          function letsIn($dir) {
+            $acl = New-Object Security.AccessControl.DirectorySecurity -ArgumentList $dir, ([Security.AccessControl.AccessControlSections]::Access)
+            @($acl.GetAccessRules($true, $true, [Security.Principal.NTAccount]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique) -join ', '
+          }
+          $own = 'BUILTIN\Administrators, NT AUTHORITY\SYSTEM, NT SERVICE\cbb-hub'
+          if ((letsIn $hub) -ne $own) { throw "$hub lets in $(letsIn $hub)" }
+          if ((letsIn "$hub\data") -ne $own) { throw "$hub\data lets in $(letsIn "$hub\data")" }
+          if ((letsIn "$hub\run") -ne 'BUILTIN\Administrators, NT AUTHORITY\SYSTEM, NT SERVICE\cbb, NT SERVICE\cbb-hub') { throw "$hub\run lets in $(letsIn "$hub\run")" }
+          for ($i = 0; $i -lt 20 -and -not (Test-Path "$hub\run\hub.sock"); $i++) { Start-Sleep -Milliseconds 500 }
+          if (-not (Test-Path "$hub\run\hub.sock")) { Get-Content "$hub\logs\server.log"; throw 'the server of the hub does not listen' }
+          & .github/hubsocket.ps1 "$hub\run\hub.sock"
+          if ((Get-NetFirewallRule -Name cbb-hub-closed).Action -ne 'Block') { throw 'the server of the hub may connect to others' }
           $cbb = "$env:ProgramFiles\cbb\cbb.exe"
           # The tray app, with its sign-in entry and Start menu shortcut.
           if (-not (Test-Path "$env:ProgramFiles\cbb\cbb-desktop.exe")) { throw 'no tray app' }
@@ -1581,8 +1638,8 @@ jobs:
           $filter = Get-NetFirewallRule -Name cbb-home-only | Get-NetFirewallAddressFilter
           if ($filter.RemoteAddress -contains '192.168.0.0/16' -or $filter.RemoteAddress.Count -ne 9) { throw "the outbound rule's addresses: $($filter.RemoteAddress -join ', ')" }
           function blocked { @((Get-NetFirewallRule -Name cbb-home-only | Get-NetFirewallAddressFilter).RemoteAddress) }
-          # A port opened for a hub and addresses allowed on the internet go with the next
-          # install: the service is no hub and reaches the local network only.
+          # The next install closes the port of a hub of 0.6 and keeps the one of a hub of
+          # now; the addresses allowed on the internet go, as the service asks for none.
           New-NetFirewallRule -Name cbb-hub -Group cbb -DisplayName 'CBB hub' -Direction Inbound -Action Allow -Protocol UDP -LocalPort 8764 | Out-Null
           Set-ItemProperty $svcKey -Name AwayAllow -Value 'on 198.51.100.9'
           Get-NetFirewallRule -Name cbb-home-only | Remove-NetFirewallRule
@@ -1592,6 +1649,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           if (Get-NetFirewallRule -Name cbb-hub -ErrorAction SilentlyContinue) { throw 'the hub''s port stayed open' }
           if (Get-ItemProperty $svcKey -Name AwayAllow -ErrorAction SilentlyContinue) { throw 'the addresses on the internet stayed' }
+          New-NetFirewallRule -Name cbb-hub -Group cbb -DisplayName 'CBB hub' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8765 | Out-Null
           homeOnly 'Outbound Block True'
           $svcEnv = @((Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\cbb).Environment)
           if ($svcEnv -notcontains 'CBB_HOME_CGNAT=1' -or $svcEnv -notcontains 'CBB_PORT=9000') { throw "the service environment: $svcEnv" }
@@ -1601,6 +1659,8 @@ jobs:
           if (-not ($in -match '^100\.64\.0\.0')) { throw "the inbound rules' addresses: $($in -join ', ')" }
           powershell -NoProfile -ExecutionPolicy Bypass -File $install -HomeCgnat off
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Get-NetFirewallRule -Name cbb-hub -ErrorAction SilentlyContinue)) { throw 'the hub''s port was closed' }
+          Get-NetFirewallRule -Name cbb-hub | Remove-NetFirewallRule
           if ((blocked).Count -ne 9) { throw "after -HomeCgnat off: $(blocked)" }
           powershell -NoProfile -ExecutionPolicy Bypass -File $install -Port 8764 -NoFirewall
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -1622,9 +1682,9 @@ jobs:
 
           powershell -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\cbb\uninstall.ps1" -Purge
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (Get-Service cbb -ErrorAction SilentlyContinue) { throw 'uninstall.ps1 left the service' }
+          if (Get-Service cbb, cbb-hub -ErrorAction SilentlyContinue) { throw 'uninstall.ps1 left the service' }
           if (Get-NetFirewallRule -Group cbb -ErrorAction SilentlyContinue) { throw 'uninstall.ps1 left firewall rules' }
-          foreach ($p in @("$env:ProgramFiles\cbb", "$env:ProgramData\cbb",
+          foreach ($p in @("$env:ProgramFiles\cbb", "$env:ProgramData\cbb", "$env:ProgramData\cbb-hub",
               'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\cbb')) {
             if (Test-Path $p) { throw "uninstall.ps1 left $p" }
           }
@@ -2628,14 +2688,20 @@ jobs:
       - name: the service's tests on the MIPS builds under qemu
         # A router has no cbb-helper: the tests of what it does (the
         # keyboard, the TVs, the whole command line) stay with the computers.
+        # The kernel starts a MIPS program with this qemu (binfmt_misc knows it
+        # by its ELF header), since cbb starts itself again, as a hub's server.
         run: |
           for a in mips mipsel; do
-            q="$RUNNER_TEMP/qemu/bin/qemu-$a"
-            mkdir -p "$RUNNER_TEMP/$a"
-            printf '#!/bin/sh\nexec %s %s "$@"\n' "$q" "$PWD/target/$a-unknown-linux-musl/release/cbb" >"$RUNNER_TEMP/$a/cbb"
-            chmod +x "$RUNNER_TEMP/$a/cbb"
-            "$RUNNER_TEMP/$a/cbb" version | grep -q 'linux/mips'
-            CBB_TEST_RUST_SERVICE="$RUNNER_TEMP/$a/cbb" go test ./internal/service -skip 'TestAloneHelper|TestKeyboard|TestRemote|TestRustCommandLine' -v
+            case $a in
+            mips) order='\x02' machine='\x00\x02\x00\x08' ;;
+            mipsel) order='\x01' machine='\x02\x00\x08\x00' ;;
+            esac
+            pad='\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+            printf '%s' ":cbb-$a:M::\x7fELF\x01$order\x01$pad$machine:\xff\xff\xff\xff\xff\xff\xff$pad\xff\xff\xff\xff:$RUNNER_TEMP/qemu/bin/qemu-$a:F" |
+              sudo tee /proc/sys/fs/binfmt_misc/register >/dev/null
+            cbb="$PWD/target/$a-unknown-linux-musl/release/cbb"
+            "$cbb" version | grep 'linux/mips'
+            CBB_TEST_RUST_SERVICE="$cbb" go test ./internal/service -skip 'TestAloneHelper|TestKeyboard|TestRemote|TestRustCommandLine' -v
           done
 
   # The test hooks: cbb and cbb-helper built as a release builds them
@@ -2718,6 +2784,13 @@ jobs:
       - name: no coverage profiles of an earlier run
         # The cache keeps target/ as a run left it; only this run's profiles count.
         run: find target -maxdepth 1 -name '*.profraw' -delete 2>/dev/null || true
+      - name: no programs of an earlier run
+        # Since Rust 1.100 each build of them has a folder of its own, and
+        # cargo llvm-cov counts every program under target/: the lines of the
+        # ones from the cache, which nothing runs, would count as not covered.
+        run: |
+          cargo clean --locked --release -p cbb-member
+          rm -rf target/own-programs target/release/own-tests
       - name: cargo-llvm-cov, and the instrumented build's environment for the steps after
         run: |
           cargo install --locked cargo-llvm-cov@0.9.1

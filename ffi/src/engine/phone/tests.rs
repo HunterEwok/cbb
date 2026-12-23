@@ -349,6 +349,20 @@ fn an_app_goes_on_in_the_group_its_folder_keeps() {
         panic!()
     };
     assert_eq!(e.code, "records/key", "{e:?}");
+    // The person leaves: nothing of the group stays, for the next start too.
+    let files = |of: &str| {
+        let files = std::fs::read_dir(Path::new(&d).join(of)).unwrap();
+        files.map(|f| f.unwrap().file_name().into_string().unwrap()).collect::<Vec<_>>()
+    };
+    std::fs::write(Path::new(&d).join("arrangement.json"), "{}").unwrap();
+    let mut c = Calls::open(config(&d));
+    assert!(matches!(c.ok(Op::GroupLeave(Default::default())), R::GroupLeave(l) if l.removed.is_empty()));
+    assert!(!c.hello().in_group);
+    assert_eq!((files("bus"), files("").contains(&"arrangement.json".into())), (vec!["lock".to_owned()], false));
+    c.done();
+    let mut c = Calls::open(config(&d));
+    assert!(!c.hello().in_group);
+    c.done();
     let _ = std::fs::remove_dir_all(&d);
 }
 

@@ -49,7 +49,10 @@ cbb-mailbox is the server with mailboxes of cbb.
   -copies SIZE       disk for copies (32G)
   -items SIZE        disk for the other slots (8G)
   -box-items SIZE    room of one mailbox beside copy (8M)
+  -groups SIZE       disk for the copies of groups (8G)
+  -group SIZE        the largest copy of a group (16M)
   -mailboxes N       open mailboxes (100000)
+  -places N          places for the copies of groups (100000)
   -live N            live connections (16384)
   -waiting SIZE      memory for messages that wait (512M)
   -show-key          print the server's key and end
@@ -146,7 +149,10 @@ fn parse(args: &[String], state_dir: Option<String>) -> Result<Asked> {
             "-copies",
             "-items",
             "-box-items",
+            "-groups",
+            "-group",
             "-mailboxes",
+            "-places",
             "-live",
             "-waiting",
         ];
@@ -167,7 +173,10 @@ fn parse(args: &[String], state_dir: Option<String>) -> Result<Asked> {
             "-copies" => a.totals.disk[0] = bytes()?,
             "-items" => a.totals.disk[1] = bytes()?,
             "-box-items" => a.totals.others = bytes()?,
+            "-groups" => a.totals.groups = bytes()?,
+            "-group" => a.totals.group = bytes()?,
             "-mailboxes" => a.totals.boxes = bytes()?,
+            "-places" => a.totals.places = bytes()?,
             "-live" => a.totals.live = bytes()?,
             _ => a.totals.waiting = bytes()?,
         }
@@ -317,11 +326,14 @@ mod tests {
         assert_eq!((a.tiers, a.totals, a.listen.to_string()), (vec![Tier::NO_PASS], Totals::OTHER, "[::]:8765".into()));
         assert_eq!((a.dir, a.front), ("/var/lib/cbb-mailbox".into(), Front::Tls(Keys::Own)));
         let line = "-tier 2:item=1M,room=2M,life=60,message=1K,rate=0,burst=3 -tier=1 -listen 127.0.0.1:1 -dir=d \
-                    -copies 1G -items 2G -box-items 3M -mailboxes 4 -live 5 -waiting 6K -behind X-Source";
+                    -copies 1G -items 2G -box-items 3M -groups 7G -group 8M -mailboxes 4 -places 9 -live 5 -waiting 6K -behind X-Source";
         let a = parse(&args(&line.replace('\\', "")), Some("s".into())).unwrap();
         let two = Tier { number: 2, item: MIB, room: 2 * MIB, life: 60, message: KIB, rate: 0, burst: 3 };
         assert_eq!(a.tiers, [Tier { number: 1, ..Tier::NO_PASS }, two]);
-        assert_eq!(a.totals, Totals { others: 3 * MIB, disk: [GIB, 2 * GIB], boxes: 4, live: 5, waiting: 6 * KIB });
+        let (disk, waiting) = ([GIB, 2 * GIB], 6 * KIB);
+        let want =
+            Totals { others: 3 * MIB, disk, groups: 7 * GIB, group: 8 * MIB, boxes: 4, places: 9, live: 5, waiting };
+        assert_eq!(a.totals, want);
         assert_eq!((a.dir, a.front), ("d".into(), Front::Behind("x-source".into())));
         let a = parse(&args("-tier 0 -cert c -cert-key k"), Some("s".into())).unwrap();
         assert_eq!((a.dir, a.front), ("s".into(), Front::Tls(Keys::Files("c".into(), "k".into()))));
@@ -343,7 +355,10 @@ mod tests {
             ("-copies SIZE", format!("({}G)", o.disk[0] / GIB)),
             ("-items SIZE", format!("({}G)", o.disk[1] / GIB)),
             ("-box-items SIZE", format!("({}M)", o.others / MIB)),
+            ("-groups SIZE", format!("({}G)", o.groups / GIB)),
+            ("-group SIZE", format!("({}M)", o.group / MIB)),
             ("-mailboxes N", format!("({})", o.boxes)),
+            ("-places N", format!("({})", o.places)),
             ("-live N", format!("({})", o.live)),
             ("-waiting SIZE", format!("({}M)", o.waiting / MIB)),
             ("-listen ADDRESS", format!("(:{PORT})")),

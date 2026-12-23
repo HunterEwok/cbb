@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# The server of a hub, which the group's devices reach from the internet
+# (docs/mailbox-hub.md). It has a user and a folder of its
+# own: the keys and the clipboard of cbb.service are out of its reach. Each
+# connection of that service to cbb-hub.socket starts one, and its end ends
+# it.
+[Unit]
+Description=CBB hub server
+Documentation=https://github.com/HunterEwok/cbb/blob/main/docs/mailbox-hub.md
+CollectMode=inactive-or-failed
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/cbb hub-server -for cbb
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+User=cbb-hub
+Group=cbb-hub
+StateDirectory=cbb-hub
+StateDirectoryMode=0700
+UMask=0077
+
+# It needs no privileges: it listens on a port above 1024. No PrivateUsers,
+# which would hide from it who connects.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+# With Landlock it closes itself to all but its folder and its port.
+SystemCallFilter=@system-service landlock_create_ruleset landlock_add_rule landlock_restrict_self
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+# Secrets live only in memory; none of it goes to swap.
+MemorySwapMax=0
+# No accounting of the addresses it talks to.
+IPAccounting=no

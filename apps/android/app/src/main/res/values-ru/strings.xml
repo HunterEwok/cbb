@@ -124,7 +124,7 @@
     <string name="error_image_too_large">Картинка больше 100 МБ, поэтому она осталась на компьютере.</string>
     <string name="error_image_unavailable">Не удалось получить картинку с компьютеров. Скопируйте её там ещё раз и повторите.</string>
     <string name="error_in_group">Это устройство уже в группе.</string>
-    <string name="error_muted">Администратор заглушил этот телефон, поэтому его копии остаются на нём.</string>
+    <string name="error_muted">Это устройство заглушено: его копии не доходят до группы.</string>
     <string name="error_nfc_off">NFC выключен. Включите его в настройках телефона и попробуйте снова.</string>
     <string name="error_no_answer">Компьютер не ответил. Возможно, он не в сети или на нём старая версия CBB.</string>
     <string name="error_no_biometric">Сначала добавьте на телефоне отпечаток или лицо: на Android 10 они нужны ключам группы.</string>
@@ -299,13 +299,13 @@
     <string name="move_start">В начало</string>
     <string name="mute">Заглушить</string>
     <string name="mute_done">Устройство заглушено: его копии остаются на нём.</string>
-    <string name="mute_ever">Пока администратор не снимет заглушение</string>
+    <string name="mute_ever">Пока заглушение не снимут</string>
     <string name="mute_note">Тогда его копии не дойдут ни до одного устройства группы; копии остальных оно по-прежнему принимает.</string>
     <string name="muted_mark">заглушено</string>
-    <string name="muted_self">Администратор заглушил этот телефон: его копии остаются на нём, пока администратор не снимет заглушение.</string>
-    <string name="muted_self_until">Администратор заглушил этот телефон до %1$s: его копии остаются на нём.</string>
+    <string name="muted_self">Это устройство заглушено: его копии не доходят до группы.</string>
+    <string name="muted_self_until">Это устройство заглушено до %1$s: его копии не доходят до группы.</string>
     <string name="muted_until">Заглушено до %1$s</string>
-    <string name="muted_until_unmuted">Заглушено, пока администратор не снимет заглушение</string>
+    <string name="muted_until_unmuted">Заглушено, пока заглушение не снимут</string>
     <string name="name">Имя</string>
     <string name="needs_attention">Требует внимания</string>
     <string name="no_computers">Компьютеры не подключены.</string>
@@ -422,6 +422,7 @@
     <string name="refused_enter_off">%1$s не принимает Enter и переводы строк. Отправьте одну строку или разрешите Enter там: Настройки, Расширенные, Вставка с других устройств.</string>
     <string name="refused_hub_off">%1$s станет хабом, когда на нём включат «Интернет».</string>
     <string name="refused_locked">%1$s заблокирован или за ним никого нет. Разблокируйте его и попробуйте снова.</string>
+    <string name="refused_no_answer">Нет ответа от %1$s. Возможно, действие выполнено: проверьте, прежде чем повторять.</string>
     <string name="refused_no_command">У %1$s нет такой команды.</string>
     <string name="refused_no_target">На %1$s сейчас нечему вставить: никто не вошёл в систему или CBB там не запущен.</string>
     <string name="refused_not_a_hub">%1$s не может быть хабом.</string>

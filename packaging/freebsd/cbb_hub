@@ -1,0 +1,42 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+#
+# PROVIDE: cbb_hub
+# REQUIRE: NETWORKING
+# KEYWORD: shutdown
+#
+# The server of a hub on FreeBSD, which strangers reach from the internet
+# (docs/mailbox-hub.md); install.sh puts it in
+# /usr/local/etc/rc.d and sets cbb_hub_enable=YES in rc.conf.
+# daemon(8) runs it as the user cbb-hub, who reads nothing of the service
+# cbb, starts it again 5 s after it stops, and sends its output to syslog. It
+# waits at a socket that only the service may use; on a device that is no hub
+# it does nothing.
+#
+# rc.subr reads the variables set here.
+# shellcheck disable=SC1091,SC2034
+
+. /etc/rc.subr
+
+name=cbb_hub
+rcvar=cbb_hub_enable
+load_rc_config $name
+
+: "${cbb_hub_enable:=NO}"
+
+rundir=/var/run/cbb-hub
+datadir=/var/db/cbb-hub
+# Root's, as that of the service cbb.
+pidfile=/var/run/${name}.pid
+procname=/usr/sbin/daemon
+command=/usr/sbin/daemon
+command_args="-f -r -R 5 -S -T cbb-hub -u cbb-hub -P ${pidfile} /usr/local/bin/cbb hub-server -for cbb -socket ${rundir}/hub.sock -dir ${datadir}"
+start_precmd=cbb_hub_prestart
+
+cbb_hub_prestart() {
+	install -d -o cbb-hub -g cbb -m 0750 "${rundir}"
+	install -d -o cbb-hub -g cbb-hub -m 0700 "${datadir}"
+}
+
+run_rc_command "$1"

@@ -6,12 +6,13 @@
 #
 #   sh /usr/local/share/cbb/uninstall.sh [--purge]
 #
-# It stops the service and removes the binary, the rc.d script and its
-# rc.conf line, the update's cron file and cbb update's folder, the settings
+# It stops the service and its hub's server and removes the binary, the rc.d
+# scripts and their rc.conf lines, the update's cron file and cbb update's folder, the settings
 # in /usr/local/etc/cbb and the firewall rules that install.sh
 # added, and only those. The device's keys
-# and group, in /var/db/cbb, stay for a reinstall unless
-# --purge; the cbb user and group stay too, since files may
+# and group, in /var/db/cbb, and the folder of the hub's server,
+# /var/db/cbb-hub, stay for a reinstall unless --purge; the users and groups
+# cbb and cbb-hub stay too, since files may
 # still belong to them.
 set -eu
 
@@ -51,13 +52,16 @@ fi
 if [ -x /usr/local/etc/rc.d/cbb ]; then
 	service cbb onestop >/dev/null 2>&1 || true
 fi
-sysrc -q -x cbb_enable >/dev/null 2>&1 || true
+if [ -x /usr/local/etc/rc.d/cbb_hub ]; then
+	service cbb_hub onestop >/dev/null 2>&1 || true
+fi
+sysrc -q -x cbb_enable cbb_hub_enable >/dev/null 2>&1 || true
 share=/usr/local/share/cbb
 if [ -f "$share/firewall.sh" ]; then
 	sh "$share/firewall.sh" close
 	sh "$share/firewall.sh" hub-close
 fi
-rm -f /usr/local/etc/rc.d/cbb /usr/local/etc/rc.d/cbb.sh /usr/local/bin/cbb /usr/local/bin/cbb-helper /usr/local/bin/cbb-forward /usr/local/bin/cbb-relay \
+rm -f /usr/local/etc/rc.d/cbb /usr/local/etc/rc.d/cbb_hub /usr/local/etc/rc.d/cbb.sh /usr/local/bin/cbb /usr/local/bin/cbb-helper /usr/local/bin/cbb-forward /usr/local/bin/cbb-relay \
 	/usr/local/etc/xdg/autostart/cbb-desktop.desktop /usr/local/etc/cron.d/cbb-update
 rm -rf /var/db/cbb-update
 # OPNsense: without the hook, the next filter reload drops the anchor.
@@ -65,9 +69,9 @@ if [ -f /usr/local/etc/inc/plugins.inc.d/cbb.inc ]; then
 	rm -f /usr/local/etc/inc/plugins.inc.d/cbb.inc
 	configctl filter reload >/dev/null 2>&1 || true
 fi
-rm -rf "$share" /usr/local/etc/cbb /var/run/cbb
+rm -rf "$share" /usr/local/etc/cbb /var/run/cbb /var/run/cbb-hub
 if [ "$purge" = yes ]; then
-	rm -rf /var/db/cbb
+	rm -rf /var/db/cbb /var/db/cbb-hub
 	say "CBB is removed, with this device's keys; it left its group."
 else
 	say "CBB is removed. Its keys stay in /var/db/cbb for a reinstall; --purge removes them."

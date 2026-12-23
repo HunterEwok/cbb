@@ -12,8 +12,9 @@ use cbb_core::secret::Zeroizing;
 
 use crate::fail::{Code, Fail, Result};
 use crate::limits::Slot;
-use crate::names::{Id, Name, Tag, Token, unhex};
 use crate::net::{Cut, Wire};
+use cbb_core::mailbox::names::{Id, Name, Place, Tag, Token, unhex};
+use cbb_core::mailbox::place::{Entry, Note};
 
 /// The request line and the headers together.
 pub const HEAD_MAX: usize = 8 << 10;
@@ -124,10 +125,27 @@ impl Head {
         t.map(Zeroizing::new).ok_or_else(|| Fail::new(Code::Refused))
     }
 
-    /// The entry of a hub's group. A place that stands in for it opens
-    /// nothing before the copy of the group is written.
-    pub fn entry(&self) -> Result<Option<Token>> {
-        Ok(self.one("cbb-entry")?.and_then(unhex).map(Zeroizing::new))
+    /// The entry of a hub's group, or a place that stands in for it. One of
+    /// another form is not right, like any other.
+    pub fn entry(&self) -> Result<Option<Entry>> {
+        Ok(self.one("cbb-entry")?.and_then(Entry::of))
+    }
+
+    /// The SHA-256 of the token of a new place that this request does not
+    /// carry.
+    pub fn other(&self) -> Result<Option<[u8; 32]>> {
+        let v = self.one("cbb-other")?;
+        v.map(|v| unhex(v).ok_or_else(|| bad("CBB-Other"))).transpose()
+    }
+
+    /// What a put of a copy or of a note replaces.
+    pub fn replaces(&self) -> Result<Replaces> {
+        match (self.id("if-match")?, self.one("if-none-match")?) {
+            (None, None) => Ok(Replaces::Any),
+            (Some(id), None) => Ok(Replaces::One(id)),
+            (None, Some("*")) => Ok(Replaces::None),
+            _ => Err(bad("If-None-Match")),
+        }
     }
 
     /// The ID in a header, in its double quotes.
@@ -153,35 +171,59 @@ impl Head {
     }
 }
 
+/// What a put of a copy or of a note replaces.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Replaces {
+    /// Whatever is there.
+    Any,
+    /// Nothing: there must be none.
+    None,
+    /// The one with this ID.
+    One(Id),
+}
+
 /// What a path names.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Place {
+pub enum Target {
     Server,
     Box(Name),
     Live(Name),
     Items(Name),
     Item(Name, Slot, Tag),
+    Group(Place),
+    Note(Place, Note),
 }
 
-impl Place {
+impl Target {
     /// The place of a path. A name of another form is a request without
     /// this page's form; everything else that is not on it is unknown.
-    pub fn of(path: &str) -> Result<Place> {
+    pub fn of(path: &str) -> Result<Target> {
         let unknown = || Fail::new(Code::Unknown);
         let rest = path.strip_prefix("/cbb/1/").ok_or_else(unknown)?;
         let parts: Vec<&str> = rest.split('/').collect();
         if parts == ["server"] {
-            return Ok(Place::Server);
+            return Ok(Target::Server);
+        }
+        if let ["group", place, rest @ ..] = parts.as_slice() {
+            let place = unhex(place).map(Place).ok_or_else(|| bad("a place's form"))?;
+            return match rest {
+                [] => Ok(Target::Group(place)),
+                [note] => {
+                    let note = Note::ALL.into_iter().find(|n| n.text() == *note);
+                    note.map(|n| Target::Note(place, n)).ok_or_else(unknown)
+                }
+                _ => Err(unknown()),
+            };
         }
         let ["box", name, rest @ ..] = parts.as_slice() else { return Err(unknown()) };
         let name = unhex(name).map(Name).ok_or_else(|| bad("a name's form"))?;
         match rest {
-            [] => Ok(Place::Box(name)),
-            ["live"] => Ok(Place::Live(name)),
-            ["items"] => Ok(Place::Items(name)),
+            [] => Ok(Target::Box(name)),
+            ["live"] => Ok(Target::Live(name)),
+            ["items"] => Ok(Target::Items(name)),
             ["items", slot, tag] => {
                 let slot = Slot::of(slot).ok_or_else(unknown)?;
-                Ok(Place::Item(name, slot, Tag(unhex(tag).ok_or_else(|| bad("a tag's form"))?)))
+                Ok(Target::Item(name, slot, Tag(unhex(tag).ok_or_else(|| bad("a tag's form"))?)))
             }
             _ => Err(unknown()),
         }
@@ -400,26 +442,52 @@ mod tests {
             assert_eq!(range(whole), None, "{whole}");
         }
         assert_eq!(with("\r\nRange: bytes=7-").unwrap().range(), None);
-        assert!(with("\r\nCBB-Entry: x.y").unwrap().entry().unwrap().is_none());
+        let entry = |v: &str| with(&format!("\r\nCBB-Entry: {v}")).unwrap().entry().unwrap();
+        assert!(matches!(entry(&hex64), Some(Entry::Group(t)) if *t == [0xab; 32]) && entry("x.y").is_none());
+        assert_eq!(with(&format!("\r\nCBB-Other: {hex64}")).unwrap().other().unwrap(), Some([0xab; 32]));
+        assert!(with("").unwrap().other().unwrap().is_none() && with("\r\nCBB-Other: ab").unwrap().other().is_err());
+        let replaces = |h: &str| with(h).unwrap().replaces().ok();
+        assert_eq!(replaces(""), Some(Replaces::Any));
+        assert_eq!(replaces(&format!("\r\nIf-Match: {id}")), Some(Replaces::One(Id([12; 16]))));
+        assert_eq!(replaces("\r\nIf-None-Match: *"), Some(Replaces::None));
+        for bad in [format!("\r\nIf-None-Match: {id}"), format!("\r\nIf-None-Match: *\r\nIf-Match: {id}")] {
+            assert_eq!(replaces(&bad), None, "{bad}");
+        }
     }
 
     #[test]
     fn paths_have_one_spelling() {
         let (n, t) = ("0a".repeat(32), "0b".repeat(16));
         let (name, tag) = (Name([10; 32]), Tag([11; 16]));
-        let at = |p: &str| Place::of(&format!("/cbb/1/{p}")).map_err(|f| f.code);
-        assert_eq!(at("server"), Ok(Place::Server));
-        assert_eq!(at(&format!("box/{n}")), Ok(Place::Box(name)));
-        assert_eq!(at(&format!("box/{n}/live")), Ok(Place::Live(name)));
-        assert_eq!(at(&format!("box/{n}/items")), Ok(Place::Items(name)));
-        assert_eq!(at(&format!("box/{n}/items/card/{t}")), Ok(Place::Item(name, Slot::Card, tag)));
-        for p in [format!("box/{}", n.to_uppercase()), format!("box/{n}0"), format!("box/{n}/items/card/{t}0")] {
+        let at = |p: &str| Target::of(&format!("/cbb/1/{p}")).map_err(|f| f.code);
+        assert_eq!(at("server"), Ok(Target::Server));
+        assert_eq!(at(&format!("box/{n}")), Ok(Target::Box(name)));
+        assert_eq!(at(&format!("box/{n}/live")), Ok(Target::Live(name)));
+        assert_eq!(at(&format!("box/{n}/items")), Ok(Target::Items(name)));
+        assert_eq!(at(&format!("box/{n}/items/card/{t}")), Ok(Target::Item(name, Slot::Card, tag)));
+        assert_eq!(at(&format!("group/{n}")), Ok(Target::Group(Place([10; 32]))));
+        assert_eq!(at(&format!("group/{n}/began")), Ok(Target::Note(Place([10; 32]), Note::Began)));
+        assert_eq!(at(&format!("group/{n}/used")), Ok(Target::Note(Place([10; 32]), Note::Used)));
+        for p in [
+            "group/00".into(),
+            format!("box/{}", n.to_uppercase()),
+            format!("box/{n}0"),
+            format!("box/{n}/items/card/{t}0"),
+        ] {
             assert_eq!(at(&p), Err(Code::Malformed), "{p}");
         }
-        for p in ["", "server/", "server?x", "group/00", &format!("box/{n}/"), &format!("box/{n}/items/cards/{t}")] {
+        for p in [
+            "",
+            "server/",
+            "server?x",
+            "group",
+            &format!("group/{n}/copy"),
+            &format!("box/{n}/"),
+            &format!("box/{n}/items/cards/{t}"),
+        ] {
             assert_eq!(at(p), Err(Code::Unknown), "{p}");
         }
-        assert_eq!(Place::of("/cbb/2/server").err().unwrap().code, Code::Unknown);
+        assert_eq!(Target::of("/cbb/2/server").err().unwrap().code, Code::Unknown);
     }
 
     #[test]
@@ -440,7 +508,7 @@ mod tests {
         fn any_bytes_are_read_or_refused(b in proptest::collection::vec(any::<u8>(), 0..200), s in "[ -~\r\n:]{0,99}") {
             let _ = Head::parse(&b);
             let _ = with(&format!("\r\n{s}")).map(|h| (h.token().is_ok(), h.life().is_ok(), h.range(), h.entry().is_ok()));
-            let _ = Place::of(&s);
+            let _ = Target::of(&s);
         }
     }
 }

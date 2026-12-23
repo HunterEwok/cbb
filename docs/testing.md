@@ -438,7 +438,7 @@ summary, and fails if `all` grows more than 10% over baseline. Intentional size 
 ## Unsafe code
 
 `cbb_core` forbids unsafe code (`#![forbid(unsafe_code)]` in `core/src/lib.rs`). Unsafe code lives
-only in `member/src` (OS syscalls) and `ffi/src` (C ABI entry points) and is checked nightly in
+only in `member/src` and `mailbox/src` (OS syscalls) and `ffi/src` (C ABI entry points) and is checked nightly in
 `.github/workflows/nightly.yml`:
 
 - **Miri (`miri (the C functions of ffi)`)**: Runs

@@ -44,6 +44,8 @@ test -f /lib/upgrade/keep.d/cbb
 test -f /etc/capabilities/cbb.json
 grep -q "^cbb:" /etc/passwd
 grep -q "^cbb:" /etc/group
+grep -q "^cbb-hub:" /etc/passwd
+test "$(id -Gn cbb-hub)" = cbb-hub
 test "$(ls -ld /etc/cbb/state | awk "{print \$3}")" = cbb
 ls /etc/rc.d | grep -q cbb
 ash -n /etc/init.d/cbb
@@ -165,9 +167,9 @@ vm)
 		# The port of the hub: service data, which fw4 loads. fw4 names such
 		# a rule by its source (ubus:cbb[instance1] rule N) in
 		# its comment, not by the name in the data.
-		sh /usr/share/cbb/firewall.sh hub-open 51820
-		test "$(sh /usr/share/cbb/firewall.sh hub-port)" = 51820
-		hubrule() { nft list ruleset | grep "ubus:cbb" | grep -q "dport 51820"; }
+		sh /usr/share/cbb/firewall.sh hub-open 8765
+		test "$(sh /usr/share/cbb/firewall.sh hub-port)" = 8765
+		hubrule() { nft list ruleset | grep "ubus:cbb" | grep -q "tcp dport 8765"; }
 		for i in $(seq 20); do hubrule && break; sleep 1; done
 		if ! hubrule; then
 			echo "no hub rule in nftables; the service data and what fw4 makes of it:" >&2
@@ -245,8 +247,19 @@ vm)
 		tar -tzf /tmp/backup.tgz | grep -qx "etc/cbb/state/keep-probe"
 		echo "vm: a sysupgrade keeps the state, the settings and the program"
 
+		# The hub'"'"'s server is another user'"'"'s, with a folder of its own, and
+		# only the group of the service gets to its socket.
+		owner() { ls -ld "$1" | awk "{print \$1, \$3, \$4}"; }
+		for i in $(seq 20); do [ -S /var/run/cbb-hub/hub.sock ] && break; sleep 1; done
+		test "$(owner /var/run/cbb-hub/hub.sock)" = "srw-rw---- cbb-hub cbb"
+		test "$(owner /var/run/cbb-hub)" = "drwxr-s--- cbb-hub cbb"
+		test "$(owner /etc/cbb/hub)" = "drwx------ cbb-hub cbb-hub"
+		hub=$(pgrep -x -f "/usr/bin/cbb hub-server.*")
+		test "$(awk "/^Uid/{print \$2}" /proc/$hub/status)" = "$(id -u cbb-hub)"
+		echo "vm: the server of the hub runs as a user of its own"
+
 		sh /usr/share/cbb/uninstall.sh --purge
-		if pgrep -f "cbb service" >/dev/null; then echo "still running" >&2; exit 1; fi
+		if pgrep -f "cbb (service|hub-server)" >/dev/null; then echo "still running" >&2; exit 1; fi
 	'
 	run "$removed"
 	echo "vm: installed, checked and removed"

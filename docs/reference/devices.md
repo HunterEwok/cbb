@@ -46,7 +46,7 @@ quick actions remain disabled on every device until that device's own user enabl
 |---|---|---|---|
 | TCP `8764` | Every computer and small device | Local network | TLS connections between the group's devices (`cbb/5`). Configurable via `--port` / `CBB_PORT`. |
 | UDP `5353` | Every device | Local network | Local network discovery (mDNS). |
-| UDP `8764` | Hub | Internet | WireGuard/AmneziaWG tunnel for sync over the internet (requires router port forwarding or IPv6 when reached directly). |
+| TCP `8765` | Hub | Internet | The [server with mailboxes](https://github.com/HunterEwok/cbb/blob/main/docs/mailbox.md) of its group (HTTPS). Behind a router the port is forwarded. Another port stands in the hub's address. |
 | UDP and TCP `8765` | Project open blind relay (`cbb.tools:8765`) | Internet | Default open blind relay for groups without a hub. |
 | TCP `8767` | Push service of release 0.6 | Internet | Sealed wake-up push relay for closed phone apps. |
 | TCP `8791` | Bug report receiver (`cbb-bug`) | Loopback only | Sealed bug report intake behind nginx (`packaging/linux/cbb-bug.service`). |
@@ -70,6 +70,17 @@ adding inbound firewall rules ([The firewall](../guide/install.md#the-firewall))
 | OpenWrt | `/etc/cbb/state` (preserved across sysupgrade) | `/etc/config/cbb` | `logread -e cbb` |
 | macOS | `/Library/Application Support/cbb/state` | `/etc/cbb` | `/Library/Logs/cbb/service.log` (service); `~/Library/Logs/cbb/agent.log` (agent) |
 | Windows | `ProgramData\cbb\state` | Service registry key ([Settings files](config.md#settings-files)) | `ProgramData\cbb\logs\service.log` (service); `LocalAppData\cbb\agent.log` (agent) |
+
+The [server of a hub](https://github.com/HunterEwok/cbb/blob/main/docs/mailbox-hub.md) has a user, a
+folder and a log of its own:
+
+| System | What it keeps | Log |
+|---|---|---|
+| Linux (system install) | `/var/lib/cbb-hub` | `journalctl -u 'cbb-hub@*'` |
+| FreeBSD, OPNsense | `/var/db/cbb-hub` | syslog (`/var/log/messages`) |
+| OpenWrt | `/etc/cbb/hub` (preserved across sysupgrade) | `logread -e cbb` |
+| macOS | `/Library/Application Support/cbb-hub` | `/Library/Logs/cbb-hub/server.log` |
+| Windows | `ProgramData\cbb-hub` | `ProgramData\cbb-hub\logs\server.log` |
 
 Exclude state directories from unencrypted backups and enable full-disk encryption (LUKS,
 FileVault, or BitLocker): anyone who copies a device's file-backed keys can impersonate that

@@ -124,7 +124,7 @@
     <string name="error_image_too_large">此图片大于 100 MB，因此留在电脑上。</string>
     <string name="error_image_unavailable">无法从电脑获取图片。请在那边重新复制，然后重试。</string>
     <string name="error_in_group">此设备已在群组中。</string>
-    <string name="error_muted">管理员已将这部手机静音，所以它的副本留在本机。</string>
+    <string name="error_muted">此设备已静音：它的副本不会到达群组。</string>
     <string name="error_nfc_off">NFC 已关闭。请在手机设置中开启，然后重试。</string>
     <string name="error_no_answer">电脑没有响应。它可能已离线，或运行的是旧版 CBB。</string>
     <string name="error_no_biometric">请先在这部手机上添加指纹或面容：在 Android 10 上，群组的密钥需要它。</string>
@@ -299,13 +299,13 @@
     <string name="move_start">移到开头</string>
     <string name="mute">静音</string>
     <string name="mute_done">设备已静音：它的副本只留在本机。</string>
-    <string name="mute_ever">直到管理员取消静音</string>
+    <string name="mute_ever">直到解除静音</string>
     <string name="mute_note">之后它的副本不会到达群组中的任何设备；它仍会接收它们的副本。</string>
     <string name="muted_mark">已静音</string>
-    <string name="muted_self">管理员已将这部手机静音：在管理员取消静音之前，它的副本留在本机。</string>
-    <string name="muted_self_until">管理员已将这部手机静音至 %1$s：它的副本留在本机。</string>
+    <string name="muted_self">此设备已静音：它的副本不会到达群组。</string>
+    <string name="muted_self_until">此设备已静音至 %1$s：它的副本不会到达群组。</string>
     <string name="muted_until">静音至 %1$s</string>
-    <string name="muted_until_unmuted">已静音，直到管理员取消静音</string>
+    <string name="muted_until_unmuted">已静音，直到解除静音</string>
     <string name="name">名称</string>
     <string name="needs_attention">需要关注</string>
     <string name="no_computers">没有已连接的电脑。</string>
@@ -422,6 +422,7 @@
     <string name="refused_enter_off">%1$s 不接受回车或换行。请只发送一行，或在那台设备上允许回车：设置 > 高级 > 从其他设备粘贴。</string>
     <string name="refused_hub_off">在 %1$s 上打开“互联网”后，它就会成为中心节点。</string>
     <string name="refused_locked">%1$s 已锁定，或没有人在使用。请解锁后重试。</string>
+    <string name="refused_no_answer">%1$s 没有回应。它可能已经执行：重试前请先查看。</string>
     <string name="refused_no_command">%1$s 没有这个命令。</string>
     <string name="refused_no_target">%1$s 现在无法粘贴：没有人登录，或那里没有运行 CBB。</string>
     <string name="refused_not_a_hub">%1$s 不能成为中心节点。</string>

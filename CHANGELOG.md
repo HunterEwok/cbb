@@ -23,6 +23,13 @@ All notable changes to cbb are documented in this file. The format follows
   hears nothing. Computers find each other by mDNS under a random name that changes at each start
   ([docs/bus.md](docs/bus.md), "Finding each other"). `cbb service`
   has `-port`, `-peer`, `-no-listen` and `-no-mdns` again, and its status names the port.
+- Secrets go between the devices of a group ([docs/bus.md](docs/bus.md), "Secrets"): one lives for a
+  minute, only the device it was copied on gives it, and a device that does not get it shows that
+  there is one.
+- Images, files and texts of up to 1 MiB go between the devices of a group ([docs/bus.md](docs/bus.md),
+  "Images and files"). A copy brings the list, and a device gets the content when it pastes, from the
+  device it was copied on or another one that has it, up to its own limit (`cbb config max-copy`).
+  Their content is there while the copy lives, sealed on the disk under a key that is only in memory.
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of
   the network card ([docs/bus.md](docs/bus.md), "Messages"), and the apps show them with each
   device.
@@ -41,11 +48,34 @@ All notable changes to cbb are documented in this file. The format follows
 - New reasons why a device does not sync: the date or time of a device is wrong, an address somebody
   typed is of no device of the group, and this device has not met its group for two weeks or longer.
 - The exchange of a device turns off and on again, for good or for a while, and stays so over a
-  restart ([docs/bus.md](docs/bus.md), "The switch"). What is copied there meanwhile stays there.
+  restart ([docs/bus-group.md](docs/bus-group.md), "The switch"). What is copied there meanwhile stays
+  there.
+- The settings of a group: the main device sets how long copies and secrets live (`cbb ttl`) and which
+  devices are admins, and gives that to every device ([docs/bus-group.md](docs/bus-group.md)).
+- One device tells another what to do: a remote paste of a text, images or files, a quick action, sync
+  on or off, mute, and turning remote paste or the quick actions off
+  ([docs/bus-group.md](docs/bus-group.md), "Commands"). Any device of the group may, not only an admin.
+  A paste or an action never happens twice, and when no answer comes the sender hears that it may have
+  happened. A computer tells the others whether its user lets them paste and run actions there, so an
+  app offers no more than that (`paste` and `actions` in `Device.actions` and in the state's `can`).
+- A device leaves its group by itself: it tells the devices that are connected, which show it, and
+  erases its keys and records ([docs/bus-group.md](docs/bus-group.md), "Leaving").
 - The server with mailboxes ([docs/mailbox.md](docs/mailbox.md)): the program `cbb-mailbox` passes
   sealed messages between the devices of a group over the internet and keeps sealed items for a
   device that sleeps. It holds no key of a group. Its settings say what a mailbox may hold, in
-  tiers. The devices do not use it yet, and it does not keep the copy of a group yet.
+  tiers. It also keeps the sealed copy of a group for a new main device, with the notes that a move
+  began and that the recovery key was used.
+- The engine can talk to such a server ([docs/mailbox-client.md](docs/mailbox-client.md)): it checks the
+  server's key, or its certificate by the CAs of the system, before it says anything, goes on with an
+  item that broke off, and connects again by itself. No exchange goes over it yet.
+- A computer is a hub of its group again ([docs/bus-group.md](docs/bus-group.md), "The hub"): with sync
+  over the internet and its Hub setting on, `cbb` runs the server with mailboxes ([docs/mailbox-hub.md](docs/mailbox-hub.md)),
+  at the address its user gave or at its own public one, on TCP port 8765. The other devices hear of
+  it over the local network and keep their mailbox open there; `cbb global` and `cbb status` say how
+  that stands. No copy goes that way yet. The installers give that server a user and a folder of its
+  own, so that whoever broke into it finds neither the device's keys nor its clipboard; without one
+  `cbb global` says that it shares the service's user. `cbb global` takes `-firewall ask|yes|no` for the port of a
+  hub, and on Linux and Windows `cbb global allow` lets the service reach the hubs as they are now.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:
@@ -441,7 +471,8 @@ All notable changes to cbb are documented in this file. The format follows
   desktop apps and updates that keep the group.
 - Tools move to newer releases: zig 0.17.1 and cargo-zigbuild 0.24.1, which link `cbb` for
   FreeBSD, Windows and the routers; grpcio-tools 1.85.4 for the iPhone and Aurora API code;
-  swift-crypto 5.2.0; reuse 6.3.0, typos 1.52.2 and zizmor 1.33.1; CodeQL's actions 4.39.5.
+  swift-crypto 5.3.0; embassy-sync 0.9 in the ESP32 firmware; reuse 6.3.0, typos 1.52.2 and
+  zizmor 1.33.1; CodeQL's actions 4.39.5.
 - On Linux the service lets the programs of a user in the socket's group use the app API, as
   the socket's own rules say; the limit is in the threat model.
 - A stopped group's members exchange only their records with a peer.

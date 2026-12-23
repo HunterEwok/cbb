@@ -50,6 +50,7 @@ struct Around {
     exchanges: Arc<Mutex<Vec<bool>>>,
     /// As a phone, it keeps no connections while the device does not.
     phone: bool,
+    dir: PathBuf,
 }
 
 impl Place for Around {
@@ -80,6 +81,10 @@ impl Place for Around {
 
     fn keep_arrangement(&self, _: &[u8]) -> Result<(), api::Error> {
         Ok(())
+    }
+
+    fn forget_group(&self) -> Result<(), api::Error> {
+        Disk::erase(&self.dir)
     }
 }
 
@@ -136,7 +141,7 @@ impl Device {
         let clock = Arc::new(move || since.elapsed().as_millis() as u64 + 1);
         let disk = Disk::open(&self.dir, &File).unwrap().expect("the device is in a group");
         let start = Start::of(disk, Box::new(Home { cgnat: false }), clock, log.clone());
-        let around = Around { exchanges: self.exchanges.clone(), phone: self.phone };
+        let around = Around { exchanges: self.exchanges.clone(), phone: self.phone, dir: self.dir.clone() };
         let setup = Setup {
             place: "inapp",
             name: "test".into(),
@@ -299,6 +304,8 @@ fn the_exchange_is_off() {
     one.found("host", at);
     meet(&[&host, &one]);
     assert_eq!(why(&one), [("sync_off".to_owned(), 0, 0)]);
+    let too_long = api::ClipSync { on: false, for_ms: 30 * 24 * 3_600_000 + 1 };
+    assert_eq!(one.engine.as_ref().unwrap().call(Op::ClipSync(too_long)).unwrap_err().code, "api/args");
     let (off, end) = turn(&one, false, 300);
     assert!(off && end > 1_700_000_000_000, "{end}");
     until("it is on again by itself", &[&host, &one], || why(&one).is_empty());
@@ -359,6 +366,58 @@ fn a_wait_for_a_device() {
         alone.engine.as_ref().unwrap().close();
         assert_eq!(waits.join().unwrap().unwrap_err().code, "engine/closed");
     });
+}
+
+/// A device leaves: the others hear it at once, and it keeps nothing.
+#[test]
+fn a_device_leaves_the_group() {
+    let [host, one, two] = [HOST, ONE, TWO].map(|d| Device::new("leaves", d));
+    let all = [&host, &one, &two];
+    let at = host.listen();
+    let other = two.listen();
+    one.found("host", at);
+    one.found("two", other);
+    two.found("host", at);
+    meet(&all);
+    let list = |d: &Device| {
+        let R::DevicesList(l) = d.call(Op::DevicesList(api::DevicesList { offline: true })) else { panic!("no list") };
+        l.devices.into_iter().find(|d| d.id == one.id)
+    };
+    let name = list(&host).unwrap().name;
+    assert!(!name.is_empty());
+    let notices = |d: &Device| {
+        let R::GroupNotices(n) = d.call(Op::GroupNotices(api::GroupNotices {})) else { panic!("no notices") };
+        n.notices
+    };
+    let began = Instant::now();
+    assert_eq!(
+        one.call(Op::GroupLeave(api::GroupLeave::default())),
+        R::GroupLeave(api::GroupLeaveResult::default()),
+        "a plain device removes nobody"
+    );
+    assert!(began.elapsed() < Duration::from_secs(3), "the answers end the wait: {:?}", began.elapsed());
+    for d in [&host, &two] {
+        let [n] = &notices(d)[..] else { panic!("one notice: {:?}", d.lines) };
+        assert_eq!((n.kind.as_str(), n.args["name"].as_str(), n.dismissable), ("device_left", name.as_str(), true));
+        assert_eq!(n.args["device"], cbb_core::bytes::hex(&one.id));
+        d.call(Op::GroupDismiss(api::GroupDismiss { id: n.id.clone() }));
+        assert_eq!(notices(d), []);
+    }
+    let left = list(&host).expect("only the host can take it out of the group");
+    assert!(left.leaving && !left.online && left.actions.iter().any(|a| a == "remove"), "{left:?}");
+    assert_eq!(list(&two), None);
+
+    let hello = one.engine.as_ref().unwrap().hello(&api::EngineHello::default());
+    assert!(!hello.in_group);
+    assert_eq!(one.exchanges.lock().unwrap().last(), Some(&false));
+    let files: Vec<_> = std::fs::read_dir(one.dir.join("bus")).unwrap().map(|f| f.unwrap().file_name()).collect();
+    assert_eq!(files, ["lock"]);
+    assert!(Disk::open(&one.dir, &File).unwrap().is_none());
+    let again = one.engine.as_ref().unwrap().call(Op::GroupLeave(api::GroupLeave::default())).unwrap_err();
+    assert_eq!(again.code, error::no_group().code);
+    host.copy("after");
+    until("the others go on", &all, || two.has("after"));
+    assert!(!one.has("after"));
 }
 
 /// The TLS of a stranger, who knows everything that is published.

@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 20575065f2c6 -->
+<!-- source: ecca94da4c7e -->
 # Vitendo vya haraka
 
-Kwa yeyote anayetaka kufunga, kulaza, kuwasha upya, kuzima, au kuendesha programu maalum kwenye kompyuta kutoka kwenye simu ya msimamizi au kompyuta nyingine ya msimamizi katika kikundi.
+Kwa yeyote anayetaka kufunga, kulaza, kuwasha upya, kuzima, au kuendesha programu maalum kwenye kompyuta kutoka kwenye simu au kompyuta nyingine katika kikundi.
 
-**Msimamizi** huendesha kitendo cha haraka kwa mguso mmoja au amri moja, na kompyuta lengwa hukiendesha tu wakati kitendo hicho kimewashwa kwake. Kila kitendo cha haraka kimewashwa tangu kompyuta inapojiunga na kikundi chako; mtumiaji wake mwenyewe huzima chochote kati yake kwenye kompyuta hiyo, na hakuna anayeweza kuwasha kitendo kwa mbali.
+Kifaa kingine huendesha kitendo cha haraka kwa mguso mmoja au amri moja, na kompyuta lengwa hukiendesha tu wakati kitendo hicho kimewashwa kwake. Kila kitendo cha haraka kimewashwa tangu kompyuta inapojiunga na kikundi chako; mtumiaji wake mwenyewe huzima chochote kati yake kwenye kompyuta hiyo, na hakuna anayeweza kuwasha kitendo kwa mbali.
 
 ## Vitendo vilivyojengwa ndani
 
@@ -40,16 +40,16 @@ Kompyuta inayojiunga na kikundi chako ina vitendo vyote vilivyojengewa ndani vim
 
    Soma kile ambacho kitendo kinaruhusu na uandike `yes` (au weka `-yes` kwenye hati za amri).
 
-   **Matokeo:** Kitendo huwashwa kwa kila msimamizi katika kikundi chako. Kwenye Linux, Connect Beyond Borders huandika `/etc/polkit-1/rules.d/60-cbb.rules` ikiipa huduma haki za polkit zinazohitajika kwa vitendo vilivyowashwa pekee.
+   **Matokeo:** Kitendo huwashwa kwa kila kifaa katika kikundi chako. Kwenye Linux, Connect Beyond Borders huandika `/etc/polkit-1/rules.d/60-cbb.rules` ikiipa huduma haki za polkit zinazohitajika kwa vitendo vilivyowashwa pekee.
 
-3. Kwa hiari, weka kikomo cha wasimamizi gani wanaweza kuendesha kitendo:
-   - Weka kikomo kwa aina ya mtia sahihi kwa `-by` (`root` kwa kifaa kikuu, `phone` kwa simu za wasimamizi, `computer` kwa kompyuta za wasimamizi, `watch` kwa saa yenye ufunguo wa msimamizi):
+3. Kwa hiari, weka kikomo cha vifaa gani vinaweza kuendesha kitendo:
+   - Weka kikomo kwa aina kwa `-by` (`root` kwa kifaa kikuu, `phone` kwa simu, `computer` kwa kompyuta, `watch` kwa saa):
 
      ```sh
      sudo cbb action enable reboot -by root,phone
      ```
 
-   - Kwa chaguo-msingi, `reboot` na `shutdown` huwakubali tu wasimamizi ambao funguo zao ziko kwenye maunzi (simu, Mac yenye Secure Enclave, au kompyuta yenye TPM 2.0). Ili kuwaruhusu wasimamizi wenye funguo kwenye faili pia, ongeza `-any-key`:
+   - Kwa chaguo-msingi, `reboot` na `shutdown` huvikubali tu vifaa vinavyothibitisha kwamba funguo zao ziko kwenye maunzi. Hakuna kifaa kinachoweza kuthibitisha hilo bado, kwa hiyo ruhusu vitendo hivi kwa `-any-key`:
 
      ```sh
      sudo cbb action enable reboot -any-key
@@ -83,9 +83,9 @@ Ili kuondoa kitendo maalum:
 sudo cbb action remove backup
 ```
 
-## 3. Endesha kitendo kutoka kwa msimamizi
+## 3. Endesha kitendo kutoka kifaa kingine
 
-- **Kutoka kwenye kompyuta ya msimamizi (terminal):**
+- **Kutoka kwenye kompyuta (terminal):**
 
   ```sh
   cbb action -on DEVICE NAME
@@ -95,7 +95,7 @@ sudo cbb action remove backup
 
   **Matokeo:** `cbb` huchapisha kama kitendo kiliendeshwa au kwa nini kifaa lengwa kilikikataa.
 
-- **Kutoka kwenye simu ya msimamizi:**
+- **Kutoka kwenye kifaa kikuu au simu ya msimamizi:**
   1. Fungua **CBB** na uguse kompyuta lengwa iliyo mtandaoni kwenye **Mwanzo**.
   2. Chini ya **Vitendo vya haraka**, gusa kitendo unachotaka kuendesha.
   3. Thibitisha kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi. `reboot` na `shutdown` huomba uthibitisho wa pili.
@@ -110,14 +110,14 @@ sudo cbb action remove backup
   sudo cbb action off
   ```
 
-- **Kwa mbali kutoka kompyuta yoyote ya msimamizi:**
+- **Kwa mbali kutoka kompyuta yoyote ya kikundi:**
 
   ```sh
   sudo cbb action off -on DEVICE     # one computer
   sudo cbb action off -all           # every computer in the group
   ```
 
-- **Kwa mbali kutoka kwenye simu ya msimamizi:** Fungua ukurasa wa kifaa kwenye **Mwanzo** na uguse **Zima vyote**.
+- **Kwa mbali kutoka kwenye kifaa kikuu au simu ya msimamizi:** Fungua ukurasa wa kifaa kwenye **Mwanzo** na uguse **Zima vyote**.
 
 **Matokeo:** Kila kitendo cha haraka kwenye kompyuta zilizoathirika huzimwa mara moja. Ni mtumiaji wa kila kompyuta pekee anayeweza kuviwasha tena kwenye kompyuta yenyewe.
 

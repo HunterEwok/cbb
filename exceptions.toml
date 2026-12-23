@@ -160,6 +160,13 @@ review = 2027-03-01
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
+what = "embassy-usb"
+reason = "embassy-usb 0.7 needs embassy-usb-driver 0.3, while the pinned esp-hal implements 0.2; only 0.7 is held"
+review = 2027-06-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
 what = "trouble-host"
 reason = "trouble-host 0.8 needs bt-hci 0.10, while esp-radio implements 0.9; only 0.8 is held"
 review = 2027-06-01
@@ -804,6 +811,20 @@ review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
+file = "core/tests/commands.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/content.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
 file = "engine/tests/disk.rs"
 what = "dead_code"
 reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
@@ -1195,6 +1216,13 @@ review = 2027-06-01
 [[exception]]
 kind = "lint"
 file = "packaging/freebsd/cbb"
+what = "shellcheck SC1091,SC2034"
+reason = "rc.subr is FreeBSD's, and rc reads the variables it sets"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/freebsd/cbb_hub"
 what = "shellcheck SC1091,SC2034"
 reason = "rc.subr is FreeBSD's, and rc reads the variables it sets"
 review = 2027-06-01

@@ -589,6 +589,10 @@
         <translation>YubiKey не подключён. Подключите его к порту USB-C и попробуйте снова.</translation>
     </message>
     <message>
+        <source>No answer from %1. It may have done it: look before you try again.</source>
+        <translation>Нет ответа от %1. Возможно, действие выполнено: проверьте, прежде чем повторять.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>На %1 сейчас нечему вставить: никто не вошёл в систему или CBB там не запущен.</translation>
     </message>
@@ -1175,14 +1179,6 @@
         <translation>Все устройства</translation>
     </message>
     <message>
-        <source>An admin muted this phone until %1: its copies do not reach the group.</source>
-        <translation>Администратор заглушил этот телефон до %1: его копии не доходят до группы.</translation>
-    </message>
-    <message>
-        <source>An admin muted this phone: its copies do not reach the group until an admin unmutes it.</source>
-        <translation>Администратор заглушил этот телефон: его копии не доходят до группы, пока администратор не снимет заглушение.</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>Вернуть порядок группы</translation>
     </message>
@@ -1299,6 +1295,14 @@
         <translation>У телефона ещё нет ключа. Потяните вниз, чтобы проверить снова.</translation>
     </message>
     <message>
+        <source>This device is muted until %1: its copies do not reach the group.</source>
+        <translation>Это устройство заглушено до %1: его копии не доходят до группы.</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>Это устройство заглушено: его копии не доходят до группы.</translation>
+    </message>
+    <message>
         <source>Through the hub %1.</source>
         <translation>Через хаб %1.</translation>
     </message>
@@ -1354,10 +1358,6 @@
         <translation>Видео</translation>
     </message>
     <message>
-        <source>An admin muted this phone, so its copies stay on it.</source>
-        <translation>Администратор заглушил этот телефон, поэтому его копии остаются на нём.</translation>
-    </message>
-    <message>
         <source>An image</source>
         <translation>Изображение</translation>
     </message>
@@ -1372,6 +1372,10 @@
     <message>
         <source>There is nothing to send: no file could be read.</source>
         <translation>Нечего отправлять: ни один файл не удалось прочитать.</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>Это устройство заглушено: его копии не доходят до группы.</translation>
     </message>
 </context>
 <context>
@@ -1397,8 +1401,8 @@
         <translation>Заглушить</translation>
     </message>
     <message>
-        <source>Until an admin unmutes it</source>
-        <translation>Пока администратор не снимет заглушение</translation>
+        <source>Until it is unmuted</source>
+        <translation>Пока заглушение не снимут</translation>
     </message>
 </context>
 <context>

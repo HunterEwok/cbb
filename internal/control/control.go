@@ -43,8 +43,8 @@ const (
 	OpThaw        = "thaw"          // client → service: on the root, unfreeze the admin computer Device names
 	OpResolve     = "resolve"       // client → service: on the root, void both histories of every key that signed two; Name answers whose
 	OpAway        = "away"          // client → service: Name "on", "off", "hub", "hub-off", "move" (to Device) or "relay": sync over the internet
-	OpSync        = "sync"          // client → service: On true or false (for ForMS, 0 for until turned on): sync this device's clipboard with the group, or with Device as an admin (no ForMS); answer: SyncOff, SyncOffMS, Muted, MutedMS
-	OpMuted       = "muted"         // client → service: where sync and an admin's mute stand, as sync answers
+	OpSync        = "sync"          // client → service: On true or false (for ForMS, 0 for until turned on): sync this device's clipboard with the group, or with Device that one's (no ForMS)
+	OpMuted       = "muted"         // client → service: where sync and the mute stand, as sync answers
 	OpBug         = "bug"           // client → service: the bug report of the panic before the last restart, as the core made it (empty when none waits)
 	OpBugAllow    = "bug_allow"     // client → service: the user allowed it (payload {"always"}), and it goes
 	OpBugCancel   = "bug_cancel"    // client → service: the user cancelled it: nothing goes
@@ -52,25 +52,25 @@ const (
 	OpView        = "view"          // client → service: the tiles to draw (docs/apps.md, "What the member shows")
 	OpArrange     = "arrange"       // client → service: the user's change of the tiles' order (Header.Arrange), answered as view
 	OpNetwork     = "network"       // client → service: take the networks this device is on now as known
-	OpMakeAdmin   = "make_admin"    // client → service: on the root, make the device Device names an admin (never one whose keys are in a file)
+	OpMakeAdmin   = "make_admin"    // client → service: on the group's host, make the device Device names an admin (never one whose keys are in a file)
 	OpKeyLevel    = "key_level"     // client → service: on the root, set the group's key level to Value (proven or hardware)
-	OpTTL         = "ttl"           // client → service: on the root or an admin, set how long a copy and a secret live in the group to Value, "COPY [SECRET]", durations, "-" keeping one
+	OpTTL         = "ttl"           // client → service: on the group's host, set how long a copy and a secret live in the group to Value, "COPY [SECRET]", durations, "-" keeping one
 	OpRecover     = "recover"       // client → service: claim the group with its recovery key, the payload the sheet's text or QR code, or with Name RecoveryCard the YubiKey's PIN
 	OpHubs        = "hubs"          // client → service: on the root or an admin with hub, sign the table of main hubs Hubs (names or device IDs)
-	OpLeave       = "leave"         // client → service: leave the group: delete its keys and files, keep the settings, restart in no group
+	OpLeave       = "leave"         // client → service: leave the group: delete its keys and files, keep the settings
 	OpInvite      = "invite"        // client → service: make a remote invitation on the hub; answers and a question follow
 	OpAnswer      = "answer"        // client → service: Consent answers the service's question during a request; to an invitation, Device names the joining device the user was shown
 	OpWatch       = "watch"         // watcher → service: start watching, with what the clipboard holds now
 	OpCopied      = "copied"        // watcher → service: the clipboard changed
 	OpClipboard   = "clipboard"     // watcher → service: what the clipboard holds, without a change
 	OpWrite       = "write"         // service → watcher: put this text into the clipboard; with Kind media, the images paste-media gives
-	OpPasteOn     = "paste_on"      // client → service: as an admin, have the member Device put the payload where its focus is
+	OpPasteOn     = "paste_on"      // client → service: have the device Device put the payload where its focus is
 	OpReceive     = "paste_receive" // client → service: Name "on" or "off": remote paste on this device, or off on Device or All
 	OpInject      = "inject"        // service → watcher: put the payload where the focus is, a remote paste
 	OpInjected    = "injected"      // watcher → service: how the inject with Seq ended: Error empty, or why not
 	OpActionSet   = "action_set"    // client → service: set this device's quick action Actions[0]: on or off, and for whom
-	OpActionOn    = "action_on"     // client → service: as an admin, have the member Device run its action Name
-	OpActionOff   = "actions_off"   // client → service: as an admin, turn every quick action off on Device or All
+	OpActionOn    = "action_on"     // client → service: have the device Device run its action Name
+	OpActionOff   = "actions_off"   // client → service: turn every quick action off on Device or All
 	OpActionDel   = "action_remove" // client → service: remove this device's own action Name
 	OpAct         = "act"           // service → watcher: run the quick action Name in the watcher's session
 	OpActed       = "acted"         // watcher → service: how the act with Seq ended: Error empty, or why not
@@ -92,8 +92,8 @@ const (
 	OpReleaseWant = "release_want"  // client → service: on a hub, the names of the held release's archives the group's members update from and it does not hold, in JSON, for cbb update to download
 	OpKeyboard    = "keyboard"      // client → service: Name "on" (Keyboard the settings), "off", "pair", "accept" or "refuse" (Device the address of the device that asks to pair), "forget" (Device a paired device's address), "type" (the payload) or "" (status): this computer as a Bluetooth keyboard
 	OpKeys        = "keys"          // uinput helper (root) → service: may it press Name ("paste" or "enter") for the user Value, under the grant Keys of an inject
-	OpMute        = "mute"          // client → service: as an admin, mute Device for ForMS, 0 for until unmute: its copies then stay its own
-	OpUnmute      = "unmute"        // client → service: as an admin, end the mute of Device
+	OpMute        = "mute"          // client → service: mute Device for ForMS, 0 for until unmute: its copies then stay its own
+	OpUnmute      = "unmute"        // client → service: end the mute of Device
 	OpRemote      = "remote"        // client → service: Name "add" (Address, Value the kind, NewName, Consent), "code" (Code), "cancel", "remove", "pastes" (Value on or off), "type" (the payload), for the TV Device, or "" (status): this device as a TV's remote
 )
 
@@ -309,9 +309,8 @@ type Status struct {
 	// Bug says that a panic before the last restart waits for the user to
 	// allow or cancel its bug report (OpBug, OpBugAllow, OpBugCancel).
 	Bug bool `json:"bug,omitempty"`
-	// Muted says that an admin muted this device, its copies its own,
-	// until MutedUntilMS in Unix milliseconds, 0 for until an admin
-	// unmutes it.
+	// Muted says that this device is muted, its copies its own, until
+	// MutedUntilMS in Unix milliseconds, 0 for until it is unmuted.
 	Muted        bool     `json:"muted,omitempty"`
 	MutedUntilMS int64    `json:"muted_until_ms,omitempty"`
 	Peers        []Device `json:"peers,omitempty"`

@@ -132,6 +132,7 @@ pub fn exit_code(e: &Error) -> Option<i32> {
     match e.message() {
         CANCELLED => Some(CANCELLED_EXIT),
         UNAVAILABLE => Some(NEED_ADMIN_EXIT),
+        m if m == crate::awaynet::NEED_ROOT => Some(NEED_ADMIN_EXIT),
         _ => None,
     }
 }
@@ -1797,6 +1798,7 @@ mod tests {
     fn exit_codes() {
         assert_eq!(exit_code(&Error::msg(CANCELLED)), Some(CANCELLED_EXIT));
         assert_eq!(exit_code(&Error::msg("pkcheck").context(UNAVAILABLE)), Some(NEED_ADMIN_EXIT));
+        assert_eq!(exit_code(&Error::msg(crate::awaynet::NEED_ROOT)), Some(NEED_ADMIN_EXIT));
         assert_eq!(exit_code(&Error::msg("no device")), None);
     }
 

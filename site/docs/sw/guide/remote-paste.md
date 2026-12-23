@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 35214f934c45 -->
+<!-- source: 4113ab070ad8 -->
 # Kubandika kwa mbali
 
-Kwa yeyote anayetaka kubandika maandishi, picha, au faili kutoka kwenye simu au kompyuta ya msimamizi moja kwa moja kwenye programu iliyolengwa kwenye kompyuta nyingine — kwa mfano, nywila kwenye sehemu ya kuingia, amri kwenye terminal, au picha ya skrini kwenye gumzo.
+Kwa yeyote anayetaka kubandika maandishi, picha, au faili kutoka kwenye simu au kompyuta nyingine moja kwa moja kwenye programu iliyolengwa kwenye kompyuta — kwa mfano, nywila kwenye sehemu ya kuingia, amri kwenye terminal, au picha ya skrini kwenye gumzo.
 
-Msimamizi husaini ombi la kubandika, na kompyuta lengwa huweka maudhui mahali kibodi inapolenga, kwa kubandika au kuandika kitufe kwa kitufe. Kubandika kwa mbali kumewashwa, pamoja na Enter na koni ya maandishi, tangu kompyuta inapojiunga na kikundi chako; mtumiaji wa kompyuta hiyo mwenyewe hukuzima kwenye kompyuta hiyo, na hakuna anayeweza kukuwasha kwa mbali. Simu hutuma vibandiko vya mbali kwa kompyuta na hazipokei vibandiko vya mbali.
+Ombi la mtumaji hufika kwenye kompyuta lengwa likiwa limesimbwa, nayo huweka maudhui mahali kibodi inapolenga, kwa kubandika au kuandika kitufe kwa kitufe. Kubandika kwa mbali kumewashwa, pamoja na Enter na koni ya maandishi, tangu kompyuta inapojiunga na kikundi chako; mtumiaji wa kompyuta hiyo mwenyewe hukuzima kwenye kompyuta hiyo, na hakuna anayeweza kukuwasha kwa mbali. Simu hutuma vibandiko vya mbali kwa kompyuta na hazipokei vibandiko vya mbali.
 
 ## 1. Andaa kompyuta lengwa
 
@@ -39,9 +39,9 @@ Bendera za hiari za `cbb paste-receive on`:
   Hii huongeza `cbb-uinput.service`, kibodi pepe inayobonyeza Shift+Insert na Enter pekee kwa niaba ya mtumiaji aliyeingia.
 - **`tmux` isiyo na skrini na viweko vya maandishi:** Kila usakinishaji wa Linux huongeza kiungo cha Connect Beyond Borders kwenye `/etc/tmux.conf` ili `tmux` ianzishe msaidizi wake wa kubandika kiotomatiki. Kwa kiweko cha maandishi cha Linux, sakinisha kwa `--console` (tazama [Kusakinisha kwenye Linux](install.md#linux)).
 
-## 2. Tuma ubandikaji wa mbali kutoka kwa msimamizi
+## 2. Tuma ubandikaji wa mbali
 
-### Kutoka kwenye kompyuta ya msimamizi
+### Kutoka kwenye kompyuta
 
 Endesha `cbb paste -on DEVICE` kwenye terminal (`DEVICE` ni jina la kifaa lengwa au kitambulisho chake kutoka `cbb status`):
 
@@ -57,7 +57,7 @@ cbb paste -on DEVICE -copy                          # paste the group's current 
 
 **Matokeo:** Amri huchapisha `Pasted on DEVICE.` wakati kifaa lengwa kinapokubali na kuwasilisha ubandikaji, au huripoti sababu kamili ambayo kifaa lengwa kilikataa.
 
-### Kutoka kwenye simu ya msimamizi
+### Kutoka kwenye kifaa kikuu au simu ya msimamizi
 
 1. Fungua **CBB**, gusa kompyuta lengwa kwenye **Mwanzo**, kisha uguse **Bandika kwake…**.
 2. Chagua cha kutuma:
@@ -95,9 +95,9 @@ Hitilafu inayorudishwa kwa mtumaji hutaja sababu.
 
 ## Usalama na kuzima kubandika kwa mbali
 
-- **Punguza wasimamizi wako:** Msimamizi yeyote katika kikundi chako anaweza kuandika kwenye kompyuta wakati kubandika kwa mbali kumewashwa. Zima kubandika kwa mbali kwenye kompyuta usizokihitaji, na uweke orodha yako ya wasimamizi fupi.
+- **Kizime mahali usipokihitaji:** Kifaa chochote katika kikundi chako kinaweza kubandika kwenye kompyuta wakati kubandika kwa mbali kumewashwa hapo. Ondoa vifaa ambavyo huvitumii tena.
 - **Kumbukumbu ya ukaguzi wa kubandika:** Kila kifaa lengwa hurekodi maombi yake 100 ya mwisho ya kubandika (mtumaji, muhuri wa muda, urefu, njia, na matokeo — kamwe si maandishi yaliyobandikwa). Siri haziachi alama yoyote kwenye ubao wa kunakili wa kifaa lengwa baada ya kubandikwa.
 - **Zima moja kwa moja:** Endesha `sudo cbb paste-receive off` kwenye kompyuta lengwa (kukizima pia hurejesha `-enter`, `-console`, na `-no-lock-check` katika hali ya awali).
-- **Zima kwa mbali kutoka kwa msimamizi yeyote:** Endesha `sudo cbb paste-receive off -on DEVICE` (au `-all` ili kuzima kubandika kwa mbali kwenye kila kompyuta katika kikundi). Ni mtumiaji wa kila kompyuta pekee anayeweza kukiwasha tena.
+- **Zima kwa mbali kutoka kompyuta yoyote ya kikundi:** Endesha `sudo cbb paste-receive off -on DEVICE` (au `-all` ili kuzima kubandika kwa mbali kwenye kila kompyuta katika kikundi). Ni mtumiaji wa kila kompyuta pekee anayeweza kukiwasha tena.
 
 Kwa mipaka kamili ya ukubwa na kiwango, tazama [Mipaka na muda](../reference/limits.md#remote-paste-and-quick-actions). Kwa jinsi kubandika kwa mbali kunavyofanya kazi ndani, tazama [Muundo: kubandika kwa mbali](../design.md#remote-paste).

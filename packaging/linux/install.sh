@@ -211,6 +211,11 @@ elif gr=$(getent group cbb) && [ -n "$(printf '%s\n' "$gr" | cut -d: -f4)" ]; th
 	note install.sh "a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again." "$(printf '%s\n' "$gr" | cut -d: -f4)"
 	exit 1
 fi
+# The account of the hub's server reads what the group keeps on its hub.
+if pw=$(getent passwd cbb-hub) && [ "$(printf '%s\n' "$pw" | cut -d: -f5)" != "cbb hub server" ]; then
+	note install.sh "an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again." cbb-hub
+	exit 1
+fi
 
 install -d -m 0755 "${cbb%/*}"
 install -m 0755 "$bin" "$cbb"
@@ -256,6 +261,10 @@ chmod 0644 "$sysusers.new"
 mv "$sysusers.new" "$sysusers"
 systemd-sysusers "$sysusers"
 place 0644 "$here/cbb.service" /etc/systemd/system/cbb.service
+# The server of a hub, as a user of its own; it runs only while this device
+# is a hub.
+place 0644 "$here/cbb-hub.socket" /etc/systemd/system/cbb-hub.socket
+place 0644 "$here/cbb-hub@.service" /etc/systemd/system/cbb-hub@.service
 # Without its helper, cbb runs on small devices, where the BPF maps of the
 # unit's address limit can fail (the Pi Zero): a drop-in lifts the limit,
 # and the member port itself takes only local network addresses.
@@ -409,9 +418,7 @@ else
 	chmod 0644 "$env"
 fi
 # The unit allows the local network's addresses only; a local network on
-# 100.64.0.0/10 is added by a drop-in of its own. A drop-in with addresses
-# on the internet (away.conf) goes: the service reaches none.
-rm -f /etc/systemd/system/cbb.service.d/away.conf
+# 100.64.0.0/10 is added by a drop-in of its own, beside cbb global's.
 cgnatconf=/etc/systemd/system/cbb.service.d/cgnat.conf
 if [ "$cgnat" = 1 ]; then
 	install -d -m 0755 "${cgnatconf%/*}"
@@ -467,14 +474,18 @@ yes) firewall=ask ;; # what get.sh passed before --express
 	exit 2
 	;;
 esac
+# A port that a hub of 0.6 took its clients on, over UDP, is closed.
+if ! grep -q ' tcp$' /etc/cbb/firewall.hub 2>/dev/null; then
+	sh "$share/firewall.sh" hub-close
+fi
 sh "$share/firewall.sh" setup "$firewall" "$port"
-# The service is no hub: a port opened for one is closed.
-sh "$share/firewall.sh" hub-close
 if [ "$port" != 8764 ]; then
 	say "CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network." "$port" "$port"
 fi
 
 systemctl daemon-reload
+systemctl enable cbb-hub.socket
+systemctl restart cbb-hub.socket
 systemctl enable cbb.service
 # A binary that kept failing (an update that cbb update takes back) may have
 # hit systemd's start limit, which a restart does not lift.
@@ -521,6 +532,13 @@ if [ "$helper" = yes ]; then
 				note install.sh "the desktop agent of %s did not start again; it starts at their next login" "$user"
 		fi
 	done
+fi
+# A limit that cbb global wrote is brought in line with what the service
+# asks for, once it answers.
+if [ -f /etc/systemd/system/cbb.service.d/away.conf ]; then
+	if ! "$cbb" global allow; then
+		note install.sh "cbb global allow failed; run sudo cbb global allow once the service runs."
+	fi
 fi
 # How this copy came, and automatic updates.
 # shellcheck source=packaging/update.sh

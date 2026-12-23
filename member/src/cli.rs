@@ -66,6 +66,7 @@ pub(crate) fn refusal(why: &str) -> Option<&'static str> {
         w::HUB_OFF => tr!("That computer becomes a hub once sync over the internet is turned on there."),
         w::NOT_A_HUB => tr!("That device cannot be a hub."),
         w::NO_COMMAND => tr!("That device does not have this command."),
+        w::NO_ANSWER => tr!("No answer came. That device may have done it: look before you try again."),
         _ => return None,
     })
 }
@@ -296,7 +297,7 @@ pub(crate) fn resolve(g: &Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// cbb mute and cbb unmute, on an admin.
+/// cbb mute and cbb unmute, of this device or another one.
 pub(crate) fn mute(g: &Global, args: &[String], unmute: bool) -> Result<()> {
     let use_ = if unmute { "cbb unmute -on DEVICE" } else { "cbb mute -on DEVICE [-for DURATION]" };
     let (mut on, mut for_ms) = (String::new(), 0i64);
@@ -325,7 +326,7 @@ pub(crate) fn mute(g: &Global, args: &[String], unmute: bool) -> Result<()> {
         let until = local_minute(crate::uptime::wall_ms() + for_ms);
         println!("{}", tr!("{} is muted until {}: its copies do not reach the group.", on, until));
     } else {
-        println!("{}", tr!("{} is muted until an admin unmutes it: its copies do not reach the group.", on));
+        println!("{}", tr!("{} is muted until it is unmuted: its copies do not reach the group.", on));
     }
     Ok(())
 }
@@ -757,6 +758,7 @@ mod tests {
             ("hub_off", "turned on there"),
             ("not_a_hub", "cannot be a hub"),
             ("no_command", "this command"),
+            ("no_answer", "may have done it"),
         ] {
             let got = refusal(word).unwrap_or_else(|| panic!("{word} has no advice"));
             assert!(got.contains(advice), "{word}: {got}");

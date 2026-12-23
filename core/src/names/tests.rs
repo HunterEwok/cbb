@@ -70,3 +70,16 @@ fn devices_have_names_that_show_as_they_are() {
     assert!(device_ok(&"x".repeat(64)));
     assert!(!device_ok(&"x".repeat(65)));
 }
+
+#[test]
+fn a_path_is_sent_as_every_system_takes_it() {
+    for (given, sent) in [
+        ("Trip/Ba\u{308}r.jpg", "Trip/B\u{e4}r.jpg"),
+        ("a:b/CON/ends.", "a_b/CON_/ends._"),
+        ("in\u{202e}voice.txt", "in_voice.txt"),
+        ("a//..", "a/_/_"),
+    ] {
+        assert_eq!(sent_path(given), sent);
+        assert!(files_ok([(sent, false)]) && media::check_path(sent).is_ok(), "{sent:?}");
+    }
+}

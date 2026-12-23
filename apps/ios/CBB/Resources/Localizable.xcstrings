@@ -2853,144 +2853,6 @@
         }
       }
     },
-    "An admin muted this device until %@: its copies stay on it.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كتم مشرف هذا الجهاز حتى %@: تبقى نسخه عليه."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un administrador silenció este dispositivo hasta %@: sus copias se quedan en él."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מנהל השתיק את המכשיר הזה עד %@: ההעתקות שלו נשארות בו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "एक एडमिन ने इस डिवाइस को %@ तक म्यूट किया: इसकी कॉपी इसी पर रहती हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Администратор заглушил это устройство до %@: его копии остаются на нём."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Msimamizi amenyamazisha kifaa hiki hadi %@: nakala zake hubaki ndani yake."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "管理员已将此设备静音至 %@：它的副本留在本机。"
-          }
-        }
-      }
-    },
-    "An admin muted this device: its copies stay on it until an admin unmutes it.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كتم مشرف هذا الجهاز: تبقى نسخه عليه حتى يلغي مشرف الكتم."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un administrador silenció este dispositivo: sus copias se quedan en él hasta que un administrador lo reactive."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מנהל השתיק את המכשיר הזה: ההעתקות שלו נשארות בו עד שמנהל יבטל את ההשתקה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "एक एडमिन ने इस डिवाइस को म्यूट किया: जब तक कोई एडमिन अनम्यूट न करे, इसकी कॉपी इसी पर रहती हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Администратор заглушил это устройство: его копии остаются на нём, пока администратор не снимет заглушение."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Msimamizi amenyamazisha kifaa hiki: nakala zake hubaki ndani yake hadi msimamizi aondoe unyamazishaji."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "管理员已将此设备静音：在管理员取消静音之前，它的副本留在本机。"
-          }
-        }
-      }
-    },
-    "An admin muted this phone, so its copies stay on it.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كتم مشرف هذا الهاتف، لذا تبقى نسخه عليه."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un administrador silenció este teléfono, así que sus copias se quedan en él."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מנהל השתיק את הטלפון הזה, ולכן ההעתקות שלו נשארות בו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "एक एडमिन ने इस फ़ोन को म्यूट किया, इसलिए इसकी कॉपी इसी पर रहती हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Администратор заглушил этот телефон, поэтому его копии остаются на нём."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Msimamizi amenyamazisha simu hii, kwa hiyo nakala zake hubaki ndani yake."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "管理员已将这部手机静音，所以它的副本留在本机。"
-          }
-        }
-      }
-    },
     "An error stopped the group on this device.": {
       "localizations": {
         "ar": {
@@ -10902,6 +10764,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "在其用户于设备本身重新开启之前，任何管理员都无法在那里运行它们。"
+          }
+        }
+      }
+    },
+    "No answer from %@. It may have done it: look before you try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا رد من %@. ربما نفّذ الأمر: تحقق قبل المحاولة من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no respondió. Puede que lo haya hecho: compruébalo antes de volver a intentarlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין תשובה מ־%@. ייתכן שהפעולה בוצעה: בדקו לפני שתנסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ से कोई जवाब नहीं आया। हो सकता है यह हो गया हो: फिर से कोशिश करने से पहले देख लें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет ответа от %@. Возможно, действие выполнено: проверьте, прежде чем повторять."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakuna jibu kutoka %@. Huenda ilifanya hivyo: angalia kabla ya kujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没有回应。它可能已经执行：重试前请先查看。"
           }
         }
       }

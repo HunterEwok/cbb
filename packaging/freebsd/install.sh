@@ -8,7 +8,8 @@
 #
 # It installs the binary to /usr/local/bin, makes the user and group
 # cbb (pw), the rc.d script, which runs the service through
-# daemon(8), and enables it in rc.conf, adds the user who ran sudo or doas
+# daemon(8), and enables it in rc.conf, the same for cbb_hub, the server of
+# a hub, as the user cbb-hub, adds the user who ran sudo or doas
 # to the group, and starts or restarts the service. The keys live in
 # /var/db/cbb, the settings in /usr/local/etc/cbb;
 # desktop sessions start the clipboard agent from XDG autostart.
@@ -130,11 +131,22 @@ elif gr=$(pw groupshow cbb 2>/dev/null) && [ -n "$(printf '%s\n' "$gr" | cut -d:
 	note install.sh "a group named cbb exists here with members, and no service account; they would reach the service. Rename or remove the group, then run install.sh again."
 	exit 1
 fi
+if pw=$(pw usershow cbb-hub 2>/dev/null) && [ "$(printf '%s\n' "$pw" | cut -d: -f8)" != "CBB hub server" ]; then
+	note install.sh "an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again." cbb-hub
+	exit 1
+fi
 if ! pw groupshow cbb >/dev/null 2>&1; then
 	pw groupadd cbb
 fi
 if ! pw usershow cbb >/dev/null 2>&1; then
 	pw useradd cbb -g cbb -d /nonexistent -s /usr/sbin/nologin -c "CBB"
+fi
+# The user of the hub's server, which reads nothing of the service's.
+if ! pw groupshow cbb-hub >/dev/null 2>&1; then
+	pw groupadd cbb-hub
+fi
+if ! pw usershow cbb-hub >/dev/null 2>&1; then
+	pw useradd cbb-hub -g cbb-hub -d /nonexistent -s /usr/sbin/nologin -c "CBB hub server"
 fi
 install -m 0755 "$bin" /usr/local/bin/cbb
 if [ -f "$(dirname "$bin")/cbb-helper" ]; then
@@ -148,7 +160,11 @@ install -d -m 0755 /usr/local/etc/rc.d /usr/local/share/cbb /usr/local/etc/cbb
 if [ -f /usr/local/etc/rc.d/cbb ]; then
 	service cbb onestop >/dev/null 2>&1 || true
 fi
+if [ -f /usr/local/etc/rc.d/cbb_hub ]; then
+	service cbb_hub onestop >/dev/null 2>&1 || true
+fi
 install -m 0555 "$here/cbb" /usr/local/etc/rc.d/cbb
+install -m 0555 "$here/cbb_hub" /usr/local/etc/rc.d/cbb_hub
 install -d -o cbb -g cbb -m 0700 /var/db/cbb
 
 user=${SUDO_USER:-${DOAS_USER:-}}
@@ -196,6 +212,7 @@ elif grep -qi pfsense /etc/platform 2>/dev/null; then
 	cat >/usr/local/etc/rc.d/cbb.sh <<'EOF'
 #!/bin/sh
 # Written by cbb's install.sh: pfSense starts only rc.d scripts named *.sh.
+/usr/sbin/service cbb_hub "one${1:-start}"
 exec /usr/sbin/service cbb "one${1:-start}"
 EOF
 	chmod 0555 /usr/local/etc/rc.d/cbb.sh
@@ -212,14 +229,17 @@ if [ -z "$appliance" ]; then
 	install -d -m 0755 /usr/local/etc/xdg/autostart
 	install -m 0644 "$here/cbb-desktop.desktop" /usr/local/etc/xdg/autostart/cbb-desktop.desktop
 fi
+# A port that a hub of 0.6 took its clients on, over UDP, is closed.
+if ! grep -q ' tcp$' /usr/local/etc/cbb/firewall.hub 2>/dev/null; then
+	sh /usr/local/share/cbb/firewall.sh hub-close
+fi
 sh /usr/local/share/cbb/firewall.sh setup "$firewall" "$port"
-# The service is no hub: a port opened for one is closed.
-sh /usr/local/share/cbb/firewall.sh hub-close
 if [ "$port" != 8764 ]; then
 	say "CBB uses TCP port %s instead of 8764." "$port"
 fi
 
-sysrc -q cbb_enable=YES >/dev/null
+sysrc -q cbb_enable=YES cbb_hub_enable=YES >/dev/null
+service cbb_hub restart >/dev/null 2>&1 || service cbb_hub start
 service cbb restart >/dev/null 2>&1 || service cbb start
 
 answers() { # cbb

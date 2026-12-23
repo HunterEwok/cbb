@@ -124,7 +124,7 @@
     <string name="error_image_too_large">Picha hii ni kubwa kuliko MB 100, kwa hivyo inabaki kwenye kompyuta.</string>
     <string name="error_image_unavailable">Haikuweza kupata picha kutoka kwa kompyuta. Inakili huko tena, kisha ujaribu tena.</string>
     <string name="error_in_group">Kifaa hiki tayari kimo kwenye kikundi.</string>
-    <string name="error_muted">Msimamizi amenyamazisha simu hii, kwa hiyo nakala zake hubaki ndani yake.</string>
+    <string name="error_muted">Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</string>
     <string name="error_nfc_off">NFC imezimwa. Iwashe katika mipangilio ya simu, kisha ujaribu tena.</string>
     <string name="error_no_answer">Kompyuta haikujibu. Huenda iko nje ya mtandao, au inaendesha toleo la zamani la CBB.</string>
     <string name="error_no_biometric">Kwanza ongeza alama ya kidole au uso kwenye simu hii: kwenye Android 10 funguo za kikundi zinahitaji hilo.</string>
@@ -299,13 +299,13 @@
     <string name="move_start">Hamishia mwanzo</string>
     <string name="mute">Nyamazisha</string>
     <string name="mute_done">Kifaa kimenyamazishwa: nakala zake zinabaki kwake.</string>
-    <string name="mute_ever">Hadi msimamizi akiondolee unyamazishaji</string>
+    <string name="mute_ever">Hadi unyamazishaji uondolewe</string>
     <string name="mute_note">Kisha nakala zake hazifiki kwenye kifaa chochote cha kikundi; bado kinapokea zao.</string>
     <string name="muted_mark">imenyamazishwa</string>
-    <string name="muted_self">Msimamizi amenyamazisha simu hii: nakala zake hubaki ndani yake hadi msimamizi aondoe unyamazishaji.</string>
-    <string name="muted_self_until">Msimamizi amenyamazisha simu hii hadi %1$s: nakala zake hubaki ndani yake.</string>
+    <string name="muted_self">Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</string>
+    <string name="muted_self_until">Kifaa hiki kimenyamazishwa hadi %1$s: nakala zake hazifiki kwa kikundi.</string>
     <string name="muted_until">Kimenyamazishwa hadi %1$s</string>
-    <string name="muted_until_unmuted">Kimenyamazishwa hadi msimamizi akiondolee unyamazishaji</string>
+    <string name="muted_until_unmuted">Kimenyamazishwa hadi unyamazishaji uondolewe</string>
     <string name="name">Jina</string>
     <string name="needs_attention">Inahitaji uangalifu</string>
     <string name="no_computers">Hakuna kompyuta zilizounganishwa.</string>
@@ -422,6 +422,7 @@
     <string name="refused_enter_off">%1$s haipokei Enter wala mistari mipya. Tuma mstari mmoja, au ruhusu Enter huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</string>
     <string name="refused_hub_off">%1$s itakuwa kitovu Intaneti ikiwashwa juu yake.</string>
     <string name="refused_locked">%1$s imefungwa, au hakuna mtu kwake. Ifungue kisha jaribu tena.</string>
+    <string name="refused_no_answer">Hakuna jibu kutoka %1$s. Huenda ilifanya hivyo: angalia kabla ya kujaribu tena.</string>
     <string name="refused_no_command">%1$s haina amri hii.</string>
     <string name="refused_no_target">Hakuna kitu kwenye %1$s kinachoweza kubandika sasa: hakuna aliyeingia, au CBB haifanyi kazi huko.</string>
     <string name="refused_not_a_hub">%1$s haiwezi kuwa kitovu.</string>

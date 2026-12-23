@@ -393,6 +393,12 @@ impl Group {
         self.member(device).copy(now, Zeroizing::new(text.into())).unwrap()
     }
 
+    /// The person copies the secret `text` on a device.
+    pub fn secret_copy(&mut self, device: usize, text: &str) -> Id {
+        let now = self.now + self.ahead[device];
+        self.member(device).secret(now, Zeroizing::new(text.into())).unwrap()
+    }
+
     /// The text on the clipboard of a device.
     pub fn shown(&mut self, device: usize) -> Option<String> {
         self.member(device).current().and_then(|h| h.text.as_ref()).map(|t| t.to_string())

@@ -13,12 +13,14 @@
 use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
+use cbb_core::bus::message::Carries;
 use cbb_engine::cpb::disk::{Disk, FOLDER};
 use cbb_engine::cpb::{Command, Commander, Cpb, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
 
 use super::*;
+use crate::hub;
 
 /// The order of the tiles, in the service's state folder.
 const ARRANGEMENT: &str = "arrangement.json";
@@ -70,6 +72,40 @@ impl Place for Around {
         files::write_atomic(&self.service()?.state_dir.join(ARRANGEMENT), bytes, 0o600).map_err(|e| {
             error::failed("devices/arrange", "The order of the devices could not be kept.").details(e.for_log())
         })
+    }
+
+    fn forget_group(&self) -> Result<(), api::Error> {
+        self.service()?.forget_group()
+    }
+
+    fn notices(&self) -> Vec<api::Notice> {
+        self.0.upgrade().map(|s| s.refusals.notices(uptime::wall_ms())).unwrap_or_default()
+    }
+
+    fn dismiss(&self, id: &str) -> bool {
+        self.0.upgrade().is_some_and(|s| s.refusals.dismiss(id))
+    }
+
+    fn carries(&self) -> Carries {
+        self.0.upgrade().map(|s| s.carries()).unwrap_or_default()
+    }
+
+    fn serves(&self) -> bool {
+        self.0.upgrade().is_some_and(|s| s.hub.serves())
+    }
+
+    fn serve(&self, a: &api::AwayServe) -> Result<(), api::Error> {
+        self.service()?.hub.serve(a)
+    }
+
+    fn entry(&self, entry: Option<[u8; 32]>) {
+        if let Some(s) = self.0.upgrade() {
+            s.hub.entry(entry);
+        }
+    }
+
+    fn hub_error(&self) -> Option<api::Error> {
+        self.0.upgrade()?.hub.error()
     }
 
     fn command(&self, from: &Commander, command: Command) -> Result<(), api::Error> {
@@ -144,8 +180,17 @@ impl Service {
     }
 
     fn arrived(&self, c: &api::Copy) {
-        let kind = if c.kind == api::CopyKind::Secret as i32 { Kind::Secret } else { Kind::Text };
         let from = c.origin.as_ref().map(|o| o.name.clone()).unwrap_or_default();
+        if matches!(c.kind(), api::CopyKind::Media | api::CopyKind::Files) {
+            self.clipboard.media(&c.text);
+            let size: u64 = c.media.iter().map(|p| p.size).sum();
+            (self.log)(&cbb_core::said!("cbb: a copy of {} images or files, {size} bytes, from {from}", c.media.len()));
+            let kinds = c.media.iter().map(|p| (p.r#type.as_str(), !p.path.is_empty()));
+            let (media, seq) = (Some(media::Forms::of(kinds)), self.next_write());
+            self.deliver(WriteReq { text: c.text.clone(), kind: Kind::Media, media, via: Via::Copy, seq, ttl: None });
+            return;
+        }
+        let kind = if c.kind == api::CopyKind::Secret as i32 { Kind::Secret } else { Kind::Text };
         if c.text.is_empty() || !self.clipboard.write(&c.text, kind) {
             return;
         }
@@ -153,9 +198,10 @@ impl Service {
         self.deliver(WriteReq {
             text: c.text.clone(),
             kind,
+            media: None,
             via: Via::Copy,
             seq: self.next_write(),
-            ttl: (kind == Kind::Secret).then(|| Duration::from_millis(c.ttl_ms)),
+            ttl: (kind == Kind::Secret).then(|| Duration::from_millis(c.ttl_ms.saturating_sub(c.age_ms).max(1))),
         });
     }
 
@@ -168,7 +214,7 @@ impl Service {
             return Err(error::bug("engine/answer", "clip.send"));
         };
         if self.clipboard.write(&text, kind) {
-            self.deliver(WriteReq { text, kind, via, seq: self.next_write(), ttl: None });
+            self.deliver(WriteReq { text, kind, media: None, via, seq: self.next_write(), ttl: None });
         }
         Ok(sent.copy)
     }
@@ -181,6 +227,102 @@ impl Service {
         }
         let c = api::ClipSend { text: text.to_owned(), secret: kind == Kind::Secret };
         self.engine().call(Op::ClipSend(c)).map(drop).map_err(group::error)
+    }
+
+    /// The refusals the user may lift are others now.
+    pub(super) fn notices_changed(&self) {
+        if let Some(e) = self.engine.get() {
+            e.notices_changed();
+        }
+    }
+
+    /// What this computer's user lets the other devices do here. Settings that
+    /// do not read let them do nothing; a command says why.
+    fn carries(&self) -> Carries {
+        let paste = remotepaste::load(&self.state_dir).is_ok_and(|s| s.on);
+        let actions = actions::load(&self.state_dir).is_ok_and(|s| s.all().iter().any(|a| a.on));
+        Carries { paste, actions }
+    }
+
+    /// Keeps the settings of remote paste.
+    pub(super) fn save_paste(&self, set: remotepaste::Settings) -> Result<()> {
+        remotepaste::save(&self.state_dir, set)?;
+        self.carries_changed();
+        Ok(())
+    }
+
+    /// Keeps the quick actions.
+    pub(super) fn save_actions(&self, set: &actions::Settings) -> Result<()> {
+        actions::save(&self.state_dir, set)?;
+        self.carries_changed();
+        Ok(())
+    }
+
+    /// The hub's server has news for the group. It runs on the hub's thread.
+    pub(super) fn hub_says(&self, n: &hub::News) {
+        // The server may be faster than the start of this service.
+        let e = self.engine.wait();
+        match n {
+            hub::News::Serving(there, here, entry) => e.serving(there.clone(), here.clone(), *entry),
+            hub::News::Error => e.hub_changed(),
+        }
+    }
+
+    /// This computer's public address may be another one now.
+    pub(super) fn look_for_address(&self) {
+        if self.hub.look(hub::own_address())
+            && let Some(e) = self.engine.get()
+        {
+            e.hub_changed();
+        }
+    }
+
+    /// The person's setting whether this computer is a hub.
+    pub(super) fn hub_allow(&self, h: &Header) -> Result<Message> {
+        if !h.name.is_empty() {
+            self.needs_group()?;
+            self.hub.allow(h.name == "on")?;
+            self.engine().hub_changed();
+        }
+        let away = if self.in_group() { Some(self.away_status()?) } else { None };
+        let status = Status { hub_allow: self.hub.allowed(), away, ..Default::default() };
+        Ok(control::reply(Header { status: Some(status), ..Default::default() }, Vec::new()))
+    }
+
+    /// The others hear what this computer carries out now.
+    fn carries_changed(&self) {
+        if let Some(e) = self.engine.get() {
+            e.carries_changed();
+        }
+    }
+
+    /// Forgets the group: its records, and what this computer kept of it.
+    /// Remote paste and the quick actions turn off, since they were allowed to
+    /// the devices of the group that is left; the other settings stay.
+    fn forget_group(&self) -> Result<(), api::Error> {
+        Disk::erase(&self.state_dir)?;
+        self.forget_networks();
+        self.refusals.clear();
+        if let Err(e) = self.hub.erase() {
+            (self.log)(&cbb_core::said!("cbb: what this hub kept for the group that is left stays: {}", e));
+        }
+        for name in [ARRANGEMENT, remotepaste::LOG_FILE, actions::LOG_FILE] {
+            let path = self.state_dir.join(name);
+            if let Err(e) = std::fs::remove_file(&path).or_else(|e| match e.kind() {
+                std::io::ErrorKind::NotFound => Ok(()),
+                _ => Err(e),
+            }) {
+                (self.log)(&cbb_core::said!("cbb: {} of the group that is left stays: {}", path.display(), e));
+            }
+        }
+        // The group is gone, so what fails here only goes to the log.
+        if let Err(e) = self.save_paste(remotepaste::Settings::default()) {
+            (self.log)(&cbb_core::said!("cbb: remote paste could not be turned off: {}", e.for_log()));
+        }
+        if let Err(e) = self.actions_off() {
+            (self.log)(&cbb_core::said!("cbb: the quick actions could not be turned off: {}", e.for_log()));
+        }
+        Ok(())
     }
 
     pub(super) fn in_group(&self) -> bool {

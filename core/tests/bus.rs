@@ -6,13 +6,18 @@
 
 mod group;
 
+use cbb_core::bus::DeviceId;
+use cbb_core::bus::away::Hub;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self as making, Came, Meet, Missing, Recovery};
 use cbb_core::bus::member::{About, Event, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
-use cbb_core::bus::message::MAX_TEXT;
+use cbb_core::bus::message::{Carries, MAX_TEXT};
 use cbb_core::bus::records::{RecordError, RecordName, Records};
+use cbb_core::bus::settings::Settings;
 use cbb_core::bus::switch::Off;
+use cbb_core::mailbox::address::Address;
+use cbb_core::mailbox::names::hash;
 use cpb::device::names::{KeyLocation, Role, StopReason};
 use group::{EPOCH, Group, HOST, ONE, OUTSIDE, TWO};
 
@@ -96,7 +101,7 @@ fn the_longest_text_goes_whole_and_a_longer_one_is_refused() {
     let now = g.now;
     let e = g.member(ONE).copy(now, (long + "x").into()).unwrap_err();
     assert_eq!((e.code().as_str(), e.kind()), ("clip/too_long", Kind::Refused));
-    assert_eq!(e.details(), "65537 bytes, at most 65536");
+    assert_eq!(e.details(), "1048577 bytes, at most 1048576");
 }
 
 #[test]
@@ -328,7 +333,7 @@ fn an_exchange_that_is_off_for_a_while_turns_on_by_itself() {
     let mut g = Group::with(&[HOST, ONE]);
     g.copy(HOST, "meanwhile");
     let now = g.now;
-    let off = Off { until: Some(now + 30_000), wall: 1_800_000_000_000 };
+    let off = Off { until: Some(now + 30_000), wall: 1_800_000_000_000, by: None };
     g.member(ONE).turn(now, Some(off)).unwrap();
     g.settle();
     assert_eq!(g.shown(ONE), None);
@@ -344,7 +349,7 @@ fn an_exchange_that_is_off_for_a_while_turns_on_by_itself() {
     // Over a start the time of day tells how much of the while is left.
     let now = g.now;
     let wall = g.time(ONE).wall.unwrap();
-    let ends = |ms| Off { until: Some(now + 30_000), wall: wall.checked_add_signed(ms).unwrap() };
+    let ends = |ms| Off { until: Some(now + 30_000), wall: wall.checked_add_signed(ms).unwrap(), by: None };
     g.member(ONE).turn(now, Some(ends(5_000))).unwrap();
     g.start(ONE).unwrap();
     let left = Some(Off { until: Some(now + 5_000), ..ends(5_000) });
@@ -620,6 +625,291 @@ fn nothing_of_a_copy_is_in_the_log() {
     }
 }
 
+/// Whether the device knows that the current copy is a secret it does not
+/// have.
+fn knows_of_a_secret(g: &mut Group, device: usize) -> bool {
+    let now = g.now;
+    g.member(device).shown(now).is_some_and(|h| h.secret && h.text.is_none())
+}
+
+#[test]
+fn a_secret_reaches_the_others_and_ends_after_a_minute() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.copy(HOST, "before");
+    g.settle();
+    g.arrived(TWO);
+    let id = g.secret_copy(ONE, "hunter2");
+    g.settle();
+    for d in [HOST, ONE, TWO] {
+        assert_eq!(g.shown(d).as_deref(), Some("hunter2"), "device {d}");
+        let h = g.member(d).current().unwrap();
+        assert_eq!((h.secret, h.source), (true, g.ids[ONE]));
+    }
+    assert_eq!(g.arrived(TWO), [id]);
+    g.pass(59_000);
+    assert!(g.shown(TWO).is_some());
+    g.pass(1_000);
+    for d in [HOST, ONE, TWO] {
+        assert_eq!(g.shown(d), None, "device {d}");
+        let now = g.now;
+        assert!(g.member(d).shown(now).is_none(), "the older copy does not come back");
+    }
+    // It is in no record and in no log.
+    for d in [HOST, ONE, TWO] {
+        let kept = g.records[d].clone().load().unwrap();
+        assert!(kept.iter().all(|(_, b)| !b.windows(7).any(|w| w == b"hunter2")), "device {d}");
+        assert!(!g.log(d).contains("hunter2"));
+    }
+    g.copy(TWO, "after");
+    g.settle();
+    assert_eq!(g.shown(ONE).as_deref(), Some("after"));
+}
+
+/// Nobody passes a secret on: a device that comes while its source is away
+/// hears only that there is one, and gets it from the source itself.
+#[test]
+fn only_its_source_gives_a_secret() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.copy(HOST, "before");
+    g.settle();
+    g.path(TWO, false);
+    g.settle();
+    g.now += 1_000;
+    g.secret_copy(ONE, "hunter2");
+    g.settle();
+    g.path(ONE, false);
+    g.settle();
+    g.arrived(TWO);
+    g.path(TWO, true);
+    g.settle();
+    assert_eq!(g.shown(HOST).as_deref(), Some("hunter2"));
+    assert_eq!(g.shown(TWO), None, "the copy before the secret is over");
+    assert!(knows_of_a_secret(&mut g, TWO));
+    assert!(g.arrived(TWO).is_empty());
+    g.now += 5_000;
+    g.path(ONE, true);
+    g.settle();
+    assert_eq!(g.shown(TWO).as_deref(), Some("hunter2"));
+    assert_eq!(g.arrived(TWO).len(), 1);
+    // It has the age it had, not a new minute.
+    g.pass(55_000);
+    assert_eq!(g.shown(TWO), None);
+}
+
+#[test]
+fn a_device_that_takes_no_secrets_hears_that_there_is_one() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let now = g.now;
+    g.member(TWO).takes_secrets(now, false);
+    g.settle();
+    g.copy(HOST, "before");
+    g.settle();
+    g.arrived(TWO);
+    let id = g.secret_copy(ONE, "hunter2");
+    g.settle();
+    assert_eq!(g.shown(HOST).as_deref(), Some("hunter2"));
+    assert!(knows_of_a_secret(&mut g, TWO));
+    assert_eq!((g.shown(TWO), g.arrived(TWO)), (None, vec![id]));
+    // A meeting does not bring it either.
+    g.path(TWO, false);
+    g.settle();
+    g.path(TWO, true);
+    g.pass(10_000);
+    assert!(knows_of_a_secret(&mut g, TWO));
+    // Told to, it takes the one that lives.
+    let now = g.now;
+    g.member(TWO).takes_secrets(now, true);
+    g.settle();
+    assert_eq!(g.shown(TWO).as_deref(), Some("hunter2"));
+}
+
+/// The others know what a device carries out for them, and hear each change,
+/// also of a device whose exchange is off.
+#[test]
+fn a_device_says_which_commands_it_carries_out() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.settle();
+    let says = |g: &mut Group| {
+        let one = g.ids[ONE];
+        g.member(HOST).devices().into_iter().find(|d| d.peer.id == one).unwrap().carries
+    };
+    assert_eq!(says(&mut g), Carries::default());
+    let heard = |g: &mut Group| std::mem::take(&mut g.events[HOST]).contains(&Event::Devices);
+    for (off, paste, actions) in [(false, true, false), (false, true, true), (true, false, true), (true, false, false)]
+    {
+        let (now, carries) = (g.now, Carries { paste, actions });
+        g.member(ONE).turn(now, off.then_some(Off { until: None, wall: 0, by: None })).unwrap();
+        g.settle();
+        heard(&mut g);
+        g.member(ONE).carries_out(now, carries);
+        g.settle();
+        assert_eq!(says(&mut g), carries);
+        assert!(heard(&mut g), "{carries:?}: the app hears of it");
+        // The same again is nothing new.
+        g.member(ONE).carries_out(now, carries);
+        g.settle();
+        assert!(!heard(&mut g));
+    }
+}
+
+fn hub_at(name: &str) -> Address {
+    Address { key: Some([7; 32]), ..Address::typed(name).unwrap() }
+}
+
+/// The hubs that the device `d` knows, each with the hash of its entry.
+fn hubs(g: &mut Group, d: usize) -> Vec<(DeviceId, String, [u8; 32])> {
+    let of = |(id, h): (DeviceId, &Hub)| (id, h.address.to_string(), hash(&h.entry));
+    g.member(d).away().hubs().map(of).collect()
+}
+
+/// Whether the device `d` had `e` since the last question.
+fn had(g: &mut Group, d: usize, e: &Event) -> bool {
+    std::mem::take(&mut g.events[d]).contains(e)
+}
+
+#[test]
+fn a_hub_tells_the_others_where_it_is_once_its_server_takes_the_entry() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.settle();
+    let (now, one) = (g.now, g.ids[ONE]);
+    g.member(ONE).serve(now, true).unwrap();
+    g.settle();
+    assert!(had(&mut g, ONE, &Event::Entry) && hubs(&mut g, HOST).is_empty());
+    let entry = g.member(ONE).away().entry().unwrap();
+    g.member(ONE).serving(now, hub_at("hub.example.org:8765"), [0; 32]);
+    g.settle();
+    assert!(hubs(&mut g, HOST).is_empty(), "its server speaks of another entry");
+    g.member(ONE).serving(now, hub_at("hub.example.org:8765"), entry);
+    g.settle();
+    let known = vec![(one, "hub.example.org:8765".to_owned(), entry)];
+    for d in [HOST, TWO] {
+        assert_eq!(hubs(&mut g, d), known);
+        assert!(had(&mut g, d, &Event::Away));
+    }
+    assert!(hubs(&mut g, ONE).is_empty(), "itself is not among the others");
+    // Another address, and one that says it again.
+    g.member(ONE).serving(now, hub_at("192.0.2.7:9000"), entry);
+    g.settle();
+    assert_eq!(hubs(&mut g, HOST)[0].1, "192.0.2.7:9000");
+    assert!(had(&mut g, HOST, &Event::Away));
+    g.member(ONE).serving(now, hub_at("192.0.2.7:9000"), entry);
+    g.settle();
+    assert!(!had(&mut g, HOST, &Event::Away));
+    // A device that starts anew knows it before anybody is there.
+    g.stop(ONE);
+    g.stop(TWO);
+    g.start(TWO).unwrap();
+    assert_eq!(hubs(&mut g, TWO).len(), 1);
+    // One that starts and is a hub no more is forgotten, and so is one that
+    // ends it.
+    g.start(ONE).unwrap();
+    g.pass(20_000);
+    assert!(hubs(&mut g, TWO).is_empty() && hubs(&mut g, HOST).is_empty());
+    for leaves in [false, true] {
+        let now = g.now;
+        g.member(ONE).serve(now, true).unwrap();
+        let entry = g.member(ONE).away().entry().unwrap();
+        g.member(ONE).serving(now, hub_at("192.0.2.7:9000"), entry);
+        g.settle();
+        assert_eq!(hubs(&mut g, TWO).len(), 1);
+        if leaves {
+            g.member(ONE).leave(now, |_| Box::new(|_| ())).unwrap();
+        } else {
+            g.member(ONE).serve(now, false).unwrap();
+        }
+        g.settle();
+        assert!(hubs(&mut g, TWO).is_empty(), "leaves: {leaves}");
+    }
+}
+
+/// A removed device has the entry of the group state that it was in, and
+/// never the next one.
+#[test]
+fn a_hub_makes_another_entry_for_another_group_state() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.settle();
+    let now = g.now;
+    g.member(HOST).serve(now, true).unwrap();
+    let first = g.member(HOST).away().entry().unwrap();
+    g.member(HOST).serving(now, hub_at("192.0.2.7:9000"), first);
+    g.settle();
+    assert_eq!(hubs(&mut g, ONE)[0].2, first);
+    had(&mut g, HOST, &Event::Entry);
+    let update = g.next_epoch();
+    g.give(HOST, &update);
+    g.settle();
+    assert_eq!(g.member(HOST).standing().group.0, EPOCH + 1);
+    assert!(had(&mut g, HOST, &Event::Entry), "its server has to take another one");
+    let second = g.member(HOST).away().entry().unwrap();
+    assert_ne!(first, second);
+    assert_eq!(g.member(HOST).away().says().map(|h| hash(&h.entry)), Some(first), "until then the old one opens");
+}
+
+/// A hub that nobody heard of for five weeks may have been removed.
+#[test]
+fn a_hub_that_says_nothing_is_forgotten() {
+    const WEEK_MS: u64 = 7 * 24 * 3600 * 1000;
+    let mut g = Group::with(&[HOST, ONE]);
+    g.settle();
+    let now = g.now;
+    g.member(ONE).time_of_day(now, 1_800_000_000_000);
+    g.member(HOST).serve(now, true).unwrap();
+    let entry = g.member(HOST).away().entry().unwrap();
+    g.member(HOST).serving(now, hub_at("192.0.2.7:9000"), entry);
+    g.settle();
+    g.stop(HOST);
+    for (weeks, known) in [(4, 1), (1, 0)] {
+        g.now += weeks * WEEK_MS;
+        let now = g.now;
+        g.member(ONE).drive(now).unwrap();
+        assert_eq!(hubs(&mut g, ONE).len(), known, "{weeks} more weeks");
+    }
+}
+
+#[test]
+fn a_secret_made_alone_goes_while_it_lives() {
+    for (alone, comes) in [(50_000, true), (61_000, false)] {
+        let mut g = Group::with(&[HOST, ONE, TWO]);
+        g.path(ONE, false);
+        g.settle();
+        g.secret_copy(ONE, "hunter2");
+        g.pass(alone);
+        g.path(ONE, true);
+        g.settle();
+        for d in [HOST, TWO] {
+            assert_eq!(g.shown(d).is_some(), comes, "device {d} after {alone} ms");
+        }
+    }
+}
+
+#[test]
+fn the_longest_secret_goes_whole_and_a_longer_one_is_refused() {
+    let mut g = Group::with(&[HOST, ONE]);
+    let long = "é".repeat(MAX_TEXT / 2);
+    g.secret_copy(ONE, &long);
+    g.settle();
+    assert!(g.shown(HOST) == Some(long.clone()));
+    let now = g.now;
+    let e = g.member(ONE).secret(now, (long + "x").into()).unwrap_err();
+    assert_eq!((e.code().as_str(), e.details().as_str()), ("clip/too_long", "1048577 bytes, at most 1048576"));
+}
+
+/// A slow way gets a long secret once, not again while it is on its way.
+#[test]
+fn a_long_secret_waits_longer_for_its_answer() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.net.hold();
+    g.secret_copy(ONE, &"x".repeat(MAX_TEXT));
+    g.settle();
+    let sent = g.net.sent();
+    assert!(sent > 1_024);
+    g.pass(20_000);
+    assert!(g.net.sent() < sent + 20, "{} after {sent}", g.net.sent());
+    g.net.release(false);
+    g.settle();
+    assert!(g.shown(HOST).is_some());
+}
+
 #[test]
 fn devices_at_rest_send_nothing() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
@@ -705,8 +995,11 @@ fn any_order_of_troubles_ends_with_the_last_copy_everywhere() {
         for step in 0..40 {
             let d = [HOST, ONE, TWO][next(3) as usize];
             match next(8) {
-                0 | 1 => {
+                0 => {
                     g.copy(d, &format!("{seed} {step}"));
+                }
+                1 => {
+                    g.secret_copy(d, &format!("secret {seed} {step}"));
                 }
                 2 => g.path(d, next(2) == 0),
                 3 => g.start(d).unwrap(),
@@ -836,4 +1129,115 @@ fn the_host_replaces_the_first_secret() {
     let number = g.member(HOST).local_number();
     assert!(number > Some(Default::default()));
     assert_eq!(g.member(ONE).local_number(), number);
+}
+
+/// What each device of `devices` holds of the group's settings.
+fn settings(g: &mut Group, devices: &[usize]) -> Vec<Settings> {
+    devices.iter().map(|d| g.member(*d).settings().clone()).collect()
+}
+
+/// What the person sets on the host holds on every device, on one that comes
+/// later too, and after a start.
+#[test]
+fn the_settings_of_the_host_hold_everywhere() {
+    let mut g = Group::with(&[HOST, ONE]);
+    let first = settings(&mut g, &[HOST, ONE]);
+    assert_eq!((first[0].number, &first[0]), (u64::from(EPOCH) << 32 | 1, &first[1]), "the host gives its first ones");
+    let (now, one) = (g.now, g.ids[ONE]);
+    g.member(HOST).set_lifetimes(now, Some(60_000), Some(5_000)).unwrap();
+    g.member(HOST).set_admin(now, one, true).unwrap();
+    // A lost message goes again.
+    g.net.lose(2);
+    g.start(TWO).unwrap();
+    g.pass(30_000);
+    let held = settings(&mut g, &[HOST, ONE, TWO]);
+    assert!(held.iter().all(|s| *s == held[0]) && held[0].is_admin(one), "{held:?}");
+    assert_eq!((held[0].copy_ms, held[0].secret_ms), (60_000, 5_000));
+    assert!(g.events[ONE].contains(&Event::Settings));
+    g.copy(ONE, "short");
+    g.pass(59_000);
+    assert_eq!(g.shown(TWO).as_deref(), Some("short"));
+    g.pass(1_000);
+    assert_eq!((g.shown(HOST), g.shown(ONE), g.shown(TWO)), (None, None, None));
+    g.stop(HOST);
+    g.start(TWO).unwrap();
+    assert_eq!(settings(&mut g, &[TWO]), held[..1]);
+    // The same again is no change, and at rest nobody says anything.
+    g.start(HOST).unwrap();
+    g.settle();
+    let sent = g.net.sent();
+    let now = g.now;
+    g.member(HOST).set_admin(now, one, true).unwrap();
+    g.pass(60_000);
+    assert_eq!((settings(&mut g, &[HOST]), g.net.sent()), (held[..1].to_vec(), sent));
+}
+
+/// A lifetime made shorter ends a copy that is older.
+#[test]
+fn a_shorter_lifetime_holds_for_the_copy_there_is() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.copy(ONE, "two minutes old");
+    g.pass(120_000);
+    let now = g.now;
+    g.member(HOST).set_lifetimes(now, Some(60_000), None).unwrap();
+    g.settle();
+    assert_eq!((g.shown(HOST), g.shown(ONE)), (None, None));
+}
+
+#[test]
+fn only_the_host_changes_the_settings_and_within_the_rules() {
+    let mut g = Group::with(&[HOST, ONE]);
+    let (now, ids) = (g.now, g.ids);
+    let before = settings(&mut g, &[HOST, ONE]);
+    let mut codes = Vec::new();
+    let one = g.member(ONE);
+    codes.push(one.set_lifetimes(now, Some(60_000), None).unwrap_err().code());
+    codes.push(one.set_admin(now, ids[TWO], true).unwrap_err().code());
+    let host = g.member(HOST);
+    codes.push(host.set_lifetimes(now, Some(1), None).unwrap_err().code());
+    codes.push(host.set_admin(now, ids[HOST], true).unwrap_err().code());
+    codes.push(host.set_admin(now, DeviceId([9; 32]), true).unwrap_err().code());
+    codes.push(host.set_admin(now, ids[ONE], false).unwrap_err().code());
+    let unknown = "devices/unknown";
+    assert_eq!(codes, ["rights/not_root", unknown, "group/lifetime", unknown, unknown, "rights/take_admin"]);
+    g.settle();
+    assert_eq!(settings(&mut g, &[HOST, ONE]), before);
+}
+
+/// Settings that did not get to the disk are not in force, on the host or on
+/// another device, which gets them again.
+#[test]
+fn settings_that_cannot_be_written_do_not_hold() {
+    let mut g = Group::with(&[HOST, ONE]);
+    let before = settings(&mut g, &[HOST, ONE]);
+    let now = g.now;
+    g.records[HOST].fail(Some(28));
+    let e = g.member(HOST).set_lifetimes(now, Some(60_000), None).unwrap_err();
+    assert!(matches!(e, Error::Record { name: RecordName::Settings, .. }), "{e:?}");
+    assert_eq!(settings(&mut g, &[HOST]), before[..1]);
+    g.records[HOST].fail(None);
+    g.records[ONE].fail(Some(28));
+    g.member(HOST).set_lifetimes(now, Some(60_000), None).unwrap();
+    g.settle();
+    assert_eq!(settings(&mut g, &[ONE]), before[1..]);
+    let told = |e: &Event| matches!(e, Event::Problem(Error::Record { name: RecordName::Settings, .. }));
+    assert!(g.events[ONE].iter().any(told), "{:?}", g.events[ONE]);
+    g.records[ONE].fail(None);
+    g.pass(60_000);
+    let held = settings(&mut g, &[HOST, ONE]);
+    assert_eq!((held[0].copy_ms, &held[0]), (60_000, &held[1]));
+}
+
+/// The record of a member that says it is the newest does not outlast what
+/// its host says; settings of a member go nowhere.
+#[test]
+fn settings_come_from_the_host_alone() {
+    let mut g = Group::with(&[HOST, TWO]);
+    let mine = Settings { number: 5, copy_ms: 3_600_000, ..Settings::default() };
+    g.records[ONE].write(RecordName::Settings, false, &mine.keep()).unwrap();
+    g.start(ONE).unwrap();
+    assert_eq!(settings(&mut g, &[ONE]), [mine]);
+    g.settle();
+    let held = settings(&mut g, &[HOST, ONE, TWO]);
+    assert!(held.iter().all(|s| *s == held[0] && s.copy_ms == 300_000), "{held:?}");
 }

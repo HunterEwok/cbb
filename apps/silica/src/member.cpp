@@ -463,7 +463,7 @@ QString Member::copyFiles(const QStringList &paths, Failure *failure)
         return QString();
     }
     if (m_muted) {
-        *failure = Failure{tr("An admin muted this phone, so its copies stay on it."), QStringLiteral("paste: muted")};
+        *failure = Failure{tr("This device is muted: its copies do not reach the group."), QStringLiteral("paste: muted")};
         return QString();
     }
     return copyMedia(paths, failure);

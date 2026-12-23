@@ -484,6 +484,7 @@ fn can_names_why_not() {
     let app = App::new("member", "ios");
     let s = app.last();
     assert_eq!(allowed(&s, &MAC, "remove"), Some((false, "rights".into())));
+    assert_eq!(allowed(&s, &MAC, "paste"), Some((false, "off".into())));
     let group = &s.can.as_ref().unwrap().group;
     assert!(group.iter().any(|a| a.action == "add_device" && !a.allowed));
     let root = App::new("root", "ios");

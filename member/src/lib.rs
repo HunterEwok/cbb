@@ -16,6 +16,7 @@ mod l10n;
 mod actions;
 mod admin;
 mod agent;
+mod awaynet;
 mod benchtime;
 #[cfg(feature = "web")]
 pub mod bugd;
@@ -34,8 +35,12 @@ pub mod files;
 #[cfg(any(feature = "fuzzing", test))]
 #[allow(clippy::expect_used, clippy::panic, reason = "a fuzz target reports a broken promise by panicking")]
 pub mod fuzzing;
+mod global_cli;
 mod group_cli;
 mod helper;
+mod hub;
+mod hubport;
+mod hubserver;
 mod install;
 mod interfaces;
 mod logfile;
@@ -54,6 +59,7 @@ mod peripheral;
 pub mod piv;
 #[cfg(feature = "web")]
 pub mod pushd;
+mod refusals;
 mod releases;
 mod remotepaste;
 mod rootless;
@@ -133,11 +139,6 @@ fn help_advanced() -> &'static str {
                           copy 1m to 1h (5m by default), a secret 5s to 1m (1m by
                           default); every device's copies then carry it; - keeps a
                           value as it is.
-  sync -on DEVICE on|off  Turn sync on or off on another device of the group.
-  mute -on DEVICE [-for DURATION]
-                          Keep a device's copies from the group for a while, or until
-                          another admin's cbb unmute -on.
-  unmute -on DEVICE       End a device's mute.
   freeze <name or ID>     Stop an admin, such as a stolen computer, until an admin
                           unfreezes or removes it.
   unfreeze <name or ID>   Make a frozen admin an admin again.
@@ -155,15 +156,20 @@ Over the internet
                           Meet the group's other devices over the internet at a relay.
 
 Remote control
+  sync -on DEVICE on|off  Turn sync on or off on another device of the group.
+  mute -on DEVICE [-for DURATION]
+                          Keep a device's copies from the group for a while, or until
+                          cbb unmute -on ends it.
+  unmute -on DEVICE       End a device's mute.
   paste -on DEVICE [-type] [-enter] [-secret]
-                          On an admin: put standard input, or this clipboard, where the
-                          focus is on another device that allows remote paste.
+                          Put standard input, or this clipboard, where the focus is on
+                          another device that allows remote paste.
   paste-receive [on [-enter] [-console] [-no-lock-check] | off]
                           Show, or turn on or off, remote paste on this device;
-                          off -on DEVICE or off -all on an admin turns it off elsewhere.
+                          off -on DEVICE or off -all turns it off elsewhere.
   action [enable NAME [-by KINDS] [-any-key] | disable NAME | off]
                           Show this device's quick actions, or turn one on or off here.
-  action -on DEVICE NAME  On an admin: run the quick action NAME on another device;
+  action -on DEVICE NAME  Run the quick action NAME on another device;
                           action off -on DEVICE or -all turns them off elsewhere.
   keyboard [on [-layout us|ru] [-rate N] [-pastes] | off | pair | type [TEXT]]
                           Make this Linux computer a Bluetooth keyboard for a TV, a tablet
@@ -377,13 +383,17 @@ pub fn main() {
                 "remote" => devices_cli::remote(&g, rest),
                 "next" => std::process::exit(next::run(&g, rest)),
                 "service" => cmd_service(&g, rest),
+                hub::COMMAND => match hubserver::command(rest) {
+                    Ok(status) => std::process::exit(status),
+                    Err(e) => Err(e),
+                },
                 "agent" if rest.is_empty() => agent::run(&g.socket),
                 "agent" => Err(Error::msg(tr!("cbb agent takes no arguments"))),
                 "copy" => cmd_copy(&g, rest),
                 "paste" => cmd_paste(&g, rest),
                 "status" => cmd_status(&g, rest),
                 "leave" => group_cli::leave(&g, rest),
-                "global" => group_cli::global(&g, rest),
+                "global" => global_cli::global(&g, rest),
                 "watch" => cmd_watch(&g, rest),
                 "sync" => cmd_sync(&g, rest),
                 "paste-receive" => cmd_paste_receive(&g, rest),
@@ -512,6 +522,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         port: Some(settings::get("CBB_PORT").and_then(|p| p.trim().parse().ok()).unwrap_or(cbb_engine::cpb::lan::PORT)),
         peers: Vec::new(),
         mdns: true,
+        hub_socket: None,
     };
     let mut run_user = None;
     let mut i = 0;
@@ -526,6 +537,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
                 cfg.socket = PathBuf::from(next()?);
                 cfg.socket_name = cfg.socket.display().to_string();
             }
+            Some("hub-socket") => cfg.hub_socket = Some(PathBuf::from(next()?)),
             Some("user") => run_user = Some(next()?),
             Some("peer") => cfg.peers.push(resolve(&next()?)?),
             Some("port") => cfg.port = Some(next()?.parse().context(tr!("the port is a number"))?),
@@ -574,7 +586,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
             }
             res
         });
-        match sys::service_windows::run(run, service::request_stop) {
+        match sys::service_windows::run("cbb", run, service::request_stop) {
             Ok(res) => res,
             Err(run) => run(false),
         }
@@ -806,7 +818,8 @@ fn cmd_status(g: &Global, args: &[String]) -> Result<()> {
     };
     let s = ask("status")?.header.status.ok_or_else(|| Error::msg(tr!("the service sent no status")))?;
     let devs = if s.group.is_empty() { Vec::new() } else { ask("devices")?.header.devices };
-    print!("{}", status_text::write_status(&s, &devs, uptime::wall_ms()));
+    let limit = awaynet::limit_note(&awaynet::Net::system(), s.away.as_ref());
+    print!("{}", status_text::write_status(&s, &devs, uptime::wall_ms(), &limit));
     Ok(())
 }
 

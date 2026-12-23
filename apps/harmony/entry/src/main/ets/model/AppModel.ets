@@ -977,6 +977,6 @@ export function refusal(why: string, device: string): string {
   const d = device.length > 0 ? device : t('refused_device');
   const known = ['paste_off', 'enter_off', 'console_off', 'app_closed', 'no_target', 'locked', 'busy', 'too_many',
     'secrets_stopped', 'copy_missing', 'action_off', 'action_missing', 'action_not_for_you', 'action_key_in_file',
-    'hub_off', 'not_a_hub', 'no_command'];
+    'hub_off', 'not_a_hub', 'no_command', 'no_answer'];
   return t(known.includes(why) ? `refused_${why}` : 'refused_other', d);
 }

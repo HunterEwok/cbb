@@ -16,13 +16,14 @@ use crate::disk::Disk;
 use crate::fail::{Code, Result};
 use crate::gate::{Gate, What};
 use crate::limits::{BOX_LIFE, HOUR, KIB};
-use crate::names::{Id, Name, Tag};
+use cbb_core::mailbox::names::{Id, Name, Tag};
+use cbb_core::mailbox::place::Entry;
 
 const A: Source = Source::Unknown;
 
 fn try_open(w: &World) -> cbb_core::error::Result<Boxes> {
     let gate = Gate::new(&w.totals, matches!(w.openers, Openers::Anyone));
-    let set = Settings { openers: w.openers, tiers: w.tiers.clone(), others: w.totals.others };
+    let set = Settings { openers: w.openers, tiers: w.tiers.clone(), others: w.totals.others, group: w.totals.group };
     Boxes::open(Disk::open(&w.folder.0)?, gate, w.clock.clone(), set, w.log())
 }
 
@@ -35,7 +36,7 @@ fn name(o: Owner) -> Name {
 }
 
 fn open(b: &Boxes, o: Owner) -> Result<Tier> {
-    b.open_box(&name(o), &o.secret(), Some(&Token::new(ENTRY)), A)
+    b.open_box(&name(o), &o.secret(), Some(&Entry::Group(Token::new(ENTRY))), A)
 }
 
 fn wish(slot: Slot, tag: u8, size: u64, life: u64) -> Wish {
@@ -61,7 +62,7 @@ fn code<T>(r: Result<T>) -> Option<Code> {
 }
 
 fn count(b: &Boxes, o: Owner) -> usize {
-    b.list(&name(o), &o.secret()).unwrap().len()
+    b.list(&name(o), &o.secret()).unwrap().0.len()
 }
 
 const ME: Owner = Owner(1);
@@ -115,7 +116,7 @@ fn a_life_counts_from_the_puts_first_line() {
     };
     assert_eq!(code(begin(10)), Some(Code::Over));
     begin(11).unwrap();
-    let (_, _, i) = b.list(&name(ME), &ME.secret()).unwrap()[0];
+    let (_, _, i) = b.list(&name(ME), &ME.secret()).unwrap().0[0];
     assert_eq!((b.now() - i.arrived, i.until - b.now()), (10_000, 1000));
     // Its life ends before anybody deletes it.
     w.clock.pass(1000);
@@ -137,7 +138,7 @@ fn time_goes_on_across_a_restart() {
     w.clock.pass(5000);
     put(&b, ME, Slot::Card, 1, 60, b"card").unwrap();
     b.save_clock().unwrap();
-    let lay = |b: &Boxes| b.now() - b.list(&name(ME), &ME.secret()).unwrap()[0].2.arrived;
+    let lay = |b: &Boxes| b.now() - b.list(&name(ME), &ME.secret()).unwrap().0[0].2.arrived;
     drop(b);
     w.clock.pass(7000);
     let b = boxes(&w);
@@ -166,7 +167,7 @@ fn a_restart_keeps_what_it_should() {
     for (slot, tag) in [(Slot::Copy, 1), (Slot::State, 1), (Slot::Card, 2), (Slot::Notice, 3)] {
         put(&b, ME, slot, tag, 60, slot.text().as_bytes()).unwrap();
     }
-    let order = |b: &Boxes| b.list(&name(ME), &ME.secret()).unwrap().iter().map(|i| i.0).collect::<Vec<_>>();
+    let order = |b: &Boxes| b.list(&name(ME), &ME.secret()).unwrap().0.iter().map(|i| i.0).collect::<Vec<_>>();
     assert_eq!(order(&b), [Slot::Notice, Slot::Card, Slot::State, Slot::Copy]);
     drop(b);
     let b = boxes(&w);
@@ -320,7 +321,7 @@ fn after(k: &Kept, d: &Do) -> Kept {
 }
 
 fn kept(b: &Boxes) -> Kept {
-    let all = b.list(&name(ME), &ME.secret()).ok()?;
+    let (all, _) = b.list(&name(ME), &ME.secret()).ok()?;
     let of = |(s, t, _): &(Slot, Tag, crate::disk::Item)| ((*s, t.0[0]), get(b, ME, *s, t.0[0]).unwrap());
     Some(all.iter().map(of).collect())
 }

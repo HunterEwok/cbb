@@ -63,8 +63,8 @@ class Member : public QObject
     // turns sync on again.
     Q_PROPERTY(bool paused READ paused NOTIFY changed)
     Q_PROPERTY(QDateTime pausedUntil READ pausedUntil NOTIFY changed)
-    // An admin muted the phone: its copies stay its own, until mutedUntil
-    // or, when it is invalid, until an admin unmutes it.
+    // The phone is muted: its copies stay its own, until mutedUntil
+    // or, when it is invalid, until it is unmuted.
     Q_PROPERTY(bool muted READ muted NOTIFY changed)
     Q_PROPERTY(QDateTime mutedUntil READ mutedUntil NOTIFY changed)
     // Images or files of the group's copy are coming to the phone.

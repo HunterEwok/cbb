@@ -420,7 +420,7 @@ func (d *Desk) SetSync(id string, on bool, forMS int64) {
 }
 
 // Mute, on an admin, keeps a device's copies from the group for forMS, 0
-// for until an admin unmutes it, with a signed command; Unmute ends it.
+// for until it is unmuted, with a command; Unmute ends it.
 // This computer itself goes over the control socket, which the service
 // takes for muting or unmuting its own device, so no password is asked.
 func (d *Desk) Mute(id string, forMS int64) {

@@ -7,6 +7,7 @@
 
 mod boxes;
 mod live;
+mod places;
 mod program;
 mod requests;
 mod times;
@@ -27,9 +28,9 @@ use crate::clock::testing::Hand;
 use crate::disk::tests::Folder;
 use crate::limits::{Slot, Tier, Times, Totals};
 use crate::lock;
-use crate::names::{Token, name_of, put_token_of};
 use crate::server::{Config, Front, Server};
 use crate::tls::Keys;
+use cbb_core::mailbox::names::{Token, name_of, put_token_of};
 
 pub const ENTRY: [u8; 32] = [0xe1; 32];
 

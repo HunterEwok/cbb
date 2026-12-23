@@ -137,10 +137,10 @@ In the user interface, the device that holds the group's root key is called the 
    - **Group stops:** Conditions that halt sync (conflicting admins, two histories from one key,
      unreadable newer records) appear in [Why it does not sync](#why-it-does-not-sync).
    - **Muting a device** ([design.md](design.md), "Muting a device"): On an admin phone, a device's
-     page offers **Mute** (15 minutes, 1 hour, 8 hours, or **Until an admin unmutes it**) for a
-     connected device, or **Unmute** for a muted device—never both. Both sign a `mute` command after
-     biometric, passcode, or PIN confirmation. A muted device keeps its copies local, and Home
-     displays a banner until an admin unmutes it. The iPhone and iPad offer the reference's times
+     page offers **Mute** (15 minutes, 1 hour, 8 hours, or **Until it is unmuted**) for a
+     connected device, or **Unmute** for a muted device, never both. Both ask for the face, the
+     fingerprint, the passcode or the PIN first. A muted device keeps its copies local, and its Home
+     displays a banner until it is unmuted. The iPhone and iPad offer the reference's times
      (**For an hour**, **For 8 hours**, **Until tomorrow**, **Until I turn it back on**) and a
      greyed mute with its reason while the device is offline.
    - **Muting from the tile:** Each device tile includes a corner button (at the trailing end of the
@@ -260,9 +260,9 @@ In the user interface, the device that holds the group's root key is called the 
      (or copies the invitation text on Aurora OS and HarmonyOS) for `cbb pair -invite` on a
      computer. When a device connects, the app shows its fingerprint and asks **Admit …?** before
      signing admission.
-   - **Leave the group** (D-83; [design.md](design.md), "Leaving the group"): Asks once, stops
-     syncing, deletes all device keys and group files, keeps UI preferences, and
-     returns to **Start**. When the phone is the group's main device and other devices remain, its
+   - **Leave the group** (D-83; [design.md](design.md), "Leaving the group"): Asks once, tells the
+     other devices, deletes the device's keys and records ([Leaving](bus-group.md#leaving)), keeps UI
+     preferences, and returns to **Start**. When the phone is the group's main device and other devices remain, its
      watch among them, the one question names them instead: **Remove every device and leave?**
      (D-138); one dialog either way, since a second one opened from the first does not show on
      every system. The phone removes them all with its root key (Face ID, BiometricPrompt, the
@@ -359,12 +359,12 @@ it.
 
 ### Refused commands
 
-A device that refuses an admin's command answers with a word of the message catalogue
+A device that refuses a command of another one answers with a word of the message catalogue
 ([errors](reference/errors.md#refused-commands)), and the sending app shows, instead of the
 device's own words, what to do and where, with the device by name: for example "Remote paste is
 off on Desk. Turn it on there: Settings, Advanced, Paste from other devices." The device's reason
 goes to the app's log, and under the message only with **Show error details** on. The words are
-in `core/src/wire.rs` (`why`); each app keeps one text per word in `apps/l10n` (iPhone and Mac
+in `core/src/refusal.rs`; each app keeps one text per word in `apps/l10n` (iPhone and Mac
 `AppModel.refusal` / `MacModel.refusal`, Android `AppModel.refusal` with `refused_*`, HarmonyOS
 `refusal` in `AppModel.ets`, Aurora `refusal` in `app.cpp`), and `cbb` in `member/src/cli.rs`,
 which the tray app shows as `cbb` prints it.
@@ -497,7 +497,7 @@ my local network** for `new_network`.
 | `host_silent` | `stop` | `device` | The bus's host did not answer in this session yet, so nothing is exchanged. |
 | `broken` | `stop` | `value`, `detail` | An error stopped the group on this device; `value` is its code. |
 | `alone` | `stop` | `detail` | Connected to the hub, but no other group device is online. |
-| `muted` | `warn` | `until_ms` | An admin muted this device; local copies do not reach the group. |
+| `muted` | `warn` | `until_ms` | This device is muted; local copies do not reach the group. |
 | `newer` | `warn` or `stop` | `value` | Group holds records or settings from a newer version (`stop` when `update_needed` is set). |
 | `devices_offline` | `info` | `devices` | Listed peers are offline (shown only while at least one peer is connected). |
 | `devices_sync_off` | `info` | `devices` | Listed peers have sync turned off. |

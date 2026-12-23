@@ -589,6 +589,10 @@
         <translation>לא מחובר YubiKey. חברו אותו ליציאת ה-USB-C ונסו שוב.</translation>
     </message>
     <message>
+        <source>No answer from %1. It may have done it: look before you try again.</source>
+        <translation>אין תשובה מ־%1. ייתכן שהפעולה בוצעה: בדקו לפני שתנסו שוב.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>שום דבר ב־%1 לא יכול להדביק עכשיו: אף אחד לא מחובר, או ש־CBB לא פועל שם.</translation>
     </message>
@@ -1175,14 +1179,6 @@
         <translation>כל המכשירים</translation>
     </message>
     <message>
-        <source>An admin muted this phone until %1: its copies do not reach the group.</source>
-        <translation>מנהל השתיק את הטלפון הזה עד %1: ההעתקות שלו לא מגיעות לקבוצה.</translation>
-    </message>
-    <message>
-        <source>An admin muted this phone: its copies do not reach the group until an admin unmutes it.</source>
-        <translation>מנהל השתיק את הטלפון הזה: ההעתקות שלו לא מגיעות לקבוצה עד שמנהל יבטל את ההשתקה.</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>חזרה לסדר של הקבוצה</translation>
     </message>
@@ -1299,6 +1295,14 @@
         <translation>לטלפון עדיין אין מפתח. משכו למטה כדי לבדוק שוב.</translation>
     </message>
     <message>
+        <source>This device is muted until %1: its copies do not reach the group.</source>
+        <translation>המכשיר הזה מושתק עד %1: ההעתקות שלו לא מגיעות לקבוצה.</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</translation>
+    </message>
+    <message>
         <source>Through the hub %1.</source>
         <translation>דרך הרכזת %1.</translation>
     </message>
@@ -1354,10 +1358,6 @@
         <translation>סרטון</translation>
     </message>
     <message>
-        <source>An admin muted this phone, so its copies stay on it.</source>
-        <translation>מנהל השתיק את הטלפון הזה, ולכן ההעתקות שלו נשארות בו.</translation>
-    </message>
-    <message>
         <source>An image</source>
         <translation>תמונה</translation>
     </message>
@@ -1372,6 +1372,10 @@
     <message>
         <source>There is nothing to send: no file could be read.</source>
         <translation>אין מה לשלוח: לא ניתן היה לקרוא אף קובץ.</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</translation>
     </message>
 </context>
 <context>
@@ -1397,8 +1401,8 @@
         <translation>השתקה</translation>
     </message>
     <message>
-        <source>Until an admin unmutes it</source>
-        <translation>עד שמנהל יבטל את ההשתקה</translation>
+        <source>Until it is unmuted</source>
+        <translation>עד לביטול ההשתקה</translation>
     </message>
 </context>
 <context>

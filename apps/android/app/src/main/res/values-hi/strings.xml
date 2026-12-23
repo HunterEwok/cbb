@@ -124,7 +124,7 @@
     <string name="error_image_too_large">यह छवि 100 MB से बड़ी है, इसलिए कंप्यूटर पर ही रहती है।</string>
     <string name="error_image_unavailable">कंप्यूटरों से छवि नहीं मिल सकी। उसे वहाँ फिर से कॉपी करें, फिर दोबारा कोशिश करें।</string>
     <string name="error_in_group">यह डिवाइस पहले से एक समूह में है।</string>
-    <string name="error_muted">एक एडमिन ने इस फ़ोन को म्यूट किया, इसलिए इसकी कॉपी इसी पर रहती हैं।</string>
+    <string name="error_muted">यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>
     <string name="error_nfc_off">NFC बंद है। इसे फ़ोन की सेटिंग्स में चालू करें, फिर दोबारा कोशिश करें।</string>
     <string name="error_no_answer">कंप्यूटर ने जवाब नहीं दिया। वह ऑफ़लाइन हो सकता है, या CBB का पुराना संस्करण चला रहा हो सकता है।</string>
     <string name="error_no_biometric">पहले इस फ़ोन पर फ़िंगरप्रिंट या चेहरा जोड़ें: Android 10 पर समूह की कुंजियों को इसकी ज़रूरत है।</string>
@@ -299,13 +299,13 @@
     <string name="move_start">शुरू में ले जाएँ</string>
     <string name="mute">म्यूट करें</string>
     <string name="mute_done">डिवाइस म्यूट है: उसकी कॉपी उसी के पास रहती हैं।</string>
-    <string name="mute_ever">जब तक कोई एडमिन अनम्यूट न करे</string>
+    <string name="mute_ever">अनम्यूट होने तक</string>
     <string name="mute_note">तब इसकी कॉपी समूह के किसी डिवाइस तक नहीं पहुँचतीं; यह फिर भी उनकी कॉपी लेता है।</string>
     <string name="muted_mark">म्यूट</string>
-    <string name="muted_self">एक एडमिन ने इस फ़ोन को म्यूट किया: जब तक कोई एडमिन अनम्यूट न करे, इसकी कॉपी इसी पर रहती हैं।</string>
-    <string name="muted_self_until">एक एडमिन ने इस फ़ोन को %1$s तक म्यूट किया: इसकी कॉपी इसी पर रहती हैं।</string>
+    <string name="muted_self">यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>
+    <string name="muted_self_until">यह डिवाइस %1$s तक म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>
     <string name="muted_until">%1$s तक म्यूट</string>
-    <string name="muted_until_unmuted">किसी एडमिन के अनम्यूट करने तक म्यूट</string>
+    <string name="muted_until_unmuted">अनम्यूट होने तक म्यूट</string>
     <string name="name">नाम</string>
     <string name="needs_attention">ध्यान चाहिए</string>
     <string name="no_computers">कोई कंप्यूटर जुड़ा नहीं है।</string>
@@ -422,6 +422,7 @@
     <string name="refused_enter_off">%1$s Enter या नई पंक्तियाँ नहीं लेता। एक पंक्ति भेजें, या वहाँ Enter की अनुमति दें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</string>
     <string name="refused_hub_off">%1$s पर इंटरनेट चालू होते ही वह हब बन जाएगा।</string>
     <string name="refused_locked">%1$s लॉक है, या उस पर कोई नहीं है। उसे अनलॉक करके फिर से कोशिश करें।</string>
+    <string name="refused_no_answer">%1$s से कोई जवाब नहीं आया। हो सकता है यह हो गया हो: फिर से कोशिश करने से पहले देख लें।</string>
     <string name="refused_no_command">%1$s के पास यह कमांड नहीं है।</string>
     <string name="refused_no_target">%1$s पर अभी कुछ भी पेस्ट नहीं कर सकता: कोई साइन इन नहीं है, या वहाँ CBB नहीं चल रहा।</string>
     <string name="refused_not_a_hub">%1$s हब नहीं हो सकता।</string>

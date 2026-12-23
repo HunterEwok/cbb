@@ -124,7 +124,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** The images or files of a copy could not be fetched from the connected devices. */
     class Unavailable(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-    /** An admin muted this phone: its copies do not reach the group. */
+    /** This phone is muted: its copies do not reach the group. */
     class Muted : Exception("an admin muted this phone: its copies do not reach the group")
 
     /**
@@ -192,7 +192,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
          * passes commands on to it (docs/protocol.md, section 4).
          */
         val throughHub: Boolean = false,
-        /** An admin muted it: its copies stay its own (design.md, "Muting a device"). */
+        /** It is muted: its copies stay its own (design.md, "Muting a device"). */
         val muted: Hold? = null,
         /** This phone takes no copies from the group for now; only on its own entry. */
         val syncOff: Hold? = null,
@@ -319,7 +319,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             return if (!s.sync_off || (until > 0 && until <= System.currentTimeMillis())) "shared" else m
         }
 
-    /** Until when an admin muted this phone, 0 for until an admin unmutes it; null while it is not muted. */
+    /** Until when this phone is muted, 0 for until it is unmuted; null while it is not muted. */
     val mutedUntilMS: Long?
         get() = standing?.takeIf { it.muted }?.muted_until_ms?.takeIf { Hold.of(it) != null }
 
@@ -705,7 +705,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         }
     }
 
-    /** An admin muted or unmuted this phone, or turned its sync off or on; the phone shows it. */
+    /** Another device muted or unmuted this phone, or turned its sync off or on; the phone shows it. */
     private fun standingChanged(s: Standing) {
         val before = standing
         standing = s
@@ -1242,7 +1242,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Mutes a device for the whole group for forMS milliseconds, 0 for
-     * until an admin unmutes it, or with on false ends its mute: a command
+     * until it is unmuted, or with on false ends its mute: a command
      * signed with this phone's root or admin key, passed on by a hub when
      * this phone is not connected to it. This phone's own mute changes at
      * once.

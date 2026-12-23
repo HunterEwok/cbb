@@ -1,13 +1,13 @@
   1. Allow incoming TCP %s from %s. Purpose: connections from the group's devices.	  1. السماح بـ TCP %s الوارد من %s. الغرض: اتصالات أجهزة المجموعة.
   2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  2. السماح بـ UDP 5353 الوارد من %s. الغرض: العثور على أجهزة المجموعة (mDNS).
 %s: removed the CBB rules.	%s: أُزيلت قواعد CBB.
-Firewall: closed the hub's UDP port %s.	جدار الحماية: أُغلق منفذ UDP %s الخاص بالمحور.
+Firewall: closed the hub's port %s.	جدار الحماية: أُغلق منفذ %s الخاص بالمحور.
   In Firewall > Rules, on each interface of the local network (LAN and the others):	  في Firewall > Rules، على كل واجهة من واجهات الشبكة المحلية (LAN وغيرها):
     Pass, protocol TCP, source %s, destination This Firewall, port %s	    Pass، البروتوكول TCP، المصدر %s، الوجهة This Firewall، المنفذ %s
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass، البروتوكول UDP، المصادر نفسها، الوجهة This Firewall، المنفذ 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  أضف إلى /etc/pf.conf قبل قواعد الحظر، ثم شغّل pfctl -f /etc/pf.conf:
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  والأسطر نفسها في السكربت الذي يسمّيه firewall_script في rc.conf، كي تبقى.
-  In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  في Firewall > Rules على WAN: Pass، البروتوكول UDP، المصدر any، الوجهة WAN address، المنفذ %s
+  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  في Firewall > Rules على WAN: Pass، البروتوكول TCP، المصدر any، الوجهة WAN address، المنفذ %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	لا توجد طرفية للإجابة؛ اعتُبرت الإجابة لا.
  (express installation)	 (تثبيت سريع)
@@ -104,6 +104,7 @@ Next: open a pairing window on a device of the group, then run %s pair -code her
 this archive has no install-rootless.sh, so it cannot install without root	لا يحتوي هذا الأرشيف على install-rootless.sh، لذا لا يمكنه التثبيت دون root
 systemd is required	يلزم systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	يوجد هنا حساب باسم cbb لا يخص هذه الخدمة (تعليقه ليس "cbb service")؛ وسيحصل على مفاتيح المجموعة. أعد تسميته أو احذفه، ثم شغّل install.sh مرة أخرى.
+an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	يوجد هنا حساب باسم %s وليس حساب خادم المحور في CBB؛ وسيقرأ ما تحفظه المجموعة على محورها. أعد تسميته أو احذفه، ثم شغّل install.sh مرة أخرى.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	توجد هنا مجموعة مستخدمين باسم cbb فيها أعضاء (%s)، ولا يوجد حساب للخدمة؛ وسيصل أعضاؤها إلى الخدمة. أعد تسمية المجموعة أو احذفها، ثم شغّل install.sh مرة أخرى.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	لم يُثبَّت: تطبيق شريط النظام، الذي يحتاج إلى GTK 4 وWebKitGTK 6.0 (Debian وUbuntu: %s؛ Fedora: %s). ثبّتها وشغّل هذا مرة أخرى لإضافته.
 could not load the uinput module now; it loads at the next boot	تعذّر تحميل وحدة uinput الآن؛ ستُحمَّل عند الإقلاع التالي
@@ -112,6 +113,7 @@ New member and admin keys of this device go into its TPM.	تُحفظ مفاتي�
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	يستخدم CBB منفذ TCP %s بدلًا من 8764. إذا كان جدار حماية في الشبكة يقيّد الاتصالات الواردة، اسمح بـ TCP %s من الشبكة المحلية.
 the uinput helper did not start; see journalctl -u cbb-uinput	لم يبدأ مساعد uinput؛ راجع journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	لم يُعِد وكيل سطح المكتب الخاص بـ %s التشغيل؛ سيبدأ عند تسجيل دخوله التالي
+cbb global allow failed; run sudo cbb global allow once the service runs.	فشل cbb global allow؛ شغّل sudo cbb global allow بعد أن تعمل الخدمة.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	يعمل CBB على منفذ TCP %s. لإزالته: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	التالي: افتح نافذة الاقتران على جهاز من المجموعة، ثم شغّل هنا sudo -u cbb %s pair -code واكتب الأرقام الستة التي تعرضها.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	أُزيل CBB. تبقى مفاتيحه في %s/cbb لإعادة التثبيت؛ ويحذفها --purge.
@@ -177,6 +179,7 @@ making the %s group	إنشاء مجموعة %s
 adding %s to the %s group	إضافة %s إلى مجموعة %s
 net localgroup %s %s /add exited with %s: %s	انتهى net localgroup %s %s /add بالرمز %s: %s
 creating the service	إنشاء الخدمة
+creating the service of the hub's server	إنشاء خدمة خادم المحور
 setting the service's path failed with %s	فشل ضبط مسار الخدمة: %s
 setting the port	ضبط المنفذ
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	يُعدّ 100.64.0.0/10 شبكة محلية على هذا الحاسوب (-HomeCgnat on).
@@ -185,7 +188,7 @@ narrowing %s	تقييد صلاحيات %s
 allowing cbb in Windows Firewall	السماح لـ cbb في جدار حماية Windows
 the local subnet	الشبكة الفرعية المحلية
 the local subnet and 100.64.0.0/10	الشبكة الفرعية المحلية و100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the local network.	يضيف CBB أيضًا قاعدة صادرة تحصر خدمته في الشبكة المحلية.
+CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	يضيف CBB أيضًا قاعدة صادرة تحصر خدمته في الشبكة المحلية، ومع cbb global on في خوادم مجموعته أيضًا.
 keeping the service on the local network	حصر الخدمة في الشبكة المحلية
 starting the service	تشغيل الخدمة
 starting the agent with every sign-in	تشغيل الوكيل عند كل تسجيل دخول
@@ -198,6 +201,8 @@ adding CBB to the Start menu	إضافة CBB إلى قائمة ابدأ
 registering the uninstaller	تسجيل برنامج إلغاء التثبيت
 waiting for the service	انتظار الخدمة
 the service does not answer; its log is %s	الخدمة لا تستجيب؛ سجلّها في %s
+writing the outbound rule for what the service reaches now	كتابة القاعدة الصادرة لما تصل إليه الخدمة الآن
+cbb global allow exited with %s	انتهى cbb global allow بالرمز %s
 recording how CBB was installed	تسجيل طريقة تثبيت CBB
 Could not record how CBB was installed; cbb update takes it as get.ps1.	تعذّر تسجيل طريقة تثبيت CBB؛ سيعدّها cbb update تثبيتًا عبر get.ps1.
 setting automatic updates	ضبط التحديثات التلقائية

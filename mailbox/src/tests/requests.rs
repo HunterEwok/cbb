@@ -7,7 +7,7 @@ use std::io::Write;
 
 use super::*;
 use crate::fail::Code;
-use crate::limits::{HOUR, KIB, STATE_MAX};
+use crate::limits::{HOUR, KIB, LIST_MAX, STATE_MAX};
 
 const DAY_LIFE: u64 = 24 * HOUR;
 /// The longest lives of the two rooms.
@@ -532,6 +532,15 @@ fn the_log_names_nobody() {
     s.boxes().disk().steps.store(i64::MAX, std::sync::atomic::Ordering::SeqCst);
     c.delete(me, Slot::Copy, 0xb8, &format!("\"{}\"", hex(&id))).ok();
     c.close(me).ok();
+    let place = format!("/cbb/1/group/{}", hex(&[0xc9; 32]));
+    let headers =
+        [("CBB-Other", hex(&[0xda; 32])), ("CBB-Entry", format!("{}.{}", hex(&[0xeb; 32]), hex(&[0xfc; 32])))];
+    let headers = headers.each_ref().map(|(n, v)| (*n, v.as_str()));
+    let token = Token::new([0x9d; 32]);
+    assert_eq!(c.ask(&format!("PUT {place}"), Some(&token), &headers, b"some secret words").code(), "access/entry");
+    let mut c = Client::to(&s).from("198.51.100.77");
+    c.ask(&format!("PUT {place}"), Some(&token), &headers[..1], b"some secret words").ok();
+    c.ask(&format!("GET {place}"), None, &[], &[]).ok();
     s.hourly();
     s.stop();
     let said = lock(&w.said).join("\n");
@@ -543,6 +552,11 @@ fn the_log_names_nobody() {
         ("a tag", hex(&[0xb8; 16])),
         ("an ID", hex(&id)),
         ("an entry", hex(&ENTRY)),
+        ("a place", hex(&[0xc9; 32])),
+        ("the hash of a token", hex(&[0xda; 32])),
+        ("an old place", hex(&[0xeb; 32])),
+        ("its token", hex(&[0xfc; 32])),
+        ("the token of a place", hex(&*token)),
         ("a body", "secret words".to_string()),
     ] {
         assert!(!said.contains(&never), "{what} is in the log:\n{said}");
@@ -551,7 +565,9 @@ fn the_log_names_nobody() {
     for must in [
         "mailbox: put copy, 17 bytes: 200 in ",
         "mailbox: open, 0 bytes: 429 in ",
-        "mailbox: 0 mailboxes, 0 bytes on the disk, 0 live connections",
+        "mailbox: group put, 17 bytes: 200 in ",
+        "mailbox: group get, ",
+        "mailbox: 0 mailboxes, 16401 bytes on the disk, 0 live connections",
         "mailbox: refused in the last hour: ",
         "share/full 1",
         "mailbox: stopped",
@@ -564,8 +580,13 @@ fn the_log_names_nobody() {
 /// those of the times; a new one needs a test and a line here.
 #[test]
 fn each_code_has_a_test() {
-    let all =
-        [include_str!("requests.rs"), include_str!("live.rs"), include_str!("times.rs"), include_str!("boxes.rs")];
+    let all = [
+        include_str!("requests.rs"),
+        include_str!("live.rs"),
+        include_str!("times.rs"),
+        include_str!("boxes.rs"),
+        include_str!("places.rs"),
+    ];
     for c in Code::ALL {
         let text = format!("\"{}\"", c.text());
         let name = format!("Code::{c:?})");
@@ -592,4 +613,35 @@ fn another_protocol_gets_no_connection() {
     let mut all = Vec::new();
     let _ = tcp.read_to_end(&mut all);
     assert!(!all.starts_with(b"HTTP"));
+}
+
+/// A sender can fill a mailbox with more items than one answer may hold: the
+/// owner reads the newest, drops them, and then sees the rest.
+#[test]
+fn a_long_list_comes_in_parts() {
+    let (w, me) = (World::hub(), Owner(1));
+    let s = w.start();
+    let mut c = Client::to(&s);
+    c.open(me).ok();
+    let tag = |i: usize| hex(&(i as u128).to_be_bytes());
+    let put = |c: &mut Client, i: usize| {
+        let line = format!("PUT {}/items/copy/{}", me.path(), tag(i));
+        // Work has a price: the address has earned it by the next request.
+        w.clock.pass(20);
+        c.ask(&line, Some(&me.put_token()), &[("CBB-Life", "3600")], b"x").ok();
+    };
+    (0..LIST_MAX).for_each(|i| put(&mut c, i));
+    let list = |c: &mut Client| {
+        let r = c.ask(&format!("GET {}/items", me.path()), Some(&me.secret()), &[], &[]).ok();
+        cbb_core::mailbox::answer::list(&r.body).unwrap()
+    };
+    let l = list(&mut c);
+    assert_eq!((l.items.len(), l.more), (LIST_MAX, false));
+    put(&mut c, LIST_MAX);
+    let l = list(&mut c);
+    assert_eq!((l.items.len(), l.more, hex(&l.items[0].tag.0)), (LIST_MAX, true, tag(LIST_MAX)));
+    let line = format!("DELETE {}/items/copy/{}", me.path(), tag(LIST_MAX));
+    c.ask(&line, Some(&me.secret()), &[("If-Match", &format!("\"{}\"", hex(&l.items[0].id.0)))], &[]).ok();
+    let l = list(&mut c);
+    assert_eq!((l.items.len(), l.more, hex(&l.items[LIST_MAX - 1].tag.0)), (LIST_MAX, false, tag(0)));
 }

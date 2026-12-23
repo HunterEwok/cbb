@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 20575065f2c6 -->
+<!-- source: ecca94da4c7e -->
 # Acciones rápidas
 
-Para cualquiera que quiera bloquear, suspender, reiniciar, apagar o ejecutar un programa fijo en un ordenador desde un teléfono administrador u otro ordenador administrador del grupo.
+Para cualquiera que quiera bloquear, suspender, reiniciar, apagar o ejecutar un programa fijo en un ordenador desde un teléfono u otro ordenador del grupo.
 
-Un **administrador** ejecuta una acción rápida con un toque o un comando, y el ordenador de destino la ejecuta solo mientras esa acción esté activada en él. Todas las acciones rápidas están activadas desde el momento en que el ordenador se une a tu grupo; su propio usuario desactiva cualquiera de ellas localmente, y nadie puede activar una acción a distancia.
+Otro dispositivo ejecuta una acción rápida con un toque o un comando, y el ordenador de destino la ejecuta solo mientras esa acción esté activada en él. Todas las acciones rápidas están activadas desde el momento en que el ordenador se une a tu grupo; su propio usuario desactiva cualquiera de ellas localmente, y nadie puede activar una acción a distancia.
 
 ## Acciones integradas
 
@@ -40,16 +40,16 @@ Un ordenador que se une a tu grupo tiene todas las acciones integradas activadas
 
    Lee lo que permite la acción y escribe `yes` (o pasa `-yes` en scripts).
 
-   **Resultado:** La acción se activa para todos los administradores de tu grupo. En Linux, Connect Beyond Borders escribe `/etc/polkit-1/rules.d/60-cbb.rules`, otorgando al servicio solo los permisos de polkit necesarios para las acciones activadas.
+   **Resultado:** La acción se activa para todos los dispositivos de tu grupo. En Linux, Connect Beyond Borders escribe `/etc/polkit-1/rules.d/60-cbb.rules`, otorgando al servicio solo los permisos de polkit necesarios para las acciones activadas.
 
-3. Opcionalmente, restringe qué administradores pueden ejecutar una acción:
-   - Limita por tipo de firmante con `-by` (`root` para el dispositivo principal, `phone` para teléfonos administradores, `computer` para ordenadores administradores, `watch` para un reloj firmante):
+3. Opcionalmente, restringe qué dispositivos pueden ejecutar una acción:
+   - Limita por tipo con `-by` (`root` para el dispositivo principal, `phone` para teléfonos, `computer` para ordenadores, `watch` para relojes):
 
      ```sh
      sudo cbb action enable reboot -by root,phone
      ```
 
-   - Por defecto, `reboot` y `shutdown` solo aceptan administradores cuyas claves vivan en hardware (un teléfono, un Mac con Secure Enclave o un PC con TPM 2.0). Para permitir también administradores con claves en archivos, añade `-any-key`:
+   - Por defecto, `reboot` y `shutdown` solo aceptan dispositivos que demuestren que sus claves están en hardware. Ningún dispositivo puede demostrarlo todavía, así que permite estas acciones con `-any-key`:
 
      ```sh
      sudo cbb action enable reboot -any-key
@@ -83,9 +83,9 @@ Para quitar una acción personalizada:
 sudo cbb action remove backup
 ```
 
-## 3. Ejecuta una acción desde un administrador
+## 3. Ejecuta una acción desde otro dispositivo
 
-- **Desde un ordenador administrador (terminal):**
+- **Desde un ordenador (terminal):**
 
   ```sh
   cbb action -on DEVICE NAME
@@ -95,7 +95,7 @@ sudo cbb action remove backup
 
   **Resultado:** `cbb` imprime si la acción se ejecutó o por qué la rechazó el destino.
 
-- **Desde un teléfono administrador:**
+- **Desde el dispositivo principal o un teléfono administrador:**
   1. Abre **CBB** y toca en **Inicio** el ordenador de destino que esté en línea.
   2. En **Acciones rápidas**, toca la acción que quieras ejecutar.
   3. Confirma con tu cara, huella, código o (en Aurora OS) tu PIN de administrador. `reboot` y `shutdown` piden una segunda confirmación.
@@ -110,14 +110,14 @@ sudo cbb action remove backup
   sudo cbb action off
   ```
 
-- **A distancia desde cualquier ordenador administrador:**
+- **A distancia desde cualquier ordenador del grupo:**
 
   ```sh
   sudo cbb action off -on DEVICE     # one computer
   sudo cbb action off -all           # every computer in the group
   ```
 
-- **A distancia desde un teléfono administrador:** Abre la página del dispositivo en **Inicio** y toca **Desactivar todo**.
+- **A distancia desde el dispositivo principal o un teléfono administrador:** Abre la página del dispositivo en **Inicio** y toca **Desactivar todo**.
 
 **Resultado:** Todas las acciones rápidas de los ordenadores afectados se desactivan de inmediato. Solo el propio usuario de cada ordenador puede volver a activarlas localmente.
 

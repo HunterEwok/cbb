@@ -77,7 +77,7 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 ### Two devices are online but never exchange copies
 
-- **Cause:** One device is in a different group, **Sync** is off, or an admin muted the device.
+- **Cause:** One device is in a different group, **Sync** is off, or the device is muted.
 - **Fix:**
   - Check **Sync** on both devices (`cbb status` or **Home** in the app) and make sure neither
     device is muted.

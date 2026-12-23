@@ -26,8 +26,8 @@ struct Status: Equatable {
     var conflicts: [Conflict] = []
     /// How many records of a later version the service keeps.
     var newer = 0
-    /// An admin muted this Mac, until mutedUntilMS, 0 for until an admin
-    /// unmutes it.
+    /// This Mac is muted, until mutedUntilMS, 0 for until it is
+    /// unmuted.
     var muted = false
     var mutedUntilMS: Int64 = 0
     /// The newest signed release the group passed around, when this Mac
@@ -162,8 +162,8 @@ struct Device: Equatable, Identifiable, Sendable {
     var offersAdmin = false
     /// Its sync mode, as its hello says; nil when it says none.
     var mode: String?
-    /// An admin muted it, until mutedUntilMS, 0 for until an admin
-    /// unmutes it.
+    /// It is muted, until mutedUntilMS, 0 for until it is
+    /// unmuted.
     var muted = false
     var mutedUntilMS: Int64 = 0
     /// What this Mac may do to it now, as the service says (the app API's

@@ -464,7 +464,7 @@ function clock(ms) {
 }
 
 // muteUntil says how long a device's mute lasts.
-const muteUntil = (ms) => ms ? t("Muted until %s", clock(ms)) : t("Muted until an admin unmutes it");
+const muteUntil = (ms) => ms ? t("Muted until %s", clock(ms)) : t("Muted until it is unmuted");
 
 // pickTime asks for how long, in the mute dialog; it resolves to the
 // milliseconds, 0 for until it is ended, or null.
@@ -487,8 +487,8 @@ function pickTime(title, text, forever) {
 function alertLines(st) {
   const out = [];
   if (st.muted) out.push({ text: st.muted_until_ms
-    ? t("An admin muted this computer until %s: its copies do not reach the group.", clock(st.muted_until_ms))
-    : t("An admin muted this computer: its copies do not reach the group until an admin unmutes it."), unmute: true, remove: [] });
+    ? t("This device is muted until %s: its copies do not reach the group.", clock(st.muted_until_ms))
+    : t("This device is muted: its copies do not reach the group."), unmute: true, remove: [] });
   if (st.stop === "full") out.push({ text: t("The group is stopped: its devices exchange only their records, no clipboard, until the group's main device decides."), remove: [] });
   if (st.stop === "secrets") out.push({ text: t("The group sends no secrets until its owner decides."), remove: [] });
   for (const c of st.conflicts ?? []) {
@@ -616,7 +616,7 @@ async function setMute(d, on, ms) {
 async function muteFor(d) {
   const ms = d.self
     ? await pickTime(t("Turn sync off?"), t("The clipboard is then this computer's own."), t("Until I turn it on"))
-    : await pickTime(t("Mute %s?", d.name), t("Its copies do not reach the group until then; it still takes the group's copies. Any admin unmutes it."), t("Until an admin unmutes it"));
+    : await pickTime(t("Mute %s?", d.name), t("Its copies do not reach the group until then; it still takes the group's copies."), t("Until it is unmuted"));
   if (ms !== null) await setMute(d, true, ms);
 }
 
@@ -1040,7 +1040,7 @@ async function deviceAction(action) {
       break;
     }
     case "mute": {
-      const ms = await pickTime(t("Mute %s?", d.name), t("Its copies do not reach the group until then; it still takes the group's copies. Any admin unmutes it."), t("Until an admin unmutes it"));
+      const ms = await pickTime(t("Mute %s?", d.name), t("Its copies do not reach the group until then; it still takes the group's copies."), t("Until it is unmuted"));
       if (ms !== null) await act("Mute", d.id, ms);
       break;
     }

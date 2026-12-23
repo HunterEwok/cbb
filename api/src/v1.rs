@@ -336,7 +336,7 @@ pub struct Copy {
     /// its media cannot be fetched.
     #[prost(bool, tag = "7")]
     pub unread: bool,
-    /// Lifetime the sender stamped; 0 when the group's default applies.
+    /// How long the copy lives after this device received it; 0 for the group's default.
     #[prost(uint64, tag = "8")]
     pub ttl_ms: u64,
 }
@@ -1239,8 +1239,9 @@ pub struct Device {
     /// What this device may do to it now, as the records and its state allow,
     /// so that a screen shows exactly these actions and no others: "rename",
     /// "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
-    /// "take_admin", "freeze" and "thaw"; a name this version does not know
-    /// is left out by a screen.
+    /// "take_admin", "freeze" and "thaw", and "paste" and "actions" while its
+    /// user lets others paste there and run a quick action; a name this
+    /// version does not know is left out by a screen.
     #[prost(string, repeated, tag = "30")]
     pub actions: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Online only over a link of this app's own that wakes the device's app
@@ -3220,7 +3221,8 @@ pub struct Allowed {
     pub allowed: bool,
     /// Why not, as a code of the app's message catalogue: "waiting" (another
     /// action on the device waits), "offline", "rights" (the records do not
-    /// let this device), "file_key" (its key is in a file).
+    /// let this device), "file_key" (its key is in a file), "off" (its user
+    /// turned it off there).
     #[prost(string, tag = "3")]
     pub why: ::prost::alloc::string::String,
 }

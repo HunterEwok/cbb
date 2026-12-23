@@ -110,7 +110,7 @@ anchor() {
 			echo "pass in quick proto udp from <cbb_home> to port 5353"
 		fi
 		if [ -n "$2" ]; then
-			echo "pass in quick proto udp to port $2"
+			echo "pass in quick proto tcp to port $2"
 		fi
 	} >"$anchorfile"
 	chmod 0644 "$anchorfile"
@@ -162,12 +162,12 @@ ipfw_add() {
 }
 
 ipfw_hub() {
-	ipfw -q add $((first + 90)) set $set17 allow udp from any to me "$1" in
+	ipfw -q add $((first + 90)) set $set17 allow tcp from any to me "$1" in
 }
 
 hub_port() {
 	if [ -f "$hubstate" ]; then
-		read -r _ p <"$hubstate" || true
+		read -r _ p _ <"$hubstate" || true
 		echo "${p:-}"
 	fi
 }
@@ -243,21 +243,21 @@ hub_open() {
 	*) return 1 ;;
 	esac
 	install -d -m 0755 $etc
-	echo "$k $1" >"$hubstate"
+	echo "$k $1 tcp" >"$hubstate"
 	[ "$k" = ipfw ] || pf_hook
 	apply
 }
 
 hub_close() {
 	[ -f "$hubstate" ] || return 0
-	read -r k p <"$hubstate" || true
+	read -r k p _ <"$hubstate" || true
 	rm -f "$hubstate"
 	if [ -f "$state" ]; then
 		apply
 	else
 		apply_closed "$k"
 	fi
-	say "Firewall: closed the hub's UDP port %s." "$p"
+	say "Firewall: closed the hub's port %s." "$p"
 }
 
 commands() {
@@ -287,9 +287,9 @@ commands() {
 
 hub_commands() {
 	case $(kind) in
-	opnsense | pfsense) say "  In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s" "$1" ;;
-	pf) echo "  pass in quick proto udp to port $1   (in /etc/pf.conf, then pfctl -f /etc/pf.conf)" ;;
-	ipfw) echo "  ipfw add allow udp from any to me $1 in" ;;
+	opnsense | pfsense) say "  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s" "$1" ;;
+	pf) echo "  pass in quick proto tcp to port $1   (in /etc/pf.conf, then pfctl -f /etc/pf.conf)" ;;
+	ipfw) echo "  ipfw add allow tcp from any to me $1 in" ;;
 	esac
 }
 

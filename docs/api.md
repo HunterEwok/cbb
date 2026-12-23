@@ -187,8 +187,9 @@ operations only once the person confirmed them with the system's prompt. The app
 
 Its `engine.hello` names core `0.6` and place `service`, with `paste.receive`, `tv.remote`,
 `actions.run`, `relay.serve`, `group.create`, `group.admins`, `keyboard.bluetooth` on Linux and
-`admin.confirm` where the system confirms. Images and files go through `cbb-helper` on a
-computer, so it lists neither `media.send` nor `media.receive`. Pairing, joining, invitations, a
+`admin.confirm` where the system confirms. Images and files go over the control socket on a
+computer, so it lists neither `media.send` nor `media.receive`, and refuses their operations: it
+opens no file that a program names, because it runs with other rights than the program. Pairing, joining, invitations, a
 new group and a new main device are processes; their states arrive as `process` events and
 through `process.next`. A process belongs to the user who opened it, whom the system names at
 the other end of the connection: its name is 128 random bits, its states go only to that user's

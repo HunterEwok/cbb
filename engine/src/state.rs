@@ -847,10 +847,11 @@ fn refused_command(r: R) -> Answer {
         && c.status != api::CommandStatus::Done as i32
     {
         let code = if c.why.is_empty() { "commands/not_done".to_string() } else { format!("command/{}", c.why) };
+        let message = cbb_core::refusal::advice(&c.why).unwrap_or("The device did not do it.");
         return Err(api::Error {
             code,
             kind: api::error::Kind::Failed as i32,
-            message: "The device did not do it.".into(),
+            message: message.into(),
             details: c.reason.clone(),
         });
     }
@@ -899,6 +900,7 @@ fn offered(d: &api::Device) -> Vec<&'static str> {
     out.push("remove");
     if d.kind == api::DeviceKind::Computer as i32 {
         out.push(if d.relay || d.hub_rank > 0 { "stop_hub" } else { "make_hub" });
+        out.extend(["paste", "actions"]);
     }
     out.push(if d.admin { "take_admin" } else { "make_admin" });
     if d.admin || d.frozen {
@@ -925,8 +927,12 @@ fn can(state: &api::AppState) -> api::Can {
                         "waiting"
                     } else if a == "make_admin" && d.key == api::KeyLevel::KeyFiles as i32 {
                         "file_key"
-                    } else if !d.online && matches!(a, "make_hub" | "stop_hub") {
+                    } else if !d.online
+                        && matches!(a, "make_hub" | "stop_hub" | "mute" | "unmute" | "paste" | "actions")
+                    {
                         "offline"
+                    } else if matches!(a, "paste" | "actions") {
+                        "off"
                     } else {
                         "rights"
                     };

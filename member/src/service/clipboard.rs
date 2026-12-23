@@ -38,8 +38,9 @@ struct Inner {
 }
 
 impl Inner {
+    /// Whether it holds the text, not images or files that go with it.
     fn holds(&self, text: &str) -> bool {
-        self.holds.as_ref().is_some_and(|h| h.text.as_str() == text)
+        self.holds.as_ref().is_some_and(|h| h.kind != Kind::Media && h.text.as_str() == text)
     }
 
     fn put(&mut self, text: &str, kind: Kind, now: Instant) {
@@ -97,10 +98,28 @@ impl Clipboard {
         new
     }
 
+    /// It holds images or files now, with `text` as their plain text.
+    pub fn media(&self, text: &str) {
+        self.lock().put(text, Kind::Media, Instant::now());
+    }
+
+    pub fn is_media(&self) -> bool {
+        self.lock().holds.as_ref().is_some_and(|h| h.kind == Kind::Media)
+    }
+
+    /// Whether it still holds what a write put into it.
+    pub fn still(&self, text: &str, kind: Kind) -> bool {
+        if kind == Kind::Media { self.is_media() } else { self.text().is_some_and(|(t, _)| *t == text) }
+    }
+
     /// A watcher said what the clipboard holds, which nobody copied now;
-    /// nothing for a text the group does not carry.
+    /// nothing for a text the group does not carry. Images and files say
+    /// their text, or none.
     pub fn is(&self, text: &str, kind: Kind) {
         let mut b = self.lock();
+        if kind == Kind::Text && b.holds.as_ref().is_some_and(|h| h.kind == Kind::Media && h.text.as_str() == text) {
+            return;
+        }
         b.holds = None;
         if kind != Kind::Media && cbb_core::clip::check_text(text).is_ok() {
             b.put(text, kind, Instant::now());
@@ -144,6 +163,21 @@ mod tests {
         }
         assert!(b.copied_at("text 0", Kind::Text, t));
         assert!(!b.copied_at("text 1", Kind::Text, t));
+    }
+
+    #[test]
+    fn images_and_files_are_no_text() {
+        let (b, t) = (Clipboard::default(), Instant::now());
+        b.media("a cat");
+        assert!(b.is_media() && b.still("", Kind::Media));
+        assert_eq!(b.text().map(|h| h.0.to_string()), Some("a cat".into()), "what a program without images pastes");
+        assert!(b.copied_at("a cat", Kind::Text, t), "the text alone is another copy");
+        assert!(!b.is_media() && !b.still("", Kind::Media) && b.still("a cat", Kind::Text));
+        b.media("");
+        b.is("", Kind::Text);
+        assert!(b.text().is_none() && b.is_media(), "a watcher that comes back says no text");
+        b.is("other", Kind::Text);
+        assert!(!b.is_media());
     }
 
     #[test]

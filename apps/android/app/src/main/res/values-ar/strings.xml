@@ -124,7 +124,7 @@
     <string name="error_image_too_large">هذه الصورة أكبر من 100 ميغابايت، لذا تبقى على الحاسوب.</string>
     <string name="error_image_unavailable">تعذّر جلب الصورة من الحواسيب. انسخها هناك مجددًا، ثم حاول مرة أخرى.</string>
     <string name="error_in_group">هذا الجهاز موجود في مجموعة بالفعل.</string>
-    <string name="error_muted">كتم مشرف هذا الهاتف، لذا تبقى نسخه عليه.</string>
+    <string name="error_muted">هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</string>
     <string name="error_nfc_off">NFC متوقف. شغّله في إعدادات الهاتف، ثم حاول مرة أخرى.</string>
     <string name="error_no_answer">لم يُجب الحاسوب. قد يكون غير متصل، أو يشغّل إصدارًا أقدم من CBB.</string>
     <string name="error_no_biometric">أضف بصمة أو وجهًا على هذا الهاتف أولًا: على Android 10 تحتاج مفاتيح المجموعة إلى ذلك.</string>
@@ -299,13 +299,13 @@
     <string name="move_start">نقل إلى البداية</string>
     <string name="mute">كتم</string>
     <string name="mute_done">الجهاز مكتوم: تبقى نسخه عنده.</string>
-    <string name="mute_ever">حتى يلغي مشرف كتمه</string>
+    <string name="mute_ever">حتى يُلغى كتمه</string>
     <string name="mute_note">عندها لا تصل نسخه إلى أي جهاز في المجموعة؛ لكنه لا يزال يتلقى نسخها.</string>
     <string name="muted_mark">مكتوم</string>
-    <string name="muted_self">كتم مشرف هذا الهاتف: تبقى نسخه عليه حتى يلغي مشرف الكتم.</string>
-    <string name="muted_self_until">كتم مشرف هذا الهاتف حتى %1$s: تبقى نسخه عليه.</string>
+    <string name="muted_self">هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</string>
+    <string name="muted_self_until">هذا الجهاز مكتوم حتى %1$s: لا تصل نُسخه إلى المجموعة.</string>
     <string name="muted_until">مكتوم حتى %1$s</string>
-    <string name="muted_until_unmuted">مكتوم حتى يلغي مشرف كتمه</string>
+    <string name="muted_until_unmuted">مكتوم حتى يُلغى كتمه</string>
     <string name="name">الاسم</string>
     <string name="needs_attention">يحتاج إلى انتباه</string>
     <string name="no_computers">لا توجد حواسيب متصلة.</string>
@@ -422,6 +422,7 @@
     <string name="refused_enter_off">لا يقبل %1$s زر Enter ولا فواصل الأسطر. أرسل سطرًا واحدًا، أو اسمح بـEnter هناك: الإعدادات، متقدم، لصق من أجهزة أخرى.</string>
     <string name="refused_hub_off">سيصبح %1$s محورًا عند تشغيل «الإنترنت» عليه.</string>
     <string name="refused_locked">%1$s مقفل، أو لا أحد يستخدمه. افتح قفله وحاول مرة أخرى.</string>
+    <string name="refused_no_answer">لا رد من %1$s. ربما نفّذ الأمر: تحقق قبل المحاولة من جديد.</string>
     <string name="refused_no_command">ليس لدى %1$s هذا الأمر.</string>
     <string name="refused_no_target">لا شيء على %1$s يستطيع اللصق الآن: لم يسجّل أحد الدخول، أو أن CBB لا يعمل هناك.</string>
     <string name="refused_not_a_hub">لا يمكن أن يكون %1$s محورًا.</string>

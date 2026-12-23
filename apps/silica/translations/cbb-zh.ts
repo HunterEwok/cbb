@@ -589,6 +589,10 @@
         <translation>没有插入 YubiKey。请把它插入 USB-C 接口后重试。</translation>
     </message>
     <message>
+        <source>No answer from %1. It may have done it: look before you try again.</source>
+        <translation>%1 没有回应。它可能已经执行：重试前请先查看。</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>%1 现在无法粘贴：没有人登录，或那里没有运行 CBB。</translation>
     </message>
@@ -1175,14 +1179,6 @@
         <translation>所有设备</translation>
     </message>
     <message>
-        <source>An admin muted this phone until %1: its copies do not reach the group.</source>
-        <translation>管理员已将此手机静音至 %1：它的副本不会到达群组。</translation>
-    </message>
-    <message>
-        <source>An admin muted this phone: its copies do not reach the group until an admin unmutes it.</source>
-        <translation>管理员已将此手机静音：在管理员取消静音之前，它的副本不会到达群组。</translation>
-    </message>
-    <message>
         <source>Back to the group's order</source>
         <translation>恢复群组的顺序</translation>
     </message>
@@ -1299,6 +1295,14 @@
         <translation>手机还没有密钥。下拉可再次检查。</translation>
     </message>
     <message>
+        <source>This device is muted until %1: its copies do not reach the group.</source>
+        <translation>此设备已静音至 %1：它的副本不会到达群组。</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>此设备已静音：它的副本不会到达群组。</translation>
+    </message>
+    <message>
         <source>Through the hub %1.</source>
         <translation>通过中心节点 %1。</translation>
     </message>
@@ -1354,10 +1358,6 @@
         <translation>一段视频</translation>
     </message>
     <message>
-        <source>An admin muted this phone, so its copies stay on it.</source>
-        <translation>管理员已将这部手机静音，所以它的副本留在本机。</translation>
-    </message>
-    <message>
         <source>An image</source>
         <translation>一张图片</translation>
     </message>
@@ -1372,6 +1372,10 @@
     <message>
         <source>There is nothing to send: no file could be read.</source>
         <translation>没有可发送的内容：无法读取任何文件。</translation>
+    </message>
+    <message>
+        <source>This device is muted: its copies do not reach the group.</source>
+        <translation>此设备已静音：它的副本不会到达群组。</translation>
     </message>
 </context>
 <context>
@@ -1397,8 +1401,8 @@
         <translation>静音</translation>
     </message>
     <message>
-        <source>Until an admin unmutes it</source>
-        <translation>直到管理员取消静音</translation>
+        <source>Until it is unmuted</source>
+        <translation>直到解除静音</translation>
     </message>
 </context>
 <context>

@@ -4,8 +4,8 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
-// An admin mutes a device for the whole group, for a time or until an admin
-// unmutes it (docs/design.md, "Muting a device"), as on the iPhone: Mute on
+// A device is muted for the whole group, for a time or until it is
+// unmuted (docs/design.md, "Muting a device"), as on the iPhone: Mute on
 // the device's card, then how long. A tap signs the mute and goes back.
 Page {
     id: page
@@ -38,7 +38,7 @@ Page {
                     { title: qsTr("For 15 minutes"), minutes: 15 },
                     { title: qsTr("For an hour"), minutes: 60 },
                     { title: qsTr("For 8 hours"), minutes: 8 * 60 },
-                    { title: qsTr("Until an admin unmutes it"), minutes: 0 }
+                    { title: qsTr("Until it is unmuted"), minutes: 0 }
                 ]
                 BackgroundItem {
                     width: column.width
