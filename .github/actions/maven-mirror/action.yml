@@ -1,0 +1,21 @@
+# Makes every Gradle build of a job take Maven Central's files from Google's
+# mirror of it. Maven Central refuses a runner that asks it too often (status
+# 429), which fails a build whose Gradle cache is empty.
+#
+# The init script goes into Gradle's init.d in the runner's home, so it
+# reaches every ./gradlew of the job, those that scripts and Go tools start
+# too, and no build outside CI. The builds' files name Maven Central as before.
+# What the mirror sends is checked as what Maven Central sends: against the
+# SHA-256 in verification-metadata.xml.
+#
+# A job calls it once, before its first ./gradlew.
+name: Maven Central's mirror
+description: Makes the job's Gradle builds fetch from Google's mirror of Maven Central.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        init="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+        mkdir -p "$init"
+        cp "$GITHUB_ACTION_PATH/maven-mirror.init.gradle.kts" "$init/"

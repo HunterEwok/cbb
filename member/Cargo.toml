@@ -96,9 +96,6 @@ cbb-api = { path = "../api" }
 cbb-core = { path = "../core", features = ["std", "tls"] }
 cbb-engine = { path = "../engine", features = ["v06"] }
 if-addrs = "0.15.0"
-# libc 0.2.190 made SYSPROTO_CONTROL and UTUN_OPT_IFNAME macOS-only, which
-# nix 0.31.3 (under GotaTun) still uses on iOS: Cargo.lock keeps 0.2.189 until
-# a nix release follows.
 libc = "0.2.189"
 # mdns-sd's debug log, written to the file CBB_MDNS_TRACE names in tests
 # (src/discovery.rs, trace).

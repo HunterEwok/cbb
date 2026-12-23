@@ -2219,10 +2219,11 @@ jobs:
         if: steps.gradle.outputs.cache-hit != 'true'
         working-directory: apps/android
         run: for _ in 1 2 3; do ./gradlew --no-daemon -q --version >/dev/null && exit 0; sleep 30; done; exit 1
+      - name: Google's mirror in place of Maven Central
+        uses: ./.github/actions/maven-mirror # zizmor: ignore[self-repository]
       - name: Gradle's dependencies from the cache
         id: gradle-deps
-        # Maven Central refuses a runner that asks it too often (status
-        # 429); what a build of this job fetched before comes from here,
+        # What a build of this job fetched before comes from here,
         # Robolectric's Android jars too, which it fetches into ~/.m2.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -2230,7 +2231,7 @@ jobs:
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-*
             ~/.m2/repository/org/robolectric
-          key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle.properties', 'apps/android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle.properties', 'apps/android/gradle/wrapper/gradle-wrapper.properties', '.github/actions/maven-mirror/*.gradle.kts') }}
           restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-
       - name: Gradle's plugins, their download tried three times when they are not in the cache
         # A cold cache fetches every plugin anew, and one refused or cut
@@ -2440,10 +2441,11 @@ jobs:
         if: steps.gradle.outputs.cache-hit != 'true'
         working-directory: apps/android
         run: for _ in 1 2 3; do ./gradlew --no-daemon -q --version >/dev/null && exit 0; sleep 30; done; exit 1
+      - name: Google's mirror in place of Maven Central
+        uses: ./.github/actions/maven-mirror # zizmor: ignore[self-repository]
       - name: Gradle's dependencies from the cache
         id: gradle-deps
-        # Maven Central refuses a runner that asks it too often (status
-        # 429); what a build of this job fetched before comes from here,
+        # What a build of this job fetched before comes from here,
         # Robolectric's Android jars too, which it fetches into ~/.m2.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -2451,7 +2453,7 @@ jobs:
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-*
             ~/.m2/repository/org/robolectric
-          key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle.properties', 'apps/android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle.properties', 'apps/android/gradle/wrapper/gradle-wrapper.properties', '.github/actions/maven-mirror/*.gradle.kts') }}
           restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-
       - name: Gradle's plugins, their download tried three times when they are not in the cache
         # A cold cache fetches every plugin anew, and one refused or cut
@@ -2609,9 +2611,10 @@ jobs:
         if: steps.gradle.outputs.cache-hit != 'true'
         working-directory: one/apps/android
         run: for _ in 1 2 3; do ./gradlew --no-daemon -q --version >/dev/null && exit 0; sleep 30; done; exit 1
+      - name: Google's mirror in place of Maven Central
+        uses: ./one/.github/actions/maven-mirror # zizmor: ignore[self-repository]
       - name: Gradle's dependencies from the cache
-        # Maven Central refuses a runner that asks it too often (status
-        # 429); what a build of this job fetched before comes from here,
+        # What a build of this job fetched before comes from here,
         # Robolectric's Android jars too, which it fetches into ~/.m2.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -2619,7 +2622,7 @@ jobs:
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-*
             ~/.m2/repository/org/robolectric
-          key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('one/apps/android/**/*.gradle.kts', 'one/apps/android/gradle.properties', 'one/apps/android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('one/apps/android/**/*.gradle.kts', 'one/apps/android/gradle.properties', 'one/apps/android/gradle/wrapper/gradle-wrapper.properties', 'one/.github/actions/maven-mirror/*.gradle.kts') }}
           restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-
       - name: build twice and compare
         run: sh one/packaging/fdroid/reproduce.sh "$PWD/one" "$RUNNER_TEMP/elsewhere/cbb"
@@ -3853,10 +3856,11 @@ jobs:
         if: steps.gradle.outputs.cache-hit != 'true'
         working-directory: apps/android
         run: for _ in 1 2 3; do ./gradlew --no-daemon -q --version >/dev/null && exit 0; sleep 30; done; exit 1
+      - name: Google's mirror in place of Maven Central
+        uses: ./.github/actions/maven-mirror # zizmor: ignore[self-repository]
       - name: Gradle's dependencies from the cache
         id: gradle-deps
-        # Maven Central refuses a runner that asks it too often (status
-        # 429); what a build of this job fetched before comes from here,
+        # What a build of this job fetched before comes from here,
         # Robolectric's Android jars too, which it fetches into ~/.m2.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -3864,7 +3868,7 @@ jobs:
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-*
             ~/.m2/repository/org/robolectric
-          key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle.properties', 'apps/android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle.properties', 'apps/android/gradle/wrapper/gradle-wrapper.properties', '.github/actions/maven-mirror/*.gradle.kts') }}
           restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-
       - name: Gradle's plugins, their download tried three times when they are not in the cache
         # A cold cache fetches every plugin anew, and one refused or cut
