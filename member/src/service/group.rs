@@ -584,6 +584,7 @@ impl Service {
             update,
             actions: action_status(&actions::load(&self.state_dir).unwrap_or_default()),
             media: Some(self.media_status()),
+            port: self.port.load(Ordering::SeqCst).into(),
             ..here
         })
     }

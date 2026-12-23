@@ -534,6 +534,8 @@
  "cbb agent takes no arguments": "cbb agent 不接受参数",
  "cbb: unknown command \"cbb\"; the command comes right after the program: cbb {}": "cbb：未知命令“cbb”；命令应紧跟在程序名之后：cbb {}",
  "cbb: unknown command {}; cbb help lists the commands": "cbb：未知命令 {}；运行 cbb help 可列出所有命令",
+ "{} is not host:port": "{} 不是 host:port 格式",
+ "{} has no address": "{} 没有地址",
  "the port is a number": "端口必须是数字",
  "unknown argument {}; see cbb help": "未知参数 {}；请参阅 cbb help",
  "the device name must be 1 to 64 bytes without control characters": "设备名称必须为 1 到 64 字节，且不能包含控制字符",

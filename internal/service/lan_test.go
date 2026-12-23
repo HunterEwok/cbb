@@ -1,0 +1,256 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+package service
+
+import (
+	"io"
+	"net"
+	"os"
+	"slices"
+	"strconv"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/HunterEwok/cbb/internal/control"
+)
+
+// startMember starts a service that is one device of the ready-made test
+// group: host, one or two.
+func startMember(t *testing.T, device string, args ...string) *testService {
+	t.Helper()
+	bin := rustService(t)
+	dir, err := os.MkdirTemp("", "cb")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	return start(t, bin, device, dir, []string{"CBB_TEST_GROUP=" + device, "CBB_TPM=off"}, args...)
+}
+
+// restartMember starts a service again with other arguments.
+func restartMember(t *testing.T, s *testService, args ...string) *testService {
+	t.Helper()
+	s.stop()
+	s.args = args
+	return restartService(t, s)
+}
+
+// addr is where the service takes the other devices.
+func (s *testService) addr(t *testing.T) string {
+	t.Helper()
+	port := s.status(t).Port
+	if port == 0 {
+		t.Fatalf("%s has no port", s.name)
+	}
+	return net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+}
+
+// online waits until each service is connected to all the others.
+func online(t *testing.T, all ...*testService) {
+	t.Helper()
+	for _, s := range all {
+		waitUpTo(t, 30*time.Second, s.name+" is connected", func() bool { return len(s.status(t).Peers) == len(all)-1 })
+	}
+}
+
+// exchange copies on each service what every other one then has.
+func exchange(t *testing.T, all ...*testService) {
+	t.Helper()
+	for _, from := range all {
+		text := "from " + from.name + " at " + time.Now().String()
+		from.must(t, control.Header{Op: control.OpCopy}, text)
+		for _, to := range all {
+			waitFor(t, to.name+" has the copy "+text, func() bool { return to.paste(t) == text })
+		}
+	}
+}
+
+// freeAddr is an address of this computer where nobody listens now.
+func freeAddr(t *testing.T) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = ln.Close() }()
+	return ln.Addr().String()
+}
+
+func portOf(t *testing.T, addr string) string {
+	t.Helper()
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return port
+}
+
+// TestListenDialed: a device that knows nobody's address is reached by the
+// one that knows its own, and the two exchange copies both ways.
+func TestListenDialed(t *testing.T) {
+	host := startMember(t, "host", "-port", "0")
+	one := startMember(t, "one", "-no-listen", "-peer", host.addr(t))
+	online(t, host, one)
+	exchange(t, host, one)
+	if p := one.status(t).Port; p != 0 {
+		t.Errorf("the device that opens no port says %d", p)
+	}
+}
+
+// TestFallbackDial: of two devices that look for each other one has an
+// address where nobody answers, as behind a firewall; the other one's way
+// connects them.
+func TestFallbackDial(t *testing.T) {
+	host := startMember(t, "host", "-port", "0", "-peer", freeAddr(t))
+	one := startMember(t, "one", "-port", "0", "-peer", host.addr(t))
+	online(t, host, one)
+	exchange(t, host, one)
+	if !host.logged("no connection to ") {
+		t.Error("the log does not say that nobody answers")
+	}
+}
+
+// TestRestartWithANewPort: a device that starts again at another port is
+// connected again, while the other one still looks for it at the old one.
+func TestRestartWithANewPort(t *testing.T) {
+	was := freeAddr(t)
+	host := startMember(t, "host", "-port", "0", "-peer", was)
+	one := startMember(t, "one", "-port", portOf(t, was))
+	online(t, host, one)
+	one = restartMember(t, one, "-port", "0", "-peer", host.addr(t))
+	if one.addr(t) == was {
+		t.Fatalf("it is at %s again", was)
+	}
+	online(t, host, one)
+	exchange(t, host, one)
+}
+
+// TestPortTaken: another program at the port keeps no device from its group.
+func TestPortTaken(t *testing.T) {
+	ln, err := net.Listen("tcp", ":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = ln.Close() }()
+	taken := portOf(t, ln.Addr().String())
+	host := startMember(t, "host", "-port", taken)
+	if portOf(t, host.addr(t)) == taken || !host.logged("port "+taken+" is not free") {
+		t.Errorf("with port %s taken the service is at %s", taken, host.addr(t))
+	}
+	online(t, host, startMember(t, "one", "-peer", host.addr(t), "-no-listen"))
+}
+
+// TestOneConnectionBetweenTwo: two devices that connect to each other keep
+// one connection.
+func TestOneConnectionBetweenTwo(t *testing.T) { steady(t, "host", "one") }
+
+// TestAloneSteadyPeers: so do three, each given the other two.
+func TestAloneSteadyPeers(t *testing.T) { steady(t, "host", "one", "two") }
+
+// steady runs the devices, each of which looks for all the others, through
+// proxies that count the connections: in the end each two have one, over
+// which copies go, and nobody connects again.
+func steady(t *testing.T, devices ...string) {
+	t.Helper()
+	at := make([]string, len(devices))
+	proxies := make([]*countingProxy, len(devices))
+	for i := range devices {
+		at[i] = freeAddr(t)
+		proxies[i] = newCountingProxy(t, at[i])
+	}
+	all := make([]*testService, len(devices))
+	for i, d := range devices {
+		args := []string{"-port", portOf(t, at[i])}
+		for j, p := range proxies {
+			if j != i {
+				args = append(args, "-peer", p.addr())
+			}
+		}
+		all[i] = startMember(t, d, args...)
+	}
+	online(t, all...)
+	pairs := len(devices) * (len(devices) - 1) / 2
+	live := func() (n int) {
+		for _, p := range proxies {
+			n += int(p.live.Load())
+		}
+		return n
+	}
+	made := func() (n []int64) {
+		for _, p := range proxies {
+			n = append(n, p.count.Load())
+		}
+		return n
+	}
+	// Each connects once to each address it was given, since only then does
+	// it learn whose it is; of two connections one stays.
+	var before []int64
+	waitUpTo(t, time.Minute, "one connection for each two", func() bool {
+		before = made()
+		all := !slices.ContainsFunc(before, func(n int64) bool { return n < int64(len(devices)-1) })
+		return all && live() == pairs
+	})
+	exchange(t, all...)
+	// A device that looked for one it is connected to would do so every
+	// second.
+	time.Sleep(3 * time.Second)
+	exchange(t, all...)
+	if after := made(); live() != pairs || !slices.Equal(before, after) {
+		t.Errorf("%d connections for %d devices; made %v, then %v", live(), len(devices), before, after)
+	}
+}
+
+// countingProxy passes TCP connections on to a service's port and counts
+// them: those it passes on now, and all it ever took.
+type countingProxy struct {
+	ln          net.Listener
+	live, count atomic.Int64
+}
+
+func newCountingProxy(t *testing.T, to string) *countingProxy {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := &countingProxy{ln: ln}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go p.pass(c, to)
+		}
+	}()
+	return p
+}
+
+func (p *countingProxy) pass(c net.Conn, to string) {
+	defer func() { _ = c.Close() }()
+	up, err := net.DialTimeout("tcp", to, 5*time.Second)
+	if err != nil {
+		return
+	}
+	defer func() { _ = up.Close() }()
+	p.count.Add(1)
+	p.live.Add(1)
+	defer p.live.Add(-1)
+	done := make(chan struct{}, 2)
+	pipe := func(dst, src net.Conn) {
+		_, _ = io.Copy(dst, src)
+		if tc, ok := dst.(*net.TCPConn); ok {
+			_ = tc.CloseWrite()
+		}
+		done <- struct{}{}
+	}
+	go pipe(up, c)
+	go pipe(c, up)
+	<-done
+	<-done
+}
+
+func (p *countingProxy) addr() string { return p.ln.Addr().String() }

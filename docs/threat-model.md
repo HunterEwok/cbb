@@ -51,9 +51,9 @@ operating system's local clipboard (readable by any process running under the si
    OP-TEE, and the app wipes its own bytes of it at once and clears the dialog's fields (copies
    Qt Quick keeps of a field's text are out of its reach), stopping anyone holding an unlocked
    phone (compromised code inside the app or root is out of scope).
-2. **The local network.** Every member connection uses mutual TLS 1.3 verifying a peer's member key
-   against the group's signed device records. The member port accepts only private, unique-local,
-   and link-local addresses (and on routers, only home-zone interfaces).
+2. **The local network.** Every connection uses TLS 1.3 with certificates that name nobody; the bus
+   inside it proves the device ([On the bus](bus.md#over-the-local-network)). The port accepts only
+   private, unique-local, and link-local addresses (and on routers, only home-zone interfaces).
 3. **Intermediary members.** The copying device seals each copy end to end for reading devices only
    and signs it with its member key (D-84). Intermediaries—including hubs—cannot read, alter, or
    forge copies.
@@ -70,11 +70,11 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 
 | # | Boundary | STRIDE | Threat | Defence | Where |
 |---|---|---|---|---|---|
-| 1 | Local network | I | A LAN observer reads traffic | TLS 1.3 on every TCP connection; no plaintext member protocol | `core/src/tls`, `member/src/mesh.rs` |
-| 2 | Local network | S | A rogue LAN device impersonates a member (for example via mDNS) | Mutual TLS: members accept a peer only if its key container holds a member key authorized by the group's signed records and not revoked (D-105) | `core/src/tls`, `core/src/records` |
+| 1 | Local network | I | A LAN observer reads traffic | The bus encrypts every message under the keys of the session; TLS 1.3 around it hides which devices speak | `core/src/bus`, `engine/src/cpb/lan.rs` |
+| 2 | Local network | S | A rogue LAN device impersonates a member (for example via mDNS) | A device counts as online once a packet opens under the keys of its session, which only a device of the group has; a repeated announcement takes no connection from it | `core/src/bus/link.rs`, `core/src/bus/node.rs` |
 | 3 | Local network | S | An attacker guesses or intercepts a pairing code | CPace inside TLS bound to the TLS exporter: one online guess per attempt, 3 attempts per 5-minute window, no offline guessing; code never passed on the command line | `core/src/join`, `member/src/pair.rs`, `member/src/joining.rs` |
 | 4 | Local network | S | Man-in-the-middle attack during phone QR pairing | QR code carries the pairing secret spent in CPace bound to the TLS exporter, as in threat 3 | `core/src/join`, phone kits |
-| 5 | Local network | D | Flood of TCP connections or mDNS packets | Global and per-source handshake limits with short first-byte timeouts; refused pairings read one small frame; an unknown key's first frame is no larger than the widest intro, and intros over the internet count under each device's tunnel address; a stopped group's connections exchange records only and end once the peer has nothing more to send; bounded commands per connection; mDNS cache checked 10 times/s (restarts empty with backoff past 1,024 records or overload) and discovered peers capped; mDNS goodbye never stops dialing recorded peers; a pairing connection reaches the window only with its first frame, so a silent one holds no attempt; failed pairing attempts yield to the next; member port drops non-local addresses. Residual (Low): a LAN host using multiple addresses can fill handshake slots and delay pairing temporarily, without learning the code or joining | `member/src/discovery.rs`, `member/src/mesh.rs`, `member/src/join.rs`, `member/src/pair.rs` |
+| 5 | Local network | D | Flood of TCP connections | At most 16 connections of strangers, 4 from one address, each with 10 seconds, 8 messages and one deadline for its whole handshake; at most 1,024 connections and 1,024 places in all; a device of the group that is online keeps its connection. Residual (Low): a LAN host using multiple addresses can fill the strangers' places and delay a device that connects | `core/src/bus/link.rs`, `engine/src/cpb/lan.rs` |
 | 6 | Internet | I, T | Path observer reads or alters internet traffic | Mutual TLS inside WireGuard with a per-client preshared key derived from an `X25519MLKEM768` TLS exporter; 16 KiB padded chunk frames and 64 KiB padded blob segments; **open**: padding text frames and cover traffic | `member/src/tunnel.rs`, `member/src/hub.rs`, `internal/tunnel` |
 | 7 | Internet | S, D | Unsolicited packets to a hub's UDP port | WireGuard drops packets lacking a peer key from an authenticated hello or an active invitation's guest key | `member/src/hub.rs`, `internal/tunnel` |
 | 8 | Internet | I | Censor detects and blocks the tunnel | AmneziaWG header obfuscation and VLESS over XHTTP behind the forwarder's HTTPS web server | `member/src/awg.rs`, `member/src/vless.rs`, `internal/tunnel`, `internal/vless` |
@@ -114,6 +114,13 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   device immediately.
 - **Server metadata**: A blind relay and a forwarder observe client IP addresses and activity times
   (threat 10).
+- **A device can be recognized on the local network**: An announcement carries the device's public
+  key, the epoch of the group and the device's line in it, the same in every network. A device
+  announces itself to each address it connects to, so whoever publishes a place of its own hears it.
+  The device that was called stays silent until the caller announces a device of the group; whoever
+  recorded such an announcement can repeat it and hears one back. The host also answers a device that
+  is not in its epoch, which shows that a host is there. None of them gets keys, the names of the
+  devices or a copy, or makes a device look online.
 - **Push metadata**: Push platforms and `cbb-push` observe when a phone is notified, and push
   platforms know which app and device received the push (threat 31). Disable closed-app push
   notifications in app settings to eliminate this metadata.

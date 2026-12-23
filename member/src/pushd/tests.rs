@@ -150,9 +150,9 @@ pub(super) fn platform(
     answer: impl Fn(&[u8], &[u8]) -> (u16, Vec<u8>) + Send + Sync + 'static,
 ) -> (super::h2::Reach, Taken) {
     let (cert, key) = made_up();
-    let clock = crate::tls::clock();
-    let server = Arc::new(crate::tls::server(&cert, &key, b"h2", &clock).unwrap());
-    let client = crate::tls::client(&cert, &key, b"h2", &clock).unwrap();
+    let clock = cbb_engine::cpb::lan::tls_clock();
+    let server = Arc::new(cbb_core::tls::server(&cert, &key, b"h2", &clock).unwrap());
+    let client = cbb_core::tls::client(&cert, &key, b"h2", &clock).unwrap();
     let tcp = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = tcp.local_addr().unwrap();
     let taken: Taken = Arc::default();
@@ -234,7 +234,7 @@ fn h2_serve(s: &mut (impl Read + Write), per_conn: usize, seen: &Taken, answer: 
 /// A way to a closed port: every dial fails.
 pub(super) fn nowhere() -> super::h2::Reach {
     let (cert, key) = made_up();
-    let client = crate::tls::client(&cert, &key, b"h2", &crate::tls::clock()).unwrap();
+    let client = cbb_core::tls::client(&cert, &key, b"h2", &cbb_engine::cpb::lan::tls_clock()).unwrap();
     let addr = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
     super::h2::Reach::at(Arc::new(client), addr)
 }

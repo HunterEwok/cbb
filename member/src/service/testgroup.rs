@@ -2,9 +2,9 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The ready-made test group (testdata/bus) for the service's tests, and for
-//! a build that reads the tests' hooks: with CBB_TEST_GROUP=1 a service in no
-//! group gets the records of that group's host, and starts in it from then
-//! on. The group's keys are published in this repository: never a release's.
+//! a build that reads the tests' hooks: with CBB_TEST_GROUP=host, one or two a
+//! service in no group gets the records of that device of the group, and
+//! starts in it from then on. The group's keys are published in this repository: never a release's.
 
 #[path = "../../../core/tests/group/mod.rs"]
 #[allow(dead_code, reason = "the tests of core/ use the rest of it")]
@@ -32,7 +32,8 @@ pub(super) fn fill(dir: &Path, me: usize, vault: &dyn Vault) -> Result<(), api::
 /// that follows says.
 #[cfg(feature = "testhooks")]
 pub(super) fn asked(dir: &Path, vault: &dyn Vault) {
-    if crate::testbuild::env_os("CBB_TEST_GROUP").is_some_and(|on| on == "1") {
-        drop(fill(dir, group::HOST, vault));
+    let Some(name) = crate::testbuild::env_os("CBB_TEST_GROUP") else { return };
+    if let Some(me) = ["host", "one", "two"].iter().position(|d| name == *d) {
+        drop(fill(dir, me, vault));
     }
 }

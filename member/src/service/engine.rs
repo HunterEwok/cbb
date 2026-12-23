@@ -8,15 +8,14 @@
 //! before the engine is asked (`api`, `group`).
 //!
 //! The records of the group are in the service's state folder
-//! (`cbb_engine::cpb::disk`). The device reaches nobody until it has a way
-//! over the local network (docs/bus.md, "Not built").
+//! (`cbb_engine::cpb::disk`), and `serve_network` opens the port where the
+//! group's other devices reach this one.
 
 use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
-use cbb_core::bus::transport::Nowhere;
 use cbb_engine::cpb::disk::{Disk, FOLDER};
-use cbb_engine::cpb::{Command, Commander, Cpb, Door, Place, Setup, Start};
+use cbb_engine::cpb::{Command, Commander, Cpb, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
 
@@ -98,8 +97,43 @@ impl Service {
         if let Err(e) = crate::vault::leave_out_of_backups(&self.state_dir.join(FOLDER)) {
             (self.log)(&cbb_core::said!("cbb: a backup may take the group's records: {}", e));
         }
-        let clock = Box::new(|| u64::try_from(uptime::now().as_millis()).unwrap_or(u64::MAX));
-        Some(Ok(Start::of(disk, Box::new(Nowhere), Door::default(), clock, self.log.clone())))
+        let clock = Arc::new(|| u64::try_from(uptime::now().as_millis()).unwrap_or(u64::MAX));
+        let log = self.log.clone();
+        let log = Arc::new(move |l: &str| log(&cbb_core::said!("cbb: {}", l)));
+        Some(Start::of(disk, Box::new(crate::interfaces::Reach::new()), clock, log))
+    }
+
+    /// Opens the port to the local network, or another one when it is taken,
+    /// and connects to `peers`. A failure is no end: this device may still
+    /// connect to the others.
+    pub(super) fn serve_network(&self, port: Option<u16>, peers: &[std::net::SocketAddr]) {
+        let only = crate::interfaces::only();
+        if !only.is_empty() {
+            (self.log)(&cbb_core::said!("cbb: devices connect only through {} (CBB_INTERFACES)", only.join(", ")));
+        }
+        for p in peers {
+            let found = api::HostFound { key: p.to_string(), addrs: vec![p.to_string()], ..Default::default() };
+            if let Err(e) = self.engine().call(Op::HostFound(found)) {
+                (self.log)(&cbb_core::said!("cbb: no connection to {}: {}", p, group::error(e).for_log()));
+            }
+        }
+        let Some(port) = port else { return };
+        let listen = |port: u16| match self.engine().call(Op::HostListen(api::HostListen { port: port.into() })) {
+            Ok(cbb_api::v1::response::Result::HostListen(l)) => Ok(l.port),
+            Ok(_) => Err(error::bug("engine/answer", "host.listen")),
+            Err(e) => Err(e),
+        };
+        let opened = listen(port).or_else(|e| {
+            (self.log)(&cbb_core::said!("cbb: port {} is not free, so another one opens: {}", port, e.details));
+            listen(0)
+        });
+        match opened {
+            Ok(p) => {
+                self.port.store(p, Ordering::SeqCst);
+                (self.log)(&cbb_core::said!("cbb: devices of the group reach this one at port {}", p));
+            }
+            Err(e) => (self.log)(&cbb_core::said!("cbb: no port for the group: {}", group::error(e).for_log())),
+        }
     }
 
     /// Opens the engine, in the group `start` gives it or in none.

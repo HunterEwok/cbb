@@ -14,6 +14,7 @@
 //! [`error::not_written`], for what CBB has to write; `engine/unavailable`
 //! for what this device never does.
 
+use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
@@ -24,16 +25,18 @@ use cbb_core::bus::group::Missing;
 use cbb_core::bus::member::{About, Event, Member};
 use zeroize::Zeroizing;
 
-use crate::error::{self, not_written};
+use crate::error::{self, Details, not_written};
 use crate::state::Poke;
 use crate::{Answer, Engine, Events, Log};
 
 mod button;
 pub mod disk;
+pub mod lan;
 mod running;
 mod show;
 mod tiles;
 
+use lan::Lan;
 use running::Running;
 pub use running::{Clock, Door, Start, Waker};
 
@@ -107,6 +110,8 @@ struct Inner {
     setup: Setup,
     place: Box<dyn Place>,
     group: Mutex<Option<Arc<Running>>>,
+    /// The way over the local network, once the group runs.
+    lan: Option<Lan>,
     own: button::Own,
     tiles: Mutex<()>,
     /// The devices the app reaches now over a link of its own (host.near).
@@ -134,10 +139,12 @@ impl Cpb {
     /// answers every question about it with the error, and the app or the
     /// service goes on.
     pub fn open(setup: Setup, place: Box<dyn Place>, start: Option<Result<Start, api::Error>>) -> Cpb {
+        let lan = start.as_ref().and_then(|s| s.as_ref().ok()?.lan.clone());
         let inner = Arc::new(Inner {
             setup,
             place,
             group: Mutex::default(),
+            lan,
             own: button::Own::default(),
             tiles: Mutex::default(),
             near: Mutex::default(),
@@ -162,6 +169,7 @@ impl Cpb {
             let running = running.unwrap_or_else(|e| {
                 let line = cbb_core::said!("the group did not start: {}: {} ({})", e.code, e.message, e.details);
                 (inner.setup.log)(&line);
+                inner.lan.iter().for_each(Lan::close);
                 Running::failed(e)
             });
             *lock(&inner.group) = Some(Arc::new(running));
@@ -210,6 +218,7 @@ impl Inner {
     /// error, and `devices.why` says so.
     fn broke(&self, e: &api::Error) {
         (self.setup.log)(&cbb_core::said!("the group stopped: {}: {} ({})", e.code, e.message, e.details));
+        self.lan.iter().for_each(Lan::close);
         self.emit(E::EngineBug(e.clone()));
         self.poke();
     }
@@ -220,6 +229,14 @@ impl Inner {
 
     fn group(&self) -> Result<Arc<Running>, api::Error> {
         lock(&self.group).clone().ok_or_else(error::no_group)
+    }
+
+    /// The way over the local network, or why there is none.
+    fn lan(&self) -> Result<&Lan, api::Error> {
+        if let Some(e) = self.group()?.broken() {
+            return Err(e);
+        }
+        self.lan.as_ref().ok_or_else(|| error::bug("engine/lan", "the group has no way over the local network"))
     }
 
     fn in_group(&self) -> bool {
@@ -349,13 +366,35 @@ impl Engine for Cpb {
                 done()
             }
             // The app sleeps or wakes: the group's thread looks what is due.
-            Op::HostPause(_) | Op::HostResume(_) => {
-                s.group()?.wake();
+            op @ (Op::HostPause(_) | Op::HostResume(_)) => {
+                let group = s.group()?;
+                match &op {
+                    Op::HostPause(_) => s.lan.iter().for_each(Lan::pause),
+                    _ => s.lan.iter().for_each(Lan::resume),
+                }
+                group.wake();
                 done()
             }
-            Op::HostFound(_) | Op::HostLost(_) | Op::HostListen(_) | Op::HostWait(_) => {
+            Op::HostFound(f) => {
+                let addrs: Vec<SocketAddr> = f.addrs.iter().filter_map(|a| a.parse().ok()).collect();
+                s.lan()?.found(&f.key, &addrs);
+                done()
+            }
+            Op::HostLost(l) => {
+                s.lan()?.lost(&l.key);
+                done()
+            }
+            Op::HostListen(l) => {
+                let port = u16::try_from(l.port).map_err(|_| error::refused("api/args", "No such port."))?;
+                let port = s.lan()?.listen(port).map_err(|e| {
+                    error::failed("host/port", "The port for the local network cannot be opened.")
+                        .details(e.to_string())
+                })?;
+                Ok(R::HostListen(api::HostListenResult { port: port.into() }))
+            }
+            Op::HostWait(_) => {
                 s.group()?;
-                Err(not_written("the way over the local network"))
+                Err(not_written("waiting for a device"))
             }
             Op::HostPushFace(_) | Op::HostPushSend(_) | Op::HostPushRenewals(_) | Op::HostPushOpening(_) => {
                 s.group()?;
@@ -382,6 +421,9 @@ impl Engine for Cpb {
         if !self.inner.closed.swap(true, Ordering::SeqCst)
             && let Some(g) = lock(&self.inner.group).take()
         {
+            // The port is free before the records are, which the next service
+            // waits for.
+            self.inner.lan.iter().for_each(Lan::close);
             g.stop();
         }
     }

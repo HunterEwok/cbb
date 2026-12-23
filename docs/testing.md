@@ -90,10 +90,11 @@ permanent vector.
 ## Service and system tests
 
 - **Go service tests (`internal/service`)**: Start the built `cbb` with `cbb-helper` beside it as the
-  host of the ready-made group of `testdata/bus` (`CBB_TEST_GROUP=1`, which only a build with the
+  host of the ready-made group of `testdata/bus` (`CBB_TEST_GROUP=host`, which only a build with the
   feature `testhooks` reads, puts its records into the state folder) and test the clipboard, secrets, quick actions, remote paste, updates
   and the control socket through real programs. `internal/connector` tests the desktop's clipboards
-  against the same service.
+  against the same service. `lan_test.go` starts up to three of the group's devices as services that
+  connect to each other, and counts their connections.
 - **Rust service tests (`member/tests`)**: Run `cbb service` and exercise the control and admin
   sockets with plain JSON (`member/tests/common/mod.rs`):
   - `control_contract.rs`: Verifies every operation replies once on the expected socket and that a

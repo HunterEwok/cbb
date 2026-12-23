@@ -17,6 +17,10 @@ All notable changes to cbb are documented in this file. The format follows
   phone's key store. Records that are damaged or come from another device stop the exchange with their
   error, and the service and the app go on. The records stay out of the phones' backups and out of
   Time Machine.
+- The devices of a group exchange texts over the local network ([docs/bus.md](docs/bus.md), "Over the
+  local network"): each opens port 8764, two devices keep one connection, and a stranger who connects
+  hears nothing. `cbb service` has `-port`, `-peer` and `-no-listen` again, and its status names the
+  port. Devices do not find each other by themselves yet: `-peer` names the address.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:

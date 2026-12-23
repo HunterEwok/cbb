@@ -278,6 +278,9 @@ type Status struct {
 	// KeysIn says where the key of the group's records on this computer is:
 	// "tpm", "secure-enclave" or "file".
 	KeysIn string `json:"keys_in,omitempty"`
+	// Port is the open port for the group's other devices; 0 when there is
+	// none.
+	Port int `json:"port,omitempty"`
 	// TTLMS is how long a copy lives in the group, as the group's records
 	// set it (five minutes by default); every device's copies carry it.
 	TTLMS int64 `json:"ttl_ms,omitempty"`

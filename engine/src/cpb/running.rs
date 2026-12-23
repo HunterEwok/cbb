@@ -17,14 +17,14 @@ use cbb_core::bus::clip::Times;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts};
-use cbb_core::bus::transport::Transport;
 
 use super::disk::Disk;
+use super::lan::{Gate, Lan};
 use super::{bus_error, lock};
 use crate::{Log, error};
 
 /// The milliseconds of a monotonic clock that counts a sleep of the machine.
-pub type Clock = Box<dyn Fn() -> u64 + Send>;
+pub type Clock = Arc<dyn Fn() -> u64 + Send + Sync>;
 
 /// Tells the group's thread that something came for it.
 pub type Waker = Arc<dyn Fn() + Send + Sync>;
@@ -73,20 +73,26 @@ pub struct Start {
     pub times: Times,
     pub clock: Clock,
     pub door: Door,
+    /// The way over the local network, when `parts` has it as its transport.
+    pub lan: Option<Lan>,
 }
 
 impl Start {
-    /// The start of the group on `disk`, whose transport calls the waker of
-    /// `door`; `log` gets the lines of the bus.
-    pub fn of(disk: Disk, transport: Box<dyn Transport>, door: Door, clock: Clock, log: Log) -> Start {
+    /// The start of the group on `disk`, over the local network as far as
+    /// `gate` lets it; `log` gets the lines of the bus.
+    pub fn of(disk: Disk, gate: Box<dyn Gate>, clock: Clock, log: Log) -> Result<Start, api::Error> {
+        let door = Door::default();
+        let lan = Lan::new(clock.clone(), door.waker(), gate, log.clone());
+        let lan = lan.map_err(|e| error::bug("engine/thread", e.to_string()))?;
         let room = disk.room();
         let diagnostics = match crate::error_mode(api::ErrorMode::Unspecified) {
             api::ErrorMode::Debug => Diagnostics::Debug,
             _ => Diagnostics::Release,
         };
         let log = Box::new(move |l: &str| log(l));
+        let transport = lan.transport();
         let parts = Parts { records: Box::new(disk), transport, key: DeviceKey::InRecords, log, diagnostics };
-        Start { parts, room, times: Times::default(), clock, door }
+        Ok(Start { parts, room, times: Times::default(), clock, door, lan: Some(lan) })
     }
 }
 
@@ -178,7 +184,7 @@ impl Running {
 type Ready = Sender<Result<(), api::Error>>;
 
 fn run(start: Start, about: About, told: &Told, ready: &Ready) -> Result<(), cbb_core::bus::error::Error> {
-    let Start { parts, room, times, clock, door } = start;
+    let Start { parts, room, times, clock, door, .. } = start;
     let mut memory = parts.memory(room)?;
     let mut m = Member::start(clock(), &mut memory, parts, about, times)?;
     drop(ready.send(Ok(())));

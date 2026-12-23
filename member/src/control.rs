@@ -298,6 +298,9 @@ pub struct Status {
     /// "secure-enclave" or "file".
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub keys_in: String,
+    /// The open port for the group's other devices; 0 when there is none.
+    #[serde(default, skip_serializing_if = "is_zero_i")]
+    pub port: i64,
     /// The device left a group made before 0.6 when it started, and is in
     /// no group now (Go's LeftOldGroup).
     #[serde(default, skip_serializing_if = "core::ops::Not::not")]

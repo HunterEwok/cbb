@@ -140,7 +140,7 @@ hand only for debugging or custom setups.
 | `cbb own-paste-consent [enter] [no-lock-check]` | Internal helper invoked by `cbb paste-receive` under `sudo` as the invoking user to write `paste-consent.json` in that user's config directory. |
 | `cbb own-command NAME -- [COMMAND...]` | Internal helper invoked by `cbb action add` and `cbb action remove` under `sudo` as the invoking user to write or clear `own-actions.json` in that user's config directory. |
 | `cbb paste-helper tmux\|console\|uinput` | Runs a remote paste target helper on Unix: `tmux` (started by `cbb`'s `tmux.conf`), `console` (Linux text console, run as root by `cbb-console.service`), or `uinput` (executes `cbb-helper uinput`, run as root by `cbb-uinput.service`). |
-| `cbb service [-name NAME] [-state DIR] [-socket PATH] [-user USER]` | Runs the background service (normally started by systemd, launchd, rc.d, procd, or Windows Service Manager). `-name` sets the device name; `-state` and `-socket` override paths; `-user` drops privileges to `USER` (FreeBSD rc.d). |
+| `cbb service [-name NAME] [-state DIR] [-socket PATH] [-user USER] [-port PORT] [-no-listen] [-peer HOST:PORT]...` | Runs the background service (normally started by systemd, launchd, rc.d, procd, or Windows Service Manager). `-name` sets the device name; `-state` and `-socket` override paths; `-user` drops privileges to `USER` (FreeBSD rc.d); `-port` sets the port for the group's other devices (`0`: any free one); `-no-listen` opens none; `-peer` (repeatable) names the address of a device on the local network to connect to. |
 
 ## Without cbb-helper
 

@@ -24,6 +24,7 @@ type testService struct {
 	dir    string
 	socket string // the control socket
 	env    []string
+	args   []string // what follows cbb service
 	cmd    *exec.Cmd
 	done   chan error
 
@@ -70,27 +71,28 @@ func startService(t *testing.T, name string, env ...string) *testService {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	return start(t, bin, name, dir, env)
+	return start(t, bin, name, dir, env, "-no-listen")
 }
 
 // startInGroup starts a service that is the host of the ready-made test
 // group, whose other devices are off.
 func startInGroup(t *testing.T, name string, env ...string) *testService {
 	t.Helper()
-	return startService(t, name, append(env, "CBB_TEST_GROUP=1")...)
+	return startService(t, name, append(env, "CBB_TEST_GROUP=host")...)
 }
 
 // restartService stops a service and starts it again with its state.
 func restartService(t *testing.T, s *testService) *testService {
 	t.Helper()
 	s.stop()
-	return start(t, rustService(t), s.name, s.dir, s.env)
+	return start(t, rustService(t), s.name, s.dir, s.env, s.args...)
 }
 
-func start(t *testing.T, bin, name, dir string, env []string) *testService {
+func start(t *testing.T, bin, name, dir string, env []string, args ...string) *testService {
 	t.Helper()
-	s := &testService{name: name, dir: dir, socket: filepath.Join(dir, "c.sock"), env: env, done: make(chan error, 1)}
-	s.cmd = exec.Command(bin, "-state", dir, "-socket", s.socket, "-debug", "service", "-name", name)
+	s := &testService{name: name, dir: dir, socket: filepath.Join(dir, "c.sock"), env: env, args: args, done: make(chan error, 1)}
+	all := append([]string{"-state", dir, "-socket", s.socket, "-debug", "service", "-name", name}, args...)
+	s.cmd = exec.Command(bin, all...)
 	s.cmd.Env = append(os.Environ(), env...)
 	s.cmd.Stdout, s.cmd.Stderr = testWriter{t, name + ": ", s}, testWriter{t, name + ": ", s}
 	// A child of cbb's that outlives it, such as a cbb-helper, keeps the

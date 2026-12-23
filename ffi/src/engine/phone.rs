@@ -7,17 +7,17 @@
 //! its way to a YubiKey.
 //!
 //! The records of the group are in the app's folder
-//! (`cbb_engine::cpb::disk`). The device reaches nobody until it has a way
-//! over the local network (docs/bus.md, "Not built").
+//! (`cbb_engine::cpb::disk`). It reaches the devices of its local network that
+//! the app finds there (`host.found`).
 
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
-use cbb_core::bus::transport::Nowhere;
 use cbb_core::bytes::b64;
 use cbb_engine::cpb::disk::{Disk, KeyStore};
-use cbb_engine::cpb::{Cpb, Door, Place, Setup, Start};
+use cbb_engine::cpb::lan::Home;
+use cbb_engine::cpb::{Cpb, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::json::{At, Kind, b64_field, json_answer, put};
 use cbb_engine::{Answer, Log, capability};
@@ -60,8 +60,8 @@ fn saved_group(dir: &Path, c: &api::EngineConfig, log: &Log) -> Result<Option<Re
         Err(e) if e.code == "records/key" && c.folder_key.is_empty() => return Err(e),
         Err(e) => return Ok(Some(Err(e))),
     };
-    let clock = Box::new(|| u64::try_from(cbb_member::uptime::now().as_millis()).unwrap_or(u64::MAX));
-    Ok(disk.map(|d| Ok(Start::of(d, Box::new(Nowhere), Door::default(), clock, log.clone()))))
+    let clock = Arc::new(|| u64::try_from(cbb_member::uptime::now().as_millis()).unwrap_or(u64::MAX));
+    Ok(disk.map(|d| Start::of(d, Box::new(Home { cgnat: false }), clock, log.clone())))
 }
 
 pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error> {

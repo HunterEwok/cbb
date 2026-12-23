@@ -120,6 +120,8 @@ struct Other {
     boots: u32,
     /// There is a path to it now.
     near: bool,
+    /// The device itself is at the end of that path.
+    proven: bool,
     /// What it takes; None until it said so in a meeting.
     takes: Option<Takes>,
     /// What it says of itself.
@@ -168,9 +170,9 @@ impl<'m> Member<'m> {
             waiting: Some(Waiting::Host),
         };
         // Those there is a path to have what the start sent.
-        for d in member.node.reached() {
-            let o = member.others.entry(d).or_default();
-            o.near = true;
+        for p in member.node.reached() {
+            let o = member.others.entry(p.device).or_default();
+            (o.near, o.proven) = (true, p.proven);
             o.meet(now);
         }
         member.drive(now)?;
@@ -191,7 +193,7 @@ impl<'m> Member<'m> {
     pub fn devices(&self) -> Vec<Met> {
         let met = |peer: Peer| {
             let o = self.others.get(&peer.id);
-            Met { near: o.is_some_and(Other::talks), about: o.and_then(|o| o.about.clone()), peer }
+            Met { near: o.is_some_and(|o| o.talks() && o.proven), about: o.and_then(|o| o.about.clone()), peer }
         };
         self.node.peers().into_iter().map(met).collect()
     }
@@ -322,8 +324,8 @@ impl<'m> Member<'m> {
             self.waiting = waiting;
             self.events.push_back(Event::Standing);
         }
-        let reached = self.node.reached();
-        for d in &reached {
+        let reached: BTreeMap<DeviceId, bool> = self.node.reached().iter().map(|p| (p.device, p.proven)).collect();
+        for d in reached.keys() {
             self.others.entry(*d).or_default();
         }
         for p in self.node.peers() {
@@ -336,7 +338,15 @@ impl<'m> Member<'m> {
             }
         }
         for (d, o) in &mut self.others {
-            let near = reached.contains(d);
+            let near = reached.contains_key(d);
+            let proven = reached.get(d).is_some_and(|p| *p);
+            if (near, proven) == (o.near, o.proven) {
+                continue;
+            }
+            o.proven = proven;
+            if o.session {
+                self.events.push_back(Event::Devices);
+            }
             if near == o.near {
                 continue;
             }
@@ -344,9 +354,6 @@ impl<'m> Member<'m> {
             o.meet(now);
             if near {
                 self.node.repeat(*d);
-            }
-            if o.session {
-                self.events.push_back(Event::Devices);
             }
         }
     }
@@ -377,6 +384,7 @@ impl<'m> Member<'m> {
             Happened::Name(..) => self.events.push_back(Event::Devices),
             Happened::Stopped(reason) => {
                 self.waiting = Some(Waiting::Stopped(reason));
+                self.node.turn_off();
                 self.events.push_back(Event::Standing);
             }
             Happened::Unsent(token, _) => {

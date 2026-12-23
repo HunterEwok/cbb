@@ -8,7 +8,7 @@
 use crate::sys::{UnixListener, UnixStream};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -154,6 +154,10 @@ pub struct Config {
     /// rootless install's own socket its place in the runtime directory.
     pub socket_name: String,
     pub name: String,
+    /// The port for the group's other devices; None opens none.
+    pub port: Option<u16>,
+    /// Where devices of the group are, besides those the network shows.
+    pub peers: Vec<std::net::SocketAddr>,
 }
 
 struct Service {
@@ -191,6 +195,8 @@ struct Service {
     /// Where the key of the group's records is: "tpm", "secure-enclave" or
     /// "file"; unset in no group.
     keys_in: OnceLock<String>,
+    /// The open port for the group's other devices, 0 without one.
+    port: AtomicU32,
     /// This start erased a group of 0.6 (`cbb_engine::erase`), which status
     /// says while the device is in no group.
     left_old: bool,
@@ -269,6 +275,11 @@ pub fn run(cfg: Config) -> Result<()> {
     let _ = std::fs::remove_dir_all(cfg.state_dir.join("tmp"));
     // What a write cut short by a crash or a power cut left behind.
     crate::files::sweep(&cfg.state_dir);
+    if svc.in_group() {
+        svc.serve_network(cfg.port, &cfg.peers);
+    } else {
+        log("cbb: this device is in no group yet; run cbb new or cbb pair");
+    }
     let admin_socket = control::admin_socket(&cfg.socket);
     crate::confirm::install(&|l: &str| log(l), &cfg.state_dir);
     let mut sockets = Vec::new();
@@ -281,9 +292,6 @@ pub fn run(cfg: Config) -> Result<()> {
         std::thread::spawn(move || accept_control(ln, move |conn| svc.serve(conn, admin)));
     }
 
-    if !svc.in_group() {
-        log("cbb: this device is in no group yet; run cbb new or cbb pair");
-    }
     {
         // A panic before this start: sent by itself when the user allowed
         // always, else asked about by the apps (status `bug`).
@@ -482,6 +490,7 @@ impl Service {
             log: log.clone(),
             helper: crate::helper::shared(),
             keys_in: OnceLock::new(),
+            port: AtomicU32::new(0),
             name: cfg.name.clone(),
             left_old,
             releases,

@@ -12,6 +12,8 @@
 //! - [`node`] drives the bus: gives it [memory](memory), [records](records),
 //!   time, randomness and a [transport](transport), and turns its transfers
 //!   into whole messages;
+//! - [`link`] is the rules of the connections a transport over a network
+//!   makes;
 //! - [`sealed`] is how a store seals the records;
 //! - [`message`] is CBB's messages, one per transfer;
 //! - [`clip`] is the rule of the current copy, without input or output;
@@ -25,6 +27,7 @@
 pub mod clip;
 pub mod error;
 pub mod group;
+pub mod link;
 pub mod member;
 pub mod memory;
 pub mod message;

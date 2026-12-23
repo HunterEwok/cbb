@@ -22,7 +22,14 @@ impl Dir {
     fn start(&self) -> (Arc<Service>, Arc<Mutex<Vec<String>>>) {
         let socket = self.0.join("cbb.sock");
         let state_dir = self.0.clone();
-        let cfg = Config { state_dir, socket_name: socket.display().to_string(), socket, name: "desk".into() };
+        let cfg = Config {
+            state_dir,
+            socket_name: socket.display().to_string(),
+            socket,
+            name: "desk".into(),
+            port: None,
+            peers: Vec::new(),
+        };
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let l = lines.clone();
         (Service::new(&cfg, Arc::new(move |s| l.lock().unwrap().push(s.into())), false, None).unwrap(), lines)

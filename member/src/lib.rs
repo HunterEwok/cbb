@@ -36,6 +36,7 @@ pub mod fuzzing;
 mod group_cli;
 mod helper;
 mod install;
+mod interfaces;
 mod logfile;
 mod media_cli;
 mod next;
@@ -59,9 +60,9 @@ mod third_party {
     pub mod pcsclite;
 }
 mod service;
+mod settings;
 mod sys;
 mod testbuild;
-pub mod tls;
 mod update;
 mod update_os;
 pub mod uptime;
@@ -466,6 +467,12 @@ pub(crate) fn host_name() -> String {
     if cbb_core::names::device_ok(&name) { name } else { "member".into() }
 }
 
+fn resolve(s: &str) -> Result<std::net::SocketAddr> {
+    use std::net::ToSocketAddrs;
+    let mut found = s.to_socket_addrs().context(tr!("{} is not host:port", format!("{:?}", s)))?;
+    found.next().ok_or_else(|| Error::msg(tr!("{} has no address", format!("{:?}", s))))
+}
+
 /// Draws text as a QR code with half blocks, black on white whatever the
 /// terminal's colors, as cbb pair does.
 pub(crate) fn qr(text: &str) -> String {
@@ -498,6 +505,8 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         socket: g.socket.clone(),
         socket_name: g.socket_name.clone(),
         name: host_name(),
+        port: Some(settings::get("CBB_PORT").and_then(|p| p.trim().parse().ok()).unwrap_or(cbb_engine::cpb::lan::PORT)),
+        peers: Vec::new(),
     };
     let mut run_user = None;
     let mut i = 0;
@@ -513,6 +522,13 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
                 cfg.socket_name = cfg.socket.display().to_string();
             }
             Some("user") => run_user = Some(next()?),
+            Some("peer") => cfg.peers.push(resolve(&next()?)?),
+            Some("port") => cfg.port = Some(next()?.parse().context(tr!("the port is a number"))?),
+            Some("no-listen") => {
+                cfg.port = None;
+                i += 1;
+                continue;
+            }
             _ => return Err(Error::msg(tr!("unknown argument {}; see cbb help", format!("{:?}", args[i])))),
         }
         i += 2;

@@ -129,10 +129,15 @@ what this device can do.
 | `group/none` | The operation is about a group, and this device is in none. |
 | `bus/not_built` | The bus cannot do it yet: creating a group, joining, admitting, removing, renaming, closing and moving the group. `details` names the function of the bus. |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
+| `host/port` | The port for the local network does not open: `details` has the system's error. |
 | `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |
 | `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
 
-[On the bus](bus.md), "Not built", lists both. In the state:
+[On the bus](bus.md), "Not built", lists both. The way between the devices is [the local network](bus.md#over-the-local-network): the program
+around the engine names the places it finds (`host.found`, `host.lost`), opens the port
+(`host.listen`), and closes every connection while it sleeps (`host.pause`, `host.resume`).
+
+In the state:
 
 - The main device is the group's host. Its key signs the group's state, so no other device holds its
   rights.

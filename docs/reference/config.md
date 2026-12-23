@@ -19,7 +19,7 @@ Release builds ignore them ([Maintaining](../maintainers/README.md), "Test build
 
 | File | Systems | Managed by | Contents |
 |---|---|---|---|
-| `/etc/cbb/cbb.env` | Linux (system install), macOS | Installers (`--port`, `--home-cgnat`); `CBB_INTERFACES` by hand | `KEY=value` lines (`CBB_PORT`, `CBB_HOME_CGNAT`, `CBB_INTERFACES`). Passed to systemd on Linux. |
+| `/etc/cbb/cbb.env` | Linux (system install), macOS | Installers (`--port`, `--home-cgnat`); `CBB_INTERFACES` by hand | `KEY=value` lines (`CBB_PORT`, `CBB_HOME_CGNAT`, `CBB_INTERFACES`). Passed to systemd on Linux and read directly by the service on both systems. |
 | `~/.config/cbb/cbb.env` | Linux (rootless install) | `install.sh --rootless` (`--port`, `--home-cgnat`); `CBB_INTERFACES` by hand | Same `KEY=value` format as `/etc/cbb/cbb.env`, for a rootless user service. |
 | `/usr/local/etc/cbb/cbb.env` | FreeBSD, OPNsense | Installer (`--port`, `--home-cgnat`); `CBB_INTERFACES` by hand | Same `KEY=value` format as `/etc/cbb/cbb.env`; passed by rc.d. |
 | `HKLM\SYSTEM\CurrentControlSet\Services\cbb` (`Environment` multi-string value) | Windows | `install.ps1` (`-Port`, `-HomeCgnat`); `CBB_INTERFACES` by hand (preserved by `install.ps1`) | Same `NAME=value` entries as `cbb.env`. |
@@ -41,10 +41,10 @@ A variable set in the process environment takes precedence over the same key in 
 |---|---|---|
 | `CBB_CONTAINER` | Service | Set by the Docker image (`docker`): marks the service as running in a container with file-backed keys, preventing `cbb new` and suppressing admin key offers unless `CBB_KEYS_IN_FILE=yes`. |
 | `CBB_DEBUG` | `cbb`, service, tray app | In `cbb`, `1`/`true`/`yes` shows underlying error details and `0`/`false`/`no` hides them (overrides build default; overridden by `-debug`). In the service environment, `1` also logs every step of the bus ([On the bus](../bus.md)). The Mac and tray apps pass `CBB_DEBUG` to `cbb` according to their **Show error details** setting. An engine of the app API reports the same mode in `engine.hello` unless the app gives its own ([the app API](../api.md#errors-and-logs)). |
-| `CBB_HOME_CGNAT` | Installers | `1` treats `100.64.0.0/10` (carrier-grade NAT range) as part of the local network in firewall rules and outbound network limits (`cgnat.conf` on Linux, Windows Firewall rule). Unset or `0` treats it as external. Managed with `--home-cgnat on\|off` (`-HomeCgnat on\|off` on Windows). |
-| `CBB_INTERFACES` | Installers | Comma- or space-separated network interface names (for example `br-lan,br-iot`) restricting mDNS and the member port. Unset or empty uses all interfaces. Set automatically from UCI zones on OpenWrt. |
+| `CBB_HOME_CGNAT` | Service, installers | `1` treats `100.64.0.0/10` (carrier-grade NAT range) as part of the local network in the service's checks, firewall rules and outbound network limits (`cgnat.conf` on Linux, Windows Firewall rule). Unset or `0` treats it as external. Managed with `--home-cgnat on\|off` (`-HomeCgnat on\|off` on Windows). |
+| `CBB_INTERFACES` | Service, installers | Comma- or space-separated network interface names (for example `br-lan,br-iot`): the service takes connections of the group only there. Unset or empty uses all interfaces. Set automatically from UCI zones on OpenWrt. |
 | `CBB_KEYS_IN_FILE` | Service (in a container) | `yes` allows a container (`CBB_CONTAINER` set) to create a group or offer an admin key stored in files inside its volume. |
-| `CBB_PORT` | Installers | Member TCP port (`8764` by default, range `1024`–`65535`). Change with `--port N` (`-Port N` on Windows) so installers update the settings file and firewall rules. |
+| `CBB_PORT` | Service, installers | Member TCP port (`8764` by default, range `1024`–`65535`). Change with `--port N` (`-Port N` on Windows) so installers update the settings file and firewall rules. |
 | `CBB_ROOTLESS` | `cbb` on Linux | `1` (set by rootless systemd user units) switches `cbb` to user-owned paths (`$XDG_RUNTIME_DIR/cbb`, `~/.config/cbb`, `~/.local/state/cbb`) and prevents the device from acting as main device, admin, or hub. Unset, running `cbb` from `~/.local/bin` enables rootless mode automatically. |
 | `CBB_SOCKET` | `cbb`, Mac app | Override the control socket path. |
 | `CBB_STATE` | `cbb` | Override the state directory path. |
@@ -142,7 +142,7 @@ These variables do not affect standard installations. See
 | `CBB_TEST_CLIPBOARD` | Windows Go clipboard tests | `1` permits tests to overwrite the live Windows clipboard. |
 | `CBB_TEST_CLOCK` | `benchtime` build | Wall-clock offset (duration or RFC 3339 timestamp) added to the system clock. Ignored in release builds. |
 | `CBB_TEST_CLOCK_FILE` | `benchtime` build | File supplying `CBB_TEST_CLOCK` when `CBB_TEST_CLOCK` is unset. Ignored in release builds. |
-| `CBB_TEST_GROUP` | `cbb` (`testhooks` build only) | `1` opens the service as the host of the ready-made group of `testdata/bus`, whose other three devices are off: a service in no group gets that device's records in its state folder, and later starts go on from them. Ignored in release builds. |
+| `CBB_TEST_GROUP` | `cbb` (`testhooks` build only) | `host`, `one` or `two` opens the service as that device of the ready-made group of `testdata/bus`: a service in no group gets that device's records in its state folder, and later starts go on from them. Ignored in release builds. |
 | `CBB_TEST_IPV6` | `cbb` tests | `1` fails IPv6 tests instead of skipping when IPv6 loopback is unavailable. |
 | `CBB_TEST_MDNS_USERS` | Go mDNS tests | Enables root-only multi-user mDNS session tests. |
 | `CBB_TEST_RUN_AS` | `cbb` unit tests (`sys::tests::gives_up_root`) | Internal marker for the unprivileged child process in privilege-drop tests. |

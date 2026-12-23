@@ -7,6 +7,7 @@
 
 use alloc::vec::Vec;
 
+use cpb::codec::MessageKind;
 pub use cpb::device::transmit::TransportAddress as Address;
 
 use crate::bus::DeviceId;
@@ -29,6 +30,23 @@ pub struct SendError {
     pub code: i32,
 }
 
+/// A device a transport has a way to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Path {
+    /// The device.
+    pub device: DeviceId,
+    /// Whether the device itself is at the other end; else somebody showed
+    /// its announcement there, most likely the device, and nothing but its
+    /// answer tells.
+    pub proven: bool,
+}
+
+/// Whether a message to everybody begins a session of this device.
+pub fn announces(message: &[u8]) -> bool {
+    let kinds = [MessageKind::SessionAnnouncement, MessageKind::AnnouncementWithLine];
+    message.get(2).is_some_and(|k| kinds.iter().any(|a| a.value() == *k))
+}
+
 /// Carries messages between the devices of a group.
 pub trait Transport: Send {
     /// Sends a message, or loses it: the bus and the messages above it
@@ -40,7 +58,22 @@ pub trait Transport: Send {
 
     /// The other devices there is a path to now. The bus does not know: a
     /// session of a device outlives its connection.
-    fn reached(&self) -> Vec<DeviceId>;
+    fn reached(&self) -> Vec<Path>;
+
+    /// Whether the transport wants to know whose the messages from `from`
+    /// are ([`Transport::whose`]).
+    fn asks(&self, _from: &Address) -> bool {
+        false
+    }
+
+    /// The bus took a message of `device` that came from `from`. `proven`
+    /// says that nobody but the device can have sent it now; an announcement
+    /// anybody can send again who heard it.
+    fn whose(&mut self, _from: &Address, _device: DeviceId, _proven: bool) {}
+
+    /// The device takes no further step in its group: no way is open any
+    /// longer.
+    fn turn_off(&mut self) {}
 }
 
 /// The way of a device whose every way is off: what it sends is lost.
@@ -56,7 +89,7 @@ impl Transport for Nowhere {
         None
     }
 
-    fn reached(&self) -> Vec<DeviceId> {
+    fn reached(&self) -> Vec<Path> {
         Vec::new()
     }
 }
@@ -70,7 +103,7 @@ mod in_memory {
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
     use std::vec::Vec;
 
-    use super::{Address, SendError, To, Transport};
+    use super::{Address, Path, SendError, To, Transport};
     use crate::bus::DeviceId;
 
     struct Port {
@@ -238,13 +271,13 @@ mod in_memory {
             self.net.state().ports.get_mut(self.port)?.inbox.pop_front()
         }
 
-        fn reached(&self) -> Vec<DeviceId> {
+        fn reached(&self) -> Vec<Path> {
             let s = self.net.state();
             if !s.ports.get(self.port).is_some_and(|p| p.up) {
                 return Vec::new();
             }
             let others = s.ports.iter().enumerate().filter(|(at, p)| *at != self.port && p.up);
-            others.map(|(_, p)| p.device).collect()
+            others.map(|(_, p)| Path { device: p.device, proven: true }).collect()
         }
     }
 }

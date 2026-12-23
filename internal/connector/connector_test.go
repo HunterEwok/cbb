@@ -92,7 +92,7 @@ func startService(t *testing.T) string {
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	socket := filepath.Join(dir, "c.sock")
 	cmd := exec.Command(bin, "-state", dir, "-socket", socket, "service", "-name", "pi")
-	cmd.Env = append(os.Environ(), "CBB_TEST_GROUP=1")
+	cmd.Env = append(os.Environ(), "CBB_TEST_GROUP=host")
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)

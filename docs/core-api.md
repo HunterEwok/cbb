@@ -98,7 +98,7 @@ socket once the person at the screen confirms it.
 
 | `op` | `args` | `ok` |
 |---|---|---|
-| `status` | none | `{status}` (`control::Status`): `{device, group?, role, os?, peers?, version, left_old_group?, mode?, bug?, paste?, hub_allow?, keyboard?, release?, update?, update_command?, tvs?, actions?, stop?, removed?, media?, key_level?, keys_in?, ttl_ms?, secret_ttl_ms?, why?}`. |
+| `status` | none | `{status}` (`control::Status`): `{device, group?, role, os?, peers?, version, left_old_group?, mode?, bug?, paste?, hub_allow?, keyboard?, release?, update?, update_command?, tvs?, actions?, stop?, removed?, media?, key_level?, keys_in?, port?, ttl_ms?, secret_ttl_ms?, why?}`. |
 | `version` | none | `{status}` with `role`, `os`, and `version` set. Works whether or not the computer is in a group. |
 | `devices` | none | `{"devices"}`: this device first, then every device it has exchanged with since it started, `[{id, name, role, os, os_version, form, version, mode, muted, muted_until_ms, admin, root, frozen, online, last_seen_ms, self, listed, actions, forward_only, hub}]` (`control::Device`; empty or zero fields omitted). `root` marks the host of the bus, `actions` what this device may do to it. |
 | `view` | none | `{"view": {"tiles", "online", "others", "custom", "warnings"}}`: ordered tiles and collections (`{"device"}` or `{"collection": {id, name, devices}}`), online and total peer counts, whether a custom order exists, and `warnings` matching `why` when syncing is impaired ([App specification](apps.md)). |

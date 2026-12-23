@@ -534,6 +534,8 @@
  "cbb agent takes no arguments": "cbb agent не принимает аргументов",
  "cbb: unknown command \"cbb\"; the command comes right after the program: cbb {}": "cbb: неизвестная команда \"cbb\"; команда указывается сразу после программы: cbb {}",
  "cbb: unknown command {}; cbb help lists the commands": "cbb: неизвестная команда {}; список команд показывает cbb help",
+ "{} is not host:port": "{} не является адресом вида host:port",
+ "{} has no address": "у {} нет адреса",
  "the port is a number": "порт должен быть числом",
  "unknown argument {}; see cbb help": "неизвестный аргумент {}; смотрите cbb help",
  "the device name must be 1 to 64 bytes without control characters": "имя устройства должно быть длиной от 1 до 64 байт без управляющих символов",

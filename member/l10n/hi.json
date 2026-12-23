@@ -534,6 +534,8 @@
  "cbb agent takes no arguments": "cbb agent कोई तर्क नहीं लेता",
  "cbb: unknown command \"cbb\"; the command comes right after the program: cbb {}": "cbb: अज्ञात कमांड \"cbb\"; कमांड प्रोग्राम के ठीक बाद आती है: cbb {}",
  "cbb: unknown command {}; cbb help lists the commands": "cbb: अज्ञात कमांड {}; cbb help कमांडों की सूची देता है",
+ "{} is not host:port": "{} host:port नहीं है",
+ "{} has no address": "{} का कोई पता नहीं है",
  "the port is a number": "पोर्ट एक संख्या है",
  "unknown argument {}; see cbb help": "अज्ञात तर्क {}; cbb help देखें",
  "the device name must be 1 to 64 bytes without control characters": "डिवाइस का नाम नियंत्रण वर्णों के बिना 1 से 64 बाइट का होना चाहिए",

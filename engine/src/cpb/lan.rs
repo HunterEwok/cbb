@@ -1,0 +1,667 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The way of a group over the local network: TCP with TLS 1.3 between any two
+//! of its devices. The rules are the core's ([`cbb_core::bus::link`]); here
+//! are the sockets, the threads and the TLS.
+//!
+//! A thread of each connection reads and another writes; one more has the
+//! clock of the rules, and each open port one that waits for connections. The
+//! certificates are made for this one use and say nothing.
+
+use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::io::{self, Read, Write};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use cbb_core::bus::DeviceId;
+use cbb_core::bus::link::{Act, Conn, Links, Tag, Why};
+use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
+use cbb_core::bytes::sha256;
+use cbb_core::certs::{new_key, self_signed, signing_key};
+use cbb_core::error::{Context, Result};
+use cbb_core::tls::rustls::pki_types::UnixTime;
+use cbb_core::tls::rustls::time_provider::TimeProvider;
+use cbb_core::tls::{self, Session, rustls};
+
+use super::{Clock, Waker, lock};
+use crate::Log;
+
+/// What the two ends of a connection speak, as ALPN names it: the messages
+/// of the bus in frames ([`cbb_core::bus::link`]). Another version of them
+/// gets another name.
+const PROTOCOL: &[u8] = b"cbb/5";
+
+/// The port, where nothing else is set and it is free.
+pub const PORT: u16 = 8764;
+
+/// How long one address, the TLS and a write may take.
+const CONNECT: Duration = Duration::from_secs(5);
+const HANDSHAKE: Duration = Duration::from_secs(10);
+const WRITE: Duration = Duration::from_secs(15);
+/// The addresses tried of one place.
+const MAX_ADDRESSES: usize = 8;
+/// What one line of the log about a stranger or a place says once in this
+/// time, and how many of them are remembered.
+const QUIET: Duration = Duration::from_secs(600);
+const MAX_QUIET: usize = 256;
+
+/// Which connections the device takes and makes.
+pub trait Gate: Send + Sync {
+    /// Whether a connection from `remote` that arrived at `local` may stay.
+    fn takes(&self, local: SocketAddr, remote: SocketAddr) -> bool;
+
+    /// Whether this device may connect to `remote`.
+    fn dials(&self, remote: IpAddr) -> bool;
+}
+
+/// Every address of a local network, and those of this device itself.
+pub struct Home {
+    /// Whether 100.64.0.0/10 is one: some providers and tunnels use it.
+    pub cgnat: bool,
+}
+
+impl Gate for Home {
+    fn takes(&self, _: SocketAddr, remote: SocketAddr) -> bool {
+        self.dials(remote.ip())
+    }
+
+    fn dials(&self, remote: IpAddr) -> bool {
+        match plain(remote) {
+            IpAddr::V4(a) => {
+                let shared = a.octets()[0] == 100 && a.octets()[1] & 0xc0 == 64;
+                a.is_private() || a.is_link_local() || a.is_loopback() || (self.cgnat && shared)
+            }
+            IpAddr::V6(a) => a.is_unique_local() || a.is_unicast_link_local() || a.is_loopback(),
+        }
+    }
+}
+
+/// An IPv4 address that arrives as IPv6 (`::ffff:a.b.c.d`), as IPv4.
+pub fn plain(ip: IpAddr) -> IpAddr {
+    match ip {
+        IpAddr::V6(a) => a.to_ipv4_mapped().map_or(ip, IpAddr::V4),
+        v4 @ IpAddr::V4(_) => v4,
+    }
+}
+
+/// One connection's way out. Its writer thread alone writes to the socket.
+struct Line {
+    sock: TcpStream,
+    session: Mutex<Session>,
+    queue: Mutex<Queue>,
+    ready: Condvar,
+}
+
+#[derive(Default)]
+struct Queue {
+    frames: VecDeque<Vec<u8>>,
+    /// The TLS has something to say itself.
+    flush: bool,
+    ends: bool,
+}
+
+impl Line {
+    fn push(&self, f: impl FnOnce(&mut Queue)) {
+        f(&mut lock(&self.queue));
+        self.ready.notify_all();
+    }
+
+    /// The next bytes to encrypt; None at the end.
+    fn next(&self) -> Option<Vec<u8>> {
+        let mut q = lock(&self.queue);
+        while q.frames.is_empty() && !q.flush && !q.ends {
+            q = self.ready.wait(q).unwrap_or_else(PoisonError::into_inner);
+        }
+        if q.frames.is_empty() && !std::mem::take(&mut q.flush) {
+            return None;
+        }
+        Some(q.frames.pop_front().unwrap_or_default())
+    }
+}
+
+/// The lines of the log said lately.
+#[derive(Default)]
+struct Said(HashMap<String, Instant>);
+
+impl Said {
+    fn is_new(&mut self, line: &str) -> bool {
+        let now = Instant::now();
+        self.0.retain(|_, at| now.duration_since(*at) < QUIET);
+        if self.0.contains_key(line) || self.0.len() >= MAX_QUIET {
+            return false;
+        }
+        self.0.insert(line.to_owned(), now);
+        true
+    }
+}
+
+/// An open port.
+struct Port {
+    number: u16,
+    /// The threads that wait there, and where to knock so that they look up.
+    ears: Vec<(SocketAddr, JoinHandle<()>)>,
+}
+
+#[derive(Default)]
+struct State {
+    links: Links,
+    lines: BTreeMap<Conn, Arc<Line>>,
+    /// The addresses of the connections, for the log.
+    addrs: BTreeMap<Conn, SocketAddr>,
+    port: Option<Port>,
+    /// Counts the ports opened: a thread of an earlier one ends.
+    opened: u64,
+    /// The group takes no further step, or the engine closes.
+    over: bool,
+}
+
+struct Shared {
+    state: Mutex<State>,
+    /// The clock of the rules has something new to look at.
+    due: Condvar,
+    /// The bus took messages, so a reader may go on.
+    room: Condvar,
+    clock: Clock,
+    waker: Waker,
+    gate: Box<dyn Gate>,
+    log: Log,
+    said: Mutex<Said>,
+}
+
+/// The way over the local network; every copy is the same one.
+#[derive(Clone)]
+pub struct Lan(Arc<Shared>);
+
+#[derive(Debug)]
+struct SystemClock;
+
+impl TimeProvider for SystemClock {
+    fn current_time(&self) -> Option<UnixTime> {
+        SystemTime::now().duration_since(UNIX_EPOCH).ok().map(UnixTime::since_unix_epoch)
+    }
+}
+
+/// The system's clock for a TLS.
+pub fn tls_clock() -> tls::Clock {
+    Arc::new(SystemClock)
+}
+
+/// A certificate for one use, and its key.
+fn throw_away() -> Result<(Vec<u8>, Vec<u8>)> {
+    let key = new_key()?;
+    Ok((self_signed("cbb", &signing_key(&key)?)?, key))
+}
+
+/// Does the handshake over a blocking socket, all of it before `HANDSHAKE`
+/// is over: a peer that sends a byte now and then gets no longer.
+fn shake(s: &mut Session, mut sock: &TcpStream, limit: Duration) -> Result<()> {
+    let until = Instant::now() + limit;
+    let what = "the TLS connection failed";
+    let mut buf = vec![0u8; 16 << 10];
+    loop {
+        let left = until.saturating_duration_since(Instant::now()).max(Duration::from_millis(1));
+        sock.set_write_timeout(Some(left)).context(what)?;
+        sock.set_read_timeout(Some(left)).context(what)?;
+        sock.write_all(&s.take_outgoing()).context(what)?;
+        if !s.is_handshaking() {
+            break;
+        }
+        let n = match sock.read(&mut buf) {
+            _ if Instant::now() >= until => Err(io::ErrorKind::TimedOut.into()),
+            Ok(0) => Err(io::ErrorKind::UnexpectedEof.into()),
+            read => read,
+        };
+        let read = buf.get(..n.context(what)?).unwrap_or_default();
+        if let Err(e) = s.feed(read) {
+            // The alert that tells the other end why.
+            drop(sock.write_all(&s.take_outgoing()));
+            return Err(e);
+        }
+    }
+    sock.set_read_timeout(None).context(what)?;
+    sock.set_write_timeout(Some(WRITE)).context(what)
+}
+
+impl Lan {
+    /// The way with nobody on it yet. `waker` tells the group's thread that
+    /// something came; `clock` is the group's own.
+    pub fn new(clock: Clock, waker: Waker, gate: Box<dyn Gate>, log: Log) -> io::Result<Lan> {
+        let shared = Arc::new(Shared {
+            state: Mutex::default(),
+            due: Condvar::new(),
+            room: Condvar::new(),
+            clock,
+            waker,
+            gate,
+            log,
+            said: Mutex::default(),
+        });
+        let lan = Lan(shared);
+        let me = lan.clone();
+        std::thread::Builder::new().name("cbb-lan".into()).spawn(move || me.keep_time())?;
+        Ok(lan)
+    }
+
+    /// What the group sends and gets over it.
+    pub fn transport(&self) -> Box<dyn Transport> {
+        Box::new(self.clone())
+    }
+
+    fn now(&self) -> u64 {
+        (self.0.clock)()
+    }
+
+    fn state(&self) -> MutexGuard<'_, State> {
+        lock(&self.0.state)
+    }
+
+    fn log(&self, line: &str) {
+        (self.0.log)(line);
+    }
+
+    /// Logs what may repeat all day once in a while.
+    fn log_once(&self, line: &str) {
+        if lock(&self.0.said).is_new(line) {
+            self.log(line);
+        }
+    }
+
+    /// The network has a device at `addrs`, under a name of the caller's. The
+    /// addresses the device may not connect to are left out.
+    pub fn found(&self, name: &str, addrs: &[SocketAddr]) {
+        let mut addrs: Vec<SocketAddr> = addrs.iter().copied().filter(|a| self.0.gate.dials(a.ip())).collect();
+        // A link-local address needs its interface, and a home router often
+        // gives the others a shorter way.
+        addrs.sort_by_key(|a| match a.ip() {
+            IpAddr::V4(_) => 0,
+            IpAddr::V6(v) if !v.is_unicast_link_local() => 1,
+            IpAddr::V6(_) => 2,
+        });
+        addrs.truncate(MAX_ADDRESSES);
+        if addrs.is_empty() {
+            return self.log_once(&cbb_core::said!("{} has no address of the local network", name));
+        }
+        let mut s = self.state();
+        if !s.links.found(self.now(), name, addrs) {
+            self.log_once("too many devices on the network: the new ones are passed over");
+        }
+        self.0.due.notify_all();
+    }
+
+    /// The network no longer has `name`.
+    pub fn lost(&self, name: &str) {
+        self.state().links.lost(name);
+    }
+
+    /// Opens `port`, or with 0 any free one, on every address; the gate says
+    /// from where. An open one closes first. The answer is its number.
+    pub fn listen(&self, port: u16) -> io::Result<u16> {
+        self.close_port();
+        let (mut ears, port) = match TcpListener::bind((Ipv6Addr::UNSPECIFIED, port)) {
+            Ok(six) => {
+                let port = six.local_addr()?.port();
+                (vec![six], port)
+            }
+            // A system without IPv6.
+            Err(_) => (Vec::new(), port),
+        };
+        match TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)) {
+            Ok(four) => ears.push(four),
+            // On most systems the first one has the IPv4 addresses as well.
+            Err(e) if e.kind() == io::ErrorKind::AddrInUse && !ears.is_empty() && BOTH => {}
+            Err(e) => return Err(e),
+        }
+        let config = throw_away().and_then(|(cert, key)| tls::server(&cert, &key, PROTOCOL, &tls_clock()));
+        let config = Arc::new(config.map_err(|e| io::Error::other(e.for_log()))?);
+        let mut s = self.state();
+        if s.over {
+            return Err(io::Error::other("the group stopped"));
+        }
+        s.opened = s.opened.wrapping_add(1);
+        let turn = s.opened;
+        let mut waits = Vec::new();
+        let mut number = port;
+        for ear in ears {
+            let at = ear.local_addr()?;
+            number = at.port();
+            let knock = if at.is_ipv4() { Ipv4Addr::LOCALHOST.into() } else { Ipv6Addr::LOCALHOST.into() };
+            let (me, config) = (self.clone(), config.clone());
+            let wait = std::thread::Builder::new().name("cbb-port".into());
+            waits.push((SocketAddr::new(knock, number), wait.spawn(move || me.wait(&ear, turn, &config))?));
+        }
+        s.port = Some(Port { number, ears: waits });
+        Ok(number)
+    }
+
+    /// The number of the open port.
+    pub fn port(&self) -> Option<u16> {
+        self.state().port.as_ref().map(|p| p.number)
+    }
+
+    /// Closes the port; the connections stay.
+    pub fn close_port(&self) {
+        let port = {
+            let mut s = self.state();
+            s.opened = s.opened.wrapping_add(1);
+            s.port.take()
+        };
+        for (to, thread) in port.into_iter().flat_map(|p| p.ears) {
+            if TcpStream::connect_timeout(&to, CONNECT).is_ok() {
+                // The next one may open the same port.
+                drop(thread.join());
+            }
+        }
+    }
+
+    /// Closes every connection and makes and takes none until
+    /// [`Lan::resume`]. The port stays, closed to everybody.
+    pub fn pause(&self) {
+        let mut s = self.state();
+        s.links.turn_off(self.now());
+        self.act(&mut s);
+    }
+
+    /// Goes on after [`Lan::pause`], and tries every place at once.
+    pub fn resume(&self) {
+        let mut s = self.state();
+        if !s.over {
+            s.links.turn_on(self.now());
+            s.links.try_again(self.now());
+            self.0.due.notify_all();
+        }
+    }
+
+    /// Closes everything for good.
+    pub fn close(&self) {
+        let mut s = self.state();
+        s.over = true;
+        s.links.turn_off(self.now());
+        self.act(&mut s);
+        self.0.due.notify_all();
+        drop(s);
+        self.close_port();
+    }
+
+    /// Does what the rules say. None of it waits.
+    fn act(&self, s: &mut State) {
+        let mut gone = false;
+        while let Some(a) = s.links.act() {
+            match a {
+                Act::Dial(c, addrs) => {
+                    let me = self.clone();
+                    let dial = std::thread::Builder::new().name("cbb-dial".into());
+                    if let Err(e) = dial.spawn(move || me.dial(c, &addrs)) {
+                        self.log_once(&cbb_core::said!("cannot connect: {}", e));
+                        s.links.closed(self.now(), c);
+                    }
+                }
+                Act::Write(c, bytes) => {
+                    if let Some(l) = s.lines.get(&c) {
+                        l.push(|q| q.frames.push_back(bytes));
+                    }
+                }
+                Act::Close(c, why) => {
+                    gone = true;
+                    let at = s.addrs.remove(&c);
+                    let Some(l) = s.lines.remove(&c) else { continue };
+                    let at = at.map_or_else(String::new, |a| plain(a.ip()).to_string());
+                    let line = cbb_core::said!("the connection with {} is closed: {}", at, why.word());
+                    if why == Why::Stranger {
+                        self.log_once(&line)
+                    } else {
+                        self.log(&line)
+                    }
+                    if why == Why::Silent {
+                        // Nobody takes what is left.
+                        drop(l.sock.shutdown(Shutdown::Both));
+                    }
+                    l.push(|q| q.ends = true);
+                }
+            }
+        }
+        if gone {
+            self.0.room.notify_all();
+            (self.0.waker)();
+        }
+    }
+
+    /// Calls the rules when they are due.
+    fn keep_time(&self) {
+        let mut s = self.state();
+        while !s.over {
+            let next = s.links.tick(self.now());
+            self.act(&mut s);
+            s = match next {
+                Some(at) => {
+                    let wait = Duration::from_millis(at.saturating_sub(self.now()));
+                    self.0.due.wait_timeout(s, wait).unwrap_or_else(PoisonError::into_inner).0
+                }
+                None => self.0.due.wait(s).unwrap_or_else(PoisonError::into_inner),
+            };
+        }
+    }
+
+    /// Takes the connections of one port, until it is closed.
+    fn wait(&self, ear: &TcpListener, turn: u64, config: &Arc<rustls::ServerConfig>) {
+        loop {
+            let came = ear.accept();
+            if self.state().opened != turn {
+                return;
+            }
+            let (sock, remote) = match came {
+                Ok(c) => c,
+                Err(e) => {
+                    self.log_once(&cbb_core::said!("the port takes no connection: {}", e));
+                    std::thread::sleep(Duration::from_millis(100));
+                    continue;
+                }
+            };
+            if !sock.local_addr().is_ok_and(|local| self.0.gate.takes(local, remote)) {
+                self.log_once(&cbb_core::said!(
+                    "a connection from {} is closed: it comes from no network this device takes any from",
+                    plain(remote.ip())
+                ));
+                continue;
+            }
+            let Some(c) = self.state().links.accepted(plain(remote.ip())) else { continue };
+            let (me, config) = (self.clone(), config.clone());
+            let serve = std::thread::Builder::new().name("cbb-link".into()).spawn(move || {
+                me.serve(c, sock, remote, Session::server(config), None);
+            });
+            if serve.is_err() {
+                self.state().links.closed(self.now(), c);
+            }
+        }
+    }
+
+    /// Connects to the first address that answers.
+    fn dial(&self, c: Conn, addrs: &[SocketAddr]) {
+        let mut why = String::new();
+        for a in addrs {
+            match TcpStream::connect_timeout(a, CONNECT) {
+                Ok(sock) => {
+                    let made = throw_away().and_then(|(cert, key)| {
+                        let config = tls::client(&cert, &key, PROTOCOL, &tls_clock())?;
+                        Ok((Session::client(Arc::new(config), tls::server_name())?, sha256(&cert)))
+                    });
+                    let (session, tag) = match made {
+                        Ok((s, tag)) => (Ok(s), Some(tag)),
+                        Err(e) => (Err(e), None),
+                    };
+                    return self.serve(c, sock, *a, session, tag);
+                }
+                Err(e) => why = cbb_core::said!("no connection to {}: {}", a, e),
+            }
+        }
+        self.log_once(&why);
+        let mut s = self.state();
+        s.links.closed(self.now(), c);
+        self.0.due.notify_all();
+    }
+
+    /// Runs a connection from its TLS to its end. `tag` is what this end
+    /// calls it when it dialed; the other end's certificate gives it
+    /// otherwise.
+    fn serve(&self, c: Conn, sock: TcpStream, at: SocketAddr, session: Result<Session>, tag: Option<Tag>) {
+        let up = session.and_then(|mut s| {
+            // Without it a small message may wait for the next one.
+            sock.set_nodelay(true).context("the TLS connection failed")?;
+            shake(&mut s, &sock, HANDSHAKE)?;
+            Ok(s)
+        });
+        let ended = up.and_then(|session| {
+            let theirs = session.peer_certificates().and_then(|p| p.first()).map(|p| sha256(p));
+            let tag = tag.or(theirs).unwrap_or_default();
+            self.read(c, sock, at, session, tag).context("the connection broke off")
+        });
+        if let Err(e) = ended {
+            self.log_once(&cbb_core::said!("the connection with {}: {}", plain(at.ip()), e.for_log()));
+        }
+        let mut s = self.state();
+        let whose = s.links.device(c);
+        s.links.closed(self.now(), c);
+        s.addrs.remove(&c);
+        if let Some(l) = s.lines.remove(&c) {
+            l.push(|q| q.ends = true);
+            if let Some(d) = whose {
+                self.log(&cbb_core::said!("the connection to {} ended", format!("{d:?}")));
+            }
+        }
+        self.0.due.notify_all();
+        drop(s);
+        (self.0.waker)();
+    }
+
+    fn read(&self, c: Conn, sock: TcpStream, at: SocketAddr, session: Session, tag: Tag) -> io::Result<()> {
+        let mut from = sock.try_clone()?;
+        let line =
+            Arc::new(Line { sock, session: Mutex::new(session), queue: Mutex::default(), ready: Condvar::new() });
+        let (me, writes) = (self.clone(), line.clone());
+        std::thread::Builder::new().name("cbb-write".into()).spawn(move || me.write(c, &writes))?;
+        {
+            let mut s = self.state();
+            if !s.links.opened(self.now(), c, tag) {
+                line.push(|q| q.ends = true);
+                return Ok(());
+            }
+            s.lines.insert(c, line.clone());
+            s.addrs.insert(c, at);
+            self.act(&mut s);
+            self.0.due.notify_all();
+        }
+        let (mut sealed, mut clear) = (vec![0u8; 16 << 10], Vec::new());
+        // What came behind the last byte of the handshake is in the session.
+        let mut n = 0;
+        loop {
+            let over = {
+                let mut tls = lock(&line.session);
+                let fed = tls.feed(sealed.get(..n).unwrap_or_default());
+                clear.clear();
+                let mut part = [0u8; 4 << 10];
+                while let got @ 1.. = tls.read(&mut part) {
+                    clear.extend_from_slice(part.get(..got).unwrap_or_default());
+                }
+                if tls.wants_write() {
+                    line.push(|q| q.flush = true);
+                }
+                fed.map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.for_log()))?;
+                tls.peer_closed()
+            };
+            if !clear.is_empty() {
+                let mut s = self.state();
+                s.links.came(self.now(), c, &clear);
+                self.act(&mut s);
+                (self.0.waker)();
+                while s.links.is_full(c) {
+                    s = self.0.room.wait(s).unwrap_or_else(PoisonError::into_inner);
+                }
+            }
+            if over {
+                return Ok(());
+            }
+            n = loop {
+                match from.read(&mut sealed) {
+                    Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+                    // This end closed it, and said why.
+                    Ok(0) | Err(_) if lock(&line.queue).ends => return Ok(()),
+                    Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+                    read => break read?,
+                }
+            };
+        }
+    }
+
+    /// Encrypts and writes what the connection has to say. A failed write
+    /// ends the reader as well, which tells the rules.
+    fn write(&self, c: Conn, line: &Line) {
+        let mut sock = &line.sock;
+        while let Some(bytes) = line.next() {
+            let sealed = {
+                let mut tls = lock(&line.session);
+                let sealed = if bytes.is_empty() { Ok(()) } else { tls.write(&bytes) };
+                sealed.map(|()| tls.take_outgoing())
+            };
+            if !sealed.is_ok_and(|s| sock.write_all(&s).is_ok()) {
+                break;
+            }
+            self.state().links.written(c, bytes.len());
+        }
+        let bye = {
+            let mut tls = lock(&line.session);
+            tls.close().map(|()| tls.take_outgoing())
+        };
+        if let Ok(bye) = bye {
+            drop(sock.write_all(&bye));
+        }
+        drop(sock.shutdown(Shutdown::Both));
+    }
+}
+
+/// Whether a port on every IPv6 address takes the IPv4 ones too.
+const BOTH: bool = !cfg!(any(windows, target_os = "freebsd", target_os = "openbsd"));
+
+impl Transport for Lan {
+    fn send(&mut self, to: To, message: &[u8]) -> Result<(), SendError> {
+        let mut s = self.state();
+        let sent = s.links.send(self.now(), to, message);
+        self.act(&mut s);
+        sent
+    }
+
+    fn receive(&mut self) -> Option<(Address, Vec<u8>)> {
+        let got = self.state().links.receive()?;
+        self.0.room.notify_all();
+        Some(got)
+    }
+
+    fn reached(&self) -> Vec<Path> {
+        self.state().links.reached()
+    }
+
+    fn asks(&self, from: &Address) -> bool {
+        self.state().links.asks(from)
+    }
+
+    fn whose(&mut self, from: &Address, device: DeviceId, proven: bool) {
+        let mut s = self.state();
+        if s.links.whose(self.now(), from, device, proven) {
+            let conn = from.as_bytes().try_into().ok().map(Conn::from_be_bytes);
+            let at = conn.and_then(|c| s.addrs.get(&c)).map(SocketAddr::to_string).unwrap_or_default();
+            self.log(&cbb_core::said!("connected to {} at {}", format!("{device:?}"), at));
+        }
+        self.act(&mut s);
+        self.0.due.notify_all();
+    }
+
+    fn turn_off(&mut self) {
+        // It waits for the threads of the port, and this one is the group's.
+        let me = self.clone();
+        drop(std::thread::spawn(move || me.close()));
+    }
+}
+
+#[cfg(test)]
+mod tests;

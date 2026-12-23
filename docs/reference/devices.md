@@ -41,7 +41,7 @@ quick actions remain disabled on every device until that device's own user enabl
 
 | Port | Listener | Allowed source | Purpose |
 |---|---|---|---|
-| TCP `8764` | Every computer and small device | Local network | Member-to-member TLS connections (`cbb/4`) and home pairing (`cbb-pair/3`). Configurable via `--port` / `CBB_PORT`. |
+| TCP `8764` | Every computer and small device | Local network | TLS connections between the group's devices (`cbb/5`). Configurable via `--port` / `CBB_PORT`. |
 | UDP `5353` | Every device | Local network | Local network discovery (mDNS). |
 | UDP `8764` | Hub | Internet | WireGuard/AmneziaWG tunnel for sync over the internet (requires router port forwarding or IPv6 when reached directly). |
 | UDP and TCP `8765` | Project open blind relay (`cbb.tools:8765`) | Internet | Default open blind relay for groups without a hub. |

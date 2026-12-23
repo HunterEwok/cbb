@@ -14,11 +14,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use cbb_api::v1::{self as api, engine_hello_result::Role, event::Event as E, request::Op, response::Result as R};
-use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::member::About;
 use cbb_core::bus::memory::Room;
-use cbb_core::bus::transport::{Address, SendError, To, Transport};
+use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 use cbb_engine::cpb::{Cpb, Door, Place, Setup, Start};
 use cbb_engine::state::{Stateful, Timing};
 use cbb_engine::{API, Answer, Dispatcher, error};
@@ -105,8 +104,9 @@ impl App {
             parts,
             room: Room::group(4),
             times: Times::default(),
-            clock: Box::new(move || since.elapsed().as_millis() as u64 + 1),
+            clock: Arc::new(move || since.elapsed().as_millis() as u64 + 1),
             door,
+            lan: None,
         };
         App::open(group, me, Some(Ok(start)))
     }
@@ -375,7 +375,7 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
             Op::ClipSync(api::ClipSync { on: false, for_ms: 0 }),
             Op::CommandSend(api::CommandSend::default()),
             Op::AwaySet(api::AwaySet { on: true, consent: true }),
-            Op::HostListen(api::HostListen { port: 0 }),
+            Op::HostWait(api::HostWait::default()),
         ]
     };
     let host_only = [Op::GroupLifetimes(api::GroupLifetimes::default()), Op::AdminsMake(api::AdminsMake::default())];
@@ -489,7 +489,7 @@ impl Transport for Breaks {
         self.inner.receive()
     }
 
-    fn reached(&self) -> Vec<DeviceId> {
+    fn reached(&self) -> Vec<Path> {
         self.inner.reached()
     }
 }

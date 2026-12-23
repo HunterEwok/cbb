@@ -534,6 +534,8 @@
  "cbb agent takes no arguments": "لا يأخذ cbb agent أي وسائط",
  "cbb: unknown command \"cbb\"; the command comes right after the program: cbb {}": "cbb: أمر غير معروف \"cbb\"؛ يأتي الأمر مباشرة بعد اسم البرنامج: cbb {}",
  "cbb: unknown command {}; cbb help lists the commands": "cbb: أمر غير معروف {}؛ يعرض cbb help الأوامر",
+ "{} is not host:port": "{} ليس بصيغة host:port",
+ "{} has no address": "لا يملك {} عنوانًا",
  "the port is a number": "المنفذ يجب أن يكون رقمًا",
  "unknown argument {}; see cbb help": "وسيط غير معروف {}؛ راجع cbb help",
  "the device name must be 1 to 64 bytes without control characters": "يجب أن يكون اسم الجهاز بين 1 و64 بايت دون أحرف تحكم",

@@ -34,7 +34,7 @@ use crate::bus::DeviceId;
 use crate::bus::error::{Error, cause};
 use crate::bus::memory::{Memory, Plan, Room, SUITE};
 use crate::bus::records::{RecordName, Records};
-use crate::bus::transport::{To, Transport};
+use crate::bus::transport::{Address, Path, To, Transport, announces};
 
 /// Random bytes given to the bus at a start; it needs 48 for its first seed.
 const ENTROPY: usize = 64;
@@ -364,8 +364,13 @@ impl<'m> Node<'m> {
     }
 
     /// The other devices there is a path to now.
-    pub fn reached(&self) -> Vec<DeviceId> {
+    pub fn reached(&self) -> Vec<Path> {
         self.parts.transport.reached()
+    }
+
+    /// Closes every way: the device takes no further step in its group.
+    pub fn turn_off(&mut self) {
+        self.parts.transport.turn_off();
     }
 
     /// Sends `device` once more what the bus had for it: the announcement of
@@ -392,7 +397,7 @@ impl<'m> Node<'m> {
         let kind = message.get(2).copied();
         let is = |k: MessageKind| kind == Some(k.value());
         match to {
-            To::All if is(MessageKind::SessionAnnouncement) || is(MessageKind::AnnouncementWithLine) => {
+            To::All if announces(message) => {
                 self.announced = Some(message.to_owned());
                 self.kept.clear();
             }
@@ -464,7 +469,8 @@ impl<'m> Node<'m> {
             match self.core.receive(now, &from, length, 0, &message) {
                 // A message the bus discards is normal on a network anybody
                 // may write to; the log says why.
-                Ok(()) | Err(Status::Discarded) => {}
+                Ok(()) => self.say_whose(now, &from, message.get(2).copied()),
+                Err(Status::Discarded) => {}
                 Err(s) => {
                     let e = Error::bus("take a message", s, self.core.last_error());
                     self.pump(now)?;
@@ -483,6 +489,29 @@ impl<'m> Node<'m> {
         let bus = self.check("ask for the next deadline", bus)?;
         let stalled = self.incoming.iter().map(|i| i.heard.saturating_add(STALLED_MS)).min();
         Ok(bus.into_iter().chain(stalled).min())
+    }
+
+    /// Tells the transport whose the message of `kind` was that the core
+    /// just took, if it wants to know. A packet opens once and only with the
+    /// keys of its session, so its sender sent it now.
+    fn say_whose(&mut self, now: u64, from: &Address, kind: Option<u8>) {
+        if !self.parts.transport.asks(from) {
+            return;
+        }
+        let sent = |device: &DeviceId| self.core.peer_address(&device.0, 0).is_ok_and(|(a, _)| a == *from);
+        let peers = (0..self.core.peer_count()).filter_map(|i| self.core.peer(i).ok());
+        let device = peers
+            .filter(|p| p.last_received == now)
+            .filter_map(|p| DeviceId::from_reference(p.device.as_bytes()))
+            .find(sent);
+        let Some(d) = device else { return };
+        let beside = self.parts.transport.reached().iter().any(|p| p.device == d && !p.proven);
+        self.parts.transport.whose(from, d, kind == Some(MessageKind::Packet.value()));
+        if beside {
+            // What went out before may have gone to somebody else only, who
+            // repeats what the device once said.
+            self.repeat(d);
+        }
     }
 
     /// Asks the core for everything it has, until it has nothing.

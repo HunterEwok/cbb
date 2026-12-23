@@ -27,7 +27,7 @@ run() {
 	env -u CBB_TEST_AHEAD_FILE -u CBB_RELEASE_ROOTS -u CBB_HELPER -u CBB_TEST_ATTEST_ROOTS -u CBB_TEST_TPM_ROOTS -u CBB_TEST_BLUEZ -u CBB_TEST_GROUP \
 		CBB_STATE="$work/state" CBB_RELEASE_DIR="$work/rel" "$@" >"$work/without" 2>&1 && echo "exit 0" >>"$work/without" || echo "exit $?" >>"$work/without"
 	CBB_TEST_AHEAD_FILE="$work/ahead-far" CBB_RELEASE_ROOTS="$work/roots.pem" CBB_HELPER="$work/no-such-helper" \
-		CBB_TEST_ATTEST_ROOTS="$work/roots.pem" CBB_TEST_TPM_ROOTS="$work/roots.pem" CBB_TEST_BLUEZ="unix:path=$work/bus" CBB_TEST_GROUP=1 \
+		CBB_TEST_ATTEST_ROOTS="$work/roots.pem" CBB_TEST_TPM_ROOTS="$work/roots.pem" CBB_TEST_BLUEZ="unix:path=$work/bus" CBB_TEST_GROUP=host \
 		CBB_STATE="$work/state" CBB_RELEASE_DIR="$work/rel" "$@" >"$work/with" 2>&1 && echo "exit 0" >>"$work/with" || echo "exit $?" >>"$work/with"
 	if ! cmp -s "$work/without" "$work/with" || grep -qi "test hooks" "$work/with"; then
 		echo "$*: the test hooks changed what it does" >&2

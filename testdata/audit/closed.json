@@ -1204,7 +1204,7 @@
    },
    {
     "lang": "rust",
-    "file": "member/src/tls.rs",
+    "file": "engine/src/cpb/lan/tests.rs",
     "name": "handshake_has_one_deadline"
    },
    {
@@ -1234,7 +1234,7 @@
    },
    {
     "lang": "rust",
-    "file": "member/src/tls.rs",
+    "file": "engine/src/cpb/lan/tests.rs",
     "name": "handshake_has_one_deadline"
    },
    {
@@ -1264,7 +1264,7 @@
    },
    {
     "lang": "rust",
-    "file": "member/src/tls.rs",
+    "file": "engine/src/cpb/lan/tests.rs",
     "name": "handshake_has_one_deadline"
    },
    {
@@ -1294,7 +1294,7 @@
    },
    {
     "lang": "rust",
-    "file": "member/src/tls.rs",
+    "file": "engine/src/cpb/lan/tests.rs",
     "name": "handshake_has_one_deadline"
    },
    {
@@ -1361,6 +1361,31 @@
     "lang": "rust",
     "file": "core/src/names/tests.rs",
     "name": "devices_have_names_that_show_as_they_are"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-110",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/bus/link/tests.rs",
+    "name": "strangers_are_few"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/bus/link/tests.rs",
+    "name": "what_a_stranger_may_do"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-113",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "engine/tests/lan.rs",
+    "name": "a_group_that_ended_has_no_connection"
    }
   ]
  },
@@ -1495,6 +1520,21 @@
   ]
  },
  {
+  "id": "cbb-audit-132",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/bus/link/tests.rs",
+    "name": "what_a_stranger_may_do"
+   },
+   {
+    "lang": "rust",
+    "file": "engine/src/cpb/lan/tests.rs",
+    "name": "a_stranger_hears_nothing"
+   }
+  ]
+ },
+ {
   "id": "cbb-audit-134",
   "tests": [
    {
@@ -1591,6 +1631,16 @@
     "lang": "kotlin",
     "file": "apps/android/app/src/test/kotlin/tools/cbb/PermitsTest.kt",
     "name": "anEndedActionLeavesTheOthersPermission"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-145",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/bus/link/tests.rs",
+    "name": "dials_grow_rare"
    }
   ]
  },

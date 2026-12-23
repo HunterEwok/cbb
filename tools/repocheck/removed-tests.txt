@@ -1574,7 +1574,6 @@ internal/service/alone_test.go TestAloneMemberAwayXHTTP D-160: the member of 0.6
 internal/service/alone_test.go TestAloneQuickActions D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
 internal/service/alone_test.go TestAloneRemotePaste D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
 internal/service/alone_test.go TestAloneRootless D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
-internal/service/alone_test.go TestListenDialed D-160: the member of 0.6 is gone; the tests of what the service does run on the ready-made group (internal/service)
 internal/service/aloneadmin_test.go TestAloneAdminCommands D-160: the admin commands of 0.6 are gone; member/src/service/orders/tests.rs checks the commands on the bus
 internal/service/aloneadmin_test.go TestAloneOwnActions D-160: the admin commands of 0.6 are gone; member/src/service/orders/tests.rs checks the commands on the bus
 internal/service/aloneinvite_test.go TestAloneInvite D-160: the invitation and the guest tunnel of 0.6 are gone; joining is the bus's
@@ -1594,7 +1593,6 @@ internal/service/aloneroot_test.go TestAloneRelayRoot D-160: the root, the hub a
 internal/service/aloneroot_test.go TestAloneRoot D-160: the root, the hub and the relay of 0.6 are gone; the group is the bus's, hubs come with the paths over the internet (docs/bus.md, "Not built")
 internal/service/aloneroot_test.go TestAloneRootWindow D-160: the root, the hub and the relay of 0.6 are gone; the group is the bus's, hubs come with the paths over the internet (docs/bus.md, "Not built")
 internal/service/aloneroot_test.go TestAloneTakeover D-160: the root, the hub and the relay of 0.6 are gone; the group is the bus's, hubs come with the paths over the internet (docs/bus.md, "Not built")
-internal/service/alonesteady_test.go TestAloneSteadyPeers D-160: the member links of 0.6 are gone; back with the local network's transport (docs/bus.md, "Not built")
 internal/service/compat_test.go TestPreviousRelease D-160: a device of 0.6 does not work with this one (D-161); back once a release on the bus is out
 internal/service/drill_test.go TestDrillRemovedStaysOut D-160: the backups and the removal of 0.6 are gone; removing and recovery are the bus's
 internal/service/drill_test.go TestDrillRestoreFromYesterday D-160: the backups and the removal of 0.6 are gone; removing and recovery are the bus's
@@ -1634,7 +1632,6 @@ internal/service/service_test.go TestAnAdminRemovesAnAdmin D-160: the members, t
 internal/service/service_test.go TestAwayDuringTakeover D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestConcurrentPairs D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestDevicesAndRevoke D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
-internal/service/service_test.go TestFallbackDial D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestFreezeAnAdmin D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestJoinAClosedWindow D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestJoinFindsTheWindow D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
@@ -1643,11 +1640,9 @@ internal/service/service_test.go TestJoinWaitsForASecondWindow D-160: the member
 internal/service/service_test.go TestLinuxMemberWithoutCAKeys D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestMacsListen D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestNoGroupSaysItsPort D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
-internal/service/service_test.go TestOneConnectionBetweenTwo D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestPairingAcrossARenewal D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestPairingWindow D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestRenewal D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
-internal/service/service_test.go TestRestartWithANewPort D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestSecondTakeover D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestTakeover D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
 internal/service/service_test.go TestTakeoverUndone D-160: the members, the pairing and the records of 0.6 are gone; the tests of what the service does run on the ready-made group
@@ -1805,8 +1800,6 @@ member/src/huballow.rs off_until_its_user_turns_it_on D-160: the hub setting of 
 member/src/hubport.rs a_port_no_longer_needed_and_who_may_open_one D-160: the hub's port of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
 member/src/hubport.rs opens_asks_and_closes D-160: the hub's port of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
 member/src/hubport.rs the_systems_firewalls D-160: the hub's port of 0.6 is gone; hubs come with the paths over the internet (docs/bus.md, "Not built")
-member/src/interfaces.rs only_the_listed_devices D-160: the service opens no port yet; back with the local network's transport (docs/bus.md, "Not built")
-member/src/interfaces.rs parses_the_list D-160: the service opens no port yet; back with the local network's transport (docs/bus.md, "Not built")
 member/src/join/tests.rs a_declined_device_ends_its_attempt D-160: joining on the records of 0.6 is gone; joining is the bus's
 member/src/join/tests.rs a_device_joins_a_home_window_over_tls D-160: joining on the records of 0.6 is gone; joining is the bus's
 member/src/join/tests.rs a_device_joins_by_an_invitation_over_tls D-160: joining on the records of 0.6 is gone; joining is the bus's
@@ -2062,7 +2055,6 @@ member/src/set.rs a_group_before_0_6_moves_aside D-160: the group folder of 0.6 
 member/src/set.rs a_set_is_saved_and_read_back_under_its_local_key D-160: the group folder of 0.6 is erased unread (D-161, engine/src/erase.rs)
 member/src/set.rs an_apps_key_wraps_the_local_key D-160: the group folder of 0.6 is erased unread (D-161, engine/src/erase.rs)
 member/src/set.rs the_local_key_is_made_once_and_kept D-160: the group folder of 0.6 is erased unread (D-161, engine/src/erase.rs)
-member/src/settings.rs reads_the_last_line_of_a_key D-160: the settings file of the 0.6 member is gone
 member/src/status_text.rs the_key_level_a_stale_list_and_two_admissions_are_said D-160: the_key_level_is_said checks the line that stays; a stale list and two admissions are of 0.6
 member/src/status_text.rs unreached D-160: what the status said of the 0.6 records is gone
 member/src/sync.rs standing_and_the_line_follow_the_switches D-160: the member's sync of 0.6 is gone; the engine syncs on the bus (engine/tests/cpb.rs)

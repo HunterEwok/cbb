@@ -27,6 +27,7 @@ Rust interface; no C is built.
 | `records` | The trait `Records`: what a device keeps between starts. |
 | `sealed` | How a store seals the records. |
 | `transport` | The trait `Transport`: how messages of the bus travel. |
+| `link` | The rules of the connections over the local network, without a socket. |
 | `node` | Drives the bus: gives it what came and gives out what it has, turns transfers into whole messages. |
 | `message` | The messages of CBB. |
 | `clip` | The rule of the current copy, without input or output. |
@@ -76,6 +77,8 @@ the state folder of the service or the folder of the app.
 - **A folder that does not open whole** opens not at all, and its files stay as they are. The device
   is in its group still, exchanges nothing, and gives the error for everything about the group; the
   service and the app go on.
+- **No copy is written.** The clipboard stays in memory. A copy that did not reach another device
+  before this one stopped is lost.
 - **Backups.** A device that starts from older records looks to its group like a copied key, and
   stops. So the folder stays out of the iPhone's, the watch's and Android's backups and out of Time
   Machine. The other systems have no mark that all backup programs read: exclude the folder there
@@ -88,6 +91,35 @@ the state folder of the service or the folder of the app.
 | `records/key` | The system does not give the key back: another TPM or key store, or one that does not answer now. |
 | `records/in_use` | Another program has the folder. |
 | `records/files` | The system refuses to read or write a file; `details` has its error. |
+
+## Over the local network
+
+`engine/src/cpb/lan.rs` carries the bus between any two devices: TCP with TLS 1.3, ALPN `cbb/5`, the
+certificates made for one connection. The TLS only hides the traffic from who listens; who is in the
+group the bus proves. `cbb_core::bus::link` has the rules, `lan.rs` the sockets and the threads.
+
+- **A message** goes with its length before it, 4 bytes, big-endian; at most 256 KiB. A length of 0
+  is a sign of life. A connection sends one after 5 seconds without a message, and ends after 15
+  seconds without anything from the other end.
+- **Who speaks first.** The end that connected sends its announcement at once. The other end says
+  nothing of its own until the bus took an announcement of a device of the group from that
+  connection; then it answers with its own. A stranger has 10 seconds, 8 messages of at most 32 KiB,
+  and no more than 4 connections from one address and 16 in all.
+- **Whose a connection is.** An announcement names a device; anybody who heard it can repeat it. The
+  first packet that opens under the keys of the session proves the device. Only then is it online.
+  Until then a message to it goes over every connection that names it.
+- **One connection** stays between two devices that connected to each other: the one whose
+  certificate has the lesser SHA-256. The other one ends after 2 seconds.
+- **Connecting.** The caller names places, up to 1,024, each with up to 8 addresses (`host.found`,
+  `cbb service -peer`). A place where nobody answers is tried again after 1 second, then twice as
+  long each time, up to 60.
+- **From where.** Only private, link-local and loopback addresses, and `100.64.0.0/10` when
+  `CBB_HOME_CGNAT` is `1`. With `CBB_INTERFACES` a connection counts only when it arrives on one of
+  those interfaces, from its own network.
+- **The port** is 8764, or `CBB_PORT`. When another program has it, the service opens a free one and
+  says so in its log and in the `port` of its [status](core-api.md).
+- **The end.** A device that is out of the group, or whose group ended, closes its connections and
+  its port. The host of a group that ended stays, to tell the others.
 
 ## Joining the exchange
 
@@ -190,13 +222,12 @@ this table.
 
 **CBB has not written it yet.** This waits for nothing outside:
 
-- a transport over the local network;
+- finding the devices of the local network by mDNS: a device connects to the addresses it is given;
 - images, files and secrets, and texts over 64 KiB, by `get` and `range`;
 - group settings and admins;
 - commands: paste, actions, mute;
 - turning the exchange off on this device, for good or for a while, and leaving a group;
 - a device's name at joining, and everything allowed on it by default (D-152);
-- the port and the interfaces of this device, which `CBB_PORT` and `CBB_INTERFACES` set;
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;
 - the proof that a device's key is in its hardware;
@@ -213,4 +244,6 @@ this table.
 covers loss, order, restarts, a host that is off, and records that fail; 60 random runs mix them. The
 group is made beforehand
 ([testdata/bus](../testdata/bus/README.md)). `engine/tests/disk.rs` starts devices of it from a folder
-and cuts the power in the middle of their writes.
+and cuts the power in the middle of their writes. `engine/tests/lan.rs` connects engines over real
+sockets, and `internal/service/lan_test.go` whole services; `core/src/bus/link/tests.rs` plays two
+devices that connect to each other in 399 orders.

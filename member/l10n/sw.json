@@ -534,6 +534,8 @@
  "cbb agent takes no arguments": "cbb agent haichukui hoja",
  "cbb: unknown command \"cbb\"; the command comes right after the program: cbb {}": "cbb: amri isiyojulikana \"cbb\"; amri huja mara baada ya programu: cbb {}",
  "cbb: unknown command {}; cbb help lists the commands": "cbb: amri isiyojulikana {}; cbb help huorodhesha amri",
+ "{} is not host:port": "{} si host:port",
+ "{} has no address": "{} haina anwani",
  "the port is a number": "mlango ni nambari",
  "unknown argument {}; see cbb help": "hoja isiyojulikana {}; tazama cbb help",
  "the device name must be 1 to 64 bytes without control characters": "jina la kifaa lazima liwe baiti 1 hadi 64 bila herufi za udhibiti",

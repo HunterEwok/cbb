@@ -34,8 +34,9 @@ fn start(group: &Group, me: usize) -> Start {
         parts,
         room: Room::group(4),
         times: Times::default(),
-        clock: Box::new(move || since.elapsed().as_millis() as u64 + 1),
+        clock: Arc::new(move || since.elapsed().as_millis() as u64 + 1),
         door,
+        lan: None,
     }
 }
 
@@ -64,8 +65,14 @@ impl World {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let socket = dir.join("cbb.sock");
-        let cfg =
-            Config { state_dir: dir.clone(), socket_name: socket.display().to_string(), socket, name: "desk".into() };
+        let cfg = Config {
+            state_dir: dir.clone(),
+            socket_name: socket.display().to_string(),
+            socket,
+            name: "desk".into(),
+            port: None,
+            peers: Vec::new(),
+        };
         let start = member.then(|| start(&group, me));
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let l = lines.clone();
