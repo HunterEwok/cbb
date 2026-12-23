@@ -15,6 +15,7 @@ use cbb_core::bus::error::Error;
 use cbb_core::bus::member::{About, Member, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::records::Records as _;
+use cbb_engine::cpb::content::Shelf;
 use cbb_engine::cpb::disk::{Disk, Vault, Wrapped};
 use cbb_engine::whole::faults::{self, How};
 use group::{Group, HOST, ONE, TWO};
@@ -131,4 +132,54 @@ fn a_power_cut_at_any_step_costs_the_device_nothing() {
         }
     }
     assert!(cuts > 10, "{cuts} cuts");
+}
+
+/// Names the folder for the process that [`a_hard_stop_leaves_no_content`]
+/// starts.
+const STOPS: &str = "CBB_TEST_STOPS_IN";
+
+/// A process that ends with no chance to clean up leaves the sealed content
+/// of a copy, and of one half written. The next start removes both.
+#[test]
+fn a_hard_stop_leaves_no_content() {
+    let secret = b"the content of a file".repeat(9000);
+    if let Some(folder) = std::env::var_os(STOPS) {
+        let disk = Disk::open(Path::new(&folder), &File).expect("the folder opens").expect("a group");
+        let shelf = Shelf::new(disk.folder().to_owned());
+        let outgoing = || {
+            let mut o = shelf.outgoing(u64::MAX).expect("a file for the content");
+            o.part("text/plain", "a.txt").and_then(|()| o.write(&secret)).expect("the content is written");
+            o
+        };
+        shelf.put(outgoing()).expect("a copy");
+        let _half = outgoing();
+        std::process::abort();
+    }
+    let dir = Dir::new("content");
+    let g = Group::new();
+    dir.fill(&g, ONE);
+    let folder = Disk::open(&dir.0, &File).unwrap().unwrap().folder().to_owned();
+    let files = || {
+        let all = std::fs::read_dir(&folder).unwrap().map(|f| f.unwrap().path());
+        all.partition::<Vec<_>, _>(|f| f.extension().is_some_and(|e| e == "content"))
+    };
+    let (none, mut records) = files();
+    assert_eq!(none.len(), 0);
+    let test = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "a_hard_stop_leaves_no_content"])
+        .env(STOPS, &dir.0)
+        .output()
+        .unwrap();
+    let (left, _) = files();
+    assert!(!test.status.success() && left.len() == 2, "{}: {left:?}", String::from_utf8_lossy(&test.stderr));
+    for f in &left {
+        let sealed = std::fs::read(f).unwrap();
+        assert!(sealed.len() > 100_000 && !sealed.windows(20).any(|w| w == &secret[..20]), "{f:?} is not sealed");
+    }
+    let disk = Disk::open(&dir.0, &File).expect("the folder opens").expect("the group is there");
+    let (left, mut after) = files();
+    records.sort();
+    after.sort();
+    assert_eq!((left, after), (vec![], records), "the content is gone, and nothing else");
+    drop(disk);
 }
