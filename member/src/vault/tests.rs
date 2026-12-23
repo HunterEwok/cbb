@@ -94,11 +94,22 @@ fn the_tpm_keeps_the_key_and_gives_it_back() {
 fn a_computer_without_hardware_keeps_the_key_in_a_file_and_says_why() {
     let (h, lines) = hardware(None);
     assert_eq!(h.wrap(&[7; 32]).unwrap(), None);
-    // The fake TPM seals no single zero byte.
+    // The fake helper has no TPM for the byte 0, and no right to it for 1.
     let (f, said) = hardware(Some(fake(Lines::default())));
     assert_eq!(f.wrap(&[0]).unwrap(), None);
+    assert_eq!(f.wrap(&[1]).unwrap(), None);
     assert!(lines.lock().unwrap()[0].ends_with("lies in a file: there is no cbb-helper"));
-    assert!(said.lock().unwrap()[0].ends_with("lies in a file: the TPM: gone"));
+    let said = said.lock().unwrap();
+    assert!(said[0].ends_with("lies in a file: this computer has no TPM or Secure Enclave"), "{said:?}");
+    assert!(said[1].ends_with("lies in a file: the TPM: permission denied"), "{said:?}");
+}
+
+#[test]
+fn a_tpm_that_fails_never_puts_the_key_into_a_file() {
+    let (h, lines) = hardware(Some(fake(Lines::default())));
+    assert_eq!(h.wrap(&[2]).unwrap_err(), "the TPM: gone");
+    assert!(h.wrap(&[3]).unwrap_err().contains("gave no reason"));
+    assert!(lines.lock().unwrap().is_empty(), "no word of a file");
 }
 
 #[test]

@@ -454,10 +454,13 @@ pub(crate) mod tests {
             ("key-public", Some("short"), _) => serde_json::json!({"key_tpm": "short", "public": "BQEC"}),
             ("key-public", Some("none"), _) => serde_json::json!({}),
             ("key-sign", ..) => return b"signed".to_vec(),
-            ("seal", ..) if req.get("secret").and_then(|s| s.as_str()) == Some("AA==") => {
-                serde_json::json!({"why": "the TPM: gone"})
-            }
-            ("seal", ..) => serde_json::json!({"tpm": req["secret"]}),
+            ("seal", ..) => match req.get("secret").and_then(|s| s.as_str()) {
+                Some("AA==") => serde_json::json!({"reason": "none"}),
+                Some("AQ==") => serde_json::json!({"reason": "denied", "why": "the TPM: permission denied"}),
+                Some("Ag==") => serde_json::json!({"reason": "failed", "why": "the TPM: gone"}),
+                Some("Aw==") => serde_json::json!({}),
+                _ => serde_json::json!({"tpm": req["secret"]}),
+            },
             ("unseal", _, Some("empty")) => serde_json::json!({}),
             ("unseal", ..) => serde_json::json!({"secret": req["tpm"]}),
             _ => serde_json::json!({"key_tpm": tpm, "public": PUBLIC}),

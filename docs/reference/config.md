@@ -48,7 +48,7 @@ A variable set in the process environment takes precedence over the same key in 
 | `CBB_ROOTLESS` | `cbb` on Linux | `1` (set by rootless systemd user units) switches `cbb` to user-owned paths (`$XDG_RUNTIME_DIR/cbb`, `~/.config/cbb`, `~/.local/state/cbb`) and prevents the device from acting as main device, admin, or hub. Unset, running `cbb` from `~/.local/bin` enables rootless mode automatically. |
 | `CBB_SOCKET` | `cbb`, Mac app | Override the control socket path. |
 | `CBB_STATE` | `cbb` | Override the state directory path. |
-| `CBB_TPM` | Service on Linux, Windows, macOS | `off` creates new member and admin keys in files instead of a TPM 2.0 or Mac Secure Enclave (existing hardware keys stay in hardware). Unset uses hardware keys when available ([Keys and attestation](../guide/keys.md)). |
+| `CBB_TPM` | Service on Linux, Windows, macOS | `off` creates new member and admin keys in files instead of a TPM 2.0 or Mac Secure Enclave (existing hardware keys stay in hardware). Unset uses hardware keys when available; hardware that is there and fails is an error ([Keys and attestation](../guide/keys.md)). |
 
 ### Servers and infrastructure
 

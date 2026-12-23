@@ -37,7 +37,10 @@ struct Sealed {
     tpm: Option<serde_json::Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     se: Option<serde_json::Value>,
-    /// Why the hardware sealed nothing.
+    /// Why the TPM sealed nothing: the case (Go's group.TPMOff and the ones
+    /// after it), and what failed.
+    #[serde(default, skip_serializing)]
+    reason: String,
     #[serde(default, skip_serializing)]
     why: String,
 }
@@ -88,11 +91,15 @@ impl Vault for Hardware {
             return Ok(Some(Wrapped { by: "secure-enclave".into(), key }));
         }
         let Some(helper) = &self.helper else { return in_file("there is no cbb-helper") };
-        // A helper that does not answer is an error: the key never goes into
-        // a file because of one.
+        // A helper that does not answer and a TPM that fails are errors: the
+        // key never goes into a file because of one.
         let sealed = self.ask("seal", helper, &Sealed { secret: key.to_vec(), ..Default::default() })?;
         if sealed.tpm.is_none() {
-            return in_file(&sealed.why);
+            return match sealed.reason.as_str() {
+                "off" | "none" | "denied" => in_file(&sealed.why),
+                _ if sealed.why.is_empty() => Err("the helper sealed nothing and gave no reason".into()),
+                _ => Err(sealed.why),
+            };
         }
         let kept = Sealed { secret: Vec::new(), ..sealed };
         let key = serde_json::to_vec(&kept).map_err(|e| e.to_string())?;

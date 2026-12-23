@@ -131,6 +131,32 @@ func WhyNotHardware() string {
 	return ""
 }
 
+// Why a TPM sealed nothing. Only a TPM that failed is an error for cbb; with
+// the others the secret stays in a file.
+const (
+	TPMOff    = "off"
+	TPMNone   = "none"
+	TPMDenied = "denied"
+	TPMFailed = "failed"
+)
+
+// WhyNotSealed tells why Seal returned nil, nil: the case, and what failed.
+func WhyNotSealed() (reason, why string) {
+	if os.Getenv(TPMEnv) == "off" {
+		return TPMOff, TPMEnv + " is off"
+	}
+	_, err := theTPM()
+	switch {
+	case errors.Is(err, tpmkey.ErrNoTPM):
+		return TPMNone, ""
+	case errors.Is(err, os.ErrPermission):
+		return TPMDenied, "the TPM: " + err.Error()
+	case err != nil:
+		return TPMFailed, "the TPM: " + err.Error()
+	}
+	return TPMFailed, "the TPM sealed nothing"
+}
+
 // loadTPMKey loads a key that the identity file keeps as a TPM blob.
 func loadTPMKey(b *tpmkey.Blob) (crypto.Signer, error) {
 	t, err := theTPM()

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 5cfbf1946359 -->
+<!-- source: 2a2079f5f543 -->
 # Funguo na uthibitisho
 
 Kwa yeyote anayetaka kuelewa kila kifaa kinahifadhi wapi funguo zake za kriptografia, jinsi vifaa vinavyothibitisha kuwa funguo zao ziko kwenye maunzi ya usalama, na lini **kuhitaji uthibitisho** katika kikundi chake. Kwa vipimo kamili vya mtandao, tazama [Itifaki](../protocol.md), sehemu ya 17, na [Kriptografia](../cryptography.md).
@@ -27,6 +27,8 @@ Orodha ya vifaa kwenye programu na safu ya `KEYS` ya `cbb status` huonyesha ngaz
 iPhone iliyojiunga na kikundi chake kwa toleo la kabla ya 0.6.4 huhifadhi ufunguo wake wa mwanachama kwenye keychain, si kwenye Secure Enclave, hadi itakapoondoka kwenye kikundi; programu huunda ufunguo huo tena kwenye Secure Enclave kabla haijajiunga tena. Rekodi yake bado inasema `hardware`.
 
 Kuweka `CBB_TPM=off` kwenye kompyuta huweka funguo mpya zinazotengenezwa kwenye faili badala ya maunzi. Kontena la Docker hukataa kushikilia funguo za kifaa kikuu au za msimamizi isipokuwa uweke `CBB_KEYS_IN_FILE=yes` katika mazingira yake.
+
+Kompyuta huweka ufunguo kwenye faili pale tu inapokuwa haina TPM wala Secure Enclave, `cbb` inapokuwa haina ruhusa ya kufungua TPM (kama katika usakinishaji mwingi bila root), au ukiweka `CBB_TPM=off`. Ikiwa maunzi yapo lakini yameshindwa kufanya kazi, `cbb` huripoti hitilafu na haiandiki ufunguo wowote kwenye faili.
 
 ### Ufunguo wa urejeshaji
 

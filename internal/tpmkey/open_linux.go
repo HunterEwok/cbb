@@ -4,6 +4,7 @@
 package tpmkey
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -12,7 +13,7 @@ import (
 )
 
 func openDevice() (transport.TPMCloser, error) {
-	if _, err := os.Stat(Device); err != nil {
+	if _, err := os.Stat(Device); errors.Is(err, os.ErrNotExist) {
 		return nil, ErrNoTPM
 	}
 	t, err := linuxtpm.Open(Device)

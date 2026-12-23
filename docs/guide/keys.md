@@ -39,6 +39,10 @@ Setting `CBB_TPM=off` on a computer keeps newly generated keys in files instead 
 Docker container refuses to hold main or admin keys unless you set `CBB_KEYS_IN_FILE=yes` in its
 environment.
 
+A computer keeps a key in a file only when it has no TPM or Secure Enclave, when `cbb` may not open
+the TPM (as in most rootless installs), or with `CBB_TPM=off`. If the hardware is there and fails,
+`cbb` reports the error and writes no key into a file.
+
 ### The recovery key
 
 When you create a group, Connect Beyond Borders derives the group's **recovery key** (an ECDSA
