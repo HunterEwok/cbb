@@ -77,8 +77,8 @@
         <translation>开启</translation>
     </message>
     <message>
-        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>手机不在本地网络中时，它通过你自己的中心节点的 WireGuard 隧道同步；中心节点是群组中用 cbb global hub 设置的一台电脑，它的端口可从互联网访问，但只能通过带有群组密钥的 WireGuard。中心节点会在这部手机下次连接到中心节点的本地网络后回应它。数据不会去往别处，没有隧道就没有连接。关闭它会让这部手机忘记它的隧道密钥。</translation>
+        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
+        <translation>当此设备不在本地网络中时，会通过你群组自己的中心节点同步，端到端加密。</translation>
     </message>
 </context>
 <context>
@@ -1179,16 +1179,8 @@
         <translation>重新检查密钥</translation>
     </message>
     <message>
-        <source>Connected to the hub %1 through the tunnel.</source>
-        <translation>已通过隧道连接到中心节点 %1。</translation>
-    </message>
-    <message>
-        <source>Connected to the hub through the tunnel.</source>
-        <translation>已通过隧道连接到中心节点。</translation>
-    </message>
-    <message>
-        <source>Connecting to the hub through the tunnel…</source>
-        <translation>正在通过隧道连接到中心节点…</translation>
+        <source>Connecting to the hub…</source>
+        <translation>正在连接中心节点…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1299,6 +1291,14 @@
         <translation>手机还没有密钥。下拉可再次检查。</translation>
     </message>
     <message>
+        <source>Through the hub %1.</source>
+        <translation>通过中心节点 %1。</translation>
+    </message>
+    <message>
+        <source>Through your hub.</source>
+        <translation>通过你的中心节点。</translation>
+    </message>
+    <message>
         <source>Turn Internet off</source>
         <translation>关闭“互联网”</translation>
     </message>
@@ -1319,8 +1319,8 @@
         <translation>在 %1 上输入剪贴板内容</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
-        <translation>正在等待中心节点：在中心节点的本地网络中打开一次应用。</translation>
+        <source>Waiting for the hub.</source>
+        <translation>正在等待中心节点。</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1633,89 +1633,10 @@
     </message>
 </context>
 <context>
-    <name>RelayDialog</name>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>在此中继相遇</translation>
-    </message>
-    <message>
-        <source>Meet at this relay?</source>
-        <translation>在此中继相遇？</translation>
-    </message>
-    <message>
-        <source>The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group's own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.</source>
-        <translation>剪贴板在设备之间保持端到端加密：中继无法读取它，也无法冒充设备。但在设备使用中继时，它确实会知道群组中哪些设备在线及其互联网地址，以及哪些设备彼此通信、何时以及发送多少。群组自己的中心节点不会泄露这些信息。请使用你自己运行的中继，或其运营者值得你托付这些信息的中继。</translation>
-    </message>
-</context>
-<context>
     <name>RelayPage</name>
-    <message>
-        <source>At the relay: no other device of the group is there now.</source>
-        <translation>在中继处：现在没有群组的其他设备。</translation>
-    </message>
-    <message>
-        <source>At the relay; devices of the group there: %1.</source>
-        <translation>在中继处；群组在那里的设备：%1。</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>盲中继</translation>
-    </message>
-    <message>
-        <source>Connecting to the relay…</source>
-        <translation>正在连接中继…</translation>
-    </message>
-    <message>
-        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
-        <translation>适用于没有集线器的群组：设备通过互联网在中继相遇。默认关闭。</translation>
-    </message>
-    <message>
-        <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
-        <translation>按 cbb relay 打印的格式填写中继的地址（含端口）和密钥，或两者都留空。</translation>
-    </message>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>在此中继相遇</translation>
-    </message>
     <message>
         <source>Off</source>
         <translation>关</translation>
-    </message>
-    <message>
-        <source>Off: this phone meets nobody at a relay.</source>
-        <translation>关闭：这部手机不在中继处与任何设备相遇。</translation>
-    </message>
-    <message>
-        <source>Project server</source>
-        <translation>项目服务器</translation>
-    </message>
-    <message>
-        <source>Relay address, such as 198.51.100.9:8764</source>
-        <translation>中继地址，例如 198.51.100.9:8764</translation>
-    </message>
-    <message>
-        <source>Relay key, 44 characters</source>
-        <translation>中继密钥，44 个字符</translation>
-    </message>
-    <message>
-        <source>Renew the group's keys for sync over the internet</source>
-        <translation>续期群组用于通过互联网同步的密钥</translation>
-    </message>
-    <message>
-        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>群组用于通过互联网同步的密钥已过期：在这部手机用主设备密钥续期之前，它的中继和中心节点不接受任何设备。</translation>
-    </message>
-    <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
-        <translation>群组的主设备为所有设备设置中继；通过互联网同步开启时，这部手机在那里与其他设备会合。</translation>
-    </message>
-    <message>
-        <source>Waiting: the relay works while the app syncs.</source>
-        <translation>等待中：应用同步时中继才工作。</translation>
-    </message>
-    <message>
-        <source>Your own server</source>
-        <translation>你自己的服务器</translation>
     </message>
 </context>
 <context>
@@ -1778,10 +1699,6 @@
     <message>
         <source>As the phone</source>
         <translation>跟随手机</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>盲中继</translation>
     </message>
     <message>
         <source>Change the admin PIN</source>
@@ -1943,18 +1860,6 @@
         <translation>%1 不是此群组的设备。</translation>
     </message>
     <message>
-        <source>A change of the group's main device is on its way.</source>
-        <translation>群组主设备的更换即将生效。</translation>
-    </message>
-    <message>
-        <source>A copy waits until this device learns which device sent it.</source>
-        <translation>有一份副本在等待，直到此设备得知是哪台设备发送的。</translation>
-    </message>
-    <message>
-        <source>Add a phone or a computer.</source>
-        <translation>添加一部手机或一台电脑。</translation>
-    </message>
-    <message>
         <source>Also</source>
         <translation>另外</translation>
     </message>
@@ -1963,36 +1868,16 @@
         <translation>一个错误使此设备上的群组停止。</translation>
     </message>
     <message>
-        <source>Ask the group's owner to let it have secrets.</source>
-        <translation>请群组的所有者允许它接收机密内容。</translation>
-    </message>
-    <message>
         <source>Ask the group's owner to restore its rights.</source>
         <translation>请群组的所有者恢复它的权限。</translation>
-    </message>
-    <message>
-        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
-        <translation>在主设备作出决定前已被阻止：%1。两位管理员以不同方式接纳了它们。</translation>
     </message>
     <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 已可用。</translation>
     </message>
     <message>
-        <source>Check that the hub is on and online.</source>
-        <translation>请确认中心节点已开机并联网。</translation>
-    </message>
-    <message>
         <source>Check the address.</source>
         <translation>请检查地址。</translation>
-    </message>
-    <message>
-        <source>Check the internet connection; CBB tries again by itself.</source>
-        <translation>请检查网络连接；CBB 会自动重试。</translation>
-    </message>
-    <message>
-        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>在中心节点开机时将其连接到中心节点的本地网络一次：之后它在任何地方都能连接中心节点。</translation>
     </message>
     <message>
         <source>Connected, but no other device of the group is online.</source>
@@ -2001,18 +1886,6 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>此设备已有 %1 天没有遇到它的群组。</translation>
-    </message>
-    <message>
-        <source>Devices on the local network cannot connect to this one: %1.</source>
-        <translation>本地网络中的设备无法连接到此设备：%1。</translation>
-    </message>
-    <message>
-        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
-        <translation>设备在开启“互联网”的情况下连接一次其本地网络后，即可通过互联网连接它。</translation>
-    </message>
-    <message>
-        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
-        <translation>通过互联网连接的设备可能无法连接到它；CBB 会自动重试。</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2027,32 +1900,12 @@
         <translation>“互联网”已打开，但群组没有中心节点。</translation>
     </message>
     <message>
-        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
-        <translation>“互联网”已开启，但此设备尚未连接过中心节点的本地网络。</translation>
-    </message>
-    <message>
-        <source>Keep this device on near the group's other devices until it arrives.</source>
-        <translation>在更换到达前，让此设备保持开启并靠近群组的其他设备。</translation>
-    </message>
-    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>在此设备上退出群组，然后重新加入。</translation>
     </message>
     <message>
-        <source>Let CBB through this computer's firewall.</source>
-        <translation>在这台电脑的防火墙中允许 CBB。</translation>
-    </message>
-    <message>
-        <source>Make a new group and join your devices to it.</source>
-        <translation>新建一个群组，并把你的设备加入其中。</translation>
-    </message>
-    <message>
         <source>Make one of your computers the hub, on its page in the app.</source>
         <translation>在应用中打开你某台电脑的页面，将它设为中心节点。</translation>
-    </message>
-    <message>
-        <source>Move the group to a new main device with the group's recovery key.</source>
-        <translation>用群组的恢复密钥把群组移到新的主设备。</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2065,14 +1918,6 @@
     <message>
         <source>Offline: %1.</source>
         <translation>离线：%1。</translation>
-    </message>
-    <message>
-        <source>On the group's main device, decide in its alerts.</source>
-        <translation>在群组的主设备上，于其提醒中作出决定。</translation>
-    </message>
-    <message>
-        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
-        <translation>在主设备上亲自接纳该设备、将其移除，或撤销两位管理员中的一位。</translation>
     </message>
     <message>
         <source>Restart this device. To see the cause, turn on Show error details.</source>
@@ -2103,20 +1948,8 @@
         <translation>这台设备或群组中另一台设备的日期或时间不正确。</translation>
     </message>
     <message>
-        <source>The forwarder does not take this hub.</source>
-        <translation>转发器未接受此中心节点。</translation>
-    </message>
-    <message>
         <source>The group has records of a newer version.</source>
         <translation>群组中有较新版本的记录。</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets to this device.</source>
-        <translation>群组不会向此设备发送机密内容。</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets until its owner decides.</source>
-        <translation>在所有者做出决定之前，群组不会发送任何机密。</translation>
     </message>
     <message>
         <source>The group sends nothing to this device.</source>
@@ -2139,38 +1972,6 @@
         <translation>交换因群组的记录而停止。</translation>
     </message>
     <message>
-        <source>The group's recovery key was used twice, so the group stopped for good.</source>
-        <translation>群组的恢复密钥被使用了两次，因此群组已永久停止。</translation>
-    </message>
-    <message>
-        <source>The hub %1 does not answer.</source>
-        <translation>中心节点 %1 没有响应。</translation>
-    </message>
-    <message>
-        <source>The list of the forwarders' entry points is out of date.</source>
-        <translation>转发器的入口列表已过期。</translation>
-    </message>
-    <message>
-        <source>The main device's key signed two different histories, so the group stopped.</source>
-        <translation>主设备的密钥签署了两份不同的历史，因此群组已停止。</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>主设备的记录在等待尚无设备转发的记录。</translation>
-    </message>
-    <message>
-        <source>The relay does not answer.</source>
-        <translation>中继没有响应。</translation>
-    </message>
-    <message>
-        <source>The tunnel to the hub %1 does not get through.</source>
-        <translation>通往中心节点 %1 的隧道无法连通。</translation>
-    </message>
-    <message>
-        <source>This device and the group disagree about which device is the main one.</source>
-        <translation>此设备与群组对哪台设备是主设备意见不一。</translation>
-    </message>
-    <message>
         <source>This device is in no group.</source>
         <translation>此设备不在任何群组中。</translation>
     </message>
@@ -2183,24 +1984,8 @@
         <translation>此设备已静音：它的副本不会到达群组。</translation>
     </message>
     <message>
-        <source>This device is the hub, and no device has connected yet.</source>
-        <translation>此设备是中心节点，但尚无设备连接。</translation>
-    </message>
-    <message>
         <source>This device was removed from the group.</source>
         <translation>此设备已被移出群组。</translation>
-    </message>
-    <message>
-        <source>This device's rights as a trusted device are paused.</source>
-        <translation>此设备作为受信任设备的权限已暂停。</translation>
-    </message>
-    <message>
-        <source>This is the group's only device.</source>
-        <translation>这是群组中唯一的设备。</translation>
-    </message>
-    <message>
-        <source>This network may block tunnels: turn on Strict networks on the hub.</source>
-        <translation>此网络可能会阻止隧道：请在中心节点上打开“严格网络”。</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>
@@ -2219,24 +2004,12 @@
         <translation>打开群组中的另一台设备。如果这台设备已被移除，请在它上面退出群组。</translation>
     </message>
     <message>
-        <source>Turn on the group's other devices.</source>
-        <translation>打开群组的其他设备。</translation>
-    </message>
-    <message>
         <source>Turn sync on.</source>
         <translation>打开同步。</translation>
     </message>
     <message>
-        <source>Two admins disagree about a device: the group waits for its main device.</source>
-        <translation>两位管理员对一台设备意见不一：群组在等待其主设备决定。</translation>
-    </message>
-    <message>
         <source>Unmute it from a trusted device of the group.</source>
         <translation>请在群组的受信任设备上取消它的静音。</translation>
-    </message>
-    <message>
-        <source>Update CBB on a computer of the group.</source>
-        <translation>在群组的一台电脑上更新 CBB。</translation>
     </message>
     <message>
         <source>Update CBB on this device.</source>

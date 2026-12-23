@@ -523,10 +523,16 @@ All notable changes to cbb are documented in this file. The format follows
 - The push service `cbb-push` and its unit, and the phones' push keys. A phone hands its push token
   to the core, which answers "not written yet"; the notification extension shows its neutral text.
   The push server of 0.6 stays on release 0.6.3.
+- What the apps still showed of the way over the internet of 0.6: **Servers and networks** with
+  **Strict networks** and **Blind relay**, the hub's tunnel and forwarder on its card and in the
+  texts, the renewal of the servers' credentials, and the reasons under **Why it does not sync**
+  that nothing gives any more.
+- The admin key of a watch, on every kind of watch. An Apple Watch acts in the group with its
+  iPhone's rights, after its own passcode; the watches of Wear OS and HarmonyOS show the group.
 
 ### Fixed
-- A watch no longer shows itself offline: on Apple Watch, Wear OS and HarmonyOS watches it is always
-  online to itself, and the Apple Watch app asks the iPhone for the state as it is now when it opens.
+- An Apple Watch no longer shows itself offline: it is always online to itself, and its app asks
+  the iPhone for the state as it is now when it opens.
 - Turning CBB off and on again on the iPhone or the Mac no longer leaves Internet off.
 - On the iPad one press of an arrow key moves the choice by one device. A press could move it twice.
 - In a right-to-left language the left arrow goes on to the next tile and the right one goes back, on

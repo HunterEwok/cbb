@@ -77,8 +77,8 @@
         <translation>تشغيل</translation>
     </message>
     <message>
-        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>عندما لا يكون الهاتف على الشبكة المحلية، يُزامن عبر نفق WireGuard الخاص بالمحور الخاص بك، وهو حاسوب من المجموعة مُعدّ باستخدام cbb global hub؛ منفذه متاح من الإنترنت، ولكن فقط عبر WireGuard بمفاتيح المجموعة. يردّ المحور على هذا الهاتف بعد المرة التالية التي يتصل فيها بالشبكة المحلية للمحور. لا يذهب شيء إلى أي مكان آخر، ومن دون النفق لا يوجد اتصال. إيقافه يجعل هذا الهاتف ينسى مفتاح النفق الخاص به.</translation>
+        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
+        <translation>عندما لا يكون هذا الجهاز على الشبكة المحلية، يتزامن عبر المحور الخاص بمجموعتك، مشفّرًا من طرف إلى طرف.</translation>
     </message>
 </context>
 <context>
@@ -1179,16 +1179,8 @@
         <translation>افحص المفتاح مجددًا</translation>
     </message>
     <message>
-        <source>Connected to the hub %1 through the tunnel.</source>
-        <translation>متصل بالمحور %1 عبر النفق.</translation>
-    </message>
-    <message>
-        <source>Connected to the hub through the tunnel.</source>
-        <translation>متصل بالمحور عبر النفق.</translation>
-    </message>
-    <message>
-        <source>Connecting to the hub through the tunnel…</source>
-        <translation>جارٍ الاتصال بالمحور عبر النفق…</translation>
+        <source>Connecting to the hub…</source>
+        <translation>جارٍ الاتصال بالمحور…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1299,6 +1291,14 @@
         <translation>لا يملك الهاتف مفتاحًا بعد. اسحب للأسفل للتحقق مرة أخرى.</translation>
     </message>
     <message>
+        <source>Through the hub %1.</source>
+        <translation>عبر المحور %1.</translation>
+    </message>
+    <message>
+        <source>Through your hub.</source>
+        <translation>عبر محورك.</translation>
+    </message>
+    <message>
         <source>Turn Internet off</source>
         <translation>إيقاف «الإنترنت»</translation>
     </message>
@@ -1319,8 +1319,8 @@
         <translation>اكتب محتوى الحافظة على %1</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
-        <translation>بانتظار المحور: افتح التطبيق مرة واحدة على الشبكة المحلية للمحور.</translation>
+        <source>Waiting for the hub.</source>
+        <translation>في انتظار المحور.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1633,89 +1633,10 @@
     </message>
 </context>
 <context>
-    <name>RelayDialog</name>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>الالتقاء عند هذا المُرحِّل</translation>
-    </message>
-    <message>
-        <source>Meet at this relay?</source>
-        <translation>الالتقاء عند هذا المُرحِّل؟</translation>
-    </message>
-    <message>
-        <source>The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group's own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.</source>
-        <translation>تبقى الحافظة مشفّرة من طرف إلى طرف بين الأجهزة: لا يستطيع المُرحِّل قراءتها أو انتحال صفة جهاز. لكنه يعرف، ما دامت الأجهزة تستخدمه، أيّ أجهزة المجموعة متصلة وعناوينها على الإنترنت، وأيّها يتحدث مع الآخر، ومتى وكم يُرسل. محور المجموعة الخاص لا يُسرّب شيئًا من هذا. استخدم مُرحِّلًا تديره بنفسك، أو مُرحِّلًا تثق بمشغّله في هذا.</translation>
-    </message>
-</context>
-<context>
     <name>RelayPage</name>
-    <message>
-        <source>At the relay: no other device of the group is there now.</source>
-        <translation>عند المُرحِّل: لا يوجد جهاز آخر من المجموعة هناك الآن.</translation>
-    </message>
-    <message>
-        <source>At the relay; devices of the group there: %1.</source>
-        <translation>عند المُرحِّل؛ أجهزة المجموعة هناك: %1.</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>مُرحِّل أعمى</translation>
-    </message>
-    <message>
-        <source>Connecting to the relay…</source>
-        <translation>جارٍ الاتصال بالمُرحِّل…</translation>
-    </message>
-    <message>
-        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
-        <translation>لمجموعة بلا محور: تلتقي الأجهزة عند المُرحِّل عبر الإنترنت. متوقف افتراضياً.</translation>
-    </message>
-    <message>
-        <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
-        <translation>أدخل عنوان المُرحِّل مع منفذه ومفتاحه، كما يطبعهما cbb relay، أو اترك الاثنين فارغين.</translation>
-    </message>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>الالتقاء عند هذا المُرحِّل</translation>
-    </message>
     <message>
         <source>Off</source>
         <translation>متوقف</translation>
-    </message>
-    <message>
-        <source>Off: this phone meets nobody at a relay.</source>
-        <translation>متوقف: لا يلتقي هذا الهاتف بأحد عند مُرحِّل.</translation>
-    </message>
-    <message>
-        <source>Project server</source>
-        <translation>خادم المشروع</translation>
-    </message>
-    <message>
-        <source>Relay address, such as 198.51.100.9:8764</source>
-        <translation>عنوان المُرحِّل، مثل 198.51.100.9:8764</translation>
-    </message>
-    <message>
-        <source>Relay key, 44 characters</source>
-        <translation>مفتاح المُرحِّل، 44 حرفًا</translation>
-    </message>
-    <message>
-        <source>Renew the group's keys for sync over the internet</source>
-        <translation>تجديد مفاتيح المجموعة للمزامنة عبر الإنترنت</translation>
-    </message>
-    <message>
-        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>انتهت صلاحية مفاتيح المجموعة للمزامنة عبر الإنترنت: لا يقبل المُرحِّل والمحاور أي جهاز حتى يجددها هذا الهاتف بمفتاح الجهاز الرئيسي.</translation>
-    </message>
-    <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
-        <translation>يعيّن الجهاز الرئيسي للمجموعة المُرحِّل لكل الأجهزة؛ ويلتقي هذا الهاتف بالأجهزة الأخرى هناك ما دامت المزامنة عبر الإنترنت مفعّلة.</translation>
-    </message>
-    <message>
-        <source>Waiting: the relay works while the app syncs.</source>
-        <translation>في الانتظار: يعمل المُرحِّل أثناء مزامنة التطبيق.</translation>
-    </message>
-    <message>
-        <source>Your own server</source>
-        <translation>خادمك الخاص</translation>
     </message>
 </context>
 <context>
@@ -1778,10 +1699,6 @@
     <message>
         <source>As the phone</source>
         <translation>مثل الهاتف</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>مُرحِّل أعمى</translation>
     </message>
     <message>
         <source>Change the admin PIN</source>
@@ -1943,18 +1860,6 @@
         <translation>%1 ليس جهازًا من هذه المجموعة.</translation>
     </message>
     <message>
-        <source>A change of the group's main device is on its way.</source>
-        <translation>تغيير الجهاز الرئيسي للمجموعة في الطريق.</translation>
-    </message>
-    <message>
-        <source>A copy waits until this device learns which device sent it.</source>
-        <translation>تنتظر نسخة حتى يعرف هذا الجهاز أيّ جهاز أرسلها.</translation>
-    </message>
-    <message>
-        <source>Add a phone or a computer.</source>
-        <translation>أضف هاتفًا أو حاسوبًا.</translation>
-    </message>
-    <message>
         <source>Also</source>
         <translation>أيضًا</translation>
     </message>
@@ -1963,36 +1868,16 @@
         <translation>أوقف خطأ المجموعة على هذا الجهاز.</translation>
     </message>
     <message>
-        <source>Ask the group's owner to let it have secrets.</source>
-        <translation>اطلب من مالك المجموعة أن يسمح له بتلقي الأسرار.</translation>
-    </message>
-    <message>
         <source>Ask the group's owner to restore its rights.</source>
         <translation>اطلب من مالك المجموعة إعادة صلاحياته.</translation>
-    </message>
-    <message>
-        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
-        <translation>محظورة حتى يقرر الجهاز الرئيسي: %1. قبلها مشرفان بشكل مختلف.</translation>
     </message>
     <message>
         <source>CBB %1 is available.</source>
         <translation>يتوفر CBB %1.</translation>
     </message>
     <message>
-        <source>Check that the hub is on and online.</source>
-        <translation>تأكد من أن المحور يعمل ومتصل بالشبكة.</translation>
-    </message>
-    <message>
         <source>Check the address.</source>
         <translation>تحقّق من العنوان.</translation>
-    </message>
-    <message>
-        <source>Check the internet connection; CBB tries again by itself.</source>
-        <translation>تحقق من الاتصال بالإنترنت؛ يعيد CBB المحاولة تلقائيًا.</translation>
-    </message>
-    <message>
-        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>وصّله مرة واحدة بالشبكة المحلية للمحور والمحور يعمل: بعدها يصل إلى المحور من أي مكان.</translation>
     </message>
     <message>
         <source>Connected, but no other device of the group is online.</source>
@@ -2001,18 +1886,6 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>عدد الأيام منذ آخر لقاء لهذا الجهاز بمجموعته: %1.</translation>
-    </message>
-    <message>
-        <source>Devices on the local network cannot connect to this one: %1.</source>
-        <translation>لا تستطيع الأجهزة في الشبكة المحلية الاتصال بهذا الجهاز: %1.</translation>
-    </message>
-    <message>
-        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
-        <translation>تصل إليه الأجهزة عبر الإنترنت بعد أن تتصل مرة واحدة بشبكته المحلية و«الإنترنت» مفعّل.</translation>
-    </message>
-    <message>
-        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
-        <translation>قد لا تصل إليه الأجهزة التي تتصل عبر الإنترنت؛ يعيد CBB المحاولة تلقائيًا.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2027,32 +1900,12 @@
         <translation>«الإنترنت» مفعّل، لكن ليس للمجموعة محور.</translation>
     </message>
     <message>
-        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
-        <translation>«الإنترنت» مفعّل، لكن هذا الجهاز لم يتصل بالشبكة المحلية للمحور بعد.</translation>
-    </message>
-    <message>
-        <source>Keep this device on near the group's other devices until it arrives.</source>
-        <translation>أبقِ هذا الجهاز قيد التشغيل قرب أجهزة المجموعة الأخرى حتى يصل التغيير.</translation>
-    </message>
-    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>غادر المجموعة على هذا الجهاز ثم انضم مجددًا.</translation>
     </message>
     <message>
-        <source>Let CBB through this computer's firewall.</source>
-        <translation>اسمح لـ CBB في جدار حماية هذا الحاسوب.</translation>
-    </message>
-    <message>
-        <source>Make a new group and join your devices to it.</source>
-        <translation>أنشئ مجموعة جديدة وضمّ أجهزتك إليها.</translation>
-    </message>
-    <message>
         <source>Make one of your computers the hub, on its page in the app.</source>
         <translation>اجعل أحد حواسيبك محورًا من صفحته في التطبيق.</translation>
-    </message>
-    <message>
-        <source>Move the group to a new main device with the group's recovery key.</source>
-        <translation>انقل المجموعة إلى جهاز رئيسي جديد بمفتاح استرداد المجموعة.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2065,14 +1918,6 @@
     <message>
         <source>Offline: %1.</source>
         <translation>غير متصل: %1.</translation>
-    </message>
-    <message>
-        <source>On the group's main device, decide in its alerts.</source>
-        <translation>على الجهاز الرئيسي للمجموعة، قرّر من تنبيهاته.</translation>
-    </message>
-    <message>
-        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
-        <translation>على الجهاز الرئيسي، اقبل الجهاز بنفسك أو أزله أو أزل أحد المشرفَين.</translation>
     </message>
     <message>
         <source>Restart this device. To see the cause, turn on Show error details.</source>
@@ -2103,20 +1948,8 @@
         <translation>التاريخ أو الوقت غير صحيح على هذا الجهاز أو على جهاز آخر من المجموعة.</translation>
     </message>
     <message>
-        <source>The forwarder does not take this hub.</source>
-        <translation>مُعيد التوجيه لا يقبل هذا المحور.</translation>
-    </message>
-    <message>
         <source>The group has records of a newer version.</source>
         <translation>لدى المجموعة سجلات من إصدار أحدث.</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets to this device.</source>
-        <translation>لا ترسل المجموعة أسرارًا إلى هذا الجهاز.</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets until its owner decides.</source>
-        <translation>لا ترسل المجموعة أي أسرار حتى يقرر مالكها.</translation>
     </message>
     <message>
         <source>The group sends nothing to this device.</source>
@@ -2139,38 +1972,6 @@
         <translation>سجلات المجموعة أوقفت التبادل.</translation>
     </message>
     <message>
-        <source>The group's recovery key was used twice, so the group stopped for good.</source>
-        <translation>استُخدم مفتاح استرداد المجموعة مرتين، لذا توقفت المجموعة نهائيًا.</translation>
-    </message>
-    <message>
-        <source>The hub %1 does not answer.</source>
-        <translation>المحور %1 لا يستجيب.</translation>
-    </message>
-    <message>
-        <source>The list of the forwarders' entry points is out of date.</source>
-        <translation>قائمة نقاط الدخول لمُعيدي التوجيه قديمة.</translation>
-    </message>
-    <message>
-        <source>The main device's key signed two different histories, so the group stopped.</source>
-        <translation>وقّع مفتاح الجهاز الرئيسي سجلّين مختلفين، لذا توقفت المجموعة.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>سجلات الجهاز الرئيسي تنتظر سجلات لم يمرّرها أي جهاز بعد.</translation>
-    </message>
-    <message>
-        <source>The relay does not answer.</source>
-        <translation>المُرحِّل لا يستجيب.</translation>
-    </message>
-    <message>
-        <source>The tunnel to the hub %1 does not get through.</source>
-        <translation>النفق إلى المحور %1 لا يمر.</translation>
-    </message>
-    <message>
-        <source>This device and the group disagree about which device is the main one.</source>
-        <translation>يختلف هذا الجهاز والمجموعة حول أيّ جهاز هو الرئيسي.</translation>
-    </message>
-    <message>
         <source>This device is in no group.</source>
         <translation>هذا الجهاز ليس في أي مجموعة.</translation>
     </message>
@@ -2183,24 +1984,8 @@
         <translation>هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</translation>
     </message>
     <message>
-        <source>This device is the hub, and no device has connected yet.</source>
-        <translation>هذا الجهاز هو المحور، ولم يتصل به أي جهاز بعد.</translation>
-    </message>
-    <message>
         <source>This device was removed from the group.</source>
         <translation>أُزيل هذا الجهاز من المجموعة.</translation>
-    </message>
-    <message>
-        <source>This device's rights as a trusted device are paused.</source>
-        <translation>صلاحيات هذا الجهاز كجهاز موثوق موقوفة مؤقتًا.</translation>
-    </message>
-    <message>
-        <source>This is the group's only device.</source>
-        <translation>هذا هو الجهاز الوحيد في المجموعة.</translation>
-    </message>
-    <message>
-        <source>This network may block tunnels: turn on Strict networks on the hub.</source>
-        <translation>قد تحجب هذه الشبكة الأنفاق: فعّل «الشبكات الصارمة» على المحور.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>
@@ -2219,24 +2004,12 @@
         <translation>شغّل جهازًا آخر من المجموعة. وإن كان هذا الجهاز قد أُزيل، فغادر المجموعة عليه.</translation>
     </message>
     <message>
-        <source>Turn on the group's other devices.</source>
-        <translation>شغّل أجهزة المجموعة الأخرى.</translation>
-    </message>
-    <message>
         <source>Turn sync on.</source>
         <translation>شغّل المزامنة.</translation>
     </message>
     <message>
-        <source>Two admins disagree about a device: the group waits for its main device.</source>
-        <translation>يختلف مشرفان بشأن جهاز: المجموعة تنتظر جهازها الرئيسي.</translation>
-    </message>
-    <message>
         <source>Unmute it from a trusted device of the group.</source>
         <translation>ألغِ كتمه من جهاز موثوق في المجموعة.</translation>
-    </message>
-    <message>
-        <source>Update CBB on a computer of the group.</source>
-        <translation>حدّث CBB على حاسوب من المجموعة.</translation>
     </message>
     <message>
         <source>Update CBB on this device.</source>

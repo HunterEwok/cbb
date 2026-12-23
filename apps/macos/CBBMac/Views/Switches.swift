@@ -39,7 +39,7 @@ struct SyncSwitches: View {
             } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("This Mac then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: keep FileVault on, keep the service's folder out of unencrypted backups, and remove the Mac at once if it is lost.")
+            Text("When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.")
         }
     }
 

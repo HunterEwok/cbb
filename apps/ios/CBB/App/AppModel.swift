@@ -56,12 +56,6 @@ protocol GroupController: AnyObject {
     func makeHub(_ id: String) async throws
     /// Stops a computer being a hub.
     func stopHub(_ id: String) async throws
-    /// The hub this phone keeps an offer of while sync over the internet is
-    /// on, and how its tunnel hides on strict networks; nil without one.
-    func hubTunnel() async -> (hub: String, obfuscated: Bool, vless: Bool)?
-    /// Sets how the hub's tunnel hides on strict networks, with a hub
-    /// command the hub answers; the root or an admin.
-    func setHubTunnel(_ id: String, obfuscate: Bool, vless: Bool) async throws
     /// Takes an admin's rights back; only the root phone does.
     func takeAdmin(_ id: String) async throws
     /// Whether this phone holds the group's root.
@@ -69,9 +63,6 @@ protocol GroupController: AnyObject {
     /// Adds the paired watch to the group with the key it made, with the
     /// role watch; only the root phone does. Returns what the watch keeps.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission
-    /// Takes the new key of a watch whose admin key the root took back as
-    /// its offer, so that "Make admin" works again (D-144); only the root.
-    func renewWatch(_ request: WatchState.KeyRequest) async throws
     /// The group's ID, hex; nil without a group.
     var groupID: String? { get }
     /// Whether the watch near this phone may act with the phone's rights:
@@ -89,14 +80,6 @@ protocol GroupController: AnyObject {
     /// own, such as its watch over WatchConnectivity, by their IDs, hex:
     /// the engine shows them online (host.near, docs/api.md).
     func near(_ devices: [String])
-    /// Opens the engine's process watch_sign for what an admin watch asked
-    /// (D-140) and returns its name.
-    func watchSign(_ ask: WatchState.Sign) async throws -> String
-    /// Hands the watch's signature to the process.
-    func watchSigned(_ p: String, signature: Data) async throws
-    /// The process's next message for the watch to sign, or its end.
-    func watchNext(_ p: String) async throws -> LiveGroup.WatchStep
-    func watchClose(_ p: String)
     /// Gives a device another name; only an admin phone does.
     func rename(_ id: String, to name: String) async throws
     /// Sets the sync mode of a connected computer; only an admin phone does.
@@ -166,10 +149,6 @@ protocol GroupController: AnyObject {
     /// its name or why it ended without one.
     func invite(lifetime: Int, ask: @escaping @MainActor (Asking) async -> Bool,
                 ended: @escaping @MainActor (Result<String, Error>) -> Void) async throws -> AppModel.Invitation
-    /// The phone at a blind relay; nil without a group.
-    func relayStatus() async -> AppModel.BlindRelay?
-    /// Meets the group at a blind relay; both empty leave it.
-    func setRelay(address: String, pin: String) async throws
     /// Why the phone does not sync, the reason that stops the most first.
     func why() async -> [WhyReason]
     /// The member's notices about the group (docs/apps.md, "Notices"),
@@ -254,8 +233,6 @@ extension GroupController {
     func freeze(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func makeHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func stopHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
-    func hubTunnel() async -> (hub: String, obfuscated: Bool, vless: Bool)? { nil }
-    func setHubTunnel(_ id: String, obfuscate: Bool, vless: Bool) async throws { throw LiveGroup.Failure.notAdmin }
     func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
     var removed: Bool { false }
     func leave(removingAll: Bool) async throws -> [String] { throw LiveGroup.Failure.noGroup }
@@ -267,12 +244,7 @@ extension GroupController {
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notAdmin }
-    func renewWatch(_ request: WatchState.KeyRequest) async throws { throw LiveGroup.Failure.notRoot }
     var groupID: String? { hasGroup ? "67726f7570" : nil }
-    func watchSign(_ ask: WatchState.Sign) async throws -> String { throw LiveGroup.Failure.notAdmin }
-    func watchSigned(_ p: String, signature: Data) async throws { throw LiveGroup.Failure.notAdmin }
-    func watchNext(_ p: String) async throws -> LiveGroup.WatchStep { throw LiveGroup.Failure.notAdmin }
-    func watchClose(_ p: String) {}
     func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws { throw PendingGroup.Failure.notReady }
     func rename(_ id: String, to name: String) async throws {}
     func setMode(_ id: String, to mode: String) async throws {}
@@ -292,8 +264,6 @@ extension GroupController {
                 ended: @escaping @MainActor (Result<String, Error>) -> Void) async throws -> AppModel.Invitation {
         throw LiveGroup.Failure.notConnected
     }
-    func relayStatus() async -> AppModel.BlindRelay? { nil }
-    func setRelay(address: String, pin: String) async throws {}
     func why() async -> [WhyReason] { hasGroup ? [] : [WhyReason(code: "not_in_group", level: "stop")] }
 }
 
@@ -594,7 +564,7 @@ final class AppModel: ObservableObject {
     /// A leave of a removed phone is under way.
     private var leavingRemoved = false
 
-    /// Sync over the internet as Settings shows it: nil without a group.
+    /// Sync over the internet as Home shows it: nil without a group.
     struct Away: Equatable {
         var on: Bool
         var status: AwayFromHome.Status
@@ -624,34 +594,6 @@ final class AppModel: ObservableObject {
     }
 
     @Published private(set) var away: Away?
-    /// What turning it on or off said, when it failed.
-    @Published private(set) var awayNote: String?
-
-    /// The phone at a blind relay as Settings shows it (docs/design.md,
-    /// "Blind relay"): where it stands, why the relay does not take it, the
-    /// relay, and the group's devices there and the connections through it.
-    struct BlindRelay: Equatable {
-        var status: RelayOnPhone.Status
-        var error: String?
-        var relay: HubState.Forwarder?
-        var online = 0
-        var through = 0
-        /// The project's own relay at cbb.tools, which Settings names.
-        var project = false
-        /// Whether this phone sets the relay: on a group of 0.6 only the
-        /// root does, for the whole group.
-        var editable = true
-        /// On the root phone of a group of 0.6: the group's server
-        /// credentials expired, so the relay and the hubs' forwarders take
-        /// nobody until the root key renews them.
-        var periodOverdue = false
-    }
-
-    @Published private(set) var blindRelay: BlindRelay?
-    /// What the last change to the relay said, when it failed.
-    @Published private(set) var relayNote: String?
-    /// The relay's last error, logged once.
-    private var relayError: String?
 
     /// An open remote invitation: its text, when it expires, and how to
     /// cancel it.
@@ -1317,7 +1259,6 @@ final class AppModel: ObservableObject {
         keep(\.ttlMS, ttl.0)
         keep(\.secretTtlMS, ttl.1)
         await refreshAway()
-        await refreshRelay()
         if message != nil {
             if let then = messageIn {
                 if then != situation { message = nil }
@@ -1343,7 +1284,7 @@ final class AppModel: ObservableObject {
             Island.end(.away)
             return
         }
-        // Through the tunnel, the island says so for as long as it lasts.
+        // Through the hub, the island says so for as long as it lasts.
         if a.on, a.status == .connected {
             Island.show(.away, String(localized: "Over the internet, through your hub", bundle: .app))
         } else {
@@ -1354,34 +1295,8 @@ final class AppModel: ObservableObject {
         let failing = a.status == .connecting ? a.error : nil
         if notifies { Notifier.shared.away(trying: a.on && failing != nil) }
         keep(\.away, Away(on: a.on, status: a.status, error: failing.map {
-            Self.describe($0, summary: String(localized: "The hub does not answer through the tunnel.", bundle: .app), log: false)
+            Self.describe($0, summary: String(localized: "The hub does not answer.", bundle: .app), log: false)
         }, hub: a.hub, hubs: a.hubs))
-    }
-
-    private func refreshRelay() async {
-        let r = await group.relayStatus()
-        if r?.error != relayError {
-            relayError = r?.error
-            if let e = relayError { log.error("the relay: \(e, privacy: .public)") }
-        }
-        keep(\.blindRelay, r)
-    }
-
-    /// Meets the group at the blind relay at address with the key pin, as
-    /// cbb relay prints them, after the user read what it learns; both
-    /// empty leave it.
-    func setRelay(address: String, pin: String) async {
-        do {
-            try await group.setRelay(address: address, pin: pin)
-            relayNote = nil
-        } catch RelayOnPhone.Failure.badRelay {
-            relayNote = Self.describe(RelayOnPhone.Failure.badRelay, summary: String(
-                localized: "Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.",
-                bundle: .app))
-        } catch {
-            relayNote = Self.describe(error)
-        }
-        await refreshRelay()
     }
 
     /// Opens a remote invitation for a device far away (docs/protocol.md,
@@ -1452,11 +1367,9 @@ final class AppModel: ObservableObject {
     func setAway(_ on: Bool) async {
         do {
             try await group.setAwayFromHome(on)
-            awayNote = nil
         } catch {
-            awayNote = Self.describe(error)
             // Home's globe stays as it was: it says why there.
-            message = awayNote
+            message = Self.describe(error)
         }
         await refreshAway()
     }
@@ -1711,36 +1624,6 @@ final class AppModel: ObservableObject {
             message = Self.describe(error)
         }
         devices = group.devices
-    }
-
-    /// The group's hub as Settings' strict networks show it: its ID and
-    /// how its tunnel hides; nil while this phone keeps no hub's offer.
-    struct HubTunnel: Equatable {
-        var hub: String
-        var obfuscated: Bool
-        var vless: Bool
-    }
-
-    @Published private(set) var hubTunnel: HubTunnel?
-
-    /// Reads the hub's strict-network settings for Settings.
-    func refreshHubTunnel() async {
-        let t = await group.hubTunnel()
-        keep(\.hubTunnel, t.map { HubTunnel(hub: $0.hub, obfuscated: $0.obfuscated, vless: $0.vless) })
-    }
-
-    /// Sets how the group's hub hides its tunnel on strict networks:
-    /// AmneziaWG for networks that block VPNs, VLESS too for networks that
-    /// let only the web through; the hub answers.
-    func setHubTunnel(obfuscate: Bool, vless: Bool) async {
-        guard let t = hubTunnel, !waiting.contains(t.hub) else { return }
-        do {
-            try await group.setHubTunnel(t.hub, obfuscate: obfuscate, vless: obfuscate && vless)
-            message = nil
-            keep(\.hubTunnel, HubTunnel(hub: t.hub, obfuscated: obfuscate, vless: obfuscate && vless))
-        } catch {
-            message = Self.describe(error)
-        }
     }
 
     /// Turns sync on or off on a connected computer, as an admin.
@@ -2005,19 +1888,8 @@ final class AppModel: ObservableObject {
     func makeAdmin(_ id: String) async {
         guard !waiting.contains(id) else { return }
         do {
-            // A watch whose admin key the root took back makes a new one
-            // first, which the root keeps as its offer (D-144).
-            if let d = group.devices.first(where: { $0.id == id }), d.role == "watch", !d.offersAdmin {
-                let request = try await WatchLink.shared.keyRequest(renew: id)
-                try await group.renewWatch(request)
-                try await WatchLink.shared.admit(WatchState.Admission(device: id, group: group.groupID ?? ""))
-            }
             try await group.makeAdmin(id)
             message = String(localized: "It is an admin now: it adds and removes devices with cbb pair and cbb remove.", bundle: .app)
-        } catch WatchLink.Failure.notReachable {
-            message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)
-        } catch WatchLink.Failure.notProtected {
-            message = String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on this iPhone.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }
@@ -2181,8 +2053,6 @@ final class AppModel: ObservableObject {
             case .timedOut: return String(localized: "No phone scanned the code in five minutes. Try again.", bundle: .app)
             case .notAdmin: return String(localized: "Only an admin phone can do this.", bundle: .app)
             case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
-            case .needsRoot:
-                return String(localized: "Only the group's main device sets the group's relay.", bundle: .app)
             case .noGroup:
                 return String(localized: "This phone is in no group, so there is nothing to leave.", bundle: .app)
             case .hubUnreachable:
@@ -2226,19 +2096,9 @@ final class AppModel: ObservableObject {
             return refusal(r.why, on: r.device)
         }
         if let f = error as? Engine.Failure {
-            // The core 0.6 tells a pairing's failures in words only.
             let words = f.error.message + " " + f.error.details
-            if words.contains("wrong code") {
-                return String(localized: "The code did not match. Scan the device's code again.", bundle: .app)
-            }
-            if words.contains("add it as an admin") {
-                return String(localized: "This phone asks to join as an admin, which only the group's main device can grant. Scan it with the main device, or join on it without asking to be an admin.", bundle: .app)
-            }
             if words.contains("the device is not connected") {
                 return String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app)
-            }
-            if words.contains("no admin key yet") {
-                return String(localized: "The device has not offered an admin key yet. Open CBB on it, then try again.", bundle: .app)
             }
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }

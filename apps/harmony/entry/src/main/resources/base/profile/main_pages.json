@@ -16,7 +16,6 @@
     "pages/CollectionName",
     "pages/Keyboard",
     "pages/Paste",
-    "pages/Relay",
     "pages/ShareSheet"
   ]
 }

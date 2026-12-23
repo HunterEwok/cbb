@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
-import CryptoKit
 import Foundation
 import os
 import WatchConnectivity
@@ -97,14 +96,6 @@ final class WatchEngine {
             let h = try e.ask(.engineHello(hello), "engine.hello") { if case let .engineHello(h) = $0 { h } else { nil } }
             engine = e
             running = h.inGroup
-            if h.inGroup, let admin = try WatchKey.adminKey() {
-                // The engine signs the watch's admin actions with it,
-                // each only after the watch's passcode (Host.sign).
-                host.admin = admin
-                var k = Cbb_Api_V1_HostGroupKey()
-                k.key = admin.publicKey.x963Representation
-                _ = try e.call(.hostGroupKey(k))
-            }
             if h.inGroup {
                 var away = Cbb_Api_V1_AwaySet()
                 // The person agreed to reach a server on the internet when
@@ -127,7 +118,6 @@ final class WatchEngine {
         engine = nil
         running = false
         app = nil
-        host.admin = nil
         log.notice("the watch goes through its iPhone again")
         changed?()
     }
@@ -141,14 +131,9 @@ final class WatchEngine {
         changed?()
     }
 
-    /// Lets the engine sign with the watch's admin key until `until`: the
-    /// person passed the watch's passcode (D-156).
-    func approve(until: Date) { host.approvedUntil = until }
-
     /// Runs one of a device's actions with the watch's own rights, as the
-    /// iPhone's card does: the engine writes the record or the command,
-    /// signs it with the watch's admin key and refuses what the records do
-    /// not let the watch do.
+    /// iPhone's card does: the engine refuses what the group does not let the
+    /// watch do.
     func act(_ action: String, on device: String) async throws {
         guard let e = engine, running else { throw Failure.notRunning }
         let id = Data(hex: device) ?? Data()
@@ -224,9 +209,7 @@ final class WatchEngine {
         try? FileManager.default.removeItem(at: Self.dir)
     }
 
-    /// Signs with the watch's member key for the engine, and with its
-    /// admin key for the actions the person approved with the watch's
-    /// passcode; the watch has no card.
+    /// Signs with the watch's key for the engine; the watch has no card.
     private final class Host: Engine.Host, @unchecked Sendable {
         private let lock = NSLock()
         private var _member: SecKeySigner?
@@ -235,34 +218,9 @@ final class WatchEngine {
             set { lock.withLock { _member = newValue } }
         }
 
-        private var _admin: SecureEnclave.P256.Signing.PrivateKey?
-        var admin: SecureEnclave.P256.Signing.PrivateKey? {
-            get { lock.withLock { _admin } }
-            set { lock.withLock { _admin = newValue } }
-        }
-        private var _approvedUntil = Date.distantPast
-        var approvedUntil: Date {
-            get { lock.withLock { _approvedUntil } }
-            set { lock.withLock { _approvedUntil = newValue } }
-        }
-
         func sign(key: Data, digest: Data) throws -> Data {
-            if let m = member, m.publicKeyDER.suffix(65) == key { return try m.signature(digest: digest) }
-            guard let a = admin, a.publicKey.x963Representation == key else { throw KeychainIdentity.Failure.noIdentity }
-            // The admin key signs only right after the person's passcode.
-            guard approvedUntil > Date() else { throw WatchKey.Failure.notProtected }
-            guard let d = Self.sha256(digest) else { throw KeychainIdentity.Failure.noIdentity }
-            return try a.signature(for: d).derRepresentation
-        }
-
-        /// The engine's digest as CryptoKit's, which has no initializer
-        /// from bytes: the bytes copied into a digest's storage, and
-        /// checked to read back the same.
-        static func sha256(_ bytes: Data) -> SHA256Digest? {
-            guard bytes.count == SHA256.byteCount, MemoryLayout<SHA256Digest>.size == SHA256.byteCount else { return nil }
-            var d = SHA256.hash(data: Data())
-            withUnsafeMutableBytes(of: &d) { raw in raw.copyBytes(from: bytes) }
-            return Data(d) == bytes ? d : nil
+            guard let m = member, m.publicKeyDER.suffix(65) == key else { throw KeychainIdentity.Failure.noIdentity }
+            return try m.signature(digest: digest)
         }
 
         /// Hands each revision of the app's state to the screens; the

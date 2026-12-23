@@ -615,17 +615,6 @@ func (w *window) admin(t *testing.T) {
 		t.Errorf("make it a hub ran %q", r)
 	}
 
-	// The group's blind relay, which the main device picks: the project's,
-	// after the person read what a relay learns.
-	w.wait(`!$q('[data-server="relay-project"]').disabled && $q('[data-server="relay-off"]').getAttribute("aria-checked") === "true"`)
-	w.eval(`$click('[data-server="relay-project"]')`, nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("relay cannot read it")`)
-	w.eval(`$click("#confirm-ok")`, nil)
-	w.eval(`$settled()`, nil)
-	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "relay", "default"}}) {
-		t.Errorf("the project's relay ran %q", r)
-	}
-
 	// A network where this computer has not met its group: the user names
 	// it home from the window, as cbb network does, without a terminal.
 	w.svc.mu.Lock()

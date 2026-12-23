@@ -574,12 +574,9 @@ creates the phone is the root of the group (D-34 to D-36, D-105; the wire side i
 A watch is a device of the group, though not yet a member: it holds no member key, and the
 watch app shows what its phone pushes to it (the group, its devices and events, the sync
 switches) and sends the phone the switches for sync and for sync over the internet, which the
-phone applies as its own switches do ([apps.md](apps.md), Apple Watch and Wear OS). The root
-makes a watch an admin by a button, as any device, with the key the watch keeps in its Secure
-Enclave and a phone's powers; it is never a hub. An admin watch signs on the wrist: its phone
-hands it the whole message of each record or command, the watch shows what it says and signs,
-and the phone sends it on (D-140; [protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md),
-section 10, "Watches").
+phone applies as its own switches do ([apps.md](apps.md), Apple Watch and Wear OS). A watch is
+never a hub, and it keeps no admin key: an Apple Watch asks its iPhone for each action, after the
+watch's passcode, and the iPhone does it with its own rights.
 
 #### Its own way to the group
 
@@ -587,7 +584,7 @@ watchOS gives an ordinary app no sockets: no TCP or TLS to the members, no Bonjo
 listening, only `URLSession` and WatchConnectivity to its paired iPhone (Apple's TN3135;
 low-level networking is for audio streaming apps only). So a watch works through its iPhone
 today. A watch as a member, or as the group's root, needs a way to the group over HTTPS, which
-a prototype tries first (D-140).
+a prototype tries first.
 
 #### Notifications
 
@@ -1799,7 +1796,7 @@ in the pairing Info, in its hello and in its device record: `linux`, `windows`, 
 |----------|---------------------------------------------|-----------------------------------------------------------------|
 | `member` | a computer, Raspberry Pi, router or board with the service | listens on the member port; what more it does its capabilities say |
 | `phone`  | a phone with the app                        | dials every member, never listens for members                   |
-| `watch`  | a watch, through its phone                  | shows the group; an admin watch signs on the wrist (D-140)       |
+| `watch`  | a watch, through its phone                  | shows the group; an Apple Watch acts with its iPhone's rights    |
 | `leaf`   | a small device with firmware (an ESP32 board, a lock) | takes frames of at most 16 KiB; a guarded leaf is a lock or a door |
 
 A member's **capabilities** (protocol.md, section 4) say what it can do

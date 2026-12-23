@@ -77,7 +77,7 @@ func TestDescribe(t *testing.T) {
 	if got := d.describe(&control.RequestError{Msg: "refused", Detail: "why"}); got != "R\n\nwhy" {
 		t.Errorf("translated: %q", got)
 	}
-	if got := d.describe(&control.RequestError{Msg: "the hub needs a forwarder", Detail: "x"}); got != "G\n\nthe hub needs a forwarder: x" {
+	if got := d.describe(&control.RequestError{Msg: "the hub needs an address", Detail: "x"}); got != "G\n\nthe hub needs an address: x" {
 		t.Errorf("general: %q", got)
 	}
 	// What CBB does not do yet is said as such, by the engine's code.
@@ -234,9 +234,6 @@ func TestDeskActions(t *testing.T) {
 		{d.CreateGroup, "new", "", "The group is made: this computer is its main device. Add a device with the + button."},
 		{func() { d.Leave(false) }, "leave -yes", "", "Left the group. This computer can join a group again."},
 		{func() { d.Leave(true) }, "leave -force -yes", "", "Left the group. Devices that were not connected keep the group until each one leaves it."},
-		{func() { d.SetRelay("off", "") }, "global relay off", "", "The group meets at no relay now."},
-		{func() { d.SetRelay("default", "") }, "global relay default", "", "The group meets at the project's relay now."},
-		{func() { d.SetRelay("198.51.100.9:8765", "KEY") }, "global relay 198.51.100.9:8765 KEY", "", "The group meets at this relay now."},
 		{func() { d.Freeze("mac") }, "freeze mac", "", "Frozen."},
 		{func() { d.Unfreeze("mac") }, "unfreeze mac", "", "Unfrozen."},
 		{func() { d.MakeHub("mac", false, true) }, "global hub -on mac -forward-only", "", "It is a hub now that only passes the copies on, and reads none of them."},

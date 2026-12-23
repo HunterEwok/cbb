@@ -245,25 +245,15 @@ In the user interface, the device that holds the group's root key is called the 
      while iOS does not let the app notify: the first press asks iOS, a later one opens the app's
      page in iOS's settings, where notifications also turn off. **Advanced settings** has the event
      switches (**Notify me when**), the group's settings, **Move the group to this phone** (on the
-     Mac **Move the group to this Mac**, also among the advanced ones) and, last, **Servers and networks** (the main device and admins),
-     a switch that shows **Internet**, **Strict networks** (the group's hub) and **Blind
-     relay** (on the iPad, the sidebar's **Internet** part shows them at once). Why it does not sync
+     Mac **Move the group to this Mac**, also among the advanced ones). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
-   - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Internet** and
-     **Blind relay** (on Android, the Settings section shows **Blind relay** while the
-     internet-sync status appears on Home; on Aurora OS, Group and Blind relay stay visible outside **Advanced
-     settings**), **Group** (admins: **Copy lifetime** and **Secret lifetime**, D-129; main device:
+   - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Group** (on Aurora OS outside
+     **Advanced settings**; admins: **Copy lifetime** and **Secret lifetime**, D-129; main device:
      **Require attestation**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
-   - **Over the internet and blind relay:** The core has no way over the internet yet
-     ([On the bus](bus.md#not-built)), so these screens say so. The main device configures the group's blind relay (`relay`
-     manage action) after displaying what a relay observes; other devices show the relay status
-     read-only.
-   - **Server credentials renewal:** Group server credentials rotate every 30 days
-     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 18). On iOS and Android, the main device prompts to renew
-     them on foreground launch (**Renew the group's keys for sync over the internet**). On HarmonyOS,
-     periodic `AppModel.duties()` checks 1 minute after start and every 6 hours. On Aurora OS,
-     `RelayPage.qml` provides a renew button when credentials are due or expired.
+   - **Over the internet:** The globe on Home is the one switch; turning it on asks for consent,
+     and Home says where it stands. The way there is not written yet
+     ([On the bus](bus.md#not-built)), so the apps say that CBB cannot do this yet.
    - **Remote invitations:** On an admin phone, **+ > Send an invitation** (or the pull-down menu on
      Aurora OS) creates a 1-hour single-use invitation through a connected hub
      ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12), displays its QR code, and shares `cbb.cbbinvite`
@@ -271,7 +261,7 @@ In the user interface, the device that holds the group's root key is called the 
      computer. When a device connects, the app shows its fingerprint and asks **Admit …?** before
      signing admission.
    - **Leave the group** (D-83; [design.md](design.md), "Leaving the group"): Asks once, stops
-     syncing, deletes all device keys, group files, and tunnel state, keeps UI preferences, and
+     syncing, deletes all device keys and group files, keeps UI preferences, and
      returns to **Start**. When the phone is the group's main device and other devices remain, its
      watch among them, the one question names them instead: **Remove every device and leave?**
      (D-138); one dialog either way, since a second one opened from the first does not show on
@@ -297,12 +287,10 @@ each notice above the device list (under alerts on macOS and the tray app):
 
 | Notice kind | Parameters | Dismissable | Meaning |
 |---|---|---|---|
-| `change_arriving` | none | no | A change of the group's main device is arriving. |
 | `removals_waiting` | none | no | Removals are waiting until every admin confirms them. |
 | `root_room_waiting` | `percent` | no | Shown on the main device when waiting removals fill 50% or more of its record room. |
 | `ack_owed` | `removals`, `days_left` | no | This admin device has a removal to confirm on its next admin action. |
 | `frozen_holding` | `device` | no | A frozen admin is holding removals back until unfrozen or removed. |
-| `checkpoint_stuck` | none | no | A checkpoint is waiting for records that no peer has offered. |
 | `device_left` | `device`, `name` | yes | The device left the group by itself and is gone from the list (D-153): "X left the group.", by the name that comes with the notice. |
 | `returned_after_removal` | `device`, `devices` | yes | A device removed before a main-device change counts again and can be removed again. |
 | `refused` | `why`, `by`, `at_ms`, `action` | yes | On a computer: it refused a command for a switch its user can turn on here ([Refused commands](#refused-commands)). |
@@ -365,8 +353,8 @@ own passcode per action.
 
 A failed action's message says how things stood. The iPhone, Android and Mac apps note what it may
 depend on when it shows (sync from the internet here and which devices are hubs; on the Mac
-also why it does not sync) and take it off the screen once that changes, as when the forwarder a
-hub lacked came. Every other message stays until the next one replaces it or the person closes
+also why it does not sync) and take it off the screen once that changes, as when the group got
+its first hub. Every other message stays until the next one replaces it or the person closes
 it.
 
 ### Refused commands
@@ -471,19 +459,7 @@ their screens, words and behaviour. What they share:
   color), the language in a row of its own (**Language**), **Turn on notifications** while the
   system does not let the app notify (iPhone), then **Advanced settings**: the switches for each
   kind of event (**Notify me when**), remote paste (Mac), the group's lifetimes and admin keys,
-  moving the group to this device with the recovery key, and last, for the main device
-  and admins, **Servers and networks** behind its own switch (where this device stands with the
-  hub's forwarder and the blind relay, the hub's strict networks, the relay's address), then
-  **About**. Each server on the internet is **Project server** (cbb.tools, filled in, not edited) or
-  **Your own server** (its address and key): **Strict networks** (on the iPhone the group's hub,
-  on a Mac that is a hub its own) and, on that Mac, **Forwarder** (the project's from the start); the **Blind relay**
-  (off by default), which the main device chooses and the others see. Home shows the hub's
-  forwarder and the relay small at its bottom, since they concern the whole group: the
-  project's server as `cbb.tools` with a seal, another by its address and port, the symbol in
-  color once it works, and where each stands in the pointer's help and VoiceOver. The other
-  apps offer the same choices: the tray app in its Settings (**Advanced**, with the hub's strict
-  networks and forwarder there rather than on its card), Android and HarmonyOS on their relay
-  settings, Aurora OS on its relay page (`RelayPage.qml`).
+  moving the group to this device with the recovery key, then **About**.
 - **iPad.** The sidebar stays, as Apple lays out an iPad app; the content is the iPhone's, with
   tiles chosen by the space beside the card.
 - **Apple Watch.** Every device opens its card; the iPhone's admin and hub actions are there and
@@ -495,8 +471,8 @@ Every app (iPhone, Android, Aurora OS, HarmonyOS, macOS, and the tray app) inclu
 **Why it does not sync** screen that displays the highest-priority
 reason first in large type and secondary reasons below it. The reference apps (Mac, iPhone, iPad)
 open it from a button on their main screen, shown only while a reason is a warning or a stop; the
-other apps still open it under **Advanced settings** until they follow them. The Rust core computes all reasons in
-`cbb_core::why` (`core/src/why.rs`), returning a sorted
+other apps still open it under **Advanced settings** until they follow them. The engine finds the
+reasons (`engine/src/cpb/show.rs`, in the order of `core/src/why.rs`) and answers a sorted
 list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. Desktop apps read
 `why` from `cbb status`, phone apps call `why` (or `view.warnings`) on the member
 ([core-api.md](core-api.md)), and `cbb status` prints the first blocking reason. When **Show error
@@ -509,12 +485,6 @@ my local network** for `new_network`.
 |---|---|---|---|
 | `not_in_group` | `stop` | — | Device is not in a group. |
 | `removed` | `stop` | — | Group records removed this device; leave and join again. |
-| `recovery_fork` | `stop` | — | Recovery key signed two changes at one step; group halted permanently. |
-| `root_two_histories` | `stop` | — | Main device key signed two histories; group waits for main device resolution or recovery. |
-| `admins_conflict` | `stop` | — | Two admins conflict over a device; main device must resolve. |
-| `admits_conflict` | `warn` | `devices` | Two admins admitted these devices differently, so they count for nothing until the main device admits each itself, removes it, or removes one of the two admins. |
-| `owner_disagrees` | `stop` | `devices` | Peers follow a different main device; leave and join again. |
-| `frozen` | `stop` | — | Group records froze this device's keys. |
 | `nothing_here` | `stop` | — | Group records grant this device no clipboard exchange. |
 | `stopped` | `stop` | — | Group records halted exchange until the main device decides. |
 | `sync_off` | `stop` | `until_ms` | Sync is turned off locally (timed or indefinite). |
@@ -524,25 +494,11 @@ my local network** for `new_network`.
 | `no_proof` | `stop` or `info` | `value` | The address `value` that somebody named is of no device of the group (`stop` when nobody is near). |
 | `not_met` | `stop` | `value`, `detail` | This device met no other one of its group for `value` days, at least 14; perhaps it was removed. The host never says so. |
 | `no_hub` | `stop` | `detail` | **Internet** is on, but the group has no hub. |
-| `hub_not_met` | `stop` | `detail` | **Internet** is on, but this device has not been on the hub's local network since: a hub gives a device its way in only on a connection on the local network. |
-| `tunnel_blocked` | `stop` | `device`, `detail` | Plain WireGuard tunnel to hub did not connect; network may block it. |
-| `hub_unreachable` | `stop` | `device`, `detail` | Hub did not answer even with an obfuscated tunnel. |
 | `host_silent` | `stop` | `device` | The bus's host did not answer in this session yet, so nothing is exchanged. |
 | `broken` | `stop` | `value`, `detail` | An error stopped the group on this device; `value` is its code. |
-| `relay_down` | `stop` | `detail` | Blind relay did not answer. |
-| `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it over the internet once they have been on its local network with **Internet** on. |
-| `alone` | `stop` | `detail` | Connected to hub or relay, but no other group device is online. |
-| `secrets_stopped` | `warn` | — | Group stopped sending secrets until the main device decides. |
-| `no_secrets_here` | `warn` | — | Group does not seal secrets to this device. |
-| `change_arriving` | `warn` | — | Main-device change records are still arriving from peers. |
-| `checkpoint_stuck` | `warn` | — | Root checkpoint is waiting for records no peer has offered. |
+| `alone` | `stop` | `detail` | Connected to the hub, but no other group device is online. |
 | `muted` | `warn` | `until_ms` | An admin muted this device; local copies do not reach the group. |
-| `forwarder_down` | `warn` | `detail` | Hub's forwarder rejected or missed registration. |
-| `entries_stale` | `warn` | `detail` | Forwarder entry-point list is out of date. |
 | `newer` | `warn` or `stop` | `value` | Group holds records or settings from a newer version (`stop` when `update_needed` is set). |
-| `unreached` | `warn` | `devices` | Peers on the local network cannot connect inbound to this computer (firewall). |
-| `only_device` | `info` | — | Only device in the group; add another phone or computer. |
-| `copy_waits` | `info` | `devices` | Copies are waiting for their senders' device records. |
 | `devices_offline` | `info` | `devices` | Listed peers are offline (shown only while at least one peer is connected). |
 | `devices_sync_off` | `info` | `devices` | Listed peers have sync turned off. |
 | `devices_muted` | `info` | `devices` | Listed peers are muted. |
@@ -554,9 +510,8 @@ Experimental features—the ZX Spectrum Next bridge, Arduino Nano ESP32 firmware
 from computers, and Bluetooth keyboard emulation on Linux, Android, Aurora OS, and HarmonyOS—sit
 outside the core 1.0 guarantee. In the phone apps that support Bluetooth keyboard emulation
 (Android, Aurora OS, HarmonyOS), its screen lives in a **Lab** section at the bottom of
-**Advanced settings**. On macOS and the tray app, non-hub hub controls and hub tunnel/forwarder
-settings are also gated behind **Advanced settings** (on macOS in Settings, not on the device's
-card).
+**Advanced settings**. On macOS and the tray app, making a device a hub is also behind **Advanced
+settings**.
 
 ## Big screens
 
@@ -572,7 +527,7 @@ phone-level trust; without both, the device warns before creating a group.
     switches beside it; **Devices**
     (**All devices**, **Needs attention** when any device is frozen, and each collection with its
     count and rename/ungroup context menu); and **Settings** (Appearance, Notifications, Recovery
-    key, Over the internet [status and blind relay], Group rules for admins, and About with Leave). Each settings section opens directly in the detail column without an
+    key, Group rules for admins, and About with Leave). Each settings section opens directly in the detail column without an
     **Advanced settings** switch. Below 1100 pt window width, the sidebar collapses behind its
     toggle button; **+** always resides in the detail toolbar.
   - **Devices column and detail pane:** notices
@@ -600,7 +555,7 @@ phone-level trust; without both, the device warns before creating a group.
   - **Sidebar** (300 dp, scaling up to 1.3× with font scale): Group header and switches; **Devices**
     (**All devices**, **Needs attention**, collections with counts); **Settings** (Appearance,
     Notifications [with auto-send and watch], Recovery key [or Move the group on non-main devices],
-    Over the internet [blind relay], **Send to the computers** [Share allow-list and Lab Bluetooth
+    **Send to the computers** [Share allow-list and Lab Bluetooth
     keyboard], Group [lifetimes, admin keys, leave], Why it does not sync, and About [with updates]).
     The sidebar stays pinned when the window fits sidebar + 360 dp + detail pane; otherwise it opens
     as a drawer behind `☰`. A footer lists keyboard shortcuts.
@@ -633,7 +588,7 @@ phone-level trust; without both, the device warns before creating a group.
   - **Sidebar** (280 vp `SideBarContainer`): Pinned (`Embed`) from 1040 vp and sliding (`Overlay`
     behind `☰`) below 1040 vp. Lists **Devices** (**All devices**, **Needs attention**, collections)
     and **Settings** (Language, Notifications, Recovery key [main device] or Move the group [other
-    devices], Blind relay, Group, Lab, Why it does not sync, and About [including 7-tap **Show error
+    devices], Group, Lab, Why it does not sync, and About [including 7-tap **Show error
     details**]), opening each section in `components/SettingsBody.ets`. A footer shows keyboard
     shortcuts.
   - **Keyboard, pointer, and drag-and-drop:** `Ctrl+1` through `Ctrl+9`, `Ctrl+,`, `Ctrl+N`
@@ -650,7 +605,7 @@ Live Activities on iPhone (iOS 18 and later, inside the `Widgets` extension in `
 and Live View on HarmonyOS (`apps/harmony/entry/src/main/ets/model/Live.ets`) surface active
 operations in the Dynamic Island or Live View and on the Lock Screen using the dark theme palette:
 
-- **Over the internet:** Shield icon and elapsed timer while connected through a group hub's tunnel
+- **Over the internet:** Shield icon and elapsed timer while connected through the group's hub
   (iOS and HarmonyOS).
 - **Sync result:** Displays the sync outcome for 4 seconds on iOS (`Island.flash`) and briefly on
   HarmonyOS (`Live.synced`). On iOS, `AppModel.sync` triggered from the app passes a 30-character
@@ -723,9 +678,8 @@ watch added before it made such a key goes only through its iPhone. While the en
 watch draws the engine's own app state (`state.watch`, `WatchModel.own`): the devices, what each
 card may press as the state's `can` says, what waits, and the outcomes of actions that did not go
 through, each closable (`group.dismiss`); a line on its page says whether it goes through the
-hub. Its actions go to its engine, not to the iPhone: after the watch's passcode
-(D-156) the engine signs them with the watch's admin key (`host.group_key`), which signs for 30
-seconds after the passcode and refuses otherwise; a wait shows **Cancel**, which the engine turns
+hub. Its actions go to its engine, not to the iPhone, after the watch's passcode
+(D-156); a wait shows **Cancel**, which the engine turns
 into the reverse action (`intent.cancel`). **Leave the group** then leaves on the watch's own: the
 engine tells the others that the watch left (D-153) and the watch deletes its keys. The iPhone's
 switches, **Add a device** and the actions with the phone's rights (D-145) need the iPhone. The engine runs while the app does. When the watch's engine breaks or does
@@ -754,24 +708,14 @@ Online follows one rule on every device (`host.near` in [api.md](api.md)): a dev
 reaches now, without a push. The watch shows its iPhone online while WatchConnectivity reaches
 it, the iPhone's app woken if need be, and the iPhone, told the watch's device ID by the watch's
 own context (`WatchState.deviceKey`), shows the watch online while the watch's app is open. A watch is
-always online to itself (`WatchState.mark`; on Wear OS and HarmonyOS watches too), and an opened
+always online to itself (`WatchState.mark`), and an opened
 watch app asks the iPhone for the state as it is now (`WatchState.refreshKey`): what the iPhone said
 last may be from before.
 
-Every device opens its card (`WatchDeviceView`): its name, role and online state, and, while the
-watch is an admin, what the watch may do to it (`WatchState.Device.can`, of
-`WatchState.watchActions`: **Make it a hub**, **Mute**, **Unmute**, **Freeze this admin**,
-**Remove from the group**), each after a tap that confirms it. The watch signs these itself
-(D-140): it sends `WatchState.Sign` to the phone, which opens the engine's process `watch_sign`
-([api.md](api.md), "Processes") and hands each message the engine needs signed to the watch as a
-`WatchState.Need`; the watch shows what it says, checks that it is signed by its key, in its group and of the kind
-the action writes to that device, asks for the watch's passcode (`deviceOwnerAuthentication`,
-for each action, D-145) and signs with its Secure Enclave key; the phone passes the signature back and answers done or why
-not. The phone computes `can` from its own card's `Device.actions`: an admin watch has an admin
-phone's grants and is never the main device, so it makes and takes no admins, thaws nothing and
-removes no admin; the engine checks each action again.
+Every device opens its card (`WatchDeviceView`): its name, role and online state, and what the
+watch may do to it, each after a tap that confirms it and the watch's passcode.
 
-The watch also acts with its phone's own rights (D-145). A phone with a Secure Enclave makes its
+Near its iPhone the watch acts with the phone's own rights (D-145). A phone with a Secure Enclave makes its
 root key and its admin key there with an application password (`KeychainIdentity.makeKey` with
 `password`, `LiveGroup.makeGroupKey`): 32 random bytes that the key asks for before each signature,
 kept in the keychain behind Face ID, Touch ID or the passcode (`KeyPassword`). The phone's own
@@ -790,25 +734,21 @@ that confirms it and the watch's passcode (`deviceOwnerAuthentication`), the wat
 `WatchState.Near` with the action, the device, a counter higher than any before and the password;
 the phone refuses a counter it saw or an older one, runs the action as its own card does with the
 key opened by the password (`LiveGroup.watchPassword`), asking no one, also while it is locked, in a
-background task when the watch woke the app. An action the phone does not offer goes the watch's own
-way above, and one neither way takes is refused on the watch. Once the phone took an action, the
+background task when the watch woke the app. An action the phone does not offer is not
+on the card. Once the phone took an action, the
 card's buttons wait with "Waiting for … to confirm…" until the phone's state shows it, or for a
 minute, as on the iPhone. A key made before has no password and cannot get one: Settings says so, and the watch can
 approve once the key is made again. The iPad makes its keys the same way, but no watch pairs with
 it.
 
 The phone pushes `WatchState` (`hasGroup`, `group` (the group's ID), `devices` with their `role`,
-`hub`, `frozen`, `can` and `near`, `away`, `sync`, `events`, `details` (the phone's error details
+`hub`, `frozen` and `near`, `away`, `sync`, `events`, `details` (the phone's error details
 switch), `theme`, `dark`, `why`; never the clipboard) whenever state changes. The watch caches the latest state and
 reports when the iPhone is unreachable. Group notifications mirror from the iPhone automatically.
 
-`WatchKey` (`apps/ios/Watch/WatchKey.swift`) makes an unlocked-only Secure Enclave P-256 key when
-the root phone adds the watch (Settings, **Add Apple Watch**; `devices.add_watch`): the key is the
-watch's device key and, once the root makes the watch an admin from its card in the list as any
-device's (**Make it an admin**), its admin key. After the root took its rights back, **Make it
-an admin** first asks the watch, whose app must be open, for a new key under its device ID
-(`WatchState.renewKey`, `WatchKey.renew`), which the phone hands the engine as the watch's offer
-(`devices.add_watch` with `watch`, D-144). When the phone leaves its group or joins a
+`WatchKey` (`apps/ios/Watch/WatchKey.swift`) makes one unlocked-only Secure Enclave P-256 key when
+the root phone adds the watch (Settings, **Add Apple Watch**; `devices.add_watch`): the watch's
+device key. It has no admin key of its own. When the phone leaves its group or joins a
 different group, `WatchModel` deletes the watch's key. The watch's **Leave the group** asks for
 its passcode, then sends `WatchState.Leave` (its device ID, a counter higher than any before and,
 while it keeps one, the password); its iPhone, when it is an admin, removes the watch as its card's
@@ -849,17 +789,14 @@ counterpart to the Apple Watch app and communicates only with its paired Android
 Google Play services Wearable Data Layer:
 
 - **State sync:** `WatchLink` (`apps/android/app/src/full/kotlin/tools/cbb/WatchLink.kt`) writes
-  `WatchState` (`apps/android/shared`: `hasGroup`, `group`, `devices`, `away`, `sync`, `events`,
-  `signs`, `theme`, and error-detail flag; never the clipboard) to data item `/cbb/state`.
+  `WatchState` (`apps/android/shared`: `hasGroup`, `devices`, `away`, `sync`, `events`,
+  `theme`, and error-detail flag; never the clipboard) to data item `/cbb/state`.
 - **Switch commands:** The watch sends `/cbb/sync` and `/cbb/away` (`1` or `0`) to `WatchListener`
   on the phone, which toggles the corresponding switch and publishes the updated `/cbb/state`.
 - **Shared module and signing:** The phone and watch share application ID `tools.cbb`, the same
   signing key, and `apps/android/shared` (design tokens, device glyphs, `WatchState`).
-- **Admin key hooks:** `WearListener` and `WatchKey` implement the Data Layer paths (`/cbb/certify`,
-  `/cbb/key`, `/cbb/admitted`, `/cbb/ask`, `/cbb/body`, `/cbb/signed`, `/cbb/done`) with an
-  unlocked-only Keystore P-256 key requiring a secure lock screen. Wrist signing, which the Apple
-  Watch app has (D-140), is not built here yet: the phone sets `signs = false` (see
-  [Roadmap](roadmap.md)).
+- **Actions:** The watch changes nothing in the group; actions with the phone's rights, which the
+  Apple Watch app has, are not built here yet (see [Roadmap](roadmap.md)).
 
 Group notifications mirror from the Android phone through standard Android notification bridging.
 
@@ -915,11 +852,7 @@ polls status and devices every 4 seconds.
   (`cbb global hub -firewall no` with `-away-on` if sync over the internet is off on this Mac; or
   `cbb global hub -on <id>` for another admin computer, or `-forward-only` for a non-admin,
   non-rootless computer with the `hub` capability). On a Mac that is no admin, only its own card
-  offers **Stop being a hub**, while it is one. Tunnel obfuscation (WireGuard, AmneziaWG, VLESS) and forwarder settings
-  (`cbb global hub -keep -firewall no`) appear on this Mac's card when it is a hub and **Advanced
-  settings** is enabled. The project's own forwarder shows by its name, cbb.tools, with a seal
-  and a line on what it does with the traffic, and the address in the pointer's help; another
-  forwarder shows the address it was set with.
+  offers **Stop being a hub**, while it is one.
 - **Pairing and invitations (`AddDeviceSheet.swift`, `InviteSheet.swift`):** On an admin Mac, **+**
   runs `cbb pair -app FILE` and displays the QR code and 6
   digits read from the JSON file (`code`, `qr`, `address`, `expires`, `refused`, `done`, `name`);
@@ -973,7 +906,7 @@ clipboard agent keep syncing independently.
 - **Device card and tiles (`frontend/app.js`):** Shows name, online dot, badges (**This computer**,
   **main device**, **admin**, **hub**, **frozen**), OS, CBB version and where its keys are, **Sync** switch, **Mute** /
   **Unmute** (direct control socket for this computer; `cbb mute -on` / `cbb unmute -on` for other
-  devices), **More**, and hub controls (non-hub hub line and tunnel/forwarder controls appear when
+  devices), **More**, and hub controls (making a device a hub appears when
   **Advanced settings** is enabled; supports forward-only hubs via `MakeHub` /
   `cbb global hub -on <id> -forward-only`). Every tile has the corner mute/sync button
   (`muteCorner`) and is draggable at all times (`draggable="true"`); holding 600 ms without moving
@@ -987,7 +920,7 @@ clipboard agent keep syncing independently.
   Includes appearance icons, language selector (English plus `frontend/l10n/`), **11 themes**
   (`frontend/tokens.js`), **Open at sign-in** (`cbb-tray.desktop` with `Hidden=true` in the user's
   autostart directory on Linux; `StartupApproved\Run` `"cbb tray"` on Windows), **Advanced
-  settings** (Why it does not sync, hub and tunnel settings on this computer's card, **Move the
+  settings** (Why it does not sync, **Move the
   group to this computer** via `cbb recovery -leave … -yubikey`, and for admins **Copy lifetime**,
   **Secret lifetime** [`cbb ttl`], and on the main device **Require attestation** [`cbb keys`]),
   and **About** (7 clicks reveal **Show error details**, matching `CBB_DEBUG=1`/`0` or non-release builds).
@@ -1228,7 +1161,7 @@ Users can reorder device tiles and organize devices into **collections** (D-72)�
 "folder" (copied directory) and "group" (sync group):
 
 - **Local only:** Stored by each device's member in `arrangement.json` inside the state directory;
-  never sent to peers, hubs, forwarders, or relays. Paired watches display their phone's layout.
+  never sent to other devices or servers. Paired watches display their phone's layout.
 - **Single level:** A device belongs to at most one collection, and collections cannot nest.
 - **This device:** Treated as an ordinary tile (first by default, movable or placeable in a
   collection).
@@ -1367,12 +1300,8 @@ sync, and Lab.
   device**, **Send an invitation**, and the recovery sheet.
 - **Remote paste (`pages/Paste.ets`):** Admin phones send pasted or typed text (with optional Enter
   and secret flag) and up to 20 picked files (`DocumentViewPicker`) as the command `paste`.
-- **Over the internet and blind relay (`pages/Relay.ets`, `model/AppModel.ets`):** Uses the Rust
-  member's user-space tunnel and blind relay. The main device configures the relay (`away.relays`)
-  and renews 30-day server credentials inside periodic `AppModel.duties()` (1 minute after start,
-  then every 6 hours).
-- **Attestations (`model/AppModel.ets`, `model/Member.ets`):** Inside `AppModel.duties()`, the main
-  device fetches `keys.json` and `attest-status.json` from `https://cbb.tools/attest/` at most once
+- **Attestations (`model/AppModel.ets`, `model/Member.ets`):** Inside `AppModel.duties()` (1 minute after
+  start, then every 6 hours), the main device fetches `keys.json` and `attest-status.json` from `https://cbb.tools/attest/` at most once
   every 24 hours and hands them to the engine (`host.attest_status`, `host.attest_verify`) whenever
   peer attestations are pending ([protocol.md](protocol.md), section 17).
 - **YubiKey (`common/YubiKey.ets`):** Connects the engine's card steps to NFC reader mode
@@ -1421,11 +1350,8 @@ verified by `apps/harmony/check.sh`).
   with inline collection headers.
 - **Wear Engine setup:** Requires Wear Engine approval from Huawei, the AppGallery Connect client ID
   in `module.json5`, and the signing certificate fingerprint in `WatchState.FINGERPRINT`.
-- **Admin key:** `wearable/.../model/AdminKey.ets`, `model/Link.ets`, and `model/Watch.ets`
-  implement HUKS screen-lock-gated P-256 key creation, and the root phone writes the watch's record
-  with `devices.add_watch`. As on Wear OS, wrist signing, which the Apple Watch app has (D-140),
-  is not built here yet (`WatchState.signs = false`; see [Roadmap](roadmap.md)): the phone answers
-  an action with "later".
+- **Actions:** As on Wear OS, the watch changes nothing in the group yet (see
+  [Roadmap](roadmap.md)).
 
 ## Releasing the Android app
 

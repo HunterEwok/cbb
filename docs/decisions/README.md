@@ -158,11 +158,11 @@ among the replaced decisions and names a decision that exists.
 | [D-137](0137-admin-confirmation-lasts-30-seconds.md) | Admin confirmation lasts 30 seconds | accepted |
 | [D-138](0138-root-leaves-removing-other-devices.md) | Root leaves after removing other devices | accepted |
 | [D-139](0139-refused-command-reason-catalogue.md) | Refused command reason catalogue | accepted |
-| [D-140](0140-watch-as-device-signing-on-wrist.md) | Watch as device signing on the wrist | accepted |
+| [D-140](0140-watch-as-device-signing-on-wrist.md) | Watch as device signing on the wrist | partly replaced by [D-160](0160-the-core-stands-on-the-bus.md) |
 | [D-141](0141-new-admin-key-and-removed-leave.md) | New admin key and removed device leaves | accepted |
-| [D-144](0144-watch-makes-new-admin-key.md) | Watch makes new admin key again | accepted |
 | [D-142](0142-phone-offers-admin-key-on-join.md) | Phone offers admin key on join | accepted |
 | [D-143](0143-release-publishes-through-store-apis.md) | Release publishes through store APIs | accepted |
+| [D-144](0144-watch-makes-new-admin-key.md) | Watch makes new admin key again | partly replaced by [D-160](0160-the-core-stands-on-the-bus.md) |
 | [D-145](0145-apple-watch-confirms-root-signing.md) | Apple Watch confirms root signing | partly replaced by [D-156](0156-watch-passcode-for-each-action.md) |
 | [D-146](0146-watch-reaches-group-over-https.md) | Watch reaches group over HTTPS | accepted |
 | [D-147](0147-project-servers-in-build-settings-only.md) | Project servers in build settings only | accepted |

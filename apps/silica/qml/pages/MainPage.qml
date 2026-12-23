@@ -335,11 +335,11 @@ Page {
                         text: !app.member.awayOn ? qsTr("Internet is off")
                             : app.member.paused ? qsTr("Internet waits while sync is off")
                             : app.member.awayStatus === "home" ? qsTr("Local network: syncing directly.")
-                            : app.member.awayStatus === "connecting" ? qsTr("Connecting to the hub through the tunnel…")
+                            : app.member.awayStatus === "connecting" ? qsTr("Connecting to the hub…")
                             : app.member.awayStatus === "connected"
-                              ? (app.member.awayHub !== "" ? qsTr("Connected to the hub %1 through the tunnel.").arg(app.member.awayHub)
-                                                           : qsTr("Connected to the hub through the tunnel."))
-                            : qsTr("Waiting for the hub: open the app once on the hub's local network.")
+                              ? (app.member.awayHub !== "" ? qsTr("Through the hub %1.").arg(app.member.awayHub)
+                                                           : qsTr("Through your hub."))
+                            : qsTr("Waiting for the hub.")
                         font.pixelSize: Theme.fontSizeExtraSmall
                         color: Theme.secondaryColor
                         wrapMode: Text.Wrap

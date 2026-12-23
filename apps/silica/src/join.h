@@ -3,11 +3,9 @@
 
 // Joining a group of 0.6 from afar by a remote invitation (docs/protocol.md,
 // section 12), as the engine's join process with the invitation's text: the
-// phone dials the hub through the invitation's guest tunnel and shows its
-// fingerprint, which the inviting admin compares; once admitted, the group
-// runs in the engine, which reaches the hub through that tunnel until the
-// hub's offer comes. A phone joins on the local network by a pairing window's QR code
-// (pairing06.h).
+// phone dials the group's hub and shows its fingerprint, which the inviting
+// admin compares; once admitted, the group runs in the engine. A phone joins
+// on the local network by a pairing window's QR code (pairing06.h).
 #pragma once
 
 #include "engine.h"
@@ -24,7 +22,7 @@ public:
     explicit Join(QObject *parent = nullptr);
     ~Join() override;
 
-    // idle, dialing (until the hub answered through the guest tunnel),
+    // idle, dialing (until the hub answered),
     // joining (waiting for the inviting admin), joined or failed.
     QString state() const { return m_state; }
     QString error() const { return m_error; }

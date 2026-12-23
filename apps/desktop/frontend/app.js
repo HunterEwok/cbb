@@ -211,58 +211,6 @@ function hubLine(d, me) {
   return `<div class="card actions"><button data-action="hub-forward" ${busy}>${esc(t("Make it a hub that only passes them on"))}</button></div>`;
 }
 
-// The servers on the internet in Settings: the group's blind relay, which
-// the main device sets, the project's (cbb.tools, filled in) or the user's
-// own (its address and key), off until the main device picks one.
-function serversBox() {
-  const a = state.status?.away;
-  if (!state.status?.group || state.status?.removed) return "";
-  const me = state.devices?.find((x) => x.self);
-  const pick = (attr, value, label, on, off) =>
-    `<button type="button" role="radio" data-server="${attr}-${value}" aria-checked="${on}" ${off ? "disabled" : ""}>${esc(label)}</button>`;
-  const r = a?.relay;
-  const relay = !r ? "off" : r.project ? "project" : "own";
-  const root = !!me?.root;
-  return `<h3>${esc(t("Blind relay"))}</h3>` +
-    `<div class="segmented" role="radiogroup">${pick("relay", "off", t("Off"), relay === "off", !root || state.busy)}` +
-    `${pick("relay", "project", t("Project server"), relay === "project", !root || state.busy)}${pick("relay", "own", t("Your own server"), relay === "own", !root || state.busy)}</div>` +
-    (r ? `<div class="line"><span class="dim">${esc(t("Address"))}</span><span class="value mono">${esc(r.project ? "cbb.tools" : r.endpoint)}</span></div>` : "") +
-    `<p class="dim small">${esc(root ? t("For a group without a hub: the devices meet at the relay from the internet. Off by default.") : t("The group's main device sets the relay for every device."))}</p>` +
-    `<p><button type="button" class="link small" data-server="terms">${esc(t("Terms of the project's servers"))}</button></p>`;
-}
-
-// server acts on a choice in Settings' servers.
-async function server(choice) {
-  const a = state.status?.away;
-  switch (choice) {
-    case "terms":
-      await call("OpenTerms").catch((e) => console.error("OpenTerms", e));
-      return;
-    case "relay-off":
-      if (a?.relay) await act("SetRelay", "off", "");
-      break;
-    case "relay-project":
-      if (a?.relay?.project) break;
-      if (await ask(t("Meet at this relay?"), relayLearns(), t("Meet at this relay"))) await act("SetRelay", "default", "");
-      break;
-    case "relay-own": {
-      const text = await ask(t("Meet at this relay?"), relayLearns() + "\n\n" + t("Your own relay's address and key, as cbb relay prints them, with a space between."), t("Meet at this relay"), "");
-      if (text === null) break;
-      const [addr, key, extra] = text.trim().split(/\s+/).filter(Boolean);
-      if (!addr || !key || extra) {
-        $("message").textContent = t("Give the relay's address with its port and its key, as cbb relay prints them.");
-        break;
-      }
-      await act("SetRelay", addr, key);
-      break;
-    }
-  }
-  renderSettings();
-}
-
-// What a relay learns, which the person reads before the group meets there.
-const relayLearns = () => t("The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group's own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.");
-
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const dot = (on) => `<span class="dot${on ? " on" : ""}"></span>`;
 
@@ -280,7 +228,6 @@ function render() {
   renderAlerts(inGroup ? s.status : undefined);
   if ($("why-dialog").open) renderWhy();
   // The servers in Settings follow the status, open or not.
-  $("servers-box").innerHTML = serversBox();
   for (const b of document.querySelectorAll("[data-layout]")) b.setAttribute("aria-checked", String(b.dataset.layout === s.settings.layout));
   $("layouts").hidden = $("add").hidden = !inGroup;
   $("message").textContent = s.message ?? "";
@@ -345,7 +292,7 @@ function renderSwitches(inGroup) {
   badge.hidden = !away;
   if (!away) return;
   const bad = !away.hub && away.error;
-  badge.textContent = away.hub ? t("hub") : away.through ? t("through the tunnel") : bad ? t("hub unreachable") : t("local network");
+  badge.textContent = away.hub ? t("hub") : away.through ? t("through the hub") : bad ? t("hub unreachable") : t("local network");
   badge.classList.toggle("bad", !!bad);
   badge.title = away.error ?? "";
 }
@@ -1073,15 +1020,15 @@ async function deviceAction(action) {
       // user's word here; another one must have it on already.
       const awayOn = d.self && !state.status?.away;
       const text = awayOn
-        ? t("A hub needs sync over the internet, which is off on this computer, so this turns it on first. Your devices that connect over the internet then reach the group through this computer, through the project's forwarder at cbb.tools.")
+        ? t("A hub needs sync over the internet, which is off on this device, so this turns it on first. Your devices that connect over the internet then reach the group through it.")
         : d.self
-          ? t("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools.")
-          : t("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.");
+          ? t("Your devices that connect over the internet then reach the group through it.")
+          : t("Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.");
       if (await ask(t("Make %s a hub?", d.name), text, t("Make it a hub"))) await waitAct(d, "MakeHub", d.self ? "" : d.id, awayOn, false);
       break;
     }
     case "hub-forward":
-      if (await ask(t("Make %s a hub?", d.name), t("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.") +
+      if (await ask(t("Make %s a hub?", d.name), t("Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.") +
         " " + t("A hub that only passes the copies on cannot read them: they are sealed to your other devices only, so its keys need no hardware."), t("Make it a hub"))) await waitAct(d, "MakeHub", d.id, false, true);
       break;
     case "unhub": {
@@ -1171,7 +1118,6 @@ function renderSettings() {
   $("paste-enter-row").hidden = !paste?.on;
   $("hub-allow").checked = !!state.status?.hub_allow;
   for (const id of ["paste-on", "paste-enter", "hub-allow"]) $(id).disabled = state.busy;
-  $("servers-box").innerHTML = serversBox();
   renderGroupSettings();
   $("details").checked = s.details ?? state.show_details;
   // Seven taps on the version show the switch, as on the phones; it stays
@@ -1225,44 +1171,24 @@ function whyTitle(r) {
   switch (r.code) {
     case "not_in_group": return t("This device is in no group.");
     case "removed": return t("This device was removed from the group.");
-    case "frozen": return t("This device's rights as a trusted device are paused.");
     case "stopped": return t("The group's records stop the exchange.");
-    case "secrets_stopped": return t("The group sends no secrets until its owner decides.");
     case "sync_off": return r.until_ms ? t("Sync is off on this device until %s.", date) : t("Sync is off on this device.");
-    case "only_device": return t("This is the group's only device.");
     case "away_off": return t("No device of the group is on this network.");
     case "new_network": return t("The group's other computers cannot find this one on this network.");
     case "clock_off": return t("The date or time is wrong on this device or on another one of the group.");
     case "no_proof": return t("%s is not a device of this group.", r.value);
     case "not_met": return t("Days since this device last met its group: %s.", r.value);
     case "no_hub": return t("Internet is on, but the group has no hub.");
-    case "hub_not_met": return t("Internet is on, but this device has not been on the hub's local network yet.");
-    case "tunnel_blocked": return t("The tunnel to the hub %s does not get through.", r.device);
-    case "hub_unreachable": return t("The hub %s does not answer.", r.device);
     case "host_silent": return t("The group's main device %s does not answer.", r.device);
     case "broken": return t("An error stopped the group on this device.");
     case "alone": return t("Connected, but no other device of the group is online.");
-    case "relay_down": return t("The relay does not answer.");
-    case "hub_waiting": return t("This device is the hub, and no device has connected yet.");
     case "muted": return r.until_ms ? t("This device is muted until %s: its copies do not reach the group.", date) : t("This device is muted: its copies do not reach the group.");
-    case "forwarder_down": return t("The forwarder does not take this hub.");
-    case "entries_stale": return t("The list of the forwarders' entry points is out of date.");
     case "newer": return t("The group has records of a newer version.");
-    case "unreached": return t("Devices on the local network cannot connect to this one: %s.", names);
     case "devices_offline": return t("Offline: %s.", names);
     case "devices_sync_off": return t("Sync is off on: %s.", names);
     case "devices_muted": return t("Muted: %s.", names);
     case "update": return t("CBB %s is available.", r.value);
-    case "admins_conflict": return t("Two admins disagree about a device: the group waits for its main device.");
-    case "admits_conflict": return t("Blocked until the main device decides: %s. Two admins admitted them differently.", names);
-    case "root_two_histories": return t("The main device's key signed two different histories, so the group stopped.");
-    case "recovery_fork": return t("The group's recovery key was used twice, so the group stopped for good.");
-    case "change_arriving": return t("A change of the group's main device is on its way.");
-    case "checkpoint_stuck": return t("The main device's records wait for records no device has passed on.");
-    case "owner_disagrees": return t("This device and the group disagree about which device is the main one.");
-    case "no_secrets_here": return t("The group sends no secrets to this device.");
     case "nothing_here": return t("The group sends nothing to this device.");
-    case "copy_waits": return t("A copy waits until this device learns which device sent it.");
     default: return r.code;
   }
 }
@@ -1271,38 +1197,20 @@ function whyAction(r) {
   switch (r.code) {
     case "not_in_group": return t("Start a group or join one.");
     case "removed": return t("Leave the group on this device, then join again.");
-    case "frozen": return t("Ask the group's owner to restore its rights.");
     case "stopped": return t("The group's owner decides on its alerts.");
     case "sync_off": return t("Turn sync on.");
-    case "only_device": return t("Add a phone or a computer.");
     case "away_off": return t("Turn on Internet.");
     case "new_network": return t("If you trust this network, mark it as trusted.");
     case "clock_off": return t("Set the date and time to automatic on both.");
     case "no_proof": return t("Check the address.");
     case "not_met": return t("Turn on another device of the group. If this device was removed, leave the group on it.");
     case "no_hub": return t("Make one of your computers the hub, on its page in the app.");
-    case "hub_not_met": return t("Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.");
-    case "tunnel_blocked": return t("This network may block tunnels: turn on Strict networks on the hub.");
-    case "hub_unreachable": return t("Check that the hub is on and online.");
     case "host_silent": return t("Turn it on and bring it to this network.");
     case "broken": return t("Restart this device. To see the cause, turn on Show error details.");
     case "alone": return t("Turn on another device of the group.");
-    case "relay_down": return t("Check the internet connection; CBB tries again by itself.");
-    case "hub_waiting": return t("Devices reach it over the internet after they connect once to its local network with Internet on.");
     case "muted": return t("Unmute it from a trusted device of the group.");
-    case "forwarder_down": return t("Devices that connect over the internet may not reach it; CBB tries again by itself.");
-    case "entries_stale": return t("Update CBB on a computer of the group.");
-    case "admins_conflict": return t("On the group's main device, decide in its alerts.");
-    case "admits_conflict": return t("On the main device, admit the device yourself, remove it, or remove one of the two admins.");
-    case "root_two_histories": return t("Move the group to a new main device with the group's recovery key.");
-    case "recovery_fork": return t("Make a new group and join your devices to it.");
-    case "change_arriving": return t("Keep this device on near the group's other devices until it arrives.");
-    case "checkpoint_stuck": return t("Turn on the group's other devices.");
-    case "owner_disagrees": return t("Leave the group on this device, then join again.");
-    case "no_secrets_here": return t("Ask the group's owner to let it have secrets.");
     case "nothing_here": return t("Ask the group's owner to restore its rights.");
     case "newer": return t("Update CBB on this device.");
-    case "unreached": return t("Let CBB through this computer's firewall.");
     default: return "";
   }
 }
@@ -1673,7 +1581,6 @@ document.addEventListener("click", async (e) => {
     if (d) return setMute(d, !shownMuted(d), 0);
     return;
   }
-  if (el.dataset.server) return server(el.dataset.server);
   if (el.dataset.action) return deviceAction(el.dataset.action);
   if (el.dataset.menu) return openMenu(el.dataset.menu, el.dataset.level);
   if (el.dataset.filter) {
@@ -1713,12 +1620,6 @@ document.addEventListener("click", async (e) => {
       $("settings-dialog").close();
       renderWhy();
       return $("why-dialog").showModal();
-    case "advanced-away": {
-      // The hub and its tunnel are on this computer's card.
-      $("settings-dialog").close();
-      selected = state.devices.find((d) => d.self)?.id ?? null;
-      return render();
-    }
     case "version":
       versionTaps++;
       return renderSettings();
@@ -1732,7 +1633,7 @@ document.addEventListener("click", async (e) => {
 async function turnAway() {
   if (state.status?.away || state.status?.mode === "own") return;
   if (!(await ask(t("Turn Internet on?"),
-    t("This computer then reaches the group's hub from the internet through the group's own WireGuard tunnel, the clipboard encrypted end to end. Its keys are files: encrypt the disk, keep the service's folder out of unencrypted backups, and remove the computer at once if it is lost."),
+    t("When this device is not on the local network, it syncs through your group's own hub, encrypted end to end."),
     t("Turn on")))) return;
   await act("SetAway", true);
 }

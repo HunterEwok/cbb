@@ -125,7 +125,7 @@ type Settings struct {
 	// Lang is the language the user picked, "" for the system's.
 	Lang string `json:"lang,omitempty"`
 	// Advanced shows the advanced settings: why the computer does not
-	// sync, making a device the hub and the hub's tunnel.
+	// sync, and making a device the hub.
 	Advanced bool `json:"advanced,omitempty"`
 	// JoinNoticeHidden skips the notice of what this computer allows once
 	// it joins (D-152), which Don't show again ticked hides.
@@ -354,20 +354,6 @@ func (d *Desk) StopHub(id string) {
 		args = []string{"global", "hub", "off", "-on", id, "-yes"}
 	}
 	d.admin(args, false, "It is no hub any more.")
-}
-
-// SetRelay sets the group's blind relay, on the main device: "off" for
-// none, "default" for the project's, else addr with its key (cbb global
-// relay). The person read what a relay learns before.
-func (d *Desk) SetRelay(addr, key string) {
-	switch addr {
-	case "off":
-		d.admin([]string{"global", "relay", "off"}, false, "The group meets at no relay now.")
-	case "default":
-		d.admin([]string{"global", "relay", "default"}, false, "The group meets at the project's relay now.")
-	default:
-		d.admin([]string{"global", "relay", addr + " " + key}, false, "The group meets at this relay now.")
-	}
 }
 
 // HomeNetwork takes the networks this computer is on now as ones where
@@ -665,18 +651,6 @@ func (d *Desk) summary(err error) (string, string) {
 		return d.T(adm.msg), adm.detail
 	}
 	return d.T("Something failed on this computer."), err.Error()
-}
-
-// projectTerms is the page of the terms of the project's forwarder and
-// relay, in the reader's language.
-const projectTerms = "https://cbb.tools/?p=terms.html"
-
-// OpenTerms opens the terms of the project's servers in the browser.
-func (d *Desk) OpenTerms() error {
-	if d.app == nil {
-		return errors.New("no application")
-	}
-	return d.app.Browser.OpenURL(projectTerms)
 }
 
 // Open shows the window.

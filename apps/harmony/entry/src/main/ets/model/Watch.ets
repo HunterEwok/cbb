@@ -5,18 +5,12 @@
 // watches"), as Android's WatchLink: while a watch with CBB is connected,
 // it tells the watch the group as the phone sees it whenever that changes,
 // and turns the phone's sync or sync over the internet on or off when the
-// watch asks, as Home's switches do. The root makes the watch an admin with
-// a key the watch makes and keeps; the HarmonyOS watch signs nothing from
-// the wrist yet, which the Apple Watch app does (D-140), so it offers no
-// actions.
+// watch asks, as Home's switches do.
 
 import { common } from '@kit.AbilityKit';
-import { preferences } from '@kit.ArkData';
-import { fromBase64, toBase64 } from '../core/Bytes';
-import { Errors, Failure } from '../core/Errors';
-import { t } from '../core/Text';
+import { Errors } from '../core/Errors';
 import { form } from '../common/Devices';
-import { decodeAsk, encode, fit, WatchAsk, WatchDevice, WatchNote, WatchState } from '../common/WatchState';
+import { decodeAsk, fit, WatchAsk, WatchDevice, WatchState } from '../common/WatchState';
 import { Wear } from '../common/Wear';
 import { app } from './AppModel';
 import { Device } from './Member';
@@ -24,24 +18,10 @@ import { Device } from './Member';
 // How often the phone looks for its watch, and for a change to tell it.
 const LOOK_MS: number = 30000;
 const CHANGE_MS: number = 2000;
-// How long the watch's wearer has to make its key.
-const WEARER_MS: number = 120000;
-const KEPT: string = 'watch_admin';
-
-// The watch as an admin, as the phone keeps it: its device ID, its key
-// point (base64), the group's tag and its key's hash, which stays empty in
-// a group of 0.6, where the HarmonyOS watch signs nothing yet (D-140).
-interface WatchAdmin {
-  device: string;
-  public: string;
-  group: string;
-  signer: string;
-}
 
 // The state the watch shows, from the app: the devices in the phone's
-// order, each collection's after one another, this phone first; actions
-// what the watch, an admin, may do to each.
-export function stateOf(actions: Map<string, string[]>, admin: boolean): WatchState {
+// order, each collection's after one another, this phone first.
+export function stateOf(): WatchState {
   const devices: WatchDevice[] = [];
   let online = 0;
   for (const tile of app.arranged(app.member.devices)) {
@@ -52,8 +32,7 @@ export function stateOf(actions: Map<string, string[]>, admin: boolean): WatchSt
       }
       devices.push({
         id: d.id, name: d.name, form: form(d), online: d.online === true || d.self === true,
-        collection: tile.device !== undefined ? '' : tile.name, phone: d.self === true,
-        actions: actions.get(d.id) ?? []
+        collection: tile.device !== undefined ? '' : tile.name, phone: d.self === true
       });
     }
   }
@@ -66,55 +45,20 @@ export function stateOf(actions: Map<string, string[]>, admin: boolean): WatchSt
     total: devices.length,
     sync: !app.member.paused,
     away: app.member.awayOn ? app.member.awayStatus : 'off',
-    events: app.events.recent.slice(0, 5),
-    admin: admin,
-    signs: false
+    events: app.events.recent.slice(0, 5)
   };
-}
-
-// The point of a P-256 key in a SubjectPublicKeyInfo: its last 65 bytes.
-function pointOf(spki: string): string {
-  const b = new Uint8Array(fromBase64(spki));
-  if (b.length < 65 || b[b.length - 65] !== 4) {
-    return '';
-  }
-  return toBase64(b.subarray(b.length - 65));
 }
 
 @ObservedV2
 export class Watch {
-  // A watch with CBB is connected.
-  @Trace linked: boolean = false;
-  // The watch is an admin of the group.
-  @Trace admin: boolean = false;
-  // The root waits for the watch to make its key.
-  @Trace making: boolean = false;
-  // The watch was just made an admin, for Settings.
-  @Trace made: boolean = false;
-
   private wear: Wear = new Wear();
   private context: common.Context | undefined = undefined;
-  private prefs: preferences.Preferences | undefined = undefined;
-  private kept: WatchAdmin | undefined = undefined;
   private looking: number = -1;
   private watching: number = -1;
   private told: string = '';
-  private actions: Map<string, string[]> = new Map<string, string[]>();
-  // The answer the phone waits for from the watch: its key.
-  private waiting: ((a: WatchAsk | undefined) => void) | undefined = undefined;
-  private waitingFor: string = '';
 
   start(context: common.Context): void {
     this.context = context;
-    this.prefs = preferences.getPreferencesSync(context, { name: 'settings' });
-    const kept = this.prefs.getSync(KEPT, '') as string;
-    if (kept.length > 0) {
-      try {
-        this.kept = JSON.parse(kept) as WatchAdmin;
-      } catch (e) {
-        this.kept = undefined;
-      }
-    }
     this.look();
     this.looking = setInterval(() => this.look(), LOOK_MS);
   }
@@ -124,17 +68,7 @@ export class Watch {
     clearInterval(this.watching);
     this.looking = -1;
     this.watching = -1;
-    this.answer(undefined);
     this.wear.close();
-  }
-
-  // The watch is still an admin of the group: the records list it as one.
-  private stillAdmin(): boolean {
-    const k = this.kept;
-    if (k === undefined || app.membership === undefined) {
-      return false;
-    }
-    return app.member.devices.some((d: Device) => d.id === k.device && d.admin === true);
   }
 
   private async look(): Promise<void> {
@@ -142,7 +76,6 @@ export class Watch {
       return;
     }
     const linked = await this.wear.connect(this.context, true, (data: Uint8Array) => this.asked(data));
-    this.linked = linked;
     if (linked && this.watching === -1) {
       this.told = '';
       this.tell();
@@ -155,10 +88,7 @@ export class Watch {
 
   // Sends the state when it changed since the watch got it last.
   private async tell(): Promise<void> {
-    this.admin = this.stillAdmin();
-    // The HarmonyOS watch signs nothing yet (D-140): no actions.
-    this.actions = new Map<string, string[]>();
-    const data = fit(stateOf(this.actions, this.admin));
+    const data = fit(stateOf());
     const text = data.join(',');
     if (text === this.told) {
       return;
@@ -178,9 +108,6 @@ export class Watch {
     if (a.type === 'hello') {
       this.told = '';
       this.tell();
-      if (this.admin && this.kept !== undefined) {
-        this.admitted(this.kept);
-      }
     } else if (a.type === 'sync') {
       if (a.on) {
         app.member.resume();
@@ -189,92 +116,7 @@ export class Watch {
       }
     } else if (a.type === 'away') {
       app.member.setAway(a.on);
-    } else if (a.type === 'key') {
-      if (this.waitingFor === a.type) {
-        this.answer(a);
-      }
-    } else if (a.type === 'act') {
-      // The HarmonyOS watch signs nothing yet (D-140).
-      this.note({ type: 'done', ok: false, message: t('watch_later') });
     }
-  }
-
-  private answer(a: WatchAsk | undefined): void {
-    const w = this.waiting;
-    this.waiting = undefined;
-    this.waitingFor = '';
-    if (w !== undefined) {
-      w(a);
-    }
-  }
-
-  // Waits for the watch's answer of the type, at most WEARER_MS.
-  private wait(type: string): Promise<WatchAsk | undefined> {
-    this.answer(undefined);
-    return new Promise<WatchAsk | undefined>((resolve) => {
-      this.waitingFor = type;
-      this.waiting = resolve;
-      setTimeout(() => {
-        if (this.waiting === resolve) {
-          this.answer(undefined);
-        }
-      }, WEARER_MS);
-    });
-  }
-
-  private async note(n: WatchNote): Promise<boolean> {
-    return this.wear.send(encode(n));
-  }
-
-  private async admitted(k: WatchAdmin): Promise<void> {
-    await this.note({ type: 'admitted', device: k.device, group: k.group, signer: k.signer });
-  }
-
-  // The root makes the connected watch an admin: the watch makes a key
-  // once its wearer agrees, the root key certifies it, and the watch is
-  // told its device ID, the group's tag and its key's hash.
-  async makeAdmin(): Promise<void> {
-    if (!app.isRoot() || this.making) {
-      return;
-    }
-    app.show('');
-    this.made = false;
-    if (this.stillAdmin()) {
-      app.show(t('watch_replace'));
-      return;
-    }
-    this.making = true;
-    const answer = this.wait('key');
-    if (!this.linked || !(await this.note({ type: 'make_key' }))) {
-      this.answer(undefined);
-      this.making = false;
-      app.show(Errors.shown(new Failure(t('watch_not_reachable'), 'watch: make_key: the watch is not reachable')));
-      return;
-    }
-    const a = await answer;
-    const key = a?.key ?? '';
-    if (key.length === 0) {
-      this.making = false;
-      app.show(Errors.shown(new Failure(a === undefined ? t('watch_not_reachable') : t('watch_not_protected'),
-        a === undefined ? 'watch: no key in time' : 'watch: the watch made no key')));
-      return;
-    }
-    const made = await app.addWatch(key, t('device_kind_watch'));
-    this.making = false;
-    if (made === undefined) {
-      return; // runManage showed why
-    }
-    const k: WatchAdmin = {
-      device: made.device ?? '', public: pointOf(key), group: app.membership?.groupTag() ?? '', signer: ''
-    };
-    this.kept = k;
-    this.prefs?.putSync(KEPT, JSON.stringify(k));
-    this.prefs?.flush();
-    await this.admitted(k);
-    this.made = true;
-    this.told = '';
-    this.tell();
-    Errors.log(`watch: made an admin, ${k.device}`);
   }
 }
 

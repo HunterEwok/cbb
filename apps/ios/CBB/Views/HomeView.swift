@@ -324,7 +324,7 @@ struct SyncSwitches: View {
             } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
+            Text("When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.")
         }
     }
 
@@ -359,45 +359,15 @@ struct ConnectionButton: View {
     }
 }
 
-/// The group's blind relay, small at the bottom of Home, since it concerns
-/// the whole group: the project's own (cbb.tools) with its seal, another by
-/// its address and port, the symbol in colour once connected; VoiceOver
-/// says where it stands. Nothing without one. Settings holds the choice
-/// (docs/apps.md, "The reference apps").
-struct ServersLine: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        if let r = model.blindRelay, let at = r.relay {
-            let ok = r.status == .connected
-            let name = r.project ? "cbb.tools" : at.endpoint
-            let state = ok ? Text("Connected, \(r.online) devices there") : Text("Connecting to the relay…")
-            HStack(spacing: 4) {
-                Image(systemName: "point.3.connected.trianglepath.dotted").foregroundStyle(ok ? palette.accent : palette.textDim)
-                if r.project { Image(systemName: "checkmark.seal.fill").foregroundStyle(palette.accent) }
-                Text(verbatim: name).font(.caption.monospaced()).foregroundStyle(palette.textDim).lineLimit(1).truncationMode(.middle)
-            }
-            .font(.caption)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Blind relay") + Text(verbatim: " \(name): ") + state)
-            .accessibilityIdentifier("servers")
-        }
-    }
-}
-
-/// Small at the bottom of Home: how the exchange stands, what the tiles'
-/// symbols mean, and the server the group meets at on the internet.
+/// Small at the bottom of Home: how the exchange stands and what the tiles'
+/// symbols mean.
 struct HomeFooter: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
         HStack(spacing: Tokens.spacingSmall) {
             ConnectionButton()
-            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
-                DeviceLegend(devices: model.devices)
-                ServersLine()
-            }
+            DeviceLegend(devices: model.devices)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

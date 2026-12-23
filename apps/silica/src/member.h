@@ -77,20 +77,6 @@ class Member : public QObject
     Q_PROPERTY(QString awayStatus READ awayStatus NOTIFY awayChanged)
     Q_PROPERTY(QString awayHub READ awayHub NOTIFY awayChanged)
     Q_PROPERTY(QString awayError READ awayError NOTIFY awayChanged)
-    // The group's blind relay (docs/design.md, "Blind relay"): its address,
-    // "" for none; whether the phone is there, how many other devices of
-    // the group are, and what went wrong last. periodDue: the root's next
-    // period of the group's server keys waits for its key; periodOverdue:
-    // they expired, and the relay and the hubs take nobody until it signs.
-    Q_PROPERTY(QString relayAt READ relayAt NOTIFY awayChanged)
-    // The relay is the project's (cbb.tools), named rather than shown by
-    // its address.
-    Q_PROPERTY(bool relayProject READ relayProject NOTIFY awayChanged)
-    Q_PROPERTY(bool relayConnected READ relayConnected NOTIFY awayChanged)
-    Q_PROPERTY(int relayOnline READ relayOnline NOTIFY awayChanged)
-    Q_PROPERTY(QString relayError READ relayError NOTIFY awayChanged)
-    Q_PROPERTY(bool periodDue READ periodDue NOTIFY awayChanged)
-    Q_PROPERTY(bool periodOverdue READ periodOverdue NOTIFY awayChanged)
 
 public:
     explicit Member(QObject *parent = nullptr);
@@ -129,13 +115,6 @@ public:
     QString awayStatus() const { return m_awayStatus; }
     QString awayHub() const { return m_awayHub; }
     QString awayError() const { return m_awayError; }
-    QString relayAt() const { return m_relayAt; }
-    bool relayProject() const { return m_relayProject; }
-    bool relayConnected() const { return m_relayConnected; }
-    int relayOnline() const { return m_relayOnline; }
-    QString relayError() const { return m_relayError; }
-    bool periodDue() const { return m_periodDue; }
-    bool periodOverdue() const { return m_periodOverdue; }
 
     // Opens the engine on cfg; false with failure set when it refuses. The
     // group, if the engine runs one, starts with it.
@@ -185,8 +164,7 @@ public:
     Q_INVOKABLE void pause(int minutes);
     Q_INVOKABLE void resume();
 
-    // Turns sync over the internet on, with new tunnel keys that the hellos
-    // offer the group's hubs, or off, forgetting them.
+    // Turns sync over the internet on or off.
     Q_INVOKABLE void setAway(bool on);
     // Hides a notice that may be hidden, until something about it changes.
     Q_INVOKABLE void dismissNotice(const QString &id);
@@ -222,7 +200,7 @@ signals:
 public:
     // Brings the devices up to date now, as after an admin's change.
     void pollDevices();
-    // Brings where sync over the internet and the relay stand up to date.
+    // Brings where sync over the internet stands up to date.
     void pollAway();
     // A device's name as the group's devices list it, else its ID.
     QString deviceName(const QString &id) const;
@@ -296,12 +274,4 @@ private:
     QString m_awayError;
     // The engine's last error message, so that each is shown and logged once.
     QString m_awayFailure;
-    QString m_relayAt;
-    bool m_relayProject = false;
-    bool m_relayConnected = false;
-    int m_relayOnline = 0;
-    QString m_relayError;
-    QString m_relayFailure;
-    bool m_periodDue = false;
-    bool m_periodOverdue = false;
 };

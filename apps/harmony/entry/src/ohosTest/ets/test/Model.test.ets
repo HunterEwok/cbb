@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from '@ohos/hypium';
 import { versionLine } from '../../../main/ets/core/Core';
-import { fromBase64, shortLine, toBase64 } from '../../../main/ets/core/Bytes';
+import { fromBase64, shortLine } from '../../../main/ets/core/Bytes';
 import { move } from '../../../main/ets/common/Arrange';
 import { whyAction, whyDetail, whyTitle } from '../../../main/ets/common/Why';
 import { Tile } from '../../../main/ets/model/AppModel';
@@ -79,9 +79,7 @@ export default function modelTest() {
       expect(whyDetail({ code: 'alone', detail: 'no peer' })).assertEqual('alone: no peer');
     });
 
-    it('keeps_bytes_in_base64', 0, () => {
-      const b = new Uint8Array([0, 1, 254, 255]);
-      expect(toBase64(b)).assertEqual('AAH+/w==');
+    it('reads_bytes_in_base64', 0, () => {
       expect(new Uint8Array(fromBase64('AAH+/w==')).join(',')).assertEqual('0,1,254,255');
       expect(shortLine('a\n b   c', 100)).assertEqual('a b c');
     });

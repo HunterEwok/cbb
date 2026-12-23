@@ -81,11 +81,11 @@ struct DeviceDetail: View {
             }
         } message: {
             if device?.isSelf == true, !model.awayOn {
-                Text("A hub needs sync over the internet, which is off on this Mac, so this turns it on first. Your devices that connect over the internet then reach the group through this Mac, through the project's forwarder at cbb.tools.")
+                Text("A hub needs sync over the internet, which is off on this device, so this turns it on first. Your devices that connect over the internet then reach the group through it.")
             } else if device?.isSelf == true {
-                Text("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools.")
+                Text("Your devices that connect over the internet then reach the group through it.")
             } else {
-                Text("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
+                Text("Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.")
                     + Text(verbatim: " ")
                     + Text("A hub that reads the copies is an admin. A hub that only passes them on cannot read them: they are sealed to your other devices only, so its keys need no hardware.")
             }
@@ -387,36 +387,5 @@ struct DeviceDetail: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-}
-
-/// One of the project's own servers, named rather than shown by its
-/// address: a seal, its name and a line on what it does with the traffic.
-/// The address stays in the pointer's help.
-struct ProjectServer: View {
-    let title: Text
-    let address: String
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        HStack(alignment: .top, spacing: Tokens.spacingSmall) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.title2)
-                .foregroundStyle(palette.accent)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                title.font(.footnote).foregroundStyle(palette.textDim)
-                Text(verbatim: "cbb.tools").font(.headline)
-                Text("The project's own server. We are glad to carry your devices' traffic: it stays sealed end to end, and the server cannot read your copies.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textDim)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(Tokens.spacingSmall)
-        .background(palette.soft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .help(Text(verbatim: address))
-        .accessibilityElement(children: .combine)
     }
 }

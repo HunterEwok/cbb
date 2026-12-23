@@ -196,39 +196,6 @@ class AppModel(private val app: Context) {
     var cardPrompt by mutableStateOf<Int?>(null)
         private set
 
-    /** What the last try to make the watch an admin said. */
-    var watchNote by mutableStateOf<Note?>(null)
-        private set
-
-    /**
-     * The phone at a blind relay as Settings shows it (docs/design.md,
-     * "Blind relay"): where it stands, why the relay does not take it, the
-     * relay, and the group's devices there and the connections through it.
-     */
-    data class BlindRelay(
-        val status: RelayOnPhone.Status,
-        val error: Note? = null,
-        val relay: HubState.Forwarder? = null,
-        val online: Int = 0,
-        val through: Int = 0,
-        /** Whether this phone sets the relay: on a group of 0.6 only the root does, for the whole group. */
-        val editable: Boolean = true,
-        /** On the root phone of a group of 0.6: the group's server credentials expired, so the relay and the hubs' forwarders take nobody until the root key renews them. */
-        val periodOverdue: Boolean = false,
-        /** The relay is the project's (cbb.tools), named rather than shown by its address. */
-        val project: Boolean = false,
-    )
-
-    var blindRelay by mutableStateOf<BlindRelay?>(null)
-        private set
-
-    /** What the last change to the relay said, when it failed. */
-    var relayNote by mutableStateOf<Note?>(null)
-        private set
-
-    /** The relay's last error, logged once. */
-    private var relayError: String? = null
-
     /**
      * A remote invitation as Home's + shows it: its text for the QR code,
      * when it expires, the file to share as the fallback, and the device
@@ -670,7 +637,7 @@ class AppModel(private val app: Context) {
         keyLevel = withContext(Dispatchers.IO) { group.keyLevel }
         ttlMS = if (admin) withContext(Dispatchers.IO) { group.ttlMS } else null
         notifier.observe(d)
-        update06(root)
+        updateAway()
         if (shownMessage != null) {
             val now = situation()
             if (messageIn == null) messageIn = now else if (messageIn != now) message = null
@@ -678,54 +645,14 @@ class AppModel(private val app: Context) {
         WatchLink.update(app, this)
     }
 
-    /**
-     * Internet and the relay on a group of 0.6, as the Live
-     * member runs them (AwayOn06), from where the member says they stand.
-     * The relay is the group's, which the root sets.
-     */
-    private suspend fun update06(root: Boolean) {
-        val a = withContext(Dispatchers.IO) { group.awayState06 }
-        val awayStatus = withContext(Dispatchers.IO) { AwayOn06.awayStatus(a) { group.reaches(it) } }
-        val awayError = a?.takeIf { awayStatus == AwayFromHome.Status.CONNECTING && it.error.isNotEmpty() }?.let { Exception(if (it.detail.isEmpty()) it.error else "${it.error} (${it.detail})") }
-        notifier.away(awayError != null)
-        if (awayError != null) Log.w(TAG, "sync over the internet: ${awayError.message}")
-        away = Away(a != null && awayStatus != AwayFromHome.Status.OFF, awayStatus, awayError?.let { describe(it, R.string.away_error, log = false) })
-        val (relayStatus, relayErr) = AwayOn06.relayStatus(a)
-        if (relayErr != relayError) {
-            relayError = relayErr
-            if (relayErr != null) Log.w(TAG, "the relay: $relayErr")
-        }
-        blindRelay = BlindRelay(
-            relayStatus,
-            relayErr?.let { Note(R.string.relay_failed, if (settings.showsErrorDetails) it else null, error = true) },
-            a?.relay?.endpoint?.takeIf { it.isNotEmpty() }?.let { HubState.Forwarder(it, "") },
-            a?.relay?.online ?: 0,
-            editable = root,
-            periodOverdue = root && withContext(Dispatchers.IO) { group.periodOverdue06 },
-            project = a?.relay?.project == true,
-        )
-    }
-
-    /**
-     * Meets the group at the blind relay at address with the key pin, as
-     * cbb relay prints them, after the user read what it learns; both
-     * empty leave it.
-     */
-    suspend fun setRelay(address: String, pin: String) {
-        relayNote = try {
-            val project = address == group.PROJECT && pin == group.PROJECT
-            if (address.isBlank() != pin.isBlank()) throw IllegalArgumentException("both or neither")
-            if (!project && pin.isNotBlank() && !HubState.validPin(pin.trim())) throw IllegalArgumentException("not a pin")
-            group.setGroupRelay(address, pin)
-            null
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: IllegalArgumentException) {
-            describe(e, R.string.relay_bad)
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
+    /** Sync over the internet, from where the engine says it stands. */
+    private suspend fun updateAway() {
+        val a = withContext(Dispatchers.IO) { group.awayState }
+        val status = withContext(Dispatchers.IO) { AwayFromHome.status(a) { group.reaches(it) } }
+        val failed = a?.takeIf { status == AwayFromHome.Status.CONNECTING && it.error.isNotEmpty() }?.let { Exception(if (it.detail.isEmpty()) it.error else "${it.error} (${it.detail})") }
+        notifier.away(failed != null)
+        if (failed != null) Log.w(TAG, "sync over the internet: ${failed.message}")
+        away = Away(a != null && status != AwayFromHome.Status.OFF, status, failed?.let { describe(it, R.string.away_error, log = false) })
     }
 
     /**
@@ -1036,13 +963,10 @@ class AppModel(private val app: Context) {
         update()
     }
 
-    /**
-     * Makes a computer a hub with a hub command (D-134): through the project's
-     * forwarder, or at addrs, the hub's addresses from the internet, on port.
-     */
-    suspend fun makeHub(id: String, addrs: List<String> = emptyList(), port: Int = 0) = waitingOn(id) {
+    /** Makes a computer a hub with a hub command (D-134). */
+    suspend fun makeHub(id: String) = waitingOn(id) {
         message = try {
-            group.makeHub(id, addrs, port)
+            group.makeHub(id)
             Note(R.string.made_hub)
         } catch (e: CancellationException) {
             throw e
@@ -1148,28 +1072,6 @@ class AppModel(private val app: Context) {
             refusal(e)
         } catch (e: LiveGroup.NotConnected) {
             describe(e, R.string.error_no_answer)
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
-    /**
-     * Makes the connected Wear OS watch an admin with a key of its own, for
-     * the emergency actions (docs/protocol.md, section 10): the
-     * watch makes the key, and the root signs after the user confirms.
-     */
-    suspend fun addWatch() {
-        watchNote = try {
-            val request = WatchLink.keyRequest(app)
-            WatchLink.admit(app, group.addWatch(request))
-            Note(R.string.watch_made_admin)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: WatchLink.NotReachable) {
-            Note(R.string.watch_not_reachable, error = true)
-        } catch (e: WatchLink.NotProtected) {
-            Note(R.string.watch_not_protected, error = true)
         } catch (e: Exception) {
             describe(e)
         }

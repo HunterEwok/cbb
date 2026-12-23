@@ -5,9 +5,8 @@
 // with shim.cjs (run.sh): the app's one model on a scripted engine, and a
 // stand-in link to the watch. What each test expects comes from the
 // model's comments and docs/apps.md, "HarmonyOS watches": the phone tells
-// the watch the group when it changes, turns sync and sync over the internet
-// on or off when the watch asks, and the root makes the watch an admin
-// with the key the watch makes.
+// the watch the group when it changes, and turns sync and sync over the
+// internet on or off when the watch asks.
 'use strict';
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -16,10 +15,7 @@ const path = require('node:path');
 const { describe, it, afterEach } = require('node:test');
 
 const kits = require('./kits.cjs');
-const { prefs, until } = kits;
-
-const settings = prefs();
-globalThis.cbbKits['@kit.ArkData'] = { preferences: { getPreferencesSync: () => settings } };
+const { until } = kits;
 
 const { out } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
@@ -77,7 +73,6 @@ afterEach(() => {
   app.member.awayOn = false;
   app.events.recent = [];
   app.busy = false;
-  settings.values.clear();
   kits.reset();
 });
 
@@ -95,28 +90,26 @@ describe('the phone and its HarmonyOS watch', () => {
     app.member.awayOn = true;
     app.member.awayStatus = 'home';
     app.events.recent = ['a', 'b', 'c', 'd', 'e', 'f'];
-    const s = W.stateOf(new Map([[MAC, ['mute']]]), true);
+    const s = W.stateOf();
     assert.strictEqual(s.type, 'state');
     assert.strictEqual(s.group, true);
     assert.strictEqual(s.sync, false);
     assert.strictEqual(s.away, 'home');
     assert.deepStrictEqual(s.events, ['a', 'b', 'c', 'd', 'e']);
-    assert.strictEqual(s.admin, true);
-    assert.strictEqual(s.signs, false);
     // This phone counts as online.
     assert.strictEqual(s.online, 2);
     assert.strictEqual(s.total, 3);
-    assert.deepStrictEqual(s.devices.map((d) => [d.name, d.phone, d.online, d.actions]), [
-      ['Phone', true, true, []], ['Mac', false, true, ['mute']], ['Watch', false, false, []],
+    assert.deepStrictEqual(s.devices.map((d) => [d.name, d.phone, d.online]), [
+      ['Phone', true, true], ['Mac', false, true], ['Watch', false, false],
     ]);
     // A collection's devices one after another, under its name.
     app.member.viewed = true;
     app.member.view = { tiles: [{ collection: { id: 'c', name: 'Home', devices: [{ id: MAC, name: 'Mac' }] } }] };
-    const c = W.stateOf(new Map(), false);
+    const c = W.stateOf();
     assert.deepStrictEqual(c.devices.map((d) => [d.name, d.collection]), [['Mac', 'Home']]);
     app.member.awayOn = false;
     app.membership = undefined;
-    const off = W.stateOf(new Map(), false);
+    const off = W.stateOf();
     assert.strictEqual(off.away, 'off');
     assert.strictEqual(off.group, false);
   });
@@ -127,7 +120,6 @@ describe('the phone and its HarmonyOS watch', () => {
     const { w, link } = watch();
     w.start({});
     await until(() => link.sent.length === 1);
-    assert.strictEqual(w.linked, true);
     assert.strictEqual(link.sent[0].type, 'state');
     assert.strictEqual(link.sent[0].total, 3);
     // Nothing changed: nothing sent.
@@ -147,7 +139,6 @@ describe('the phone and its HarmonyOS watch', () => {
     // The watch went away: no more looks for changes.
     link.linked = false;
     await w.look();
-    assert.strictEqual(w.linked, false);
     assert.strictEqual(w.watching, -1);
     w.stop();
     assert.strictEqual(link.closed, 1);
@@ -168,103 +159,15 @@ describe('the phone and its HarmonyOS watch', () => {
     link.onData(bytes({ type: 'away', on: true }));
     await until(() => calls.length >= 3);
     assert.deepStrictEqual(calls.slice(0, 3).map((c) => [c[0], c[1].on]), [['clipSync', false], ['clipSync', true], ['awaySet', true]]);
-    // A watch's action: it signs nothing yet.
-    link.onData(bytes({ type: 'act', device: MAC, action: 'mute' }));
-    await until(() => link.sent.some((n) => n.type === 'done'));
-    assert.deepStrictEqual(link.sent.find((n) => n.type === 'done'), { type: 'done', ok: false, message: 'watch_later' });
     // Hello: the state again.
     const before = link.sent.filter((n) => n.type === 'state').length;
     link.onData(bytes({ type: 'hello' }));
     await until(() => link.sent.filter((n) => n.type === 'state').length === before + 1);
-    // What does not read, and a key nobody asked for, change nothing.
+    // What does not read, and an ask the phone does not know, change nothing.
+    const asked = calls.length;
     link.onData(new Uint8Array(Buffer.from('{')));
-    link.onData(bytes({ type: 'key', key: 'x' }));
+    link.onData(bytes({ type: 'act', device: MAC, action: 'mute' }));
+    assert.strictEqual(calls.length, asked);
     w.stop();
-  });
-
-  it('the root makes the watch an admin with the key it made', async () => {
-    const added = [];
-    script({
-      devicesAddWatch: (r) => { added.push([r.name, r.os, Buffer.from(r.key).length]); return { devicesAddWatch: { device: { id: Buffer.from(WATCH, 'hex') } } }; },
-    });
-    app.membership = Membership.of(ME, 'ab'.repeat(16), true);
-    const { w, link } = watch();
-    w.start({});
-    await until(() => w.linked);
-    // A P-256 key's SubjectPublicKeyInfo: a header, then 04 and the point.
-    const spki = Buffer.concat([Buffer.alloc(26, 0x30), Buffer.from([4]), Buffer.alloc(64, 7)]);
-    const making = w.makeAdmin();
-    await until(() => link.sent.some((n) => n.type === 'make_key'));
-    assert.strictEqual(w.making, true);
-    // A second press while it waits does nothing.
-    await w.makeAdmin();
-    link.onData(bytes({ type: 'key', key: spki.toString('base64') }));
-    await making;
-    assert.strictEqual(w.made, true);
-    assert.strictEqual(w.making, false);
-    assert.deepStrictEqual(added, [['device_kind_watch', 'harmonyos', 91]]);
-    const admitted = link.sent.find((n) => n.type === 'admitted');
-    assert.deepStrictEqual(admitted, { type: 'admitted', device: WATCH, group: 'ab'.repeat(8), signer: '' });
-    const kept = JSON.parse(settings.values.get('watch_admin'));
-    assert.strictEqual(kept.device, WATCH);
-    assert.strictEqual(kept.public, Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString('base64'));
-    // The records list it as an admin now: a hello tells it again, and a
-    // second watch would replace it.
-    app.member.devices = devices;
-    await w.tell();
-    assert.strictEqual(w.admin, true);
-    link.onData(bytes({ type: 'hello' }));
-    await until(() => link.sent.filter((n) => n.type === 'admitted').length === 2);
-    await w.makeAdmin();
-    assert.strictEqual(app.error, 'watch_replace');
-    w.stop();
-    // Kept across a start.
-    const again = watch();
-    again.w.start({});
-    assert.strictEqual(again.w.kept.device, WATCH);
-    again.w.stop();
-    settings.values.set('watch_admin', '{');
-    const broken = watch();
-    broken.w.start({});
-    assert.strictEqual(broken.w.kept, undefined);
-    broken.w.stop();
-  });
-
-  it('says why the watch did not become an admin', async () => {
-    script({ devicesAddWatch: () => new Failure('Refused.', 'watch: refused', 'group/refused') });
-    app.membership = Membership.of(ME, 'g', true);
-    // Not linked: not reachable.
-    const off = watch(false);
-    off.w.start({});
-    await off.w.makeAdmin();
-    assert.match(app.error, /^watch_not_reachable/);
-    off.w.stop();
-    const { w, link } = watch();
-    w.start({});
-    await until(() => w.linked);
-    // The watch made no key: its wearer has no screen lock.
-    let making = w.makeAdmin();
-    await until(() => link.sent.some((n) => n.type === 'make_key'));
-    link.onData(bytes({ type: 'key', key: '' }));
-    await making;
-    assert.match(app.error, /^watch_not_protected/);
-    // The engine refused: runManage shows why.
-    making = w.makeAdmin();
-    await until(() => link.sent.filter((n) => n.type === 'make_key').length === 2);
-    link.onData(bytes({ type: 'key', key: Buffer.alloc(10).toString('base64') }));
-    await making;
-    assert.match(app.error, /^Refused\./);
-    assert.strictEqual(w.made, false);
-    // The watch is stopped while the root waits: no key in time.
-    making = w.makeAdmin();
-    await until(() => w.making);
-    w.stop();
-    await making;
-    assert.match(app.error, /no key in time/);
-    // Not the root: nothing.
-    app.membership = Membership.of(ME, 'g', false);
-    app.error = '';
-    await w.makeAdmin();
-    assert.strictEqual(app.error, '');
   });
 });

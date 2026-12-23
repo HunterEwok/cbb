@@ -112,14 +112,12 @@ struct MainView: View {
                         Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    // Small at the bottom: how the exchange stands, what
-                    // the tiles' symbols mean, and the servers the group
-                    // uses on the internet.
+                    // Small at the bottom: how the exchange stands and what
+                    // the tiles' symbols mean.
                     HStack(spacing: Tokens.spacingMedium) {
                         ConnectionButton()
                         DeviceLegend(devices: model.devices)
-                        Spacer(minLength: Tokens.spacingSmall)
-                        ServersLine()
+                        Spacer(minLength: 0)
                     }
                 }
             }

@@ -13,8 +13,8 @@ struct WatchState: Codable, Equatable {
         /// An SF Symbol for its kind.
         var symbol: String
         var online: Bool
-        /// What this watch may do to it with its own key, by the actions'
-        /// names (watchActions): only while the watch is an admin (D-140).
+        /// What this watch may do to it by itself, by the actions' names:
+        /// only from the watch's own engine.
         var can: [String]?
         /// What the phone does to it with its own rights when this watch
         /// asks, of nearActions (D-145): only while the watch keeps the
@@ -50,14 +50,6 @@ struct WatchState: Codable, Equatable {
         var kind: String
         var device: String
     }
-
-    /// What a watch that is an admin signs with its own key, of the
-    /// actions the phone's card offers (the app API's Device.actions):
-    /// with the grants of an admin phone and never the main device's, so
-    /// no admin made or taken and nothing thawed (D-140). The phone opens
-    /// the engine's process watch_sign for each; the engine refuses what
-    /// the watch's rights do not allow.
-    static let watchActions: Set<String> = ["make_hub", "mute", "unmute", "freeze", "remove"]
 
     /// What the phone does with its own key for its watch (D-145):
     /// every action of its card that needs no typing, so the watch does
@@ -144,11 +136,6 @@ struct WatchState: Codable, Equatable {
     static let certifyKey = "certify", requestKey = "request", refusedKey = "refused"
     /// The root's answer once the watch is in the group: an Admission.
     static let admittedKey = "admitted"
-    /// The root phone's ask, with the watch's device ID, that a watch whose
-    /// admin key the root took back make a new one under the same ID
-    /// (D-144); the watch answers as to certifyKey, and refuses an ID that
-    /// is not its own.
-    static let renewKey = "renew"
     /// Why a watch makes no key: no passcode or no wrist detection, or no
     /// Secure Enclave.
     static let notProtected = "not-protected", noSecureEnclave = "no-secure-enclave"
@@ -218,23 +205,11 @@ struct WatchState: Codable, Equatable {
         /// The device ID the watch picked for itself.
         var device: String
         var name: String
-        /// Its SubjectPublicKeyInfo, DER.
+        /// Its SubjectPublicKeyInfo, DER: the group knows the watch by it,
+        /// so the answer names the device ID the group makes, not device.
         var key: Data
-        /// The member key the watch made for its own network (D-146),
-        /// SubjectPublicKeyInfo, DER: the group knows the watch by it, so
-        /// the root's answer names the device ID it makes, not device. Nil
-        /// from a watch app before it, and when renewing.
-        var member: Data?
     }
 
-    /// The watch's ask that its phone run one of watchActions with the
-    /// watch's key (D-140): the phone answers with needKey, a Need, with
-    /// doneKey, true, or with refusedKey, why not.
-    static let signKey = "sign"
-    /// The watch's signature over the message of a Need, a Signature: the
-    /// phone answers as to signKey, with the next Need while the action
-    /// needs more.
-    static let signatureKey = "signature"
     /// The watch's ask, a Near, that its phone run one of nearActions with
     /// the phone's own key, opened by the password the watch keeps (D-145):
     /// the phone answers with doneKey or refusedKey, why not.
@@ -295,28 +270,7 @@ struct WatchState: Codable, Equatable {
         var password: Data
     }
 
-    static let needKey = "need", doneKey = "done"
-
-    struct Sign: Codable, Equatable {
-        /// One of watchActions.
-        var action: String
-        var device: String
-        /// The watch's device ID and its key, the SEC1 point, which the
-        /// engine finds in the records as the watch's admin key.
-        var watch: String
-        var key: Data
-    }
-
-    /// A message the engine needs the watch's key to sign, which the watch
-    /// does not sign yet (docs/bus.md, "Not built").
-    struct Need: Codable, Equatable {
-        var message: Data
-    }
-
-    struct Signature: Codable, Equatable {
-        /// ECDSA with SHA-256 over the Need's message, DER.
-        var signature: Data
-    }
+    static let doneKey = "done"
 
     /// What the root gave the watch: its device ID in the group with that
     /// tag.
@@ -324,7 +278,7 @@ struct WatchState: Codable, Equatable {
         var device: String
         var group: String
         /// The KeyRequest's device this answers, when the group knows the
-        /// watch by another ID, its member key's.
+        /// watch by another ID, its key's.
         var request: String?
     }
 

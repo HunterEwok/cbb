@@ -815,7 +815,7 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(await no.m.attestPending(), 0);
   });
 
-  it('over the internet: waiting, on the local network, connecting, connected, relay and errors', () => {
+  it('over the internet: waiting, on the local network, connecting, connected and errors', () => {
     const m = new Member();
     m.devices = [{ id: MAC, name: 'Mac', online: true }, { id: OFFICE, name: 'Office', online: true, through: true }];
     m.readAway({ on: true });
@@ -828,25 +828,14 @@ describe('the phone on a scripted engine', () => {
     m.readAway({ on: true, hub: { id: id('0b'.repeat(16)), name: 'Far' }, through: {} });
     assert.strictEqual(m.awayStatus, 'connected');
     assert.strictEqual(m.awayHub, 'Far');
-    m.readAway({ on: false, error: 'away broke', detail: 'why', relay: { endpoint: 'relay:1', connected: true, online: 3, error: 'r', detail: 'rd' } });
+    m.readAway({ on: false, error: 'away broke', detail: 'why' });
     assert.strictEqual(m.awayStatus, 'off');
     assert.strictEqual(m.awayError, 'away broke\n\nwhy');
-    assert.strictEqual(m.relayAt, 'relay:1');
-    assert.strictEqual(m.relayConnected, true);
-    assert.strictEqual(m.relayOnline, 3);
-    assert.strictEqual(m.relayError, 'r\n\nrd');
     m.readAway(undefined);
     assert.strictEqual(m.awayError, '');
-    assert.strictEqual(m.relayAt, '');
   });
 
-  it('polls the server credentials\' period and shows what fails', async () => {
-    const { m } = onScript({ awayStatus: () => ({ away: { periodDue: true, periodOverdue: true } }) });
-    await m.poll();
-    assert.strictEqual(m.periodDue, true);
-    assert.strictEqual(m.periodOverdue, true);
-    m.running = false;
-    await m.poll();
+  it('shows what fails over the internet', async () => {
     const no = onScript({ awayStatus: () => refused('away/x'), awaySet: () => refused('away/consent'), clipSync: () => refused('clip/sync'), groupDismiss: () => refused('group/x') });
     await no.m.setAway(true);
     assert.match(no.m.error, /^refused away\/consent/);

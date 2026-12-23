@@ -92,7 +92,6 @@ internal enum class SettingsPart(@StringRes val title: Int, val symbol: String) 
     LOOK(R.string.appearance, "◐"),
     NOTIFICATIONS(R.string.notifications, "🔔"),
     RECOVERY(R.string.recovery_title, "🔑"),
-    AWAY(R.string.away_title, "🌐"),
     SHARE(R.string.send_share, "⇪"),
     GROUP(R.string.group, "👥"),
     WHY(R.string.why_screen, "?"),
@@ -107,7 +106,6 @@ internal enum class SettingsPart(@StringRes val title: Int, val symbol: String) 
             NOTIFICATIONS, GROUP, WHY -> home
             SHARE -> home && !model.isTv
             RECOVERY -> home
-            AWAY -> home && model.blindRelay != null
         }
     }
 }

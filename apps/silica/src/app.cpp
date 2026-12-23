@@ -805,55 +805,6 @@ void App::setGroupTtl(double ttlMs, double secretTtlMs)
              nullptr);
 }
 
-void App::setRelay(const QString &address, const QString &key)
-{
-    if (!m_node.isRoot()) {
-        show(Errors::shown({QCoreApplication::translate("RelayPage", "The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on."),
-                            QStringLiteral("relay: only the root sets the group's relay")}));
-        emit relaySet(false);
-        return;
-    }
-    if (m_busy)
-        return;
-    const QString a = address.trimmed(), k = key.trimmed();
-    // runAdmin tells managed() either way; relaySet follows it.
-    auto conn = QSharedPointer<QMetaObject::Connection>::create();
-    *conn = connect(this, &App::managed, this, [this, conn, a](const QString &action, const QString &, bool ok) {
-        if (action != QLatin1String("relay"))
-            return;
-        disconnect(*conn);
-        if (ok)
-            Errors::log(a.isEmpty() ? QStringLiteral("relay: the group meets at no relay") : QStringLiteral("relay: the group meets at %1").arg(a));
-        m_node.pollAway();
-        emit relaySet(ok);
-    });
-    runAdmin(QStringLiteral("relay"), QString(),
-             [a, k](cbb_api_v1_Request &r, Api::Arena &arena) {
-                 r.which_op = cbb_api_v1_Request_away_relays_tag;
-                 cbb_api_v1_AwayRelays &relays = r.op.away_relays;
-                 // The root setting it is the person's consent to the relay.
-                 relays.consent = true;
-                 if (a.isEmpty())
-                     return;
-                 relays.relays_count = 1;
-                 relays.relays = static_cast<char **>(arena.array(1, sizeof(char *)));
-                 relays.relays[0] = arena.str(a + QLatin1Char(' ') + k);
-             },
-             nullptr);
-}
-
-void App::renewPeriod()
-{
-    if (!m_node.isRoot())
-        return;
-    runAdmin(QStringLiteral("period"), QString(),
-             [](cbb_api_v1_Request &r, Api::Arena &) { r.which_op = cbb_api_v1_Request_host_period_tag; },
-             [this](const Api::Response &) {
-                 Errors::log(QStringLiteral("servers: signed the next period of the server keys"));
-                 m_node.pollAway();
-             });
-}
-
 void App::sealCard(const QString &pin)
 {
     if (!m_create.active() || m_recoveryText.isEmpty() || m_busy)

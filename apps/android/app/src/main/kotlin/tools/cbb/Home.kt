@@ -114,9 +114,6 @@ internal fun HomeScreen(model: AppModel) {
             delay(2_000)
         }
     }
-    LaunchedEffect(Unit) {
-        model.group.signDue()
-    }
     BackgroundSync()
     // The window's width decides, as Material's medium and expanded
     // classes do: a tablet's half of a split screen gets the phone's page.

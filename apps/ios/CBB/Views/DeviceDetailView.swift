@@ -152,7 +152,7 @@ struct DeviceDetailView: View {
             } label: { Text("Make it a hub") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
+            Text("Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.")
         }
     }
 

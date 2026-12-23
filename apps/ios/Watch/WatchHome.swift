@@ -76,9 +76,6 @@ struct WatchHome: View {
         if model.onOwn, let away = model.ownAway {
             awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)
         }
-        if model.isAdmin {
-            Text("This watch is an admin of the group.").font(.caption2).foregroundStyle(palette.textDim)
-        }
         Section {
             Button(role: .destructive) { confirmLeave = true } label: {
                 if model.leaving { ProgressView() } else { Text("Leave the group") }

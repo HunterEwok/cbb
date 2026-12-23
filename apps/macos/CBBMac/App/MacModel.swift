@@ -241,7 +241,7 @@ final class MacModel: ObservableObject {
         self.status = status
         show(devices: list, view: view)
         // A refusal says how things stood: once they stand otherwise, as
-        // when the forwarder the hub lacked came, it goes from the screen.
+        // when Internet was turned on, it goes from the screen.
         if let then = failedIn, then != situation {
             message = nil
             failedIn = nil
@@ -256,7 +256,7 @@ final class MacModel: ObservableObject {
     /// sync over the internet here, and which devices are hubs.
     private var situation: String {
         let why = status?.why.map(\.code) ?? []
-        let away = status?.away.map { [$0.hub, $0.through, $0.forwarder != nil, $0.relay != nil] } ?? []
+        let away = status?.away.map { [$0.hub, $0.through] } ?? []
         return "\(why)|\(away)|\(devices.filter(\.hub).map(\.id))"
     }
 
@@ -567,9 +567,9 @@ final class MacModel: ObservableObject {
         await change(.adminsThaw(t), done: String(localized: "Unfrozen."))
     }
 
-    /// Makes a device a hub of the group for sync over the internet, reached
-    /// through the project's forwarder: this Mac, or another computer, to
-    /// which the service sends a signed hub command. This Mac turns sync
+    /// Makes a device a hub of the group for sync over the internet: this
+    /// Mac, or another computer, to which the service sends a signed hub
+    /// command. This Mac turns sync
     /// over the internet on first where it is off, after the question the app
     /// showed. A hub that reads the copies is an admin; with forwardOnly a
     /// computer that is no admin becomes a hub that only passes them on and
@@ -617,60 +617,6 @@ final class MacModel: ObservableObject {
     /// Whether the group has a hub other than d that this Mac knows of.
     func otherHub(than d: Device) -> Bool {
         devices.contains { $0.id != d.id && $0.hub }
-    }
-
-    /// How a hub's tunnel hides: plain WireGuard, AmneziaWG or VLESS over
-    /// it, which the two switches of strict networks set.
-    enum HubTunnel: String, CaseIterable, Identifiable {
-        case plain, obfuscate, vless
-        var id: String { rawValue }
-    }
-
-    /// How this Mac's tunnel hides while it is a hub.
-    var hubTunnel: HubTunnel {
-        guard let a = status?.away else { return .plain }
-        return a.vless ? .vless : a.obfuscated ? .obfuscate : .plain
-    }
-
-    /// Sets how this hub's tunnel hides (plain WireGuard, as a hub serves
-    /// by default, AmneziaWG alone, or VLESS at its forwarder over
-    /// AmneziaWG) and,
-    /// with forwarder, its forwarder ("default" for the project's), keeping
-    /// its addresses and port.
-    func setHub(_ tunnel: HubTunnel, forwarder: String? = nil, key: String? = nil) async {
-        var s = Cbb_Api_V1_AwayServe()
-        (s.on, s.keep, s.consent) = (true, true, true)
-        switch tunnel {
-        case .plain: (s.obfuscateOff, s.vlessOff) = (true, true)
-        case .obfuscate: (s.obfuscateOn, s.vlessOff) = (true, true)
-        case .vless: s.vlessOn = true
-        }
-        if let forwarder, !forwarder.isEmpty {
-            s.forwarder = forwarder
-            if let key, !key.isEmpty { s.forwarderKey = key }
-        }
-        await change(.awayServe(s), done: String(localized: "The hub's settings are saved."))
-    }
-
-    /// Where the group's blind relay is: none, the project's at cbb.tools,
-    /// or the user's own by its address and key.
-    enum RelayChoice: String, CaseIterable, Identifiable {
-        case off, project, own
-        var id: String { rawValue }
-    }
-
-    /// On the root: the group's blind relay (docs/design.md, "Blind
-    /// relay"), which every device of the group takes from its settings;
-    /// the window asked first what a relay learns.
-    func setRelay(_ choice: RelayChoice, address: String = "", key: String = "") async {
-        var r = Cbb_Api_V1_AwayRelays()
-        switch choice {
-        case .off: break
-        case .project: r.relays = ["default default"]
-        case .own: r.relays = ["\(address.trimmingCharacters(in: .whitespaces)) \(key.trimmingCharacters(in: .whitespaces))"]
-        }
-        r.consent = true
-        await change(.awayRelays(r), done: String(localized: "The group's relay is set."))
     }
 
     /// On the group's root: voids both histories of every key that signed two.
@@ -1260,12 +1206,6 @@ final class MacModel: ObservableObject {
         let words = f.error.message + " " + f.error.details
         if words.contains("the device is not connected") {
             return String(localized: "The device is not connected. Try again when it shows as connected.")
-        }
-        if words.contains("wrong code") {
-            return String(localized: "The code did not match. Check the digits and try again.")
-        }
-        if words.contains("no admin key yet") {
-            return String(localized: "The device has not offered an admin key yet. Open CBB on it, then try again.")
         }
         if f.code == "host/authorize" { return String(localized: "macOS did not confirm it.") }
         if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }

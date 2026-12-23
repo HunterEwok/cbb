@@ -153,9 +153,7 @@ Shows, top to bottom: how many devices are online and two switches beside it, th
 off; one group notice, if any; the last copy received; the devices as tiles, this
 device first, a tile's icon bright while the device is online and dim while it is not; at the
 bottom the connection symbol, always, a legend that names only the marks the tiles show (main
-device, admin, hub, frozen, muted), and one line about the group's blind relay, only while the group has one (which
-relay, connected or not, how many devices are there); the "+" button for the main device and
-admins.
+device, admin, hub, frozen, muted); the "+" button for the main device and admins.
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -177,7 +175,6 @@ admins.
 | HM18 | A device comes online or goes | The tile's icon and the count change; "offline" after a delay, without blinking |
 | HM19 | The group stopped, or this device is frozen or removed | One card over the tiles with the reason and one action |
 | HM20 | Tiles reordered, sets | The order and the sets are kept; this device does not move |
-| HM21 | The app opens on a main device that is a phone, and the group's keys for sync over the internet are due: 14 days or less are left | The keys are renewed silently with the same check as the app's entry: no separate prompt, button or setting. If it fails, again at the next entry. On a computer the service renews them by itself, without a prompt |
 | HM22 | The exchange changes | The connection symbol is one of four, in this order: CBB is off (Wi-Fi in a red prohibition sign); a reason of WH that stops or warns (Wi-Fi with a red "!"); "Internet" is off (a yellow house); else all is well (green signal bars) |
 
 ### AD. Add a device
@@ -308,9 +305,7 @@ the shortcut first runs, the "Advanced settings" switch, "Leave the group", Abou
 Shows: "Notify me when" (a switch per kind of event); on a computer "Paste from other devices"
 with "Enter and line breaks", "Quick actions", "Hub"; for admins "Group" (copy
 lifetime, secret lifetime; for the main device also "Require attestation"); "Move the group to
-this device" (a device with a hardware key that is not the main device); last, for the main
-device and admins, "Servers and networks" behind its own switch: the hub's forwarder, strict
-networks, the blind relay.
+this device" (a device with a hardware key that is not the main device).
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -320,10 +315,6 @@ networks, the blind relay.
 | AV4 | "Hub" (computer; on from the join) | The system confirms; the switch changes. On, the computer is one of the group's hubs while "Internet" is on there, with no command; off, nobody goes through it |
 | AV5 | Copy lifetime, secret lifetime | Human confirmation; the new value for the whole group |
 | AV6 | "Require attestation" | Human confirmation; when the group's rules refuse, one line with the reason |
-| AV7 | "Servers and networks" on | Three server rows with their state appear |
-| AV8 | Forwarder: "Project server" or "Own server" | Own: address and key; confirmation; the state "registered" or the reason |
-| AV9 | "Strict networks" | The hub turns its disguise on; "Waiting for NAME…", then the new state |
-| AV10 | "Blind relay" (main device) | First the sheet "what the relay sees"; then on; others see the state without editing |
 | AV12 | "Move the group to this device" | MV |
 
 ### MV. Move the group to this device
@@ -395,8 +386,7 @@ These rules hold on every screen and are not repeated in the tables.
 
 - **Entering the app.** On a phone the app asks for a face, a finger or the device's passcode at
   every open; without it no screen shows. The same check is the human confirmation for the next
-  30 seconds, and with it the main device silently renews the group's keys when they are due
-  (HM21). The widget, Share and shortcuts do not open the app and work without the entry. A
+  30 seconds. The widget, Share and shortcuts do not open the app and work without the entry. A
   computer has no entry: signing in to the system takes its place. A watch uses the watch's
   passcode.
 - **Human confirmation.** An action of the main device or an admin asks for a face, a finger, a
@@ -437,8 +427,7 @@ for the answer, cancelling, outcome or reason. The app only shows it.
 | Stop being a hub | DC9 | Make it a hub | yes |
 | Freeze | DC10 | Unfreeze | only on the main device, which unfreezes |
 | Unfreeze | DC11 | Freeze | yes |
-| Strict networks | AV9 | Restore the earlier setting | yes |
-| Add a device | AD3 | Close the window | yes, it is "Close" (AD10) |
+| Strict networks | Add a device | AD3 | Close the window | yes, it is "Close" (AD10) |
 | Remove from the group | DC12 | none: the device joins again | no |
 | Paste on a device | PS1, PS2 | none | no |
 | Quick action, restart, shut down | DC5 | none | no |
@@ -478,6 +467,6 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | DC8, DC9 | `cbb global hub -on NAME`, `cbb global hub off -on NAME` |
 | DC10, DC11 | `cbb freeze NAME`, `cbb unfreeze NAME` |
 | DC12 | `cbb remove NAME` |
-| SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action`, `cbb global relay` |
+| SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action` |
 | MV | `cbb recovery` |
 | LV | `cbb leave`, `cbb leave -force` |

@@ -82,7 +82,7 @@ final class CBBMacTests: XCTestCase {
         s.update = "0.6.1"
         s.bug = true
         var blocked = Cbb_Api_V1_Why()
-        blocked.code = "tunnel_blocked"
+        blocked.code = "host_silent"
         blocked.level = .stop
         blocked.device.name = "pi"
         blocked.detail = "no answer"
@@ -114,7 +114,7 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(st.bug)
         XCTAssertFalse(st.removed)
         XCTAssertNil(st.away)
-        XCTAssertEqual(st.why.map(\.code), ["tunnel_blocked", "muted", "newer"])
+        XCTAssertEqual(st.why.map(\.code), ["host_silent", "muted", "newer"])
         XCTAssertEqual(st.why[0].level, "stop")
         XCTAssertEqual(st.why[0].device, "pi")
         XCTAssertNotNil(st.why[1].until)
@@ -133,12 +133,9 @@ final class CBBMacTests: XCTestCase {
     /// sync") has words of its own.
     func testWhyWords() {
         let codes = [
-            "admins_conflict", "admits_conflict", "alone", "away_off", "change_arriving", "checkpoint_stuck", "clock_off",
-            "copy_waits", "devices_muted", "devices_offline", "devices_sync_off", "entries_stale", "forwarder_down",
-            "frozen", "hub_not_met", "hub_unreachable", "hub_waiting", "muted", "new_network", "newer", "no_hub", "no_proof",
-            "no_secrets_here", "not_in_group", "not_met", "nothing_here", "only_device", "owner_disagrees", "recovery_fork",
-            "relay_down", "removed", "root_two_histories", "secrets_stopped", "stopped", "sync_off",
-            "tunnel_blocked", "unreached", "update",
+            "alone", "away_off", "broken", "clock_off", "devices_muted", "devices_offline", "devices_sync_off", "host_silent",
+            "muted", "new_network", "newer", "no_hub", "no_proof", "not_in_group", "not_met", "nothing_here", "removed",
+            "stopped", "sync_off", "update",
         ]
         for code in codes {
             XCTAssertNotEqual(WhyList.title(WhyReason(code: code, level: "stop")), Text(verbatim: code), code)
