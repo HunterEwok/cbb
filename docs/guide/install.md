@@ -43,7 +43,7 @@ You can pass extra options to `get.sh` after `sh -s --`:
   the `uinput` kernel module so Connect Beyond Borders presses paste keys directly (never on a
   login or lock screen). This option requires `cbb-helper`.
 - **Small devices without the helper (`--no-helper`):** Leaves out `cbb-helper` (the helper
-  program that handles TPM keys, desktop clipboards, remote paste key injection, Bluetooth
+  program that handles desktop clipboards, remote paste key injection, Bluetooth
   keyboards, and TV remotes) on small devices that only sync:
 
   ```sh

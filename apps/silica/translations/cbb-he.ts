@@ -2195,6 +2195,10 @@
         <translation>ההרשאות של המכשיר הזה כמכשיר מהימן מושהות.</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</translation>
+    </message>
+    <message>
         <source>This is the group's only device.</source>
         <translation>זה המכשיר היחיד בקבוצה.</translation>
     </message>

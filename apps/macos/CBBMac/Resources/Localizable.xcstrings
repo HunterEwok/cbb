@@ -6303,6 +6303,52 @@
         }
       }
     },
+    "If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا كان قرصه في حاسوب آخر، فأعده إليه. وإلا فغادر المجموعة على هذا الجهاز ثم انضم مجددًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si su disco estaba en otro ordenador, devuélvelo allí. Si no, sal del grupo en este dispositivo y vuelve a unirte."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אם הדיסק שלו היה במחשב אחר, החזירו אותו לשם. אחרת צאו מהקבוצה במכשיר הזה והצטרפו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अगर इसकी डिस्क किसी दूसरे कंप्यूटर में थी, तो उसे वहीं वापस लगाएँ। नहीं तो इस डिवाइस पर समूह छोड़ें, फिर दोबारा शामिल हों।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если его диск стоял в другом компьютере, верните диск туда. Иначе выйдите из группы на этом устройстве и вступите снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikiwa diski yake ilikuwa kwenye kompyuta nyingine, irudishe huko. La sivyo, ondoka kwenye kikundi kwenye kifaa hiki, kisha ujiunge tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果其磁盘原先在另一台电脑中，请将它装回那台电脑。否则，请在此设备上退出群组，然后重新加入。"
+          }
+        }
+      }
+    },
     "If you trust this network, mark it as trusted.": {
       "localizations": {
         "ar": {
@@ -19455,6 +19501,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备作为受信任设备的权限已暂停。"
+          }
+        }
+      }
+    },
+    "This device's security chip does not have the key to its group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El chip de seguridad de este dispositivo no tiene la clave de su grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В чипе безопасности этого устройства нет ключа к его группе."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备的安全芯片中没有其群组的密钥。"
           }
         }
       }

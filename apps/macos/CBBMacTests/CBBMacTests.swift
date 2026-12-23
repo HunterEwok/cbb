@@ -135,7 +135,7 @@ final class CBBMacTests: XCTestCase {
         let codes = [
             "admins_conflict", "admits_conflict", "alone", "away_off", "change_arriving", "checkpoint_stuck", "clock_off",
             "copy_waits", "devices_muted", "devices_offline", "devices_sync_off", "entries_stale", "forwarder_down",
-            "frozen", "hub_not_met", "hub_unreachable", "hub_waiting", "muted", "new_network", "newer", "no_hub", "no_proof",
+            "frozen", "hub_not_met", "hub_unreachable", "hub_waiting", "key_lost", "muted", "new_network", "newer", "no_hub", "no_proof",
             "no_secrets_here", "not_in_group", "not_met", "nothing_here", "only_device", "owner_disagrees", "recovery_fork",
             "relay_down", "removed", "root_two_histories", "secrets_stopped", "stopped", "sync_off",
             "tunnel_blocked", "unreached", "update",

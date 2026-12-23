@@ -610,6 +610,8 @@
     <string name="why_hub_unreachable_t">הרכזת %1$s לא עונה.</string>
     <string name="why_hub_waiting_d">מכשירים מגיעים אליה דרך האינטרנט אחרי שהם מתחברים פעם אחת לרשת המקומית שלה כש״אינטרנט״ מופעל.</string>
     <string name="why_hub_waiting_t">המכשיר הזה הוא הרכזת, ועוד אף מכשיר לא התחבר.</string>
+    <string name="why_key_lost_d">צאו מהקבוצה במכשיר הזה והצטרפו שוב.</string>
+    <string name="why_key_lost_t">בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</string>
     <string name="why_muted_d">בטלו את ההשתקה שלו ממכשיר מהימן של הקבוצה.</string>
     <string name="why_muted_t">המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</string>
     <string name="why_muted_until_t">המכשיר הזה מושתק עד %1$s: ההעתקות שלו לא מגיעות לקבוצה.</string>

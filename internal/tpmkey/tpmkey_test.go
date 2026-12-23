@@ -4,7 +4,6 @@
 package tpmkey_test
 
 import (
-	"bytes"
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/rand"
@@ -116,48 +115,8 @@ func TestKey(t *testing.T) {
 	}
 }
 
-func TestSeal(t *testing.T) {
-	tpmtest.Start(t)
-	tpm, err := tpmkey.Open()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = tpm.Close() }()
-	secret := bytes.Repeat([]byte{0x5a}, 32)
-	b, err := tpm.Seal(secret)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if bytes.Contains(b.Private, secret) || bytes.Contains(b.Public, secret) {
-		t.Fatal("the blob holds the data in the clear")
-	}
-	// Another process, as after a restart, unseals it with the same TPM.
-	_ = tpm.Close()
-	if tpm, err = tpmkey.Open(); err != nil {
-		t.Fatal(err)
-	}
-	got, err := tpm.Unseal(b)
-	if err != nil || !bytes.Equal(got, secret) {
-		t.Fatalf("Unseal = %x, %v", got, err)
-	}
-	if _, err := tpm.Seal(make([]byte, tpmkey.MaxSealed+1)); err == nil {
-		t.Error("sealed more than MaxSealed")
-	}
-	b.Private[len(b.Private)-1] ^= 1
-	if _, err := tpm.Unseal(b); err == nil {
-		t.Error("unsealed a tampered blob")
-	}
-	k, err := tpm.NewKey()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := tpm.Unseal(k.Blob()); err == nil {
-		t.Error("unsealed a signing key")
-	}
-}
-
 // A TPM whose owner hierarchy has a password, as Windows sets one, takes
-// keys and sealed objects under the storage root key at PersistentSRK,
+// keys under the storage root key at PersistentSRK,
 // which needs none, and loads them again after a restart.
 func TestOwnerPassword(t *testing.T) {
 	tpmtest.Start(t)
@@ -174,10 +133,6 @@ func TestOwnerPassword(t *testing.T) {
 	if k.Blob().Parent != tpmkey.PersistentSRK {
 		t.Fatalf("the key's parent is %#x", k.Blob().Parent)
 	}
-	sealed, err := tpm.Seal([]byte("wireguard"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	_ = tpm.Close()
 	if tpm, err = tpmkey.Open(); err != nil {
 		t.Fatal(err)
@@ -190,9 +145,6 @@ func TestOwnerPassword(t *testing.T) {
 	sig, err := again.Sign(rand.Reader, d[:], crypto.SHA256)
 	if err != nil || !ecdsa.VerifyASN1(k.Public().(*ecdsa.PublicKey), d[:], sig) {
 		t.Fatalf("signing with the loaded key: %v", err)
-	}
-	if got, err := tpm.Unseal(sealed); err != nil || string(got) != "wireguard" {
-		t.Fatalf("Unseal = %q, %v", got, err)
 	}
 	if _, err := tpm.LoadKey(tpmkey.Blob{Public: k.Blob().Public, Private: k.Blob().Private}); err == nil {
 		t.Error("a blob of the persistent key loaded under the one the template makes")

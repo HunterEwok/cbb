@@ -180,6 +180,7 @@ among the replaced decisions and names a decision that exists.
 | [D-159](0159-every-computer-is-a-hub-by-its-setting.md) | Every computer is a hub by its own setting | accepted |
 | [D-160](0160-the-core-stands-on-the-bus.md) | The core stands on the Ciphered Private Bus | accepted |
 | [D-161](0161-first-start-erases-a-group-of-0-6.md) | The first start erases a group of 0.6 | accepted |
+| [D-162](0162-cbb-helper-moves-to-rust.md) | cbb-helper moves to Rust, step by step | accepted |
 
 ## Replaced decisions
 

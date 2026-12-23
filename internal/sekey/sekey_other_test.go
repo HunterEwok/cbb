@@ -26,9 +26,6 @@ func TestNoEnclave(t *testing.T) {
 	if _, err := r.sign(nil); !errors.Is(err, ErrNoEnclave) {
 		t.Errorf("sign: %v", err)
 	}
-	if _, err := r.agree(nil); !errors.Is(err, ErrNoEnclave) {
-		t.Errorf("agree: %v", err)
-	}
 	t.Setenv(testEnv, "1")
 	if _, err := Load([]byte("x")); !errors.Is(err, ErrNoEnclave) {
 		t.Errorf("Load: %v", err)

@@ -75,6 +75,7 @@ implementers, and security reviewers.
 | [The core's entry point](core-api.md) | Byte-in/byte-out ABI (`cbb_core::api` through `ffi/`) used by phone apps and external bindings, plus error codes. |
 | [The app API](api.md) | The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors. |
 | [Cryptography](cryptography.md) | Every cryptographic primitive, library, key type, size, lifetime, and storage location. |
+| [Keys in the TPM](tpm.md) | How `cbb` uses the TPM of a Linux or Windows computer: the commands, the protected session, how a chip is known again, the errors. |
 | [Testing](testing.md) | Test levels, interoperability vectors, cross-implementation tests, and the test bench. |
 | [Differential fuzzing](differential.md) | How CI compares the three parser implementations (Go, Rust core, Kotlin kit), runs native fuzzers, and promotes failures to test vectors. |
 | [Platform parity](parity.md) | Capability matrix by device class (computers, phones, small devices) and real-hardware testing status. |

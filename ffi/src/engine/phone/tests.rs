@@ -337,7 +337,7 @@ fn an_app_goes_on_in_the_group_its_folder_keeps() {
     let mut c = Calls::open(api::EngineConfig { folder_key: vec![1; 32], ..config(&d) });
     assert!(c.hello().in_group);
     let w = why(&mut c);
-    assert_eq!((w.code.as_str(), w.value.as_str()), ("broken", "records/key"), "{w:?}");
+    assert_eq!((w.code.as_str(), w.value.as_str()), ("key_lost", "records/key_lost"), "{w:?}");
     c.done();
     // The key store does not answer: the app opens the engine again later.
     let locked = api::EngineConfig { folder_key: Vec::new(), ..config(&d) };

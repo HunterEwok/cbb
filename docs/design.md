@@ -164,7 +164,7 @@ The containers (C4 level 2): the programs of a group and how they talk.
 The Rust program `cbb` (`member/`) is the one member on every device, a computer as
 much as a router: the group, sync, records, seals, admitting devices, commands and the
 control socket. What needs Go stays in Go, in `cbb-helper` (`cmd/cbb-helper`,
-`internal/helper`): keys in the TPM, the checks of an Android phone's key attestation and of
+`internal/helper`): device keys in the TPM, the checks of an Android phone's key attestation and of
 a TPM's (`attest-android`, `attest-tpm` and the like), the session agent (the desktops'
 clipboards, remote paste into desktop sessions and Windows, quick actions), TVs and the
 Bluetooth keyboard.
@@ -200,13 +200,11 @@ Bluetooth keyboard.
   a file, which `cbb` then makes itself. `keys.json` keeps the blob (`tpm`, or `se` for the
   Secure Enclave keys that `cbb` makes itself on a Mac); `key-public` loads it by the
   blob and `key-sign` signs a SHA-256 digest with it, so `cbb`'s handshakes, copies and
-  records are signed in the hardware and the key never leaves it. `seal` and `unseal`
-  seal a secret with the TPM or the Secure Enclave as Go's `group.Sealer` does: `cbb` keeps
-  the device's local key (`local.json`, which seals the sealing keys of each epoch in
-  `epochs.json`) and the tunnel's keys (`tunnel.json`) sealed this way. On a Mac, which has no
-  TPM, `cbb` does all of this with the Secure Enclave itself (`member/src/sekey.rs`, through
-  Security.framework, the same blobs and the same sealed format as Go's `internal/sekey`),
-  so there the helper holds no key.
+  records are signed in the hardware and the key never leaves it. On a Mac, which has no
+  TPM, `cbb` does this with the Secure Enclave itself (`member/src/sekey.rs`, through
+  Security.framework, the same blobs as Go's `internal/sekey`). The key of the group's
+  [records](bus.md#records-on-a-disk) `cbb` seals itself on every system, with
+  [the TPM](tpm.md) or the Secure Enclave.
   A YubiKey `cbb` reads itself on every system (`member/src/piv.rs`, through pcscd's socket on Linux, PCSC.framework on a Mac and winscard on
   Windows): it finds the slot by its certificate's key hash, takes the PIN and signs.
 - **The keyboard and the TVs.** `keyboard`, `remote`, `peripheral-status`,

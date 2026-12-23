@@ -543,14 +543,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "go-skip"
-file = "internal/sekey/sekey_test.go"
-what = "TestSeal"
-reason = "makes keys in the Secure Enclave, which CI runners have not"
-runs = "by hand on a Mac with a Secure Enclave: CBB_SE_TEST=1 go test ./internal/sekey (docs/reference/config.md)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
 file = "internal/service/aloneagent_test.go"
 what = "TestAloneAgent"
 reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only; needs an X server and its tools, which a plain runner has not"

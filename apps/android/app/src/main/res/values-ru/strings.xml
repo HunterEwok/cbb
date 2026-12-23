@@ -610,6 +610,8 @@
     <string name="why_hub_unreachable_t">Хаб %1$s не отвечает.</string>
     <string name="why_hub_waiting_d">Устройства дойдут до него через интернет, когда один раз подключатся к его локальной сети с включённым «Интернетом».</string>
     <string name="why_hub_waiting_t">Это устройство — хаб, и к нему ещё никто не подключился.</string>
+    <string name="why_key_lost_d">Выйдите из группы на этом устройстве и вступите снова.</string>
+    <string name="why_key_lost_t">В чипе безопасности этого устройства нет ключа к его группе.</string>
     <string name="why_muted_d">Снимите заглушение с доверенного устройства группы.</string>
     <string name="why_muted_t">Это устройство заглушено: его копии не доходят до группы.</string>
     <string name="why_muted_until_t">Это устройство заглушено до %1$s: его копии не доходят до группы.</string>

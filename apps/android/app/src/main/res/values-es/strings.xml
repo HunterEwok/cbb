@@ -610,6 +610,8 @@
     <string name="why_hub_unreachable_t">El hub %1$s no responde.</string>
     <string name="why_hub_waiting_d">Los dispositivos llegan a él por internet después de conectarse una vez a su red local con Internet activado.</string>
     <string name="why_hub_waiting_t">Este dispositivo es el hub y aún no se ha conectado ningún dispositivo.</string>
+    <string name="why_key_lost_d">Sal del grupo en este dispositivo y vuelve a unirte.</string>
+    <string name="why_key_lost_t">El chip de seguridad de este dispositivo no tiene la clave de su grupo.</string>
     <string name="why_muted_d">Quítale el silencio desde un dispositivo de confianza del grupo.</string>
     <string name="why_muted_t">Este dispositivo está silenciado: sus copias no llegan al grupo.</string>
     <string name="why_muted_until_t">Este dispositivo está silenciado hasta %1$s: sus copias no llegan al grupo.</string>

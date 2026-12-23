@@ -10,7 +10,6 @@ import (
 	"os"
 	"sync"
 
-	"github.com/HunterEwok/cbb/internal/keyseal"
 	"github.com/HunterEwok/cbb/internal/sekey"
 	"github.com/HunterEwok/cbb/internal/tpmkey"
 )
@@ -131,32 +130,6 @@ func WhyNotHardware() string {
 	return ""
 }
 
-// Why a TPM sealed nothing. Only a TPM that failed is an error for cbb; with
-// the others the secret stays in a file.
-const (
-	TPMOff    = "off"
-	TPMNone   = "none"
-	TPMDenied = "denied"
-	TPMFailed = "failed"
-)
-
-// WhyNotSealed tells why Seal returned nil, nil: the case, and what failed.
-func WhyNotSealed() (reason, why string) {
-	if os.Getenv(TPMEnv) == "off" {
-		return TPMOff, TPMEnv + " is off"
-	}
-	_, err := theTPM()
-	switch {
-	case errors.Is(err, tpmkey.ErrNoTPM):
-		return TPMNone, ""
-	case errors.Is(err, os.ErrPermission):
-		return TPMDenied, "the TPM: " + err.Error()
-	case err != nil:
-		return TPMFailed, "the TPM: " + err.Error()
-	}
-	return TPMFailed, "the TPM sealed nothing"
-}
-
 // loadTPMKey loads a key that the identity file keeps as a TPM blob.
 func loadTPMKey(b *tpmkey.Blob) (crypto.Signer, error) {
 	t, err := theTPM()
@@ -167,57 +140,4 @@ func loadTPMKey(b *tpmkey.Blob) (crypto.Signer, error) {
 		return nil, fmt.Errorf("group: opening the TPM that holds this device's key: %w", err)
 	}
 	return t.LoadKey(*b)
-}
-
-// Sealer seals secrets with the TPM or the Secure
-// Enclave that would hold new device keys; where new keys go into a file,
-// Seal returns nil, nil and the secret stays in its file too.
-type Sealer struct{}
-
-// Seal seals secret; it returns nil, nil without hardware to use, and the
-// error of hardware that is there and cannot seal.
-func (Sealer) Seal(secret []byte) (*keyseal.Blob, error) {
-	if os.Getenv(TPMEnv) == "off" {
-		return nil, nil
-	}
-	if t, err := theTPM(); err == nil {
-		b, err := t.Seal(secret)
-		if err != nil {
-			return nil, fmt.Errorf("sealing in the TPM: %w", err)
-		}
-		return &keyseal.Blob{TPM: &b}, nil
-	}
-	if sekey.Available() {
-		b, err := sekey.Seal(secret)
-		if err != nil {
-			return nil, fmt.Errorf("sealing with the Secure Enclave: %w", err)
-		}
-		return &keyseal.Blob{SE: b}, nil
-	}
-	return nil, nil
-}
-
-// Unseal returns what Seal sealed in b.
-func (Sealer) Unseal(b *keyseal.Blob) ([]byte, error) {
-	if b.SE != nil {
-		secret, err := sekey.Unseal(b.SE)
-		if errors.Is(err, sekey.ErrNoEnclave) {
-			return nil, errors.New("the key is sealed by a Secure Enclave that is not there; was the state copied from another machine?")
-		}
-		if err != nil {
-			return nil, fmt.Errorf("opening the key sealed by the Secure Enclave: %w", err)
-		}
-		return secret, nil
-	}
-	if b.TPM == nil {
-		return nil, errors.New("a sealed key without its blob")
-	}
-	t, err := theTPM()
-	if errors.Is(err, tpmkey.ErrNoTPM) {
-		return nil, errors.New("the key is sealed by a TPM that is not there; was the state copied from another machine?")
-	}
-	if err != nil {
-		return nil, fmt.Errorf("opening the TPM that sealed the key: %w", err)
-	}
-	return t.Unseal(*b.TPM)
 }

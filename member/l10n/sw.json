@@ -9,6 +9,8 @@
  "cannot reach the CBB service at {}; {}": "haiwezi kufikia huduma ya CBB kwenye {}; {}",
  "An error stopped the group on this device: {}.": "Hitilafu imesimamisha kikundi kwenye kifaa hiki: {}.",
  "The service's log has the cause.": "Sababu iko kwenye kumbukumbu ya huduma.",
+ "This device's security chip does not have the key to its group.": "Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake.",
+ "If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.": "Ikiwa diski yake ilikuwa kwenye kompyuta nyingine, irudishe huko. La sivyo, ondoka kwenye kikundi kwenye kifaa hiki, kisha ujiunge tena.",
  "The group sends no secrets until its root decides.": "Kikundi hakitumi siri hadi kifaa chake kikuu kiamue.",
  "Left the group: cbb pair joins one.": "Umeondoka kwenye kikundi: cbb pair hujiunga na kimoja.",
  "Sync is on: copies here go to the group, and the group's copies come here.": "Usawazishaji umewashwa: nakala za hapa huenda kwa kikundi, na nakala za kikundi huja hapa.",

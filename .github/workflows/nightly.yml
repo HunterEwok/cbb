@@ -184,7 +184,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [control, next_frames]
+        target: [control, next_frames, tpm]
     defaults:
       run:
         working-directory: member/
@@ -414,10 +414,16 @@ jobs:
       RUSTDOCFLAGS: -Zsanitizer=address
       # Threads still running at exit are not leaks worth a failure.
       ASAN_OPTIONS: detect_leaks=0:abort_on_error=1
+      CBB_TPM_REQUIRED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: swtpm, a software TPM for the tests of keys in a TPM
+        uses: ./.github/actions/apt # zizmor: ignore[self-repository]
+        with:
+          packages: swtpm
+          cache: swtpm
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod

@@ -1,24 +1,40 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use super::*;
-use crate::helper::tests::fake;
+use crate::tpm::NoWay;
+use crate::tpm::tests::{fake, none, refusal, with};
 
 type Lines = Arc<Mutex<Vec<String>>>;
 
-fn hardware(helper: Option<Helper>) -> (Hardware, Lines) {
+fn hardware(tpm: Tpm) -> (Hardware, Lines) {
     let lines = Lines::default();
     let l = lines.clone();
     let log = Arc::new(move |s: &str| l.lock().unwrap().push(s.into()));
-    (Hardware { enclave: None, off: false, helper: helper.map(Arc::new), log }, lines)
+    (Hardware { enclave: None, tpm, off: false, log }, lines)
 }
 
 /// A Mac whose enclave is a key of the tests.
 fn mac() -> (Hardware, Lines) {
-    let (h, lines) = hardware(None);
+    let (h, lines) = hardware(none());
     (Hardware { enclave: Some(crate::sekey::tests::SOFT), ..h }, lines)
+}
+
+/// Why nothing opened: the key is there and does not open now.
+fn now(h: &Hardware, w: &Wrapped) -> String {
+    match h.unwrap(w) {
+        Err(Unopened::Now(why)) => why,
+        other => panic!("{other:?}"),
+    }
+}
+
+fn damaged(h: &Hardware, w: &Wrapped) -> String {
+    match h.unwrap(w) {
+        Err(Unopened::Damaged(why)) => why,
+        other => panic!("{other:?}"),
+    }
 }
 
 #[test]
@@ -35,9 +51,9 @@ fn the_enclave_keeps_the_key_without_a_helper() {
     let mut other = kept.clone();
     other["se"]["v"] = 2.into();
     let other = Wrapped { by: w.by.clone(), key: serde_json::to_vec(&other).unwrap() };
-    assert!(h.unwrap(&other).unwrap_err().contains("unknown version"));
-    let (pc, _) = hardware(Some(fake(Lines::default())));
-    assert!(pc.unwrap(&w).unwrap_err().contains("this is no Mac"));
+    assert!(now(&h, &other).contains("unknown version"));
+    let (pc, _) = hardware(none());
+    assert!(now(&pc, &w).contains("this is no Mac"));
 }
 
 #[test]
@@ -50,7 +66,7 @@ fn a_mac_keeps_the_key_in_a_file_and_says_why() {
     assert_eq!(without.wrap(&[7; 32]).unwrap(), None);
     let lines = lines.lock().unwrap();
     assert!(lines[0].ends_with("lies in a file: CBB_TPM=off"));
-    assert!(lines[1].ends_with("lies in a file: this computer has no TPM or Secure Enclave"), "{lines:?}");
+    assert!(lines[1].ends_with("lies in a file: this Mac has no Secure Enclave"), "{lines:?}");
 }
 
 #[test]
@@ -80,50 +96,65 @@ fn an_enclave_that_fails_never_puts_the_key_into_a_file() {
     assert!(!files.iter().any(|f| f == "key.json"), "{files:?}");
 }
 
+/// The whole way: the folder's key in a chip of swtpm, and the folder in a
+/// computer with another chip.
+#[cfg(target_os = "linux")]
 #[test]
 fn the_tpm_keeps_the_key_and_gives_it_back() {
-    let (h, lines) = hardware(Some(fake(Lines::default())));
+    use crate::tpm::tests::swtpm::start;
+    use cbb_core::bus::records::{RecordName, Records as _};
+    use cbb_engine::cpb::disk::{Disk, FOLDER};
+    let (Some(mut chip), Some(mut other)) = (start(), start()) else { return };
+    let (h, lines) = hardware(chip.tpm());
     let w = h.wrap(&[7; 32]).unwrap().unwrap();
     assert_eq!(w.by, "tpm");
-    assert!(!String::from_utf8(w.key.clone()).unwrap().contains("secret"), "the key goes nowhere beside its seal");
+    let kept: serde_json::Value = serde_json::from_slice(&w.key).unwrap();
+    let parts: Vec<_> = kept["tpm"].as_object().unwrap().keys().collect();
+    assert_eq!(parts, ["password", "private", "public", "root"], "the key goes nowhere beside its seal");
     assert_eq!(h.unwrap(&w).unwrap().as_slice(), [7; 32]);
+
+    let dir = std::env::temp_dir().join(format!("cbb-tpm-folder-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let written = Disk::create(&dir, &h).unwrap().write(RecordName::Local, true, b"a record");
+    let opens = Disk::open(&dir, &h).map(|d| d.is_some());
+    let moved = Disk::open(&dir, &hardware(other.tpm()).0).map(|_| ());
+    let stays = dir.join(FOLDER).join("key.json").exists();
+    let _ = std::fs::remove_dir_all(&dir);
+    written.unwrap();
+    assert!(opens.unwrap());
+    assert_eq!(moved.unwrap_err().code, "records/key_lost");
+    assert!(stays, "nothing is erased by itself: the disk may go back");
     assert!(lines.lock().unwrap().is_empty(), "nothing to say");
 }
 
 #[test]
 fn a_computer_without_hardware_keeps_the_key_in_a_file_and_says_why() {
-    let (h, lines) = hardware(None);
+    let (h, lines) = hardware(none());
     assert_eq!(h.wrap(&[7; 32]).unwrap(), None);
-    // The fake helper has no TPM for the byte 0, and no right to it for 1.
-    let (f, said) = hardware(Some(fake(Lines::default())));
-    assert_eq!(f.wrap(&[0]).unwrap(), None);
-    assert_eq!(f.wrap(&[1]).unwrap(), None);
-    assert!(lines.lock().unwrap()[0].ends_with("lies in a file: there is no cbb-helper"));
-    let said = said.lock().unwrap();
-    assert!(said[0].ends_with("lies in a file: this computer has no TPM or Secure Enclave"), "{said:?}");
-    assert!(said[1].ends_with("lies in a file: the TPM: permission denied"), "{said:?}");
+    let (f, said) = hardware(with(|| Err(NoWay::Denied("/dev/tpmrm0: permission denied".into()))));
+    assert_eq!(f.wrap(&[7; 32]).unwrap(), None);
+    let (lines, said) = (lines.lock().unwrap(), said.lock().unwrap());
+    assert!(lines[0].ends_with("lies in a file: no TPM to use: /dev/tpmrm0: not found"), "{lines:?}");
+    assert!(said[0].ends_with("lies in a file: no TPM to use: /dev/tpmrm0: permission denied"), "{said:?}");
 }
 
 #[test]
 fn a_tpm_that_fails_never_puts_the_key_into_a_file() {
-    let (h, lines) = hardware(Some(fake(Lines::default())));
-    assert_eq!(h.wrap(&[2]).unwrap_err(), "the TPM: gone");
-    assert!(h.wrap(&[3]).unwrap_err().contains("gave no reason"));
+    let (h, lines) = hardware(fake(|_| Ok(refusal(0x101))));
+    let failure = "the TPM refused TPM2_CreatePrimary: TPM_RC_FAILURE (0x101)";
+    assert_eq!(h.wrap(&[7; 32]).unwrap_err(), failure);
     assert!(lines.lock().unwrap().is_empty(), "no word of a file");
+    let kept = br#"{"tpm":{"root":"AAsB","password":"AQ==","public":"AQ==","private":"AQ=="}}"#;
+    let kept = Wrapped { by: "tpm".into(), key: kept.to_vec() };
+    assert_eq!(now(&h, &kept), failure);
 }
 
 #[test]
-fn a_helper_that_does_not_run_never_puts_the_key_into_a_file() {
-    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
-    let (h, lines) = hardware(Some(Helper::new(Path::new("/nonexistent/cbb-helper"), log)));
-    assert!(!h.wrap(&[7; 32]).unwrap_err().is_empty());
-    assert!(lines.lock().unwrap().is_empty());
-    let kept = Wrapped { by: "tpm".into(), key: br#"{"tpm":"BwcH"}"#.to_vec() };
-    assert!(!h.unwrap(&kept).unwrap_err().is_empty());
-    let (none, _) = hardware(None);
-    assert!(none.unwrap(&kept).unwrap_err().contains("no cbb-helper"));
-    let (f, _) = hardware(Some(fake(Lines::default())));
-    assert!(f.unwrap(&Wrapped { by: "tpm".into(), key: b"{".to_vec() }).unwrap_err().contains("the sealed key"));
+fn a_sealed_key_that_does_not_read_is_damaged() {
+    let (h, _) = hardware(none());
+    for key in [&b"{"[..], br#"{"tpm":"BwcH"}"#, br#"{"tpm":{"root":"AAsB"}}"#, br#"{"other":{}}"#] {
+        assert!(damaged(&h, &Wrapped { by: "tpm".into(), key: key.to_vec() }).starts_with("the sealed key: "));
+    }
 }
 
 /// Time Machine's own tool says that the folder stays out of its backups.

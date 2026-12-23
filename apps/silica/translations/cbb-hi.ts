@@ -2195,6 +2195,10 @@
         <translation>भरोसेमंद डिवाइस के रूप में इस डिवाइस के अधिकार रोके गए हैं।</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</translation>
+    </message>
+    <message>
         <source>This is the group's only device.</source>
         <translation>यह समूह का अकेला डिवाइस है।</translation>
     </message>

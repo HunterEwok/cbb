@@ -430,6 +430,8 @@
     {"name": "why_hub_unreachable_t", "value": "El hub %1$s no responde."},
     {"name": "why_hub_waiting_d", "value": "Los dispositivos llegan a él por internet después de conectarse una vez a su red local con Internet activado."},
     {"name": "why_hub_waiting_t", "value": "Este dispositivo es el hub y aún no se ha conectado ningún dispositivo."},
+    {"name": "why_key_lost_d", "value": "Sal del grupo en este dispositivo y vuelve a unirte."},
+    {"name": "why_key_lost_t", "value": "El chip de seguridad de este dispositivo no tiene la clave de su grupo."},
     {"name": "why_muted_d", "value": "Quítale el silencio desde un dispositivo de confianza del grupo."},
     {"name": "why_muted_t", "value": "Este dispositivo está silenciado: sus copias no llegan al grupo."},
     {"name": "why_muted_until_t", "value": "Este dispositivo está silenciado hasta %1$s: sus copias no llegan al grupo."},

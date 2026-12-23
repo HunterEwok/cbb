@@ -2195,6 +2195,10 @@
         <translation>صلاحيات هذا الجهاز كجهاز موثوق موقوفة مؤقتًا.</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
+    </message>
+    <message>
         <source>This is the group's only device.</source>
         <translation>هذا هو الجهاز الوحيد في المجموعة.</translation>
     </message>

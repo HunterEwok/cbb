@@ -527,6 +527,7 @@ my local network** for `new_network`.
 | `hub_unreachable` | `stop` | `device`, `detail` | Hub did not answer even with an obfuscated tunnel. |
 | `host_silent` | `stop` | `device` | The bus's host did not answer in this session yet, so nothing is exchanged. |
 | `broken` | `stop` | `value`, `detail` | An error stopped the group on this device; `value` is its code. |
+| `key_lost` | `stop` | `value`, `detail` | The security chip does not have the key to this device's records: the disk or the app's data came from another device, or the chip was erased. Leave and join again; a computer whose disk was moved gets its group back with the disk in its former place. |
 | `relay_down` | `stop` | `detail` | Blind relay did not answer. |
 | `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it over the internet once they have been on its local network with **Internet** on. |
 | `alone` | `stop` | `detail` | Connected to hub or relay, but no other group device is online. |
@@ -1335,8 +1336,9 @@ sync, and Lab.
   (face, fingerprint, or PIN at ATL3) with a 30-second auth timeout (`tokenReuse = 25` s) so
   multi-signature operations prompt once. The key that wraps the engine folder's local key
   (`EngineConfig.folder_key`, `Keys.folderKey`) is 32 random bytes in `${filesDir}/folder-key`,
-  sealed with AES-256-GCM by the HUKS key `cbb-folder` that never leaves the TEE; a file that is
-  there but does not open is never replaced by a new key.
+  sealed with AES-256-GCM by the HUKS key `cbb-folder` that never leaves the TEE. When HUKS has no
+  `cbb-folder` any more, a new key takes its place, and the engine gives the reason `key_lost`; a
+  file that does not open for another reason is never replaced.
 - **Clipboard and Share (`common/Clipboard.ets`, `common/Share.ets`, `shareextability/`,
   `model/ShareQueue.ets`):** Incoming copies write freely while in the foreground (secrets set
   `ShareOption.LOCALDEVICE` and clear on TTL if unchanged). Reading the clipboard uses the system

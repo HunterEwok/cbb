@@ -144,6 +144,16 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             ),
             tr!("The service's log has the cause.")
         ),
+        "key_lost" => {
+            let cause = if crate::error::show_details() { format!(" ({})", r.detail) } else { String::new() };
+            format!(
+                "{}{cause} {}",
+                tr!("This device's security chip does not have the key to its group."),
+                tr!(
+                    "If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again."
+                )
+            )
+        }
         "secrets_stopped" => tr!("The group sends no secrets until its root decides.").to_string(),
         "sync_off" if r.until_ms > 0 => format!(
             "{} {}",

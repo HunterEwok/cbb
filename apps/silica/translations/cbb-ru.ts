@@ -2195,6 +2195,10 @@
         <translation>Права доверенного устройства у этого устройства приостановлены.</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>В чипе безопасности этого устройства нет ключа к его группе.</translation>
+    </message>
+    <message>
         <source>This is the group's only device.</source>
         <translation>Это единственное устройство группы.</translation>
     </message>

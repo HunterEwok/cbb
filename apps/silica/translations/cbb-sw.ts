@@ -2195,6 +2195,10 @@
         <translation>Haki za kifaa hiki kama kifaa kinachoaminika zimesitishwa.</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake.</translation>
+    </message>
+    <message>
         <source>This is the group's only device.</source>
         <translation>Hiki ndicho kifaa pekee cha kikundi.</translation>
     </message>

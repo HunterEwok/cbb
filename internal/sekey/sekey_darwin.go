@@ -138,31 +138,6 @@ static CFDataRef cbbSign(SecKeyRef key, const void *d, size_t len, char *err, si
 	return sig;
 }
 
-// cbbAgree agrees on a secret between key and the uncompressed point pub
-// (ECDH, the shared X coordinate).
-static CFDataRef cbbAgree(SecKeyRef key, const void *p, size_t len, char *err, size_t n) {
-	CFErrorRef e = NULL;
-	CFDataRef data = CFDataCreate(NULL, p, (CFIndex)len);
-	const void *k[] = {kSecAttrKeyType, kSecAttrKeyClass};
-	const void *v[] = {kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeyClassPublic};
-	CFDictionaryRef attrs = CFDictionaryCreate(NULL, k, v, 2,
-		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-	SecKeyRef pub = SecKeyCreateWithData(data, attrs, &e);
-	CFRelease(attrs);
-	CFRelease(data);
-	if (pub == NULL) {
-		cbbError(e, "reading the other public key", err, n);
-		return NULL;
-	}
-	CFDictionaryRef params = CFDictionaryCreate(NULL, NULL, NULL, 0,
-		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-	CFDataRef shared = SecKeyCopyKeyExchangeResult(key, kSecKeyAlgorithmECDHKeyExchangeStandard, pub, params, &e);
-	CFRelease(params);
-	CFRelease(pub);
-	if (shared == NULL) cbbError(e, "agreeing on a secret", err, n);
-	return shared;
-}
-
 static void cbbRelease(CFTypeRef r) { CFRelease(r); }
 */
 import "C"
@@ -207,16 +182,6 @@ func (r ref) sign(digest []byte) ([]byte, error) {
 		return nil, errors.New("sekey: " + C.GoString(&buf[0]))
 	}
 	return data(sig), nil
-}
-
-func (r ref) agree(pub []byte) ([]byte, error) {
-	var buf [256]C.char
-	shared := C.cbbAgree(r.h.key, unsafe.Pointer(&pub[0]), C.size_t(len(pub)), &buf[0], C.size_t(len(buf)))
-	runtime.KeepAlive(r.h)
-	if shared == 0 {
-		return nil, errors.New("sekey: " + C.GoString(&buf[0]))
-	}
-	return data(shared), nil
 }
 
 // data copies d and releases it.

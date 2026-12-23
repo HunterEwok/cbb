@@ -40,7 +40,6 @@ type Key struct {
 type keyRef interface {
 	release()
 	sign(digest []byte) ([]byte, error)
-	agree(pub []byte) ([]byte, error)
 }
 
 // The enclave's functions: the system's, which a test may replace with a

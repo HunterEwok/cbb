@@ -613,6 +613,8 @@
     <string name="why_hub_unreachable_t">The hub %1$s does not answer.</string>
     <string name="why_hub_waiting_d">Devices reach it over the internet after they connect once to its local network with Internet on.</string>
     <string name="why_hub_waiting_t">This device is the hub, and no device has connected yet.</string>
+    <string name="why_key_lost_d">Leave the group on this device, then join again.</string>
+    <string name="why_key_lost_t">This device\'s security chip does not have the key to its group.</string>
     <string name="why_muted_d">Unmute it from a trusted device of the group.</string>
     <string name="why_muted_t">This device is muted: its copies do not reach the group.</string>
     <string name="why_muted_until_t">This device is muted until %1$s: its copies do not reach the group.</string>

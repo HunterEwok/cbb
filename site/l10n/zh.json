@@ -431,6 +431,8 @@
   "Settings, commands and leaving": "设置、命令与离开",
   "The user, the folder and the socket of the server on each system, what is closed to it, and what the service tells it.": "服务器在各系统上的用户、文件夹和套接字，对它关闭了什么，以及服务告诉它什么。",
   "How a device checks the server, asks it, waits, connects again, and what it says when that fails.": "设备如何校验服务器、向其发出请求、等待、重新连接，以及失败时给出什么提示。",
+  "Keys in the TPM": "TPM 中的密钥",
+  "How `cbb` uses the TPM of a Linux or Windows computer: the commands, the protected session, how a chip is known again, the errors.": "`cbb` 如何使用 Linux 或 Windows 电脑的 TPM：命令、受保护的会话、如何再次识别芯片，以及错误。",
   "That server on a hub": "中心节点上的该服务器",
   "The device's side of that server": "该服务器的设备端",
   "What the devices of a group on the bus say to each other beside copies: the group's settings, commands, what is turned off, leaving.": "除副本之外，群组设备在总线上相互传达的内容：群组设置、命令、已关闭的功能以及离开群组。",

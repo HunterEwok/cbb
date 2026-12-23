@@ -109,7 +109,7 @@ a group named cbb exists here with members (%s), and no service account; they wo
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	इंस्टॉल नहीं हुआ: ट्रे ऐप, जिसे GTK 4 और WebKitGTK 6.0 चाहिए (Debian और Ubuntu: %s; Fedora: %s)। उन्हें इंस्टॉल करें और इसे जोड़ने के लिए यह फिर से चलाएँ।
 could not load the uinput module now; it loads at the next boot	uinput मॉड्यूल अभी लोड नहीं हो सका; यह अगले बूट पर लोड होगा
 100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	इस डिवाइस पर 100.64.0.0/10 लोकल नेटवर्क माना जाता है (--home-cgnat on)।
-New member and admin keys of this device go into its TPM.	इस डिवाइस की नई सदस्य और व्यवस्थापक कुंजियाँ इसके TPM में जाती हैं।
+This device's TPM keeps the key of its group.	इस डिवाइस का TPM इसके समूह की कुंजी रखता है।
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB 8764 की जगह TCP पोर्ट %s इस्तेमाल करता है। अगर नेटवर्क पर कोई फ़ायरवॉल आने वाले कनेक्शन सीमित करता है, तो लोकल नेटवर्क से TCP %s की अनुमति दें।
 the uinput helper did not start; see journalctl -u cbb-uinput	uinput सहायक शुरू नहीं हुआ; journalctl -u cbb-uinput देखें
 the desktop agent of %s did not start again; it starts at their next login	%s का डेस्कटॉप एजेंट फिर से शुरू नहीं हुआ; यह उनके अगले लॉग इन पर शुरू होगा
@@ -227,7 +227,7 @@ removing %s and the %s group	%s और %s समूह हटाए जा र�
 CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB हटा दिया गया। इसकी कुंजियाँ दोबारा इंस्टॉल के लिए %s में रहती हैं; -Purge उन्हें हटाता है।
 cbb for MIPS has no sync over the internet yet (roadmap item 37).	MIPS के लिए cbb में अभी इंटरनेट से सिंक नहीं है (रोडमैप का बिंदु 37)।
 --no-helper is for Linux	--no-helper केवल Linux के लिए है
-cbb runs here with its helper, which may hold its keys; without it cbb cannot use them. Remove it first: %s	यहाँ cbb अपने सहायक के साथ चलता है, जिसमें इसकी कुंजियाँ हो सकती हैं; उसके बिना cbb उनका उपयोग नहीं कर सकता। पहले इसे हटाएँ: %s
+cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	यहाँ cbb अपने सहायक के साथ चलता है, और यह इंस्टॉलर सहायक को नहीं हटाता। पहले cbb हटाएँ; इसका समूह बना रहेगा: %s
 --uinput needs cbb's helper, which runs the desktop connector	--uinput को cbb का सहायक चाहिए, जो डेस्कटॉप कनेक्टर चलाता है
 the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead	व्यवस्थापक क्रियाओं की पुष्टि करने वाली polkit क्रियाएँ नहीं लिखी गईं; ऐप्स इसके बजाय व्यवस्थापक का पासवर्ड पूछेंगे
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	व्यवस्थापक क्रियाओं की पुष्टि करने वाले अधिकार नहीं लिखे गए; Mac ऐप इसके बजाय व्यवस्थापक का पासवर्ड पूछेगा

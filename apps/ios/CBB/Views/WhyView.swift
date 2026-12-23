@@ -112,6 +112,7 @@ struct WhyList: View {
         case "hub_unreachable": Text("The hub \(device) does not answer.")
         case "host_silent": Text("The group's main device \(device) does not answer.")
         case "broken": Text("An error stopped the group on this device.")
+        case "key_lost": Text("This device's security chip does not have the key to its group.")
         case "alone": Text("Connected, but no other device of the group is online.")
         case "relay_down": Text("The relay does not answer.")
         case "hub_waiting": Text("This device is the hub, and no device has connected yet.")
@@ -160,6 +161,12 @@ struct WhyList: View {
         case "hub_unreachable": Text("Check that the hub is on and online.")
         case "host_silent": Text("Turn it on and bring it to this network.")
         case "broken": Text("Restart this device. To see the cause, turn on Show error details.")
+        case "key_lost":
+            #if os(macOS)
+            Text("If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.")
+            #else
+            Text("Leave the group on this device, then join again.")
+            #endif
         case "alone": Text("Turn on another device of the group.")
         case "relay_down": Text("Check the internet connection; CBB tries again by itself.")
         case "hub_waiting": Text("Devices reach it over the internet after they connect once to its local network with Internet on.")

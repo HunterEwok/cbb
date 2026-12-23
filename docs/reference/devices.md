@@ -31,7 +31,7 @@ main device, an admin, or a hub.
 | Run quick actions | Yes (presets and custom) | Yes | No | No | No | No |
 | Act as a Bluetooth keyboard | Linux with `cbb-helper` and BlueZ 5.50+ | No (OS limit) | Yes (where supported) | No (OS limit) | Yes (BlueZ) | Yes (HID over GATT) |
 | Control TVs (`cbb remote`) | Yes (with `cbb-helper`) | Yes | No | No | No | No |
-| Device key storage | TPM 2.0 on Linux and Windows when present, otherwise files; files on FreeBSD, OpenWrt, rootless Linux, and without `cbb-helper` | Secure Enclave (Apple silicon or T2 Mac), otherwise files | Android Keystore (StrongBox or TEE) | Secure Enclave | OP-TEE (Aurora 5); files (Aurora 4 and Sailfish OS) | HUKS |
+| Device key storage | TPM 2.0 on Linux and Windows when present, otherwise files; files on FreeBSD, OpenWrt, and rootless Linux | Secure Enclave (Apple silicon or T2 Mac), otherwise files | Android Keystore (StrongBox or TEE) | Secure Enclave | OP-TEE (Aurora 5); files (Aurora 4 and Sailfish OS) | HUKS |
 | Updates ([Installing](../guide/install.md#updating)) | `cbb update` (manual or daily timer); Homebrew, winget, Docker, or OS packages | `cbb update` or Homebrew | Release APK in Settings or F-Droid | App Store / TestFlight | RPM release | HAP release |
 
 Items marked as secret by password managers are skipped automatically. Remote paste targets and

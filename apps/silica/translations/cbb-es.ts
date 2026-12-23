@@ -2195,6 +2195,10 @@
         <translation>Los derechos de este dispositivo como dispositivo de confianza están en pausa.</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>El chip de seguridad de este dispositivo no tiene la clave de su grupo.</translation>
+    </message>
+    <message>
         <source>This is the group's only device.</source>
         <translation>Este es el único dispositivo del grupo.</translation>
     </message>

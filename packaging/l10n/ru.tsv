@@ -109,7 +109,7 @@ a group named cbb exists here with members (%s), and no service account; they wo
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	Не установлено: приложение в трее, ему нужны GTK 4 и WebKitGTK 6.0 (Debian и Ubuntu: %s; Fedora: %s). Установите их и запустите это ещё раз, чтобы добавить его.
 could not load the uinput module now; it loads at the next boot	не удалось загрузить модуль uinput сейчас; он загрузится при следующей загрузке системы
 100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	На этом устройстве 100.64.0.0/10 считается локальной сетью (--home-cgnat on).
-New member and admin keys of this device go into its TPM.	Новые ключи участника и администратора этого устройства хранятся в его TPM.
+This device's TPM keeps the key of its group.	Ключ к группе этого устройства хранится в его TPM.
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB использует TCP-порт %s вместо 8764. Если брандмауэр в сети ограничивает входящие подключения, разрешите TCP %s из локальной сети.
 the uinput helper did not start; see journalctl -u cbb-uinput	помощник uinput не запустился; см. journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	агент рабочего стола %s не перезапустился; он запустится при следующем входе этого пользователя
@@ -227,7 +227,7 @@ removing %s and the %s group	удаление %s и группы %s
 CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB удалён. Его ключи остаются в %s для переустановки; -Purge удаляет и их.
 cbb for MIPS has no sync over the internet yet (roadmap item 37).	у cbb для MIPS пока нет синхронизации через интернет (пункт 37 плана).
 --no-helper is for Linux	--no-helper только для Linux
-cbb runs here with its helper, which may hold its keys; without it cbb cannot use them. Remove it first: %s	здесь cbb работает со своим помощником, который может хранить его ключи; без помощника cbb не сможет ими пользоваться. Сначала удалите его: %s
+cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	здесь cbb работает со своим помощником, и этот установщик его не убирает. Сначала удалите cbb, группа останется: %s
 --uinput needs cbb's helper, which runs the desktop connector	--uinput требует помощника cbb, в котором работает коннектор рабочего стола
 the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead	действия polkit для подтверждения админ-действий не записаны; приложения будут спрашивать пароль администратора
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	права для подтверждения админ-действий не записаны; приложение для Mac будет спрашивать пароль администратора

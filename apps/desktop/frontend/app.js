@@ -1241,6 +1241,7 @@ function whyTitle(r) {
     case "hub_unreachable": return t("The hub %s does not answer.", r.device);
     case "host_silent": return t("The group's main device %s does not answer.", r.device);
     case "broken": return t("An error stopped the group on this device.");
+    case "key_lost": return t("This device's security chip does not have the key to its group.");
     case "alone": return t("Connected, but no other device of the group is online.");
     case "relay_down": return t("The relay does not answer.");
     case "hub_waiting": return t("This device is the hub, and no device has connected yet.");
@@ -1286,6 +1287,7 @@ function whyAction(r) {
     case "hub_unreachable": return t("Check that the hub is on and online.");
     case "host_silent": return t("Turn it on and bring it to this network.");
     case "broken": return t("Restart this device. To see the cause, turn on Show error details.");
+    case "key_lost": return t("If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.");
     case "alone": return t("Turn on another device of the group.");
     case "relay_down": return t("Check the internet connection; CBB tries again by itself.");
     case "hub_waiting": return t("Devices reach it over the internet after they connect once to its local network with Internet on.");

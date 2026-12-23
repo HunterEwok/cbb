@@ -610,6 +610,8 @@
     <string name="why_hub_unreachable_t">हब %1$s जवाब नहीं दे रहा।</string>
     <string name="why_hub_waiting_d">डिवाइस, इंटरनेट चालू रखकर एक बार इसके लोकल नेटवर्क से जुड़ने के बाद, इंटरनेट से इस तक पहुँचते हैं।</string>
     <string name="why_hub_waiting_t">यह डिवाइस हब है, और अभी तक कोई डिवाइस नहीं जुड़ा।</string>
+    <string name="why_key_lost_d">इस डिवाइस पर समूह छोड़ें, फिर दोबारा शामिल हों।</string>
+    <string name="why_key_lost_t">इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</string>
     <string name="why_muted_d">समूह के किसी भरोसेमंद डिवाइस से इसे अनम्यूट करें।</string>
     <string name="why_muted_t">यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>
     <string name="why_muted_until_t">यह डिवाइस %1$s तक म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>

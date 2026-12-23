@@ -109,7 +109,7 @@ a group named cbb exists here with members (%s), and no service account; they wo
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	Haijasakinishwa: programu ya trei, inayohitaji GTK 4 na WebKitGTK 6.0 (Debian na Ubuntu: %s; Fedora: %s). Zisakinishe kisha endesha hii tena ili kuiongeza.
 could not load the uinput module now; it loads at the next boot	imeshindwa kupakia moduli ya uinput sasa; itapakiwa wakati wa kuwasha unaofuata
 100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	100.64.0.0/10 inahesabiwa kama mtandao wa karibu kwenye kifaa hiki (--home-cgnat on).
-New member and admin keys of this device go into its TPM.	Funguo mpya za mwanachama na msimamizi za kifaa hiki huwekwa katika TPM yake.
+This device's TPM keeps the key of its group.	TPM ya kifaa hiki huhifadhi ufunguo wa kikundi chake.
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB inatumia mlango wa TCP %s badala ya 8764. Ikiwa firewall kwenye mtandao inazuia miunganisho inayoingia, ruhusu TCP %s kutoka mtandao wa karibu.
 the uinput helper did not start; see journalctl -u cbb-uinput	msaidizi wa uinput haukuanza; angalia journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	wakala wa eneo-kazi wa %s haukuanza tena; utaanza watakapoingia tena
@@ -227,7 +227,7 @@ removing %s and the %s group	inaondoa %s na kikundi %s
 CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika %s kwa usakinishaji upya; -Purge huziondoa.
 cbb for MIPS has no sync over the internet yet (roadmap item 37).	cbb ya MIPS bado haina usawazishaji kupitia intaneti (kipengele 37 cha mpango).
 --no-helper is for Linux	--no-helper ni kwa Linux pekee
-cbb runs here with its helper, which may hold its keys; without it cbb cannot use them. Remove it first: %s	hapa cbb inaendeshwa pamoja na msaidizi wake, ambaye huenda anashikilia funguo zake; bila msaidizi cbb haiwezi kuzitumia. Iondoe kwanza: %s
+cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	hapa cbb inaendeshwa pamoja na msaidizi wake, na kisakinishi hiki hakimwondoi msaidizi. Ondoa cbb kwanza; kikundi chake kitabaki: %s
 --uinput needs cbb's helper, which runs the desktop connector	--uinput inahitaji msaidizi wa cbb, unaoendesha kiunganishi cha eneo-kazi
 the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead	vitendo vya polkit vinavyothibitisha vitendo vya msimamizi havikuandikwa; programu zitauliza nenosiri la msimamizi badala yake
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	haki zinazothibitisha vitendo vya msimamizi hazikuandikwa; programu ya Mac itauliza nenosiri la msimamizi badala yake

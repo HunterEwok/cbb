@@ -184,8 +184,8 @@ fi
 
 # cbb runs with its helper when the archive has one, unless --no-helper
 # says otherwise or cbb runs here without it already; then it stays so.
-# The helper may hold the keys (the TPM), so cbb installed with it cannot
-# go on without it: that is a new device.
+# To go on without a helper that is there, cbb is removed first: that takes
+# the helper's desktop parts away too.
 helper=no
 if [ -f "$(dirname "$bin")/cbb-helper" ] && [ "$nohelper" = no ]; then
 	helper=yes
@@ -194,7 +194,7 @@ if [ -f "$(dirname "$bin")/cbb-helper" ] && [ "$nohelper" = no ]; then
 	fi
 fi
 if [ "$helper" = no ] && [ -f "${cbb%/*}/cbb-helper" ]; then
-	note install.sh "cbb runs here with its helper, which may hold its keys; without it cbb cannot use them. Remove it first: %s" "sudo sh $share/uninstall.sh --purge"
+	note install.sh "cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s" "sudo sh $share/uninstall.sh"
 	exit 1
 fi
 
@@ -434,15 +434,15 @@ else
 	rmdir "${cgnatconf%/*}" 2>/dev/null || true
 fi
 
-# A TPM keeps the member and admin keys (docs/guide/keys.md). The unit's
+# A TPM keeps the key of the group's records (docs/tpm.md). The unit's
 # sandbox hides the devices, so a drop-in lets the service open the kernel's
 # resource manager, which the group tss may use. CBB_TPM=off in the
-# environment file keeps new keys in the file.
+# environment file keeps a new key in a file.
 tpmconf=/etc/systemd/system/cbb.service.d/tpm.conf
-if [ "$helper" = yes ] && [ -c /dev/tpmrm0 ] && getent group tss >/dev/null 2>&1; then
+if [ -c /dev/tpmrm0 ] && getent group tss >/dev/null 2>&1; then
 	install -d -m 0755 "${tpmconf%/*}"
 	{
-		echo "# Written by cbb's install.sh: the member and admin keys live in the TPM."
+		echo "# Written by cbb's install.sh: the TPM keeps the key of the group's records."
 		echo "[Service]"
 		echo "PrivateDevices=no"
 		echo "DevicePolicy=closed"
@@ -450,7 +450,7 @@ if [ "$helper" = yes ] && [ -c /dev/tpmrm0 ] && getent group tss >/dev/null 2>&1
 		echo "SupplementaryGroups=tss"
 	} >"$tpmconf"
 	chmod 0644 "$tpmconf"
-	say "New member and admin keys of this device go into its TPM."
+	say "This device's TPM keeps the key of its group."
 else
 	rm -f "$tpmconf"
 	rmdir "${tpmconf%/*}" 2>/dev/null || true

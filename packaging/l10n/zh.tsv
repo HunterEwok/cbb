@@ -109,7 +109,7 @@ a group named cbb exists here with members (%s), and no service account; they wo
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	未安装：托盘应用，它需要 GTK 4 和 WebKitGTK 6.0（Debian 和 Ubuntu：%s；Fedora：%s）。安装它们后再次运行即可添加。
 could not load the uinput module now; it loads at the next boot	现在无法加载 uinput 模块；它会在下次启动时加载
 100.64.0.0/10 counts as the local network on this device (--home-cgnat on).	在此设备上，100.64.0.0/10 算作本地网络（--home-cgnat on）。
-New member and admin keys of this device go into its TPM.	此设备新的成员密钥和管理员密钥存放在其 TPM 中。
+This device's TPM keeps the key of its group.	此设备的 TPM 保存其群组的密钥。
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB 使用 TCP 端口 %s，而不是 8764。如果网络上的防火墙限制入站连接，请允许来自本地网络的 TCP %s。
 the uinput helper did not start; see journalctl -u cbb-uinput	uinput 辅助程序未启动；请查看 journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	%s 的桌面代理未能重新启动；它会在该用户下次登录时启动
@@ -227,7 +227,7 @@ removing %s and the %s group	移除 %s 和 %s 用户组
 CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB 已移除。其密钥保留在 %s 中以便重新安装；-Purge 会删除它们。
 cbb for MIPS has no sync over the internet yet (roadmap item 37).	MIPS 版 cbb 暂不支持通过互联网同步（路线图第 37 项）。
 --no-helper is for Linux	--no-helper 仅适用于 Linux
-cbb runs here with its helper, which may hold its keys; without it cbb cannot use them. Remove it first: %s	这里的 cbb 与其辅助程序一起运行，辅助程序可能保存着它的密钥；没有辅助程序，cbb 无法使用这些密钥。请先将其移除：%s
+cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	这里的 cbb 与其辅助程序一起运行，此安装程序不会移除辅助程序。请先移除 cbb，其群组会保留：%s
 --uinput needs cbb's helper, which runs the desktop connector	--uinput 需要 cbb 的辅助程序，桌面连接器在其中运行
 the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead	未写入确认管理操作的 polkit 操作；应用将改为询问管理员密码
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	未写入确认管理操作的权限；Mac 应用将改为询问管理员密码

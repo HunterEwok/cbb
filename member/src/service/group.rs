@@ -611,7 +611,7 @@ impl Service {
             return Err(other_answer("engine.status"));
         };
         // Why a group stopped by an error says the error (`here`).
-        let broken = here.why.iter().any(|w| w.code == "broken");
+        let broken = here.why.iter().any(|w| ["broken", "key_lost"].contains(&w.code.as_str()));
         let g = match self.ask(Op::GroupSnapshot(api::GroupSnapshot {})) {
             Ok(R::GroupSnapshot(g)) => g,
             Ok(_) => return Err(other_answer("group.snapshot")),

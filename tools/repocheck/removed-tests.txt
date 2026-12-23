@@ -3264,3 +3264,11 @@ internal/release/keys_test.go TestEncodeRoots D-160: nothing wrote roots so; Tes
 internal/remotepaste/remotepaste_test.go TestClean D-160: Go cleaned no paste for anyone; cleans_as_the_full_member of core/src/remotepaste.rs has its cases
 internal/remotepaste/remotepaste_test.go TestLimiter D-160: Go limited no sender for anyone; limits_each_sender of member/src/remotepaste.rs tests the one in use
 internal/remotepaste/remotepaste_test.go TestSettingsAndLog D-160: Go kept a second copy of the service's settings and log; keeps_settings_and_log of member/src/remotepaste.rs tests the ones in use
+internal/group/keys_test.go TestSealedInTPM D-162: Go seals no secret now; the_tpm_keeps_the_key_and_gives_it_back of member/src/vault/tests.rs seals the folder's key in a software TPM
+internal/group/tpmgone_test.go TestWhyNotSealed D-162: Go seals no secret now; a_tpm_that_fails_never_puts_the_key_into_a_file and a_computer_without_hardware_keeps_the_key_in_a_file_and_says_why of member/src/vault/tests.rs have both answers
+internal/helper/keys_test.go TestSealInTPM D-162: the helper seals no secret now; the_tpm_keeps_the_key_and_gives_it_back of member/src/vault/tests.rs does it without the helper
+internal/sekey/sekey_test.go TestSeal D-162: Go seals no secret now; the test of member/src/sekey.rs that runs on a Mac seals with its enclave
+internal/sekey/soft_test.go TestUnsealRefuses D-162: Go opens no sealed secret now; the tests of member/src/sekey.rs have the same broken ones
+internal/sekey/vector_test.go TestSealVector D-162: Go seals no secret now; seals_as_go_does of member/src/sekey.rs holds the format to the vector
+internal/tpmkey/tpmkey_test.go TestSeal D-162: Go seals no secret now; a_chip_keeps_a_secret and another_chip_and_a_cleared_one_have_lost_the_key of member/src/tpm/tests/swtpm.rs do
+member/src/vault/tests.rs a_helper_that_does_not_run_never_puts_the_key_into_a_file D-162: no helper is asked for the key; a_tpm_that_fails_never_puts_the_key_into_a_file is its place

@@ -9,6 +9,8 @@
  "cannot reach the CBB service at {}; {}": "{} पर CBB की सेवा तक नहीं पहुँच सकते; {}",
  "An error stopped the group on this device: {}.": "एक त्रुटि ने इस डिवाइस पर समूह को रोक दिया: {}.",
  "The service's log has the cause.": "कारण सेवा के लॉग में है।",
+ "This device's security chip does not have the key to its group.": "इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।",
+ "If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.": "अगर इसकी डिस्क किसी दूसरे कंप्यूटर में थी, तो उसे वहीं वापस लगाएँ। नहीं तो इस डिवाइस पर समूह छोड़ें, फिर दोबारा शामिल हों।",
  "The group sends no secrets until its root decides.": "जब तक इसका मुख्य डिवाइस तय न करे, समूह कोई सीक्रेट नहीं भेजता।",
  "Left the group: cbb pair joins one.": "समूह छोड़ दिया: cbb pair किसी समूह से जुड़ता है।",
  "Sync is on: copies here go to the group, and the group's copies come here.": "सिंक चालू है: यहाँ की कॉपी समूह में जाती हैं, और समूह की कॉपी यहाँ आती हैं।",

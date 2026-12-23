@@ -792,8 +792,8 @@ Where a device keeps its keys decides what a thief with the device gets: a key i
 copied and used elsewhere until the host removes the device, a key in hardware (the Secure Enclave,
 the Android Keystore with StrongBox or the TEE, a TPM) signs only on that device. The parts below are
 built: `internal/tpmkey`, `internal/sekey` and `internal/attest`, which `cbb-helper` runs for the
-service, `member/src/sekey.rs`, with which `cbb` uses a Mac's Secure Enclave itself, and
-`cbb_core::attest`. The service and the phones do not use them for the bus's keys, and no
+service, `member/src/tpm.rs` and `member/src/sekey.rs`, with which `cbb` uses the TPM and a Mac's
+Secure Enclave itself, and `cbb_core::attest`. The service and the phones do not use them for the bus's keys, and no
 device sends another its proof yet ([On the bus](bus.md#not-built)).
 
 - **Keys in a TPM.** `cbb-helper` makes a key in the TPM 2.0 at `/dev/tpmrm0` when it may open it (the
@@ -806,16 +806,14 @@ device sends another its proof yet ([On the bus](bus.md#not-built)).
   unlock since it started and without the user's presence, so that a LaunchDaemon signs from boot on.
   The program keeps the enclave's encrypted copy of the key (what CryptoKit calls its
   `dataRepresentation`); only that Mac's enclave opens it.
-- **Secrets sealed by a TPM.** A secret becomes a sealed data object under the storage root key. It
-  crosses to and from the TPM in a session salted with the storage root key that encrypts it, so it
-  never shows on the chip's bus.
+- **Secrets sealed by a TPM**: [Keys in the TPM](tpm.md).
 - **Secrets sealed by the Secure Enclave.** They are sealed to a new P-256 key in the enclave: an
   ephemeral P-256 key agrees on a secret with the enclave's key (ECDH), and AES-256-GCM, keyed with
   HKDF-SHA256 of that secret (salt the ephemeral and then the enclave's public key, uncompressed;
   info `cbb sekey seal v1`), seals the secret with a random 12-byte nonce and the info as associated
   data. The result is `{"v":1,"key":…,"eph":…,"box":…}`: the enclave key's encrypted copy, the
   ephemeral public key and the nonce followed by the sealed secret, each in base64.
-- `CBB_TPM_SIMULATOR=host:port` points the helper at a software TPM (swtpm), for tests.
+- `CBB_TPM_SIMULATOR=host:port` points `cbb` and the helper at a software TPM (swtpm), for tests.
 - **The attestation challenge.** A key is made with the challenge `SHA-256("cbb attest v1" ||
   field(group tag) || field(member key) || salt)`, where `field` is a two-byte big-endian length
   followed by the bytes, the group tag is 16 lowercase hex characters as ASCII, empty for a key made

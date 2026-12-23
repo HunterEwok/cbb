@@ -2195,6 +2195,10 @@
         <translation>此设备作为受信任设备的权限已暂停。</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>此设备的安全芯片中没有其群组的密钥。</translation>
+    </message>
+    <message>
         <source>This is the group's only device.</source>
         <translation>这是群组中唯一的设备。</translation>
     </message>

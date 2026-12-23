@@ -18,6 +18,7 @@
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
 use cbb_core::bytes::b64;
+use cbb_engine::cpb::disk::Unopened;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
@@ -118,8 +119,39 @@ pub struct Enclave {
     /// None when the system says that this Mac has no enclave. An enclave
     /// that is there and fails is an error.
     pub seal: fn(&[u8]) -> Result<Option<Vec<u8>>>,
-    pub unseal: fn(&[u8]) -> Result<Vec<u8>>,
+    pub unseal: fn(&[u8]) -> Result<Vec<u8>, Unopened>,
 }
+
+/// Why an enclave did not open what is sealed. It has no words of its own
+/// for a key of another enclave: it calls the key damaged, as it does at
+/// times when it cannot answer. So the key is lost only if the enclave uses a
+/// new key at that moment (`works`), or if this Mac has none (`works` is
+/// None).
+fn unopened(e: Error, works: impl FnOnce() -> Option<bool>) -> Unopened {
+    let damaged = e.find::<Remote>().is_some_and(|r| r.damaged);
+    let says = e.for_log();
+    match works() {
+        None => Unopened::Lost(format!("this Mac has no Secure Enclave: {says}")),
+        Some(true) if damaged => Unopened::Lost(format!("another Secure Enclave made the key: {says}")),
+        Some(_) => Unopened::Now(says),
+    }
+}
+
+/// An error of the system, in its words.
+#[derive(Debug)]
+struct Remote {
+    says: String,
+    /// CryptoTokenKit calls the key damaged (TKError.corruptedData).
+    damaged: bool,
+}
+
+impl std::fmt::Display for Remote {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.says)
+    }
+}
+
+impl std::error::Error for Remote {}
 
 /// The enclave of this Mac, which may have none (an Intel Mac before the T2):
 /// the system says so when it is to seal. The other systems have none.
@@ -135,7 +167,7 @@ mod enclave {
     use std::ffi::{CStr, c_char, c_int, c_long, c_void};
     use std::ptr;
 
-    use super::Agree;
+    use super::{Agree, Remote, Unopened};
     use crate::error::{Error, Result};
 
     type CFTypeRef = *const c_void;
@@ -161,6 +193,10 @@ mod enclave {
     /// What the system answers to a new enclave key on a Mac without an
     /// enclave (an Intel Mac before the T2).
     const ERR_SEC_UNIMPLEMENTED: CFIndex = -4;
+
+    /// TKErrorDomain and TKError.corruptedData of CryptoTokenKit.
+    const TOKEN_DOMAIN: &CStr = c"CryptoTokenKit";
+    const TOKEN_DAMAGED: CFIndex = -3;
 
     #[link(name = "CoreFoundation", kind = "framework")]
     unsafe extern "C" {
@@ -269,9 +305,12 @@ mod enclave {
         }
         let e = Cf(e);
         let mut buf = [0 as c_char; 256];
-        // SAFETY: e is a CFError; buf is long enough for the call's n.
-        let desc = unsafe {
+        // SAFETY: e is a CFError, whose domain lives while it does; buf is
+        // long enough for the call's n.
+        let remote = unsafe {
             let code = CFErrorGetCode(e.0);
+            let domain = string(TOKEN_DOMAIN).ok();
+            let damaged = code == TOKEN_DAMAGED && domain.is_some_and(|d| CFEqual(CFErrorGetDomain(e.0), d.0) != 0);
             let d = Cf::new(CFErrorCopyDescription(e.0));
             let s = match d {
                 Some(d)
@@ -282,21 +321,10 @@ mod enclave {
                 }
                 _ => String::new(),
             };
-            format!("{s} ({code})")
+            Remote { says: format!("{s} ({code})"), damaged }
         };
-        Error::with(cbb_core::en!("the Secure Enclave: {}", what), Remote(desc))
+        Error::with(cbb_core::en!("the Secure Enclave: {}", what), remote)
     }
-
-    #[derive(Debug)]
-    struct Remote(String);
-
-    impl std::fmt::Display for Remote {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str(&self.0)
-        }
-    }
-
-    impl std::error::Error for Remote {}
 
     fn data(b: &[u8]) -> Result<Cf> {
         // SAFETY: b is valid for its length.
@@ -340,10 +368,14 @@ mod enclave {
             .ok_or_else(|| Error::msg(cbb_core::en!("the Secure Enclave: out of memory")))
     }
 
-    fn toid() -> Result<Cf> {
+    fn string(s: &CStr) -> Result<Cf> {
         // SAFETY: a NUL-terminated string.
-        Cf::new(unsafe { CFStringCreateWithCString(ptr::null(), c"toid".as_ptr(), K_CF_STRING_ENCODING_UTF8) })
+        Cf::new(unsafe { CFStringCreateWithCString(ptr::null(), s.as_ptr(), K_CF_STRING_ENCODING_UTF8) })
             .ok_or_else(|| Error::msg(cbb_core::en!("the Secure Enclave: out of memory")))
+    }
+
+    fn toid() -> Result<Cf> {
+        string(c"toid")
     }
 
     /// A P-256 key in the enclave.
@@ -534,8 +566,19 @@ mod enclave {
     }
 
     /// Opens what seal sealed.
-    pub fn unseal(b: &[u8]) -> Result<Vec<u8>> {
-        super::unseal_with(b, &|blob| Ok(Box::new(Key::load(blob)?) as Box<dyn Agree>))
+    pub fn unseal(b: &[u8]) -> Result<Vec<u8>, Unopened> {
+        let opened = super::unseal_with(b, &|blob| Ok(Box::new(Key::load(blob)?) as Box<dyn Agree>));
+        opened.map_err(|e| super::unopened(e, works))
+    }
+
+    /// Whether the enclave makes a key and uses it now; None on a Mac without
+    /// one.
+    fn works() -> Option<bool> {
+        match Key::new() {
+            Ok(Some(key)) => Some(key.sign_digest(&[0; 32]).is_ok()),
+            Ok(None) => None,
+            Err(_) => Some(false),
+        }
     }
 
     /// Only the system's answer that nothing makes such keys here means a
@@ -575,7 +618,7 @@ pub(crate) mod tests {
     /// An enclave whose key is in the program.
     pub(crate) const SOFT: Enclave = Enclave {
         seal: |secret| seal_to(&Soft(scalar(7)), &scalar(9), random_nonce(), secret).map(Some),
-        unseal: |b| unseal_with(b, &load),
+        unseal: |b| unseal_with(b, &load).map_err(|e| unopened(e, || Some(true))),
     };
 
     /// A software key in place of the enclave's, its blob its scalar.
@@ -609,9 +652,9 @@ pub(crate) mod tests {
         Ok(Box::new(Soft(s)))
     }
 
-    /// Go's sekey.Seal's format, from Go's own code with the same keys
-    /// and nonce (crypto/ecdh, crypto/hkdf, AES-256-GCM), so that a secret
-    /// Go sealed opens in Rust and the other way round.
+    /// A secret that a program in Go sealed in this format with the same keys
+    /// and nonce (crypto/ecdh, crypto/hkdf, AES-256-GCM): the format does not
+    /// change by a mistake here.
     const GO_SEALED: &str = include_str!("../../testdata/interop/go-sekey-seal.json");
 
     /// The nonce Go sealed the vector with: the box's first 12 bytes.
@@ -659,6 +702,26 @@ pub(crate) mod tests {
         assert!(Key::load(&broken).is_err(), "a damaged blob");
         let b = seal(b"the wireguard key").unwrap().unwrap();
         assert_eq!(unseal(&b).unwrap(), b"the wireguard key");
+        // To this enclave it is a key that another one made.
+        let mut w: Wire = serde_json::from_slice(&b).unwrap();
+        w.key[n] ^= 1;
+        let e = unseal(&serde_json::to_vec(&w).unwrap()).unwrap_err();
+        assert!(matches!(e, Unopened::Lost(_)), "{e:?}");
+    }
+
+    #[test]
+    fn a_key_is_lost_only_where_the_enclave_says_so_and_works() {
+        let e = |damaged| {
+            let e = Error::with("the Secure Enclave: signing", Remote { says: "setoken (-3)".into(), damaged });
+            e.context("the Secure Enclave's key does not open")
+        };
+        let lost = |u: Unopened| matches!(u, Unopened::Lost(why) if why.contains("setoken (-3)"));
+        assert!(lost(unopened(e(true), || Some(true))));
+        assert!(lost(unopened(e(false), || None)), "a Mac without an enclave");
+        // Before the first unlock no key works; then the same words mean nothing.
+        assert!(!lost(unopened(e(true), || Some(false))));
+        assert!(!lost(unopened(e(false), || Some(true))), "another error");
+        assert!(!lost(unopened(Error::msg("setoken (-3)"), || Some(true))), "told by its type, not by its text");
     }
 
     #[test]

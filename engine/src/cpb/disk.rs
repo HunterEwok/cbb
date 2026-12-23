@@ -55,6 +55,29 @@ pub struct Wrapped {
     pub key: Vec<u8>,
 }
 
+/// Why a vault does not unwrap a key, with what failed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Unopened {
+    /// The system does not give it back now. It may another time.
+    Now(String),
+    /// The key of the system that it is under is not on this device.
+    Lost(String),
+    /// What the vault made was changed.
+    Damaged(String),
+}
+
+impl From<String> for Unopened {
+    fn from(why: String) -> Unopened {
+        Unopened::Now(why)
+    }
+}
+
+impl From<&str> for Unopened {
+    fn from(why: &str) -> Unopened {
+        Unopened::Now(why.into())
+    }
+}
+
 /// Keeps the key of a folder under a key of the system that does not leave
 /// the device.
 pub trait Vault: Send + Sync {
@@ -64,7 +87,7 @@ pub trait Vault: Send + Sync {
     fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, String>;
 
     /// Unwraps what [`Vault::wrap`] made on this device.
-    fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, String>;
+    fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened>;
 }
 
 /// The vault of an app: the key its system's key store gave it at the start
@@ -103,9 +126,10 @@ impl Vault for KeyStore {
         }
     }
 
-    fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, String> {
+    fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
         let k = self.key.as_ref().ok_or("the key store of the system gave no key")?;
-        k.open(KEY_STORE, &wrapped.key).map_err(|e| format!("it is under another key: {e:?}"))
+        // The app makes a new key only where its key store has none.
+        k.open(KEY_STORE, &wrapped.key).map_err(|e| Unopened::Lost(format!("it is under another key: {e:?}")))
     }
 }
 
@@ -196,6 +220,20 @@ fn vault_error(what: impl Into<String>) -> api::Error {
     error::failed("records/key", "This device cannot open its saved group.").details(what)
 }
 
+/// The error of a vault that has the key `by` something and does not give it
+/// back.
+fn unopened(by: &str, why: Unopened) -> api::Error {
+    let (e, why) = match why {
+        Unopened::Now(why) => (vault_error(""), why),
+        Unopened::Lost(why) => {
+            let m = "This device's security chip does not have the key to its saved group.";
+            (error::refused("records/key_lost", m), why)
+        }
+        Unopened::Damaged(why) => (damaged(""), why),
+    };
+    e.details(format!("the key is under {by}: {why}"))
+}
+
 fn read(path: &Path) -> Result<Option<Zeroizing<Vec<u8>>>, api::Error> {
     match fs::read(path) {
         Ok(b) => Ok(Some(Zeroizing::new(b))),
@@ -271,7 +309,7 @@ impl Disk {
         let (key, by) = match file.key {
             How::Open(key) => (key, None),
             How::Wrapped(w) => {
-                let key = vault.unwrap(&w).map_err(|e| vault_error(format!("the key is under {}: {e}", w.by)))?;
+                let key = vault.unwrap(&w).map_err(|e| unopened(&w.by, e))?;
                 (key, Some(w.by))
             }
             How::Erased => {
@@ -456,16 +494,16 @@ mod tests {
 
     /// A key store of a system: it opens what it wrapped, until it is gone.
     #[derive(Default)]
-    struct Store(Mutex<bool>);
+    struct Store(Mutex<Option<Unopened>>);
 
     impl Vault for Store {
         fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, String> {
             Ok(Some(Wrapped { by: "tpm".into(), key: key.iter().map(|b| b ^ 0x55).collect() }))
         }
 
-        fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, String> {
-            if *self.0.lock().unwrap() {
-                return Err("TPM_RC_HANDLE".into());
+        fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
+            if let Some(why) = self.0.lock().unwrap().clone() {
+                return Err(why);
             }
             Ok(Zeroizing::new(wrapped.key.iter().map(|b| b ^ 0x55).collect()))
         }
@@ -479,7 +517,7 @@ mod tests {
             Ok(None)
         }
 
-        fn unwrap(&self, _: &Wrapped) -> Result<Zeroizing<Vec<u8>>, String> {
+        fn unwrap(&self, _: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
             Err("there is no key store".into())
         }
     }
@@ -490,10 +528,12 @@ mod tests {
         let wrapped = vault(&[7; 32], false).wrap(b"a key").unwrap().unwrap();
         assert_eq!(wrapped.by, "key-store");
         assert_eq!(vault(&[7; 32], false).unwrap(&wrapped).unwrap().as_slice(), b"a key");
-        assert!(vault(&[8; 32], false).unwrap(&wrapped).unwrap_err().contains("another key"));
+        let other = vault(&[8; 32], false).unwrap(&wrapped).unwrap_err();
+        assert!(matches!(&other, Unopened::Lost(why) if why.contains("another key")), "{other:?}");
         // A key store that is locked now, and a system without one.
         assert!(vault(&[], false).wrap(b"a key").unwrap_err().contains("gave no key"));
-        assert!(vault(&[], false).unwrap(&wrapped).unwrap_err().contains("gave no key"));
+        let none = vault(&[], false).unwrap(&wrapped).unwrap_err();
+        assert!(matches!(&none, Unopened::Now(why) if why.contains("gave no key")), "{none:?}");
         assert_eq!(vault(&[], true).wrap(b"a key").unwrap(), None);
         assert_eq!(KeyStore::new(&[1; 5], false).err().unwrap().code, "api/args");
     }
@@ -595,13 +635,20 @@ mod tests {
         let dir = Dir::new("vault");
         let store = Store::default();
         Disk::create(&dir.0, &store).unwrap().write(BOOTS, true, b"boots").unwrap();
-        *store.0.lock().unwrap() = true;
-        let e = Disk::open(&dir.0, &store).err().unwrap();
-        assert_eq!(e.code, "records/key");
-        assert!(e.details.contains("tpm") && e.details.contains("TPM_RC_HANDLE"), "{}", e.details);
+        let cases = [
+            (Unopened::Now as fn(String) -> Unopened, "records/key"),
+            (Unopened::Lost, "records/key_lost"),
+            (Unopened::Damaged, "records/damaged"),
+        ];
+        for (why, code) in cases {
+            *store.0.lock().unwrap() = Some(why("TPM_RC_HANDLE".into()));
+            let e = Disk::open(&dir.0, &store).err().unwrap();
+            assert_eq!(e.code, code);
+            assert!(e.details.contains("tpm") && e.details.contains("TPM_RC_HANDLE"), "{}", e.details);
+        }
         // On another device, as a copy of the folder would be.
         assert_eq!(dir.code(), "records/key");
-        *store.0.lock().unwrap() = false;
+        *store.0.lock().unwrap() = None;
         assert!(Disk::open(&dir.0, &store).unwrap().is_some(), "the folder stayed as it was");
     }
 

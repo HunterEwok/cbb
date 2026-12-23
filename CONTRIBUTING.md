@@ -231,7 +231,7 @@ list in `.github/release-ignores-hooks.sh`.
 #### A TPM for the tests
 
 `tools/devtpm` gives `cbb` a TPM where the machine has none: swtpm with an EK certificate of
-a test maker in it, and `cbb-helper` built with the test hooks on it, the only build that reads
+a test maker in it, and `cbb-helper` built with the test hooks on it. Only builds with the hooks read
 `CBB_TPM_SIMULATOR` and `CBB_TEST_TPM_ROOTS`. `devtpm run` runs a command with the helper and the
 TPM, so that a `cbb` built with the test hooks keeps its keys in that TPM and proves them to its
 group's root; it stops the TPM and removes its state when the command ends:

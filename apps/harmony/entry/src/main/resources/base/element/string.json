@@ -432,6 +432,8 @@
     {"name": "why_hub_unreachable_t", "value": "The hub %1$s does not answer."},
     {"name": "why_hub_waiting_d", "value": "Devices reach it over the internet after they connect once to its local network with Internet on."},
     {"name": "why_hub_waiting_t", "value": "This device is the hub, and no device has connected yet."},
+    {"name": "why_key_lost_d", "value": "Leave the group on this device, then join again."},
+    {"name": "why_key_lost_t", "value": "This device's security chip does not have the key to its group."},
     {"name": "why_muted_d", "value": "Unmute it from a trusted device of the group."},
     {"name": "why_muted_t", "value": "This device is muted: its copies do not reach the group."},
     {"name": "why_muted_until_t", "value": "This device is muted until %1$s: its copies do not reach the group."},

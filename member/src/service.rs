@@ -546,7 +546,7 @@ impl Service {
             bugs: crate::bugs::Bugs::new(&cfg.state_dir),
         });
         let start = start.map(Ok).or_else(|| {
-            let vault = crate::vault::Hardware::here(svc.helper.clone(), svc.log.clone());
+            let vault = crate::vault::Hardware::here(svc.log.clone());
             #[cfg(feature = "testhooks")]
             testgroup::asked(&svc.state_dir, &vault, &*svc.log);
             svc.saved_group(&vault)

@@ -24890,6 +24890,52 @@
         }
       }
     },
+    "This device's security chip does not have the key to its group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El chip de seguridad de este dispositivo no tiene la clave de su grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В чипе безопасности этого устройства нет ключа к его группе."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备的安全芯片中没有其群组的密钥。"
+          }
+        }
+      }
+    },
     "This hub is registered there": {
       "localizations": {
         "ar": {

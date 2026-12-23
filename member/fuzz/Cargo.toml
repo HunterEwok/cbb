@@ -3,7 +3,7 @@
 
 # The cargo fuzz targets of the Rust service: its readers of what reaches it
 # from outside its own code (the control socket and cbb-helper's channel, the
-# ZX Spectrum Next's frames). Nightly CI runs them (.github/workflows/nightly.yml):
+# ZX Spectrum Next's frames, the TPM's answers). Nightly CI runs them (.github/workflows/nightly.yml):
 #   cargo +nightly fuzz run control -- -max_total_time=60
 [package]
 name = "cbb-member-fuzz"
@@ -33,6 +33,13 @@ bench = false
 [[bin]]
 name = "next_frames"
 path = "fuzz_targets/next_frames.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tpm"
+path = "fuzz_targets/tpm.rs"
 test = false
 doc = false
 bench = false
