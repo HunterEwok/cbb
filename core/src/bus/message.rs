@@ -81,7 +81,7 @@ impl Id {
     /// A new one.
     pub fn random() -> Result<Id, crate::bus::error::Error> {
         let mut id = [0; 16];
-        getrandom::fill(&mut id).map_err(|e| crate::bus::error::Error::Random(e.to_string()))?;
+        crate::random::fill(&mut id).map_err(|e| crate::bus::error::Error::Random(e.to_string()))?;
         Ok(Id(id))
     }
 }

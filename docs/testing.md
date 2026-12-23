@@ -111,6 +111,53 @@ permanent vector.
   macOS installer steps in `test and build (macOS), homebrew, Mac app` install, start, verify,
   update, and cleanly uninstall the service on each target platform.
 
+## The simulation
+
+`core/tests/simulation.rs` runs the four devices of the ready-made group on the real core and the real
+bus in one program. The network, the clocks, the random numbers and the disks are the simulation's
+(`core/tests/sim`), and all of them come from one number: the same number is the same run, to the
+last byte on the network.
+
+In a run:
+
+- **The network** loses, delays, repeats, reorders and damages messages, parts devices and joins them
+  again, and sends old messages once more under any name.
+- **The power** goes at any record, which is then on the disk whole or not at all. A disk is full for a
+  while.
+- **The device key** of one device is outside the bus; it signs, refuses, or says nothing for a while.
+- **The group owner** changes the owner key, removes devices and closes the group. The power goes during
+  that too, and the owner refuses a signature and goes on later.
+- **People** copy texts and secrets, change the settings and turn the exchange off.
+- **Sessions** last an hour in most runs, and a day, as in a group of CBB, in the others.
+
+Then the network is quiet, and the simulation checks:
+
+- Every device of the group is in the same group state with the same settings, and the next copy
+  reaches all of them and nobody else. A removed device says that it is removed, and a device of a
+  closed group that the group is closed.
+- The owner signed no two different things under one number, and the host sent nothing before the
+  change and the copy of the group were saved.
+- No device announced two different sessions under one number. No text of a copy and no private key of
+  the owner, the recovery key among them, was in a message or in a record.
+- No device asked for the time that is, over and over.
+
+`cargo test` makes 40 runs and those that found a bug before. A longer series:
+
+```sh
+CBB_SIM_FIRST=1000 CBB_SIM_RUNS=1000 cargo test --release -p cbb-core --test simulation -- --nocapture
+```
+
+A failure names its number, prints what happened in the run, and how to repeat it:
+
+```sh
+CBB_SIM_RUN=1359 cargo test -p cbb-core --test simulation -- --nocapture
+```
+
+A run repeated by its number shows each message and the log lines between them as well. A bug it finds
+gets two tests: its shortest form in `core/tests/troubles.rs`, and its number in `FOUND` in
+`core/tests/simulation.rs`. When the simulation learns something new, the numbers mean other runs. Then
+undo each fix for a moment, find the first number that fails without it, and write that one down.
+
 ## Running tests in parallel
 
 Go runs packages in `go test ./...` concurrently, and Cargo runs tests within each test binary

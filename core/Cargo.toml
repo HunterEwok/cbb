@@ -28,9 +28,9 @@ web = ["tls", "dep:crypto-bigint", "dep:p384"]
 # fuzzing opens the readers of network input to the cargo fuzz targets in
 # fuzz/; nothing else turns it on.
 fuzzing = []
-# testkit opens the seeded release-signing keys (release::testing) and the
-# certificates of a test's CA (certs::testing) to the tests of other crates;
-# never in a release.
+# testkit opens the seeded release-signing keys (release::testing), the
+# certificates of a test's CA (certs::testing) and, with std, randomness from a
+# number (random::testing) to tests; never in a release.
 testkit = []
 # benchtime is the bench's time-scaled build (src/benchtime.rs), never a
 # release's.
@@ -73,8 +73,9 @@ x509-cert = { version = "0.3", default-features = false, features = ["hazmat"] }
 zeroize = { version = "1.9", default-features = false, features = ["alloc", "serde"] }
 
 [dev-dependencies]
-# The tests of the bus use the records and the network in memory.
-cbb-core = { path = ".", features = ["std"] }
+# The tests of the bus use the records and the network in memory; their
+# simulation repeats its random bytes.
+cbb-core = { path = ".", features = ["std", "testkit"] }
 # Property tests (src/cbor/tests.rs): random inputs against the reader.
 proptest = { version = "1", default-features = false, features = ["std"] }
 # The TLS tests use rustls with the standard library.

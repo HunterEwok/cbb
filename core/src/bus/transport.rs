@@ -100,7 +100,7 @@ impl Transport for Nowhere {
 }
 
 #[cfg(feature = "std")]
-pub use in_memory::{Endpoint, Network};
+pub use in_memory::{Endpoint, Flying, Network};
 
 #[cfg(feature = "std")]
 mod in_memory {
@@ -139,14 +139,41 @@ mod in_memory {
         /// Whether messages are held back, and those that are.
         hold: bool,
         held: Vec<(usize, Address, Vec<u8>)>,
+        /// The pairs of ports with no path between them.
+        parted: Vec<(usize, usize)>,
         sent: usize,
     }
 
+    /// A message on its way, taken from the network to be delivered later,
+    /// changed, twice or never.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct Flying {
+        /// Who sent it.
+        pub from: DeviceId,
+        /// Who gets it.
+        pub to: DeviceId,
+        /// The message.
+        pub bytes: Vec<u8>,
+    }
+
     impl State {
+        fn port(&self, device: DeviceId) -> Option<usize> {
+            self.ports.iter().position(|p| p.device == device)
+        }
+
+        /// Whether nothing parts two ports.
+        fn joined(&self, a: usize, b: usize) -> bool {
+            !self.parted.contains(&(a.min(b), a.max(b)))
+        }
+
         fn put(&mut self, to: usize, from: Address, message: &[u8]) {
             self.sent = self.sent.saturating_add(1);
             if self.lose > 0 {
                 self.lose = self.lose.saturating_sub(1);
+                return;
+            }
+            let sender = from.as_bytes().first().map(|p| usize::from(*p));
+            if sender.is_some_and(|s| !self.joined(s, to)) {
                 return;
             }
             if self.hold {
@@ -239,6 +266,41 @@ mod in_memory {
             }
         }
 
+        /// Takes the messages held back so far, which are on their way now.
+        pub fn take_held(&self) -> Vec<Flying> {
+            let mut s = self.state();
+            let held = std::mem::take(&mut s.held);
+            let port = |p: usize| s.ports.get(p).map(|p| p.device);
+            let flying = held.into_iter().filter_map(|(to, from, bytes)| {
+                let from = from.as_bytes().first().map(|p| usize::from(*p))?;
+                Some(Flying { from: port(from)?, to: port(to)?, bytes })
+            });
+            flying.collect()
+        }
+
+        /// A message arrives, if there is still a path for it.
+        pub fn deliver(&self, m: &Flying) {
+            let mut s = self.state();
+            let (Some(from), Some(to)) = (s.port(m.from), s.port(m.to)) else { return };
+            let there = s.joined(from, to);
+            let Some(p) = s.ports.get_mut(to).filter(|p| p.up && there) else { return };
+            if let Some(from) = address(from) {
+                p.take(from, m.bytes.clone());
+            }
+        }
+
+        /// The path between two devices is gone, or there again.
+        pub fn part(&self, a: DeviceId, b: DeviceId, parted: bool) {
+            let mut s = self.state();
+            let (Some(a), Some(b)) = (s.port(a), s.port(b)) else { return };
+            let pair = (a.min(b), a.max(b));
+            s.parted.retain(|p| *p != pair);
+            if parted {
+                s.parted.push(pair);
+            }
+            s.ports.iter().for_each(Port::wake);
+        }
+
         /// The messages sent so far.
         pub fn sent(&self) -> usize {
             self.state().sent
@@ -281,7 +343,8 @@ mod in_memory {
             if !s.ports.get(self.port).is_some_and(|p| p.up) {
                 return Vec::new();
             }
-            let others = s.ports.iter().enumerate().filter(|(at, p)| *at != self.port && p.up);
+            let others = s.ports.iter().enumerate();
+            let others = others.filter(|(at, p)| *at != self.port && p.up && s.joined(*at, self.port));
             others.map(|(_, p)| Path { device: p.device, proven: true }).collect()
         }
     }

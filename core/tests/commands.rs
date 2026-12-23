@@ -58,7 +58,7 @@ fn asked(g: &mut Group, device: usize) -> Vec<(Id, Order)> {
 }
 
 /// The group with three devices on.
-fn group() -> Group {
+fn group() -> Group<'static> {
     Group::with(&[HOST, ONE, TWO])
 }
 

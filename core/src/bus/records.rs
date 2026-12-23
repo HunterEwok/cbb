@@ -94,6 +94,7 @@ pub use in_memory::MemoryRecords;
 
 #[cfg(feature = "std")]
 mod in_memory {
+    use std::boxed::Box;
     use std::collections::BTreeMap;
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
     use std::vec::Vec;
@@ -107,6 +108,44 @@ mod in_memory {
         open: BTreeMap<RecordName, Zeroizing<Vec<u8>>>,
         secret: BTreeMap<RecordName, Zeroizing<Vec<u8>>>,
         fails: Option<i32>,
+        cut: Option<Cut>,
+        dark: bool,
+    }
+
+    /// The power that goes at a record.
+    struct Cut {
+        /// The changes of records before it.
+        after: usize,
+        /// Whether the change it hits is on the disk.
+        kept: bool,
+        /// Tells the test, at that moment.
+        tell: Box<dyn FnOnce() + Send>,
+    }
+
+    impl State {
+        /// One change of a record: whether it is made, and what the device
+        /// learns of it.
+        fn change(&mut self, doing: &'static str) -> (bool, Result<(), RecordError>) {
+            let failed = |code| Err(RecordError { code, doing });
+            if self.dark {
+                return (false, failed(0));
+            }
+            if let Some(code) = self.fails {
+                return (false, failed(code));
+            }
+            match self.cut.take() {
+                Some(Cut { after: 0, kept, tell }) => {
+                    self.dark = true;
+                    tell();
+                    (kept, failed(0))
+                }
+                Some(c) => {
+                    self.cut = Some(Cut { after: c.after.saturating_sub(1), ..c });
+                    (true, Ok(()))
+                }
+                None => (true, Ok(())),
+            }
+        }
     }
 
     /// Records in memory, for tests: every clone holds the same ones, so a
@@ -124,6 +163,25 @@ mod in_memory {
             self.state().fails = code;
         }
 
+        /// The power goes at a change of a record, after `after` more of them:
+        /// that change is on the disk whole or not at all, as `kept` says,
+        /// and none after it. `tell` hears of it at that moment and must not
+        /// call these records.
+        pub fn cut(&self, after: usize, kept: bool, tell: impl FnOnce() + Send + 'static) {
+            self.state().cut = Some(Cut { after, kept, tell: Box::new(tell) });
+        }
+
+        /// Whether the power went.
+        pub fn dark(&self) -> bool {
+            self.state().dark
+        }
+
+        /// The power is there, and no longer goes at a record.
+        pub fn light(&self) {
+            let mut s = self.state();
+            (s.cut, s.dark) = (None, false);
+        }
+
         /// The names of the records held as secret.
         pub fn secret(&self) -> Vec<RecordName> {
             self.state().secret.keys().copied().collect()
@@ -138,22 +196,22 @@ mod in_memory {
 
         fn write(&mut self, name: RecordName, secret: bool, bytes: &[u8]) -> Result<(), RecordError> {
             let mut s = self.state();
-            if let Some(code) = s.fails {
-                return Err(RecordError { code, doing: "write" });
+            let (made, told) = s.change("write");
+            if made {
+                let kept = if secret { &mut s.secret } else { &mut s.open };
+                kept.insert(name, Zeroizing::new(bytes.to_vec()));
             }
-            let kept = if secret { &mut s.secret } else { &mut s.open };
-            kept.insert(name, Zeroizing::new(bytes.to_vec()));
-            Ok(())
+            told
         }
 
         fn delete(&mut self, name: RecordName) -> Result<(), RecordError> {
             let mut s = self.state();
-            if let Some(code) = s.fails {
-                return Err(RecordError { code, doing: "delete" });
+            let (made, told) = s.change("delete");
+            if made {
+                s.open.remove(&name);
+                s.secret.remove(&name);
             }
-            s.open.remove(&name);
-            s.secret.remove(&name);
-            Ok(())
+            told
         }
     }
 }
