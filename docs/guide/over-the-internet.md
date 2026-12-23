@@ -5,6 +5,9 @@ For anyone who wants their devices to keep syncing outside their local network. 
 set up a computer on the local network as a **hub**, turn on syncing over the internet on your other devices,
 optionally configure a **forwarder** or **blind relay**, and invite devices that are not on the local network.
 
+**This page describes release 0.6.3.** The version after it does not sync over the internet yet; see
+[On the bus](../bus.md#not-built).
+
 On the local network, your devices connect directly. Over the internet, they reach a hub on the local network through your group's own encrypted WireGuard tunnel. For how hubs, forwarders, and blind
 relays work, see [How it works](how-it-works.md#over-the-internet-the-hub). For what each server can
 see, see [Privacy: who sees what](privacy.md).

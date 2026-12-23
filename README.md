@@ -14,6 +14,9 @@ and OpenWrt. Its short name is CBB and its command-line tool is `cbb`.
 > **Early development.** Tested on real hardware: Linux computers, macOS, iPhone, Apple Watch,
 > Aurora OS, and a Raspberry Pi Zero W. Windows is tested in a virtual machine, and Android,
 > HarmonyOS, FreeBSD, and OpenWrt are tested in CI. See [Status](#status).
+>
+> This page describes release 0.6.3. The code on `main` stands on a new core and does not create or
+> join a group or sync over the internet yet: see [On the bus](docs/bus.md#not-built).
 
 ![Each computer joins the phone's group by the six digits the phone shows; then the devices share one clipboard](docs/images/group.svg)
 

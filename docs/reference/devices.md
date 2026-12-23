@@ -5,6 +5,9 @@ For users and administrators checking platform capabilities, network ports, and 
 locations. For the engineering capability matrix and platform gaps, see
 [Platform parity](../parity.md).
 
+**This page describes release 0.6.3.** The version after it does not create or join a group or sync
+over the internet yet; see [On the bus](../bus.md#not-built).
+
 ## What each device can do
 
 In the table below, **Computers** covers Linux, Windows, FreeBSD, OpenWrt, and OPNsense. Small

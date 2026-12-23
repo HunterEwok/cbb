@@ -1,8 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7e5dd942e011 -->
+<!-- source: d6854c08a102 -->
 # Cómo funciona
 
 Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuentas, sin servicios en la nube y sin un servidor central.
+
+**Las partes sobre grupos, el hub y los servidores describen la versión 0.6.3.** La versión siguiente aún no crea grupos, no se une a ellos ni sincroniza por internet; consulta [Sobre el bus](../bus.md#not-built).
 
 Para los pasos de configuración, consulta [Inicio rápido](quickstart.md). Para los detalles técnicos y el formato de transmisión, consulta [Diseño](../design.md) y [Protocolo](../protocol.md).
 

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a3e5a4cb9205 -->
+<!-- source: f87df46da6df -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -61,7 +61,7 @@ La forma de copiar y pegar depende del sistema operativo de tu teléfono:
   2. Elige **Atajos** y después **Añadir atajo**.
   3. En los **Ajustes** de iOS, abre **Accesibilidad** → **Tocar** → **Tocar atrás** → **Doble toque** y elige **CBB**.
 
-  A partir de entonces, dos toques en la parte trasera del teléfono envían lo que copiaste, o traen lo que copió un ordenador, sin abrir la app. También puedes asignar el atajo **CBB** al botón de Acción o ejecutarlo diciendo su nombre a Siri. Usa el control **Sincronizar** en el Centro de control (iOS 18 o posterior) para activar o desactivar la sincronización. **Compartir → Connect Beyond Borders** pone en cola texto, enlaces, imágenes o archivos (hasta 50 MB juntos) y los envía la próxima vez que abras **CBB**. En iOS 17 o posterior, la Dynamic Island y la pantalla de bloqueo muestran un emparejamiento activo, el tiempo de conexión del túnel y la confirmación de sincronización (nunca el texto del portapapeles).
+  A partir de entonces, dos toques en la parte trasera del teléfono envían lo que copiaste, o traen lo que copió un ordenador, sin abrir la app. También puedes asignar el atajo **CBB** al botón de Acción o ejecutarlo diciendo su nombre a Siri. Usa el control **Sincronizar** en el Centro de control (iOS 18 o posterior) para activar o desactivar la sincronización. **Compartir → Connect Beyond Borders** pone en cola texto, enlaces, imágenes o archivos (hasta 50 MB juntos) y los envía la próxima vez que abras **CBB**. En iOS 17 o posterior, la Dynamic Island y la pantalla de bloqueo muestran un emparejamiento activo, el tiempo de conexión a través del hub y la confirmación de sincronización (nunca el texto del portapapeles).
 - **Android:** Las copias de tus ordenadores llegan automáticamente al portapapeles de tu teléfono en segundo plano. Para enviar también automáticamente las copias de tu teléfono, activa **Sincronización del portapapeles** en **Ajustes** (un servicio de accesibilidad; en Android 13 o posterior, las instalaciones por APK requieren primero **Permitir ajustes restringidos** en Información de la app). Sin **Sincronización del portapapeles**, envía con un toque usando:
   - **Enviar** en la notificación permanente de CBB
   - El widget de la pantalla de inicio **Enviar portapapeles**
@@ -116,7 +116,6 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 Activa **Ajustes avanzados** para acceder a:
 
 - **Por qué no se sincroniza:** Explica en palabras sencillas por qué este dispositivo no se sincroniza y qué hacer a continuación (en iPhone y iPad está en **Inicio**, mientras algo va mal).
-- **Internet** y **Relé ciego:** Muestra el estado del túnel y permite al dispositivo principal configurar un relé ciego para grupos sin hub ([Por internet](over-the-internet.md)). En iPhone y Mac van al final, para el dispositivo principal y los administradores, detrás de su propio interruptor, **Servidores y redes**, con las **Redes estrictas** del hub.
 - **Grupo** (solo administradores): Configura **Duración de una copia** (de 1 minuto a 1 hora; 5 minutos por defecto), **Duración de un secreto** (de 5 segundos a 1 minuto; 60 segundos por defecto) y **Exigir atestación** (en el dispositivo principal; [Claves y atestación](keys.md#require-attestation)).
 - **Laboratorio** (Android, Aurora OS y HarmonyOS): Funciones experimentales como el teclado Bluetooth ([El laboratorio](lab.md)).
 
@@ -151,7 +150,7 @@ Ambas apps de escritorio ofrecen:
 - **Icono en la bandeja del sistema o en la barra de menús:** Muestra el número de dispositivos en línea, **Sincronizar** (con duraciones de pausa), **Internet**, **Abrir CBB**, **Ajustes**, avisos de actualización y **Salir**.
 - **Ventana principal:** Muestra los dispositivos como **Mosaicos**, **Lista** u **Órbita**, admite orden personalizado y **colecciones**, muestra avisos y alertas del grupo y abre el panel de detalles de un dispositivo junto a la lista.
 - **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). Cuando estás en un grupo como administrador, **+** abre una ventana de emparejamiento (código QR y seis dígitos) o envía una invitación.
-- **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub (incluidos los ajustes de AmneziaWG, VLESS y reenviador) y ajustar las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
+- **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub y ajustar las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
 - **Pegado remoto en macOS:** La app para Mac actúa como receptor de pegado remoto mientras está abierta, una vez que le concedes permiso de Accesibilidad en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
 - **Ajustes:** Apariencia, los doce temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app para Mac tiene los mismos dos botones redondos y el mismo símbolo de conexión en la parte inferior de su ventana que el iPhone (apunta al símbolo para leer por qué y haz clic para ver más).
 

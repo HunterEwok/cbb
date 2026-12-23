@@ -1,8 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 67785d071f37 -->
+<!-- source: ac1c5693d5ef -->
 # Redes que bloquean las VPN
 
 Para cualquiera que sincronice por internet en redes que filtran o bloquean WireGuard, como el Wi-Fi de hoteles, redes de oficinas, operadores móviles o países con un filtrado estricto del tráfico. En esta página compruebas o cambias cómo disfraza el túnel tu hub.
+
+**Esta página describe la versión 0.6.3.** La versión siguiente aún no sincroniza por internet; consulta [Sobre el bus](../bus.md#not-built).
 
 Por internet, tus dispositivos llegan a tu hub por el túnel WireGuard de tu grupo. Por defecto, un hub usa WireGuard normal. Para las redes que filtran las VPN, activas tú mismo **AmneziaWG** y, con un reenviador compatible con VLESS, **VLESS**; volver a hacer hub un ordenador, desde ese ordenador o desde otro dispositivo, conserva lo que elegiste. Sea cual sea el disfraz, tus copias permanecen dentro de WireGuard, TLS 1.3 mutuo y cifrado de extremo a extremo; consulta [Cómo funciona](how-it-works.md#networks-that-block-vpns).
 

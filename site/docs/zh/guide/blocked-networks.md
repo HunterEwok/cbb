@@ -1,8 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 67785d071f37 -->
+<!-- source: ac1c5693d5ef -->
 # 屏蔽 VPN 的网络
 
 适合通过互联网在过滤或屏蔽 WireGuard 的网络上同步的人，例如酒店 Wi-Fi、办公室网络、移动运营商，或对流量实施严格过滤的国家。在本页中，你可以查看或更改中心节点伪装隧道的方式。
+
+**本页介绍 0.6.3 版。**之后的版本尚不能通过互联网同步；见[基于总线](../bus.md#not-built)。
 
 通过互联网时，你的设备通过群组的 WireGuard 隧道连接到中心节点。默认情况下，中心节点使用普通 WireGuard。对于过滤 VPN 的网络，你需要自己开启 **AmneziaWG**，并在搭配支持 VLESS 的转发器时开启 **VLESS**；之后无论从这台电脑还是其他设备再次把电脑设为中心节点，都会保留你的选择。无论采用哪种伪装，你的副本始终受 WireGuard、双向 TLS 1.3 和端到端加密保护；见[工作原理](how-it-works.md#networks-that-block-vpns)。
 

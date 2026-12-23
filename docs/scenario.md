@@ -110,8 +110,8 @@ Shows, step by step: human confirmation, the recovery key, done.
 
 ### JN. Join
 
-Shows: on a phone or tablet, the camera at once, a field for digits or a link, and "Show QR Code",
-which opens the device's own code (a QR code and six digits); on every other kind of device the own
+Shows: on a phone or tablet, the camera at once, a field for a link, and "Show QR Code",
+which opens the device's own code (a QR code and eight digits); on every other kind of device the own
 code at once, with "Scan QR Code" only when a camera exists. Before the screen, once, the "Before you join" sheet: from the join on, everything is
 allowed on this device, and each permission turns off in Settings.
 
@@ -120,10 +120,10 @@ allowed on this device, and each permission turns off in Settings.
 | JN1 | Sheet: "Continue" | JN opens |
 | JN2 | Sheet: "Cancel" | Back to ST |
 | JN3 | Sheet: "Don't show again" | The sheet no longer appears on this device |
-| JN4 | The screen opens on a device that is no phone or tablet, or without a camera, or "Show QR Code" | The own code shows (a QR code and six digits), and from now on the device looks for the window opened for it. On a phone or tablet with a camera, before the press, no code shows and no window is sought |
+| JN4 | The screen opens on a device that is no phone or tablet, or without a camera, or "Show QR Code" | The own code shows (a QR code and eight digits), and from now on the device looks for the window opened for it. On a phone or tablet with a camera, before the press, no code shows and no window is sought |
 | JN5 | A device of the group scanned the code and confirmed | "Joining…", then JN9 |
 | JN6 | "Scan QR Code" | The camera; the group window's code leads to "Joining…" |
-| JN7 | Six digits typed | The window is sought on the local network, then "Joining…" |
+| JN7 | A device of the group had the eight digits typed and confirmed | "Joining…", then JN9 |
 | JN8 | Wrong code | One line with the reason; three mistakes close the window on the other side |
 | JN9 | The join succeeded | HM; the device is a member, everything allowed |
 | JN10 | No window found in time | One line: open "Add a device" on a device of the group; the screen stays |
@@ -180,16 +180,17 @@ device, admin, hub, frozen, muted); the "+" button for the main device and admin
 ### AD. Add a device
 
 Shows: on a phone or tablet with a camera, the camera at once and "Show QR Code"; on every other
-kind of device, or without a camera, the window at once with a QR code and six digits, and "Scan
-QR Code" only when a camera exists. The window lives 5 minutes.
+kind of device, or without a camera, the window at once with a QR code, and "Scan
+QR Code" only when a camera exists. A field takes the eight digits that the new device shows: digits
+go only this way, never from the group to the new device. The window lives 5 minutes.
 
 | Row | Press or event | What happens |
 |---|---|---|
 | AD1 | The screen opens on a phone or tablet with a camera, or "Scan QR Code" | The camera is open |
-| AD2 | The joining device's code is scanned | "Add NAME?" |
+| AD2 | The joining device's code is scanned, or its eight digits typed | "Add NAME?" |
 | AD3 | "Add" | Human confirmation, then "Waiting for NAME…" |
 | AD4 | "Cancel" in AD2 | The camera again |
-| AD5 | "Show QR Code", or no camera | The window: QR code, six digits, time left |
+| AD5 | "Show QR Code", or no camera | The window: QR code, time left |
 | AD6 | The device joined | "NAME joined", the screen closes to HM, the tile is there |
 | AD7 | Three wrong codes | The window closes, one line with the reason, "Open again" |
 | AD8 | The window's time ran out | The window closes, "Open again" |
@@ -427,7 +428,7 @@ for the answer, cancelling, outcome or reason. The app only shows it.
 | Stop being a hub | DC9 | Make it a hub | yes |
 | Freeze | DC10 | Unfreeze | only on the main device, which unfreezes |
 | Unfreeze | DC11 | Freeze | yes |
-| Strict networks | Add a device | AD3 | Close the window | yes, it is "Close" (AD10) |
+| Add a device | AD3 | Close the window | yes, it is "Close" (AD10) |
 | Remove from the group | DC12 | none: the device joins again | no |
 | Paste on a device | PS1, PS2 | none | no |
 | Quick action, restart, shut down | DC5 | none | no |
@@ -445,7 +446,7 @@ One scenario; the kind of device changes only the layout and which branches exis
 | Phone | Screens one after another, DC and SE as sheets | The whole scenario; never a hub; has OS |
 | Tablet | A sidebar, tiles, the card beside them | As a phone |
 | Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; may be a hub; AV has paste, quick actions, "Hub"; the system confirms, not the app's biometrics |
-| Watch | Two pages: the connection symbol (HM22), the count of devices online or the reason, and the two switches; then the device list, the card, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and six digits, which the paired phone, the main device or an admin, scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
+| Watch | Two pages: the connection symbol (HM22), the count of devices online or the reason, and the two switches; then the device list, the card, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and eight digits, which the paired phone, the main device or an admin, scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
 | Small device and server | No screen, the console `cbb` | The same steps as commands: JN by code or digits, LV, the state of HM and WH as text; no actions on others with a key in a file |
 
 ## The console

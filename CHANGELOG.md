@@ -231,6 +231,10 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
+- The guides about the internet, the README, [parity](docs/parity.md) and
+  [devices](docs/reference/devices.md) say which release they describe and what the version after it
+  does not do yet. In the [scenario](docs/scenario.md) a new device shows eight digits, which are
+  typed on a device of the group.
 - Settings on the iPhone have one section **Group**, with the lifetimes and **Require attestation**;
   there were two with the same name. The Mac app says "this device" in its sentences too.
 - The Apple Watch app has two pages: the first with the iPhone's connection symbol, how many devices

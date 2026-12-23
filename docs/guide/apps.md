@@ -101,8 +101,8 @@ How copying and pasting work depends on your phone's operating system:
   button, or run it by saying its name to Siri. Use the **Sync** control in Control Center
   (iOS 18 or later) to toggle sync on or off. **Share → Connect Beyond Borders** queues
   text, links, images, or files (up to 50 MB together) and sends them the next time you open
-  **CBB**. On iOS 17 or later, Dynamic Island and the Lock Screen show active pairing, tunnel
-  connection time, and sync confirmation (never clipboard text).
+  **CBB**. On iOS 17 or later, Dynamic Island and the Lock Screen show active pairing, the
+  time connected through the hub, and sync confirmation (never clipboard text).
 - **Android:** Copies from your computers arrive on your phone's clipboard automatically in the
   background. To send copies from your phone automatically too, turn on **Clipboard sync** in
   **Settings** (an accessibility service; on Android 13 or later, APK installs require **Allow
@@ -211,10 +211,6 @@ Turn on **Advanced settings** to access:
 
 - **Why it does not sync:** Explains in plain words why this device is not syncing and what to do
   next (on iPhone and iPad it is on **Home** instead, while something is wrong).
-- **Internet** and **Blind relay:** Shows tunnel status and lets the main device configure
-  a blind relay for groups without a hub ([Over the internet](over-the-internet.md)). On the iPhone and
-  the Mac they come last, for the main device and admins, behind their own switch, **Servers and
-  networks**, with the hub's **Strict networks**.
 - **Group** (admins only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by default),
   **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Require attestation**
   (on the main device; [Keys and attestation](keys.md#require-attestation)).
@@ -276,7 +272,7 @@ Both desktop apps provide:
   When in a group as an admin, **+** opens a pairing window (QR code and six digits) or sends an
   invitation.
 - **Admin and hub controls:** Lets you rename, mute, freeze, remove, promote admins, configure
-  the computer as a hub (including AmneziaWG, VLESS, and forwarder settings), and adjust group
+  the computer as a hub, and adjust group
   lifetimes and attestation. Actions that change the group ask for your administrator password or
   system confirmation (Touch ID, Windows Hello, or polkit).
 - **Remote paste on macOS:** The Mac app acts as the remote paste receiver while open, once you

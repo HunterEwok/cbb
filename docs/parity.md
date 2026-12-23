@@ -58,13 +58,13 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 
 | Capability | Android | iPhone | Aurora OS | HarmonyOS | Notes |
 |---|---|---|---|---|---|
-| Create group with hardware-backed root key | yes (StrongBox or TEE behind biometrics/lock) | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5, D-94; file key on Aurora 4 / Sailfish OS) | yes (HUKS behind User Authentication Kit) | Aurora 5.1.5 exposes no OS biometric API to regular apps |
-| Add a computer or small device by QR code | yes | yes | yes | yes | Core QR reader used on Aurora OS |
-| Join another group as a member | yes | yes | yes | yes | Every phone joins as a member; main device promotes admins afterward (D-95) |
+| Create group with hardware-backed root key | yes (StrongBox or TEE behind biometrics/lock) | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5, D-94; file key on Aurora 4 / Sailfish OS) | yes (HUKS behind User Authentication Kit) | Waits for the bus ([On the bus](bus.md), "Not built"); Aurora 5.1.5 exposes no OS biometric API to regular apps |
+| Add a computer or small device by QR code | yes | yes | yes | yes | Waits for the bus ([On the bus](bus.md), "Not built"); core QR reader used on Aurora OS |
+| Join another group as a member | yes | yes | yes | yes | Waits for the bus ([On the bus](bus.md), "Not built"); every phone joins as a member; main device promotes admins afterward (D-95) |
 | Manage devices (make admin, remove, freeze/unfreeze, make hub) | yes | yes | yes | yes | Waits for the bus on phones ([On the bus](bus.md), "Not built") |
 | Main-device settings (key level, copy lifetimes, recovery key) | yes | yes | yes | yes | Waits for the bus on phones ([On the bus](bus.md), "Not built") |
 | Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | The core speaks PIV through the app (`host.card`); the move itself waits for the bus; moving a group runs on a device already in the group (D-125); USB-C card paths not yet tested on physical cards |
-| Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs (tunnel and blind relay) | While app runs or continuous task (tunnel and blind relay) | iOS suspends background network connections |
+| Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs | While app runs or continuous task | Not written yet ([On the bus](bus.md), "Not built"); iOS suspends background network connections |
 | Receive copies automatically | yes (foreground service) | **OS** (while app is open) | yes | While app is in foreground | iOS restricts clipboard reads and writes to the foreground |
 | Send copies without a tap | yes (accessibility service) | **OS** | **OS** | **OS** | iOS uses Back Tap / Action button shortcut; Aurora OS and HarmonyOS send when brought to the foreground |
 | Share sheet / share menu | yes (text, images, files up to 100 MiB) | yes (text, links, images, files up to 50 MiB) | yes (text, images, files up to 50 MiB) | yes (text, links, images, files up to 50 MiB) | |
@@ -119,13 +119,13 @@ physical hardware.
 | Apple Watch, Wear OS, and HarmonyOS watch apps | Built and tested in CI (Apple Watch, Wear OS, HarmonyOS watch Node tests) | Apple Watch Ultra (device list); Wear OS and HarmonyOS watch not yet |
 | `cbb` without `cbb-helper` on small Linux devices | Built and tested in CI e2e | Yes (joined a group on a Raspberry Pi Zero W) |
 | Arduino Nano ESP32 firmware | Wi-Fi, USB, and BLE keyboard built and tested in QEMU in CI | Not yet |
-| Sync over the internet between computers (`cbb global`, `cbb invite`) | Built and tested in CI | Not yet |
-| Sync over the internet for phones and small devices | Built and tested in CI | Yes: iPhone on mobile data through a Mac hub and the `cbb.tools` forwarder |
-| Multiple hubs and self-hosted blind relay (D-134) | Built and tested in CI | Not yet |
+| Sync over the internet between computers (`cbb global`, `cbb invite`), in release 0.6.3 | Built and tested in CI | Not yet |
+| Sync over the internet for phones and small devices, in release 0.6.3 | Built and tested in CI | Yes: iPhone on mobile data through a Mac hub and the `cbb.tools` forwarder |
+| Multiple hubs and self-hosted blind relay (D-134), in release 0.6.3 | Built and tested in CI | Not yet |
 | Images, files, and formatted text | Built and tested in CI | Not yet |
 | Remote paste and quick actions | Built and tested in CI | Remote paste from iPhone to Mac (on the local network and over the internet); Windows, Linux, and quick actions not yet |
 | TPM 2.0 keys (Linux/Windows), Android Key Attestation, key levels (`cbb keys`) | Built and tested in CI against `swtpm` | Windows VM only; physical TPM PCs and Android hardware not yet |
 | Hybrid signed releases, `cbb update`, Android self-update | Built and tested in CI with pinned YubiKey roots (`internal/release/roots/roots.pem`) | Not yet exercised on a published user upgrade |
-| Project forwarder and open blind relay (`cbb.tools`) | Deployed and tested | Forwarder carried phone sync to a Mac hub |
+| Project forwarder and open blind relay (`cbb.tools`), for release 0.6.3 | Deployed and tested | Forwarder carried phone sync to a Mac hub |
 | Bluetooth keyboards and network TV remotes (`cbb keyboard`, `cbb remote`) | Built and tested in CI against fake TVs and BlueZ | Yes (typing on an Apple TV 4K) |
 | Homebrew (`hunterewok/tap`) and signed macOS `.pkg` / TestFlight | Release workflows configured | Not yet run end to end for a published release |
