@@ -74,9 +74,13 @@ fn setup(events: &Arc<Mutex<Vec<E>>>, lines: &Arc<Mutex<Vec<String>>>) -> Setup 
     Setup {
         place: "inapp",
         name: "This phone".into(),
-        os: "ios".into(),
-        os_version: "26".into(),
-        about: About { version: "0.7.1".into(), form: "phone".into() },
+        about: About {
+            version: "0.7.1".into(),
+            form: "phone".into(),
+            os: "ios".into(),
+            os_version: "26".into(),
+            mac: None,
+        },
         events: Arc::new(move |e: api::Event| events.lock().unwrap().extend(e.event)),
         log: Arc::new(move |l: &str| lines.lock().unwrap().push(l.into())),
     }
@@ -250,11 +254,13 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
             assert_eq!(d.root, line == HOST);
             if d.self_ {
                 assert_eq!((d.name.as_str(), d.os.as_str(), d.form.as_str()), ("This phone", "ios", "phone"));
-                assert_eq!(d.kind, api::DeviceKind::Phone as i32);
+                assert_eq!((d.kind, d.mac.as_str()), (api::DeviceKind::Phone as i32, ""));
                 continue;
             }
             assert_eq!(d.name, format!("device {line}"), "the name the group owner gave");
             assert_eq!((d.version.as_str(), d.form.as_str()), ("0.7.0", "laptop"));
+            assert_eq!((d.os.as_str(), d.os_version.as_str()), ("linux", "Debian 13"));
+            assert_eq!(d.mac, "02:00:00:00:0a:ff");
             assert_eq!(d.kind, api::DeviceKind::Computer as i32);
             assert_eq!(d.actions.is_empty(), me != HOST, "only the host changes the group");
         }

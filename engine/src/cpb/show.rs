@@ -10,6 +10,7 @@ use cbb_api::v1::{self as api, engine_hello_result::Role, group_snapshot_result:
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Held;
 use cbb_core::bus::member::{Member, Met, Waiting};
+use cbb_core::bus::message::Mac;
 use cbb_core::bus::node::{Role as BusRole, StopReason};
 
 use super::Setup;
@@ -121,6 +122,11 @@ fn kind(form: &str) -> api::DeviceKind {
     }
 }
 
+/// A hardware address as people write it; empty for none.
+fn mac(m: Option<Mac>) -> String {
+    m.map(|m| m.map(|b| cbb_core::bytes::hex(&[b])).join(":")).unwrap_or_default()
+}
+
 /// The devices of the group this one met since its start, itself first.
 /// `near` are those the app reaches over a link of its own.
 pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[Vec<u8>]) -> Vec<api::Device> {
@@ -128,9 +134,10 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         id: names.me().id,
         name: setup.name.clone(),
         kind: kind(&setup.about.form) as i32,
-        os: setup.os.clone(),
-        os_version: setup.os_version.clone(),
+        os: setup.about.os.clone(),
+        os_version: setup.about.os_version.clone(),
         version: setup.about.version.clone(),
+        mac: mac(setup.about.mac),
         form: setup.about.form.clone(),
         online: true,
         root: role(m) == Role::Root,
@@ -142,16 +149,18 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     let actions: Vec<String> = if me.root { ["rename", "remove"].map(String::from).to_vec() } else { Vec::new() };
     let wall = wall_ms();
     let other = |d: Met| {
-        let about = d.about.as_ref();
-        let form = about.map(|a| a.form.clone()).unwrap_or_default();
+        let about = d.about.unwrap_or_default();
         let id = d.peer.id.0.to_vec();
         let close = !d.near && near.contains(&id);
         api::Device {
             id,
             name: d.peer.name,
-            kind: kind(&form) as i32,
-            version: about.map(|a| a.version.clone()).unwrap_or_default(),
-            form,
+            kind: kind(&about.form) as i32,
+            os: about.os,
+            os_version: about.os_version,
+            version: about.version,
+            form: about.form,
+            mac: mac(about.mac),
             online: d.near || close,
             near: close,
             last_seen_ms: wall.saturating_sub(now.saturating_sub(d.peer.heard)),

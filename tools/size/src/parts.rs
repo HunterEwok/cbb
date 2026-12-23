@@ -141,7 +141,7 @@ fn bus() {
     let Ok(mut memory) = parts.memory(room) else {
         return;
     };
-    let about = About { version: "0".into(), form: "board".into() };
+    let about = About { version: "0".into(), form: "board".into(), ..Default::default() };
     if let Ok(mut m) = Member::start(black_box(0), &mut memory, parts, about, Times::default()) {
         black_box(m.copy(black_box(1), Zeroizing::new("text".into())).is_ok());
         black_box(m.drive(black_box(2)).is_ok());

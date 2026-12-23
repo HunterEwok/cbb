@@ -217,12 +217,18 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
 |---|---|---|---|---|
 | 1 | `ok` | the request's | none | none |
 | 2 | `refused` | the request's | 4 the reason in a word | none |
-| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes | `hello` |
+| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card | `hello` |
 | 4 | `copy` | copies | 4 ID of the copy, 5 number, 6 the device it was copied on, 7 age in seconds, 8 its items, 9 the text | `ok` or `refused` |
 
 - **The last copy** in `hello`: 0 its ID, 1 its age in seconds, 2 its state (0 lives, 1 a secret,
   2 over, 3 unsent), 3 the group's copy the device had when it made this one.
 - **What a device takes**: 0 copies, 1 secrets, 2 pastes, 3 actions; each 0 or 1.
+- **What a device is.** Fields 10 to 12 may be absent. The system is 1 to 16 lowercase letters and
+  digits (`linux`, `ios`). Its version is a text of 1 to 32 bytes without control or invisible
+  characters. The address is the 6 bytes of the MAC address; only a computer on Linux sends it. A
+  `hello` that breaks this is not taken, and the log names the field (`hello/os`,
+  `hello/os_version`, `hello/mac`), never what stood in it. The examples in
+  `testdata/bus/hello.json` hold for every reader.
 - **An item** of a copy: 0 its type, 2 its size, 3 its SHA-256. A text of up to 64 KiB is in the
   message.
 - **The number** of a copy is the sender's own and grows with each one it gives. In `hello` it is

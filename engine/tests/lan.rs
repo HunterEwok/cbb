@@ -137,9 +137,7 @@ impl Device {
         let setup = Setup {
             place: "inapp",
             name: "test".into(),
-            os: "linux".into(),
-            os_version: String::new(),
-            about: About { version: "0.7.0".into(), form: "laptop".into() },
+            about: About { version: "0.7.0".into(), form: "laptop".into(), os: "linux".into(), ..Default::default() },
             events: Arc::new(move |e: api::Event| {
                 if let Some(E::ClipArrived(c)) = e.event {
                     copies.lock().unwrap().push(c.text);

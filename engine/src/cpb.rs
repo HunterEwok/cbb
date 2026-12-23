@@ -102,11 +102,8 @@ pub struct Setup {
     pub place: &'static str,
     /// The name this device calls itself.
     pub name: String,
-    /// Its system, and the version of it.
-    pub os: String,
-    pub os_version: String,
-    /// The version of CBB, and what the device is: "phone", "laptop" and so
-    /// on, as `Device.form` names it.
+    /// The version of CBB, what the device is and its system, as `Device` of
+    /// the app API names them.
     pub about: About,
     pub events: Events,
     pub log: Log,

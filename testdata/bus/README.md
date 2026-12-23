@@ -1,4 +1,12 @@
-# The test group
+# Test data of the bus
+
+## The messages
+
+`hello.json` holds examples of the message `hello` (docs/bus.md, "Messages"): `message` in hex,
+and either what a reader finds in it or the field it refuses the message for (`refused`). Every
+reader of the messages has to agree with them.
+
+## The test group
 
 `group-of-four.bin` holds the records of a group of four devices of cipher suite 0x0003: the host
 (line 0), two members with their keys in the records (lines 1 and 2) and a member whose key is held

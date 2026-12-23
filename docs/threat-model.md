@@ -126,6 +126,9 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   is not in its epoch, which shows that a host is there. Whoever repeats an announcement from several
   addresses can delay the connection of that device, which then tries again. None of them gets keys, the names of the
   devices or a copy, or makes a device look online.
+- **The devices of a group see what the others are**: Every device tells each other one of its group,
+  and nobody else, its system and the system's version, its kind, the version of CBB and, on Linux, the
+  MAC address of its network card. A version of a system tells which of its faults are still open there.
 - **Push metadata**: Push platforms and `cbb-push` observe when a phone is notified, and push
   platforms know which app and device received the push (threat 31). Disable closed-app push
   notifications in app settings to eliminate this metadata.

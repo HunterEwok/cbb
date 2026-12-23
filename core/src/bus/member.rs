@@ -23,7 +23,9 @@ use crate::bus::DeviceId;
 use crate::bus::clip::{Clip, Held, Taken, Times};
 use crate::bus::error::Error;
 use crate::bus::memory::Memory;
-use crate::bus::message::{Body, Copy, Hello, Id, LIMITS, Last, MAX_TEXT, Message, Refused, Takes, protocol};
+use crate::bus::message::{
+    self, Body, Copy, Hello, Id, LIMITS, Last, MAX_TEXT, Mac, Message, Refused, Takes, protocol,
+};
 use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
 use crate::bus::records::RecordName;
 use crate::bus::switch::{self, Off};
@@ -38,12 +40,18 @@ const MAX_ANSWERS: usize = 1024;
 const MAX_ASKED: usize = 4;
 
 /// What a device says of itself.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct About {
     /// The version of the app.
     pub version: String,
     /// What the device is: "phone", "laptop" and so on.
     pub form: String,
+    /// Its system, and the version of it; empty where it names none.
+    pub os: String,
+    pub os_version: String,
+    /// The hardware address of its network card. A computer on Linux names
+    /// it, nothing else does.
+    pub mac: Option<Mac>,
 }
 
 /// Another device, as this one knows it.
@@ -584,7 +592,13 @@ impl<'m> Member<'m> {
         if let Some(o) = self.others.get_mut(&from) {
             let switched = o.takes.is_some_and(|t| t.copies != h.takes.copies);
             o.takes = Some(h.takes);
-            let about = Some(About { version: h.version, form: h.form });
+            let about = Some(About {
+                version: h.version,
+                form: h.form,
+                os: h.os.unwrap_or_default(),
+                os_version: h.os_version.unwrap_or_default(),
+                mac: h.mac,
+            });
             if o.about != about || switched {
                 o.about = about;
                 self.events.push_back(Event::Devices);
@@ -631,6 +645,10 @@ impl<'m> Member<'m> {
             // Group settings, secrets and commands are not built yet.
             settings: 0,
             takes: Takes { copies: self.off.is_none(), ..Takes::default() },
+            // What another device would refuse is not said.
+            os: Some(self.about.os.clone()).filter(|v| message::os_ok(v)),
+            os_version: Some(self.about.os_version.clone()).filter(|v| message::os_version_ok(v)),
+            mac: self.about.mac,
         };
         let m = Message { id, re, body: Body::Hello(hello) };
         self.node.send(to, protocol::CONTROL, m.encode());

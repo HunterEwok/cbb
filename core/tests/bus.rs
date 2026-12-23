@@ -16,6 +16,22 @@ use cbb_core::bus::switch::Off;
 use cpb::device::names::{KeyLocation, Role, StopReason};
 use group::{EPOCH, Group, HOST, ONE, OUTSIDE, TWO};
 
+/// A device whose system has a name or a version no `hello` may hold meets
+/// the others all the same: it leaves the two out.
+#[test]
+fn a_name_too_long_for_the_others_is_left_out() {
+    let mut g = Group::new();
+    g.about = About { os: "Linux".into(), os_version: "x".repeat(33), mac: None, ..g.about };
+    g.start(HOST).unwrap();
+    g.start(ONE).unwrap();
+    g.settle();
+    let left = About { os: String::new(), os_version: String::new(), ..g.about.clone() };
+    for d in [HOST, ONE] {
+        let met = g.member(d).devices();
+        assert!(met.iter().any(|m| m.near && m.about.as_ref() == Some(&left)), "{met:?}");
+    }
+}
+
 #[test]
 fn two_members_and_the_host_start_and_a_copy_reaches_both_others() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
@@ -28,8 +44,7 @@ fn two_members_and_the_host_start_and_a_copy_reaches_both_others() {
         let devices = g.member(d).devices();
         assert_eq!(devices.len(), 2);
         assert!(devices.iter().all(|d| d.near && d.peer.host == (d.peer.id == g.ids[HOST])));
-        let about = About { version: "0.7.0".into(), form: "laptop".into() };
-        assert!(devices.iter().all(|d| d.about.as_ref() == Some(&about)), "each said what it is");
+        assert!(devices.iter().all(|d| d.about.as_ref() == Some(&g.about)), "each said what it is");
     }
     for (from, text) in [(ONE, "Grüße, 世界"), (HOST, "from the host"), (TWO, "")] {
         let id = g.copy(from, text);

@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
+use cbb_core::bus::member::About;
 use cbb_core::bytes::b64;
 use cbb_engine::cpb::disk::{Disk, KeyStore};
 use cbb_engine::cpb::{Cpb, Place, Setup, Start};
@@ -93,6 +94,18 @@ fn near(start: &Start, c: &api::EngineConfig, own: Own, log: &Log) -> Result<Opt
     near.map(Some).map_err(|e| error::bug("engine/thread", e.to_string()))
 }
 
+/// What this device says of itself. The systems of phones and watches keep
+/// the address of the network card to themselves, so it names none.
+fn about(c: &api::EngineConfig) -> About {
+    About {
+        version: c.version.clone(),
+        form: if c.os == "watchos" { "watch" } else { "phone" }.into(),
+        os: c.os.clone(),
+        os_version: c.os_version.clone(),
+        mac: None,
+    }
+}
+
 pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error> {
     if c.dir.is_empty() {
         return Err(error::refused("api/args", "The engine needs the app's folder."));
@@ -126,18 +139,7 @@ pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error>
     // A report the person allowed always goes now, one the core would not
     // make again stops waiting.
     app.bugs.start(&[], &*log);
-    let setup = Setup {
-        place: "inapp",
-        name: c.name.clone(),
-        os: c.os.clone(),
-        os_version: c.os_version.clone(),
-        about: cbb_core::bus::member::About {
-            version: c.version.clone(),
-            form: if c.os == "watchos" { "watch" } else { "phone" }.into(),
-        },
-        events: host.events(),
-        log,
-    };
+    let setup = Setup { place: "inapp", name: c.name.clone(), about: about(c), events: host.events(), log };
     Ok(Cpb::open(setup, Box::new(app), start))
 }
 

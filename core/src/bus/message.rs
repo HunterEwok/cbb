@@ -14,6 +14,7 @@ use core::fmt;
 
 use crate::bytes::sha256;
 use crate::cbor::{self, Rule, Value};
+use crate::names::is_hidden;
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
@@ -38,6 +39,10 @@ pub const LIMITS: [(u16, u32); 2] = [(protocol::CONTROL, 256), (protocol::COPY, 
 pub const MAX_TEXT: usize = 64 << 10;
 /// The longest `hello`, in bytes.
 pub const MAX_HELLO: usize = 4 << 10;
+/// The longest name of a system in a `hello`, in bytes.
+pub const MAX_OS: usize = 16;
+/// The longest version of a system in a `hello`, in bytes.
+pub const MAX_OS_VERSION: usize = 32;
 /// The type of a text.
 pub const TEXT: &str = "text/plain;charset=utf-8";
 
@@ -122,6 +127,29 @@ pub struct Hello {
     pub settings: u64,
     /// What it takes.
     pub takes: Takes,
+    /// Its system: "linux", "ios" and so on, as `Device.os` of the app API
+    /// names it. The one here has passed [`os_ok`].
+    pub os: Option<String>,
+    /// The version of its system, as a person names it. The one here has
+    /// passed [`os_version_ok`].
+    pub os_version: Option<String>,
+    /// The hardware address of its network card.
+    pub mac: Option<Mac>,
+}
+
+/// The hardware address of a network card.
+pub type Mac = [u8; 6];
+
+/// Whether a `hello` may name this system: 1 to 16 lowercase letters and
+/// digits.
+pub fn os_ok(os: &str) -> bool {
+    (1..=MAX_OS).contains(&os.len()) && os.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+}
+
+/// Whether a `hello` may name this version of a system: 1 to 32 bytes, no
+/// hidden character.
+pub fn os_version_ok(version: &str) -> bool {
+    (1..=MAX_OS_VERSION).contains(&version.len()) && !version.chars().any(is_hidden)
 }
 
 /// `copy`: a copy given to a device.
@@ -276,6 +304,9 @@ impl Message {
                         (3, flag(t.actions)),
                     ]),
                 ));
+                m.extend(h.os.as_deref().map(|v| (10, Value::Text(v))));
+                m.extend(h.os_version.as_deref().map(|v| (11, Value::Text(v))));
+                m.extend(h.mac.as_ref().map(|v| (12, Value::Bytes(v))));
             }
             Body::Copy(c) => {
                 digest = sha256(c.text.as_bytes());
@@ -327,9 +358,16 @@ impl Message {
     }
 }
 
+/// A text that may be absent, and passes `ok` when it is there.
+fn optional(v: Option<&Value<'_>>, ok: fn(&str) -> bool, field: &'static str) -> Result<Option<String>, Malformed> {
+    let read = |v: &Value<'_>| v.as_text().filter(|t| ok(t)).map(String::from).ok_or(Malformed::Field(field));
+    v.map(read).transpose()
+}
+
 fn read_hello(m: &Value<'_>) -> Result<Hello, Malformed> {
     let takes = m.get(9).filter(|t| t.as_map().is_some()).ok_or(Malformed::Field("hello/takes"))?;
     let on = |key| takes.get(key).and_then(Value::as_uint) == Some(1);
+    let mac = |v: &Value<'_>| v.as_bytes().and_then(|b| b.try_into().ok()).ok_or(Malformed::Field("hello/mac"));
     Ok(Hello {
         version: text(m.get(4), "hello/version")?,
         form: text(m.get(5), "hello/form")?,
@@ -337,6 +375,9 @@ fn read_hello(m: &Value<'_>) -> Result<Hello, Malformed> {
         number: uint(m.get(7), "hello/number")?,
         settings: uint(m.get(8), "hello/settings")?,
         takes: Takes { copies: on(0), secrets: on(1), paste: on(2), actions: on(3) },
+        os: optional(m.get(10), os_ok, "hello/os")?,
+        os_version: optional(m.get(11), os_version_ok, "hello/os_version")?,
+        mac: m.get(12).map(mac).transpose()?,
     })
 }
 
@@ -380,6 +421,9 @@ mod tests {
             number: 40,
             settings: 0,
             takes: Takes { copies: true, ..Takes::default() },
+            os: Some("linux".into()),
+            os_version: Some("Debian 13".into()),
+            mac: Some([2, 0, 0, 0, 0, 1]),
         }
     }
 
@@ -395,6 +439,7 @@ mod tests {
     fn every_message_reads_back() {
         let mut empty = hello();
         empty.last = None;
+        (empty.os, empty.os_version, empty.mac) = (None, None, None);
         for (re, body) in [
             (Some(Id([1; 16])), Body::Ok),
             (Some(Id([1; 16])), Body::Refused(Refused { code: "older".into() })),
@@ -467,6 +512,41 @@ mod tests {
         assert_eq!(Message::decode(&with(&m, 900, Value::Uint(1))), Ok(m.clone()));
         assert_eq!(Message::decode(&with(&m, K_KIND, Value::Uint(900))).unwrap().body, Body::Unknown);
         assert_eq!(Message::decode(&with(&m, K_VERSION, Value::Uint(2))).unwrap().body, Body::Unknown);
+    }
+
+    /// The system, its version and the network card's address in a `hello`,
+    /// from the examples every reader of the messages shares.
+    #[test]
+    fn a_hello_names_its_system_or_is_refused() {
+        #[derive(serde::Deserialize)]
+        struct Example {
+            what: String,
+            message: String,
+            os: Option<String>,
+            os_version: Option<String>,
+            mac: Option<String>,
+            refused: Option<String>,
+        }
+        let examples: Vec<Example> =
+            serde_json::from_str(include_str!("../../../testdata/bus/hello.json")).expect("the examples");
+        for e in examples {
+            let bytes: Vec<u8> = (0..e.message.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&e.message[i..i + 2], 16).unwrap())
+                .collect();
+            let m = match (Message::decode(&bytes), &e.refused) {
+                (Ok(m), None) => m,
+                (Err(rule), Some(want)) => {
+                    assert_eq!(rule.to_string(), *want, "{}", e.what);
+                    continue;
+                }
+                (got, _) => panic!("{}: {got:?}", e.what),
+            };
+            assert_eq!(*m.encode(), bytes, "{}", e.what);
+            let Body::Hello(h) = m.body else { panic!("{}: a hello", e.what) };
+            let mac = h.mac.map(|m| m.map(|b| crate::bytes::hex(&[b])).join(":"));
+            assert_eq!((h.os, h.os_version, mac), (e.os, e.os_version, e.mac), "{}", e.what);
+        }
     }
 
     #[test]

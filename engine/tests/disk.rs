@@ -64,7 +64,7 @@ fn start(g: &mut Group, device: usize, dir: &Path) -> Result<(), Error> {
     let parts = cbb_core::bus::node::Parts { records: Box::new(disk), ..g.parts(device) };
     g.net.set(g.ids[device], true);
     let memory = Box::leak(Box::new(parts.memory(Room::group(4))?));
-    let about = About { version: "0.7.0".into(), form: "laptop".into() };
+    let about = About { version: "0.7.0".into(), form: "laptop".into(), ..Default::default() };
     g.members[device] = Some(Member::start(g.now, memory, parts, about, g.times)?);
     Ok(())
 }

@@ -166,6 +166,8 @@ pub struct Group {
     pub members: [Option<Member<'static>>; 4],
     pub events: [Vec<Event>; 4],
     pub times: Times,
+    /// What each device says of itself from its next start.
+    pub about: About,
 }
 
 impl Group {
@@ -199,6 +201,13 @@ impl Group {
             members: Default::default(),
             events: Default::default(),
             times: Times::default(),
+            about: About {
+                version: "0.7.0".into(),
+                form: "laptop".into(),
+                os: "linux".into(),
+                os_version: "Debian 13".into(),
+                mac: Some([2, 0, 0, 0, 0x0A, 0xFF]),
+            },
         }
     }
 
@@ -241,7 +250,7 @@ impl Group {
         self.net.set(self.ids[device], true);
         // A test ends before the memory of its few devices matters.
         let memory = Box::leak(Box::new(parts.memory(Room::group(4))?));
-        let about = About { version: "0.7.0".into(), form: "laptop".into() };
+        let about = self.about.clone();
         self.members[device] = Some(Member::start(self.now + self.ahead[device], memory, parts, about, self.times)?);
         Ok(())
     }
