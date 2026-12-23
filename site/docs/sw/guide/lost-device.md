@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2480c0d41ade -->
+<!-- source: 413b7449fce6 -->
 # Kifaa kikipotea au kuibwa
 
 Kwa yeyote ambaye simu, kompyuta, au kifaa kingine cha kikundi chake kimepotea au kuibwa. Kwenye ukurasa huu, unaondoa kifaa kilichopotea, unagandisha kompyuta ya msimamizi iliyoibwa, unahamishia kikundi kwenye kifaa kikuu kipya ikiwa kifaa chako kikuu kimepotea, na unazima vipengele vya mbali kwenye vifaa vyako vilivyobaki.
@@ -72,7 +72,7 @@ Hakuna anayeweza kuhamisha kikundi bila ufunguo wa urejeshaji, hata msimamizi. I
      sudo cbb recovery -yubikey -leave LOST-DEVICE
      ```
 
-   Rudia `-leave NAME` kwa kila kifaa unachotaka kukitoa. Unaweza pia kuanza hatua hii kwenye programu ya Mac au programu ya trei kwa **Hamishia kikundi kwenye Mac hii** / **Hamishia kikundi kwenye kompyuta hii**.
+   Rudia `-leave NAME` kwa kila kifaa unachotaka kukitoa. Unaweza pia kuanza hatua hii kwenye programu ya Mac au programu ya trei kwa **Hamishia kikundi kwenye kifaa hiki** / **Hamishia kikundi kwenye kompyuta hii**.
 2. Kagua nani anabaki na nani anaondoka, thibitisha, kisha uandike ufunguo wa urejeshaji kutoka kwenye karatasi kwenye uingizaji wa kawaida (au weka PIN ya YubiKey na uiguse inapomweka).
 
 **Matokeo:** Huduma ya kompyuta huanza upya kama kifaa kikuu kipya cha kikundi, huweka kila kifaa kilichoorodheshwa, na kukataa kila kifaa kilichotolewa. Kompyuta hutupa ufunguo wa urejeshaji baada ya badiliko.

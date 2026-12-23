@@ -220,9 +220,9 @@ struct SettingsView: View {
                 // device is lost.
                 if model.inGroup, !model.isRoot {
                     Section {
-                        Button { recovering = true } label: { Text("Move the group to this Mac") }
+                        Button { recovering = true } label: { Text("Move the group to this device") }
                     } footer: {
-                        Text("With the group's recovery key, this Mac becomes the main device, for example when the old one is lost.")
+                        Text("With the group's recovery key, this device becomes the main device, for example when the old one is lost.")
                             .foregroundStyle(palette.textDim)
                             .fixedSize(horizontal: false, vertical: true)
                     }

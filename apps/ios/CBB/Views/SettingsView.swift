@@ -88,11 +88,8 @@ struct SettingsView: View {
             NotificationKinds()
         }
         if part == nil ? advanced : part == .group {
-            if model.isAdmin, model.phase == .home {
-                lifetimeSection
-            }
-            if let level = model.keyLevel {
-                keyLevelSection(level)
+            if (model.isAdmin && model.phase == .home) || model.keyLevel != nil {
+                groupSection
             }
         }
         // Among the advanced ones (AV12): a rare step, for a lost main
@@ -190,44 +187,42 @@ struct SettingsView: View {
         return URL(string: "https://cbb.tools/\(site.contains(app) ? app : "en")/privacy.html")!
     }
 
-    /// Whether the group requires attestation of its main device's and
-    /// admins' keys, on the root phone (docs/guide/keys.md; D-151).
-    private func keyLevelSection(_ level: String) -> some View {
+    /// The group's rules: how long a copy and a secret live (D-129), on the
+    /// root and the admin phones, and whether the group requires attestation
+    /// of its main device's and admins' keys, on the root phone
+    /// (docs/guide/keys.md; D-151).
+    private var groupSection: some View {
         Section {
-            Toggle(isOn: Binding(get: { level == Records.proven }, set: { on in
-                Task { await model.setKeyLevel(on ? Records.proven : Records.hardware) }
-            })) {
-                Text("Require attestation")
+            if model.isAdmin, model.phase == .home {
+                Picker(selection: Binding(get: { model.ttlMS }, set: { new in Task { await model.setTtl(ms: new, secretMS: nil) } })) {
+                    ForEach(Self.choices(Self.ttlChoices, model.ttlMS), id: \.self) { ms in
+                        Text(Self.lifetime(ms)).tag(ms)
+                    }
+                } label: {
+                    Text("Copy lifetime")
+                }
+                Picker(selection: Binding(get: { model.secretTtlMS }, set: { new in Task { await model.setTtl(ms: nil, secretMS: new) } })) {
+                    ForEach(Self.choices(Self.secretTtlChoices, model.secretTtlMS), id: \.self) { ms in
+                        Text(Self.lifetime(ms)).tag(ms)
+                    }
+                } label: {
+                    Text("Secret lifetime")
+                }
+                TipView(SettingTip.copyLifetime)
+            }
+            if let level = model.keyLevel {
+                Toggle(isOn: Binding(get: { level == Records.proven }, set: { on in
+                    Task { await model.setKeyLevel(on ? Records.proven : Records.hardware) }
+                })) {
+                    Text("Require attestation")
+                }
             }
         } header: {
             Text("Group")
         } footer: {
-            Text("Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.")
-        }
-        .listRowBackground(palette.surface)
-    }
-
-    /// How long a copy and a secret live for the whole group (D-129), on
-    /// the root and the admin phones.
-    private var lifetimeSection: some View {
-        Section {
-            Picker(selection: Binding(get: { model.ttlMS }, set: { new in Task { await model.setTtl(ms: new, secretMS: nil) } })) {
-                ForEach(Self.choices(Self.ttlChoices, model.ttlMS), id: \.self) { ms in
-                    Text(Self.lifetime(ms)).tag(ms)
-                }
-            } label: {
-                Text("Copy lifetime")
+            if model.keyLevel != nil {
+                Text("Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.")
             }
-            Picker(selection: Binding(get: { model.secretTtlMS }, set: { new in Task { await model.setTtl(ms: nil, secretMS: new) } })) {
-                ForEach(Self.choices(Self.secretTtlChoices, model.secretTtlMS), id: \.self) { ms in
-                    Text(Self.lifetime(ms)).tag(ms)
-                }
-            } label: {
-                Text("Secret lifetime")
-            }
-            TipView(SettingTip.copyLifetime)
-        } header: {
-            Text("Group")
         }
         .listRowBackground(palette.surface)
     }
@@ -248,7 +243,7 @@ struct SettingsView: View {
 
 }
 
-/// The ten themes as round swatches, each its background and its accent,
+/// The themes as round swatches, each its background and its accent,
 /// the chosen one ringed and ticked.
 struct ThemeSwatches: View {
     @Binding var selection: String

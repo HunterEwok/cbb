@@ -18,7 +18,7 @@ struct NewGroupSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
             Text("Save the group's recovery key").font(.title2.weight(.semibold))
-            Text("Only with it can the group move to another main device if this Mac is lost. It is shown only now.")
+            Text("Only with it can the group move to another main device if this device is lost. It is shown only now.")
                 .foregroundStyle(palette.textDim)
                 .fixedSize(horizontal: false, vertical: true)
             RecoveryPage(sheet: sheet)

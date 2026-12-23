@@ -227,8 +227,12 @@ All notable changes to cbb are documented in this file. The format follows
   a crash spike or a failing source at once, and once a week a table with an AI service's
   summary, or the table alone when the service does not answer. Mail goes out through a
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
+- A twelfth color theme, **Paper**: dark ink on warm paper, and pale ink on dark. It is in the
+  iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
+- Settings on the iPhone have one section **Group**, with the lifetimes and **Require attestation**;
+  there were two with the same name. The Mac app says "this device" in its sentences too.
 - The Apple Watch app has two pages: the first with the iPhone's connection symbol, how many devices
   are online or what is wrong, and two large buttons for CBB and Internet; the second with the
   devices and the rest. Its colours follow the iPhone's theme, light or dark.

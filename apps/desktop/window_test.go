@@ -276,8 +276,8 @@ func (w *window) themes(t *testing.T) {
 	}
 	var themes []theme
 	w.eval(`import("./tokens.js").then((m) => m.themes)`, &themes)
-	if len(themes) != 11 || themes[0].Name != "board" {
-		t.Fatalf("Settings offers %d themes, not eleven with the chalkboard first", len(themes))
+	if len(themes) != 12 || themes[0].Name != "board" {
+		t.Fatalf("Settings offers %d themes, not twelve with the chalkboard first", len(themes))
 	}
 	w.eval(`$click("#settings")`, nil)
 	for _, look := range []string{"dark", "light"} {

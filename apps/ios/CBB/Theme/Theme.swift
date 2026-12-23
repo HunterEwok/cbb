@@ -107,6 +107,7 @@ enum ThemeChoice {
         case "liquid": "Liquid Glass"
         case "terminal": "Terminal"
         case "retro": "Retro"
+        case "paper": "Paper"
         default: LocalizedStringKey(name)
         }
     }

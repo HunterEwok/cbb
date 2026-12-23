@@ -1083,7 +1083,7 @@ function languageName(l) {
 // The themes' names in Settings, as the phones have them.
 const themeTitles = {
   board: "Chalkboard", blueprint: "Blueprint", precise: "Precise", glass: "Glass", soft: "Soft", swiss: "Swiss",
-  hardware: "Hardware", deco: "Art Deco", liquid: "Liquid Glass", terminal: "Terminal", retro: "Retro",
+  hardware: "Hardware", deco: "Art Deco", liquid: "Liquid Glass", terminal: "Terminal", retro: "Retro", paper: "Paper",
 };
 
 function renderSettings() {

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2480c0d41ade -->
+<!-- source: 413b7449fce6 -->
 # Si se pierde o roban un dispositivo
 
 Para cualquiera cuyo teléfono, ordenador u otro dispositivo del grupo se haya perdido o haya sido robado. En esta página quitas el dispositivo perdido, congelas un ordenador administrador robado, mueves el grupo a un nuevo dispositivo principal si has perdido el dispositivo principal y desactivas funciones remotas en tus demás dispositivos.
@@ -72,7 +72,7 @@ Nadie puede mover el grupo sin la clave de recuperación, ni siquiera un adminis
      sudo cbb recovery -yubikey -leave LOST-DEVICE
      ```
 
-   Repite `-leave NAME` por cada dispositivo que quieras excluir. También puedes iniciar este proceso en la app para Mac o en la app de la bandeja con **Mover el grupo a este Mac** / **Mover el grupo a este ordenador**.
+   Repite `-leave NAME` por cada dispositivo que quieras excluir. También puedes iniciar este proceso en la app para Mac o en la app de la bandeja con **Mover el grupo a este dispositivo** / **Mover el grupo a este ordenador**.
 2. Revisa quién se queda y quién sale, confirma y luego escribe la clave de recuperación de la hoja por la entrada estándar (o introduce el PIN de la YubiKey y tócala cuando parpadee).
 
 **Resultado:** El servicio del ordenador se reinicia como el nuevo dispositivo principal del grupo, conserva todos los dispositivos incluidos y rechaza todos los dispositivos excluidos. El ordenador descarta la clave de recuperación después del cambio.

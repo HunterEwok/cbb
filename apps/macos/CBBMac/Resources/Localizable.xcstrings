@@ -2347,98 +2347,6 @@
         }
       }
     },
-    "An admin's paste goes where this Mac's keyboard focus is, while this app is open. Turn it on with cbb paste-receive on.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يذهب لصق المشرف إلى حيث تركيز لوحة مفاتيح هذا الـMac، والتطبيق مفتوح. شغّله بـcbb paste-receive on."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El pegado de un administrador va donde esté el foco del teclado de este Mac, mientras esta app está abierta. Actívalo con cbb paste-receive on."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ההדבקה של מנהל מגיעה למקום שבו נמצא מיקוד המקלדת של ה־Mac הזה, כשהאפליקציה פתוחה. הפעילו אותה עם cbb paste-receive on."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ऐप खुला रहने पर एडमिन का पेस्ट वहाँ जाता है जहाँ इस Mac के कीबोर्ड का फ़ोकस है। इसे cbb paste-receive on से चालू करें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вставка администратора идёт туда, где фокус клавиатуры этого Mac, пока приложение открыто. Включается командой cbb paste-receive on."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ubandikaji wa msimamizi huenda mahali lengo la kibodi ya Mac hii lilipo, programu hii ikiwa imefunguliwa. Uwashe kwa cbb paste-receive on."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用打开时，管理员的粘贴会进入这台 Mac 当前的键盘焦点处。用 cbb paste-receive on 打开它。"
-          }
-        }
-      }
-    },
-    "An admin's paste goes where this Mac's keyboard focus is, while this app is open. macOS asks you to allow the app in System Settings, Privacy & Security, Accessibility. Turn remote paste on with cbb paste-receive on.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يذهب لصق المشرف إلى حيث تركيز لوحة مفاتيح هذا الـMac، والتطبيق مفتوح. يطلب macOS السماح للتطبيق في إعدادات النظام، الخصوصية والأمن، تسهيلات الاستخدام. شغّل اللصق عن بُعد بـcbb paste-receive on."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El pegado de un administrador va donde esté el foco del teclado de este Mac, mientras esta app está abierta. macOS te pide permitir la app en Ajustes del Sistema, Privacidad y seguridad, Accesibilidad. Activa el pegado remoto con cbb paste-receive on."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ההדבקה של מנהל מגיעה למקום שבו נמצא מיקוד המקלדת של ה־Mac הזה, כשהאפליקציה פתוחה. macOS מבקש להתיר את האפליקציה בהגדרות המערכת, פרטיות ואבטחה, נגישות. הפעילו הדבקה מרחוק עם cbb paste-receive on."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ऐप खुला रहने पर एडमिन का पेस्ट वहाँ जाता है जहाँ इस Mac के कीबोर्ड का फ़ोकस है। macOS आपसे सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में ऐप को अनुमति देने को कहता है। रिमोट पेस्ट cbb paste-receive on से चालू करें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вставка от администратора попадает туда, где фокус клавиатуры этого Mac, пока приложение открыто. macOS попросит разрешить приложению это в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ». Удалённая вставка включается командой cbb paste-receive on."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ubandikaji wa msimamizi huenda mahali lengo la kibodi ya Mac hii lilipo, programu hii ikiwa imefunguliwa. macOS hukuomba uruhusu programu katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu. Washa kubandika kwa mbali kwa cbb paste-receive on."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用打开时，管理员的粘贴会进入这台 Mac 当前的键盘焦点处。macOS 会要求你在“系统设置”>“隐私与安全性”>“辅助功能”中允许本应用。用 cbb paste-receive on 打开远程粘贴。"
-          }
-        }
-      }
-    },
     "An admin's paste goes where this computer's keyboard focus is, while this app is open.": {
       "localizations": {
         "ar": {
@@ -7545,48 +7453,48 @@
         }
       }
     },
-    "Left the group. This Mac can join a group again.": {
+    "Left the group. This device can join a group again.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "غادرت المجموعة. يمكن لهذا الـ Mac الانضمام إلى مجموعة مرة أخرى."
+            "value": "غادرت المجموعة. يمكن لهذا الجهاز الانضمام إلى مجموعة مرة أخرى."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abandonaste el grupo. Este Mac puede volver a unirse a un grupo."
+            "value": "Abandonaste el grupo. Este dispositivo puede volver a unirse a un grupo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עזבתם את הקבוצה. ה-Mac הזה יכול להצטרף שוב לקבוצה."
+            "value": "עזבתם את הקבוצה. המכשיר הזה יכול להצטרף שוב לקבוצה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह छोड़ दिया। यह Mac फिर से किसी समूह से जुड़ सकता है।"
+            "value": "समूह छोड़ दिया। यह डिवाइस फिर से किसी समूह से जुड़ सकता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вы вышли из группы. Этот Mac может снова вступить в группу."
+            "value": "Вы вышли из группы. Это устройство может снова вступить в группу."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Umeondoka kwenye kikundi. Mac hii inaweza kujiunga na kikundi tena."
+            "value": "Umeondoka kwenye kikundi. Kifaa hiki kinaweza kujiunga na kikundi tena."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已退出群组。这台 Mac 可以再次加入群组。"
+            "value": "已退出群组。此设备可以再次加入群组。"
           }
         }
       }
@@ -8189,48 +8097,48 @@
         }
       }
     },
-    "Make this Mac the main device": {
+    "Make this device the main device": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اجعل جهاز Mac هذا الجهاز الرئيسي"
+            "value": "اجعل هذا الجهاز هو الجهاز الرئيسي"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hacer de este Mac el dispositivo principal"
+            "value": "Hacer de este el dispositivo principal"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "להפוך את ה-Mac הזה למכשיר הראשי"
+            "value": "להפוך את המכשיר הזה למכשיר הראשי"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इस Mac को मुख्य डिवाइस बनाएँ"
+            "value": "इस डिवाइस को मुख्य डिवाइस बनाएँ"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сделать этот Mac главным устройством"
+            "value": "Сделать это устройство главным устройством"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fanya Mac hii kuwa kifaa kikuu"
+            "value": "Fanya kifaa hiki kuwa kifaa kikuu"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把这台 Mac 设为主设备"
+            "value": "把此设备设为主设备"
           }
         }
       }
@@ -8465,48 +8373,48 @@
         }
       }
     },
-    "Move the group to this Mac": {
+    "Move the group to this device": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "نقل المجموعة إلى جهاز Mac هذا"
+            "value": "نقل المجموعة إلى هذا الجهاز"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mover el grupo a este Mac"
+            "value": "Mover el grupo a este dispositivo"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "להעביר את הקבוצה ל-Mac הזה"
+            "value": "להעביר את הקבוצה למכשיר הזה"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह को इस Mac पर ले आएँ"
+            "value": "समूह को इस डिवाइस पर ले आएँ"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Перенести группу на этот Mac"
+            "value": "Перенести группу на это устройство"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hamishia kikundi kwenye Mac hii"
+            "value": "Hamishia kikundi kwenye kifaa hiki"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把群组移到这台 Mac"
+            "value": "把群组移到此设备"
           }
         }
       }
@@ -9937,48 +9845,48 @@
         }
       }
     },
-    "Only with it can the group move to another main device if this Mac is lost. It is shown only now.": {
+    "Only with it can the group move to another main device if this device is lost. It is shown only now.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا يمكن نقل المجموعة إلى جهاز رئيسي آخر إذا فُقد جهاز Mac هذا إلا به. لا يظهر إلا الآن."
+            "value": "لا يمكن نقل المجموعة إلى جهاز رئيسي آخر إذا فُقد هذا الجهاز إلا به. لا يظهر إلا الآن."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo con ella el grupo puede pasar a otro dispositivo principal si pierdes este Mac. Solo se muestra ahora."
+            "value": "Solo con ella el grupo puede pasar a otro dispositivo principal si pierdes este dispositivo. Solo se muestra ahora."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רק בעזרתו הקבוצה יכולה לעבור למכשיר ראשי אחר אם ה-Mac הזה יאבד. הוא מוצג רק עכשיו."
+            "value": "רק בעזרתו הקבוצה יכולה לעבור למכשיר ראשי אחר אם המכשיר הזה יאבד. הוא מוצג רק עכשיו."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह Mac खो जाने पर समूह इसी से किसी दूसरे मुख्य डिवाइस पर जा सकता है। यह केवल अभी दिखाई जाती है।"
+            "value": "यह डिवाइस खो जाने पर समूह इसी से किसी दूसरे मुख्य डिवाइस पर जा सकता है। यह केवल अभी दिखाई जाती है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Только с ним группа сможет перейти на другое главное устройство, если этот Mac потеряется. Он показывается только сейчас."
+            "value": "Только с ним группа сможет перейти на другое главное устройство, если это устройство потеряется. Он показывается только сейчас."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ni kwa huo tu kikundi kinaweza kuhamia kifaa kingine kikuu Mac hii ikipotea. Unaonyeshwa sasa tu."
+            "value": "Ni kwa huo tu kikundi kinaweza kuhamia kifaa kingine kikuu kifaa hiki kikipotea. Unaonyeshwa sasa tu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只有凭它，才能在这台 Mac 丢失时把群组移到另一台主设备。它只在此时显示。"
+            "value": "只有凭它，才能在此设备丢失时把群组移到另一台主设备。它只在此时显示。"
           }
         }
       }
@@ -10347,6 +10255,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "轨道"
+          }
+        }
+      }
+    },
+    "Paper": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ورق"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papel"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נייר"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "काग़ज़"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бумага"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karatasi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纸张"
           }
         }
       }
@@ -13249,48 +13203,48 @@
         }
       }
     },
-    "Sync is off here: the clipboard is this Mac's own.": {
+    "Sync is off here: the clipboard is this device's own.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "المزامنة متوقفة هنا: الحافظة خاصة بهذا الـ Mac."
+            "value": "المزامنة متوقفة هنا: الحافظة خاصة بهذا الجهاز."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La sincronización está desactivada aquí: el portapapeles es solo de este Mac."
+            "value": "La sincronización está desactivada aquí: el portapapeles es solo de este dispositivo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הסנכרון כבוי כאן: הלוח שייך ל-Mac הזה בלבד."
+            "value": "הסנכרון כבוי כאן: הלוח שייך למכשיר הזה בלבד."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यहाँ सिंक बंद है: क्लिपबोर्ड केवल इस Mac का है।"
+            "value": "यहाँ सिंक बंद है: क्लिपबोर्ड केवल इस डिवाइस का है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Синхронизация выключена: буфер обмена только этого Mac."
+            "value": "Синхронизация выключена: буфер обмена только этого устройства."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usawazishaji umezimwa hapa: ubao wa kunakili ni wa Mac hii pekee."
+            "value": "Usawazishaji umezimwa hapa: ubao wa kunakili ni wa kifaa hiki pekee."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此处同步已关闭：剪贴板仅属于这台 Mac。"
+            "value": "此处同步已关闭：剪贴板仅属于此设备。"
           }
         }
       }
@@ -14123,48 +14077,48 @@
         }
       }
     },
-    "The CBB service is not running on this Mac. Install it, or start it with sudo launchctl kickstart system/tools.cbb.": {
+    "The CBB service is not running on this device. Install it, or start it with sudo launchctl kickstart system/tools.cbb.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "خدمة CBB لا تعمل على هذا الـ Mac. ثبّتها، أو شغّلها باستخدام sudo launchctl kickstart system/tools.cbb."
+            "value": "خدمة CBB لا تعمل على هذا الجهاز. ثبّتها، أو شغّلها باستخدام sudo launchctl kickstart system/tools.cbb."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servicio CBB no se está ejecutando en este Mac. Instálalo, o inícialo con sudo launchctl kickstart system/tools.cbb."
+            "value": "El servicio CBB no se está ejecutando en este dispositivo. Instálalo, o inícialo con sudo launchctl kickstart system/tools.cbb."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שירות CBB לא פועל ב-Mac הזה. התקינו אותו, או הפעילו אותו עם sudo launchctl kickstart system/tools.cbb."
+            "value": "שירות CBB לא פועל במכשיר הזה. התקינו אותו, או הפעילו אותו עם sudo launchctl kickstart system/tools.cbb."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB सेवा इस Mac पर नहीं चल रही। इसे इंस्टॉल करें, या sudo launchctl kickstart system/tools.cbb से शुरू करें।"
+            "value": "CBB सेवा इस डिवाइस पर नहीं चल रही। इसे इंस्टॉल करें, या sudo launchctl kickstart system/tools.cbb से शुरू करें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Служба CBB не запущена на этом Mac. Установите её или запустите командой sudo launchctl kickstart system/tools.cbb."
+            "value": "Служба CBB не запущена на этом устройстве. Установите её или запустите командой sudo launchctl kickstart system/tools.cbb."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Huduma ya CBB haifanyi kazi kwenye Mac hii. Isakinishe, au iwashe kwa sudo launchctl kickstart system/tools.cbb."
+            "value": "Huduma ya CBB haifanyi kazi kwenye kifaa hiki. Isakinishe, au iwashe kwa sudo launchctl kickstart system/tools.cbb."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB 服务未在这台 Mac 上运行。请安装它，或用 sudo launchctl kickstart system/tools.cbb 启动它。"
+            "value": "CBB 服务未在此设备上运行。请安装它，或用 sudo launchctl kickstart system/tools.cbb 启动它。"
           }
         }
       }
@@ -14813,94 +14767,94 @@
         }
       }
     },
-    "The group is made: this Mac is its main device. Add a device with the + button.": {
+    "The group is made: this device is its main device. Add a device with the + button.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أُنشئت المجموعة: هذا الـ Mac جهازها الرئيسي. أضف جهازًا بالزر +."
+            "value": "أُنشئت المجموعة: هذا الجهاز جهازها الرئيسي. أضف جهازًا بالزر +."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El grupo está creado: este Mac es su dispositivo principal. Añade un dispositivo con el botón +."
+            "value": "El grupo está creado: este dispositivo es su dispositivo principal. Añade un dispositivo con el botón +."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקבוצה נוצרה: ה-Mac הזה הוא המכשיר הראשי שלה. הוסיפו מכשיר עם הכפתור +."
+            "value": "הקבוצה נוצרה: המכשיר הזה הוא המכשיר הראשי שלה. הוסיפו מכשיר עם הכפתור +."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह बन गया: यह Mac उसका मुख्य डिवाइस है। + बटन से कोई डिवाइस जोड़ें।"
+            "value": "समूह बन गया: यह डिवाइस उसका मुख्य डिवाइस है। + बटन से कोई डिवाइस जोड़ें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Группа создана: этот Mac — её главное устройство. Добавьте устройство кнопкой +."
+            "value": "Группа создана: это устройство — её главное устройство. Добавьте устройство кнопкой +."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kikundi kimeundwa: Mac hii ndiyo kifaa kikuu chake. Ongeza kifaa kwa kitufe cha +."
+            "value": "Kikundi kimeundwa: kifaa hiki ndicho kifaa kikuu chake. Ongeza kifaa kwa kitufe cha +."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "群组已创建：这台 Mac 是它的主设备。用 + 按钮添加设备。"
+            "value": "群组已创建：此设备是它的主设备。用 + 按钮添加设备。"
           }
         }
       }
     },
-    "The group is restored: this Mac is its main device, and every device stays.": {
+    "The group is restored: this device is its main device, and every device stays.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تمت استعادة المجموعة: جهاز Mac هذا هو جهازها الرئيسي، وبقيت كل الأجهزة فيها."
+            "value": "تمت استعادة المجموعة: هذا الجهاز هو جهازها الرئيسي، وبقيت كل الأجهزة فيها."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El grupo está restaurado: este Mac es su dispositivo principal y todos los dispositivos se quedan."
+            "value": "El grupo está restaurado: este dispositivo es su dispositivo principal y todos los dispositivos se quedan."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקבוצה שוחזרה: ה-Mac הזה הוא המכשיר הראשי שלה, וכל המכשירים נשארו בה."
+            "value": "הקבוצה שוחזרה: המכשיר הזה הוא המכשיר הראשי שלה, וכל המכשירים נשארו בה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह बहाल हो गया: यह Mac उसका मुख्य डिवाइस है, और हर डिवाइस समूह में है।"
+            "value": "समूह बहाल हो गया: यह डिवाइस उसका मुख्य डिवाइस है, और हर डिवाइस समूह में है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Группа восстановлена: этот Mac — её главное устройство, все устройства остались в ней."
+            "value": "Группа восстановлена: это устройство — её главное устройство, все устройства остались в ней."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kikundi kimerejeshwa: Mac hii ndiyo kifaa chake kikuu, na kila kifaa kinabaki."
+            "value": "Kikundi kimerejeshwa: kifaa hiki ndicho kifaa chake kikuu, na kila kifaa kinabaki."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "群组已恢复：此 Mac 是它的主设备，所有设备都保留。"
+            "value": "群组已恢复：此设备是它的主设备，所有设备都保留。"
           }
         }
       }
@@ -16009,190 +15963,6 @@
         }
       }
     },
-    "This Mac": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذا الـ Mac"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este Mac"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ה-Mac הזה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह Mac"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Этот Mac"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac hii"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台 Mac"
-          }
-        }
-      }
-    },
-    "This Mac is no admin of the group: add the device on the phone or on an admin computer.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذا الـ Mac ليس مشرفًا في المجموعة: أضف الجهاز على الهاتف أو على حاسوب مشرف."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este Mac no es administrador del grupo: añade el dispositivo en el teléfono o en un ordenador administrador."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ה-Mac הזה אינו מנהל בקבוצה: הוסיפו את המכשיר בטלפון או במחשב מנהל."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह Mac समूह का एडमिन नहीं है: डिवाइस को फ़ोन या किसी एडमिन कंप्यूटर पर जोड़ें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Этот Mac не администратор группы: добавьте устройство на телефоне или на компьютере-администраторе."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac hii si msimamizi wa kikundi: ongeza kifaa kwenye simu au kwenye kompyuta ya msimamizi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台 Mac 不是群组的管理员：请在手机或管理员电脑上添加设备。"
-          }
-        }
-      }
-    },
-    "This Mac is the group's main device now.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أصبح هذا الـ Mac الآن الجهاز الرئيسي للمجموعة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ahora este Mac es el dispositivo principal del grupo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ה-Mac הזה הוא עכשיו המכשיר הראשי של הקבוצה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "अब यह Mac समूह का मुख्य डिवाइस है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Теперь этот Mac — главное устройство группы."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac hii sasa ndiyo kifaa kikuu cha kikundi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台 Mac 现在是群组的主设备。"
-          }
-        }
-      }
-    },
-    "This Mac's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تُحذف مفاتيح هذا الـ Mac وملفات المجموعة هنا، ويُوقف اللصق عن بُعد والإجراءات السريعة؛ وتبقى بقية الإعدادات. يمكنه بعد ذلك الانضمام إلى هذه المجموعة أو إلى أخرى. تُدرجه المجموعة حتى يزيله مشرف."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se borran las claves de este Mac y los archivos del grupo que hay aquí, y se desactivan el pegado remoto y las acciones rápidas; el resto de los ajustes se mantiene. Después puede unirse a este grupo o a otro. El grupo lo sigue mostrando hasta que un administrador lo quite."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המפתחות של ה-Mac הזה וקבצי הקבוצה כאן נמחקים, והדבקה מרחוק והפעולות המהירות נכבות; שאר ההגדרות נשארות. אז הוא יכול להצטרף לקבוצה הזו או לאחרת. הקבוצה מציגה אותו עד שמנהל יסיר אותו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इस Mac की कुंजियाँ और यहाँ की समूह फ़ाइलें मिटा दी जाती हैं, और रिमोट पेस्ट व त्वरित क्रियाएँ बंद कर दी जाती हैं; बाकी सेटिंग्स बनी रहती हैं। फिर यह इस समूह या किसी दूसरे से जुड़ सकता है। जब तक कोई एडमिन इसे न हटाए, समूह इसे सूची में दिखाता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ключи этого Mac и файлы группы на нём удаляются, удалённая вставка и быстрые действия выключаются, остальные настройки остаются. Потом он может вступить в эту группу или в другую. В списке группы он остаётся, пока его не удалит администратор."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Funguo za Mac hii na faili za kikundi zilizo hapa zinafutwa, na kubandika kwa mbali na vitendo vya haraka vinazimwa; mipangilio mingine inabaki. Kisha inaweza kujiunga na kikundi hiki au kingine. Kikundi kinaiorodhesha hadi msimamizi aiondoe."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台 Mac 的密钥和这里的群组文件会被删除，远程粘贴和快捷操作会被关闭；其余设置保留。之后它可以加入此群组或其他群组。在管理员将它移除之前，群组仍会列出它。"
-          }
-        }
-      }
-    },
     "This computer has a removal to confirm; it does so with your next admin action.": {
       "localizations": {
         "ar": {
@@ -16653,6 +16423,52 @@
         }
       }
     },
+    "This device is no admin of the group: add the device on the phone or on an admin computer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الجهاز ليس مشرفًا في المجموعة: أضف الجهاز على الهاتف أو على حاسوب مشرف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo no es administrador del grupo: añade el dispositivo en el teléfono o en un ordenador administrador."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה אינו מנהל בקבוצה: הוסיפו את המכשיר בטלפון או במחשב מנהל."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस समूह का एडमिन नहीं है: डिवाइस को फ़ोन या किसी एडमिन कंप्यूटर पर जोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство не администратор группы: добавьте новое на телефоне или на компьютере-администраторе."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki si msimamizi wa kikundi: ongeza kifaa kwenye simu au kwenye kompyuta ya msimamizi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备不是群组的管理员：请在手机或管理员电脑上添加设备。"
+          }
+        }
+      }
+    },
     "This device is no admin of the group: the main device or an admin adds and removes devices.": {
       "localizations": {
         "ar": {
@@ -16695,6 +16511,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备不是群组的管理员：由主设备或管理员添加和移除设备。"
+          }
+        }
+      }
+    },
+    "This device is the group's main device now.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أصبح هذا الجهاز الآن الجهاز الرئيسي للمجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora este dispositivo es el dispositivo principal del grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה הוא עכשיו המכשיר הראשי של הקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अब यह डिवाइस समूह का मुख्य डिवाइस है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Теперь это устройство — главное устройство группы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki sasa ndicho kifaa kikuu cha kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备现在是群组的主设备。"
           }
         }
       }
@@ -16879,6 +16741,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备已被移出群组。"
+          }
+        }
+      }
+    },
+    "This device's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُحذف مفاتيح هذا الجهاز وملفات المجموعة هنا، ويُوقف اللصق عن بُعد والإجراءات السريعة؛ وتبقى بقية الإعدادات. يمكنه بعد ذلك الانضمام إلى هذه المجموعة أو إلى أخرى. تُدرجه المجموعة حتى يزيله مشرف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se borran las claves de este dispositivo y los archivos del grupo que hay aquí, y se desactivan el pegado remoto y las acciones rápidas; el resto de los ajustes se mantiene. Después puede unirse a este grupo o a otro. El grupo lo sigue mostrando hasta que un administrador lo quite."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המפתחות של המכשיר הזה וקבצי הקבוצה כאן נמחקים, והדבקה מרחוק והפעולות המהירות נכבות; שאר ההגדרות נשארות. אז הוא יכול להצטרף לקבוצה הזו או לאחרת. הקבוצה מציגה אותו עד שמנהל יסיר אותו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस की कुंजियाँ और यहाँ की समूह फ़ाइलें मिटा दी जाती हैं, और रिमोट पेस्ट व त्वरित क्रियाएँ बंद कर दी जाती हैं; बाकी सेटिंग्स बनी रहती हैं। फिर यह इस समूह या किसी दूसरे से जुड़ सकता है। जब तक कोई एडमिन इसे न हटाए, समूह इसे सूची में दिखाता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключи этого устройства и файлы группы на нём удаляются, удалённая вставка и быстрые действия выключаются, остальные настройки остаются. Потом оно может вступить в эту группу или в другую. В списке группы оно остаётся, пока его не удалит администратор."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funguo za kifaa hiki na faili za kikundi zilizo hapa zinafutwa, na kubandika kwa mbali na vitendo vya haraka vinazimwa; mipangilio mingine inabaki. Kisha kinaweza kujiunga na kikundi hiki au kingine. Kikundi kinakiorodhesha hadi msimamizi akiondoe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备的密钥和这里的群组文件会被删除，远程粘贴和快捷操作会被关闭；其余设置保留。之后它可以加入此群组或其他群组。在管理员将它移除之前，群组仍会列出它。"
           }
         }
       }
@@ -17757,94 +17665,94 @@
         }
       }
     },
-    "Type the key from the sheet, or paste its QR code's text. This Mac becomes the group's main device at once.": {
+    "Type the key from the sheet, or paste its QR code's text. This device becomes the group's main device at once.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اكتب المفتاح من الورقة، أو الصق نص رمز QR الخاص بها. يصبح جهاز Mac هذا الجهاز الرئيسي للمجموعة فورًا."
+            "value": "اكتب المفتاح من الورقة، أو الصق نص رمز QR الخاص بها. يصبح هذا الجهاز الجهاز الرئيسي للمجموعة فورًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe la clave de la hoja, o pega el texto de su código QR. Este Mac pasa a ser el dispositivo principal del grupo al instante."
+            "value": "Escribe la clave de la hoja, o pega el texto de su código QR. Este dispositivo pasa a ser el dispositivo principal del grupo al instante."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקלידו את המפתח מהדף, או הדביקו את הטקסט של קוד ה-QR שלו. ה-Mac הזה הופך מיד למכשיר הראשי של הקבוצה."
+            "value": "הקלידו את המפתח מהדף, או הדביקו את הטקסט של קוד ה-QR שלו. המכשיר הזה הופך מיד למכשיר הראשי של הקבוצה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "शीट से कुंजी लिखें, या उसके QR कोड का टेक्स्ट पेस्ट करें। यह Mac तुरंत समूह का मुख्य डिवाइस बन जाता है।"
+            "value": "शीट से कुंजी लिखें, या उसके QR कोड का टेक्स्ट पेस्ट करें। यह डिवाइस तुरंत समूह का मुख्य डिवाइस बन जाता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Введите ключ с листа или вставьте текст его QR-кода. Этот Mac сразу станет главным устройством группы."
+            "value": "Введите ключ с листа или вставьте текст его QR-кода. Это устройство сразу станет главным устройством группы."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Andika ufunguo kutoka kwenye karatasi, au bandika maandishi ya msimbo wake wa QR. Mac hii inakuwa kifaa kikuu cha kikundi mara moja."
+            "value": "Andika ufunguo kutoka kwenye karatasi, au bandika maandishi ya msimbo wake wa QR. Kifaa hiki kinakuwa kifaa kikuu cha kikundi mara moja."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输入恢复单上的密钥，或粘贴其二维码的文本。这台 Mac 会立即成为群组的主设备。"
+            "value": "输入恢复单上的密钥，或粘贴其二维码的文本。此设备会立即成为群组的主设备。"
           }
         }
       }
     },
-    "Type the key from the sheet, or paste its QR code's text. This Mac becomes the group's main device, and every device stays. A device of the group must be on, on the same network as this Mac.": {
+    "Type the key from the sheet, or paste its QR code's text. This device becomes the group's main device, and every device stays. A device of the group must be on, on the same network as this device.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اكتب المفتاح من الورقة أو الصق نص رمز QR الخاص بها. يصبح جهاز Mac هذا الجهاز الرئيسي للمجموعة، وتبقى كل الأجهزة فيها. يجب أن يكون أحد أجهزة المجموعة قيد التشغيل وعلى الشبكة نفسها التي عليها جهاز Mac هذا."
+            "value": "اكتب المفتاح من الورقة أو الصق نص رمز QR الخاص بها. يصبح هذا الجهاز الجهاز الرئيسي للمجموعة، وتبقى كل الأجهزة فيها. يجب أن يكون أحد أجهزة المجموعة قيد التشغيل وعلى الشبكة نفسها التي عليها هذا الجهاز."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe la clave de la hoja o pega el texto de su código QR. Este Mac pasa a ser el dispositivo principal del grupo y todos los dispositivos se quedan. Un dispositivo del grupo debe estar encendido, en la misma red que este Mac."
+            "value": "Escribe la clave de la hoja o pega el texto de su código QR. Este dispositivo pasa a ser el dispositivo principal del grupo y todos los dispositivos se quedan. Un dispositivo del grupo debe estar encendido, en la misma red que este dispositivo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקלידו את המפתח מהדף, או הדביקו את הטקסט של קוד ה-QR שלו. ה-Mac הזה יהפוך למכשיר הראשי של הקבוצה, וכל המכשירים יישארו בה. אחד ממכשירי הקבוצה צריך להיות דלוק, באותה רשת כמו ה-Mac הזה."
+            "value": "הקלידו את המפתח מהדף, או הדביקו את הטקסט של קוד ה-QR שלו. המכשיר הזה יהפוך למכשיר הראשי של הקבוצה, וכל המכשירים יישארו בה. אחד ממכשירי הקבוצה צריך להיות דלוק, באותה רשת כמו המכשיר הזה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "शीट से कुंजी टाइप करें, या उसके QR कोड का टेक्स्ट पेस्ट करें। यह Mac समूह का मुख्य डिवाइस बन जाता है, और हर डिवाइस समूह में रहता है। समूह का कोई डिवाइस चालू होना चाहिए, इसी Mac वाले नेटवर्क पर।"
+            "value": "शीट से कुंजी टाइप करें, या उसके QR कोड का टेक्स्ट पेस्ट करें। यह डिवाइस समूह का मुख्य डिवाइस बन जाता है, और हर डिवाइस समूह में रहता है। समूह का कोई डिवाइस चालू होना चाहिए, इसी डिवाइस वाले नेटवर्क पर।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Введите ключ с листа или вставьте текст его QR-кода. Этот Mac станет главным устройством группы, и все устройства останутся в ней. Одно из устройств группы должно быть включено и находиться в одной сети с этим Mac."
+            "value": "Введите ключ с листа или вставьте текст его QR-кода. Это устройство станет главным устройством группы, и все устройства останутся в ней. Одно из устройств группы должно быть включено и находиться в одной сети с этим."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Andika ufunguo kutoka kwenye karatasi, au bandika maandishi ya msimbo wake wa QR. Mac hii inakuwa kifaa kikuu cha kikundi, na kila kifaa kinabaki. Kifaa kimoja cha kikundi lazima kiwe kimewashwa, kwenye mtandao uleule na Mac hii."
+            "value": "Andika ufunguo kutoka kwenye karatasi, au bandika maandishi ya msimbo wake wa QR. Kifaa hiki kinakuwa kifaa kikuu cha kikundi, na kila kifaa kinabaki. Kifaa kimoja cha kikundi lazima kiwe kimewashwa, kwenye mtandao uleule na kifaa hiki."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输入恢复页上的密钥，或粘贴其二维码的文本。此 Mac 将成为群组的主设备，所有设备都会保留。群组中的一台设备必须开着，并与此 Mac 在同一网络中。"
+            "value": "输入恢复页上的密钥，或粘贴其二维码的文本。此设备将成为群组的主设备，所有设备都会保留。群组中的一台设备必须开着，并与此设备在同一网络中。"
           }
         }
       }
@@ -18861,48 +18769,48 @@
         }
       }
     },
-    "Whoever invited you sees these words on their device and admits this Mac if they match. Keep this window open.": {
+    "Whoever invited you sees these words on their device and admits this device if they match. Keep this window open.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يرى من دعاك هذه الكلمات على جهازه ويقبل جهاز Mac هذا إن تطابقت. أبقِ هذه النافذة مفتوحة."
+            "value": "يرى من دعاك هذه الكلمات على جهازه ويقبل هذا الجهاز إن تطابقت. أبقِ هذه النافذة مفتوحة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quien te invitó ve estas palabras en su dispositivo y admite este Mac si coinciden. Mantén esta ventana abierta."
+            "value": "Quien te invitó ve estas palabras en su dispositivo y admite este dispositivo si coinciden. Mantén esta ventana abierta."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מי שהזמין אתכם רואה את המילים האלה במכשיר שלו ומקבל את ה-Mac אם הן תואמות. השאירו את החלון הזה פתוח."
+            "value": "מי שהזמין אתכם רואה את המילים האלה במכשיר שלו ומקבל את המכשיר הזה אם הן תואמות. השאירו את החלון הזה פתוח."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "जिसने आपको आमंत्रित किया वह अपने डिवाइस पर ये शब्द देखता है और मेल खाने पर इस Mac को शामिल करता है। यह विंडो खुली रखें।"
+            "value": "जिसने आपको आमंत्रित किया वह अपने डिवाइस पर ये शब्द देखता है और मेल खाने पर इस डिवाइस को शामिल करता है। यह विंडो खुली रखें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тот, кто вас пригласил, видит эти слова на своём устройстве и впустит этот Mac, если они совпадают. Не закрывайте это окно."
+            "value": "Тот, кто вас пригласил, видит эти слова на своём устройстве и впустит это устройство, если они совпадают. Не закрывайте это окно."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aliyekualika anaona maneno haya kwenye kifaa chake na ataikubali Mac hii yakilingana. Acha dirisha hili wazi."
+            "value": "Aliyekualika anaona maneno haya kwenye kifaa chake na atakikubali kifaa hiki yakilingana. Acha dirisha hili wazi."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "邀请你的人会在其设备上看到这些词，若一致便会接纳这台 Mac。请保持此窗口打开。"
+            "value": "邀请你的人会在其设备上看到这些词，若一致便会接纳此设备。请保持此窗口打开。"
           }
         }
       }
@@ -18953,48 +18861,48 @@
         }
       }
     },
-    "With the group's recovery key, this Mac becomes the main device, for example when the old one is lost.": {
+    "With the group's recovery key, this device becomes the main device, for example when the old one is lost.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "بمفتاح استرداد المجموعة، يصبح هذا الـ Mac الجهاز الرئيسي، مثلًا عند فقدان الجهاز السابق."
+            "value": "بمفتاح استرداد المجموعة، يصبح هذا الجهاز الجهاز الرئيسي، مثلًا عند فقدان الجهاز السابق."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con la clave de recuperación del grupo, este Mac pasa a ser el dispositivo principal, por ejemplo cuando se pierde el anterior."
+            "value": "Con la clave de recuperación del grupo, este dispositivo pasa a ser el dispositivo principal, por ejemplo cuando se pierde el anterior."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בעזרת מפתח השחזור של הקבוצה, ה-Mac הזה הופך למכשיר הראשי, למשל כשהקודם אבד."
+            "value": "בעזרת מפתח השחזור של הקבוצה, המכשיר הזה הופך למכשיר הראשי, למשל כשהקודם אבד."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह की रिकवरी कुंजी से यह Mac मुख्य डिवाइस बन जाता है, जैसे जब पुराना खो जाए।"
+            "value": "समूह की रिकवरी कुंजी से यह डिवाइस मुख्य डिवाइस बन जाता है, जैसे जब पुराना खो जाए।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "С ключом восстановления группы этот Mac становится главным устройством, например когда прежнее потеряно."
+            "value": "С ключом восстановления группы это устройство становится главным устройством, например когда прежнее потеряно."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kwa ufunguo wa urejeshaji wa kikundi, Mac hii inakuwa kifaa kikuu, kwa mfano kifaa cha zamani kikipotea."
+            "value": "Kwa ufunguo wa urejeshaji wa kikundi, kifaa hiki kinakuwa kifaa kikuu, kwa mfano kifaa cha zamani kikipotea."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用群组的恢复密钥，这台 Mac 可以成为主设备，例如旧的主设备丢失时。"
+            "value": "用群组的恢复密钥，此设备可以成为主设备，例如旧的主设备丢失时。"
           }
         }
       }

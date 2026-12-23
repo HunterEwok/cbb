@@ -375,7 +375,7 @@ final class MacModel: ObservableObject {
             try await answer(p, .saved(true))
             _ = try await follow(p) { _ in }
             highlightAdd = true
-            return String(localized: "The group is made: this Mac is its main device. Add a device with the + button.")
+            return String(localized: "The group is made: this device is its main device. Add a device with the + button.")
         }
     }
 
@@ -420,7 +420,7 @@ final class MacModel: ObservableObject {
                 await close(p)
                 throw error
             }
-            return String(localized: "This Mac is the group's main device now.")
+            return String(localized: "This device is the group's main device now.")
         }
     }
 
@@ -452,7 +452,7 @@ final class MacModel: ObservableObject {
                 await close(p)
                 throw error
             }
-            return String(localized: "The group is restored: this Mac is its main device, and every device stays.")
+            return String(localized: "The group is restored: this device is its main device, and every device stays.")
         }
     }
 
@@ -538,7 +538,7 @@ final class MacModel: ObservableObject {
             do {
                 let r = try await engine.call(.groupLeave(l))
                 guard removingAll, case let .groupLeave(left)? = r else {
-                    return String(localized: "Left the group. This Mac can join a group again.")
+                    return String(localized: "Left the group. This device can join a group again.")
                 }
                 let missed = left.removed.filter { !left.reached.contains($0) }
                 if missed.isEmpty { return String(localized: "Left the group. Every other device was removed.") }
@@ -685,7 +685,7 @@ final class MacModel: ObservableObject {
         if !on, forMS > 0 { s.forMs = UInt64(forMS) }
         await change(.clipSync(s), done: on
             ? String(localized: "Sync is on here: copies go to the group and come from it.")
-            : String(localized: "Sync is off here: the clipboard is this Mac's own."))
+            : String(localized: "Sync is off here: the clipboard is this device's own."))
     }
 
     /// On an admin: mutes a device for the whole group, for forMS
@@ -1223,7 +1223,7 @@ final class MacModel: ObservableObject {
     nonisolated static func summary(_ error: Error) -> (String, String) {
         switch error {
         case Control.Failure.notRunning(let why):
-            return (String(localized: "The CBB service is not running on this Mac. Install it, or start it with sudo launchctl kickstart system/tools.cbb."), why)
+            return (String(localized: "The CBB service is not running on this device. Install it, or start it with sudo launchctl kickstart system/tools.cbb."), why)
         case Control.Failure.denied:
             return (String(localized: "No permission to use the service: add your user to the _cbb group and log in again."), "EACCES")
         case Control.Failure.refused(let text, let detail):

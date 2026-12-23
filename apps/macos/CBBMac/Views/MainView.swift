@@ -488,7 +488,7 @@ private struct LeaveDialog: ViewModifier {
             }
         } message: {
             if names.isEmpty {
-                Text("This Mac's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
+                Text("This device's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
             } else {
                 Text("This device is the group's main device, so leaving removes every other device first: \(names.formatted(.list(type: .and))). Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.")
             }

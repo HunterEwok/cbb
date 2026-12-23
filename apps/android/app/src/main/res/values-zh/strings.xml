@@ -501,6 +501,7 @@
     <string name="theme_light">浅色</string>
     <string name="theme_liquid">液态玻璃</string>
     <string name="theme_material">Material You</string>
+    <string name="theme_paper">纸张</string>
     <string name="theme_precise">精确</string>
     <string name="theme_retro">复古</string>
     <string name="theme_soft">柔和</string>

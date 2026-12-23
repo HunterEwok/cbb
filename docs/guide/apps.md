@@ -183,8 +183,8 @@ the app also asks to renew the group's server credentials for sync over the inte
 Basic settings appear first on the **Settings** screen:
 
 - **Appearance and theme:** Choose **System**, **Dark**, or **Light** appearance and one of
-  **eleven themes** (Chalkboard, Blueprint, Precise, Glass, Soft, Swiss, Hardware, Art Deco,
-  Liquid Glass, Terminal, and Retro). Android 12 and later also offer **Material You** (wallpaper
+  **twelve themes** (Chalkboard, Blueprint, Precise, Glass, Soft, Swiss, Hardware, Art Deco,
+  Liquid Glass, Terminal, Retro, and Paper). Android 12 and later also offer **Material You** (wallpaper
   colors); Aurora OS follows the system ambience.
 - **Language:** Follow the system language or choose from eight languages: English, Chinese
   (Simplified), Spanish, Russian, Arabic, Swahili, Hebrew, and Hindi. Arabic and Hebrew lay out
@@ -281,7 +281,7 @@ Both desktop apps provide:
   system confirmation (Touch ID, Windows Hello, or polkit).
 - **Remote paste on macOS:** The Mac app acts as the remote paste receiver while open, once you
   grant it Accessibility permission in **System Settings > Privacy & Security > Accessibility**.
-- **Settings:** Appearance, all eleven themes, eight languages, **Open at sign-in**, **Advanced
+- **Settings:** Appearance, all twelve themes, eight languages, **Open at sign-in**, **Advanced
   settings** (on the tray app including **Why it does not sync**), and **Show error details**
   (seven clicks on the version). The Mac app has the same two round buttons and the same connection
   symbol at the bottom of its window as the iPhone (point at the symbol to read why, click it for

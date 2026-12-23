@@ -17,7 +17,7 @@ system architecture and the core ABI, see [Design](design.md) and
   and otherwise takes one tap or gesture (home-screen widgets, Shortcuts, Share sheets, Quick
   Settings, or Control Center). Adding a device uses a QR scan with a 6-digit fallback when no
   camera is available.
-- **Shared visual system.** Eleven themes defined once in `apps/design/tokens.json` (default:
+- **Shared visual system.** Twelve themes defined once in `apps/design/tokens.json` (default:
   **Chalkboard**) with monospaced type for codes, device IDs, and fingerprints, WCAG AA contrast
   (4.5:1) across every palette, and reduced motion honored across platforms.
 - **Native UI layers over a shared core.** SwiftUI on iOS, watchOS, and macOS; Jetpack Compose on
@@ -232,7 +232,7 @@ In the user interface, the device that holds the group's root key is called the 
 5. **Settings.** Organized into basic settings first and an **Advanced settings** switch for
    less common controls:
    - **Basic settings:** Appearance (**System**, **Dark**, **Light**) icons, language selector, and
-     the **11 themes** (iOS and Android; Aurora OS follows system ambience and omits the theme
+     the **12 themes** (iOS and Android; Aurora OS follows system ambience and omits the theme
      selector), **Notifications**, **Apple Watch** / **Wear OS watch** (on main device when
      applicable), **Recovery key** (main device, Android and HarmonyOS; the iPhone shows the key
      only once, when the group is made) or **Move the group to this phone** (other devices; among the advanced settings on iPhone, iPad and Mac), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
@@ -245,7 +245,7 @@ In the user interface, the device that holds the group's root key is called the 
      while iOS does not let the app notify: the first press asks iOS, a later one opens the app's
      page in iOS's settings, where notifications also turn off. **Advanced settings** has the event
      switches (**Notify me when**), the group's settings, **Move the group to this phone** (on the
-     Mac **Move the group to this Mac**, also among the advanced ones). Why it does not sync
+     Mac **Move the group to this device**, also among the advanced ones). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
    - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Group** (on Aurora OS outside
      **Advanced settings**; admins: **Copy lifetime** and **Secret lifetime**, D-129; main device:
@@ -860,8 +860,8 @@ polls status and devices every 4 seconds.
   `cbb invite -for 1h -app FILE -answers FILE`, displays the QR code and text, prompts with the
   joiner's fingerprint, and writes the decision to the answers file.
 - **Settings (`SettingsView.swift`):** Sheet (opened from menu bar or `Command-,`), laid out as the
-  iPhone's, with appearance icons, **11 themes** (shared `Theme.swift` and `Tokens.swift`), language
-  (`AppleLanguages`, applied on reopen), **Open at sign-in**, **Move the group to this Mac** via
+  iPhone's, with appearance icons, **12 themes** (shared `Theme.swift` and `Tokens.swift`), language
+  (`AppleLanguages`, applied on reopen), **Open at sign-in**, **Move the group to this device** via
   `cbb recovery -leave … -yubikey` when it is not the main device, **Advanced settings** (remote
   paste permission status, and for admins **Copy lifetime**, **Secret lifetime** [`cbb ttl`], and
   on the main device **Require attestation** [`cbb keys`]), and
@@ -917,7 +917,7 @@ clipboard agent keep syncing independently.
   (switched automatically with taskbar theme) and white or black 48 px `.png` files on Linux
   (selected once at startup from the desktop portal's `org.freedesktop.appearance` `color-scheme`).
 - **Settings (`frontend/app.js`, `desk.go`):** Stored in `<UserConfigDir>/cbb/desktop.json`.
-  Includes appearance icons, language selector (English plus `frontend/l10n/`), **11 themes**
+  Includes appearance icons, language selector (English plus `frontend/l10n/`), **12 themes**
   (`frontend/tokens.js`), **Open at sign-in** (`cbb-tray.desktop` with `Hidden=true` in the user's
   autostart directory on Linux; `StartupApproved\Run` `"cbb tray"` on Windows), **Advanced
   settings** (Why it does not sync, **Move the
@@ -1476,9 +1476,9 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
 
 ## Themes
 
-- **Eleven themes** defined in `apps/design/tokens.json`: **Chalkboard** (`board`, default—matching
+- **Twelve themes** defined in `apps/design/tokens.json`: **Chalkboard** (`board`, default—matching
   the website), **Blueprint**, **Precise**, **Glass**, **Soft**, **Swiss**, **Hardware**,
-  **Art Deco**, **Liquid Glass**, **Terminal**, and **Retro**.
+  **Art Deco**, **Liquid Glass**, **Terminal**, **Retro**, and **Paper**.
 - Each theme specifies style tokens (display/body/mono fonts, corner radii for buttons/cards/tiles/chips,
   stroke width, material [`flat`, `glass`, `liquid`, `metal`], optional surface grid, dashed
   inactive lines, uppercase small labels) plus separate `dark` and `light` palettes. Appearance

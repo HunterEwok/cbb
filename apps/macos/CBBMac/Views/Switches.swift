@@ -174,9 +174,9 @@ struct RecoverySheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
-            Text(model.inGroup ? "Move the group to this Mac" : "Restore a group").font(.title2.weight(.semibold))
+            Text(model.inGroup ? "Move the group to this device" : "Restore a group").font(.title2.weight(.semibold))
             if model.inGroup {
-                Text("Type the key from the sheet, or paste its QR code's text. This Mac becomes the group's main device at once.")
+                Text("Type the key from the sheet, or paste its QR code's text. This device becomes the group's main device at once.")
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Who stays in the group").font(.headline)
@@ -203,7 +203,7 @@ struct RecoverySheet: View {
                     RecoveryKeyField($key)
                 }
             } else {
-                Text("Type the key from the sheet, or paste its QR code's text. This Mac becomes the group's main device, and every device stays. A device of the group must be on, on the same network as this Mac.")
+                Text("Type the key from the sheet, or paste its QR code's text. This device becomes the group's main device, and every device stays. A device of the group must be on, on the same network as this device.")
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
                 Toggle(isOn: $card) { Text("Use a YubiKey instead") }
@@ -222,7 +222,7 @@ struct RecoverySheet: View {
                         let (s, out, c) = (secret, Array(leave), card)
                         dismiss()
                         Task { await model.recover(s, leave: out, card: c) }
-                    } label: { Text("Make this Mac the main device") }
+                    } label: { Text("Make this device the main device") }
                         .keyboardShortcut(.defaultAction)
                         .disabled(secret.isEmpty || model.busy)
                 } else {

@@ -97,7 +97,7 @@ unticked device is excluded and refused by the group.
      ```
 
    Repeat `-leave NAME` for each device you want to exclude. You can also start this flow in the
-   Mac app or tray app with **Move the group to this Mac** / **Move the group to this computer**.
+   Mac app or tray app with **Move the group to this device** / **Move the group to this computer**.
 2. Review who stays and who leaves, confirm, and then type the recovery key from the sheet on
    standard input (or enter the YubiKey's PIN and touch it when it blinks).
 
