@@ -20,7 +20,7 @@ pub(super) const PATIENCE: Duration = Duration::from_secs(60);
 pub(super) struct World {
     pub svc: Arc<Service>,
     pub dir: PathBuf,
-    pub group: Group,
+    pub group: Group<'static>,
     /// What this computer told the others to do.
     pub orders: Vec<Order>,
     me: usize,
@@ -65,7 +65,7 @@ impl World {
         w
     }
 
-    fn open(name: &str, group: Group, me: usize, member: bool) -> World {
+    fn open(name: &str, group: Group<'static>, me: usize, member: bool) -> World {
         let dir = std::env::temp_dir().join(format!("cbb-svc-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();

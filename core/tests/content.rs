@@ -91,7 +91,7 @@ fn bytes(length: usize, seed: u32) -> Vec<u8> {
 }
 
 struct Folder {
-    g: Group,
+    g: Group<'static>,
     shelves: [Shelf; 4],
     files: Vec<Vec<u8>>,
     media: Arc<Manifest>,

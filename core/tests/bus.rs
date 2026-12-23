@@ -4,6 +4,7 @@
 //! Devices of a group exchange a text copy over the real bus: the group of
 //! testdata/bus, with a network and a clock of the test.
 
+#[allow(dead_code, reason = "the tests of troubles.rs use the rest of it")]
 mod group;
 
 use cbb_core::bus::DeviceId;

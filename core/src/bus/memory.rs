@@ -130,7 +130,10 @@ const ADDRESSES: u32 = 4;
 /// Changes of the group's owner key after which its host still brings along a
 /// device that slept through them; one that missed more joins again. A move
 /// of the host takes two.
-const KEPT_EPOCHS: u32 = 16;
+pub(crate) const KEPT_EPOCHS: u32 = 16;
+/// Changes of the owner key after which the host still tells such a device
+/// that it cannot bring it along. One that missed more hears nothing.
+const TOLD_EPOCHS: u32 = 64;
 /// Copied keys a core keeps the evidence of.
 const COPIED_KEYS: u32 = 4;
 
@@ -157,7 +160,7 @@ impl Plan {
             max_addresses_per_peer: ADDRESSES,
             // A device that may become the host keeps them before it is.
             kept_owner_key_updates: if room.host { KEPT_EPOCHS } else { 0 },
-            max_hosted_epochs: if room.host { KEPT_EPOCHS } else { 0 },
+            max_hosted_epochs: if room.host { TOLD_EPOCHS } else { 0 },
             // Admitting a device is not built yet.
             ..Limits::default()
         };

@@ -133,6 +133,8 @@ These variables do not affect standard installations. See
 | `CBB_SOURCE` | Rust core build | Commit identifier reported by the core's `version` call ([The core's entry point](../core-api.md)). |
 | `CBB_STORE_SCREENSHOTS` | Android unit tests | Any value draws the Android stores' screenshots into fastlane's `images` (`StoreScreenshotsTest`, [Store pictures](../maintainers/store-pictures.md#store-pictures)); skipped when unset. |
 | `CBB_TEAM` | `apps/ios/device.sh` | 10-character Apple Team ID for signing local iOS builds (defaults to Xcode's signed-in Personal Team). |
+| `CBB_SIM_FIRST`, `CBB_SIM_RUNS` | `cbb-core` simulation | The first number and how many runs the [simulation](../testing.md#the-simulation) makes (from 1, 40 runs by default). |
+| `CBB_SIM_RUN` | `cbb-core` simulation | Repeats the run with this number and, if it fails, shows every message and the logs. |
 | `CBB_TEST_ACTIONS` | `cbb` (`testhooks` build only) | Directory simulating quick actions (`refuse-NAME` refuses an action; other presets log to `ran`). Ignored in release builds. |
 | `CBB_TEST_AHEAD_FILE` | `cbb` (`testhooks` build only) | File holding wall-clock offset in milliseconds, re-read dynamically during tests. Ignored in release builds. |
 | `CBB_TEST_APPLETV_NAME` | `cbb-helper` (`testhooks` build only) | Static Apple TV mDNS name used in tests instead of live browsing. Ignored in release builds. |

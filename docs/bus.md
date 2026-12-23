@@ -48,8 +48,8 @@ devices as it knows, 16 at least. The stack comes on top.
 
 | Devices of the group | A device that may be the host | Any other |
 |---|---|---|
-| 16 | 1.2 MiB | 0.6 MiB |
-| 256 | 5.8 MiB | 2.7 MiB |
+| 16 | 1.4 MiB | 0.6 MiB |
+| 256 | 5.9 MiB | 2.7 MiB |
 | 4,096 | 84 MiB | 37 MiB |
 | 65,535 | 2.7 GiB | 0.6 GiB |
 
@@ -297,6 +297,14 @@ sessions. `member` sends them again when a path to the device comes back. After 
 5 seconds, then twice as long each time, up to 60. The bus takes each message once, however often it
 comes.
 
+A session that cannot begin, because its record is not written or the device key does not sign its
+announcement, begins anew a minute later. So does one in which the device key refused to sign an
+answer to another device: the bus makes no other answer in it.
+
+A group that changes just while two members begin a pipe can keep them apart until the next session
+of either: the bus of one discards the answer of the other as one of an earlier group state, and makes
+no new one. The simulation allows this one case (`apart` in `core/tests/sim/mod.rs`).
+
 ## The end of a group and a new owner key
 
 - **A closed group.** Every device says that the group ended (`Stopped`, `GroupClosed`), also after a
@@ -306,7 +314,8 @@ comes.
   which gives it the group state of that epoch. The host brings along a device that slept through up
   to 16 of them. A move of the host takes two. One that missed more waits (`Behind`): it exchanges
   nothing, the person sees the group as stopped, and the log names the cause. Its host tells it so
-  again after each start. To exchange again it joins as a new device. Only the host it knows can tell
+  again after each start, for up to 64 missed keys; after more the device hears nothing and waits for
+  its host (`Host`). To exchange again it joins as a new device. Only the host it knows can tell
   it. If the group has another host by then, the device goes on waiting for the old one (`Host`).
 - **Another host.** A device that is the host no longer goes on as a member.
 

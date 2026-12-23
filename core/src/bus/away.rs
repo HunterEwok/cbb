@@ -58,7 +58,7 @@ fn token(v: &Value<'_>) -> Option<Token> {
 
 fn random() -> Result<Token, Error> {
     let mut t = Zeroizing::new([0; 32]);
-    getrandom::fill(t.as_mut_slice()).map_err(|e| Error::Random(e.to_string()))?;
+    crate::random::fill(t.as_mut_slice()).map_err(|e| Error::Random(e.to_string()))?;
     Ok(t)
 }
 

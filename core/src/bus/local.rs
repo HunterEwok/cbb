@@ -125,7 +125,7 @@ pub struct Local {
 
 fn random() -> Result<Secret, Error> {
     let mut secret = Zeroizing::new([0u8; 32]);
-    getrandom::fill(secret.as_mut_slice()).map_err(|e| Error::Random(format!("{e}")))?;
+    crate::random::fill(secret.as_mut_slice()).map_err(|e| Error::Random(format!("{e}")))?;
     Ok(secret)
 }
 

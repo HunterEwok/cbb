@@ -156,7 +156,7 @@ impl Drop for Folder {
 struct App {
     d: Arc<Dispatcher>,
     engine: Arc<Cpb>,
-    group: Group,
+    group: Group<'static>,
     me: usize,
     around: Around,
     events: Arc<Mutex<Vec<E>>>,
@@ -219,7 +219,7 @@ impl App {
         App { _content: Some(content), ..App::open(group, me, Some(Ok(start))) }
     }
 
-    fn open(group: Group, me: usize, start: Option<Result<Start, api::Error>>) -> App {
+    fn open(group: Group<'static>, me: usize, start: Option<Result<Start, api::Error>>) -> App {
         let events = Arc::new(Mutex::new(Vec::<E>::new()));
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let around = Around::default();

@@ -1,0 +1,382 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! Troubles the simulation found (docs/testing.md, "The simulation"), each in
+//! its shortest form on the group of testdata/bus.
+
+#[allow(dead_code, reason = "the tests of bus.rs use the rest of it")]
+mod group;
+
+use cbb_core::bus::member::Waiting;
+use cbb_core::bus::switch::Off;
+use cbb_core::bus::transport::Flying;
+use cpb::device::names::StopReason;
+use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO};
+
+const MINUTE: u64 = 60_000;
+const HOUR: u64 = 60 * MINUTE;
+
+/// The next copy of `from` reaches `to`.
+#[track_caller]
+fn reaches(g: &mut Group, from: usize, to: usize) {
+    let text = format!("copied at {}", g.now);
+    g.copy(from, &text);
+    g.pass(MINUTE);
+    assert_eq!(g.shown(to), Some(text), "{}", g.log(to));
+}
+
+/// What `from` sends to `to` next, taken off the network.
+fn taken(g: &mut Group, from: usize, to: usize) -> Vec<Flying> {
+    let now = g.now;
+    g.member(from).drive(now).unwrap();
+    let (from, to) = (g.ids[from], g.ids[to]);
+    g.net.take_held().into_iter().filter(|m| (m.from, m.to) == (from, to)).collect()
+}
+
+/// An older message still moves while a later one stalls: the device sleeps
+/// until the older one stalls as well.
+#[test]
+fn a_stalled_message_waits_for_an_older_one_without_a_busy_loop() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.net.hold();
+    let long = "0123456789abcdef".repeat(2_000);
+    g.copy(ONE, &long);
+    let older = taken(&mut g, ONE, HOST);
+    g.copy(ONE, &long);
+    let later = taken(&mut g, ONE, HOST);
+    for m in older[..2].iter().chain(&later[..2]) {
+        g.net.deliver(m);
+    }
+    let now = g.now;
+    g.member(HOST).drive(now).unwrap();
+    g.net.deliver(&older[2]);
+    let due = g.member(HOST).drive(now + 20_000).unwrap().unwrap();
+    assert!(due > now + 20_000);
+    let due = g.member(HOST).drive(now + 31_000).unwrap().unwrap();
+    assert!(due > now + 31_000, "due {} ms ago", now + 31_000 - due);
+}
+
+/// A session ends while the disk is full: the device begins the next one as
+/// soon as there is room, without a start.
+#[test]
+fn a_session_whose_record_is_not_written_begins_a_little_later() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.pass(HOUR - 5 * MINUTE);
+    g.records[ONE].fail(Some(28));
+    g.pass(10 * MINUTE);
+    g.records[ONE].fail(None);
+    g.pass(2 * MINUTE);
+    assert_eq!(g.member(ONE).waiting(), None, "{}", g.log(ONE));
+    reaches(&mut g, ONE, TWO);
+}
+
+/// The same when the device key refuses to sign the announcement.
+#[test]
+fn a_session_whose_announcement_is_not_signed_begins_a_little_later() {
+    let mut g = Group::with(&[HOST, ONE, OUTSIDE]);
+    g.pass(HOUR - 5 * MINUTE);
+    *g.element.lock().unwrap() = Says::No;
+    g.pass(10 * MINUTE);
+    *g.element.lock().unwrap() = Says::Yes;
+    g.pass(2 * MINUTE);
+    assert_eq!(g.member(OUTSIDE).waiting(), None, "{}", g.log(OUTSIDE));
+    reaches(&mut g, OUTSIDE, ONE);
+}
+
+/// The device key signs the announcement and then refuses the answer to
+/// another device: the two hear each other in a session that begins a little
+/// later.
+#[test]
+fn an_answer_that_is_not_signed_is_made_a_little_later() {
+    let mut g = Group::with(&[HOST, OUTSIDE]);
+    *g.element.lock().unwrap() = Says::No;
+    g.start(ONE).unwrap();
+    g.pass(10_000);
+    *g.element.lock().unwrap() = Says::Yes;
+    g.pass(2 * MINUTE);
+    reaches(&mut g, ONE, OUTSIDE);
+    reaches(&mut g, OUTSIDE, ONE);
+}
+
+/// The person confirms a signature long after the session it was for.
+#[test]
+fn a_signature_that_comes_too_late_does_no_harm() {
+    let mut g = Group::with(&[HOST, OUTSIDE]);
+    *g.element.lock().unwrap() = Says::Nothing;
+    g.start(ONE).unwrap();
+    g.pass(2 * HOUR);
+    *g.element.lock().unwrap() = Says::Yes;
+    g.pass(5 * MINUTE);
+    assert!(g.log(OUTSIDE).contains("came too late"), "{}", g.log(OUTSIDE));
+    reaches(&mut g, ONE, OUTSIDE);
+}
+
+/// The device key refuses, and the group is over for the device before it
+/// tries again.
+#[test]
+fn a_device_of_a_closed_group_begins_no_session_again() {
+    let mut g = Group::with(&[HOST, OUTSIDE]);
+    *g.element.lock().unwrap() = Says::No;
+    g.start(ONE).unwrap();
+    g.pass(10_000);
+    let closure = g.closure();
+    g.give(OUTSIDE, &closure);
+    g.pass(2 * MINUTE);
+    assert_eq!(g.member(OUTSIDE).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)));
+}
+
+/// The host has no way for it, but tells it so.
+#[test]
+fn a_device_that_slept_through_64_owner_keys_hears_of_it() {
+    for (keys, waiting) in [(64, Waiting::Behind), (65, Waiting::Host)] {
+        let mut g = Group::with(&[HOST, ONE]);
+        g.stop(ONE);
+        g.change_owner_key(keys);
+        g.start(HOST).unwrap();
+        g.start(ONE).unwrap();
+        g.pass(MINUTE);
+        assert_eq!(g.member(ONE).waiting(), Some(waiting), "{keys} keys");
+    }
+}
+
+/// A device that was removed, and one of a closed group, start and say so.
+#[test]
+fn a_device_whose_group_is_over_starts_and_says_why() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.stop(HOST);
+    g.stop(TWO);
+    g.owner(Change::Keys(EPOCH + 1)).unwrap();
+    let one = g.ids[ONE];
+    g.owner(Change::Remove(one)).unwrap();
+    g.start(HOST).unwrap();
+    g.pass(MINUTE);
+    let closure = g.closure();
+    g.start(TWO).unwrap();
+    g.give(TWO, &closure);
+    g.pass(MINUTE);
+    for (d, why) in [(ONE, StopReason::Removed), (TWO, StopReason::GroupClosed)] {
+        assert_eq!(g.member(d).waiting(), Some(Waiting::Stopped(why)), "{}", g.log(d));
+        g.start(d).unwrap();
+        g.settle();
+        assert_eq!(g.member(d).waiting(), Some(Waiting::Stopped(why)), "after a start: {}", g.log(d));
+    }
+}
+
+/// The host changed too many keys while the device was in its session.
+#[test]
+fn a_device_left_behind_in_its_session_says_so_at_once() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.net.part(g.ids[HOST], g.ids[ONE], true);
+    g.change_owner_key(20);
+    g.start(HOST).unwrap();
+    g.net.part(g.ids[HOST], g.ids[ONE], false);
+    g.pass(MINUTE);
+    assert_eq!(g.member(ONE).waiting(), Some(Waiting::Behind), "{}", g.log(ONE));
+}
+
+/// The host could not write down that a device has the local secret, and
+/// before it tries again another device takes the secret.
+#[test]
+fn a_host_with_a_full_disk_waits_before_it_tries_again() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.records[HOST].fail(Some(28));
+    g.pass(15_000);
+    g.start(TWO).unwrap();
+    // Group::pass fails when a device asks for the time that is.
+    g.pass(5 * MINUTE);
+    g.records[HOST].fail(None);
+    reaches(&mut g, HOST, TWO);
+}
+
+/// The host starts again in a new epoch, and everything it says of it is
+/// lost, while its path never goes away for the device.
+#[test]
+fn a_device_hears_of_a_new_epoch_whose_first_messages_were_lost() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.stop(HOST);
+    g.owner(Change::Keys(EPOCH + 1)).unwrap();
+    g.start(HOST).unwrap();
+    g.net.lose(8);
+    g.settle();
+    g.pass(5 * MINUTE);
+    assert_eq!(g.member(ONE).standing().group.0, EPOCH + 1, "{}", g.log(ONE));
+    reaches(&mut g, HOST, ONE);
+}
+
+/// A device that turned its exchange off gets no newer copy, and the one
+/// that was on its way to it is over.
+#[test]
+fn a_copy_whose_place_is_taken_is_not_due_any_more() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.net.hold();
+    g.copy(ONE, "the first");
+    // It is lost on its way to the other device.
+    assert!(!taken(&mut g, ONE, TWO).is_empty());
+    g.net.release(true);
+    let now = g.now;
+    g.member(TWO).turn(now, Some(Off::default())).unwrap();
+    g.settle();
+    g.copy(ONE, "the second");
+    // Group::pass fails when a device asks for the time that is.
+    g.pass(10 * MINUTE);
+    assert_eq!(g.shown(TWO), None);
+}
+
+/// The host does not get "I have everything" from a device whose certificate
+/// was lost: it repeats it.
+#[test]
+fn a_lost_certificate_comes_again() {
+    for lost in 0..12 {
+        let mut g = Group::with(&[HOST, ONE]);
+        g.net.hold();
+        g.start(TWO).unwrap();
+        // One message of the host is lost, wherever it stands.
+        let mut seen = 0;
+        for _ in 0..40 {
+            let now = g.now;
+            for d in [HOST, ONE, TWO] {
+                g.member(d).drive(now).unwrap();
+            }
+            for m in g.net.take_held() {
+                if (m.from, m.to) == (g.ids[HOST], g.ids[TWO]) {
+                    seen += 1;
+                    if seen == lost + 1 {
+                        continue;
+                    }
+                }
+                g.net.deliver(&m);
+            }
+        }
+        g.net.release(false);
+        g.pass(2 * MINUTE);
+        assert_eq!(g.member(TWO).waiting(), None, "message {lost} lost: {}", g.log(TWO));
+    }
+}
+
+/// A number of a copy that is not on the disk is said to nobody: after a
+/// start the device gives it again.
+#[test]
+fn a_copy_number_that_was_not_written_is_not_said() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.records[ONE].fail(Some(28));
+    let now = g.now;
+    g.member(ONE).copy(now, zeroize::Zeroizing::new("not written".into())).unwrap_err();
+    g.path(ONE, false);
+    g.settle();
+    g.path(ONE, true);
+    g.pass(MINUTE);
+    g.records[ONE].fail(None);
+    g.start(ONE).unwrap();
+    g.settle();
+    reaches(&mut g, ONE, HOST);
+}
+
+/// Somebody sends the host an old announcement of a device, and it answers
+/// with the later one it holds. What it keeps to repeat to the device stays.
+#[test]
+fn an_announcement_sent_back_takes_no_place_of_an_answer() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.stop(TWO);
+    g.net.hold();
+    g.start(TWO).unwrap();
+    let old = taken(&mut g, TWO, HOST);
+    g.net.release(true);
+    g.start(TWO).unwrap();
+    g.net.hold();
+    let new = taken(&mut g, TWO, HOST);
+    for m in &new {
+        g.net.deliver(m);
+    }
+    let now = g.now;
+    // The answer of the host is lost.
+    g.member(HOST).drive(now).unwrap();
+    g.net.take_held();
+    for m in &old {
+        g.net.deliver(m);
+    }
+    g.member(HOST).drive(now).unwrap();
+    g.net.take_held();
+    g.net.release(true);
+    g.pass(2 * MINUTE);
+    assert_eq!(g.member(TWO).waiting(), None, "{}", g.log(TWO));
+}
+
+/// The closure is lost on its way to the others, and the owner changed the
+/// key many times while a device slept: the host brings it all.
+#[test]
+fn the_host_of_a_closed_group_repeats_that_it_is_closed() {
+    for keys in [0, 16] {
+        let mut g = Group::with(&[HOST, ONE]);
+        g.stop(ONE);
+        g.change_owner_key(keys);
+        g.start(HOST).unwrap();
+        let closure = g.closure_in(EPOCH + keys);
+        g.start(ONE).unwrap();
+        g.give(HOST, &closure);
+        g.net.lose(6);
+        g.settle();
+        g.pass(5 * MINUTE);
+        let closed = Some(Waiting::Stopped(StopReason::GroupClosed));
+        assert_eq!(g.member(ONE).waiting(), closed, "after {keys} keys: {}", g.log(ONE));
+    }
+}
+
+/// The group changes while the answer of a device to the host is lost: the
+/// device still repeats it.
+#[test]
+fn an_answer_to_the_host_is_repeated_after_the_group_changed() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.stop(HOST);
+    g.owner(Change::Keys(EPOCH + 1)).unwrap();
+    g.start(HOST).unwrap();
+    g.pass(MINUTE);
+    g.stop(HOST);
+    let two = g.ids[TWO];
+    g.owner(Change::Remove(two)).unwrap();
+    g.start(HOST).unwrap();
+    // The answer of the device to the new session of the host is lost, and
+    // the new state of the group comes.
+    g.net.hold();
+    let hello = taken(&mut g, HOST, ONE);
+    for m in &hello {
+        g.net.deliver(m);
+    }
+    let host = g.ids[HOST];
+    for _ in 0..10 {
+        let now = g.now;
+        for d in [HOST, ONE] {
+            g.member(d).drive(now).unwrap();
+        }
+        for m in g.net.take_held() {
+            // An answer: an announcement with a line for one device.
+            let answer = m.to == host && m.bytes[2] == 24 && m.bytes.len() > 7_000;
+            if !answer {
+                g.net.deliver(&m);
+            }
+        }
+    }
+    g.net.release(false);
+    g.pass(5 * MINUTE);
+    assert_eq!(g.member(ONE).waiting(), None, "{}", g.log(ONE));
+    reaches(&mut g, ONE, HOST);
+}
+
+/// What a device said before it turned its exchange on comes after what it
+/// said since.
+#[test]
+fn an_old_word_that_comes_late_does_not_turn_the_exchange_off() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.net.hold();
+    let now = g.now;
+    g.member(ONE).turn(now, Some(Off::default())).unwrap();
+    let old = taken(&mut g, ONE, HOST);
+    assert!(!old.is_empty());
+    g.net.release(true);
+    g.member(ONE).turn(now, None).unwrap();
+    g.settle();
+    for m in &old {
+        g.net.deliver(m);
+    }
+    g.settle();
+    reaches(&mut g, HOST, ONE);
+}
