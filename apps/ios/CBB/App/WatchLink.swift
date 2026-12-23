@@ -203,8 +203,20 @@ final class WatchLink: NSObject {
             }
         }
         s.sync = s.hasGroup ? model.syncOff == nil : nil
+        s.why = s.hasGroup ? model.warnings : nil
         s.theme = UserDefaults.standard.string(forKey: ThemeChoice.key) ?? Tokens.themes[0].name
+        s.dark = dark()
         return s
+    }
+
+    /// Whether the app shows the theme's dark colours: as the person chose,
+    /// else as the system has it now, which the window's own choice does not
+    /// change on its scene.
+    private static func dark() -> Bool {
+        let chosen = Appearance(rawValue: UserDefaults.standard.string(forKey: Appearance.key) ?? "") ?? .system
+        if let scheme = chosen.scheme { return scheme == .dark }
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        return (scene?.traitCollection ?? .current).userInterfaceStyle != .light
     }
 }
 
@@ -561,8 +573,8 @@ extension WatchLink: WCSessionDelegate {
         session.activate()
     }
 
-    /// The watch's two switches, the same as Home's: the house (sync) and
-    /// the globe (over the internet); and the actions it signs.
+    /// The watch's two switches, the same as Home's, CBB and Internet; its
+    /// ask for the state as it is now; and the actions it signs.
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         nonisolated(unsafe) let reply = replyHandler
         if let d = message[WatchState.signKey] as? Data {
@@ -597,6 +609,14 @@ extension WatchLink: WCSessionDelegate {
             Task { @MainActor in
                 let model = AppModel.shared
                 model.turnSync(on)
+                reply(Self.state(model).data)
+            }
+            return
+        }
+        if message[WatchState.refreshKey] != nil {
+            Task { @MainActor in
+                let model = AppModel.shared
+                await model.refresh()
                 reply(Self.state(model).data)
             }
             return

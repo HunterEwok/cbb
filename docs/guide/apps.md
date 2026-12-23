@@ -242,9 +242,13 @@ The **Apple Watch**, **Wear OS**, and **HarmonyOS watch** apps work through thei
 and never hold your clipboard. Each watch app displays:
 
 - How many devices are online and the device list (organized by your phone's collections)
-- Recent group events
-- Your phone's **Sync** (house) and **Internet** (globe) switches, called **Local network** and
-  **Internet** on Apple Watch
+- Recent group events (Wear OS and HarmonyOS watches)
+- Your phone's **Sync** (house) and **Internet** (globe) switches
+
+Apple Watch shows your iPhone's colors and has two pages. The first has the same connection symbol
+as the iPhone, how many devices are online, and two buttons: a power symbol for CBB on your iPhone
+and a globe for **Internet**. If something is wrong, it says what; tap the symbol for more. Turn the
+Digital Crown for the devices.
 
 On Apple Watch every device opens its card, where the iPhone's admin and hub actions (make it an
 admin or a hub, or take that back) ask your iPhone to do them; open CBB on the iPhone if it says

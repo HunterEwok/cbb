@@ -15,7 +15,7 @@ import { preferences } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { Errors } from '../core/Errors';
 import { t } from '../core/Text';
-import { decodeNote, decodeState, encode, WatchAsk, WatchNote, WatchState } from '../common/WatchState';
+import { decodeNote, decodeState, encode, shownOn, WatchAsk, WatchNote, WatchState } from '../common/WatchState';
 import { Wear } from '../common/Wear';
 import { makeKey, sign } from './AdminKey';
 
@@ -122,7 +122,7 @@ export class Link {
   private got(data: Uint8Array): void {
     const s = decodeState(data);
     if (s !== undefined) {
-      this.state = s;
+      this.state = shownOn(s, this.admitted?.device ?? '');
       this.fresh = true;
       this.asking = false;
       this.prefs?.putSync(KEPT, JSON.stringify(s));

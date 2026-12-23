@@ -11,7 +11,8 @@ import SwiftUI
 /// The screen "Why it does not sync" in the advanced settings (docs/apps.md,
 /// "Why it does not sync"): the reason that stops the most, large, with what
 /// to do, then the others. The core decides the reasons; the app only says
-/// each code in its words. The iPhone app and the Mac app share this file.
+/// each code in its words. The iPhone app, the Mac app and the watch share
+/// this file.
 struct WhyList: View {
     /// The reasons; nil while they are not known yet.
     let reasons: [WhyReason]?
@@ -71,8 +72,13 @@ struct WhyList: View {
                 a.font(.subheadline).foregroundStyle(palette.textDim)
             }
             if details {
-                Text(verbatim: [r.code, r.detail].compactMap { $0 }.joined(separator: ": "))
-                    .font(.caption.monospaced()).foregroundStyle(palette.textDim).textSelection(.enabled)
+                let words = Text(verbatim: [r.code, r.detail].compactMap { $0 }.joined(separator: ": "))
+                    .font(.caption.monospaced()).foregroundStyle(palette.textDim)
+                #if os(watchOS)
+                words
+                #else
+                words.textSelection(.enabled)
+                #endif
             }
         }
         .accessibilityElement(children: .combine)

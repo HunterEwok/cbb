@@ -229,6 +229,9 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The Apple Watch app has two pages: the first with the iPhone's connection symbol, how many devices
+  are online or what is wrong, and two large buttons for CBB and Internet; the second with the
+  devices and the rest. Its colours follow the iPhone's theme, light or dark.
 - Home on the iPhone and iPad and the Mac's window have two round buttons beside the count of
   devices online, a globe for Internet and a power symbol for CBB, struck through while off, instead
   of the switches **Local network** and **Internet**. Internet keeps its position while CBB is off.
@@ -522,6 +525,8 @@ All notable changes to cbb are documented in this file. The format follows
   The push server of 0.6 stays on release 0.6.3.
 
 ### Fixed
+- A watch no longer shows itself offline: on Apple Watch, Wear OS and HarmonyOS watches it is always
+  online to itself, and the Apple Watch app asks the iPhone for the state as it is now when it opens.
 - Turning CBB off and on again on the iPhone or the Mac no longer leaves Internet off.
 - On the iPad one press of an arrow key moves the choice by one device. A press could move it twice.
 - In a right-to-left language the left arrow goes on to the next tile and the right one goes back, on

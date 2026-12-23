@@ -138,6 +138,17 @@ export function signNotes(body: Uint8Array): WatchNote[] {
   return out;
 }
 
+// The state as the watch own shows it: a watch is always online to itself,
+// whatever the phone saw when it said so ("Online" in docs/api.md).
+export function shownOn(s: WatchState, own: string): WatchState {
+  const me = s.devices.find((d: WatchDevice) => d.id === own);
+  if (own.length > 0 && me !== undefined && !me.online) {
+    me.online = true;
+    s.online++;
+  }
+  return s;
+}
+
 // The state as one message: the events go first, then the devices from the
 // end, until it fits; more counts the devices left out.
 export function fit(s: WatchState): Uint8Array {

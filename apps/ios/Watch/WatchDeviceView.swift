@@ -25,6 +25,7 @@ struct WatchDeviceView: View {
                 Text("It is no longer in the group.").foregroundStyle(palette.textDim)
             }
         }
+        .modifier(WatchThemed())
         .navigationTitle(Text(verbatim: device?.name ?? ""))
         .disabled(model.acting)
         .confirmationDialog(Text(question), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
@@ -41,16 +42,12 @@ struct WatchDeviceView: View {
     @ViewBuilder private func card(_ d: WatchState.Device) -> some View {
         Section {
             HStack {
-                Image(systemName: d.symbol).foregroundStyle(palette.accent).accessibilityHidden(true)
+                Image(systemName: d.symbol).foregroundStyle(palette.accent).opacity(d.online ? 1 : 0.5)
+                    .accessibilityHidden(true)
                 Text(verbatim: d.name).font(.headline).lineLimit(2)
             }
             if let line = Self.line(d) { line.font(.caption).foregroundStyle(palette.textDim) }
-            HStack {
-                Circle().fill(d.online ? palette.accent : palette.textDim.opacity(0.4)).frame(width: 8, height: 8)
-                    .accessibilityHidden(true)
-                d.online ? Text("Online") : Text("Offline")
-            }
-            .font(.caption)
+            (d.online ? Text("Online") : Text("Offline")).font(.caption)
         }
         let can = model.actions(d)
         if model.acting {

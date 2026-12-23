@@ -100,7 +100,7 @@ class WearModel(private val context: Context, private val scope: CoroutineScope)
 
     private fun take(bytes: ByteArray?) {
         WatchState.decode(bytes)?.let {
-            state = it
+            state = it.on(WatchKey.admission(context)?.device)
             forgetIfLeft(it)
         }
         reachable = true

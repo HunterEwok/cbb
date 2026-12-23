@@ -108,8 +108,10 @@ struct RoundSwitch: View {
 
     let kind: Kind
     let on: Bool
-    var size: CGFloat = 44
+    var size: CGFloat = 44, symbol: CGFloat = 22
     let ink: Color, ground: Color
+    /// How much of it shows while it is disabled.
+    var disabled = 0.4
     let set: (Bool) -> Void
 
     var body: some View {
@@ -123,12 +125,12 @@ struct RoundSwitch: View {
                              with: .color(ink), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
                 }
             }
-            .frame(width: size / 2, height: size / 2)
+            .frame(width: symbol, height: symbol)
             .frame(width: size, height: size)
             .background(ground, in: Circle())
             .contentShape(Circle())
         }
-        .buttonStyle(RoundSwitchStyle())
+        .buttonStyle(RoundSwitchStyle(disabled: disabled))
         .accessibilityRepresentation {
             Toggle(isOn: Binding(get: { on }, set: { set($0) })) { title }
         }
@@ -155,9 +157,10 @@ struct RoundSwitch: View {
 
 /// Pale while it is disabled, and a little while it is pressed.
 private struct RoundSwitchStyle: ButtonStyle {
+    let disabled: Double
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+        configuration.label.opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : disabled)
     }
 }

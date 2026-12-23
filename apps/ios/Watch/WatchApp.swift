@@ -2,19 +2,27 @@
 
 import SwiftUI
 
-/// The Apple Watch app: the group's devices as the phone sees them, the
-/// latest events and the switch for sync over the internet (docs/apps.md,
-/// Apple Watch). It works only through the paired iPhone.
+/// The Apple Watch app: how the paired iPhone's exchange stands with its two
+/// switches, and the group's devices as the phone sees them (docs/apps.md,
+/// Apple Watch), in the colours the iPhone shows.
 @main
 struct WatchApp: App {
     @StateObject private var model = WatchModel()
 
+    @Environment(\.scenePhase) private var phase
+
     var body: some Scene {
+        let theme = ThemeChoice.theme(model.state.theme)
+        let palette = model.state.dark == false ? theme.light : theme.dark
         WindowGroup {
             WatchHome()
                 .environmentObject(model)
-                .environment(\.palette, ThemeChoice.theme(model.state.theme).dark)
-                .tint(ThemeChoice.theme(model.state.theme).dark.accent)
+                .environment(\.palette, palette)
+                .environment(\.colorScheme, palette.dark ? .dark : .light)
+                .tint(palette.accent)
+        }
+        .onChange(of: phase) { _, now in
+            if now == .active { model.refresh() }
         }
     }
 }

@@ -65,6 +65,13 @@ data class WatchState(
             return out
         }
 
+    /**
+     * This state as the watch [own] shows it: a watch is always online to
+     * itself, whatever the phone saw when it said so ("Online" in docs/api.md).
+     */
+    fun on(own: String?): WatchState =
+        if (own == null) this else copy(devices = devices.map { if (it.id == own) it.copy(online = true) else it })
+
     /** The watch's ask that the phone build the body of an emergency action (docs/protocol.md, section 10). */
     data class Ask(val action: String, val device: String, val name: String?, val watch: String) {
         fun encode(): ByteArray = JSONObject()

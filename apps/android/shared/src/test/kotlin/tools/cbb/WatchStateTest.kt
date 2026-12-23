@@ -38,6 +38,14 @@ class WatchStateTest {
     }
 
     @Test
+    fun theWatchIsOnlineToItself() {
+        fun d(id: String) = WatchState.Device(id, id, "watch", false)
+        val s = WatchState(true, listOf(d("watch"), d("mac")))
+        assertEquals(listOf(true, false), s.on("watch").devices.map { it.online })
+        assertEquals(s, s.on(null))
+    }
+
+    @Test
     fun certifying() {
         val r = WatchState.KeyRequest("ab".repeat(16), "Pixel Watch", byteArrayOf(1, 2, 3))
         assertEquals(r, WatchState.KeyRequest.decode(r.encode()))

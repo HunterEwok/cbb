@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBKit
 import Foundation
 
 /// What the phone tells its watch, through WatchConnectivity: the watch has
@@ -103,6 +104,27 @@ struct WatchState: Codable, Equatable {
     var details: Bool?
     /// The phone's theme, by its name in Tokens.themes.
     var theme = Tokens.themes[0].name
+    /// Whether the phone shows the theme's dark colours; nil from a phone
+    /// that did not say, which stands for dark.
+    var dark: Bool?
+    /// What stops the phone's exchange or a part of it, the first the worst,
+    /// as codes: the watch says them in its own language.
+    var why: [WhyReason]?
+
+    /// How the exchange stands, as the phone's Home shows it.
+    var connection: Connection {
+        Connection(syncOff: sync == false, reasons: why ?? [], internet: away.map { $0 != .off })
+    }
+
+    /// Whether each device is online where the watch knows better than the
+    /// phone's last word: the watch itself, own, always is; its phone is
+    /// while the two reach each other ("Online" in docs/api.md).
+    mutating func mark(own: String?, reachable: Bool) {
+        for i in devices.indices {
+            let online = devices[i].id == own || (devices[i].phone == true ? reachable : devices[i].online)
+            if devices[i].online != online { devices[i].online = online }
+        }
+    }
 
     static let key = "state"
     /// The watch's own context for its phone: its device ID in the group,
@@ -112,6 +134,9 @@ struct WatchState: Codable, Equatable {
     static let awayKey = "away"
     /// The message that turns the phone's sync on or off.
     static let syncKey = "sync"
+    /// The watch's ask for the state as it is now: the phone's last context
+    /// may be from before the watch's app opened.
+    static let refreshKey = "refresh"
 
     /// The root phone's ask that the watch make its key (docs/protocol.md,
     /// section 10); the watch answers with requestKey, a

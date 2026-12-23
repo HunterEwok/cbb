@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 97636b129680 -->
+<!-- source: 7cd5278607a0 -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -133,8 +133,10 @@ Kusakinisha APK ya Android kwenye Android TV, Google TV, au Fire OS hutoa kioles
 Programu za **Apple Watch**, **Wear OS**, na **saa ya HarmonyOS** hufanya kazi kupitia simu yake iliyooanishwa na kamwe hazishikilii ubao wako wa kunakili. Kila programu ya saa huonyesha:
 
 - Vifaa vingapi viko mtandaoni na orodha ya vifaa (iliyopangwa kulingana na mikusanyiko ya simu yako)
-- Matukio ya karibuni ya kikundi
-- Swichi za simu yako za **Sawazisha** (nyumba) na **Intaneti** (dunia), zinazoitwa **Mtandao wa karibu** na **Intaneti** kwenye Apple Watch
+- Matukio ya karibuni ya kikundi (saa za Wear OS na HarmonyOS)
+- Swichi za simu yako za **Sawazisha** (nyumba) na **Intaneti** (dunia)
+
+Apple Watch hutumia rangi za iPhone yako na ina kurasa mbili. Wa kwanza una alama ileile ya muunganisho kama iPhone, idadi ya vifaa vilivyo mtandaoni, na vitufe viwili: alama ya kuwasha ya CBB kwenye iPhone yako na dunia ya **Intaneti**. Kukiwa na hitilafu, saa husema ni ipi; gusa alama kwa zaidi. Zungusha Digital Crown ili kuona vifaa.
 
 Kwenye Apple Watch kila kifaa hufungua kadi yake, ambapo vitendo vya msimamizi na kitovu vya iPhone (kukifanya msimamizi au kitovu, au kurudisha hilo) huiomba iPhone yako ivifanye; fungua CBB kwenye iPhone ikiwa saa inasema hivyo.
 

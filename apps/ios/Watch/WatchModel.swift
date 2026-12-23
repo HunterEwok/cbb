@@ -22,9 +22,45 @@ final class WatchModel: NSObject, ObservableObject {
     /// Whether the phone answers now; the state may be old without it.
     @Published private(set) var reachable = false {
         didSet {
-            markPhone()
+            state.mark(own: admission?.device, reachable: reachable)
             WatchEngine.shared.follow(reachable: reachable)
+            if reachable != oldValue || !reachable { lookForPhone() }
         }
+    }
+    /// Whether the iPhone has been out of reach for a few seconds, with
+    /// nothing else to go by: the page says so. The link comes and goes, so
+    /// a shorter gap is no news.
+    @Published private(set) var phoneAway = false
+    private var phoneAwayTask: Task<Void, Never>?
+
+    /// Once the iPhone is in reach, asks it for the state as it is now; out
+    /// of its reach, says so after 5 seconds.
+    private func lookForPhone() {
+        phoneAwayTask?.cancel()
+        phoneAwayTask = nil
+        if reachable {
+            phoneAway = false
+            refresh()
+        } else if !phoneAway {
+            phoneAwayTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled, let self, !self.reachable else { return }
+                self.phoneAway = true
+            }
+        }
+    }
+
+    /// Asks the iPhone for the group as it is now: what it said last may be
+    /// from before this app opened, when it did not see the watch online.
+    func refresh() {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable, !onOwn else { return }
+        session.sendMessage([WatchState.refreshKey: true], replyHandler: { reply in
+            nonisolated(unsafe) let r = reply
+            Task { @MainActor in self.take(r) }
+        }, errorHandler: { error in
+            log.error("the iPhone did not say its state: \(String(reflecting: error), privacy: .public)")
+        })
     }
     /// The person's switch for the watch's own network (D-146).
     @Published private(set) var ownNetwork = WatchEngine.ownNetwork
@@ -42,7 +78,7 @@ final class WatchModel: NSObject, ObservableObject {
         onOwn = engine.running
         if let app = engine.app, engine.running {
             var own = Self.own(app)
-            (own.details, own.theme) = (state.details, state.theme)
+            (own.details, own.theme, own.dark) = (state.details, state.theme, state.dark)
             state = own
             ownAway = !app.internet.on ? .off : app.internet.hub.id.isEmpty ? .waiting : .connected
         } else if was {
@@ -541,7 +577,7 @@ final class WatchModel: NSObject, ObservableObject {
     /// Turns the phone's sync over the internet on or off, as its globe does.
     func setAway(_ on: Bool) { ask(WatchState.awayKey, on) }
 
-    /// Turns the phone's sync on or off, as its house does.
+    /// Turns CBB on the phone on or off, as its power button does.
     func setSync(_ on: Bool) { ask(WatchState.syncKey, on) }
 
     /// Asks the phone to turn a switch, and takes its new state. Out of
@@ -560,7 +596,7 @@ final class WatchModel: NSObject, ObservableObject {
             let s = WatchState(reply)
             Task { @MainActor in
                 if let s {
-                    self.state = s
+                    self.show(s)
                     self.forgetIfLeft(s)
                 }
                 self.switching = false
@@ -684,19 +720,16 @@ final class WatchModel: NSObject, ObservableObject {
         // The watch's own engine is newer than what the phone said last.
         if onOwn { return }
         if let s = WatchState(context) {
-            state = s
-            markPhone()
+            show(s)
             forgetIfLeft(s)
         }
     }
 
-    /// The phone is online while the watch reaches it now, its app woken
-    /// if need be ("Online" in docs/api.md); the phone's own list always
-    /// shows itself online.
-    private func markPhone() {
-        for i in state.devices.indices where state.devices[i].phone == true && state.devices[i].online != reachable {
-            state.devices[i].online = reachable
-        }
+    /// Shows the phone's state, with who is online as the watch knows it.
+    private func show(_ s: WatchState) {
+        var s = s
+        s.mark(own: admission?.device, reachable: reachable)
+        state = s
     }
 
     /// Tells the phone, in the watch's own context, the watch's device ID

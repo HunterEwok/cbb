@@ -135,6 +135,14 @@ describe(`watch pieces (${where})`, () => {
     assert.deepStrictEqual(JSON.parse(Buffer.from(ws.fit(small)).toString()), small);
   });
 
+  it('a watch is online to itself', () => {
+    const s = { online: 1, devices: [{ id: 'mac', online: true }, { id: 'watch', online: false }, { id: 'pi', online: false }] };
+    assert.deepStrictEqual(ws.shownOn(s, 'watch').devices.map((d) => d.online), [true, true, false]);
+    assert.strictEqual(s.online, 2);
+    assert.strictEqual(ws.shownOn(s, 'watch').online, 2);
+    assert.strictEqual(ws.shownOn(s, '').online, 2);
+  });
+
   it('shows a failure with its details in a debug build, and names an unexpected one', async () => {
     assert.strictEqual(Errors.shown(new Failure('Not sent.', 'wear: gone')), 'Not sent.\n\nwear: gone');
     assert.strictEqual(Errors.shown(new Failure('Not sent.', '')), 'Not sent.');

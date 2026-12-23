@@ -735,17 +735,28 @@ iPhone's turned on the watch while the iPhone is out of reach waits: the system 
 (`transferUserInfo`, the last turn of a switch replacing one still waiting) and hands it to the
 iPhone once it is in reach; the watch shows the switch turned and says only **No network: it goes
 as soon as there is one.**
-Using the phone's dark theme palette, it displays:
 
-- Online device count and each device with its icon, live status dot and its role under its name
-  (**Main device**, **Admin**, **Hub**, **Frozen**), grouped by the phone's collections.
-- The phone's **Local network** (Wi-Fi symbol) and **Internet** (globe) switches, plus where sync
-  over the internet stands.
+It has the iPhone's theme, light or dark as the iPhone shows it (`WatchState.theme` and `dark`), and
+two pages turned with the crown (`WatchHome`):
+
+- **The state** (`WatchStatus`): the iPhone's connection symbol ([The reference
+  apps](#the-reference-apps)), under it how many devices are online, or **Off**, or the first reason
+  in up to five lines, and two round buttons of 72 points, smaller on a small watch: CBB on the
+  iPhone, then **Internet**. A tap on the symbol of trouble or of CBB off opens the reasons whole,
+  with what to do: the iPhone sends them as codes (`WatchState.why`), and the watch says them in its
+  own language. An iPhone out of reach for 5 seconds is trouble too: **iPhone unavailable**, over
+  what it said last.
+- **The devices**, each with its icon, bright while online and dim while not, and its role under its
+  name (**Main device**, **Admin**, **Hub**, **Frozen**), grouped by the phone's collections; then
+  **Add a device**, **Leave the group** and **Settings**.
 
 Online follows one rule on every device (`host.near` in [api.md](api.md)): a device this one
 reaches now, without a push. The watch shows its iPhone online while WatchConnectivity reaches
 it, the iPhone's app woken if need be, and the iPhone, told the watch's device ID by the watch's
-own context (`WatchState.deviceKey`), shows the watch online while the watch's app is open.
+own context (`WatchState.deviceKey`), shows the watch online while the watch's app is open. A watch is
+always online to itself (`WatchState.mark`; on Wear OS and HarmonyOS watches too), and an opened
+watch app asks the iPhone for the state as it is now (`WatchState.refreshKey`): what the iPhone said
+last may be from before.
 
 Every device opens its card (`WatchDeviceView`): its name, role and online state, and, while the
 watch is an admin, what the watch may do to it (`WatchState.Device.can`, of
@@ -788,7 +799,7 @@ it.
 
 The phone pushes `WatchState` (`hasGroup`, `group` (the group's ID), `devices` with their `role`,
 `hub`, `frozen`, `can` and `near`, `away`, `sync`, `events`, `details` (the phone's error details
-switch), `theme`; never the clipboard) whenever state changes. The watch caches the latest state and
+switch), `theme`, `dark`, `why`; never the clipboard) whenever state changes. The watch caches the latest state and
 reports when the iPhone is unreachable. Group notifications mirror from the iPhone automatically.
 
 `WatchKey` (`apps/ios/Watch/WatchKey.swift`) makes an unlocked-only Secure Enclave P-256 key when

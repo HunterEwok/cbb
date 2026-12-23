@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 97636b129680 -->
+<!-- source: 7cd5278607a0 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -133,8 +133,10 @@ Instalar el APK de Android en Android TV, Google TV o Fire OS ofrece una interfa
 Las apps para **Apple Watch**, **Wear OS** y **reloj HarmonyOS** funcionan a través de su teléfono emparejado y nunca guardan tu portapapeles. Cada app de reloj muestra:
 
 - Cuántos dispositivos están en línea y la lista de dispositivos (organizada según las colecciones de tu teléfono)
-- Los eventos recientes del grupo
-- Los interruptores **Sincronizar** (casa) y **Internet** (globo) de tu teléfono, llamados **Red local** y **Internet** en Apple Watch
+- Los eventos recientes del grupo (relojes Wear OS y HarmonyOS)
+- Los interruptores **Sincronizar** (casa) y **Internet** (globo) de tu teléfono
+
+Apple Watch usa los colores de tu iPhone y tiene dos páginas. La primera muestra el mismo símbolo de conexión que el iPhone, cuántos dispositivos están en línea y dos botones: un símbolo de encendido para CBB en tu iPhone y un globo para **Internet**. Si algo va mal, dice qué es; toca el símbolo para ver más. Gira la corona Digital Crown para ver los dispositivos.
 
 En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador y de hub del iPhone (convertirlo en administrador o en hub, o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
 

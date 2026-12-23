@@ -715,8 +715,41 @@ final class AppModelTests: XCTestCase {
         s.away = .connected
         s.sync = false
         s.group = "tag"
+        s.dark = false
+        s.why = [WhyReason(code: "muted", level: "warn", untilMS: 1, device: "mac", devices: ["pi"], value: "2", detail: "x")]
         XCTAssertEqual(WatchState(s.data), s)
         XCTAssertNil(WatchState([:]))
+    }
+
+    /// The watch is online to itself whatever the iPhone last said, and the
+    /// iPhone while the two reach each other; the others are as it said.
+    func testWatchMarksOnline() {
+        var s = WatchState()
+        s.devices = [
+            .init(id: "phone", name: "iphone", symbol: "iphone", online: true, phone: true),
+            .init(id: "watch", name: "watch", symbol: "applewatch", online: false),
+            .init(id: "mac", name: "mac", symbol: "laptopcomputer", online: true),
+            .init(id: "pi", name: "pi", symbol: "cpu", online: false),
+        ]
+        s.mark(own: "watch", reachable: false)
+        XCTAssertEqual(s.devices.map(\.online), [false, true, true, false])
+        s.mark(own: "watch", reachable: true)
+        XCTAssertEqual(s.devices.map(\.online), [true, true, true, false])
+        s.mark(own: nil, reachable: true)
+        XCTAssertEqual(s.devices.map(\.online), [true, true, true, false])
+    }
+
+    /// The watch shows the symbol of the iPhone's Home (HM22).
+    func testWatchConnection() {
+        var s = WatchState()
+        (s.sync, s.away) = (true, .connected)
+        XCTAssertEqual(s.connection, .good)
+        s.away = .off
+        XCTAssertEqual(s.connection, .local)
+        s.why = [WhyReason(code: "muted", level: "warn")]
+        XCTAssertEqual(s.connection, .trouble)
+        s.sync = false
+        XCTAssertEqual(s.connection, .off)
     }
 
     /// An admin watch does what the phone's card offers, of what it signs,
