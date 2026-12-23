@@ -270,11 +270,13 @@ In the user interface, the device that holds the group's root key is called the 
      the app says which devices were off and keep the group until each one leaves it. The Mac app
      and the tray app ask the same, in their Settings. From the answer until it is done,
      **Leaving the group…** with a spinner covers the whole window, so the old screen never
-     stays in sight. If leaving fails, the app shows why. When group
-     records revoke this phone, the app leaves the group by itself once two reads in a row show it
-     (D-141), and the start screen says **This phone was removed from the group. It can join a
-     group again.** Only when that leave fails does Home display **This phone was removed from the
-     group** with the same leave button. A computer's service leaves the same way.
+     stays in sight. If leaving fails, the app shows why.
+   - **A group that is over** ([bus-group.md](bus-group.md#when-the-group-is-over)): the engine of a
+     removed device, or of one whose group was closed, erases the group by itself. The app hears that
+     it is in no group, forgets what it kept of the group as after a leave, and shows **Start**. Until
+     it is in a group again, a line there says why, from `engine.status`: **This device was removed
+     from the group. It can join a group again.** or **The group was closed. This device can join a
+     group again.**
 
 Errors appear inline as a single plain-language line with the next step rather than blocking modal
 dialogs.
@@ -478,13 +480,14 @@ list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. 
 ([core-api.md](core-api.md)), and `cbb status` prints the first blocking reason. When **Show error
 details** is on, each row also shows its code and `detail` text. In the reference apps a reason
 that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet** for `away_off`
-(the consent question the first time), **Leave the group** for `removed`, and on the Mac **This is
-my local network** for `new_network`.
+(the consent question the first time), and on the Mac **This is my local network** for
+`new_network`.
 
 | Code | Level | Parameters | Meaning |
 |---|---|---|---|
 | `not_in_group` | `stop` | — | Device is not in a group. |
-| `removed` | `stop` | — | Group records removed this device; leave and join again. |
+| `removed` | `stop` | — | Device is in no group: it was removed from its last one. |
+| `group_closed` | `stop` | — | Device is in no group: its last one was closed. On the host: its group is closed. |
 | `nothing_here` | `stop` | — | Group records grant this device no clipboard exchange. |
 | `stopped` | `stop` | — | Group records halted exchange until the main device decides. |
 | `sync_off` | `stop` | `until_ms` | Sync is turned off locally (timed or indefinite). |

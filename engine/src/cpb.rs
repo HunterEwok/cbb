@@ -26,9 +26,9 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Held;
 use cbb_core::bus::error::{Error as BusError, Kind};
 use cbb_core::bus::group::Missing;
-use cbb_core::bus::member::{About, Event, Member};
+use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::message::{Carries, Id};
-use cbb_core::bus::node::Role as BusRole;
+use cbb_core::bus::node::{Role as BusRole, StopReason};
 use cbb_core::bus::switch::Off;
 use cbb_core::mailbox::address::{Address, Host};
 use zeroize::Zeroizing;
@@ -49,6 +49,7 @@ mod tiles;
 
 use away::{Mail, Want};
 use content::{Fetched, Outgoing, Shelf};
+use disk::Over;
 use lan::Lan;
 use running::Running;
 pub use running::{Clock, Door, Start, Waker};
@@ -95,9 +96,13 @@ pub trait Place: Send + Sync {
     /// Keeps the arrangement of the tiles.
     fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error>;
 
-    /// This device left its group: what is kept for the group goes, its
-    /// records first ([`disk::Disk::erase`]). The group no longer runs.
-    fn forget_group(&self) -> Result<(), api::Error>;
+    /// This device left its group, or the group is over for it as `over`
+    /// says: what is kept for the group goes, its records first
+    /// ([`disk::Disk::erase`]). The group no longer runs.
+    fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error>;
+
+    /// Why the last group was over for this device ([`disk::Disk::over`]).
+    fn over(&self) -> Option<Over>;
 
     /// Its own notices for the person, beside those of the group. After a
     /// change it calls [`Cpb::notices_changed`].
@@ -200,6 +205,8 @@ struct Inner {
     linking: Mutex<()>,
     /// Held while the device leaves its group.
     leaving: Mutex<()>,
+    /// Held while it erases the group, which the end of the engine waits for.
+    erasing: Mutex<()>,
     own: button::Own,
     tiles: Mutex<()>,
     /// The devices the app reaches now over a link of its own (host.near).
@@ -248,6 +255,7 @@ impl Cpb {
             shelf: shelf.clone(),
             linking: Mutex::default(),
             leaving: Mutex::default(),
+            erasing: Mutex::default(),
             own: button::Own::default(),
             tiles: Mutex::default(),
             near: Mutex::default(),
@@ -257,6 +265,8 @@ impl Cpb {
             news: Condvar::new(),
             closed: AtomicBool::new(false),
         });
+        // A group that is over from its start is erased once it is here.
+        let leaving = lock(&inner.leaving);
         if let Some(start) = start {
             let engine: Weak<Inner> = Arc::downgrade(&inner);
             let told = move |m: &Member<'_>, now: u64, e: Event| {
@@ -290,6 +300,7 @@ impl Cpb {
             let me = inner.clone();
             let _ = inner.ask(move |m, _, _| me.away_came(m));
         }
+        drop(leaving);
         Cpb { inner }
     }
 }
@@ -313,7 +324,7 @@ impl Inner {
     /// Err once the engine is closed.
     fn open(&self) -> Result<(), api::Error> {
         if self.closed.load(Ordering::Relaxed) {
-            return Err(error::refused("engine/closed", "The engine stopped."));
+            return Err(error::closed());
         }
         Ok(())
     }
@@ -343,6 +354,7 @@ impl Inner {
                 self.emit(E::ClipStanding(show::standing(m, &self.names(m))));
             }
             Event::Away | Event::Entry => self.away_came(m),
+            Event::Over(_) => self.over(),
             Event::Order { from, id, order } => self.asked(m, from, id, order),
             Event::Problem(e) => {
                 let e = bus_error(&e);
@@ -352,6 +364,62 @@ impl Inner {
         }
         self.poke();
         self.count();
+    }
+
+    /// The group is over for this device: it erases it, on a thread of its
+    /// own, since the group's thread ends with it.
+    fn over(self: &Arc<Self>) {
+        let me = self.clone();
+        let erase = std::thread::Builder::new().name("cbb-over".into());
+        let begun = erase.spawn(move || {
+            let _held = lock(&me.leaving);
+            let over = me.ask(|m, _, _| match m.waiting() {
+                Some(Waiting::Stopped(StopReason::Removed)) => Some(Over::Removed),
+                Some(Waiting::Stopped(StopReason::GroupClosed)) => Some(Over::Closed),
+                _ => None,
+            });
+            // Err: the person left it meanwhile, or the engine is closed: the
+            // next start says it again. An error of the erasing is told.
+            if let Ok(over @ Some(_)) = over {
+                let _ = me.forget(over);
+            }
+        });
+        if let Err(e) = begun {
+            (self.setup.log)(&cbb_core::said!(
+                "the group is over, and stays on this device until its next start: {}",
+                e
+            ));
+        }
+    }
+
+    /// Stops the group and erases what this device keeps of it. Whoever calls
+    /// holds `leaving`.
+    fn forget(&self, over: Option<Over>) -> Result<(), api::Error> {
+        let erasing = lock(&self.erasing);
+        let group = lock(&self.group).take().ok_or_else(error::no_group)?;
+        self.lan.iter().for_each(Lan::close);
+        self.no_away();
+        group.stop();
+        drop(group);
+        let gone = self.place.forget_group(over);
+        drop(erasing);
+        if let Err(e) = gone {
+            // It is in the group still, and may leave again.
+            *lock(&self.group) = Some(Arc::new(Running::failed(e.clone())));
+            self.broke(&e);
+            return Err(e);
+        }
+        (self.setup.log)(match over {
+            None => "this device left its group",
+            Some(Over::Removed) => "this device was removed from its group, and erased it",
+            Some(Over::Closed) => "the group was closed, and this device erased it",
+        });
+        lock(&self.near).clear();
+        self.exchanges(false);
+        self.emit(E::GroupChanged(api::GroupSnapshotResult::default()));
+        self.poke();
+        self.count();
+        Ok(())
     }
 
     /// Tells the devices this one reaches that it leaves, and waits a moment
@@ -496,9 +564,14 @@ impl Inner {
         f: impl FnOnce(&mut Member<'_>, u64, &show::Names) -> T + Send + 'static,
     ) -> Result<T, api::Error> {
         let me = self.clone();
-        self.group()?.ask(move |m, now| {
+        let answer = self.group()?.ask(move |m, now| {
             let names = me.names(m);
             f(m, now, &names)
+        });
+        // A group that ended while the engine goes on was over.
+        answer.map_err(|e| match self.open() {
+            Ok(()) if e.code == error::CLOSED => error::no_group(),
+            _ => e,
         })
     }
 
@@ -523,7 +596,7 @@ impl Inner {
     fn why(self: &Arc<Self>) -> Result<Vec<api::Why>, api::Error> {
         let group = match self.group() {
             Ok(g) => g,
-            Err(_) => return Ok(vec![show::not_in_group()]),
+            Err(_) => return Ok(self.place.over().map(show::over).into_iter().collect()),
         };
         if let Some(e) = group.broken() {
             return Ok(vec![show::broken(&e)]);
@@ -674,9 +747,12 @@ impl Engine for Cpb {
     }
 
     fn close(&self) {
-        if !self.inner.closed.swap(true, Ordering::SeqCst)
-            && let Some(g) = lock(&self.inner.group).take()
-        {
+        if self.inner.closed.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let _erasing = lock(&self.inner.erasing);
+        let group = lock(&self.inner.group).take();
+        if let Some(g) = group {
             // The port is free before the records are, which the next service
             // waits for.
             self.inner.lan.iter().for_each(Lan::close);
@@ -691,6 +767,10 @@ impl Cpb {
     fn status(&self) -> Answer {
         let s = &self.inner;
         let bug = s.place.bug_waits();
+        if !s.in_group() {
+            // Why it is over is there once it is erased.
+            drop(lock(&s.erasing));
+        }
         let why = s.why()?;
         let known = s.ask(|m, _, names| (names.me(), show::role(m), show::group(m, names), show::standing(m, names)));
         let me = || api::DeviceRef { id: Vec::new(), name: s.setup.name.clone() };
@@ -703,7 +783,7 @@ impl Cpb {
             role: role as i32,
             group,
             standing: s.in_group().then_some(standing),
-            why: if s.in_group() { why } else { Vec::new() },
+            why,
             bug,
             away_on: s.in_group() && s.ask(|m, _, _| m.away().on()).unwrap_or_default(),
             ..Default::default()
@@ -930,24 +1010,7 @@ impl Cpb {
             }
             s.farewell()?;
         }
-        s.lan.iter().for_each(Lan::close);
-        s.no_away();
-        group.stop();
-        drop(group);
-        if let Err(e) = s.place.forget_group() {
-            // It is in the group still, and may leave again.
-            *lock(&s.group) = Some(Arc::new(Running::failed(e.clone())));
-            s.broke(&e);
-            return Err(e);
-        }
-        *lock(&s.group) = None;
-        (s.setup.log)("this device left its group");
-        lock(&s.near).clear();
-        s.exchanges(false);
-        s.emit(E::GroupChanged(api::GroupSnapshotResult::default()));
-        s.poke();
-        s.count();
-        Ok(())
+        s.forget(None)
     }
 
     fn group(&self, op: Op) -> Answer {

@@ -172,7 +172,7 @@ impl Running {
             // What it stopped by is in `broken`.
             drop(t.join());
         }
-        self.broken().unwrap_or_else(|| error::refused("engine/closed", "The engine stopped."))
+        self.broken().unwrap_or_else(error::closed)
     }
 
     /// Lets the thread look what is due.

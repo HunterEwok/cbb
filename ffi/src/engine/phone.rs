@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
 use cbb_core::bus::member::About;
 use cbb_core::bytes::b64;
-use cbb_engine::cpb::disk::{Disk, KeyStore};
+use cbb_engine::cpb::disk::{Disk, KeyStore, Over};
 use cbb_engine::cpb::{Cpb, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::json::{At, Kind, b64_field, json_answer, put};
@@ -224,8 +224,12 @@ impl Place for App {
         })
     }
 
-    fn forget_group(&self) -> Result<(), api::Error> {
-        Disk::erase(&self.dir)?;
+    fn over(&self) -> Option<Over> {
+        Disk::over(&self.dir)
+    }
+
+    fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
+        Disk::erase(&self.dir, over)?;
         let tiles = self.dir.join(ARRANGEMENT);
         if let Err(e) = std::fs::remove_file(&tiles)
             && e.kind() != std::io::ErrorKind::NotFound

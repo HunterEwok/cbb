@@ -366,6 +366,39 @@ fn an_app_goes_on_in_the_group_its_folder_keeps() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// A phone that was off when its bus wrote that the group is closed, or that
+/// the phone was removed, erases the group at the next start, and says why
+/// from then on.
+#[test]
+fn an_app_whose_group_is_over_erases_it() {
+    use cbb_core::bus::records::Records as _;
+    let d = dir("over");
+    let mut g = group::Group::with(&[group::ONE]);
+    let closure = g.closure();
+    g.give(group::ONE, &closure);
+    g.settle();
+    g.stop(group::ONE);
+    let mut disk = Disk::create(Path::new(&d), &KeyStore::new(&[0x5f; 32], false).unwrap()).unwrap();
+    for (name, bytes) in g.records[group::ONE].load().unwrap() {
+        disk.write(name, true, &bytes).unwrap();
+    }
+    drop(disk);
+    std::fs::write(Path::new(&d).join("arrangement.json"), "{}").unwrap();
+    for start in ["the first", "the next"] {
+        let mut c = Calls::open(config(&d));
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        while c.hello().in_group {
+            assert!(std::time::Instant::now() < end, "never erased");
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        let R::EngineStatus(s) = c.ok(Op::EngineStatus(Default::default())) else { panic!("no status") };
+        assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["group_closed"], "{start} start");
+        assert!(!Path::new(&d).join("arrangement.json").exists());
+        c.done();
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 /// A phone and a watch name their system to the group, and no address of a
 /// network card.
 #[test]

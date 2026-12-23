@@ -82,7 +82,7 @@ happens".
 ### ST. Start
 
 Shows: the name, three actions, a small "Restore a group", the settings button. If the device was removed from its group,
-one line says so at the top.
+or the group was closed, one line says so at the top, also after a restart.
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -173,7 +173,7 @@ device, admin, hub, frozen, muted); the "+" button for the main device and admin
 | HM16 | Settings | SE |
 | HM17 | Close a group notice | It no longer shows on this device; the next one shows |
 | HM18 | A device comes online or goes | The tile's icon and the count change; "offline" after a delay, without blinking |
-| HM19 | The group stopped, or this device is frozen or removed | One card over the tiles with the reason and one action |
+| HM19 | The group stopped, or this device is frozen | One card over the tiles with the reason and one action |
 | HM20 | Tiles reordered, sets | The order and the sets are kept; this device does not move |
 | HM22 | The exchange changes | The connection symbol is one of four, in this order: CBB is off (Wi-Fi in a red prohibition sign); a reason of WH that stops or warns (Wi-Fi with a red "!"); "Internet" is off (a yellow house); else all is well (green signal bars) |
 
@@ -275,7 +275,6 @@ the list and its order. The screen exists only while there is a reason of level 
 | WH2 | Reason "nobody on this network" | "Turn on Internet", then HM8 |
 | WH3 | Reason "no hub" | For an admin: to the devices that may become a hub; for others only the text |
 | WH4 | Reason "a new network" (computer) | "Trust this network", confirmed by the system |
-| WH5 | Reason "this device was removed" | "Leave the group", then LV |
 | WH6 | Reason "the group stopped, the main device decides" | On the main device the action that decides; on others the text |
 | WH7 | Reason "an update is needed" | The update button, where the system allows it |
 | WH8 | A reason went | Its line goes; when the last one goes, the screen closes to HM and the symbol on HM goes |
@@ -346,7 +345,7 @@ Shows: one question, then "Leaving the group…" over the whole screen.
 | LV3 | "Remove and leave" | Human confirmation; connected devices learn at once; one line naming those that were off and stay with the group; ST |
 | LV4 | Leaving failed | One line with the reason; the group stays |
 | LV5 | Cancel | SE |
-| LV6 | Another device removed this one | It leaves by itself; ST shows "This device was removed from the group. It may join again" |
+| LV6 | The main device removed this one, or closed the group | This device erases the group by itself; ST shows "This device was removed from the group. It can join a group again." or "The group was closed. This device can join a group again." |
 
 ### NT. Group notices
 

@@ -202,11 +202,14 @@ impl Service {
     /// Why this device does not sync, the reason that stops the most first.
     fn why(&self) -> Result<Vec<Reason>> {
         if !self.in_group() {
-            return Ok(vec![reason(api::Why {
-                code: "not_in_group".into(),
-                level: api::why::Level::Stop as i32,
-                ..Default::default()
-            })]);
+            // The status says why the last group was over for this device.
+            let R::EngineStatus(s) = self.ask(Op::EngineStatus(api::EngineStatus {}))? else {
+                return Err(other_answer("engine.status"));
+            };
+            let none =
+                || api::Why { code: "not_in_group".into(), level: api::why::Level::Stop as i32, ..Default::default() };
+            let why = s.why.into_iter().next().unwrap_or_else(none);
+            return Ok(vec![reason(why)]);
         }
         match self.ask(Op::DevicesWhy(api::DevicesWhy {}))? {
             R::DevicesWhy(w) => Ok(w.why.into_iter().map(reason).collect()),
@@ -645,7 +648,6 @@ impl Service {
             paste: self.paste_status(),
             hub_allow: self.hub.allowed(),
             away,
-            removed: here.why.iter().any(|w| w.code == "removed"),
             stop: if full { "full" } else { "" }.into(),
             key_level: "hardware".into(),
             keys_in: self.keys_in.get().cloned().unwrap_or_default(),

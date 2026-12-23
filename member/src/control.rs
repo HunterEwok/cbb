@@ -416,10 +416,6 @@ pub struct Status {
     /// empty when nothing stops (docs/protocol.md, section 10).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub stop: String,
-    /// The group's records revoke this device: it joins again only after
-    /// cbb leave.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub removed: bool,
     /// The records freeze this admin computer's admin key, as Go's.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub frozen: bool,

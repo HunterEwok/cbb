@@ -151,3 +151,16 @@ A device leaves by itself (`Cpb::leave` in the engine).
 - **Records that do not open** are erased without a word to the others, whatever the device was.
 - **When erasing fails** the group stays stopped on the device, the error says why, and the person can try
   again.
+
+## When the group is over
+
+A device that was removed, or whose group was closed, erases the group by itself (`Cpb` in the engine).
+The host of a closed group stays in it.
+
+1. The bus writes the record that says so and stops. The core reads this record back from the disk and
+   says `Over` only then; one that is not there is looked for again a minute later.
+2. The engine erases the group as after a leave, the key of its folder first. The write that erases the
+   key keeps why the group is over in its place, until the device comes into another group. After a power
+   cut the next start goes on: with the erasing, or before that with step 1.
+3. `engine.status` of a device in no group has this reason, `removed` or `group_closed`, in `why`; the
+   start screens and `cbb status` say it, also after a restart.
