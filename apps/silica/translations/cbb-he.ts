@@ -657,10 +657,6 @@
         <translation>המכשיר</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>המכשיר לא הדביק.</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>המכשיר לא קיבל את הפקודה.</translation>
     </message>
@@ -691,10 +687,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>הטלפון לא הצליח לשמור את המפתח שלו.</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>הטלפון לא הצליח לשמור את הקבוצה.</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -1273,10 +1265,6 @@
     <message>
         <source>Off until I turn it on</source>
         <translation>כיבוי עד שאפעיל</translation>
-    </message>
-    <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>רשת מקומית: מסתנכרן ישירות.</translation>
     </message>
     <message>
         <source>Send an invitation</source>

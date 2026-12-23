@@ -1335,52 +1335,6 @@
         }
       }
     },
-    "A copy from another device": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نسخة من جهاز آخر"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una copia de otro dispositivo"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "העתקה ממכשיר אחר"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "किसी दूसरे डिवाइस की कॉपी"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Копия с другого устройства"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nakala kutoka kifaa kingine"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "来自其他设备的副本"
-          }
-        }
-      }
-    },
     "A device (%@) used the invitation. Admit it only if the device shows the same fingerprint:\n\n%@": {
       "localizations": {
         "ar": {
@@ -4466,52 +4420,6 @@
         }
       }
     },
-    "Code": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الرمز"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Código"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קוד"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कोड"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Код"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Msimbo"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "代码"
-          }
-        }
-      }
-    },
     "Collection name": {
       "localizations": {
         "ar": {
@@ -4554,52 +4462,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "合集名称"
-          }
-        }
-      }
-    },
-    "Colour": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اللون"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Color"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "צבע"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "रंग"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Цвет"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rangi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "颜色"
           }
         }
       }
@@ -7360,52 +7222,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "邀请文本"
-          }
-        }
-      }
-    },
-    "Invite a device from afar": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "دعوة جهاز بعيد"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invitar a un dispositivo lejano"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הזמנת מכשיר מרחוק"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "दूर के डिवाइस को आमंत्रित करें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пригласить устройство издалека"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alika kifaa kilicho mbali"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "邀请远方的设备"
           }
         }
       }
@@ -13344,52 +13160,6 @@
         }
       }
     },
-    "Phone app": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تطبيق الهاتف"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App del teléfono"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אפליקציית הטלפון"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फ़ोन ऐप"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Приложение на телефоне"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Programu ya simu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手机应用"
-          }
-        }
-      }
-    },
     "Point the camera at the invitation's QR code.": {
       "localizations": {
         "ar": {
@@ -16702,52 +16472,6 @@
         }
       }
     },
-    "Shared": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مشترك"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compartido"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "משותף"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "साझा"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Общий"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inashirikiwa"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共享"
-          }
-        }
-      }
-    },
     "Show QR Code": {
       "localizations": {
         "ar": {
@@ -18128,52 +17852,6 @@
         }
       }
     },
-    "Sync mode": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "وضع المزامنة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modo de sincronización"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מצב סנכרון"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सिंक मोड"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Режим синхронизации"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hali ya usawazishaji"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同步模式"
-          }
-        }
-      }
-    },
     "Sync off": {
       "localizations": {
         "ar": {
@@ -18956,52 +18634,6 @@
         }
       }
     },
-    "The code did not match. Check the code on the computer's screen and type it again.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الرمز غير مطابق. تحقق من الرمز على شاشة الحاسوب واكتبه مرة أخرى."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El código no coincide. Revisa el código en la pantalla del ordenador y vuelve a escribirlo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקוד לא תאם. בדקו את הקוד במסך המחשב והקלידו אותו שוב."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कोड मेल नहीं खाया। कंप्यूटर की स्क्रीन पर कोड जाँचें और फिर से लिखें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Код не совпал. Проверьте код на экране компьютера и введите его снова."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Msimbo haukulingana. Kagua msimbo kwenye skrini ya kompyuta na uuandike tena."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "代码不匹配。请核对电脑屏幕上的代码并重新输入。"
-          }
-        }
-      }
-    },
     "The computer defines what each action does, and runs it only for the admins its user allowed.": {
       "localizations": {
         "ar": {
@@ -19688,52 +19320,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "群组中有较新版本的记录。"
-          }
-        }
-      }
-    },
-    "The group holds %lld records of a later version: update the app to read them.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تحتوي المجموعة على %lld من السجلات من إصدار أحدث: حدّث التطبيق لقراءتها."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El grupo tiene %lld registros de una versión posterior: actualiza la app para leerlos."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקבוצה מחזיקה %lld רשומות מגרסה מאוחרת יותר: עדכנו את האפליקציה כדי לקרוא אותן."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह में बाद के संस्करण के %lld रिकॉर्ड हैं: उन्हें पढ़ने के लिए ऐप अपडेट करें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "В группе есть записи более новой версии (%lld): обновите приложение, чтобы их прочитать."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kikundi kina rekodi %lld za toleo la baadaye: sasisha programu ili kuzisoma."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "群组包含 %lld 条更高版本的记录：请更新应用以读取它们。"
           }
         }
       }
@@ -22494,52 +22080,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这不是要加入的设备的代码。请在新设备上选择“加入群组”。"
-          }
-        }
-      }
-    },
-    "This phone": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذا الهاتف"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este teléfono"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הטלפון הזה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह फ़ोन"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Этот телефон"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Simu hii"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这部手机"
           }
         }
       }
@@ -26358,52 +25898,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "中心节点"
-          }
-        }
-      }
-    },
-    "main device": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الجهاز الرئيسي"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "dispositivo principal"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מכשיר ראשי"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "मुख्य डिवाइस"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "главное устройство"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kifaa kikuu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "主设备"
           }
         }
       }

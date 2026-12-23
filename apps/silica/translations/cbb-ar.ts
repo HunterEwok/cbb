@@ -657,10 +657,6 @@
         <translation>الجهاز</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>لم يلصق الجهاز.</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>لم يقبل الجهاز الأمر.</translation>
     </message>
@@ -691,10 +687,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>تعذّر على الهاتف حفظ مفتاحه.</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>تعذّر على الهاتف حفظ المجموعة.</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -1273,10 +1265,6 @@
     <message>
         <source>Off until I turn it on</source>
         <translation>إيقاف حتى أشغّلها</translation>
-    </message>
-    <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>الشبكة المحلية: تتم المزامنة مباشرة.</translation>
     </message>
     <message>
         <source>Send an invitation</source>

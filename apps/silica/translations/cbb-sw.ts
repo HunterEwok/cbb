@@ -657,10 +657,6 @@
         <translation>Kifaa</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>Kifaa hakikubandika.</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>Kifaa hakikukubali amri.</translation>
     </message>
@@ -691,10 +687,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>Simu imeshindwa kuhifadhi ufunguo wake.</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>Simu imeshindwa kuhifadhi kikundi.</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -1273,10 +1265,6 @@
     <message>
         <source>Off until I turn it on</source>
         <translation>Zima hadi niiwashe</translation>
-    </message>
-    <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>Mtandao wa karibu: inasawazisha moja kwa moja.</translation>
     </message>
     <message>
         <source>Send an invitation</source>

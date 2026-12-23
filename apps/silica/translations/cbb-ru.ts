@@ -657,10 +657,6 @@
         <translation>Устройство</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>Устройство не вставило текст.</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>Устройство не приняло команду.</translation>
     </message>
@@ -691,10 +687,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>Телефону не удалось сохранить свой ключ.</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>Телефону не удалось сохранить группу.</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -1273,10 +1265,6 @@
     <message>
         <source>Off until I turn it on</source>
         <translation>Выключить, пока не включу</translation>
-    </message>
-    <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>Локальная сеть: синхронизация напрямую.</translation>
     </message>
     <message>
         <source>Send an invitation</source>

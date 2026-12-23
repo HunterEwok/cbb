@@ -657,10 +657,6 @@
         <translation>डिवाइस</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>डिवाइस ने पेस्ट नहीं किया।</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>डिवाइस ने आदेश स्वीकार नहीं किया।</translation>
     </message>
@@ -691,10 +687,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>फ़ोन अपनी कुंजी सहेज नहीं सका।</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>फ़ोन समूह सहेज नहीं सका।</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -1273,10 +1265,6 @@
     <message>
         <source>Off until I turn it on</source>
         <translation>जब तक मैं चालू न करूँ, बंद</translation>
-    </message>
-    <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>लोकल नेटवर्क: सीधे सिंक हो रहा है।</translation>
     </message>
     <message>
         <source>Send an invitation</source>

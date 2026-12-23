@@ -657,10 +657,6 @@
         <translation>该设备</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>设备未粘贴。</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>设备未接受该命令。</translation>
     </message>
@@ -691,10 +687,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>手机未能保存密钥。</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>手机未能保存群组。</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -1273,10 +1265,6 @@
     <message>
         <source>Off until I turn it on</source>
         <translation>关闭，直到我打开</translation>
-    </message>
-    <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>本地网络：直接同步。</translation>
     </message>
     <message>
         <source>Send an invitation</source>

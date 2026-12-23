@@ -657,10 +657,6 @@
         <translation>El dispositivo</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>El dispositivo no pegó.</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>El dispositivo no aceptó la orden.</translation>
     </message>
@@ -691,10 +687,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>El teléfono no pudo guardar su clave.</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>El teléfono no pudo guardar el grupo.</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -1273,10 +1265,6 @@
     <message>
         <source>Off until I turn it on</source>
         <translation>Desactivar hasta que la active</translation>
-    </message>
-    <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>Red local: sincroniza directamente.</translation>
     </message>
     <message>
         <source>Send an invitation</source>
