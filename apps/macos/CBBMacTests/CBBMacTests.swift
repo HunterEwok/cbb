@@ -236,6 +236,16 @@ final class CBBMacTests: XCTestCase {
             XCTAssertEqual(text, String(localized: "CBB cannot do this yet."))
             XCTAssertTrue(detail.contains(code), detail)
         }
+        let own = [
+            "clip/too_long": String(localized: "This text is too long."),
+            "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device."),
+            "group/already": String(localized: "This device is already in a group."),
+            "group/none": String(localized: "This device is in no group."),
+            "away/consent": String(localized: "Allow sync over the internet first."),
+        ]
+        for (code, text) in own {
+            XCTAssertEqual(MacModel.summary(ApiFailure(code: code, kind: .refused, message: "no")).0, text, code)
+        }
         let gone = ApiFailure(code: "core/failed", kind: .failed, message: "MacBook: the device is not connected")
         XCTAssertEqual(MacModel.summary(gone).0, String(localized: "The device is not connected. Try again when it shows as connected."))
         XCTAssertEqual(MacModel.summary(ApiFailure(code: "core/failed", kind: .failed, message: "something")).0,

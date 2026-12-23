@@ -557,8 +557,16 @@
         <translation>%1 выполняет это быстрое действие только для других устройств.</translation>
     </message>
     <message>
+        <source>A newer version of CBB saved this group. Update CBB on this device.</source>
+        <translation>Эту группу сохранила более новая версия CBB. Обновите CBB на этом устройстве.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>Чтобы добавить устройство, нужен PIN администратора.</translation>
+    </message>
+    <message>
+        <source>Allow sync over the internet first.</source>
+        <translation>Сначала разрешите синхронизацию через интернет.</translation>
     </message>
     <message>
         <source>CBB cannot do this yet.</source>
@@ -757,6 +765,14 @@
         <translation>Это устройство пока не умеет это делать.</translation>
     </message>
     <message>
+        <source>This device is already in a group.</source>
+        <translation>Это устройство уже в группе.</translation>
+    </message>
+    <message>
+        <source>This device is in no group.</source>
+        <translation>Это устройство не в группе.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Это не приглашение CBB.</translation>
     </message>
@@ -779,6 +795,10 @@
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>На %1 это быстрое действие выключено. Его пользователь включает его там командой sudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>This text is too long.</source>
+        <translation>Этот текст слишком длинный.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>

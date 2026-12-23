@@ -1215,6 +1215,14 @@ final class MacModel: ObservableObject {
         if f.code == "group/refused" { return String(localized: "The group does not allow this now.") }
         // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
         if f.code == "bus/not_built" || f.code == "engine/not_written" { return String(localized: "CBB cannot do this yet.") }
+        switch f.code {
+        case "clip/too_long": return String(localized: "This text is too long.")
+        case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")
+        case "group/already": return String(localized: "This device is already in a group.")
+        case "group/none": return String(localized: "This device is in no group.")
+        case "away/consent": return String(localized: "Allow sync over the internet first.")
+        default: break
+        }
         switch f.error.kind {
         case .unavailable: return String(localized: "This device cannot do this yet.")
         case .bug: return String(localized: "The service answered something unexpected.")

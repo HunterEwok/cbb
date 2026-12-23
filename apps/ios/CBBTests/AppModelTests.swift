@@ -556,7 +556,17 @@ final class AppModelTests: XCTestCase {
             XCTAssertEqual(AppModel.describe(e, details: false), String(localized: "CBB cannot do this yet.", bundle: .app))
             XCTAssertTrue(AppModel.describe(e, details: true).contains(code))
         }
-        let other = Engine.Failure(code: "records/newer", kind: .refused, message: "no")
+        let own = [
+            "clip/too_long": String(localized: "This text is too long.", bundle: .app),
+            "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app),
+            "group/already": String(localized: "This device is already in a group.", bundle: .app),
+            "group/none": String(localized: "This device is in no group.", bundle: .app),
+            "away/consent": String(localized: "Allow sync over the internet first.", bundle: .app),
+        ]
+        for (code, text) in own {
+            XCTAssertEqual(AppModel.describe(Engine.Failure(code: code, kind: .refused, message: "no"), details: false), text, code)
+        }
+        let other = Engine.Failure(code: "group/unheard", kind: .refused, message: "no")
         XCTAssertEqual(AppModel.describe(other, details: false), String(localized: "Something went wrong. Try again.", bundle: .app))
     }
 

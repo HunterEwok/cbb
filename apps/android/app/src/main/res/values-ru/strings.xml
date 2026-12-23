@@ -112,6 +112,7 @@
     <string name="error_arrangement">Плитки остались как были: такое изменение не подходит.</string>
     <string name="error_clipboard_unreadable">В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться».</string>
     <string name="error_command_refused">Компьютер отказался.</string>
+    <string name="error_consent">Сначала разрешите синхронизацию через интернет.</string>
     <string name="error_copy_unread">Эта копия запечатана не для этого телефона, поэтому здесь её не прочитать. Скопируйте её ещё раз на том устройстве.</string>
     <string name="error_details_body">Под сообщением об ошибке показывается сама ошибка, чтобы понять, что не так. Этот переключатель появляется после семи нажатий на версию.</string>
     <string name="error_details_switch">Показывать подробности ошибок</string>
@@ -122,6 +123,7 @@
     <string name="error_hub_unreachable">Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова.</string>
     <string name="error_image_too_large">Картинка больше 100 МБ, поэтому она осталась на компьютере.</string>
     <string name="error_image_unavailable">Не удалось получить картинку с компьютеров. Скопируйте её там ещё раз и повторите.</string>
+    <string name="error_in_group">Это устройство уже в группе.</string>
     <string name="error_muted">Администратор заглушил этот телефон, поэтому его копии остаются на нём.</string>
     <string name="error_nfc_off">NFC выключен. Включите его в настройках телефона и попробуйте снова.</string>
     <string name="error_no_answer">Компьютер не ответил. Возможно, он не в сети или на нём старая версия CBB.</string>
@@ -139,7 +141,9 @@
     <string name="error_paste_refused">Устройство не вставило текст.</string>
     <string name="error_root_leaves">Это устройство — главное устройство группы, поэтому при выходе оно сначала удаляет все остальные устройства: %1$s.</string>
     <string name="error_rootless">Этот компьютер установлен без root, поэтому его ключи может прочитать любая его программа. Он никогда не станет администратором.</string>
+    <string name="error_saved_newer">Эту группу сохранила более новая версия CBB. Обновите CBB на этом устройстве.</string>
     <string name="error_timed_out">За пять минут код никто не отсканировал. Попробуйте снова.</string>
+    <string name="error_too_long">Этот текст слишком длинный.</string>
     <string name="error_too_many_codes">Слишком много неверных кодов. Попробуйте снова с новым кодом.</string>
     <string name="error_unavailable_here">Этот телефон пока так не умеет.</string>
     <string name="error_unreachable">Не удалось связаться с компьютером. Находится ли он в той же сети, что и телефон, и пропускает ли его файрвол CBB?</string>

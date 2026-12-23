@@ -300,7 +300,7 @@ private slots:
         QVERIFY(!Api::decode(QByteArray("\xff\xff\xff", 3), cbb_api_v1_Response_fields, &bad.m));
 
         cbb_api_v1_Error e = cbb_api_v1_Error_init_zero;
-        e.code = a.str(QStringLiteral("group/none"));
+        e.code = a.str(QStringLiteral("group/unheard"));
         e.kind = cbb_api_v1_Error_Kind_REFUSED;
         e.message = a.str(QStringLiteral("Not in a group."));
         e.details = a.str(QStringLiteral("why"));
@@ -309,12 +309,23 @@ private slots:
         // engine's English goes to the details.
         Failure f = Api::failure(e);
         QCOMPARE(f.message, QStringLiteral("Something went wrong. Try again."));
-        QCOMPARE(f.details, QStringLiteral("engine: group/none (refused)\nwhy\nNot in a group."));
+        QCOMPARE(f.details, QStringLiteral("engine: group/unheard (refused)\nwhy\nNot in a group."));
         e.code = a.str(QStringLiteral("rights/not_root"));
         QCOMPARE(Api::failure(e).message, QStringLiteral("Only an admin can do this."));
         for (const char *code : {"bus/not_built", "engine/not_written"}) {
             e.code = a.str(QLatin1String(code));
             QCOMPARE(Api::failure(e).message, QStringLiteral("CBB cannot do this yet."));
+        }
+        const QList<QPair<QString, QString>> own = {
+            {QStringLiteral("clip/too_long"), QStringLiteral("This text is too long.")},
+            {QStringLiteral("records/newer"), QStringLiteral("A newer version of CBB saved this group. Update CBB on this device.")},
+            {QStringLiteral("group/already"), QStringLiteral("This device is already in a group.")},
+            {QStringLiteral("group/none"), QStringLiteral("This device is in no group.")},
+            {QStringLiteral("away/consent"), QStringLiteral("Allow sync over the internet first.")},
+        };
+        for (const auto &o : own) {
+            e.code = a.str(o.first);
+            QCOMPARE(Api::failure(e).message, o.second);
         }
         e.code = a.str(QStringLiteral("group/none"));
         e.message = nullptr;

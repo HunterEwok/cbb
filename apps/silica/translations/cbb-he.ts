@@ -557,8 +557,16 @@
         <translation>%1 מבצע את הפעולה המהירה הזו רק עבור מכשירים אחרים.</translation>
     </message>
     <message>
+        <source>A newer version of CBB saved this group. Update CBB on this device.</source>
+        <translation>גרסה חדשה יותר של CBB שמרה את הקבוצה הזו. עדכנו את CBB במכשיר הזה.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>הוספת מכשיר דורשת את ה-PIN של המנהל.</translation>
+    </message>
+    <message>
+        <source>Allow sync over the internet first.</source>
+        <translation>אשרו קודם סנכרון דרך האינטרנט.</translation>
     </message>
     <message>
         <source>CBB cannot do this yet.</source>
@@ -757,6 +765,14 @@
         <translation>המכשיר הזה עדיין לא יכול לעשות זאת.</translation>
     </message>
     <message>
+        <source>This device is already in a group.</source>
+        <translation>המכשיר הזה כבר בקבוצה.</translation>
+    </message>
+    <message>
+        <source>This device is in no group.</source>
+        <translation>המכשיר הזה לא בשום קבוצה.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>זו לא הזמנה של CBB.</translation>
     </message>
@@ -779,6 +795,10 @@
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>הפעולה המהירה הזו כבויה ב־%1. המשתמש שלו מפעיל אותה שם עם sudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>This text is too long.</source>
+        <translation>הטקסט הזה ארוך מדי.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>

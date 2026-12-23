@@ -618,12 +618,27 @@ func (d *Desk) describe(err error) string {
 	return text
 }
 
-// notYet tells whether the service's details name an error of what CBB does
-// not do yet: not built on the bus, or not written in CBB (docs/bus.md, "Not
-// built"). The details begin with the engine's code.
-func notYet(details string) bool {
+// engineText is the window's own text for an error of the engine, by the
+// code its details begin with; empty for a code it has no words for.
+func (d *Desk) engineText(details string) string {
 	code, _, _ := strings.Cut(details, ":")
-	return code == "bus/not_built" || code == "engine/not_written"
+	switch code {
+	case "bus/not_built", "engine/not_written":
+		// Not built on the bus, or not written in CBB (docs/bus.md, "Not
+		// built").
+		return d.T("CBB cannot do this yet.")
+	case "clip/too_long":
+		return d.T("This text is too long.")
+	case "records/newer":
+		return d.T("A newer version of CBB saved this group. Update CBB on this device.")
+	case "group/already":
+		return d.T("This device is already in a group.")
+	case "group/none":
+		return d.T("This device is in no group.")
+	case "away/consent":
+		return d.T("Allow sync over the internet first.")
+	}
+	return ""
 }
 
 func (d *Desk) summary(err error) (string, string) {
@@ -643,8 +658,8 @@ func (d *Desk) summary(err error) (string, string) {
 		if t, ok := d.translated(req.Msg); ok {
 			return t, req.Detail
 		}
-		if notYet(req.Detail) {
-			return d.T("CBB cannot do this yet."), strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
+		if t := d.engineText(req.Detail); t != "" {
+			return t, strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
 		}
 		return d.T("The service could not do it. Try again."), strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
 	case errors.As(err, &adm):

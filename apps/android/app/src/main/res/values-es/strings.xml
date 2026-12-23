@@ -112,6 +112,7 @@
     <string name="error_arrangement">Los mosaicos se quedan como estaban: ese cambio no encaja.</string>
     <string name="error_clipboard_unreadable">El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB.</string>
     <string name="error_command_refused">El ordenador lo rechazó.</string>
+    <string name="error_consent">Primero permite la sincronización por internet.</string>
     <string name="error_copy_unread">Esta copia no se selló para este teléfono, así que no se puede leer aquí. Vuelve a copiarla en ese dispositivo.</string>
     <string name="error_details_body">Los mensajes de error muestran el error debajo, para averiguar qué falló. Toca la versión siete veces para ver este interruptor.</string>
     <string name="error_details_switch">Mostrar detalles de los errores</string>
@@ -122,6 +123,7 @@
     <string name="error_hub_unreachable">El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo.</string>
     <string name="error_image_too_large">Esta imagen ocupa más de 100 MB, así que se queda en el ordenador.</string>
     <string name="error_image_unavailable">No se pudo obtener la imagen de los ordenadores. Cópiala allí de nuevo y vuelve a intentarlo.</string>
+    <string name="error_in_group">Este dispositivo ya está en un grupo.</string>
     <string name="error_muted">Un administrador silenció este teléfono, así que sus copias se quedan en él.</string>
     <string name="error_nfc_off">El NFC está desactivado. Actívalo en los ajustes del teléfono y vuelve a intentarlo.</string>
     <string name="error_no_answer">El ordenador no respondió. Puede estar desconectado o tener una versión antigua de CBB.</string>
@@ -139,7 +141,9 @@
     <string name="error_paste_refused">El dispositivo no pegó.</string>
     <string name="error_root_leaves">Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %1$s.</string>
     <string name="error_rootless">Este ordenador está instalado sin root, así que cualquiera de sus programas puede leer sus claves. Nunca puede ser administrador.</string>
+    <string name="error_saved_newer">Una versión más nueva de CBB guardó este grupo. Actualiza CBB en este dispositivo.</string>
     <string name="error_timed_out">Ningún teléfono escaneó el código en cinco minutos. Vuelve a intentarlo.</string>
+    <string name="error_too_long">Este texto es demasiado largo.</string>
     <string name="error_too_many_codes">Demasiados códigos incorrectos. Vuelve a intentarlo con un código nuevo.</string>
     <string name="error_unavailable_here">Este teléfono aún no puede hacer esto.</string>
     <string name="error_unreachable">No se pudo llegar al ordenador. ¿Está en la misma red que este teléfono y su cortafuegos deja pasar a CBB?</string>

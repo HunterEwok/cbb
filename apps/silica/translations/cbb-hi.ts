@@ -557,8 +557,16 @@
         <translation>%1 यह त्वरित क्रिया केवल दूसरे डिवाइसों के लिए चलाता है।</translation>
     </message>
     <message>
+        <source>A newer version of CBB saved this group. Update CBB on this device.</source>
+        <translation>इस समूह को CBB के नए संस्करण ने सहेजा है। इस डिवाइस पर CBB अपडेट करें।</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>डिवाइस जोड़ने के लिए एडमिन PIN चाहिए।</translation>
+    </message>
+    <message>
+        <source>Allow sync over the internet first.</source>
+        <translation>पहले इंटरनेट से सिंक की अनुमति दें।</translation>
     </message>
     <message>
         <source>CBB cannot do this yet.</source>
@@ -757,6 +765,14 @@
         <translation>यह डिवाइस अभी यह नहीं कर सकता।</translation>
     </message>
     <message>
+        <source>This device is already in a group.</source>
+        <translation>यह डिवाइस पहले से एक समूह में है।</translation>
+    </message>
+    <message>
+        <source>This device is in no group.</source>
+        <translation>यह डिवाइस किसी समूह में नहीं है।</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>यह CBB निमंत्रण नहीं है।</translation>
     </message>
@@ -779,6 +795,10 @@
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>%1 पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ sudo cbb action enable से चालू करता है।</translation>
+    </message>
+    <message>
+        <source>This text is too long.</source>
+        <translation>यह टेक्स्ट बहुत लंबा है।</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>

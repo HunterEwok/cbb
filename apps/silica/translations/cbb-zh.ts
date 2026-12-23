@@ -557,8 +557,16 @@
         <translation>%1 只为其他设备执行这个快捷操作。</translation>
     </message>
     <message>
+        <source>A newer version of CBB saved this group. Update CBB on this device.</source>
+        <translation>此群组由较新版本的 CBB 保存。请更新此设备上的 CBB。</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>添加设备需要管理员 PIN。</translation>
+    </message>
+    <message>
+        <source>Allow sync over the internet first.</source>
+        <translation>请先允许通过互联网同步。</translation>
     </message>
     <message>
         <source>CBB cannot do this yet.</source>
@@ -757,6 +765,14 @@
         <translation>此设备暂时无法执行此操作。</translation>
     </message>
     <message>
+        <source>This device is already in a group.</source>
+        <translation>此设备已在群组中。</translation>
+    </message>
+    <message>
+        <source>This device is in no group.</source>
+        <translation>此设备不在任何群组中。</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>这不是 CBB 邀请。</translation>
     </message>
@@ -779,6 +795,10 @@
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>%1 上的这个快捷操作已关闭。由那台设备的用户用 sudo cbb action enable 打开。</translation>
+    </message>
+    <message>
+        <source>This text is too long.</source>
+        <translation>此文本过长。</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>

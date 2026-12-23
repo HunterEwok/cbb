@@ -112,6 +112,7 @@
     <string name="error_arrangement">تبقى المربعات كما كانت: ذلك التغيير غير مناسب.</string>
     <string name="error_clipboard_unreadable">تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB.</string>
     <string name="error_command_refused">رفض الحاسوب.</string>
+    <string name="error_consent">اسمح بالمزامنة عبر الإنترنت أولًا.</string>
     <string name="error_copy_unread">لم تُختم هذه النسخة لهذا الهاتف، لذا لا يمكن قراءتها هنا. انسخها مرة أخرى على ذلك الجهاز.</string>
     <string name="error_details_body">تعرض رسائل الخطأ الخطأَ تحتها، لمعرفة ما الذي فشل. اضغط على الإصدار سبع مرات لرؤية هذا المفتاح.</string>
     <string name="error_details_switch">عرض تفاصيل الأخطاء</string>
@@ -122,6 +123,7 @@
     <string name="error_hub_unreachable">لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا.</string>
     <string name="error_image_too_large">هذه الصورة أكبر من 100 ميغابايت، لذا تبقى على الحاسوب.</string>
     <string name="error_image_unavailable">تعذّر جلب الصورة من الحواسيب. انسخها هناك مجددًا، ثم حاول مرة أخرى.</string>
+    <string name="error_in_group">هذا الجهاز موجود في مجموعة بالفعل.</string>
     <string name="error_muted">كتم مشرف هذا الهاتف، لذا تبقى نسخه عليه.</string>
     <string name="error_nfc_off">NFC متوقف. شغّله في إعدادات الهاتف، ثم حاول مرة أخرى.</string>
     <string name="error_no_answer">لم يُجب الحاسوب. قد يكون غير متصل، أو يشغّل إصدارًا أقدم من CBB.</string>
@@ -139,7 +141,9 @@
     <string name="error_paste_refused">لم يلصق الجهاز.</string>
     <string name="error_root_leaves">هذا الجهاز هو الجهاز الرئيسي للمجموعة، لذا تزيل المغادرة أولًا كل الأجهزة الأخرى: %1$s.</string>
     <string name="error_rootless">ثُبّت CBB على هذا الحاسوب دون root، لذا يمكن لأي من برامجه قراءة مفاتيحه. لا يمكن أن يكون مشرفًا أبدًا.</string>
+    <string name="error_saved_newer">حفظ إصدار أحدث من CBB هذه المجموعة. حدِّث CBB على هذا الجهاز.</string>
     <string name="error_timed_out">لم يمسح أي هاتف الرمز خلال خمس دقائق. حاول مرة أخرى.</string>
+    <string name="error_too_long">هذا النص طويل جدًا.</string>
     <string name="error_too_many_codes">رموز خاطئة كثيرة جدًا. حاول مرة أخرى برمز جديد.</string>
     <string name="error_unavailable_here">لا يستطيع هذا الهاتف فعل ذلك بعد.</string>
     <string name="error_unreachable">تعذّر الوصول إلى الحاسوب. هل هو على الشبكة نفسها التي عليها هذا الهاتف، وهل يسمح جداره الناري لـCBB؟</string>

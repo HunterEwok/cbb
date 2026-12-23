@@ -114,6 +114,7 @@
     <string name="error_arrangement">The tiles stay as they were: that change does not fit.</string>
     <string name="error_clipboard_unreadable">The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</string>
     <string name="error_command_refused">The computer refused.</string>
+    <string name="error_consent">Allow sync over the internet first.</string>
     <string name="error_copy_unread">This copy was not sealed to this phone, so it cannot be read here. Copy it again on that device.</string>
     <string name="error_details_body">Error messages show the error underneath them, to find out what failed. Tap the version seven times to see this switch.</string>
     <string name="error_details_switch">Show error details</string>
@@ -124,6 +125,7 @@
     <string name="error_hub_unreachable">The group\'s hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</string>
     <string name="error_image_too_large">This image is larger than 100 MB, so it stays on the computer.</string>
     <string name="error_image_unavailable">Could not get the image from the computers. Copy it there again, then try again.</string>
+    <string name="error_in_group">This device is already in a group.</string>
     <string name="error_muted">An admin muted this phone, so its copies stay on it.</string>
     <string name="error_nfc_off">NFC is off. Turn it on in the phone\'s settings, then try again.</string>
     <string name="error_no_answer">The computer did not answer. It may be offline, or run an older version of CBB.</string>
@@ -141,7 +143,9 @@
     <string name="error_paste_refused">The device did not paste.</string>
     <string name="error_root_leaves">This device is the group\'s main device, so leaving removes every other device first: %1$s.</string>
     <string name="error_rootless">This computer is installed without root, so any of its programs can read its keys. It can never be an admin.</string>
+    <string name="error_saved_newer">A newer version of CBB saved this group. Update CBB on this device.</string>
     <string name="error_timed_out">No phone scanned the code in five minutes. Try again.</string>
+    <string name="error_too_long">This text is too long.</string>
     <string name="error_too_many_codes">Too many wrong codes. Try again with a new code.</string>
     <string name="error_unavailable_here">This phone cannot do this yet.</string>
     <string name="error_unreachable">Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?</string>

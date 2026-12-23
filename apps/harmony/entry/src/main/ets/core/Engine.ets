@@ -44,6 +44,21 @@ function ownText(code: string, kind: number, words: string): string {
   if (code === 'bus/not_built' || code === 'engine/not_written') {
     return t('error_not_yet');
   }
+  if (code === 'clip/too_long') {
+    return t('error_too_long');
+  }
+  if (code === 'records/newer') {
+    return t('error_saved_newer');
+  }
+  if (code === 'group/already') {
+    return t('error_in_group');
+  }
+  if (code === 'group/none') {
+    return t('why_not_in_group_t');
+  }
+  if (code === 'away/consent') {
+    return t('error_consent');
+  }
   if (kind === cbb.api.v1.Error.Kind.UNAVAILABLE) {
     return t('error_unavailable_here');
   }

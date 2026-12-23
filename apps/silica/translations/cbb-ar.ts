@@ -557,8 +557,16 @@
         <translation>ينفّذ %1 هذا الإجراء السريع لأجهزة أخرى فقط.</translation>
     </message>
     <message>
+        <source>A newer version of CBB saved this group. Update CBB on this device.</source>
+        <translation>حفظ إصدار أحدث من CBB هذه المجموعة. حدِّث CBB على هذا الجهاز.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>إضافة جهاز تتطلب رمز PIN للمشرف.</translation>
+    </message>
+    <message>
+        <source>Allow sync over the internet first.</source>
+        <translation>اسمح بالمزامنة عبر الإنترنت أولًا.</translation>
     </message>
     <message>
         <source>CBB cannot do this yet.</source>
@@ -757,6 +765,14 @@
         <translation>لا يستطيع هذا الجهاز فعل ذلك بعد.</translation>
     </message>
     <message>
+        <source>This device is already in a group.</source>
+        <translation>هذا الجهاز موجود في مجموعة بالفعل.</translation>
+    </message>
+    <message>
+        <source>This device is in no group.</source>
+        <translation>هذا الجهاز ليس في أي مجموعة.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>هذه ليست دعوة CBB.</translation>
     </message>
@@ -779,6 +795,10 @@
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>هذا الإجراء السريع متوقف على %1. يشغّله مستخدمه هناك بـsudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>This text is too long.</source>
+        <translation>هذا النص طويل جدًا.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>

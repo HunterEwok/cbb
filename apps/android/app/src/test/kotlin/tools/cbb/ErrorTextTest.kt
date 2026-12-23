@@ -19,6 +19,15 @@ class ErrorTextTest {
         assertEquals(R.string.error_not_yet, text("engine/not_written", Error.Kind.REFUSED))
         assertEquals(R.string.error_unavailable_here, text("engine/unavailable", Error.Kind.UNAVAILABLE))
         assertEquals(R.string.error_group_refused, text("group/refused", Error.Kind.REFUSED))
-        assertEquals(R.string.error_generic, text("records/newer", Error.Kind.REFUSED))
+        assertEquals(R.string.error_generic, text("group/unheard", Error.Kind.REFUSED))
+    }
+
+    @Test
+    fun codesWithTheirOwnWords() {
+        assertEquals(R.string.error_too_long, text("clip/too_long", Error.Kind.REFUSED))
+        assertEquals(R.string.error_saved_newer, text("records/newer", Error.Kind.REFUSED))
+        assertEquals(R.string.error_in_group, text("group/already", Error.Kind.REFUSED))
+        assertEquals(R.string.why_not_in_group_t, text("group/none", Error.Kind.REFUSED))
+        assertEquals(R.string.error_consent, text("away/consent", Error.Kind.REFUSED))
     }
 }

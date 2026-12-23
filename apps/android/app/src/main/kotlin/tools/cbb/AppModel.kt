@@ -1323,6 +1323,11 @@ class AppModel(private val app: Context) {
                 // Not built on the bus, or not written in CBB (docs/bus.md,
                 // "Not built"): never as another device's refusal.
                 e.code == "bus/not_built" || e.code == "engine/not_written" -> R.string.error_not_yet
+                e.code == "clip/too_long" -> R.string.error_too_long
+                e.code == "records/newer" -> R.string.error_saved_newer
+                e.code == "group/already" -> R.string.error_in_group
+                e.code == "group/none" -> R.string.why_not_in_group_t
+                e.code == "away/consent" -> R.string.error_consent
                 // The engine cannot do it on this phone (engine/unavailable):
                 // said as such, never as a network fault.
                 e.error.kind == cbb.api.v1.Error.Kind.UNAVAILABLE -> R.string.error_unavailable_here

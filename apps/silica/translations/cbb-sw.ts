@@ -557,8 +557,16 @@
         <translation>%1 huendesha kitendo hiki cha haraka kwa vifaa vingine tu.</translation>
     </message>
     <message>
+        <source>A newer version of CBB saved this group. Update CBB on this device.</source>
+        <translation>Toleo jipya zaidi la CBB lilihifadhi kikundi hiki. Sasisha CBB kwenye kifaa hiki.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>Kuongeza kifaa kunahitaji PIN ya msimamizi.</translation>
+    </message>
+    <message>
+        <source>Allow sync over the internet first.</source>
+        <translation>Kwanza ruhusu usawazishaji kupitia intaneti.</translation>
     </message>
     <message>
         <source>CBB cannot do this yet.</source>
@@ -757,6 +765,14 @@
         <translation>Kifaa hiki bado hakiwezi kufanya hivi.</translation>
     </message>
     <message>
+        <source>This device is already in a group.</source>
+        <translation>Kifaa hiki tayari kimo kwenye kikundi.</translation>
+    </message>
+    <message>
+        <source>This device is in no group.</source>
+        <translation>Kifaa hiki hakimo kwenye kikundi chochote.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Huu si mwaliko wa CBB.</translation>
     </message>
@@ -779,6 +795,10 @@
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>Kitendo hiki cha haraka kimezimwa kwenye %1. Mtumiaji wake hukiwasha huko kwa sudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>This text is too long.</source>
+        <translation>Maandishi haya ni marefu mno.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>

@@ -88,6 +88,20 @@ func TestDescribe(t *testing.T) {
 			t.Errorf("%s: %q", code, got)
 		}
 	}
+	// The other codes of the engine that have words of their own.
+	for code, text := range map[string]string{
+		"clip/too_long": "This text is too long.",
+		"records/newer": "A newer version of CBB saved this group. Update CBB on this device.",
+		"group/already": "This device is already in a group.",
+		"group/none":    "This device is in no group.",
+		"away/consent":  "Allow sync over the internet first.",
+	} {
+		d.tr[text] = "T:" + text
+		req := &control.RequestError{Msg: "no", Detail: code + ": x"}
+		if got := d.describe(req); got != "T:"+text+"\n\nno: "+code+": x" {
+			t.Errorf("%s: %q", code, got)
+		}
+	}
 	d.lang = ""
 	d.tr = map[string]string{"Something failed on this computer.": "X"}
 	if got := d.describe(errors.New("boom")); got != "X\n\nboom" {
