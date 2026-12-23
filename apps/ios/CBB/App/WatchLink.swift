@@ -208,7 +208,7 @@ final class WatchLink: NSObject {
     /// change on its scene.
     private static func dark() -> Bool {
         let chosen = Appearance(rawValue: UserDefaults.standard.string(forKey: Appearance.key) ?? "") ?? .system
-        if let scheme = chosen.scheme { return scheme == .dark }
+        if chosen != .system { return chosen == .dark }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         return (scene?.traitCollection ?? .current).userInterfaceStyle != .light
     }
