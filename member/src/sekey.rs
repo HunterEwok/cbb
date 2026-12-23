@@ -115,12 +115,14 @@ use enclave::{seal, unseal};
 /// What seals a secret with an enclave, and opens what it sealed.
 #[derive(Clone, Copy)]
 pub struct Enclave {
-    pub seal: fn(&[u8]) -> Result<Vec<u8>>,
+    /// None when the system says that this Mac has no enclave. An enclave
+    /// that is there and fails is an error.
+    pub seal: fn(&[u8]) -> Result<Option<Vec<u8>>>,
     pub unseal: fn(&[u8]) -> Result<Vec<u8>>,
 }
 
-/// The enclave of this Mac; one without it (an Intel Mac before the T2) says
-/// so when it is to seal. The other systems have none.
+/// The enclave of this Mac, which may have none (an Intel Mac before the T2):
+/// the system says so when it is to seal. The other systems have none.
 #[cfg(target_os = "macos")]
 pub const HERE: Option<Enclave> = Some(Enclave { seal, unseal });
 #[cfg(not(target_os = "macos"))]
@@ -145,6 +147,7 @@ mod enclave {
     type CFErrorRef = *const c_void;
     type CFBooleanRef = *const c_void;
     type CFIndex = c_long;
+    type Boolean = u8;
     type CFTypeID = usize;
     type SecKeyRef = *const c_void;
     type SecAccessControlRef = *const c_void;
@@ -155,12 +158,16 @@ mod enclave {
     const K_CF_NUMBER_INT_TYPE: CFIndex = 9;
     const K_CF_STRING_ENCODING_UTF8: u32 = 0x0800_0100;
     const K_SEC_ACCESS_CONTROL_PRIVATE_KEY_USAGE: usize = 1 << 30;
+    /// What the system answers to a new enclave key on a Mac without an
+    /// enclave (an Intel Mac before the T2).
+    const ERR_SEC_UNIMPLEMENTED: CFIndex = -4;
 
     #[link(name = "CoreFoundation", kind = "framework")]
     unsafe extern "C" {
         static kCFTypeDictionaryKeyCallBacks: CFDictionaryCallBacks;
         static kCFTypeDictionaryValueCallBacks: CFDictionaryCallBacks;
         static kCFBooleanFalse: CFBooleanRef;
+        static kCFErrorDomainOSStatus: CFStringRef;
         fn CFRelease(cf: CFTypeRef);
         fn CFGetTypeID(cf: CFTypeRef) -> CFTypeID;
         fn CFDataGetTypeID() -> CFTypeID;
@@ -181,6 +188,8 @@ mod enclave {
         fn CFStringGetCString(s: CFStringRef, buf: *mut c_char, n: CFIndex, enc: u32) -> u8;
         fn CFErrorCopyDescription(e: CFErrorRef) -> CFStringRef;
         fn CFErrorGetCode(e: CFErrorRef) -> CFIndex;
+        fn CFErrorGetDomain(e: CFErrorRef) -> CFStringRef;
+        fn CFEqual(a: CFTypeRef, b: CFTypeRef) -> Boolean;
     }
 
     #[link(name = "Security", kind = "framework")]
@@ -241,6 +250,17 @@ mod enclave {
     unsafe impl Send for Cf {}
     // SAFETY: as above; signing does not change the key.
     unsafe impl Sync for Cf {}
+
+    /// Whether e says that this Mac has no enclave. Every other error is a
+    /// failure of one that may well be there.
+    fn no_enclave(e: CFErrorRef) -> bool {
+        // SAFETY: e is a CFError or NULL, which is looked at first; the
+        // domain lives while e does.
+        !e.is_null()
+            && unsafe {
+                CFErrorGetCode(e) == ERR_SEC_UNIMPLEMENTED && CFEqual(CFErrorGetDomain(e), kCFErrorDomainOSStatus) != 0
+            }
+    }
 
     /// The error e describes, released, after what failed.
     fn error(what: &str, e: CFErrorRef) -> Error {
@@ -349,8 +369,9 @@ mod enclave {
 
     impl Key {
         /// Makes a key that no keychain keeps; its blob is the enclave's
-        /// encrypted copy ("toid", CryptoKit's dataRepresentation).
-        pub fn new() -> Result<Key> {
+        /// encrypted copy ("toid", CryptoKit's dataRepresentation). None on
+        /// a Mac without an enclave.
+        pub fn new() -> Result<Option<Key>> {
             let mut e = ptr::null();
             // AfterFirstUnlock: the service opens its records from boot on, before anyone
             // logs in; PrivateKeyUsage asks for no user presence.
@@ -376,7 +397,14 @@ mod enclave {
                     (kSecPrivateKeyAttrs, private.0),
                 ])?;
                 let mut e = ptr::null();
-                Cf::new(SecKeyCreateRandomKey(attrs.0, &mut e)).ok_or_else(|| error("making the key", e))?
+                match Cf::new(SecKeyCreateRandomKey(attrs.0, &mut e)) {
+                    Some(key) => key,
+                    None if no_enclave(e) => {
+                        drop(Cf::new(e));
+                        return Ok(None);
+                    }
+                    None => return Err(error("making the key", e)),
+                }
             };
             let toid = toid()?;
             // SAFETY: key is a SecKey; the value the dictionary gives lives
@@ -396,7 +424,7 @@ mod enclave {
                 std::slice::from_raw_parts(p, n as usize).to_vec()
             };
             let public = public_of(&key)?;
-            Ok(Key { key, blob, public })
+            Ok(Some(Key { key, blob, public }))
         }
 
         /// Opens a key from its blob, which only the enclave that made it
@@ -489,9 +517,10 @@ mod enclave {
         }
     }
 
-    /// Seals secret to a new enclave key, as Go's sekey.Seal.
-    pub fn seal(secret: &[u8]) -> Result<Vec<u8>> {
-        let key = Key::new()?;
+    /// Seals secret to a new enclave key, as Go's sekey.Seal. None on a Mac
+    /// without an enclave.
+    pub fn seal(secret: &[u8]) -> Result<Option<Vec<u8>>> {
+        let Some(key) = Key::new()? else { return Ok(None) };
         let mut nonce = [0u8; 12];
         getrandom::fill(&mut nonce).map_err(|e| Error::msg(cbb_core::en!("no randomness: {}", e)))?;
         let eph = loop {
@@ -501,12 +530,41 @@ mod enclave {
                 break s;
             }
         };
-        super::seal_to(&key, &eph, nonce, secret)
+        super::seal_to(&key, &eph, nonce, secret).map(Some)
     }
 
     /// Opens what seal sealed.
     pub fn unseal(b: &[u8]) -> Result<Vec<u8>> {
         super::unseal_with(b, &|blob| Ok(Box::new(Key::load(blob)?) as Box<dyn Agree>))
+    }
+
+    /// Only the system's answer that nothing makes such keys here means a
+    /// Mac without an enclave.
+    #[cfg(test)]
+    #[test]
+    fn a_failure_is_no_missing_enclave() {
+        #[link(name = "CoreFoundation", kind = "framework")]
+        unsafe extern "C" {
+            static kCFErrorDomainPOSIX: CFStringRef;
+            fn CFErrorCreate(
+                a: CFAllocatorRef,
+                domain: CFStringRef,
+                code: CFIndex,
+                info: CFDictionaryRef,
+            ) -> CFErrorRef;
+        }
+        // SAFETY: the domains are Core Foundation's own, and an error may
+        // have no dictionary.
+        let made = |domain, code| Cf::new(unsafe { CFErrorCreate(ptr::null(), domain, code, ptr::null()) }).unwrap();
+        // SAFETY: constants of Core Foundation.
+        let (os, posix) = unsafe { (kCFErrorDomainOSStatus, kCFErrorDomainPOSIX) };
+        assert!(no_enclave(made(os, ERR_SEC_UNIMPLEMENTED).0));
+        // Not available now, no entitlement, out of memory.
+        for code in [-25291, -34018, -108] {
+            assert!(!no_enclave(made(os, code).0), "{code}");
+        }
+        assert!(!no_enclave(made(posix, ERR_SEC_UNIMPLEMENTED).0));
+        assert!(!no_enclave(ptr::null()));
     }
 }
 
@@ -516,7 +574,7 @@ pub(crate) mod tests {
 
     /// An enclave whose key is in the program.
     pub(crate) const SOFT: Enclave = Enclave {
-        seal: |secret| seal_to(&Soft(scalar(7)), &scalar(9), random_nonce(), secret),
+        seal: |secret| seal_to(&Soft(scalar(7)), &scalar(9), random_nonce(), secret).map(Some),
         unseal: |b| unseal_with(b, &load),
     };
 
@@ -589,7 +647,7 @@ pub(crate) mod tests {
         if std::env::var("CBB_SE_TEST").as_deref() != Ok("1") {
             return;
         }
-        let k = Key::new().unwrap();
+        let k = Key::new().unwrap().expect("a Mac with an enclave");
         let digest = cbb_core::bytes::sha256(b"a record");
         k.sign_digest(&digest).unwrap();
         let again = Key::load(&k.blob()).unwrap();
@@ -599,7 +657,7 @@ pub(crate) mod tests {
         let n = broken.len() / 2;
         broken[n] ^= 1;
         assert!(Key::load(&broken).is_err(), "a damaged blob");
-        let b = seal(b"the wireguard key").unwrap();
+        let b = seal(b"the wireguard key").unwrap().unwrap();
         assert_eq!(unseal(&b).unwrap(), b"the wireguard key");
     }
 

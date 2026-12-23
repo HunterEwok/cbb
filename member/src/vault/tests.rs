@@ -45,13 +45,39 @@ fn a_mac_keeps_the_key_in_a_file_and_says_why() {
     let (h, lines) = mac();
     let off = Hardware { off: true, ..h };
     assert_eq!(off.wrap(&[7; 32]).unwrap(), None);
-    let none =
-        Enclave { seal: |_| Err(crate::error::Error::msg("the Secure Enclave: none")), ..crate::sekey::tests::SOFT };
+    let none = Enclave { seal: |_| Ok(None), ..crate::sekey::tests::SOFT };
     let without = Hardware { enclave: Some(none), off: false, ..off };
     assert_eq!(without.wrap(&[7; 32]).unwrap(), None);
     let lines = lines.lock().unwrap();
     assert!(lines[0].ends_with("lies in a file: CBB_TPM=off"));
-    assert!(lines[1].ends_with("lies in a file: the Secure Enclave: none"), "{lines:?}");
+    assert!(lines[1].ends_with("lies in a file: this computer has no TPM or Secure Enclave"), "{lines:?}");
+}
+
+#[test]
+fn an_enclave_that_fails_never_puts_the_key_into_a_file() {
+    let (h, lines) = mac();
+    let broken = Enclave {
+        seal: |_| Err(crate::error::Error::msg("the Secure Enclave: making the key")),
+        ..crate::sekey::tests::SOFT
+    };
+    let h = Hardware { enclave: Some(broken), ..h };
+    assert!(h.wrap(&[7; 32]).unwrap_err().contains("making the key"));
+    assert!(lines.lock().unwrap().is_empty(), "no word of a file");
+
+    // The folder gets no key, so no group is saved, and the error says why.
+    let dir = std::env::temp_dir().join(format!("cbb-broken-enclave-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let e = cbb_engine::cpb::disk::Disk::create(&dir, &h).err().unwrap();
+    let files: Vec<_> = std::fs::read_dir(dir.join(cbb_engine::cpb::disk::FOLDER))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|f| f.file_name())
+        .collect();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(e.code, "records/key");
+    assert!(format!("{e:?}").contains("making the key"), "{e:?}");
+    assert!(!files.iter().any(|f| f == "key.json"), "{files:?}");
 }
 
 #[test]

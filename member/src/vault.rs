@@ -79,10 +79,10 @@ impl Vault for Hardware {
             if self.off {
                 return in_file("CBB_TPM=off");
             }
-            let sealed = match (enclave.seal)(key) {
-                Ok(b) => serde_json::from_slice(&b).map_err(|e| format!("what the Secure Enclave sealed: {e}"))?,
-                Err(e) => return in_file(&e.for_log()),
-            };
+            // An enclave that fails is an error, as a helper that does not
+            // answer: the key goes into a file only where there is none.
+            let Some(sealed) = (enclave.seal)(key).map_err(|e| e.for_log())? else { return in_file("") };
+            let sealed = serde_json::from_slice(&sealed).map_err(|e| format!("what the Secure Enclave sealed: {e}"))?;
             let kept = Sealed { se: Some(sealed), ..Default::default() };
             let key = serde_json::to_vec(&kept).map_err(|e| e.to_string())?;
             return Ok(Some(Wrapped { by: "secure-enclave".into(), key }));
