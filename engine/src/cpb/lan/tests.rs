@@ -348,7 +348,8 @@ fn a_named_place_of_another_group() {
     b.lan.recognizes(&of_group(2));
     b.lan.listen(0).unwrap();
     a.lan.found("b", &[b.local()]);
-    until("the end that was called gives up", || b.says(Why::Stranger.word()));
     until("the end that called says it", || a.lan.unproven() == ["b"]);
+    // Both wait equally long for a proof, so either of them gives up first.
+    until("the end that was called is rid of it", || b.lan.state().lines.is_empty());
     assert!(a.takes().is_empty() && b.takes().is_empty());
 }
