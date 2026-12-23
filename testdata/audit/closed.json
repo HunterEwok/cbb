@@ -183,11 +183,6 @@
   "id": "cbb-audit-6",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/clip/media_test.go",
-    "name": "TestStrictManifests"
-   },
-   {
     "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "strict"
@@ -197,11 +192,6 @@
  {
   "id": "cbb-audit-7",
   "tests": [
-   {
-    "lang": "go",
-    "file": "internal/clip/media_test.go",
-    "name": "TestStrictManifests"
-   },
    {
     "lang": "rust",
     "file": "core/src/vectors.rs",
@@ -213,11 +203,6 @@
   "id": "cbb-audit-8",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/clip/media_test.go",
-    "name": "TestStrictManifests"
-   },
-   {
     "lang": "rust",
     "file": "core/src/vectors.rs",
     "name": "strict"
@@ -227,11 +212,6 @@
  {
   "id": "cbb-audit-9",
   "tests": [
-   {
-    "lang": "go",
-    "file": "internal/clip/media_test.go",
-    "name": "TestStrictManifests"
-   },
    {
     "lang": "rust",
     "file": "core/src/vectors.rs",

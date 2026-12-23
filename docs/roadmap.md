@@ -102,7 +102,7 @@ documentation describes them.
   `.pkg` ([Maintaining: signing for macOS](maintainers/signing-macos.md#signing-for-macos)) are built.
   Remaining: embedding the service and a Network Extension content filter so macOS enforces
   local-network address limits at the OS level, matching Linux systemd and Windows Firewall (beyond
-  the service's own `internal/netguard` checks).
+  the service's own checks in `engine/src/cpb/lan.rs`).
 - **25.** **Devices that are hard to type into**: Built—Android TV app variant, Nano ESP32 USB and
   Bluetooth LE keyboards (`esp32/README.md`), Android and Linux Bluetooth LE keyboards
   ([App specification: Android Bluetooth keyboard](apps.md#android-the-bluetooth-keyboard),

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The quick actions (docs/design.md, "Quick actions"), as the full
-//! member's internal/actions, in the same files: the presets and the user's
-//! own actions. Each is on once the device joins a group (D-152) and its
+//! The quick actions (docs/design.md, "Quick actions"): the presets and the
+//! user's own actions. Each is on once the device joins a group (D-152) and its
 //! own user turns it off there;
 //! the checks of the signer, the polkit rule that lets the service ask
 //! logind, and the log of the last ones.

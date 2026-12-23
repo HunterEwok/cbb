@@ -3271,3 +3271,20 @@ apps/ios/CBBKit/Tests/CBBKitTests/DiscoveryTests.swift testBonjourBrowser D-160:
 apps/ios/CBBKit/Tests/CBBKitTests/KitEdgesTests.swift testPairingRecords D-160: the TXT records and links of the pairing of 0.6 are gone with the app's own announcements
 apps/android/kit/src/test/kotlin/tools/cbb/kit/DiscoveryTest.kt txt D-160: the app no longer reads announcements; the core finds the devices (member/src/discovery has its tests)
 apps/android/kit/src/test/kotlin/tools/cbb/kit/DiscoveryTest.kt aWindowFoundByMdnsMakesTheCodeTheCoreReads D-160: the TXT records and links of the pairing of 0.6 are gone with the app's own announcements
+internal/actions/actions_test.go TestSettings D-160: Go kept a second copy of the service's settings that nothing ran; keeps_settings_and_log of member/src/actions.rs tests the ones in use
+internal/benchtime/benchtime_test.go TestParseClock D-160: Go's clock of the time-scaled build moved nothing; reads_go_durations_and_times of member/src/benchtime.rs tests the one in use
+internal/benchtime/benchtime_test.go TestScale D-160: Go's scale of the time-scaled build scaled nothing; times_are_themselves_but_in_the_time_scaled_build of core/src/benchtime.rs tests the one in use
+internal/clip/clip_test.go TestKindAndViaJSON D-160: Go's kinds of a copy had no reader; the core's clip.rs has them
+internal/clip/edges_test.go TestManifestRefusesNegativeZero D-160: Go's reader of manifests had no caller; strict and strict_generated of core/src/vectors.rs hold the core's to the vectors
+internal/clip/media_test.go TestManifestValidate D-160: Go's reader of manifests had no caller; strict and strict_generated of core/src/vectors.rs hold the core's to the vectors
+internal/clip/media_test.go TestStrictGeneratedManifests D-160: Go's reader of manifests had no caller; strict_generated of core/src/vectors.rs reads the same vectors
+internal/clip/media_test.go TestStrictManifests D-160: Go's reader of manifests had no caller; strict of core/src/vectors.rs reads the same vectors
+internal/control/control_test.go TestNames D-160: it held the socket's names to Go's kinds of a copy, which are gone with their last reader
+internal/group/heldkeys_test.go TestFileKeys D-160: the Rust cbb keeps a key in a file; Go made and read none for anyone
+internal/group/names_test.go TestNames D-160: Go named no action and made no device for anyone; the bus numbers the devices
+internal/jsonnum/jsonnum_test.go TestIntegersOnly D-160: Go's readers of the records that used it are gone
+internal/netguard/netguard_test.go TestControl D-160: the limit on the group's connections had no caller; the service dials by engine/src/cpb/lan.rs, and TestControlHome keeps a TV's
+internal/release/keys_test.go TestEncodeRoots D-160: nothing wrote roots so; TestParseRootsOneHalfEach reads the form in use
+internal/remotepaste/remotepaste_test.go TestClean D-160: Go cleaned no paste for anyone; cleans_as_the_full_member of core/src/remotepaste.rs has its cases
+internal/remotepaste/remotepaste_test.go TestLimiter D-160: Go limited no sender for anyone; limits_each_sender of member/src/remotepaste.rs tests the one in use
+internal/remotepaste/remotepaste_test.go TestSettingsAndLog D-160: Go kept a second copy of the service's settings and log; keeps_settings_and_log of member/src/remotepaste.rs tests the ones in use

@@ -5,9 +5,6 @@ package group
 
 import (
 	"crypto"
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/x509"
 	"errors"
 	"fmt"
 	"os"
@@ -26,8 +23,8 @@ var (
 	tpmOnce sync.Once
 	tpm     *tpmkey.TPM
 	tpmErr  error
-	// keyErr is why the last NewDeviceKey left its key in a file though
-	// the TPM opened.
+	// keyErr is why the last NewHardwareKey made no key in the TPM though
+	// it opened.
 	keyErr error
 )
 
@@ -51,20 +48,10 @@ func ReopenTPM() {
 	tpmOnce, tpm, tpmErr = sync.Once{}, nil, nil
 }
 
-// NewDeviceKey makes a member or admin key: in the TPM when the machine has
-// one that this program may use, in the Secure Enclave on a Mac that has
-// one (docs/protocol.md, section 17), and in memory, to be saved in the
-// identity file, otherwise.
-func NewDeviceKey() (crypto.Signer, error) {
-	if k := NewHardwareKey(); k != nil {
-		return k, nil
-	}
-	return NewKey()
-}
-
-// NewHardwareKey makes a member or admin key in the TPM or the Secure
-// Enclave, as NewDeviceKey does, and returns nil where it would put the key
-// in a file.
+// NewHardwareKey makes a member or admin key: in the TPM when the machine has
+// one that this program may use, in the Secure Enclave on a Mac that has one
+// (docs/protocol.md, section 17). It returns nil where neither makes one: the
+// Rust cbb then keeps the key in a file.
 func NewHardwareKey() crypto.Signer {
 	if os.Getenv(TPMEnv) == "off" {
 		return nil
@@ -94,21 +81,34 @@ type HeldKey struct {
 }
 
 // HeldOf returns what keeps k, a key in the TPM or the Secure Enclave, and
-// false for a key in a file.
+// false for any other key.
 func HeldOf(k crypto.Signer) (HeldKey, bool) {
-	s, err := storeKey(k)
-	if err != nil || s.der != nil {
-		return HeldKey{}, false
+	switch k := k.(type) {
+	case *tpmkey.Key:
+		b := k.Blob()
+		return HeldKey{TPM: &b}, true
+	case *sekey.Key:
+		return HeldKey{SE: k.Blob()}, true
 	}
-	return HeldKey{TPM: s.tpm, SE: s.se}, true
+	return HeldKey{}, false
 }
 
 // Load loads the key that h keeps.
 func (h HeldKey) Load() (crypto.Signer, error) {
-	if h.TPM == nil && h.SE == nil {
-		return nil, errors.New("group: a key held by hardware without its blob")
+	switch {
+	case h.TPM != nil:
+		return loadTPMKey(h.TPM)
+	case h.SE != nil:
+		k, err := sekey.Load(h.SE)
+		if errors.Is(err, sekey.ErrNoEnclave) {
+			return nil, errors.New("group: this device's key is in a Secure Enclave that is not there; was the identity copied from another machine?")
+		}
+		if err != nil {
+			return nil, fmt.Errorf("group: loading this device's key from the Secure Enclave: %w", err)
+		}
+		return k, nil
 	}
-	return storedKey{tpm: h.TPM, se: h.SE}.load()
+	return nil, errors.New("group: a key held by hardware without its blob")
 }
 
 // WhyNotHardware tells why a key is not in the TPM: TPM support turned
@@ -129,63 +129,6 @@ func WhyNotHardware() string {
 		return "a key in the TPM: " + keyErr.Error()
 	}
 	return ""
-}
-
-// KeyStoreOf returns where k lives: StoreHardware for a key in the TPM or
-// the Secure Enclave, StoreFile otherwise.
-func KeyStoreOf(k crypto.Signer) string {
-	switch k.(type) {
-	case *tpmkey.Key, *sekey.Key:
-		return StoreHardware
-	}
-	return StoreFile
-}
-
-// A storedKey is how a file keeps a device key: one of a TPM blob, the
-// Secure Enclave's blob, or the key itself in PKCS #8.
-type storedKey struct {
-	der []byte
-	tpm *tpmkey.Blob
-	se  []byte
-}
-
-// storeKey returns what to keep of k.
-func storeKey(k crypto.Signer) (storedKey, error) {
-	if b := keyBlob(k); b != nil {
-		return storedKey{tpm: b}, nil
-	}
-	if s, ok := k.(*sekey.Key); ok {
-		return storedKey{se: s.Blob()}, nil
-	}
-	der, err := x509.MarshalPKCS8PrivateKey(k)
-	return storedKey{der: der}, err
-}
-
-// load loads the key that s keeps.
-func (s storedKey) load() (crypto.Signer, error) {
-	switch {
-	case s.tpm != nil:
-		return loadTPMKey(s.tpm)
-	case s.se != nil:
-		k, err := sekey.Load(s.se)
-		if errors.Is(err, sekey.ErrNoEnclave) {
-			return nil, errors.New("group: this device's key is in a Secure Enclave that is not there; was the identity copied from another machine?")
-		}
-		if err != nil {
-			return nil, fmt.Errorf("group: loading this device's key from the Secure Enclave: %w", err)
-		}
-		return k, nil
-	}
-	return parseKey(s.der)
-}
-
-// keyBlob returns the TPM blob of k, nil for a key in a file.
-func keyBlob(k crypto.Signer) *tpmkey.Blob {
-	if t, ok := k.(*tpmkey.Key); ok {
-		b := t.Blob()
-		return &b
-	}
-	return nil
 }
 
 // loadTPMKey loads a key that the identity file keeps as a TPM blob.
@@ -251,17 +194,4 @@ func (Sealer) Unseal(b *keyseal.Blob) ([]byte, error) {
 		return nil, fmt.Errorf("opening the TPM that sealed the key: %w", err)
 	}
 	return t.Unseal(*b.TPM)
-}
-
-// parseKey reads a P-256 private key in PKCS #8.
-func parseKey(der []byte) (*ecdsa.PrivateKey, error) {
-	k, err := x509.ParsePKCS8PrivateKey(der)
-	if err != nil {
-		return nil, err
-	}
-	key, ok := k.(*ecdsa.PrivateKey)
-	if !ok || key.Curve != elliptic.P256() {
-		return nil, errors.New("group: a key is not a P-256 key")
-	}
-	return key, nil
 }

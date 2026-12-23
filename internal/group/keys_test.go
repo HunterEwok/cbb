@@ -20,35 +20,28 @@ func useTPM(t *testing.T) {
 }
 
 // TestKeysInTPM checks that a new device key goes into the TPM, that its
-// held form loads the same key again, and that CBB_TPM=off keeps new keys
-// in a file.
+// held form loads the same key again, and that CBB_TPM=off makes none there.
 func TestKeysInTPM(t *testing.T) {
 	useTPM(t)
-	k, err := NewDeviceKey()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if KeyStoreOf(k) != StoreHardware {
-		t.Fatal("the device key is not in the TPM")
+	k := NewHardwareKey()
+	if k == nil {
+		t.Fatalf("no hardware key with a TPM: %s", WhyNotHardware())
 	}
 	held, ok := HeldOf(k)
-	if !ok {
-		t.Fatal("a key in the TPM has no held form")
+	if !ok || held.TPM == nil {
+		t.Fatalf("the held form of a key in the TPM: %+v, %v", held, ok)
 	}
 	got, err := held.Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if KeyStoreOf(got) != StoreHardware || !got.Public().(interface{ Equal(crypto.PublicKey) bool }).Equal(k.Public()) {
+	if again, ok := HeldOf(got); !ok || again.TPM == nil || !got.Public().(interface{ Equal(crypto.PublicKey) bool }).Equal(k.Public()) {
 		t.Fatal("the loaded key is not the TPM's")
-	}
-	if NewHardwareKey() == nil {
-		t.Errorf("no hardware key with a TPM: %s", WhyNotHardware())
 	}
 
 	t.Setenv(TPMEnv, "off")
-	if k, err = NewDeviceKey(); err != nil || KeyStoreOf(k) != StoreFile {
-		t.Errorf("CBB_TPM=off made a key in the %s", KeyStoreOf(k))
+	if NewHardwareKey() != nil {
+		t.Error("CBB_TPM=off made a key in hardware")
 	}
 }
 

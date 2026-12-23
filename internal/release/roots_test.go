@@ -257,17 +257,30 @@ func TestPinnedRootsComplete(t *testing.T) {
 // A root is its halves under one Name, one of each algorithm.
 func TestParseRootsOneHalfEach(t *testing.T) {
 	a, b := newSigner(t), newSigner(t)
-	pem := func(s signer, name string) []byte {
+	half := func(s signer, name string) []byte {
 		p, err := PublicPEM(s.key, name)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return p
 	}
-	if r, err := ParseRoots(append(pem(a, "root-1"), pem(b, "root-2")...)); err != nil || len(r) != 4 {
+	if r, err := ParseRoots(append(half(a, "root-1"), half(b, "root-2")...)); err != nil || len(r) != 4 {
 		t.Fatalf("two roots: %d, %v", len(r), err)
 	}
-	if _, err := ParseRoots(append(pem(a, "root-1"), pem(b, "root-1")...)); err == nil {
+	if _, err := ParseRoots(append(half(a, "root-1"), half(b, "root-1")...)); err == nil {
 		t.Error("two roots under one Name were read")
+	}
+	block := func(typ, name string, der []byte) []byte {
+		return pem.EncodeToMemory(&pem.Block{Type: typ, Headers: map[string]string{"Name": name}, Bytes: der})
+	}
+	for what, data := range map[string][]byte{
+		"nothing":                       nil,
+		"a certificate":                 block("CERTIFICATE", "root-1", []byte{1}),
+		"a key without a Name":          block("PUBLIC KEY", "", []byte{1}),
+		"a key of an unknown algorithm": block("PUBLIC KEY", "root-1", []byte{1}),
+	} {
+		if _, err := ParseRoots(data); err == nil {
+			t.Errorf("%s was read as root keys", what)
+		}
 	}
 }

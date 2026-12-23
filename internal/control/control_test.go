@@ -10,8 +10,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/HunterEwok/cbb/internal/clip"
 )
 
 func TestRoundTrip(t *testing.T) {
@@ -163,21 +161,5 @@ func TestDialErrors(t *testing.T) {
 	var de *DialError
 	if !errors.As(err, &de) || de.Err == nil || strings.Contains(err.Error(), "nonexistent") {
 		t.Errorf("Dial of a missing socket: %#v", err)
-	}
-}
-
-func TestNames(t *testing.T) {
-	// The names on the socket are the engine's own.
-	for _, name := range []string{ViaCopy, ViaPhone, ViaUniversal} {
-		var v clip.Via
-		if err := v.UnmarshalText([]byte(name)); err != nil {
-			t.Errorf("via %q: %v", name, err)
-		}
-	}
-	for _, name := range []string{KindText, KindSecret} {
-		var k clip.Kind
-		if err := k.UnmarshalText([]byte(name)); err != nil {
-			t.Errorf("kind %q: %v", name, err)
-		}
 	}
 }

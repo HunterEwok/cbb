@@ -65,9 +65,8 @@ All C functions beside `cbb_call` and the engine's return JSON answers in the fo
 which return the standard code `5` panic envelope.
 
 The Go programs (`cbb-helper` and the end-to-end tests) do not link the Rust core
-and keep no group state of their own. `internal/clip` defines the clipboard kinds and manifests
-shared between the helper and the desktop tray app, and `internal/group` holds only shared key and
-name helpers.
+and keep no group state of their own. `internal/clip` holds the names and limits of copied
+files, and `internal/group` the device keys in a TPM or a Secure Enclave.
 
 ### QR scanning (`cbb_qr_read`)
 
@@ -336,8 +335,8 @@ syntax and per-field schema rules ([Protocol](https://github.com/HunterEwok/cbb/
 256 KiB (`release::MAX_BODY`) are refused. `parse_body` checks body structure only; callers verify
 signatures, signers, and timestamps separately (or use `release_check*` below).
 
-Go validates the same bodies with its own parser (`clip.ParseManifest` and `internal/release`),
-kept identical via `testdata/interop/strict.json` and `strict-files.json`.
+Go checks the release files with its own parser (`internal/release`), kept identical via
+`testdata/interop/strict-files.json`.
 
 ## Release files
 

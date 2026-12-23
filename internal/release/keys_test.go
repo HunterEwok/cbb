@@ -180,29 +180,6 @@ func TestReadHalves(t *testing.T) {
 	}
 }
 
-// TestEncodeRoots checks that roots written by EncodeRoots read back by
-// ParseRoots as they were.
-func TestEncodeRoots(t *testing.T) {
-	want := roots(newSigner(t), newSigner(t))
-	want[0].Name, want[1].Name = "root-a", "root-a"
-	want[2].Name, want[3].Name = "root-b", "root-b"
-	if _, err := ParseRoots(EncodeRoots(nil)); err == nil {
-		t.Error("no roots read as roots")
-	}
-	got, err := ParseRoots(EncodeRoots(want))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(got) != len(want) {
-		t.Fatalf("%d roots, not %d", len(got), len(want))
-	}
-	for i := range want {
-		if got[i].Name != want[i].Name || got[i].Alg != want[i].Alg || !bytes.Equal(got[i].Key, want[i].Key) {
-			t.Errorf("root %d: %s %d", i, got[i].Name, got[i].Alg)
-		}
-	}
-}
-
 // TestCheckBody checks that CheckBody refuses what Sign refuses and takes
 // what Sign signs.
 func TestCheckBody(t *testing.T) {

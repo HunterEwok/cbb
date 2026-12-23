@@ -478,15 +478,6 @@ func signHalf(alg int, h crypto.Signer, data []byte) ([]byte, error) {
 
 func pemDecode(data []byte) (*pem.Block, []byte) { return pem.Decode(data) }
 
-// EncodeRoots writes root keys as ParseRoots reads them.
-func EncodeRoots(roots []Key) []byte {
-	var out []byte
-	for _, r := range roots {
-		out = append(out, pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Headers: map[string]string{"Name": r.Name}, Bytes: r.Key})...)
-	}
-	return out
-}
-
 // slhPKCS8Prefix is the PKCS#8 PrivateKeyInfo of an SLH-DSA-SHA2-128s key
 // up to its 64 bytes (RFC 9909).
 var slhPKCS8Prefix = []byte{

@@ -368,6 +368,43 @@ func TestCloseAfterTheBusWentAway(t *testing.T) {
 	k.Close()
 }
 
+// TestBluezLeaves: while bluetoothd is off the bus, what needs it fails
+// with why, the keyboard types nowhere, and none opens.
+func TestBluezLeaves(t *testing.T) {
+	f := bluetest.Start(t)
+	k, err := Open(f.Connect(t), "deck", t.TempDir(), t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Close()
+	if err := k.Visible(time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	f.Leave(t)
+	if err := k.Visible(time.Minute); err == nil || !strings.Contains(err.Error(), "pairing agent") {
+		t.Errorf("discoverable without BlueZ: %v", err)
+	}
+	k.mu.Lock()
+	k.visible = time.Time{}
+	k.mu.Unlock()
+	k.hide() // logs that it does not advertise again
+	if err := k.Visible(time.Minute); err == nil {
+		t.Error("discoverable without BlueZ and an agent")
+	}
+	if hosts, err := k.Hosts(); err == nil {
+		t.Errorf("hosts without BlueZ: %v", hosts)
+	}
+	if err := k.Forget("AA:BB:CC:DD:EE:01"); err == nil {
+		t.Error("forgot a host without BlueZ")
+	}
+	if err := k.Type(t.Context(), "a", "us", 30); !errors.Is(err, ErrNotConnected) {
+		t.Errorf("typed to nobody: %v", err)
+	}
+	if _, err := Open(f.Connect(t), "deck", "", t.Logf); !errors.Is(err, ErrNoAdapter) {
+		t.Errorf("opened without BlueZ: %v", err)
+	}
+}
+
 // TestGATTAsAHostSeesIt reads and writes the keyboard's characteristics as
 // a host does through BlueZ, against the HID over GATT profile and the HID
 // service (HIDS 1.0): the HID Information is HID 1.11, no country, normally

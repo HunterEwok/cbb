@@ -37,14 +37,14 @@ func TestQuickActions(t *testing.T) {
 		t.Fatalf("lock after it was turned on: %+v", a)
 	}
 	set(control.Action{Name: actions.Lock})
-	set(control.Action{Name: actions.Reboot, On: true, AnyKey: true, By: []string{actions.ByPhone}})
+	set(control.Action{Name: actions.Reboot, On: true, AnyKey: true, By: []string{"phone"}})
 	deck.refused(t, control.Header{Op: control.OpActionSet, Actions: []control.Action{{Name: "format-disk", On: true}}}, "", "has no action")
 
 	deck = restartService(t, deck)
 	if a := deck.action(t, actions.Lock); a == nil || a.On {
 		t.Errorf("lock after it was turned off: %+v", a)
 	}
-	if a := deck.action(t, actions.Reboot); a == nil || !a.On || !a.AnyKey || !slices.Equal(a.By, []string{actions.ByPhone}) {
+	if a := deck.action(t, actions.Reboot); a == nil || !a.On || !a.AnyKey || !slices.Equal(a.By, []string{"phone"}) {
 		t.Errorf("reboot after it was set: %+v", a)
 	}
 }
@@ -92,8 +92,8 @@ func TestOwnActions(t *testing.T) {
 	if err := set(control.Action{Name: "backup"}); err != nil {
 		t.Fatal(err)
 	}
-	if a, err := actions.Load(deck.dir); err != nil || a.Get("backup").On || len(a.Get("backup").Command) != 2 {
-		t.Errorf("after disable: %+v, %v", a, err)
+	if a := deck.action(t, "backup"); a == nil || a.On || len(a.Command) != 2 {
+		t.Errorf("after disable: %+v", a)
 	}
 	deck.refused(t, control.Header{Op: control.OpActionDel, Name: actions.Lock}, "", "is a preset")
 	deck.must(t, control.Header{Op: control.OpActionDel, Name: "backup"}, "")

@@ -160,6 +160,16 @@ final class KitValuesTests: XCTestCase {
         XCTAssertTrue(got.found.hasPrefix("no key item"), got.found)
     }
 
+    /// Removing what is stored under a label nothing has does nothing, and
+    /// the key is still none.
+    func testRemovingUnderAnUnknownLabel() throws {
+        let label = "cbb-test-no-such-key-\(UUID().uuidString)"
+        KeychainIdentity.removeKey(label: label)
+        KeychainIdentity.removePublicKeys(label: label)
+        KeychainIdentity.removeCertificates(label: label)
+        XCTAssertNil(try KeychainIdentity.loadKey(label: label))
+    }
+
     /// A key that needs its person opens by Face ID, Touch ID or the
     /// passcode; a key made with a password opens only by that password,
     /// which takes the person's place (D-145); a key that needs no one only

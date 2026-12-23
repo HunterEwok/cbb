@@ -284,6 +284,37 @@ func TestArchives(t *testing.T) {
 	}
 }
 
+// An archive that lacks what it should name, or names it past its objects,
+// gives no session and no text.
+func TestArchivesRefused(t *testing.T) {
+	encode := func(v any) []byte {
+		b, err := EncodePlist(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	list := func(top map[string]any, objects ...any) []byte {
+		return encode(map[string]any{"$top": top, "$objects": objects})
+	}
+	session := map[string]any{"NS.uuidbytes": bytes.Repeat([]byte{9}, 16)}
+	for name, b := range map[string][]byte{
+		"no property list":       []byte("none"),
+		"no dictionary":          encode([]any{"x"}),
+		"no objects":             encode(map[string]any{"$top": map[string]any{}}),
+		"a UID past the objects": list(map[string]any{"sessionUUID": UID(9), "textOperations": UID(9)}, "$null"),
+		"a string for an object": list(map[string]any{"sessionUUID": "x", "textOperations": "x"}, "$null"),
+		"no text":                list(map[string]any{"textOperations": UID(0)}, map[string]any{"targetSessionUUID": session}),
+	} {
+		if got, err := InputSession(b); err == nil {
+			t.Errorf("%s: the session %x", name, got)
+		}
+		if _, text, _, err := TextOperation(b); err == nil {
+			t.Errorf("%s: the text %q", name, text)
+		}
+	}
+}
+
 func FuzzUnpack(f *testing.F) {
 	for _, s := range []string{"\xe1\x41\x61\x14", "\xd2\x41\x61\xa0", "\x93\x01\x00\x00\x00a"} {
 		f.Add([]byte(s))

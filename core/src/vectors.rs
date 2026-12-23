@@ -142,7 +142,7 @@ fn go_zxnext() {
 }
 
 /// The strict form of manifests (strict.json): the core takes exactly
-/// the manifests the Go member does.
+/// the valid ones.
 #[test]
 fn strict() {
     let v = vectors("strict.json");
@@ -206,8 +206,8 @@ fn strict_wrong(v: &Value) -> Vec<String> {
     wrong
 }
 
-/// The server credentials and release files of strict-files.json, which
-/// Go's TestStrictGeneratedFiles writes from the tables of docs/protocol.md.
+/// The server credentials and release files of strict-files.json, made
+/// from the tables of docs/protocol.md.
 #[test]
 fn strict_files() {
     let v = vectors("strict-files.json");

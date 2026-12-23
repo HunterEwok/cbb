@@ -6,8 +6,11 @@ package helper
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -19,7 +22,6 @@ import (
 	"github.com/HunterEwok/cbb/internal/control"
 	"github.com/HunterEwok/cbb/internal/keyboard"
 	"github.com/HunterEwok/cbb/internal/peripheral"
-	"github.com/HunterEwok/cbb/internal/remotepaste"
 )
 
 // peripheralStatus reads a peripheral answer, failing on an error.
@@ -47,6 +49,12 @@ func TestPeripherals(t *testing.T) {
 	f := bluetest.Start(t)
 	t.Setenv("CBB_TEST_BLUEZ", f.Addr)
 	dir := t.TempDir()
+	// The switch of remote paste, as the Rust cbb writes it.
+	remotePaste := func(on bool) {
+		if err := os.WriteFile(filepath.Join(dir, "paste-receive"), fmt.Appendf(nil, `{"on":%v}`, on), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	var log bytes.Buffer
 	s := New("test")
 	s.HandlePeripherals(&log)
@@ -97,9 +105,7 @@ func TestPeripherals(t *testing.T) {
 
 	// A remote paste goes to the host while remote paste is on, and the
 	// status lists the keyboard as a target.
-	if err := remotepaste.Save(dir, remotepaste.Settings{On: true}); err != nil {
-		t.Fatal(err)
-	}
+	remotePaste(true)
 	got = exchange(t, s,
 		req(OpPeripheralStatus, 6, PeripheralRequest{}),
 		req(OpPeripheralPaste, 7, PeripheralRequest{Text: "Wi-Fi 42"}),
@@ -120,9 +126,7 @@ func TestPeripherals(t *testing.T) {
 	// A paste typed after its answer stops once remote paste is off: the
 	// service checks the switch before it sends one, the helper while it
 	// types.
-	if err := remotepaste.Save(dir, remotepaste.Settings{}); err != nil {
-		t.Fatal(err)
-	}
+	remotePaste(false)
 	long := strings.Repeat("secret ", 40)
 	all, _ := keyboard.US.Reports(long)
 	exchange(t, s, req(OpPeripheralPaste, 9, PeripheralRequest{Text: long}))
@@ -184,9 +188,7 @@ func TestPeripherals(t *testing.T) {
 	}
 	got = exchange(t, s, req(OpRemote, 15, PeripheralRequest{Header: control.Header{Op: control.OpRemote, Name: "pastes", Device: "bedroom", Value: "on"}}))
 	peripheralStatus(t, "pastes", got[15])
-	if err := remotepaste.Save(dir, remotepaste.Settings{On: true}); err != nil {
-		t.Fatal(err)
-	}
+	remotePaste(true)
 	exchange(t, s, req(OpPeripheralPaste, 16, PeripheralRequest{Text: "hi"}))
 	deadline := time.Now().Add(5 * time.Second)
 	for {

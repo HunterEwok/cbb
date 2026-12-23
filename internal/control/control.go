@@ -97,9 +97,6 @@ const (
 	OpRemote      = "remote"        // client → service: Name "add" (Address, Value the kind, NewName, Consent), "code" (Code), "cancel", "remove", "pastes" (Value on or off), "type" (the payload), for the TV Device, or "" (status): this device as a TV's remote
 )
 
-// Bool returns a pointer to b, for Header.On.
-func Bool(b bool) *bool { return &b }
-
 // RecoveryCard is OpRecover's Name when the recovery key is on a YubiKey.
 const RecoveryCard = "yubikey"
 

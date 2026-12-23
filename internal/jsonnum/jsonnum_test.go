@@ -5,19 +5,14 @@ package jsonnum
 
 import "testing"
 
-func TestIntegersOnly(t *testing.T) {
-	for s, ok := range map[string]bool{
-		`{"a":0,"b":-1,"c":[12,9223372036854775807]}`: true,
-		`{"a":"-0 1.5 1e3","b":"\"-0","-0":1}`:        true,
-		`{"a":-0}`:                                    false,
-		`{"a":1.0}`:                                   false,
-		`{"a":1e3}`:                                   false,
-		`{"a":01}`:                                    false,
-		`{"a":-}`:                                     false,
-		`{"a":9223372036854775808}`:                   false,
+// Integer takes an integer in its one form and says where it ends.
+func TestInteger(t *testing.T) {
+	for s, end := range map[string]int{
+		"0": 1, "-1": 2, "12,": 2, "9223372036854775807]": 19, "-9223372036854775808": 20,
+		"-0": 0, "1.0": 0, "1e3": 0, "1E3": 0, "01": 0, "-": 0, "": 0, "x": 0, "9223372036854775808": 0,
 	} {
-		if got := IntegersOnly([]byte(s)) == nil; got != ok {
-			t.Errorf("%s: %v, want %v", s, got, ok)
+		if got, err := Integer([]byte(s), 0); got != end || (err == nil) != (end > 0) {
+			t.Errorf("Integer(%q) = %d, %v; want %d", s, got, err, end)
 		}
 	}
 }

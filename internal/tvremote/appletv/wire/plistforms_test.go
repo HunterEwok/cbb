@@ -103,6 +103,11 @@ func TestPlistRefused(t *testing.T) {
 		"too many entries":            bplist(0, []byte{0xAF, 0x10, 9}),
 		"a count cut short":           bplist(0, []byte{0x5F}),
 		"a UID cut short":             bplist(0, []byte{0x83, 1}),
+		"an integer cut short":        bplist(0, []byte{0x13, 0}),
+		"a 64-bit real cut short":     bplist(0, []byte{0x23, 0}),
+		"an array cut short":          bplist(0, []byte{0xA2, 0}),
+		"a dictionary key refused":    bplist(0, []byte{0xD1, 1, 2}, []byte{0x70}, []byte{0x08}),
+		"a count's bytes cut short":   bplist(0, []byte{0x5F, 0x13, 0}),
 		"reaching too many objects":   bplist(0, wide...),
 	} {
 		if got, err := DecodePlist(b); !errors.Is(err, ErrPlist) {

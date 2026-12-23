@@ -2365,7 +2365,7 @@ What the image needs:
 - **The host's firewall stays the host's.** The container cannot change it, so `cbb` answers
   the firewall question with No (as `--no-firewall` does): it
   prints the exact rules for the host and says in `cbb status` whether a member on the local network could
-  reach it. Its own limit (`internal/netguard`) works inside the container as everywhere.
+  reach it. Its own limit (`engine/src/cpb/lan.rs`) works inside the container as everywhere.
 - **Joining without a screen.** `docker exec -it cbb cbb pair -code` takes the six digits
   of a pairing window in the terminal, as on any server.
 

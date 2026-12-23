@@ -39,30 +39,3 @@ func Integer(b []byte, i int) (int, error) {
 	}
 	return i, nil
 }
-
-// IntegersOnly checks that every number in b, outside its strings, is an
-// Integer, so the member protocol's frames and manifests pass it first,
-// members a reader does not know included. It only scans: whether b is
-// JSON is for the decoder.
-func IntegersOnly(b []byte) error {
-	for i := 0; i < len(b); {
-		switch c := b[i]; {
-		case c == '"':
-			for i++; i < len(b) && b[i] != '"'; i++ {
-				if b[i] == '\\' {
-					i++
-				}
-			}
-			i++
-		case c == '-' || c >= '0' && c <= '9':
-			end, err := Integer(b, i)
-			if err != nil {
-				return err
-			}
-			i = end
-		default:
-			i++
-		}
-	}
-	return nil
-}

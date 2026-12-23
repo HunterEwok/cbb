@@ -29,4 +29,10 @@ final class BugReportsTests: XCTestCase {
         XCTAssertEqual(posted, ["https://bug.cbb.tools/"])
         XCTAssertEqual(try bugs.send(), 0)
     }
+
+    /// The offer the app shows is told apart by its text.
+    func testAnOfferIsItsText() {
+        let o = BugReports.Offer(text: "t", details: "d", action: "ask", offer_always: false, fixed_in: "")
+        XCTAssertEqual(o.id, "t")
+    }
 }
