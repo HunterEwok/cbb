@@ -9,7 +9,7 @@
 use std::io::{self, Read};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -88,8 +88,9 @@ struct Shared {
     /// Threads of connections, with a word at the end of each.
     running: Mutex<usize>,
     ended: Condvar,
-    /// How often each code was the answer, in the order of Code::ALL.
-    refused: Vec<AtomicU64>,
+    /// How often each code was the answer since the last hourly line, in the
+    /// order of Code::ALL. Not an AtomicU64, which 32-bit MIPS has not.
+    refused: Vec<AtomicUsize>,
     /// Whether the log has it in this hour that the disk has no room.
     full_said: AtomicBool,
     /// Why the server ended by itself.
@@ -205,7 +206,7 @@ impl Server {
             waker: Waker::new().map_err(system)?,
             running: Mutex::new(0),
             ended: Condvar::new(),
-            refused: Code::ALL.iter().map(|_| AtomicU64::new(0)).collect(),
+            refused: Code::ALL.iter().map(|_| AtomicUsize::new(0)).collect(),
             full_said: AtomicBool::new(false),
             fatal: Mutex::new(None),
             done: Condvar::new(),

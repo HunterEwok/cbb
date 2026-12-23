@@ -2624,14 +2624,20 @@ jobs:
       - name: the service's tests on the MIPS builds under qemu
         # A router has no cbb-helper: the tests of what it does (the
         # keyboard, the TVs, the whole command line) stay with the computers.
+        # The kernel starts a MIPS program with this qemu (binfmt_misc knows it
+        # by its ELF header), since cbb starts itself again, as a hub's server.
         run: |
           for a in mips mipsel; do
-            q="$RUNNER_TEMP/qemu/bin/qemu-$a"
-            mkdir -p "$RUNNER_TEMP/$a"
-            printf '#!/bin/sh\nexec %s %s "$@"\n' "$q" "$PWD/target/$a-unknown-linux-musl/release/cbb" >"$RUNNER_TEMP/$a/cbb"
-            chmod +x "$RUNNER_TEMP/$a/cbb"
-            "$RUNNER_TEMP/$a/cbb" version | grep -q 'linux/mips'
-            CBB_TEST_RUST_SERVICE="$RUNNER_TEMP/$a/cbb" go test ./internal/service -skip 'TestAloneHelper|TestKeyboard|TestRemote|TestRustCommandLine' -v
+            case $a in
+            mips) order='\x02' machine='\x00\x02\x00\x08' ;;
+            mipsel) order='\x01' machine='\x02\x00\x08\x00' ;;
+            esac
+            pad='\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+            printf '%s' ":cbb-$a:M::\x7fELF\x01$order\x01$pad$machine:\xff\xff\xff\xff\xff\xff\xff$pad\xff\xff\xff\xff:$RUNNER_TEMP/qemu/bin/qemu-$a:F" |
+              sudo tee /proc/sys/fs/binfmt_misc/register >/dev/null
+            cbb="$PWD/target/$a-unknown-linux-musl/release/cbb"
+            "$cbb" version | grep 'linux/mips'
+            CBB_TEST_RUST_SERVICE="$cbb" go test ./internal/service -skip 'TestAloneHelper|TestKeyboard|TestRemote|TestRustCommandLine' -v
           done
 
   # The test hooks: cbb and cbb-helper built as a release builds them
