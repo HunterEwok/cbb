@@ -1831,6 +1831,21 @@ jobs:
         run: sh ffi/bind.sh host "$RUNNER_TEMP/core"
       - name: swift test (in the Swift container)
         run: docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/core:/core" -w /src/apps/ios/CBBKit swift:6.2-noble swift test -Xlinker -L/core
+      # apps/ios/CBBKit/Sources/CBBAPI is swift-protobuf's generator's output
+      # for api/proto, committed: written again here, with the generator of
+      # the version Package.resolved pins, it must not differ. The Mac app
+      # shares it.
+      - name: the Apple apps' API messages are the schema's (apps/ios/CBBKit/api/gen.sh)
+        run: |
+          gen="$RUNNER_TEMP/protoc-gen-swift"
+          mkdir -p "$gen"
+          docker run --rm -v "$PWD:/src:ro" -v "$gen:/gen" -w /src/apps/ios/CBBKit swift:6.2-noble \
+            swift build -c release --static-swift-stdlib --package-path .build/checkouts/swift-protobuf --scratch-path /gen --product protoc-gen-swift
+          docker run --rm -v "$PWD:/src" -v "$gen:/gen:ro" -w /src python:3.13-slim sh -euc '
+            pip install -q --no-cache-dir --root-user-action=ignore --require-hashes --only-binary :all: -r apps/ios/CBBKit/api/requirements.txt
+            apps/ios/CBBKit/api/gen.sh /gen/release/protoc-gen-swift'
+          git status --porcelain -- apps/ios/CBBKit/Sources/CBBAPI
+          test -z "$(git status --porcelain -- apps/ios/CBBKit/Sources/CBBAPI)" || { echo "run apps/ios/CBBKit/api/gen.sh and commit apps/ios/CBBKit/Sources/CBBAPI"; exit 1; }
 
   app:
     name: iPhone app (${{ matrix.device }})
@@ -2224,9 +2239,18 @@ jobs:
         if: steps.gradle-deps.outputs.cache-hit != 'true'
         working-directory: apps/android
         run: for _ in 1 2 3; do ./gradlew --no-daemon -q help >/dev/null && exit 0; sleep 30; done; exit 1
+      # apps/android/kit/src/generated is Wire's output for api/proto,
+      # committed. The kit's build writes it again, here from nothing, so
+      # that a file of a message no longer in the schema shows too.
       - name: the protocol core's tests
         working-directory: apps/android
-        run: ./gradlew --no-daemon --warning-mode fail -p kit test jacocoTestReport
+        run: |
+          rm -r kit/src/generated
+          ./gradlew --no-daemon --warning-mode fail -p kit test jacocoTestReport
+      - name: the Android app's API messages are the schema's
+        run: |
+          git status --porcelain -- apps/android/kit/src/generated
+          test -z "$(git status --porcelain -- apps/android/kit/src/generated)" || { echo "run ./gradlew -p kit generateMainProtos in apps/android and commit apps/android/kit/src/generated"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-kotlin-kit
@@ -4060,7 +4084,7 @@ jobs:
           else
             go run ./tools/formatfreeze -check
           fi
-      - name: gen.py writes the same bytes again
+      - name: gen.py and push_gen.py write the same bytes again
         # In Python 3.13, whose Unicode 15.1 the names' tables follow.
         run: |
           out="$RUNNER_TEMP/format"
@@ -4071,12 +4095,14 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" -v "$out:/out" -v "$RUNNER_TEMP/slh-signer:/usr/local/bin/slh-signer:ro" \
             -e CBB_SLH_SIGNER=/usr/local/bin/slh-signer -w /src python:3.13-slim sh -euc '
             pip install -q --no-cache-dir --root-user-action=ignore --require-hashes --only-binary :all: -r testdata/format/requirements.txt
-            python3 -I testdata/format/gen.py /out'
-          # The files gen.py writes; bounds.json, push.json and the mutants
-          # come from their own generators.
+            python3 -I testdata/format/gen.py /out
+            python3 -I testdata/format/push_gen.py /out'
+          # push.json is push_gen.py's, the others gen.py's. bounds.json and
+          # the mutants are the Rust core's, whose tests compare them.
+          test -f "$out/push.json"
           for f in "$out"/*.json; do
             g="testdata/format/$(basename "$f")"
-            cmp "$g" "$f" || { echo "gen.py writes $g differently"; exit 1; }
+            cmp "$g" "$f" || { echo "the generators write $g differently"; exit 1; }
           done
           cmp core/src/content/unicode.rs "$out/unicode.rs" || { echo "gen.py writes core/src/content/unicode.rs differently"; exit 1; }
           cmp testdata/format/check/unicode.go "$out/check/unicode.go" || { echo "gen.py writes testdata/format/check/unicode.go differently"; exit 1; }

@@ -458,8 +458,9 @@ their screens, words and behaviour. What they share:
   tiles** and **Normal tiles** fix the size (`TileSize`, `TileMetrics` in `Views/Tiles.swift`).
 - **Switches.** **Local network** (Wi-Fi symbol) turns sync on or off, with a menu of times to turn it
   off for; **Internet** (globe) turns sync over the internet on after a question. They sit in
-  the window's or the screen's header, as Apple's guidelines put switches in content, and the
-  Watch shows the same two.
+  the window's or the screen's header, as Apple's guidelines put switches in content, on the
+  iPhone and iPad always under the count of devices online, with each symbol above its name at the
+  accessibility text sizes, and the Watch shows the same two.
 - **Device card.** A button shows only when the action can be taken now, as the engine lists it in
   `Device.actions` ([core-api.md](core-api.md)); a paired action shows its opposite once taken:
   **Make it an admin** and **Remove admin rights** (`admins.take`, `cbb admin -revoke`), **Make it
@@ -572,7 +573,7 @@ phone-level trust; without both, the device warns before creating a group.
   that the main device is best kept on a device always at hand, such as a phone. In a regular-width
   window, Home uses a split view:
   - **Sidebar** (280–400 pt, 320 pt default): Group header with online count and **Local network** /
-    **Internet** switches (wrapping below the count via `ViewThatFits` when narrow); **Devices**
+    **Internet** switches below the count; **Devices**
     (**All devices**, **Needs attention** when any device is frozen, and each collection with its
     count and rename/ungroup context menu); and **Settings** (Appearance, Notifications, Recovery
     key, Over the internet [status and blind relay], Group rules for admins, and About with Leave). Each settings section opens directly in the detail column without an

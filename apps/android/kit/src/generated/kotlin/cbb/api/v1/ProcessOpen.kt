@@ -1112,7 +1112,11 @@ public class ProcessOpen(
   }
 
   /**
-   * Make this device the main device with the recovery key.
+   * Make this device the main device with the recovery key. On a device
+   * in no group it restores the group: the app gives the key of the main
+   * device first (host.group_key), answers need_key with the sheet, and
+   * the engine takes the group from a device of it on the local network (connecting,
+   * with browse); done when this device is the group's main device.
    */
   public class ChangeRoot(
     unknownFields: ByteString = ByteString.EMPTY,

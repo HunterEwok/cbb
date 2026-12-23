@@ -218,43 +218,26 @@ extension Optional where Wrapped == DeviceFilter {
     }
 }
 
-/// How many devices are online, of how many, with the two switches; under
-/// it what holds now: an admin's mute.
+/// How many devices are online, of how many, over the two switches; under
+/// them what holds now: an admin's mute.
 struct GroupHeader: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let online = model.devices.filter { $0.online || $0.isSelf }.count
         VStack(alignment: .leading, spacing: 2) {
-            // The count above the switches at the accessibility text sizes
-            // always, and otherwise when the two do not fit in a line (a
-            // narrow sidebar). Not left to the fit at those sizes: the
-            // accessibility audit steps through them itself and caught the
-            // count mid-way from one layout to the other, as clipped text
-            // (the tiles' DeviceSubtitle does the same).
-            if textSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
-                    Text("\(online) of \(model.devices.count) online").font(.title3.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                    SyncSwitches()
-                }
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Tokens.spacingMedium) {
-                        Text("\(online) of \(model.devices.count) online").font(.title3.weight(.semibold))
-                            // Wraps instead of standing on one clipped line.
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer()
-                        SyncSwitches()
-                    }
-                    VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
-                        Text("\(online) of \(model.devices.count) online").font(.title3.weight(.semibold))
-                            .fixedSize(horizontal: false, vertical: true)
-                        SyncSwitches()
-                    }
-                }
+            // The count above the switches at every text size and width, in
+            // one view: a line of its own only where the two did not fit
+            // changed the layout between two text sizes, and the
+            // accessibility audit, which steps through the sizes itself,
+            // met the texts it had taken down gone and reported them, at
+            // random, as clipped.
+            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+                Text("\(online) of \(model.devices.count) online").font(.title3.weight(.semibold))
+                    // Wraps instead of standing on one clipped line.
+                    .fixedSize(horizontal: false, vertical: true)
+                SyncSwitches()
             }
             // An admin's mute of this phone, which an admin ends.
             if let m = model.devices.first(where: \.isSelf)?.muted {
@@ -324,7 +307,7 @@ struct SyncSwitches: View {
             let off = model.syncOff
             VStack(alignment: .leading, spacing: 2) {
                 Toggle(isOn: Binding(get: { off == nil }, set: { model.turnSync($0) })) {
-                    Label { Text("Local network") } icon: { Image(systemName: "wifi") }
+                    SwitchLabel(title: Text("Local network"), symbol: "wifi")
                 }
                 if let off {
                     Text(verbatim: Self.syncOffTitle(until: off.until)).font(.caption).foregroundStyle(palette.danger)
@@ -340,7 +323,7 @@ struct SyncSwitches: View {
                         askingAway = true
                     }
                 })) {
-                    Label { Text("Internet") } icon: { Image(systemName: "globe") }
+                    SwitchLabel(title: Text("Internet"), symbol: "globe")
                 }
                 .disabled(off != nil || model.busy)
             }
@@ -360,6 +343,26 @@ struct SyncSwitches: View {
     static func syncOffTitle(until: Date?) -> String {
         guard let until = MuteTime.until(until) else { return String(localized: "Sync off", bundle: .app) }
         return String(localized: "Sync off until \(until)", bundle: .app)
+    }
+}
+
+/// A switch's name with its symbol: beside it, and above it at the
+/// accessibility text sizes. A Label there runs its text around the symbol,
+/// outside the text's own frame, which the accessibility audit reports as
+/// clipped. One layout changes to the other with the same views.
+struct SwitchLabel: View {
+    let title: Text
+    let symbol: String
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: Tokens.spacingSmall))
+        layout {
+            Image(systemName: symbol).accessibilityHidden(true)
+            title.fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
