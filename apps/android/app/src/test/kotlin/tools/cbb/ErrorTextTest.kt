@@ -26,6 +26,7 @@ class ErrorTextTest {
     fun codesWithTheirOwnWords() {
         assertEquals(R.string.error_too_long, text("clip/too_long", Error.Kind.REFUSED))
         assertEquals(R.string.error_saved_newer, text("records/newer", Error.Kind.REFUSED))
+        assertEquals(R.string.why_key_lost_t, text("records/key_lost", Error.Kind.REFUSED))
         assertEquals(R.string.error_in_group, text("group/already", Error.Kind.REFUSED))
         assertEquals(R.string.why_not_in_group_t, text("group/none", Error.Kind.REFUSED))
         assertEquals(R.string.error_consent, text("away/consent", Error.Kind.REFUSED))

@@ -769,6 +769,10 @@
         <translation>המכשיר הזה לא בשום קבוצה.</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>זו לא הזמנה של CBB.</translation>
     </message>

@@ -769,6 +769,10 @@
         <translation>هذا الجهاز ليس في أي مجموعة.</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>هذه ليست دعوة CBB.</translation>
     </message>

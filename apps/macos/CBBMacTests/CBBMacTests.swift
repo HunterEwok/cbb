@@ -239,6 +239,7 @@ final class CBBMacTests: XCTestCase {
         let own = [
             "clip/too_long": String(localized: "This text is too long."),
             "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device."),
+            "records/key_lost": String(localized: "This device's security chip does not have the key to its group."),
             "group/already": String(localized: "This device is already in a group."),
             "group/none": String(localized: "This device is in no group."),
             "away/consent": String(localized: "Allow sync over the internet first."),

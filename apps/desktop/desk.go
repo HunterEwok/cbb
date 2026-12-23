@@ -631,6 +631,8 @@ func (d *Desk) engineText(details string) string {
 		return d.T("This text is too long.")
 	case "records/newer":
 		return d.T("A newer version of CBB saved this group. Update CBB on this device.")
+	case "records/key_lost":
+		return d.T("This device's security chip does not have the key to its group.")
 	case "group/already":
 		return d.T("This device is already in a group.")
 	case "group/none":

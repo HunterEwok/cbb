@@ -1177,7 +1177,7 @@
   "This device was removed from the group": {"in": ["mac"]},
   "This device was removed from the group.": {"in": ["android:why_removed_t", "aurora:WhySection", "harmony:why_removed_t", "ios", "mac", "tray", "ios-watch"]},
   "This device's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.": {"in": ["mac"]},
-  "This device's security chip does not have the key to its group.": {"in": ["android:why_key_lost_t", "aurora:WhySection", "harmony:why_key_lost_t", "ios", "mac", "tray", "ios-watch"]},
+  "This device's security chip does not have the key to its group.": {"in": ["android:why_key_lost_t", "aurora:Errors", "aurora:WhySection", "harmony:why_key_lost_t", "ios", "mac", "tray", "ios-watch"]},
   "This iPhone cannot read a YubiKey over NFC. Plug the YubiKey into the USB-C port, or use the printed sheet.": {"in": ["ios"]},
   "This iPhone no longer takes the watch's approvals. Open CBB on the watch so that it forgets the password.": {"in": ["ios"]},
   "This iPhone's key was made before and opens only with Face ID. Your watch can approve once the key is made again.": {"in": ["ios"]},

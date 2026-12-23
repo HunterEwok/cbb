@@ -769,6 +769,10 @@
         <translation>Это устройство не в группе.</translation>
     </message>
     <message>
+        <source>This device's security chip does not have the key to its group.</source>
+        <translation>В чипе безопасности этого устройства нет ключа к его группе.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Это не приглашение CBB.</translation>
     </message>
