@@ -83,7 +83,7 @@ a device's state directory, follow these rules:
 |---|---|
 | A device was reinstalled or replaced | Remove the old device (`sudo cbb remove NAME`, or **Remove** in the app), then pair the replacement as a new device |
 | A computer was restored from a backup | Remove the old device (`sudo cbb remove NAME`, or **Remove** in the app), then pair the computer as a new device |
-| The main device is lost and another device remains in the group | Move the group using the recovery key: on a remaining phone, open **Settings > Move the group to this phone**; on a remaining computer, run `sudo cbb recovery -leave LOST-DEVICE` (add `-yubikey` for a YubiKey) or choose **Move the group to this Mac** / **Move the group to this computer** in the desktop app |
+| The main device is lost and another device remains in the group | Move the group using the recovery key: on a remaining phone, open **Settings > Move the group to this phone**; on a remaining computer, run `sudo cbb recovery -leave LOST-DEVICE` (add `-yubikey` for a YubiKey) or choose **Move the group to this device** / **Move the group to this computer** in the desktop app |
 | The main device is lost and you have no recovery key (or no other device remains) | The group cannot be moved; leave the old group on any remaining devices (`sudo cbb leave` or **Leave the group** in the app), create a new group, and pair your devices again |
 | An OpenWrt router was upgraded | A standard `sysupgrade` keeps the install and keys in `/etc/cbb/state`; after an attended sysupgrade (ASU or `owut`), re-run the install command and your keys remain intact |
 | A Docker container was recreated | Keep the compose file's `state` volume (`/var/lib/cbb`), and the container rejoins its group |

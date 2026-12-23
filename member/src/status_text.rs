@@ -502,7 +502,7 @@ mod tests {
             .flat_map(|l| l.split(" |").next().unwrap().split(", "))
             .map(|c| c.trim_matches('`'))
             .collect();
-        assert!(codes.len() >= 30, "{codes:?}");
+        assert_eq!(codes.len(), 20, "{codes:?}");
         let mut once = codes.clone();
         once.sort_unstable();
         once.dedup();

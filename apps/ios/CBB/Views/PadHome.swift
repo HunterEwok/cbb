@@ -206,7 +206,8 @@ struct PadDevices: View {
     @Environment(\.palette) private var palette
     @AppStorage(DeviceLayout.wideKey) private var layout = DeviceLayout.tiles
     @State private var query = ""
-    @FocusState private var focused: Bool
+    /// The hardware keyboard's arrows and Escape.
+    @State private var keys = ArrowKeys.Holder()
     /// Whether something dragged from another app is over the devices.
     @State private var dropping = false
     /// The card's width, as the text size grows.
@@ -255,10 +256,9 @@ struct PadDevices: View {
         }
         .animation(.smooth, value: selected)
         .environment(\.chosenDevice, selected)
-        // A tap moves the focus to the tile, and the tile's "selected" is
-        // read again; a choice by the arrow keys moves no focus, and
-        // VoiceOver and the UI tests went on reading the tile as it was
-        // before. The screen's change tells them to read it again.
+        // A choice by the arrow keys moves no focus, and VoiceOver and the
+        // UI tests would go on reading the tile as it was before. The
+        // screen's change tells them to read it again.
         .onChange(of: selected) { _, _ in
             UIAccessibility.post(notification: .layoutChanged, argument: nil)
         }
@@ -270,44 +270,11 @@ struct PadDevices: View {
             ToolbarItem(placement: .secondaryAction) { viewMenu }
         }
         .sensoryFeedback(.success, trigger: model.message)
-        // The keys are taken twice, and both ways are needed, but only one
-        // of them moves the choice: while the devices hold the keyboard's
-        // focus their own handler does, for a press only (a held key's
-        // repeats move nothing), and the window's shortcut only while the
-        // focus stands elsewhere. Neither counts on time: on CI's busy
-        // machine a press's handler, shortcut and a repeat came in one turn
-        // of the main thread, after two seconds without one, and a press
-        // moved the choice twice (PadUITests, CI's video, 2026-12-05).
-        //
-        // While the devices hold the keyboard's focus, their own handlers
-        // take the arrows and Escape: there the system's focus movement
-        // would otherwise win over a window shortcut and send an arrow to
-        // the search field (seen by hand on the simulator, 2026-11).
-        //
-        // The window's shortcuts (`keys`), as Command-1 opens a section,
-        // take them wherever the focus stands, and move the choice where
-        // the devices do not hold it. They are there because in
-        // PadUITests (2026-11, Xcode 27.2, iPadOS 27.2) the keys that
-        // XCUIElement.typeKey sends never reached the devices' handlers,
-        // while Command-1 did; a probe logging every key showed none
-        // reaching the focused view unless the window also had a key
-        // command. Not understood yet; worth trying again with a newer
-        // Xcode: if testSidebarAndCard passes without `keys`, they can go.
-        // A text field keeps its own arrows and Escape (UIKeyCommand gives
-        // the system's text editing the first turn).
-        .focusable()
-        .focused($focused)
-        .focusEffectDisabled()
-        .onKeyPress(keys: [.leftArrow, .upArrow, .rightArrow, .downArrow], phases: .down) { press in
-            move(by: press.key == .leftArrow || press.key == .upArrow ? -1 : 1)
+        .background {
+            ArrowKeys(holder: keys, arrows: beside && !ids.isEmpty && !arrange.on, escape: selected != nil,
+                      move: { selected = ArrowKeys.step($0, from: selected, in: ids) }, close: { selected = nil })
+                .accessibilityHidden(true)
         }
-        .onKeyPress(.escape) {
-            guard selected != nil else { return .ignored }
-            selected = nil
-            return .handled
-        }
-        .onAppear { focused = true }
-        .background { keys }
     }
 
     @ViewBuilder private var devices: some View {
@@ -392,39 +359,13 @@ struct PadDevices: View {
     /// window too narrow for both.
     private func choose(_ id: AppModel.Computer.ID) {
         if beside { selected = id } else { pushed = PadCard(id: id) }
-        // A tap moves the keyboard's focus to the tile; the arrow keys and
-        // Escape are the devices' own, so the focus comes back to them.
-        focused = true
+        // From the search field, or from the sidebar.
+        keys.take()
     }
 
-    /// The keys of the devices, as buttons nobody sees: their shortcuts
-    /// are the window's, and the arrows move the choice only while the
-    /// devices do not hold the focus (their own handler does then).
-    private var keys: some View {
-        Group {
-            Button { if !focused { _ = move(by: -1) } } label: { Color.clear }.keyboardShortcut(.leftArrow, modifiers: [])
-            Button { if !focused { _ = move(by: -1) } } label: { Color.clear }.keyboardShortcut(.upArrow, modifiers: [])
-            Button { if !focused { _ = move(by: 1) } } label: { Color.clear }.keyboardShortcut(.rightArrow, modifiers: [])
-            Button { if !focused { _ = move(by: 1) } } label: { Color.clear }.keyboardShortcut(.downArrow, modifiers: [])
-            Button { selected = nil } label: { Color.clear }
-                .keyboardShortcut(.escape, modifiers: [])
-                .disabled(selected == nil)
-        }
-        .frame(width: 0, height: 0)
-        .opacity(0)
-        .accessibilityHidden(true)
-    }
-
-    /// Moves the choice to the device before or after it, as they stand.
-    private func move(by step: Int) -> KeyPress.Result {
-        let ids = (query.isEmpty ? shown : shown.filter { $0.matches(query) }).map(\.id)
-        guard beside, !ids.isEmpty, !arrange.on else { return .ignored }
-        guard let at = selected.flatMap(ids.firstIndex(of:)) else {
-            selected = step > 0 ? ids.first : ids.last
-            return .handled
-        }
-        selected = ids[max(0, min(ids.count - 1, at + step))]
-        return .handled
+    /// The devices on the screen, as the arrow keys go through them.
+    private var ids: [AppModel.Computer.ID] {
+        (query.isEmpty ? shown : shown.filter { $0.matches(query) }).map(\.id)
     }
 
     private var viewMenu: some View {

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
-import CryptoKit
 import Foundation
 import LocalAuthentication
 import os
@@ -13,18 +12,53 @@ private let log = Logger(subsystem: "tools.cbb.watch", category: "watch")
 
 /// The group as the phone last told it, or as the watch's own engine keeps
 /// it while the iPhone is out of reach (D-146), and the away switch, which
-/// asks the phone; the watch's key, which it makes when the root phone adds it
-/// to the group (WatchKey), and the actions it signs with that key while it
-/// is an admin (D-140).
+/// asks the phone; and the watch's key, which it makes when the iPhone adds
+/// it to the group (WatchKey).
 @MainActor
 final class WatchModel: NSObject, ObservableObject {
-    @Published private(set) var state = WatchState() { didSet { settle() } }
+    @Published private(set) var state = WatchState()
     /// Whether the phone answers now; the state may be old without it.
     @Published private(set) var reachable = false {
         didSet {
-            markPhone()
+            state.mark(own: admission?.device, reachable: reachable)
             WatchEngine.shared.follow(reachable: reachable)
+            if reachable != oldValue || !reachable { lookForPhone() }
         }
+    }
+    /// Whether the iPhone has been out of reach for a few seconds, with
+    /// nothing else to go by: the page says so. The link comes and goes, so
+    /// a shorter gap is no news.
+    @Published private(set) var phoneAway = false
+    private var phoneAwayTask: Task<Void, Never>?
+
+    /// Once the iPhone is in reach, asks it for the state as it is now; out
+    /// of its reach, says so after 5 seconds.
+    private func lookForPhone() {
+        phoneAwayTask?.cancel()
+        phoneAwayTask = nil
+        if reachable {
+            phoneAway = false
+            refresh()
+        } else if !phoneAway {
+            phoneAwayTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled, let self, !self.reachable else { return }
+                self.phoneAway = true
+            }
+        }
+    }
+
+    /// Asks the iPhone for the group as it is now: what it said last may be
+    /// from before this app opened, when it did not see the watch online.
+    func refresh() {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable, !onOwn else { return }
+        session.sendMessage([WatchState.refreshKey: true], replyHandler: { reply in
+            nonisolated(unsafe) let r = reply
+            Task { @MainActor in self.take(r) }
+        }, errorHandler: { error in
+            log.error("the iPhone did not say its state: \(String(reflecting: error), privacy: .public)")
+        })
     }
     /// The person's switch for the watch's own network (D-146).
     @Published private(set) var ownNetwork = WatchEngine.ownNetwork
@@ -42,7 +76,7 @@ final class WatchModel: NSObject, ObservableObject {
         onOwn = engine.running
         if let app = engine.app, engine.running {
             var own = Self.own(app)
-            (own.details, own.theme) = (state.details, state.theme)
+            (own.details, own.theme, own.dark) = (state.details, state.theme, state.dark)
             state = own
             ownAway = !app.internet.on ? .off : app.internet.hub.id.isEmpty ? .waiting : .connected
         } else if was {
@@ -130,21 +164,11 @@ final class WatchModel: NSObject, ObservableObject {
     }
     /// Whether an action is on its way, and what the last one said.
     @Published private(set) var acting = false
-    /// The action each device waits for after the phone took it, by the
-    /// device's ID, until the phone's state shows it done or a minute
-    /// passed: its buttons wait meanwhile, as on the iPhone.
-    @Published private(set) var expecting: [String: (action: String, until: Date)] = [:]
     @Published private(set) var actionNote: String?
     @Published private(set) var actionDone = false
 
     enum ActionFailure: Error {
         case refused(String)
-    }
-
-    /// Whether the group lists this watch as an admin, not frozen.
-    var isAdmin: Bool {
-        guard let a = admission else { return false }
-        return state.devices.contains { $0.id == a.device && $0.role == "admin" && $0.frozen != true }
     }
 
     /// Whether the watch keeps the password of its phone's key for the
@@ -159,86 +183,47 @@ final class WatchModel: NSObject, ObservableObject {
         return g.hasPrefix(p.group) || p.group.hasPrefix(g)
     }
 
-    /// Whether the device still waits for an action: as the phone's app
-    /// state says, or for one this watch signed through a process, which
-    /// the state does not hold, until the phone's state shows it done.
+    /// Whether the device still waits for an action, as the state says.
     func waits(_ id: String) -> Bool {
-        if state.devices.first(where: { $0.id == id })?.waits == true { return true }
-        guard let e = expecting[id] else { return false }
-        return e.until > Date()
-    }
-
-    /// Forgets what each device waited for once the phone's state shows it
-    /// done, or its minute is up.
-    private func settle() {
-        let now = Date()
-        for (id, e) in expecting {
-            let d = state.devices.first { $0.id == id }
-            let done: Bool = switch e.action {
-            case "remove": d == nil
-            case "make_admin": d?.role == "admin"
-            case "take_admin": d?.role != "admin"
-            case "make_hub": d?.hub == true
-            case "stop_hub": d?.hub != true
-            case "freeze": d?.frozen == true
-            case "thaw": d?.frozen != true
-            default: true
-            }
-            if done || e.until <= now { expecting[id] = nil }
-        }
-    }
-
-    /// The action took: the device's buttons wait until the state shows it.
-    private func expect(_ action: String, on device: String) {
-        expecting[device] = (action, Date().addingTimeInterval(60))
-        settle()
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(61))
-            self?.settle()
-        }
+        state.devices.first { $0.id == id }?.waits == true
     }
 
     /// What the watch offers on a device's card, in a steady order: near
-    /// its phone, what the phone does with its own key (D-145), and what
-    /// the watch signs itself while it is an admin (D-140).
+    /// its phone, what the phone does with its own key (D-145).
     func actions(_ d: WatchState.Device) -> [String] {
         // The watch's own engine says what its rights let it press.
         if onOwn { return Self.order.filter { (d.can ?? []).contains($0) } }
         let near = keepsPassword ? Set(d.near ?? []).intersection(WatchState.nearActions) : []
-        let own = isAdmin ? Set(d.can ?? []).intersection(WatchState.watchActions) : []
-        return Self.order.filter { near.contains($0) || own.contains($0) }
+        return Self.order.filter { near.contains($0) }
     }
 
     private static let order = ["make_admin", "take_admin", "make_hub", "stop_hub", "mute", "unmute", "thaw", "freeze", "remove"]
 
     /// Runs an action from a device's card: through the phone near it with
-    /// the phone's key when the phone offers it (D-145), else with the
-    /// watch's own key.
+    /// the phone's key when the phone offers it (D-145).
     func run(_ action: String, on device: String) async {
         let d = state.devices.first { $0.id == device }
         if onOwn {
             await runOwn(action, on: device)
         } else if keepsPassword, d?.near?.contains(action) == true {
             await runNear(action, on: device)
-        } else if isAdmin, d?.can?.contains(action) == true {
-            await sign(action, on: device)
         } else {
-            // Neither way takes it: the phone's own card does.
+            // The phone's own card does it.
             actionDone = false
             actionNote = String(localized: "The iPhone cannot do that now.")
         }
     }
 
     /// Runs an action on the watch's own engine while the iPhone is out of
-    /// reach: after the watch's passcode, the engine signs with the watch's
-    /// admin key; what waits shows from the engine's state.
+    /// reach, after the watch's passcode; what waits shows from the engine's
+    /// state.
     private func runOwn(_ action: String, on device: String) async {
         acting = true
         actionNote = nil
         actionDone = false
         defer { acting = false }
         do {
-            let ok = try await approve(String(localized: "Sign the action with this watch's key"))
+            let ok = try await approve(String(localized: "Approve the action with this watch"))
             guard ok else { throw WatchKey.Failure.notProtected }
             try await WatchEngine.shared.act(action, on: device)
             actionDone = true
@@ -248,7 +233,7 @@ final class WatchModel: NSObject, ObservableObject {
             actionNote = detailed(String(localized: "\(name) refused it."), ActionFailure.refused(why))
         } catch {
             log.error("action on the watch's own engine failed: \(String(reflecting: error), privacy: .public)")
-            actionNote = detailed(String(localized: "The action was not signed. Keep the watch on your wrist, then try again."), error)
+            actionNote = detailed(String(localized: "The action was not approved. Keep the watch on your wrist, then try again."), error)
         }
     }
 
@@ -257,13 +242,13 @@ final class WatchModel: NSObject, ObservableObject {
     func cancel(on device: String) async {
         guard onOwn, let id = state.devices.first(where: { $0.id == device })?.cancel else { return }
         do {
-            let ok = try await approve(String(localized: "Sign the action with this watch's key"))
+            let ok = try await approve(String(localized: "Approve the action with this watch"))
             guard ok else { throw WatchKey.Failure.notProtected }
             try await WatchEngine.shared.cancel(id)
         } catch {
             log.error("cancel failed: \(String(reflecting: error), privacy: .public)")
             actionDone = false
-            actionNote = detailed(String(localized: "The action was not signed. Keep the watch on your wrist, then try again."), error)
+            actionNote = detailed(String(localized: "The action was not approved. Keep the watch on your wrist, then try again."), error)
         }
     }
 
@@ -301,7 +286,6 @@ final class WatchModel: NSObject, ObservableObject {
     /// check's answer.
     private func approve(_ reason: String) async throws -> Bool {
         if let at = approvedAt, case let age = Date().timeIntervalSince(at), age >= 0, age < Self.approvalLasts {
-            WatchEngine.shared.approve(until: at.addingTimeInterval(Self.approvalLasts))
             return true
         }
         if let pending = checking { return try await pending.value }
@@ -313,7 +297,6 @@ final class WatchModel: NSObject, ObservableObject {
         let ok = try await check.value
         if ok {
             approvedAt = Date()
-            WatchEngine.shared.approve(until: Date().addingTimeInterval(Self.approvalLasts))
         }
         return ok
     }
@@ -347,34 +330,6 @@ final class WatchModel: NSObject, ObservableObject {
         } catch {
             log.error("action through the phone failed: \(String(reflecting: error), privacy: .public)")
             actionNote = detailed(String(localized: "The iPhone did not answer. Try again."), error)
-        }
-    }
-
-    /// Asks the phone for one of WatchState.watchActions in the name of the
-    /// watch's own key. The watch signs nothing: actions on other devices
-    /// are not in the bus yet (docs/bus.md, "Not built"), and the phone's
-    /// engine answers so.
-    private func sign(_ action: String, on device: String) async {
-        guard let a = admission else { return }
-        acting = true
-        actionNote = nil
-        actionDone = false
-        defer { acting = false }
-        do {
-            guard let key = try WatchKey.adminKey() else { throw WatchKey.Failure.noKey }
-            let point = key.publicKey.x963Representation
-            let reply = try await send([WatchState.signKey: try JSONEncoder().encode(WatchState.Sign(action: action, device: device, watch: a.device, key: point))])
-            guard reply[WatchState.doneKey] as? Bool == true else {
-                throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
-            }
-            actionDone = true
-            actionNote = String(localized: "Done.")
-            expect(action, on: device)
-        } catch ActionFailure.refused(let why) {
-            actionNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
-        } catch {
-            log.error("watch action failed: \(String(reflecting: error), privacy: .public)")
-            actionNote = detailed(String(localized: "The action was not signed. Keep the watch on your wrist, then try again."), error)
         }
     }
 
@@ -541,7 +496,7 @@ final class WatchModel: NSObject, ObservableObject {
     /// Turns the phone's sync over the internet on or off, as its globe does.
     func setAway(_ on: Bool) { ask(WatchState.awayKey, on) }
 
-    /// Turns the phone's sync on or off, as its house does.
+    /// Turns CBB on the phone on or off, as its power button does.
     func setSync(_ on: Bool) { ask(WatchState.syncKey, on) }
 
     /// Asks the phone to turn a switch, and takes its new state. Out of
@@ -560,7 +515,7 @@ final class WatchModel: NSObject, ObservableObject {
             let s = WatchState(reply)
             Task { @MainActor in
                 if let s {
-                    self.state = s
+                    self.show(s)
                     self.forgetIfLeft(s)
                 }
                 self.switching = false
@@ -632,22 +587,20 @@ final class WatchModel: NSObject, ObservableObject {
     /// place in the group once it is in. An ask with the nonce of a scanned
     /// code is answered only while this watch shows that code (D-155).
     fileprivate func answer(_ message: [String: Any]) -> [String: Any] {
-        let renew = message[WatchState.renewKey] as? String
         if let code = message[WatchState.codeKey] as? String, code != joinCode?.nonce {
             log.error("asked with a code this watch does not show (shows one: \(self.joinCode != nil, privacy: .public))")
             return [WatchState.refusedKey: WatchState.notThisWatch]
         }
-        if message[WatchState.certifyKey] != nil || renew != nil {
+        if message[WatchState.certifyKey] != nil {
             do {
-                let name = WKInterfaceDevice.current().name
-                let r = try renew.map { try WatchKey.renew(device: $0, name: name) } ?? WatchKey.request(name: name)
+                let r = try WatchKey.request(name: WKInterfaceDevice.current().name)
                 return [WatchState.requestKey: try JSONEncoder().encode(r)]
             } catch let e as WatchKey.Failure where e == .notProtected {
                 return [WatchState.refusedKey: WatchState.notProtected]
             } catch let e as WatchKey.Failure where e == .noSecureEnclave {
                 return [WatchState.refusedKey: WatchState.noSecureEnclave]
             } catch {
-                log.error("no admin key made: \(String(reflecting: error), privacy: .public)")
+                log.error("no key made: \(String(reflecting: error), privacy: .public)")
                 return [WatchState.refusedKey: String(reflecting: error)]
             }
         }
@@ -684,19 +637,16 @@ final class WatchModel: NSObject, ObservableObject {
         // The watch's own engine is newer than what the phone said last.
         if onOwn { return }
         if let s = WatchState(context) {
-            state = s
-            markPhone()
+            show(s)
             forgetIfLeft(s)
         }
     }
 
-    /// The phone is online while the watch reaches it now, its app woken
-    /// if need be ("Online" in docs/api.md); the phone's own list always
-    /// shows itself online.
-    private func markPhone() {
-        for i in state.devices.indices where state.devices[i].phone == true && state.devices[i].online != reachable {
-            state.devices[i].online = reachable
-        }
+    /// Shows the phone's state, with who is online as the watch knows it.
+    private func show(_ s: WatchState) {
+        var s = s
+        s.mark(own: admission?.device, reachable: reachable)
+        state = s
     }
 
     /// Tells the phone, in the watch's own context, the watch's device ID

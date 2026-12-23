@@ -73,6 +73,7 @@ object ThemeChoice {
         "liquid" -> R.string.theme_liquid
         "terminal" -> R.string.theme_terminal
         "retro" -> R.string.theme_retro
+        "paper" -> R.string.theme_paper
         MATERIAL -> R.string.theme_material
         else -> R.string.theme_blueprint
     }

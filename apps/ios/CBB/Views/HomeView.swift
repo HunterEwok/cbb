@@ -218,25 +218,25 @@ extension Optional where Wrapped == DeviceFilter {
     }
 }
 
-/// How many devices are online, of how many, over the two switches; under
-/// them what holds now: an admin's mute.
+/// How many devices are online, of how many, with the two switches beside
+/// it; under them what holds now: an admin's mute.
 struct GroupHeader: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
 
     var body: some View {
-        let online = model.devices.filter { $0.online || $0.isSelf }.count
+        let online = model.devices.filter(\.online).count
         VStack(alignment: .leading, spacing: 2) {
-            // The count above the switches at every text size and width, in
-            // one view: a line of its own only where the two did not fit
-            // changed the layout between two text sizes, and the
-            // accessibility audit, which steps through the sizes itself,
-            // met the texts it had taken down gone and reported them, at
-            // random, as clipped.
-            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+            // One layout at every text size and width: the switches keep
+            // their size, and the count wraps beside them. A layout that
+            // changed between two text sizes made the accessibility audit,
+            // which steps through the sizes itself, report the texts it had
+            // taken down as clipped, at random.
+            HStack(spacing: Tokens.spacingSmall) {
                 Text("\(online) of \(model.devices.count) online").font(.title3.weight(.semibold))
                     // Wraps instead of standing on one clipped line.
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 SyncSwitches()
             }
             // An admin's mute of this phone, which an admin ends.
@@ -291,9 +291,9 @@ struct LostPhoneCard: View {
 }
 
 /// The two switches, as on the Mac (docs/apps.md, "The reference apps"):
-/// Local network (Wi-Fi's symbol) turns sync on this phone on or off, Internet
-/// (the globe) sync over the internet: off and greyed while On the local network is off,
-/// which turns it off too. Internet asks once, the first time (HM8).
+/// the globe turns sync over the internet on or off, the power symbol CBB on
+/// this phone. While CBB is off the globe waits, pale, and keeps its
+/// position. Internet asks once, the first time (HM8).
 struct SyncSwitches: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
@@ -303,32 +303,20 @@ struct SyncSwitches: View {
     @AppStorage("InternetConsented") private var consented = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
-            let off = model.syncOff
-            VStack(alignment: .leading, spacing: 2) {
-                Toggle(isOn: Binding(get: { off == nil }, set: { model.turnSync($0) })) {
-                    SwitchLabel(title: Text("Local network"), symbol: "wifi")
-                }
-                if let off {
-                    Text(verbatim: Self.syncOffTitle(until: off.until)).font(.caption).foregroundStyle(palette.danger)
-                }
-            }
+        let off = model.syncOff != nil
+        HStack(spacing: 10) {
             if let away = model.away {
-                Toggle(isOn: Binding(get: { away.on && off == nil }, set: { on in
-                    if !on {
-                        Task { await model.setAway(false) }
-                    } else if consented {
-                        Task { await model.setAway(true) }
-                    } else {
+                RoundSwitch(kind: .internet, on: away.on, ink: palette.accent, ground: palette.soft) { on in
+                    if on, !consented {
                         askingAway = true
+                    } else {
+                        Task { await model.setAway(on) }
                     }
-                })) {
-                    SwitchLabel(title: Text("Internet"), symbol: "globe")
                 }
-                .disabled(off != nil || model.busy)
+                .disabled(off || model.busy)
             }
+            RoundSwitch(kind: .power, on: !off, ink: palette.accent, ground: palette.soft) { model.turnSync($0) }
         }
-        .tint(palette.accent)
         .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
             Button {
                 consented = true
@@ -336,7 +324,7 @@ struct SyncSwitches: View {
             } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, encrypted end to end. Nothing goes anywhere else.")
+            Text("When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.")
         }
     }
 
@@ -346,88 +334,40 @@ struct SyncSwitches: View {
     }
 }
 
-/// A switch's name with its symbol: beside it, and above it at the
-/// accessibility text sizes. A Label there runs its text around the symbol,
-/// outside the text's own frame, which the accessibility audit reports as
-/// clipped. One layout changes to the other with the same views.
-struct SwitchLabel: View {
-    let title: Text
-    let symbol: String
-    @Environment(\.dynamicTypeSize) private var textSize
-
-    var body: some View {
-        let layout = textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(spacing: Tokens.spacingSmall))
-        layout {
-            Image(systemName: symbol).accessibilityHidden(true)
-            title.fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// Why it does not sync: a small symbol at the bottom of Home, only while
-/// something stops sync on this device; a tap opens why, with what to do
-/// (docs/apps.md, "Why it does not sync"). Nothing while sync works.
-struct WhyButton: View {
+/// How this phone's exchange stands, always at the bottom of Home. While CBB
+/// is off or something is wrong, a tap opens why, with what to do
+/// (docs/apps.md, "Why it does not sync").
+struct ConnectionButton: View {
     @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
 
     var body: some View {
-        // The symbol alone: the reasons show only on the screen it opens.
-        if !model.warnings.isEmpty {
+        let mark = ConnectionMark(state: model.connection)
+        if mark.state.explained {
             NavigationLink { WhyScreen() } label: {
-                Image(systemName: "wifi.exclamationmark").foregroundStyle(palette.danger).accessibilityHidden(true)
+                mark
                     // A target a finger hits.
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Why it does not sync"))
+            .accessibilityLabel(mark.title)
+            .accessibilityHint(Text("Why it does not sync"))
             .accessibilityIdentifier("why")
+        } else {
+            mark.frame(minWidth: 44, minHeight: 44).accessibilityIdentifier("connection")
         }
     }
 }
 
-/// The group's blind relay, small at the bottom of Home, since it concerns
-/// the whole group: the project's own (cbb.tools) with its seal, another by
-/// its address and port, the symbol in colour once connected; VoiceOver
-/// says where it stands. Nothing without one. Settings holds the choice
-/// (docs/apps.md, "The reference apps").
-struct ServersLine: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        if let r = model.blindRelay, let at = r.relay {
-            let ok = r.status == .connected
-            let name = r.project ? "cbb.tools" : at.endpoint
-            let state = ok ? Text("Connected, \(r.online) devices there") : Text("Connecting to the relay…")
-            HStack(spacing: 4) {
-                Image(systemName: "point.3.connected.trianglepath.dotted").foregroundStyle(ok ? palette.accent : palette.textDim)
-                if r.project { Image(systemName: "checkmark.seal.fill").foregroundStyle(palette.accent) }
-                Text(verbatim: name).font(.caption.monospaced()).foregroundStyle(palette.textDim).lineLimit(1).truncationMode(.middle)
-            }
-            .font(.caption)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Blind relay") + Text(verbatim: " \(name): ") + state)
-            .accessibilityIdentifier("servers")
-        }
-    }
-}
-
-/// Small at the bottom of Home: what the tiles' symbols mean, and the
-/// server the group meets at on the internet.
+/// Small at the bottom of Home: how the exchange stands and what the tiles'
+/// symbols mean.
 struct HomeFooter: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+        HStack(spacing: Tokens.spacingSmall) {
+            ConnectionButton()
             DeviceLegend(devices: model.devices)
-            HStack(spacing: Tokens.spacingSmall) {
-                WhyButton()
-                ServersLine()
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -511,11 +451,11 @@ extension EnvironmentValues {
     }
 }
 
-/// A device as a tile: its icon and live dot, its name, its system or its
-/// mute, and its marks as symbols (This device, its role, a hub), which the
-/// legend under the tiles names. Every tile is as high as the others, its
-/// content at the top; at the accessibility sizes a tile grows with its
-/// text instead of cutting it.
+/// A device as a tile: its icon, bright while the device is online, its
+/// name, its system or its mute, and at the end of that line its marks as
+/// symbols (This device, its role, a hub), which the legend names. Every
+/// tile is as high as the others, its content at the top; at the
+/// accessibility sizes a tile grows with its text instead of cutting it.
 struct DeviceTile: View {
     let device: AppModel.Computer
     @EnvironmentObject private var model: AppModel
@@ -527,22 +467,18 @@ struct DeviceTile: View {
     var body: some View {
         let muted = model.shownMuted(device)
         VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
-            HStack(alignment: .top, spacing: 6) {
-                DeviceIcon(device: device, size: metrics.icon)
-                OnlineDot(online: device.online)
-                Spacer(minLength: 0)
-            }
-            .padding(.trailing, model.mayMute(device) ? 28 : 0)
+            DeviceIcon(device: device, size: metrics.icon)
             Text(device.name)
                 .font(metrics.name)
                 .lineLimit(textSize.isAccessibilitySize ? nil : 1)
-            DeviceSubtitle(device: device)
-            Spacer(minLength: 0)
-            DeviceChips(device: device, hub: model.hubMark(device) != nil, large: metrics.large, words: false)
+            HStack(alignment: .bottom, spacing: Tokens.spacingSmall) {
+                DeviceSubtitle(device: device)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                DeviceChips(device: device, hub: model.hubMark(device) != nil, words: false)
+            }
         }
         .padding(Tokens.spacingMedium)
-        // Every tile as high as the others: each has the same rows, its
-        // marks symbols in one row kept even when it has none; at the
+        // Every tile as high as the others: each has the same rows; at the
         // accessibility sizes it grows with its text.
         .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: .infinity, alignment: .topLeading)
         .fixedSize(horizontal: false, vertical: true)
@@ -625,7 +561,6 @@ struct DeviceRow: View {
                 DeviceSubtitle(device: device)
             }
             Spacer()
-            OnlineDot(online: device.online)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(palette.textDim)
         }
         .padding(.horizontal, Tokens.spacingMedium)

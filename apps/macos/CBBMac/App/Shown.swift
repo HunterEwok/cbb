@@ -109,18 +109,10 @@ struct Away: Equatable {
     var hub = false
     /// The hub it goes through, by ID.
     var hubDevice: String?
-    /// Its copies go through the tunnel to the hub now.
+    /// Its copies go through the hub now.
     var through = false
     var error: String?
     var detail: String?
-    /// On the hub: its tunnel speaks AmneziaWG, and its clients may come
-    /// over VLESS to its forwarder.
-    var obfuscated = false
-    var vless = false
-    /// On the hub: its forwarder; nil without one.
-    var forwarder: Forwarder?
-    /// The group's blind relay this Mac meets the others at; nil without one.
-    var relay: Relay?
 
     init() {}
 
@@ -130,34 +122,7 @@ struct Away: Equatable {
         through = a.hasThrough
         error = a.error.isEmpty ? nil : a.error
         detail = a.detail.isEmpty ? nil : a.detail
-        obfuscated = a.obfuscated
-        vless = a.vless
-        forwarder = a.hasForwarder ? Forwarder(endpoint: a.forwarder.endpoint, registered: a.forwarder.registered, entriesStale: a.forwarder.entriesStale, project: a.forwarder.project) : nil
-        relay = a.hasRelay && !a.relay.endpoint.isEmpty
-            ? Relay(endpoint: a.relay.endpoint, connected: a.relay.connected, online: Int(a.relay.online), project: a.relay.project)
-            : nil
     }
-}
-
-/// The group's blind relay as this Mac meets the others there.
-struct Relay: Equatable {
-    var endpoint: String
-    var connected = false
-    /// The other devices of the group at the relay now.
-    var online = 0
-    /// The project's own relay, which the window names.
-    var project = false
-}
-
-/// A hub's registration on its forwarder.
-struct Forwarder: Equatable {
-    var endpoint: String
-    var registered = false
-    /// The project's forwarder does not answer and this Mac holds no signed
-    /// entry points that have not expired.
-    var entriesStale = false
-    /// The project's own forwarder, which the window names.
-    var project = false
 }
 
 /// A device of the group as the window shows it.
@@ -227,7 +192,8 @@ struct Device: Equatable, Identifiable, Sendable {
         admin = d.admin
         root = d.root
         frozen = d.frozen
-        online = d.online
+        // The device the app runs on is always there.
+        online = d.self_p || d.online
         lastSeenMS = Int64(clamping: d.lastSeenMs)
         isSelf = d.self_p
         mayHub = d.mayHub

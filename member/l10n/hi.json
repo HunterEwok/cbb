@@ -799,6 +799,7 @@
  "{} has no {} for this device": "{} में इस डिवाइस के लिए कोई {} नहीं है",
  "release.json lists no cbb in {}": "release.json {} में कोई cbb सूचीबद्ध नहीं करती",
  "the release came from the group, which no longer answers": "रिलीज़ समूह से आई थी, जो अब जवाब नहीं देता",
+ "CBB {} is installed, but the app is still the old one: {}": "CBB {} इंस्टॉल हो गया है, लेकिन ऐप अब भी पुराना है: {}",
  "cannot unpack {}: {}": "{} को अनपैक नहीं कर सकते: {}",
  "{} in {} does not match release.json": "{} में {} release.json से मेल नहीं खाता",
  "cannot keep a copy of {}": "{} की कॉपी नहीं रख सकते",

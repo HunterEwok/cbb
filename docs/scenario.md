@@ -66,7 +66,7 @@ The scenario has 16 screens. A screen's code starts its row numbers.
 | IN | Send an invitation | HM | the main device and admins |
 | DC | Device card | HM | everyone; actions by rights |
 | PS | Paste on a device | DC | admins, for devices that take remote paste |
-| WH | Why it does not sync | HM, only while there is a reason | everyone |
+| WH | Why it does not sync | HM, while CBB is off or there is a reason | everyone |
 | SE | Settings | ST, HM | everyone |
 | AV | Advanced settings | SE | everyone; some rows by rights |
 | MV | Move the group to this device | AV, ST | a device with a hardware key that is not the main device, or in no group |
@@ -110,8 +110,8 @@ Shows, step by step: human confirmation, the recovery key, done.
 
 ### JN. Join
 
-Shows: on a phone or tablet, the camera at once, a field for digits or a link, and "Show QR Code",
-which opens the device's own code (a QR code and six digits); on every other kind of device the own
+Shows: on a phone or tablet, the camera at once, a field for a link, and "Show QR Code",
+which opens the device's own code (a QR code and eight digits); on every other kind of device the own
 code at once, with "Scan QR Code" only when a camera exists. Before the screen, once, the "Before you join" sheet: from the join on, everything is
 allowed on this device, and each permission turns off in Settings.
 
@@ -120,10 +120,10 @@ allowed on this device, and each permission turns off in Settings.
 | JN1 | Sheet: "Continue" | JN opens |
 | JN2 | Sheet: "Cancel" | Back to ST |
 | JN3 | Sheet: "Don't show again" | The sheet no longer appears on this device |
-| JN4 | The screen opens on a device that is no phone or tablet, or without a camera, or "Show QR Code" | The own code shows (a QR code and six digits), and from now on the device looks for the window opened for it. On a phone or tablet with a camera, before the press, no code shows and no window is sought |
+| JN4 | The screen opens on a device that is no phone or tablet, or without a camera, or "Show QR Code" | The own code shows (a QR code and eight digits), and from now on the device looks for the window opened for it. On a phone or tablet with a camera, before the press, no code shows and no window is sought |
 | JN5 | A device of the group scanned the code and confirmed | "Joining…", then JN9 |
 | JN6 | "Scan QR Code" | The camera; the group window's code leads to "Joining…" |
-| JN7 | Six digits typed | The window is sought on the local network, then "Joining…" |
+| JN7 | A device of the group had the eight digits typed and confirmed | "Joining…", then JN9 |
 | JN8 | Wrong code | One line with the reason; three mistakes close the window on the other side |
 | JN9 | The join succeeded | HM; the device is a member, everything allowed |
 | JN10 | No window found in time | One line: open "Add a device" on a device of the group; the screen stays |
@@ -148,13 +148,12 @@ Shows: how to get the invitation, then the confirmation, then the key's fingerpr
 
 ### HM. Home
 
-Shows, top to bottom: how many devices are online; two switches, "Local network" and "Internet",
-each only on or off; one group notice, if any; the last copy received; the devices as tiles, this
-device first; under the tiles a legend that names only the marks the tiles show (main device,
-admin, hub, frozen, muted); at the bottom a small "Why it does not sync" symbol, only while there
-is a reason, and one line about the group's blind relay, only while the group has one (which
-relay, connected or not, how many devices are there); the "+" button for the main device and
-admins.
+Shows, top to bottom: how many devices are online and two switches beside it, the globe for
+"Internet" and the power symbol for CBB on this device, each only on or off, struck through while
+off; one group notice, if any; the last copy received; the devices as tiles, this
+device first, a tile's icon bright while the device is online and dim while it is not; at the
+bottom the connection symbol, always, a legend that names only the marks the tiles show (main
+device, admin, hub, frozen, muted); the "+" button for the main device and admins.
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -162,35 +161,36 @@ admins.
 | HM2 | A copy arrives while the app is open | The copy is on the clipboard; the last-copy line is updated |
 | HM3 | "Copy" on the last-copy line | The copy is on the clipboard |
 | HM4 | The copy's lifetime ends | The last-copy line goes; a secret is always hidden |
-| HM5 | "Local network" off | Sync is off until the person turns it on; "Internet" turns off too and is disabled |
-| HM7 | "Local network" on | Sync is on; "Internet" returns to what it was |
+| HM5 | CBB off | Sync is off until the person turns it on, over the internet too; "Internet" keeps its position and is disabled |
+| HM7 | CBB on | Sync is on; "Internet" is as it was and can be pressed |
 | HM8 | "Internet" on for the first time | One consent question; "Yes" turns it on, "No" leaves it off |
-| HM9 | "Internet" on or off | The state changes; if connecting fails, the "Why" symbol appears |
+| HM9 | "Internet" on or off | The state changes; if connecting fails, the connection symbol shows trouble |
 | HM10 | Tap on a tile | DC of that device |
 | HM11 | Corner of another device's tile (admin) | Mute or unmute; the tile shows the new state at once and returns on refusal |
 | HM13 | "+" | AD |
 | HM14 | "+", menu: "Send an invitation" | IN |
-| HM15 | The "Why" symbol | WH |
+| HM15 | The connection symbol while CBB is off or something is wrong | WH; in the other two states it is no button |
 | HM16 | Settings | SE |
 | HM17 | Close a group notice | It no longer shows on this device; the next one shows |
-| HM18 | A device comes online or goes | The tile's dot and the count change; "offline" after a delay, without blinking |
+| HM18 | A device comes online or goes | The tile's icon and the count change; "offline" after a delay, without blinking |
 | HM19 | The group stopped, or this device is frozen or removed | One card over the tiles with the reason and one action |
 | HM20 | Tiles reordered, sets | The order and the sets are kept; this device does not move |
-| HM21 | The app opens on a main device that is a phone, and the group's keys for sync over the internet are due: 14 days or less are left | The keys are renewed silently with the same check as the app's entry: no separate prompt, button or setting. If it fails, again at the next entry. On a computer the service renews them by itself, without a prompt |
+| HM22 | The exchange changes | The connection symbol is one of four, in this order: CBB is off (Wi-Fi in a red prohibition sign); a reason of WH that stops or warns (Wi-Fi with a red "!"); "Internet" is off (a yellow house); else all is well (green signal bars) |
 
 ### AD. Add a device
 
 Shows: on a phone or tablet with a camera, the camera at once and "Show QR Code"; on every other
-kind of device, or without a camera, the window at once with a QR code and six digits, and "Scan
-QR Code" only when a camera exists. The window lives 5 minutes.
+kind of device, or without a camera, the window at once with a QR code, and "Scan
+QR Code" only when a camera exists. A field takes the eight digits that the new device shows: digits
+go only this way, never from the group to the new device. The window lives 5 minutes.
 
 | Row | Press or event | What happens |
 |---|---|---|
 | AD1 | The screen opens on a phone or tablet with a camera, or "Scan QR Code" | The camera is open |
-| AD2 | The joining device's code is scanned | "Add NAME?" |
+| AD2 | The joining device's code is scanned, or its eight digits typed | "Add NAME?" |
 | AD3 | "Add" | Human confirmation, then "Waiting for NAME…" |
 | AD4 | "Cancel" in AD2 | The camera again |
-| AD5 | "Show QR Code", or no camera | The window: QR code, six digits, time left |
+| AD5 | "Show QR Code", or no camera | The window: QR code, time left |
 | AD6 | The device joined | "NAME joined", the screen closes to HM, the tile is there |
 | AD7 | Three wrong codes | The window closes, one line with the reason, "Open again" |
 | AD8 | The window's time ran out | The window closes, "Open again" |
@@ -306,9 +306,7 @@ the shortcut first runs, the "Advanced settings" switch, "Leave the group", Abou
 Shows: "Notify me when" (a switch per kind of event); on a computer "Paste from other devices"
 with "Enter and line breaks", "Quick actions", "Hub"; for admins "Group" (copy
 lifetime, secret lifetime; for the main device also "Require attestation"); "Move the group to
-this device" (a device with a hardware key that is not the main device); last, for the main
-device and admins, "Servers and networks" behind its own switch: the hub's forwarder, strict
-networks, the blind relay.
+this device" (a device with a hardware key that is not the main device).
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -318,10 +316,6 @@ networks, the blind relay.
 | AV4 | "Hub" (computer; on from the join) | The system confirms; the switch changes. On, the computer is one of the group's hubs while "Internet" is on there, with no command; off, nobody goes through it |
 | AV5 | Copy lifetime, secret lifetime | Human confirmation; the new value for the whole group |
 | AV6 | "Require attestation" | Human confirmation; when the group's rules refuse, one line with the reason |
-| AV7 | "Servers and networks" on | Three server rows with their state appear |
-| AV8 | Forwarder: "Project server" or "Own server" | Own: address and key; confirmation; the state "registered" or the reason |
-| AV9 | "Strict networks" | The hub turns its disguise on; "Waiting for NAME…", then the new state |
-| AV10 | "Blind relay" (main device) | First the sheet "what the relay sees"; then on; others see the state without editing |
 | AV12 | "Move the group to this device" | MV |
 
 ### MV. Move the group to this device
@@ -393,8 +387,7 @@ These rules hold on every screen and are not repeated in the tables.
 
 - **Entering the app.** On a phone the app asks for a face, a finger or the device's passcode at
   every open; without it no screen shows. The same check is the human confirmation for the next
-  30 seconds, and with it the main device silently renews the group's keys when they are due
-  (HM21). The widget, Share and shortcuts do not open the app and work without the entry. A
+  30 seconds. The widget, Share and shortcuts do not open the app and work without the entry. A
   computer has no entry: signing in to the system takes its place. A watch uses the watch's
   passcode.
 - **Human confirmation.** An action of the main device or an admin asks for a face, a finger, a
@@ -435,7 +428,6 @@ for the answer, cancelling, outcome or reason. The app only shows it.
 | Stop being a hub | DC9 | Make it a hub | yes |
 | Freeze | DC10 | Unfreeze | only on the main device, which unfreezes |
 | Unfreeze | DC11 | Freeze | yes |
-| Strict networks | AV9 | Restore the earlier setting | yes |
 | Add a device | AD3 | Close the window | yes, it is "Close" (AD10) |
 | Remove from the group | DC12 | none: the device joins again | no |
 | Paste on a device | PS1, PS2 | none | no |
@@ -454,7 +446,7 @@ One scenario; the kind of device changes only the layout and which branches exis
 | Phone | Screens one after another, DC and SE as sheets | The whole scenario; never a hub; has OS |
 | Tablet | A sidebar, tiles, the card beside them | As a phone |
 | Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; may be a hub; AV has paste, quick actions, "Hub"; the system confirms, not the app's biometrics |
-| Watch | The device list, the card, two switches, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and six digits, which the paired phone, the main device or an admin, scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
+| Watch | Two pages: the connection symbol (HM22), the count of devices online or the reason, and the two switches; then the device list, the card, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and eight digits, which the paired phone, the main device or an admin, scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
 | Small device and server | No screen, the console `cbb` | The same steps as commands: JN by code or digits, LV, the state of HM and WH as text; no actions on others with a key in a file |
 
 ## The console
@@ -476,6 +468,6 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | DC8, DC9 | `cbb global hub -on NAME`, `cbb global hub off -on NAME` |
 | DC10, DC11 | `cbb freeze NAME`, `cbb unfreeze NAME` |
 | DC12 | `cbb remove NAME` |
-| SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action`, `cbb global relay` |
+| SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action` |
 | MV | `cbb recovery` |
 | LV | `cbb leave`, `cbb leave -force` |

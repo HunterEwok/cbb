@@ -77,8 +77,8 @@
         <translation>הפעלה</translation>
     </message>
     <message>
-        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>כשהטלפון אינו ברשת המקומית, הוא מסתנכרן דרך מנהרת ה-WireGuard של הרכזת שלכם, מחשב בקבוצה שהוגדר עם cbb global hub; הפורט שלו נגיש מהאינטרנט, אבל רק דרך WireGuard עם מפתחות הקבוצה. הרכזת עונה לטלפון הזה בפעם הבאה שהוא מתחבר לרשת המקומית של הרכזת. שום דבר לא הולך לשום מקום אחר, ובלי המנהרה אין חיבור. כיבוי גורם לטלפון לשכוח את מפתח המנהרה שלו.</translation>
+        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
+        <translation>כשהמכשיר הזה לא ברשת המקומית, הוא מסנכרן דרך הרכזת של הקבוצה שלכם, מוצפן מקצה לקצה.</translation>
     </message>
 </context>
 <context>
@@ -557,8 +557,20 @@
         <translation>%1 מבצע את הפעולה המהירה הזו רק עבור מכשירים אחרים.</translation>
     </message>
     <message>
+        <source>A newer version of CBB saved this group. Update CBB on this device.</source>
+        <translation>גרסה חדשה יותר של CBB שמרה את הקבוצה הזו. עדכנו את CBB במכשיר הזה.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>הוספת מכשיר דורשת את ה-PIN של המנהל.</translation>
+    </message>
+    <message>
+        <source>Allow sync over the internet first.</source>
+        <translation>אשרו קודם סנכרון דרך האינטרנט.</translation>
+    </message>
+    <message>
+        <source>CBB cannot do this yet.</source>
+        <translation>CBB עדיין לא יכול לעשות זאת.</translation>
     </message>
     <message>
         <source>Choose a PIN of at least six digits that is not easy to guess.</source>
@@ -649,10 +661,6 @@
         <translation>המכשיר</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>המכשיר לא הדביק.</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>המכשיר לא קיבל את הפקודה.</translation>
     </message>
@@ -683,10 +691,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>הטלפון לא הצליח לשמור את המפתח שלו.</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>הטלפון לא הצליח לשמור את הקבוצה.</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -757,6 +761,14 @@
         <translation>המכשיר הזה עדיין לא יכול לעשות זאת.</translation>
     </message>
     <message>
+        <source>This device is already in a group.</source>
+        <translation>המכשיר הזה כבר בקבוצה.</translation>
+    </message>
+    <message>
+        <source>This device is in no group.</source>
+        <translation>המכשיר הזה לא בשום קבוצה.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>זו לא הזמנה של CBB.</translation>
     </message>
@@ -779,6 +791,10 @@
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>הפעולה המהירה הזו כבויה ב־%1. המשתמש שלו מפעיל אותה שם עם sudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>This text is too long.</source>
+        <translation>הטקסט הזה ארוך מדי.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -1171,16 +1187,8 @@
         <translation>בדיקת המפתח שוב</translation>
     </message>
     <message>
-        <source>Connected to the hub %1 through the tunnel.</source>
-        <translation>מחובר לרכזת %1 דרך המנהרה.</translation>
-    </message>
-    <message>
-        <source>Connected to the hub through the tunnel.</source>
-        <translation>מחובר לרכזת דרך המנהרה.</translation>
-    </message>
-    <message>
-        <source>Connecting to the hub through the tunnel…</source>
-        <translation>מתחבר לרכזת דרך המנהרה…</translation>
+        <source>Connecting to the hub…</source>
+        <translation>מתחבר לרכזת…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1255,10 +1263,6 @@
         <translation>כיבוי עד שאפעיל</translation>
     </message>
     <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>רשת מקומית: מסתנכרן ישירות.</translation>
-    </message>
-    <message>
         <source>Send an invitation</source>
         <translation>שליחת הזמנה</translation>
     </message>
@@ -1299,6 +1303,14 @@
         <translation>המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</translation>
     </message>
     <message>
+        <source>Through the hub %1.</source>
+        <translation>דרך הרכזת %1.</translation>
+    </message>
+    <message>
+        <source>Through your hub.</source>
+        <translation>דרך הרכזת שלכם.</translation>
+    </message>
+    <message>
         <source>Turn Internet off</source>
         <translation>כיבוי ״אינטרנט״</translation>
     </message>
@@ -1319,8 +1331,8 @@
         <translation>הקלדת הלוח ב-%1</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
-        <translation>ממתין לרכזת: פתחו את האפליקציה פעם אחת ברשת המקומית של הרכזת.</translation>
+        <source>Waiting for the hub.</source>
+        <translation>ממתין לרכזת.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1633,89 +1645,10 @@
     </message>
 </context>
 <context>
-    <name>RelayDialog</name>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>מפגש בממסר הזה</translation>
-    </message>
-    <message>
-        <source>Meet at this relay?</source>
-        <translation>להיפגש בממסר הזה?</translation>
-    </message>
-    <message>
-        <source>The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group's own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.</source>
-        <translation>הלוח נשאר מוצפן מקצה לקצה בין המכשירים: הממסר לא יכול לקרוא אותו או להתחזות למכשיר. אבל בזמן שהמכשירים משתמשים בו, הוא כן יודע אילו מכשירים בקבוצה מחוברים ואת כתובות האינטרנט שלהם, ואילו מהם מדברים זה עם זה, מתי וכמה הם שולחים. רכזת משל הקבוצה לא מוציאה שום דבר מזה. השתמשו בממסר שאתם מפעילים בעצמכם, או בכזה שאתם סומכים על המפעיל שלו בעניין הזה.</translation>
-    </message>
-</context>
-<context>
     <name>RelayPage</name>
-    <message>
-        <source>At the relay: no other device of the group is there now.</source>
-        <translation>בממסר: אין שם עכשיו מכשיר אחר של הקבוצה.</translation>
-    </message>
-    <message>
-        <source>At the relay; devices of the group there: %1.</source>
-        <translation>בממסר; מכשירי הקבוצה שם: %1.</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>ממסר עיוור</translation>
-    </message>
-    <message>
-        <source>Connecting to the relay…</source>
-        <translation>מתחבר לממסר…</translation>
-    </message>
-    <message>
-        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
-        <translation>לקבוצה בלי רכזת: המכשירים נפגשים בממסר דרך האינטרנט. כבוי כברירת מחדל.</translation>
-    </message>
-    <message>
-        <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
-        <translation>הזינו את כתובת הממסר עם הפורט ואת המפתח שלו, כפי ש-cbb relay מדפיס אותם, או השאירו את שניהם ריקים.</translation>
-    </message>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>מפגש בממסר הזה</translation>
-    </message>
     <message>
         <source>Off</source>
         <translation>כבוי</translation>
-    </message>
-    <message>
-        <source>Off: this phone meets nobody at a relay.</source>
-        <translation>כבוי: הטלפון הזה לא נפגש עם אף אחד בממסר.</translation>
-    </message>
-    <message>
-        <source>Project server</source>
-        <translation>שרת הפרויקט</translation>
-    </message>
-    <message>
-        <source>Relay address, such as 198.51.100.9:8764</source>
-        <translation>כתובת הממסר, כמו 198.51.100.9:8764</translation>
-    </message>
-    <message>
-        <source>Relay key, 44 characters</source>
-        <translation>מפתח הממסר, 44 תווים</translation>
-    </message>
-    <message>
-        <source>Renew the group's keys for sync over the internet</source>
-        <translation>חידוש מפתחות הקבוצה לסנכרון דרך האינטרנט</translation>
-    </message>
-    <message>
-        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>תוקף המפתחות של הקבוצה לסנכרון דרך האינטרנט פג: הממסר והרכזות שלה לא מקבלים אף מכשיר עד שהטלפון הזה יחדש אותם במפתח של המכשיר הראשי.</translation>
-    </message>
-    <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
-        <translation>המכשיר הראשי של הקבוצה מגדיר את הממסר לכל המכשירים; הטלפון הזה פוגש שם את האחרים כל עוד הסנכרון דרך האינטרנט פועל.</translation>
-    </message>
-    <message>
-        <source>Waiting: the relay works while the app syncs.</source>
-        <translation>ממתין: הממסר עובד בזמן שהאפליקציה מסנכרנת.</translation>
-    </message>
-    <message>
-        <source>Your own server</source>
-        <translation>שרת משלך</translation>
     </message>
 </context>
 <context>
@@ -1778,10 +1711,6 @@
     <message>
         <source>As the phone</source>
         <translation>כמו בטלפון</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>ממסר עיוור</translation>
     </message>
     <message>
         <source>Change the admin PIN</source>
@@ -1943,18 +1872,6 @@
         <translation>%1 הוא לא מכשיר של הקבוצה הזו.</translation>
     </message>
     <message>
-        <source>A change of the group's main device is on its way.</source>
-        <translation>החלפה של המכשיר הראשי של הקבוצה בדרך.</translation>
-    </message>
-    <message>
-        <source>A copy waits until this device learns which device sent it.</source>
-        <translation>העתקה ממתינה עד שהמכשיר הזה יידע איזה מכשיר שלח אותה.</translation>
-    </message>
-    <message>
-        <source>Add a phone or a computer.</source>
-        <translation>הוסיפו טלפון או מחשב.</translation>
-    </message>
-    <message>
         <source>Also</source>
         <translation>עוד</translation>
     </message>
@@ -1963,36 +1880,16 @@
         <translation>שגיאה עצרה את הקבוצה במכשיר הזה.</translation>
     </message>
     <message>
-        <source>Ask the group's owner to let it have secrets.</source>
-        <translation>בקשו מבעל הקבוצה לאפשר לו לקבל סודות.</translation>
-    </message>
-    <message>
         <source>Ask the group's owner to restore its rights.</source>
         <translation>בקשו מהבעלים של הקבוצה להחזיר לו את ההרשאות.</translation>
-    </message>
-    <message>
-        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
-        <translation>חסומים עד שהמכשיר הראשי יחליט: %1. שני מנהלים קיבלו אותם בצורה שונה.</translation>
     </message>
     <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 זמין.</translation>
     </message>
     <message>
-        <source>Check that the hub is on and online.</source>
-        <translation>ודאו שהרכזת דולקת ומחוברת לרשת.</translation>
-    </message>
-    <message>
         <source>Check the address.</source>
         <translation>בדקו את הכתובת.</translation>
-    </message>
-    <message>
-        <source>Check the internet connection; CBB tries again by itself.</source>
-        <translation>בדקו את החיבור לאינטרנט; CBB ינסה שוב בעצמו.</translation>
-    </message>
-    <message>
-        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>חברו אותו פעם אחת לרשת המקומית של הרכזת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.</translation>
     </message>
     <message>
         <source>Connected, but no other device of the group is online.</source>
@@ -2001,18 +1898,6 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>ימים מאז שהמכשיר הזה פגש לאחרונה את הקבוצה שלו: %1.</translation>
-    </message>
-    <message>
-        <source>Devices on the local network cannot connect to this one: %1.</source>
-        <translation>מכשירים ברשת המקומית לא מצליחים להתחבר למכשיר הזה: %1.</translation>
-    </message>
-    <message>
-        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
-        <translation>מכשירים מגיעים אליה דרך האינטרנט אחרי שהם מתחברים פעם אחת לרשת המקומית שלה כש״אינטרנט״ מופעל.</translation>
-    </message>
-    <message>
-        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
-        <translation>ייתכן שמכשירים שמתחברים דרך האינטרנט לא יגיעו אליה; CBB ינסה שוב בעצמו.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2027,32 +1912,12 @@
         <translation>״אינטרנט״ מופעל, אבל לקבוצה אין רכזת.</translation>
     </message>
     <message>
-        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
-        <translation>״אינטרנט״ מופעל, אבל המכשיר הזה עוד לא היה ברשת המקומית של הרכזת.</translation>
-    </message>
-    <message>
-        <source>Keep this device on near the group's other devices until it arrives.</source>
-        <translation>השאירו את המכשיר הזה דלוק ליד שאר מכשירי הקבוצה עד שההחלפה תגיע.</translation>
-    </message>
-    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>צאו מהקבוצה במכשיר הזה והצטרפו שוב.</translation>
     </message>
     <message>
-        <source>Let CBB through this computer's firewall.</source>
-        <translation>אפשרו את CBB בחומת האש של המחשב הזה.</translation>
-    </message>
-    <message>
-        <source>Make a new group and join your devices to it.</source>
-        <translation>צרו קבוצה חדשה וצרפו אליה את המכשירים שלכם.</translation>
-    </message>
-    <message>
         <source>Make one of your computers the hub, on its page in the app.</source>
         <translation>הפכו אחד מהמחשבים שלכם לרכזת, בדף שלו באפליקציה.</translation>
-    </message>
-    <message>
-        <source>Move the group to a new main device with the group's recovery key.</source>
-        <translation>העבירו את הקבוצה למכשיר ראשי חדש בעזרת מפתח השחזור של הקבוצה.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2065,14 +1930,6 @@
     <message>
         <source>Offline: %1.</source>
         <translation>לא מחוברים: %1.</translation>
-    </message>
-    <message>
-        <source>On the group's main device, decide in its alerts.</source>
-        <translation>במכשיר הראשי של הקבוצה, החליטו בהתראות שלו.</translation>
-    </message>
-    <message>
-        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
-        <translation>במכשיר הראשי, קבלו את המכשיר בעצמכם, הסירו אותו או הסירו אחד משני המנהלים.</translation>
     </message>
     <message>
         <source>Restart this device. To see the cause, turn on Show error details.</source>
@@ -2103,20 +1960,8 @@
         <translation>התאריך או השעה שגויים במכשיר הזה או במכשיר אחר של הקבוצה.</translation>
     </message>
     <message>
-        <source>The forwarder does not take this hub.</source>
-        <translation>המעביר לא מקבל את הרכזת הזו.</translation>
-    </message>
-    <message>
         <source>The group has records of a newer version.</source>
         <translation>בקבוצה יש רשומות של גרסה חדשה יותר.</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets to this device.</source>
-        <translation>הקבוצה לא שולחת סודות למכשיר הזה.</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets until its owner decides.</source>
-        <translation>הקבוצה לא שולחת סודות עד שהבעלים שלה יחליטו.</translation>
     </message>
     <message>
         <source>The group sends nothing to this device.</source>
@@ -2139,38 +1984,6 @@
         <translation>הרשומות של הקבוצה עוצרות את ההחלפה.</translation>
     </message>
     <message>
-        <source>The group's recovery key was used twice, so the group stopped for good.</source>
-        <translation>מפתח השחזור של הקבוצה שימש פעמיים, ולכן הקבוצה נעצרה לצמיתות.</translation>
-    </message>
-    <message>
-        <source>The hub %1 does not answer.</source>
-        <translation>הרכזת %1 לא עונה.</translation>
-    </message>
-    <message>
-        <source>The list of the forwarders' entry points is out of date.</source>
-        <translation>רשימת נקודות הכניסה של המעבירים לא עדכנית.</translation>
-    </message>
-    <message>
-        <source>The main device's key signed two different histories, so the group stopped.</source>
-        <translation>המפתח של המכשיר הראשי חתם על שתי היסטוריות שונות, ולכן הקבוצה נעצרה.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>הרשומות של המכשיר הראשי ממתינות לרשומות שאף מכשיר עוד לא העביר.</translation>
-    </message>
-    <message>
-        <source>The relay does not answer.</source>
-        <translation>הממסר לא עונה.</translation>
-    </message>
-    <message>
-        <source>The tunnel to the hub %1 does not get through.</source>
-        <translation>המנהרה לרכזת %1 לא עוברת.</translation>
-    </message>
-    <message>
-        <source>This device and the group disagree about which device is the main one.</source>
-        <translation>המכשיר הזה והקבוצה חלוקים לגבי איזה מכשיר הוא הראשי.</translation>
-    </message>
-    <message>
         <source>This device is in no group.</source>
         <translation>המכשיר הזה לא בשום קבוצה.</translation>
     </message>
@@ -2183,28 +1996,12 @@
         <translation>המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</translation>
     </message>
     <message>
-        <source>This device is the hub, and no device has connected yet.</source>
-        <translation>המכשיר הזה הוא הרכזת, ועוד אף מכשיר לא התחבר.</translation>
-    </message>
-    <message>
         <source>This device was removed from the group.</source>
         <translation>המכשיר הזה הוסר מהקבוצה.</translation>
     </message>
     <message>
-        <source>This device's rights as a trusted device are paused.</source>
-        <translation>ההרשאות של המכשיר הזה כמכשיר מהימן מושהות.</translation>
-    </message>
-    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</translation>
-    </message>
-    <message>
-        <source>This is the group's only device.</source>
-        <translation>זה המכשיר היחיד בקבוצה.</translation>
-    </message>
-    <message>
-        <source>This network may block tunnels: turn on Strict networks on the hub.</source>
-        <translation>ייתכן שהרשת הזו חוסמת מנהרות: הפעילו ״רשתות מחמירות״ ברכזת.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>
@@ -2223,24 +2020,12 @@
         <translation>הפעילו מכשיר אחר של הקבוצה. אם המכשיר הזה הוסר, עזבו בו את הקבוצה.</translation>
     </message>
     <message>
-        <source>Turn on the group's other devices.</source>
-        <translation>הדליקו את שאר מכשירי הקבוצה.</translation>
-    </message>
-    <message>
         <source>Turn sync on.</source>
         <translation>הפעילו את הסנכרון.</translation>
     </message>
     <message>
-        <source>Two admins disagree about a device: the group waits for its main device.</source>
-        <translation>שני מנהלים חלוקים לגבי מכשיר: הקבוצה ממתינה למכשיר הראשי שלה.</translation>
-    </message>
-    <message>
         <source>Unmute it from a trusted device of the group.</source>
         <translation>בטלו את ההשתקה שלו ממכשיר מהימן של הקבוצה.</translation>
-    </message>
-    <message>
-        <source>Update CBB on a computer of the group.</source>
-        <translation>עדכנו את CBB במחשב של הקבוצה.</translation>
     </message>
     <message>
         <source>Update CBB on this device.</source>

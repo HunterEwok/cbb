@@ -5,6 +5,9 @@ For anyone who wants to understand what happens to their copies and how Connect 
 connects their devices. Connect Beyond Borders shares one clipboard across your own devices
 without an account, a cloud service, or a central server.
 
+**The parts about groups, the hub and the servers describe release 0.6.3.** The version after it does
+not create or join a group or sync over the internet yet; see [On the bus](../bus.md#not-built).
+
 For setup steps, see [Quick start](quickstart.md). For engineering details and the wire format,
 see [Design](../design.md) and [Protocol](../protocol.md).
 

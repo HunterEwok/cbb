@@ -149,7 +149,8 @@ final class LaunchDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate(ignoringOtherApps: true)
             return
         }
-        if Self.launchedAtLogin(notification) {
+        AppUpdate.watch()
+        if Self.launchedAtLogin(notification) || UserDefaults.standard.bool(forKey: AppUpdate.quietKey) {
             DispatchQueue.main.async {
                 for w in NSApp.windows where w.identifier?.rawValue.hasPrefix("main") == true {
                     w.close()

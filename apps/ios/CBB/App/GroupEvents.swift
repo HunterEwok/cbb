@@ -48,7 +48,7 @@ enum GroupEvent: Equatable {
         case let .frozen(n): String(localized: "\(n) was frozen: the others refuse it until an admin unfreezes it.", bundle: .app)
         case let .unfrozen(n): String(localized: "\(n) was unfrozen.", bundle: .app)
         case let .takenOver(n): String(localized: "\(n) moved the group to itself: it is the group's main device now.", bundle: .app)
-        case .hubUnreachable: String(localized: "The hub does not answer through the tunnel.", bundle: .app)
+        case .hubUnreachable: String(localized: "The hub does not answer.", bundle: .app)
         }
     }
 
@@ -91,7 +91,7 @@ enum GroupEvent: Equatable {
 }
 
 /// Notifies of the group's events: compares the devices with what it saw
-/// last time, and watches the tunnel while it syncs over the internet. It learns of
+/// last time, and watches the hub while it syncs over the internet. It learns of
 /// events only while the app runs, at each refresh.
 @MainActor
 final class Notifier {
@@ -129,8 +129,8 @@ final class Notifier {
         hubNotified = false
     }
 
-    /// Notifies once when the hub has not answered through the tunnel for
-    /// a while, and again only after it answered.
+    /// Notifies once when the hub has not answered for a while, and again
+    /// only after it answered.
     func away(trying: Bool) {
         guard trying else {
             failingSince = nil

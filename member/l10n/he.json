@@ -799,6 +799,7 @@
  "{} has no {} for this device": "ב־{} אין {} עבור המכשיר הזה",
  "release.json lists no cbb in {}": "release.json לא מציין cbb בתוך {}",
  "the release came from the group, which no longer answers": "המהדורה הגיעה מהקבוצה, שכבר לא עונה",
+ "CBB {} is installed, but the app is still the old one: {}": "CBB {} הותקן, אבל האפליקציה עדיין בגרסה הישנה: {}",
  "cannot unpack {}: {}": "אי אפשר לחלץ את {}: {}",
  "{} in {} does not match release.json": "{} בתוך {} לא תואם ל־release.json",
  "cannot keep a copy of {}": "אי אפשר לשמור עותק של {}",

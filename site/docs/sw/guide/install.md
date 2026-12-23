@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9af67d4b6cf9 -->
+<!-- source: a9d2bdacfe7e -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -219,7 +219,7 @@ Weka kila kifaa katika kikundi kwenye toleo moja. Tazama [Matoleo na uoanifu](..
   - Kagua kama kuna toleo jipya zaidi: `cbb update -check`
   - Sakinisha toleo jipya zaidi lililotiwa sahihi: `sudo cbb update` (kwenye Windows, endesha `cbb update` kwenye terminal ya msimamizi wa mfumo; kwenye Linux bila root, endesha `cbb update` bila `sudo`; kwenye SteamOS, endesha `sudo /opt/cbb/bin/cbb update`).
 
-  `cbb update` huhifadhi mipangilio na funguo zako, husakinisha matoleo yaliyotiwa sahihi na mradi pekee, hukataa matoleo ya zamani zaidi, na hurejesha toleo la awali kiotomatiki ikiwa huduma iliyosasishwa itashindwa kuanza ndani ya dakika moja. Kuendesha tena amri ya awali ya `get.sh` au `get.ps1` pia husasisha.
+  `cbb update` huhifadhi mipangilio na funguo zako, husakinisha matoleo yaliyotiwa sahihi na mradi pekee, hukataa matoleo ya zamani zaidi, na hurejesha toleo la awali kiotomatiki ikiwa huduma iliyosasishwa itashindwa kuanza ndani ya dakika moja. Kuendesha tena amri ya awali ya `get.sh` au `get.ps1` pia husasisha. Kwenye Mac iliyosakinishwa kwa `.pkg`, programu pia husasishwa, kisha hujifungua upya yenyewe.
 - **Homebrew:** Endesha `brew upgrade cbb`, kisha uendeshe tena amri ya `install.sh` kutoka sehemu ya [Mac](#mac) au [Linux](#linux).
 - **winget:** Endesha `winget upgrade HunterEwok.cbb`, kisha uendeshe `cbb install` kwenye terminal ya msimamizi wa mfumo.
 - **Docker:** Endesha `docker compose -f compose.home.yaml pull` na uunde upya kontena.

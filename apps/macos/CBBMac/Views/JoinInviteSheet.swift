@@ -31,7 +31,7 @@ struct JoinInviteSheet: View {
                 Text(verbatim: fp)
                     .font(.system(.title3, design: .monospaced))
                     .textSelection(.enabled)
-                Text("Whoever invited you sees these words on their device and admits this Mac if they match. Keep this window open.")
+                Text("Whoever invited you sees these words on their device and admits this device if they match. Keep this window open.")
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
             } else {

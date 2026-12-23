@@ -799,6 +799,7 @@
  "{} has no {} for this device": "{} haina {} kwa kifaa hiki",
  "release.json lists no cbb in {}": "release.json haiorodheshi cbb yoyote katika {}",
  "the release came from the group, which no longer answers": "toleo lilitoka kwa kikundi, ambacho hakijibu tena",
+ "CBB {} is installed, but the app is still the old one: {}": "CBB {} imesakinishwa, lakini programu bado ni ya zamani: {}",
  "cannot unpack {}: {}": "haiwezi kufungua {}: {}",
  "{} in {} does not match release.json": "{} katika {} hailingani na release.json",
  "cannot keep a copy of {}": "haiwezi kuhifadhi nakala ya {}",

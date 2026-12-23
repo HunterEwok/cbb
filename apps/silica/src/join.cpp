@@ -45,7 +45,7 @@ void Join::onState(const cbb_api_v1_ProcessState &st)
     case cbb_api_v1_ProcessState_connecting_tag:
     case cbb_api_v1_ProcessState_confirm_tag:
     case cbb_api_v1_ProcessState_sent_to_root_tag:
-        // The hub answered through the guest tunnel.
+        // The hub answered.
         m_answered = true;
         return setState(QStringLiteral("joining"));
     case cbb_api_v1_ProcessState_done_tag: {

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -114,7 +115,8 @@ class DangerousScreensTest(private val lang: String) {
         compose.onNodeWithText(context.getString(R.string.recovery_write_sheet)).performClick()
         compose.waitForIdle()
         shoot("recovery-sheet")
-        compose.onNodeWithText(context.getString(R.string.back)).performClick()
+        // The button is under the sheet, below the fold in most languages.
+        compose.onNodeWithText(context.getString(R.string.back)).performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithText(context.getString(R.string.recovery_done)).performClick()
         compose.waitForIdle()

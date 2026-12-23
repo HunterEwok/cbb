@@ -3,8 +3,7 @@
 
 // The watch's own pieces below its link (wearable/src/main/ets), under Node
 // with shim.cjs (run.sh): Wear Engine's P2P link with a stand-in Wear
-// Engine, the admin key with a stand-in HUKS, the watch's messages, how it
-// shows a failure and its words.
+// Engine, the watch's messages, how it shows a failure and its words.
 'use strict';
 const assert = require('node:assert');
 const path = require('node:path');
@@ -20,18 +19,7 @@ const wearKit = {
     getDeviceClient: () => { throw new Error('the test gives the devices'); },
   },
 };
-const huksCalls = [];
-let huksOut = new Uint8Array([1, 2, 3]);
-let huksHas = true;
-const huks = new Proxy({
-  isKeyItemExist: async (alias) => { huksCalls.push(['exists', alias]); return huksHas; },
-  deleteKeyItem: async (alias) => { huksCalls.push(['delete', alias]); },
-  generateKeyItem: async (alias, o) => { huksCalls.push(['generate', alias, o.properties.length]); },
-  exportKeyItem: async () => ({ outData: huksOut }),
-  initSession: async (alias, o) => { huksCalls.push(['init', alias, o.properties.length]); return { handle: 7 }; },
-  finishSession: async (handle, o) => { huksCalls.push(['finish', handle, Buffer.from(o.inData).toString()]); return { outData: huksOut }; },
-}, { get: (t, k) => (k in t ? t[k] : new Proxy({}, { get: (_, n) => String(n) })) });
-globalThis.cbbKits = { '@kit.WearEngine': wearKit, '@kit.UniversalKeystoreKit': { huks } };
+globalThis.cbbKits = { '@kit.WearEngine': wearKit };
 
 const { out } = require('./shim.cjs');
 const bytes = (o) => new Uint8Array(Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)));
@@ -44,7 +32,6 @@ const { Wear } = require(path.join(ets, 'common/Wear.js'));
 const ws = require(path.join(ets, 'common/WatchState.js'));
 const { Errors, Failure } = require(path.join(ets, 'core/Errors.js'));
 const text = require(path.join(ets, 'core/Text.js'));
-const adminKey = where === 'wearable' ? require(path.join(ets, 'model/AdminKey.js')) : undefined;
 
 // A Wear with a stand-in client and devices; log holds their calls.
 function wear(found, installed = true) {
@@ -107,24 +94,18 @@ describe(`watch pieces (${where})`, () => {
     assert.strictEqual(s.w.peer, '');
   });
 
-  it('reads only the messages it knows, in parts that fit', () => {
-    assert.strictEqual(ws.decodeAsk(bytes({ type: 'act', on: true })).type, 'act');
+  it('reads only the messages it knows', () => {
+    assert.strictEqual(ws.decodeAsk(bytes({ type: 'away', on: true })).type, 'away');
     assert.strictEqual(ws.decodeAsk(bytes({ type: 'later' })), undefined);
     assert.strictEqual(ws.decodeAsk(bytes('{')), undefined);
-    assert.strictEqual(ws.decodeNote(bytes('{')), undefined);
     assert.strictEqual(ws.decodeState(bytes('{')), undefined);
-    const body = new Uint8Array(ws.PART_BYTES * 2 + 1).fill(65);
-    const notes = ws.signNotes(body);
-    assert.deepStrictEqual(notes.map((n) => [n.part, n.parts]), [[0, 3], [1, 3], [2, 3]]);
-    assert.strictEqual(Buffer.concat(notes.map((n) => Buffer.from(n.data, 'base64'))).length, body.length);
-    assert.deepStrictEqual(ws.signNotes(new Uint8Array(0)).map((n) => [n.part, n.parts, n.data]), [[0, 1, '']]);
   });
 
   it('fits the state in one message, the events first, then devices from the end', () => {
-    const dev = (i) => ({ id: `d${i}`, name: `device ${i}`, form: 'computer', online: true, collection: '', phone: false, actions: [] });
+    const dev = (i) => ({ id: `d${i}`, name: `device ${i}`, form: 'computer', online: true, collection: '', phone: false });
     const s = {
       type: 'state', group: true, devices: Array.from({ length: 12 }, (_, i) => dev(i)), more: 0, online: 12, total: 12,
-      sync: true, away: 'off', events: Array.from({ length: 10 }, (_, i) => `event ${i} `.repeat(4)), admin: false, signs: true,
+      sync: true, away: 'off', events: Array.from({ length: 10 }, (_, i) => `event ${i} `.repeat(4)),
     };
     const fitted = JSON.parse(Buffer.from(ws.fit(s)).toString());
     assert.ok(Buffer.byteLength(JSON.stringify(fitted)) <= ws.MAX_MESSAGE);
@@ -156,22 +137,6 @@ describe(`watch pieces (${where})`, () => {
     assert.strictEqual(text.t('watch_left', 2), 'watch_left:2');
     text.setResources({ getStringByNameSync: () => { throw new Error('no such string'); } });
     assert.strictEqual(text.t('watch_gone'), 'watch_gone');
-  });
-
-  // The admin key is the watch's own (model/AdminKey.ets).
-  (adminKey !== undefined ? it : () => {})('makes its admin key in HUKS, needing a screen lock, and signs with it', async () => {
-    huksCalls.length = 0;
-    assert.strictEqual(await adminKey.makeKey(), 'AQID');
-    assert.deepStrictEqual(huksCalls, [['exists', 'cbb_watch_admin'], ['delete', 'cbb_watch_admin'], ['generate', 'cbb_watch_admin', 5]]);
-    huksHas = false;
-    huksCalls.length = 0;
-    await adminKey.makeKey();
-    assert.deepStrictEqual(huksCalls.map((c) => c[0]), ['exists', 'generate']);
-    assert.strictEqual(await adminKey.sign(bytes('body')), 'AQID');
-    assert.deepStrictEqual(huksCalls.slice(2), [['init', 'cbb_watch_admin', 4], ['finish', 7, 'body']]);
-    huksOut = new Uint8Array(0);
-    await assert.rejects(adminKey.makeKey(), /exported no public key/);
-    await assert.rejects(adminKey.sign(bytes('body')), /made no signature/);
   });
 });
 }

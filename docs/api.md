@@ -133,6 +133,9 @@ what this device can do.
 | `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |
 | `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
 
+Every app shows `bus/not_built` and `engine/not_written` as "CBB cannot do this yet." Both have the
+kind `REFUSED`, but no device refused anything.
+
 [On the bus](bus.md), "Not built", lists both. The way between the devices is [the local network](bus.md#over-the-local-network), where the engine
 [finds them](bus.md#finding-each-other) itself. An app says when it comes to the screen and leaves it
 (`host.resume`, `host.pause`); one that opens a group is not on the screen until it says so. A host

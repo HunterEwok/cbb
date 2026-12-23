@@ -13,7 +13,7 @@ final class StartUITests: XCTestCase {
     /// names (ThemeChoice.title), Chalkboard first and the default.
     static let colours = [
         "Chalkboard", "Blueprint", "Precise", "Glass", "Soft", "Swiss", "Hardware", "Art Deco", "Liquid Glass", "Terminal",
-        "Retro",
+        "Retro", "Paper",
     ]
 
     override func setUp() {

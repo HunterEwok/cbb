@@ -78,8 +78,7 @@ func (w *window) dangerous(t *testing.T) {
 	var shots []dangerousShot
 	for _, lang := range projectLanguages {
 		for _, s := range dangerousScreens {
-			w.open(lang)
-			w.eval(fmt.Sprintf(`(() => { const s = document.createElement("style"); s.textContent = %q; document.head.append(s); return document.fonts.ready.then(() => true); })()`, screenshotStyle), nil)
+			w.openStill(lang)
 			s.setUp(w, lang)
 			// The open dialog's words, or the alerts' when none is open.
 			var text string
@@ -103,23 +102,27 @@ func (w *window) dangerous(t *testing.T) {
 // meets them.
 var dangerousScreens = []dangerousScreen{
 	{
-		id: "join-digits", title: "Joining a group: the six digits of the group's pairing window",
-		setUp: func(w *window, _ string) {
-			w.svc.mu.Lock()
-			w.svc.status.Group = ""
-			w.svc.mu.Unlock()
-			w.open(w.desk.Load().lang)
-			w.eval(fmt.Sprintf(`(() => { const s = document.createElement("style"); s.textContent = %q; document.head.append(s); return document.fonts.ready.then(() => true); })()`, screenshotStyle), nil)
-			w.wait(`$q("#join") && !$q("#join").disabled`)
-			w.eval(`$click("#join")`, nil)
-			w.wait(`$q("#confirm").open && !$q("#confirm-input").hidden`)
+		id: "join-notice", title: "Joining a group: what this computer allows from the start",
+		setUp: openJoinNotice,
+		tearDown: func(w *window) {
+			w.eval(`$click('#join-notice button[value="cancel"]')`, nil)
+			w.wait(`!$q("#join-notice").open`)
+			backInGroup(w)
+		},
+	},
+	{
+		id: "join-code", title: "Joining a group: this computer's code, or the digits of the group's pairing window",
+		setUp: func(w *window, lang string) {
+			openJoinNotice(w, lang)
+			w.eval(`$click('#join-notice button[value="ok"]')`, nil)
+			w.wait(`$q("#join-dialog").open && !$q("#join-code").hidden && $q("#join-qr").complete && $q("#join-qr").naturalWidth > 0`)
 		},
 		tearDown: func(w *window) {
-			w.eval(`$q("#confirm").close(); true`, nil)
-			w.wait(`!$q("#confirm").open`)
-			w.svc.mu.Lock()
-			w.svc.status.Group = "cbb-7f3a"
-			w.svc.mu.Unlock()
+			w.eval(`$click('#join-dialog button[value="cancel"]')`, nil)
+			w.wait(`!$q("#join-dialog").open`)
+			// The window's call to JoinOwnCode returns as cbb hangs up.
+			w.eval(`$settled()`, nil)
+			backInGroup(w)
 		},
 	},
 	{
@@ -169,7 +172,7 @@ var dangerousScreens = []dangerousScreen{
 	},
 	{
 		id: "alerts", title: "The group stopped: admins removed each other, a key with two histories",
-		setUp: func(w *window, _ string) {
+		setUp: func(w *window, lang string) {
 			w.svc.mu.Lock()
 			w.svc.status.Stop = "full"
 			w.svc.status.Conflicts = []control.Conflict{
@@ -177,21 +180,22 @@ var dangerousScreens = []dangerousScreen{
 				{Kind: "two_histories", Devices: []string{"Home server"}},
 			}
 			w.svc.mu.Unlock()
+			w.openStill(lang)
 			w.wait(`$all("#alerts .alert").length === 3`)
 		},
 		tearDown: func(w *window) {
 			w.svc.mu.Lock()
 			w.svc.status.Stop, w.svc.status.Conflicts = "", nil
 			w.svc.mu.Unlock()
-			w.wait(`$q("#alerts").hidden`)
 		},
 	},
 	{
 		id: "void-histories", title: "Voiding both histories of a key",
-		setUp: func(w *window, _ string) {
+		setUp: func(w *window, lang string) {
 			w.svc.mu.Lock()
 			w.svc.status.Conflicts = []control.Conflict{{Kind: "two_histories", Devices: []string{"Home server"}}}
 			w.svc.mu.Unlock()
+			w.openStill(lang)
 			w.wait(`$all("#alerts .buttons button").length === 1`)
 			w.eval(`$click("#alerts .buttons button")`, nil)
 			w.wait(`$q("#confirm").open`)
@@ -201,7 +205,6 @@ var dangerousScreens = []dangerousScreen{
 			w.svc.mu.Lock()
 			w.svc.status.Conflicts = nil
 			w.svc.mu.Unlock()
-			w.wait(`$q("#alerts").hidden`)
 		},
 	},
 	{
@@ -219,6 +222,32 @@ var dangerousScreens = []dangerousScreen{
 	},
 }
 
+// openJoinNotice takes the service out of its group and starts joining one:
+// the notice comes first.
+func openJoinNotice(w *window, lang string) {
+	w.svc.mu.Lock()
+	w.svc.status.Group = ""
+	w.svc.mu.Unlock()
+	w.openStill(lang)
+	w.wait(`$q("#join") && !$q("#join").disabled`)
+	w.eval(`$click("#join")`, nil)
+	w.wait(`$q("#join-notice").open`)
+}
+
+// backInGroup ends what openJoinNotice began.
+func backInGroup(w *window) {
+	w.svc.mu.Lock()
+	w.svc.status.Group = "cbb-7f3a"
+	w.svc.mu.Unlock()
+}
+
+// openStill opens the window with nothing moving in it, its fonts loaded.
+func (w *window) openStill(lang string) {
+	w.t.Helper()
+	w.open(lang)
+	w.eval(fmt.Sprintf(`(() => { const s = document.createElement("style"); s.textContent = %q; document.head.append(s); return document.fonts.ready.then(() => true); })()`, screenshotStyle), nil)
+}
+
 func closeConfirm(w *window) {
 	w.eval(`$q("#confirm").close(); true`, nil)
 	w.wait(`!$q("#confirm").open`)
@@ -231,6 +260,10 @@ func fakeDangerousRun(args []string, _ string, _ bool) error {
 	var file string
 	var line any
 	switch {
+	case len(args) == 3 && args[0] == "pair" && args[1] == "-app" && strings.HasPrefix(filepath.Base(args[2]), "cbb-own-"):
+		// This computer's own code, in no group (JoinOwnCode).
+		file = args[2]
+		line = appOwnCode{Code: "cbb://joiner?s=" + strings.Repeat("ab", 32) + "&fp=" + strings.Repeat("cd", 32) + "&n=desk"}
 	case len(args) >= 3 && args[0] == "pair" && args[1] == "-app":
 		file = args[2]
 		line = appWindow{Code: "123456", QR: "cbb://pair?addr=192.168.1.20:8764&fp=1111111111111111111111111111111111111111111111111111111111111111&i=22222222222222222222222222222222&c=123456",
@@ -349,6 +382,7 @@ func section(b *strings.Builder, id, title string, shots []dangerousShot) {
 var phoneScreens = []struct{ id, title string }{
 	{"invite-fingerprint", "An invitation used: admit the device only if its fingerprint is the same"},
 	{"remove", "Removing a device"},
+	{"recovery-choice", "Where to save the recovery key"},
 	{"recovery-sheet", "The recovery sheet, shown once"},
 	{"recovery-kept", "Closing the recovery sheet: did you keep it?"},
 }

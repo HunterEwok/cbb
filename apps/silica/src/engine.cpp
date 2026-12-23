@@ -104,6 +104,19 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "Only an admin can do this.");
     if (code == QLatin1String("group/refused"))
         return QCoreApplication::translate("Errors", "The group does not allow this now.");
+    // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
+    if (code == QLatin1String("bus/not_built") || code == QLatin1String("engine/not_written"))
+        return QCoreApplication::translate("Errors", "CBB cannot do this yet.");
+    if (code == QLatin1String("clip/too_long"))
+        return QCoreApplication::translate("Errors", "This text is too long.");
+    if (code == QLatin1String("records/newer"))
+        return QCoreApplication::translate("Errors", "A newer version of CBB saved this group. Update CBB on this device.");
+    if (code == QLatin1String("group/already"))
+        return QCoreApplication::translate("Errors", "This device is already in a group.");
+    if (code == QLatin1String("group/none"))
+        return QCoreApplication::translate("Errors", "This device is in no group.");
+    if (code == QLatin1String("away/consent"))
+        return QCoreApplication::translate("Errors", "Allow sync over the internet first.");
     if (kind == cbb_api_v1_Error_Kind_UNAVAILABLE)
         return QCoreApplication::translate("Errors", "This device cannot do this yet.");
     if (kind == cbb_api_v1_Error_Kind_BUG)

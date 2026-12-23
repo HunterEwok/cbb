@@ -241,8 +241,6 @@ describe('the app on the fake engine', () => {
     await until(() => a.member.ttlMs === 120000);
     await a.setGroupTtl(undefined, 1000);
     assert.match(a.error, /A secret lives from 5 seconds to 1 minute/);
-    assert.strictEqual(await a.addWatch(Buffer.from('key').toString('base64'), 'Watch'), undefined);
-    assert.strictEqual(await a.setRelay('relay.example:443', 'pin'), false);
   });
 
   it('the root leaves only by removing the others first', async () => {
@@ -497,42 +495,20 @@ describe('the app on a scripted engine', () => {
     assert.strictEqual(asked.length, 2, 'a member sets no level');
   });
 
-  it('adds a watch and sets the relay', async () => {
-    const asked = [];
-    const { a } = onScript({
-      devicesAddWatch: (r) => { asked.push(r.os); return { devicesAddWatch: { device: { id: Buffer.from('0a'.repeat(16), 'hex') } } }; },
-      awayRelays: (r) => { asked.push(r.relays); return {}; },
-    });
-    assert.deepStrictEqual(await a.addWatch(Buffer.from('k').toString('base64'), 'Watch'), { device: '0a'.repeat(16) });
-    assert.strictEqual(await a.setRelay('relay.example:443', 'pin'), true);
-    assert.strictEqual(await a.setRelay('relay.example:443', 'default'), true);
-    assert.strictEqual(await a.setRelay('', ''), true);
-    assert.deepStrictEqual(asked, ['harmonyos', ['relay.example:443 pin'], ['default'], []]);
-    a.membership = Membership.of(ME, GROUP, false);
-    assert.strictEqual(await a.addWatch('', 'W'), undefined);
-    assert.strictEqual(await a.setRelay('r', 'k'), false);
-    assert.match(a.error, /^relay_by_root/);
-  });
-
-  it('the root\'s duties: attestations and the next period', async () => {
+  it('the root\'s duty: what the attestations show', async () => {
     const asked = [];
     const { a } = onScript({
       hostAttestStatus: () => ({ hostAttestStatus: { pending: 1 } }),
       hostAttestVerify: () => { asked.push('verify'); return { hostAttestVerify: { recorded: 1 } }; },
-      hostPeriod: () => { asked.push('period'); return done(); },
     });
     a.member.attestFetched = Date.now();
-    a.member.periodDue = true;
     await a.duties();
-    assert.deepStrictEqual(asked, ['verify', 'period']);
-    assert.strictEqual(a.member.periodDue, false);
+    assert.deepStrictEqual(asked, ['verify']);
     // Quiet: a duty that fails only logs.
-    const no = onScript({ hostAttestStatus: () => ({ hostAttestStatus: { pending: 1 } }), hostAttestVerify: () => refused('attest/x'), hostPeriod: () => refused('period/x') });
+    const no = onScript({ hostAttestStatus: () => ({ hostAttestStatus: { pending: 1 } }), hostAttestVerify: () => refused('attest/x') });
     no.a.member.attestFetched = Date.now();
-    no.a.member.periodDue = true;
     await no.a.duties();
     assert.strictEqual(no.a.error, '');
-    assert.strictEqual(no.a.member.periodDue, true);
     // Not the root: no duties.
     no.a.membership = Membership.of(ME, GROUP, false);
     await no.a.duties();

@@ -77,8 +77,8 @@
         <translation>चालू करें</translation>
     </message>
     <message>
-        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>जब फ़ोन लोकल नेटवर्क पर नहीं होता, तो वह आपके अपने हब की WireGuard सुरंग से सिंक करता है, जो समूह का एक कंप्यूटर है जिसे cbb global hub से सेट किया गया है; उसका पोर्ट इंटरनेट से पहुँचा जा सकता है, पर केवल समूह की कुंजियों वाले WireGuard से। हब इस फ़ोन को अगली बार जवाब देता है जब यह हब के लोकल नेटवर्क से जुड़ता है। कुछ भी कहीं और नहीं जाता, और सुरंग के बिना कोई कनेक्शन नहीं होता। इसे बंद करने पर यह फ़ोन अपनी सुरंग कुंजी भूल जाता है।</translation>
+        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
+        <translation>जब यह डिवाइस लोकल नेटवर्क पर नहीं होता, तो यह आपके समूह के अपने हब के ज़रिए एंड-टू-एंड एन्क्रिप्टेड सिंक करता है।</translation>
     </message>
 </context>
 <context>
@@ -557,8 +557,20 @@
         <translation>%1 यह त्वरित क्रिया केवल दूसरे डिवाइसों के लिए चलाता है।</translation>
     </message>
     <message>
+        <source>A newer version of CBB saved this group. Update CBB on this device.</source>
+        <translation>इस समूह को CBB के नए संस्करण ने सहेजा है। इस डिवाइस पर CBB अपडेट करें।</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>डिवाइस जोड़ने के लिए एडमिन PIN चाहिए।</translation>
+    </message>
+    <message>
+        <source>Allow sync over the internet first.</source>
+        <translation>पहले इंटरनेट से सिंक की अनुमति दें।</translation>
+    </message>
+    <message>
+        <source>CBB cannot do this yet.</source>
+        <translation>CBB यह अभी नहीं कर सकता।</translation>
     </message>
     <message>
         <source>Choose a PIN of at least six digits that is not easy to guess.</source>
@@ -649,10 +661,6 @@
         <translation>डिवाइस</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>डिवाइस ने पेस्ट नहीं किया।</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>डिवाइस ने आदेश स्वीकार नहीं किया।</translation>
     </message>
@@ -683,10 +691,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>फ़ोन अपनी कुंजी सहेज नहीं सका।</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>फ़ोन समूह सहेज नहीं सका।</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -757,6 +761,14 @@
         <translation>यह डिवाइस अभी यह नहीं कर सकता।</translation>
     </message>
     <message>
+        <source>This device is already in a group.</source>
+        <translation>यह डिवाइस पहले से एक समूह में है।</translation>
+    </message>
+    <message>
+        <source>This device is in no group.</source>
+        <translation>यह डिवाइस किसी समूह में नहीं है।</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>यह CBB निमंत्रण नहीं है।</translation>
     </message>
@@ -779,6 +791,10 @@
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>%1 पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ sudo cbb action enable से चालू करता है।</translation>
+    </message>
+    <message>
+        <source>This text is too long.</source>
+        <translation>यह टेक्स्ट बहुत लंबा है।</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -1171,16 +1187,8 @@
         <translation>कुंजी फिर से जाँचें</translation>
     </message>
     <message>
-        <source>Connected to the hub %1 through the tunnel.</source>
-        <translation>सुरंग से हब %1 से जुड़ा है।</translation>
-    </message>
-    <message>
-        <source>Connected to the hub through the tunnel.</source>
-        <translation>सुरंग से हब से जुड़ा है।</translation>
-    </message>
-    <message>
-        <source>Connecting to the hub through the tunnel…</source>
-        <translation>सुरंग से हब से जुड़ रहा है…</translation>
+        <source>Connecting to the hub…</source>
+        <translation>हब से जुड़ रहा है…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1255,10 +1263,6 @@
         <translation>जब तक मैं चालू न करूँ, बंद</translation>
     </message>
     <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>लोकल नेटवर्क: सीधे सिंक हो रहा है।</translation>
-    </message>
-    <message>
         <source>Send an invitation</source>
         <translation>निमंत्रण भेजें</translation>
     </message>
@@ -1299,6 +1303,14 @@
         <translation>यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
     </message>
     <message>
+        <source>Through the hub %1.</source>
+        <translation>हब %1 के ज़रिए।</translation>
+    </message>
+    <message>
+        <source>Through your hub.</source>
+        <translation>आपके हब के ज़रिए।</translation>
+    </message>
+    <message>
         <source>Turn Internet off</source>
         <translation>“इंटरनेट” बंद करें</translation>
     </message>
@@ -1319,8 +1331,8 @@
         <translation>%1 पर क्लिपबोर्ड टाइप करें</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
-        <translation>हब की प्रतीक्षा: हब के लोकल नेटवर्क पर एक बार ऐप खोलें।</translation>
+        <source>Waiting for the hub.</source>
+        <translation>हब का इंतज़ार।</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1633,89 +1645,10 @@
     </message>
 </context>
 <context>
-    <name>RelayDialog</name>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>इस रिले पर मिलें</translation>
-    </message>
-    <message>
-        <source>Meet at this relay?</source>
-        <translation>इस रिले पर मिलें?</translation>
-    </message>
-    <message>
-        <source>The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group's own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.</source>
-        <translation>क्लिपबोर्ड डिवाइसों के बीच एंड-टू-एंड एन्क्रिप्टेड रहता है: रिले उसे पढ़ नहीं सकता और न ही किसी डिवाइस का रूप ले सकता है। पर जब तक डिवाइस उसका इस्तेमाल करते हैं, वह जानता है कि समूह के कौन-से डिवाइस ऑनलाइन हैं और उनके इंटरनेट पते क्या हैं, और कौन किससे बात करता है, कब और कितना भेजता है। समूह का अपना हब इसमें से कुछ भी बाहर नहीं जाने देता। ऐसा रिले इस्तेमाल करें जिसे आप खुद चलाते हैं, या जिसके संचालक पर आप इसके लिए भरोसा करते हैं।</translation>
-    </message>
-</context>
-<context>
     <name>RelayPage</name>
-    <message>
-        <source>At the relay: no other device of the group is there now.</source>
-        <translation>रिले पर: अभी समूह का कोई दूसरा डिवाइस वहाँ नहीं है।</translation>
-    </message>
-    <message>
-        <source>At the relay; devices of the group there: %1.</source>
-        <translation>रिले पर; वहाँ समूह के डिवाइस: %1।</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>ब्लाइंड रिले</translation>
-    </message>
-    <message>
-        <source>Connecting to the relay…</source>
-        <translation>रिले से जुड़ रहा है…</translation>
-    </message>
-    <message>
-        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
-        <translation>बिना हब वाले समूह के लिए: डिवाइस इंटरनेट से रिले पर मिलते हैं। डिफ़ॉल्ट रूप से बंद।</translation>
-    </message>
-    <message>
-        <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
-        <translation>रिले का पता उसके पोर्ट के साथ और उसकी कुंजी दें, जैसे cbb relay उन्हें छापता है, या दोनों खाली छोड़ें।</translation>
-    </message>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>इस रिले पर मिलें</translation>
-    </message>
     <message>
         <source>Off</source>
         <translation>बंद</translation>
-    </message>
-    <message>
-        <source>Off: this phone meets nobody at a relay.</source>
-        <translation>बंद: यह फ़ोन किसी रिले पर किसी से नहीं मिलता।</translation>
-    </message>
-    <message>
-        <source>Project server</source>
-        <translation>प्रोजेक्ट का सर्वर</translation>
-    </message>
-    <message>
-        <source>Relay address, such as 198.51.100.9:8764</source>
-        <translation>रिले का पता, जैसे 198.51.100.9:8764</translation>
-    </message>
-    <message>
-        <source>Relay key, 44 characters</source>
-        <translation>रिले की कुंजी, 44 अक्षर</translation>
-    </message>
-    <message>
-        <source>Renew the group's keys for sync over the internet</source>
-        <translation>इंटरनेट से सिंक के लिए समूह की कुंजियाँ नवीनीकृत करें</translation>
-    </message>
-    <message>
-        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>इंटरनेट से सिंक के लिए समूह की कुंजियों की अवधि समाप्त हो गई है: जब तक यह फ़ोन मुख्य डिवाइस की कुंजी से उन्हें नवीनीकृत नहीं करता, उसका रिले और हब किसी डिवाइस को नहीं लेते।</translation>
-    </message>
-    <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
-        <translation>समूह का मुख्य डिवाइस हर डिवाइस के लिए रिले सेट करता है; इंटरनेट से सिंक चालू रहने तक यह फ़ोन बाकी डिवाइसों से वहीं मिलता है।</translation>
-    </message>
-    <message>
-        <source>Waiting: the relay works while the app syncs.</source>
-        <translation>इंतज़ार: ऐप के सिंक करते समय रिले काम करता है।</translation>
-    </message>
-    <message>
-        <source>Your own server</source>
-        <translation>आपका अपना सर्वर</translation>
     </message>
 </context>
 <context>
@@ -1778,10 +1711,6 @@
     <message>
         <source>As the phone</source>
         <translation>फ़ोन के अनुसार</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>ब्लाइंड रिले</translation>
     </message>
     <message>
         <source>Change the admin PIN</source>
@@ -1943,18 +1872,6 @@
         <translation>%1 इस समूह का डिवाइस नहीं है।</translation>
     </message>
     <message>
-        <source>A change of the group's main device is on its way.</source>
-        <translation>समूह के मुख्य डिवाइस का बदलाव आ रहा है।</translation>
-    </message>
-    <message>
-        <source>A copy waits until this device learns which device sent it.</source>
-        <translation>एक कॉपी तब तक प्रतीक्षा करती है जब तक यह डिवाइस न जान ले कि उसे किस डिवाइस ने भेजा।</translation>
-    </message>
-    <message>
-        <source>Add a phone or a computer.</source>
-        <translation>कोई फ़ोन या कंप्यूटर जोड़ें।</translation>
-    </message>
-    <message>
         <source>Also</source>
         <translation>और</translation>
     </message>
@@ -1963,36 +1880,16 @@
         <translation>एक त्रुटि ने इस डिवाइस पर समूह को रोक दिया।</translation>
     </message>
     <message>
-        <source>Ask the group's owner to let it have secrets.</source>
-        <translation>समूह के मालिक से कहें कि वह इसे सीक्रेट पाने दे।</translation>
-    </message>
-    <message>
         <source>Ask the group's owner to restore its rights.</source>
         <translation>समूह के मालिक से इसके अधिकार लौटाने को कहें।</translation>
-    </message>
-    <message>
-        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
-        <translation>मुख्य डिवाइस के निर्णय तक अवरुद्ध: %1। दो एडमिन ने इन्हें अलग-अलग तरह से शामिल किया।</translation>
     </message>
     <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 उपलब्ध है।</translation>
     </message>
     <message>
-        <source>Check that the hub is on and online.</source>
-        <translation>जाँचें कि हब चालू है और ऑनलाइन है।</translation>
-    </message>
-    <message>
         <source>Check the address.</source>
         <translation>पता जाँचें।</translation>
-    </message>
-    <message>
-        <source>Check the internet connection; CBB tries again by itself.</source>
-        <translation>इंटरनेट कनेक्शन जाँचें; CBB खुद फिर कोशिश करता है।</translation>
-    </message>
-    <message>
-        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>हब चालू रहते इसे एक बार हब के लोकल नेटवर्क से जोड़ें: फिर यह कहीं से भी हब तक पहुँचेगा।</translation>
     </message>
     <message>
         <source>Connected, but no other device of the group is online.</source>
@@ -2001,18 +1898,6 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>इस डिवाइस को अपने समूह से मिले इतने दिन हुए: %1।</translation>
-    </message>
-    <message>
-        <source>Devices on the local network cannot connect to this one: %1.</source>
-        <translation>लोकल नेटवर्क के डिवाइस इससे नहीं जुड़ पा रहे: %1।</translation>
-    </message>
-    <message>
-        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
-        <translation>डिवाइस, इंटरनेट चालू रखकर एक बार इसके लोकल नेटवर्क से जुड़ने के बाद, इंटरनेट से इस तक पहुँचते हैं।</translation>
-    </message>
-    <message>
-        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
-        <translation>इंटरनेट से जुड़ने वाले डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2027,32 +1912,12 @@
         <translation>इंटरनेट चालू है, पर समूह में कोई हब नहीं है।</translation>
     </message>
     <message>
-        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
-        <translation>इंटरनेट चालू है, पर यह डिवाइस अभी तक हब के लोकल नेटवर्क से नहीं जुड़ा है।</translation>
-    </message>
-    <message>
-        <source>Keep this device on near the group's other devices until it arrives.</source>
-        <translation>बदलाव आने तक इस डिवाइस को समूह के दूसरे डिवाइसों के पास चालू रखें।</translation>
-    </message>
-    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>इस डिवाइस पर समूह छोड़ें, फिर दोबारा शामिल हों।</translation>
     </message>
     <message>
-        <source>Let CBB through this computer's firewall.</source>
-        <translation>इस कंप्यूटर के फ़ायरवॉल में CBB को अनुमति दें।</translation>
-    </message>
-    <message>
-        <source>Make a new group and join your devices to it.</source>
-        <translation>नया समूह बनाएँ और अपने डिवाइस उसमें जोड़ें।</translation>
-    </message>
-    <message>
         <source>Make one of your computers the hub, on its page in the app.</source>
         <translation>ऐप में अपने किसी कंप्यूटर के पेज पर उसे हब बनाएँ।</translation>
-    </message>
-    <message>
-        <source>Move the group to a new main device with the group's recovery key.</source>
-        <translation>समूह की रिकवरी कुंजी से समूह को नए मुख्य डिवाइस पर ले जाएँ।</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2065,14 +1930,6 @@
     <message>
         <source>Offline: %1.</source>
         <translation>ऑफ़लाइन: %1।</translation>
-    </message>
-    <message>
-        <source>On the group's main device, decide in its alerts.</source>
-        <translation>समूह के मुख्य डिवाइस पर, उसकी सूचनाओं में निर्णय लें।</translation>
-    </message>
-    <message>
-        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
-        <translation>मुख्य डिवाइस पर डिवाइस को खुद शामिल करें, उसे हटाएं, या दोनों एडमिन में से एक को हटाएं।</translation>
     </message>
     <message>
         <source>Restart this device. To see the cause, turn on Show error details.</source>
@@ -2103,20 +1960,8 @@
         <translation>इस डिवाइस पर या समूह के किसी दूसरे डिवाइस पर तारीख या समय गलत है।</translation>
     </message>
     <message>
-        <source>The forwarder does not take this hub.</source>
-        <translation>फ़ॉरवर्डर इस हब को स्वीकार नहीं कर रहा।</translation>
-    </message>
-    <message>
         <source>The group has records of a newer version.</source>
         <translation>समूह में नए संस्करण के रिकॉर्ड हैं।</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets to this device.</source>
-        <translation>समूह इस डिवाइस को सीक्रेट नहीं भेजता।</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets until its owner decides.</source>
-        <translation>जब तक इसका मालिक निर्णय न ले, समूह कोई सीक्रेट नहीं भेजता।</translation>
     </message>
     <message>
         <source>The group sends nothing to this device.</source>
@@ -2139,38 +1984,6 @@
         <translation>समूह के रिकॉर्ड ने आदान-प्रदान रोक दिया है।</translation>
     </message>
     <message>
-        <source>The group's recovery key was used twice, so the group stopped for good.</source>
-        <translation>समूह की रिकवरी कुंजी दो बार इस्तेमाल हुई, इसलिए समूह हमेशा के लिए रुक गया।</translation>
-    </message>
-    <message>
-        <source>The hub %1 does not answer.</source>
-        <translation>हब %1 जवाब नहीं दे रहा।</translation>
-    </message>
-    <message>
-        <source>The list of the forwarders' entry points is out of date.</source>
-        <translation>फ़ॉरवर्डरों के प्रवेश बिंदुओं की सूची पुरानी है।</translation>
-    </message>
-    <message>
-        <source>The main device's key signed two different histories, so the group stopped.</source>
-        <translation>मुख्य डिवाइस की कुंजी ने दो अलग-अलग इतिहासों पर हस्ताक्षर किए, इसलिए समूह रुक गया।</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>मुख्य डिवाइस के रिकॉर्ड ऐसे रिकॉर्ड की प्रतीक्षा कर रहे हैं जिन्हें किसी डिवाइस ने आगे नहीं भेजा।</translation>
-    </message>
-    <message>
-        <source>The relay does not answer.</source>
-        <translation>रिले जवाब नहीं दे रहा।</translation>
-    </message>
-    <message>
-        <source>The tunnel to the hub %1 does not get through.</source>
-        <translation>हब %1 तक सुरंग नहीं पहुँच रही।</translation>
-    </message>
-    <message>
-        <source>This device and the group disagree about which device is the main one.</source>
-        <translation>यह डिवाइस और समूह इस पर असहमत हैं कि मुख्य डिवाइस कौन-सा है।</translation>
-    </message>
-    <message>
         <source>This device is in no group.</source>
         <translation>यह डिवाइस किसी समूह में नहीं है।</translation>
     </message>
@@ -2183,28 +1996,12 @@
         <translation>यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
     </message>
     <message>
-        <source>This device is the hub, and no device has connected yet.</source>
-        <translation>यह डिवाइस हब है, और अभी तक कोई डिवाइस नहीं जुड़ा।</translation>
-    </message>
-    <message>
         <source>This device was removed from the group.</source>
         <translation>यह डिवाइस समूह से हटा दिया गया।</translation>
     </message>
     <message>
-        <source>This device's rights as a trusted device are paused.</source>
-        <translation>भरोसेमंद डिवाइस के रूप में इस डिवाइस के अधिकार रोके गए हैं।</translation>
-    </message>
-    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</translation>
-    </message>
-    <message>
-        <source>This is the group's only device.</source>
-        <translation>यह समूह का अकेला डिवाइस है।</translation>
-    </message>
-    <message>
-        <source>This network may block tunnels: turn on Strict networks on the hub.</source>
-        <translation>यह नेटवर्क सुरंगें रोक सकता है: हब पर सख़्त नेटवर्क चालू करें।</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>
@@ -2223,24 +2020,12 @@
         <translation>समूह का कोई दूसरा डिवाइस चालू करें। अगर इस डिवाइस को हटा दिया गया था, तो इस पर समूह छोड़ें।</translation>
     </message>
     <message>
-        <source>Turn on the group's other devices.</source>
-        <translation>समूह के दूसरे डिवाइस चालू करें।</translation>
-    </message>
-    <message>
         <source>Turn sync on.</source>
         <translation>सिंक चालू करें।</translation>
     </message>
     <message>
-        <source>Two admins disagree about a device: the group waits for its main device.</source>
-        <translation>दो एडमिन एक डिवाइस को लेकर असहमत हैं: समूह अपने मुख्य डिवाइस की प्रतीक्षा कर रहा है।</translation>
-    </message>
-    <message>
         <source>Unmute it from a trusted device of the group.</source>
         <translation>समूह के किसी भरोसेमंद डिवाइस से इसे अनम्यूट करें।</translation>
-    </message>
-    <message>
-        <source>Update CBB on a computer of the group.</source>
-        <translation>समूह के किसी कंप्यूटर पर CBB अपडेट करें।</translation>
     </message>
     <message>
         <source>Update CBB on this device.</source>

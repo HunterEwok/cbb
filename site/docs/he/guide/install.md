@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9af67d4b6cf9 -->
+<!-- source: a9d2bdacfe7e -->
 # התקנה
 
 למי שמתקין, מעדכן, מאמת או מסיר את Connect Beyond Borders במחשב, בנתב או בשרת ביתי. לאפליקציות לטלפון, לטאבלט, לשעון ולטלוויזיה, ראו [האפליקציות](apps.md).
@@ -219,7 +219,7 @@ docker compose -f compose.home.yaml exec cbb cbb pair
   - בדיקה אם יש גרסה חדשה יותר: `cbb update -check`
   - התקנת הגרסה החתומה החדשה ביותר: `sudo cbb update` (ב-Windows, הריצו `cbb update` במסוף מנהל; ב-Linux ללא root, הריצו `cbb update` בלי `sudo`; ב-SteamOS, הריצו `sudo /opt/cbb/bin/cbb update`).
 
-  `cbb update` שומר על ההגדרות והמפתחות שלכם, מתקין רק גרסאות שהפרויקט חתם עליהן, מסרב לגרסאות ישנות יותר, ומשחזר אוטומטית את הגרסה הקודמת אם השירות המעודכן לא מצליח לעלות תוך דקה. גם הרצה חוזרת של פקודת `get.sh` או `get.ps1` המקורית מעדכנת.
+  `cbb update` שומר על ההגדרות והמפתחות שלכם, מתקין רק גרסאות שהפרויקט חתם עליהן, מסרב לגרסאות ישנות יותר, ומשחזר אוטומטית את הגרסה הקודמת אם השירות המעודכן לא מצליח לעלות תוך דקה. גם הרצה חוזרת של פקודת `get.sh` או `get.ps1` המקורית מעדכנת. ב-Mac שהותקן מקובץ `.pkg` מתעדכנת גם האפליקציה, והיא נפתחת מחדש מעצמה.
 - **Homebrew:** הריצו `brew upgrade cbb`, ואז הריצו שוב את פקודת `install.sh` מהסעיף [Mac](#mac) או [Linux](#linux).
 - **winget:** הריצו `winget upgrade HunterEwok.cbb`, ואז הריצו `cbb install` במסוף מנהל.
 - **Docker:** הריצו `docker compose -f compose.home.yaml pull` וצרו מחדש את המכולה.

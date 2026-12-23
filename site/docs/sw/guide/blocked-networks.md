@@ -1,8 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 67785d071f37 -->
+<!-- source: ac1c5693d5ef -->
 # Mitandao inayozuia VPN
 
 Kwa yeyote anayesawazisha kupitia intaneti kwenye mitandao inayochuja au kuzuia WireGuard, kama vile Wi-Fi ya hoteli, mitandao ya ofisi, waendeshaji wa simu, au nchi zenye uchujaji mkali wa trafiki. Kwenye ukurasa huu, unahakiki au kubadilisha jinsi kitovu chako kinavyoficha handaki lake.
+
+**Ukurasa huu unaeleza toleo la 0.6.3.** Toleo linalofuata bado halisawazishi kupitia intaneti; tazama [Kwenye basi](../bus.md#not-built).
 
 Kupitia intaneti, vifaa vyako hufikia kitovu chako kupitia handaki la WireGuard la kikundi chako. Kwa chaguo-msingi, kitovu hutumia WireGuard ya kawaida. Kwa mitandao inayochuja VPN, wewe mwenyewe huwasha **AmneziaWG** na, ukiwa na kisambazaji chenye uwezo wa VLESS, **VLESS**; kuifanya kompyuta kuwa kitovu tena, kutoka kompyuta hiyo au kifaa kingine, huhifadhi ulichochagua. Bila kujali ufichaji unaotumika, nakala zako hubaki ndani ya WireGuard, TLS 1.3 ya pande zote mbili, na usimbaji wa mwisho hadi mwisho; tazama [Jinsi inavyofanya kazi](how-it-works.md#networks-that-block-vpns).
 

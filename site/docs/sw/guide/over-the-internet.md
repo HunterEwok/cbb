@@ -1,8 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 08e2aead0d1c -->
+<!-- source: 72a257814a0f -->
 # Kupitia intaneti
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa karibu. Kwenye ukurasa huu, unaweka kompyuta kwenye mtandao wa karibu kama **kitovu**, unawasha usawazishaji kupitia intaneti kwenye vifaa vyako vingine, kwa hiari unasanidi **kisambazaji** au **relei pofu**, na unaalika vifaa ambavyo haviko kwenye mtandao wa karibu.
+
+**Ukurasa huu unaeleza toleo la 0.6.3.** Toleo linalofuata bado halisawazishi kupitia intaneti; tazama [Kwenye basi](../bus.md#not-built).
 
 Kwenye mtandao wa karibu, vifaa vyako huunganishwa moja kwa moja. Kupitia intaneti, vinafikia kitovu kwenye mtandao wa karibu kupitia handaki la WireGuard lililosimbwa la kikundi chako chenyewe. Kwa jinsi vitovu, visambazaji, na relei pofu vinavyofanya kazi, tazama [Jinsi inavyofanya kazi](how-it-works.md#over-the-internet-the-hub). Kwa kile ambacho kila seva inaweza kuona, tazama [Faragha: nani anaona nini](privacy.md).
 

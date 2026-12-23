@@ -799,6 +799,7 @@
  "{} has no {} for this device": "в {} нет {} для этого устройства",
  "release.json lists no cbb in {}": "в release.json не указан cbb в {}",
  "the release came from the group, which no longer answers": "выпуск получен от группы, которая больше не отвечает",
+ "CBB {} is installed, but the app is still the old one: {}": "CBB {} установлен, но приложение осталось старым: {}",
  "cannot unpack {}: {}": "не удалось распаковать {}: {}",
  "{} in {} does not match release.json": "{} в {} не совпадает с release.json",
  "cannot keep a copy of {}": "не удалось сохранить копию {}",

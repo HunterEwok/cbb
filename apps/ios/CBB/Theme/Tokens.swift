@@ -358,6 +358,38 @@ enum Tokens {
                 danger: Color(rgb: 0xB00000)
             )
         ),
+        Theme(
+            name: "paper",
+            style: ThemeStyle(
+                display: "Forum", body: "IBM Plex Sans", mono: "IBM Plex Mono",
+                radiusButton: 8, radiusCard: 8, radiusTile: 8, radiusChip: 4,
+                stroke: 1, material: .flat, grid: false, dashedOff: false, upperLabels: false
+            ),
+            dark: Palette(
+                dark: true,
+                background: Color(rgb: 0x1B1A18),
+                surface: Color(rgb: 0x262421),
+                grid: Color(rgb: 0x211F1C),
+                line: Color(rgb: 0x4A463F),
+                text: Color(rgb: 0xEDE8DC),
+                textDim: Color(rgb: 0xB3AB9B),
+                accent: Color(rgb: 0xA9C1F5),
+                onAccent: Color(rgb: 0x141A28),
+                danger: Color(rgb: 0xFF9B8A)
+            ),
+            light: Palette(
+                dark: false,
+                background: Color(rgb: 0xF5F1E6),
+                surface: Color(rgb: 0xFFFDF6),
+                grid: Color(rgb: 0xEAE4D5),
+                line: Color(rgb: 0xCDC4AF),
+                text: Color(rgb: 0x201E1A),
+                textDim: Color(rgb: 0x5B5548),
+                accent: Color(rgb: 0x23478A),
+                onAccent: Color(rgb: 0xFFFFFF),
+                danger: Color(rgb: 0xA5281B)
+            )
+        ),
     ]
     static let spacingLarge: CGFloat = 24
     static let spacingMedium: CGFloat = 16

@@ -2,10 +2,9 @@
 // Copyright (C) 2026 HunterEwok
 
 // Settings' rows: the language, the error details, the notifications, the
-// advanced settings with the lab and why it does not sync, this phone as the
-// hub or at a relay, the root's settings of the group (how long a claim
-// waits, which keys an admin may keep, the watch as an admin), leaving the
-// group, and what this app and its core are. The page Settings shows them
+// advanced settings with the lab and why it does not sync, the root's
+// settings of the group (how long a claim waits, which keys an admin may
+// keep), leaving the group, and what this app and its core are. The page Settings shows them
 // all, the advanced ones behind their switch; a big screen's sidebar opens
 // one part of them beside it (docs/apps.md, "Big screens"), with no switch
 // for the advanced settings: each has its own part.
@@ -18,7 +17,6 @@ import { osVersion } from '../core/Phone';
 import { t } from '../core/Text';
 import { app } from '../model/AppModel';
 import { EVENT_KINDS } from '../model/Events';
-import { watch } from '../model/Watch';
 import { BusyLine, ErrorText, NORMAL_BUTTON } from './Common';
 import { WhySection } from './WhySection';
 
@@ -204,17 +202,6 @@ export struct SettingsBody {
 
         if (app.membership !== undefined && this.shows('group')) {
           this.section(t('settings_group'))
-          if (this.part.length === 0 && app.member.running) {
-            Row() {
-              Text($r('app.string.relay_title')).fontColor($r('app.color.text')).layoutWeight(1)
-              Text(app.member.relayAt)
-                .fontSize(13).fontColor($r('app.color.secondary'))
-            }
-            .width('100%')
-            .onClick(() => {
-              router.pushUrl({ url: 'pages/Relay' });
-            })
-          }
           if (app.isRoot() && app.member.running) {
             // D-151: an admin's key is always in hardware; the root may
             // require its maker's proof of it too.
@@ -261,18 +248,6 @@ export struct SettingsBody {
               .onClick(() => {
                 router.pushUrl({ url: 'pages/Recovery' });
               })
-            }
-            // The watch as an admin (model/Watch.ets): shown while a watch
-            // with CBB is connected, or once it is an admin.
-            if (watch.linked || watch.admin) {
-              Column({ space: 6 }) {
-                Text($r('app.string.watch_admin_title')).fontColor($r('app.color.text'))
-                // The HarmonyOS watch signs nothing yet, which the Apple Watch app does (D-140).
-                Text($r('app.string.watch_later'))
-                  .fontSize(12).fontColor($r('app.color.secondary'))
-              }
-              .alignItems(HorizontalAlign.Start)
-              .width('100%')
             }
           }
           Button($r('app.string.settings_leave'), { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }).attributeModifier(NORMAL_BUTTON)

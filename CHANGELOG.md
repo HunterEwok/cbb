@@ -259,8 +259,31 @@ All notable changes to cbb are documented in this file. The format follows
   a crash spike or a failing source at once, and once a week a table with an AI service's
   summary, or the table alone when the service does not answer. Mail goes out through a
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
+- A twelfth color theme, **Paper**: dark ink on warm paper, and pale ink on dark. It is in the
+  iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
+- On a Mac set up with the `.pkg`, `cbb update` updates the app together with the service, by hand
+  and by the daily timer, and the app opens itself anew. An app from Homebrew or built from source
+  stays with its own tool.
+- The guides about the internet, the README, [parity](docs/parity.md) and
+  [devices](docs/reference/devices.md) say which release they describe and what the version after it
+  does not do yet. In the [scenario](docs/scenario.md) a new device shows eight digits, which are
+  typed on a device of the group.
+- Settings on the iPhone have one section **Group**, with the lifetimes and **Require attestation**;
+  there were two with the same name. The Mac app says "this device" in its sentences too.
+- The Apple Watch app has two pages: the first with the iPhone's connection symbol, how many devices
+  are online or what is wrong, and two large buttons for CBB and Internet; the second with the
+  devices and the rest. Its colours follow the iPhone's theme, light or dark.
+- Home on the iPhone and iPad and the Mac's window have two round buttons beside the count of
+  devices online, a globe for Internet and a power symbol for CBB, struck through while off, instead
+  of the switches **Local network** and **Internet**. Internet keeps its position while CBB is off.
+  One symbol at the bottom says how the exchange stands: green
+  signal bars, a yellow house while only the local network is on, Wi-Fi in a prohibition sign while
+  CBB is off, Wi-Fi with "!" while something is wrong.
+- A device's tile on the iPhone, iPad and Mac has no dot: its icon is bright while the device is
+  online and dim while it is not. The symbols of its role stand beside the system's name. VoiceOver on
+  the Mac says whether the device is online.
 - The first start of the phones' apps erases a group of CBB 0.6 without reading it, the keys of that
   group too; the settings stay (D-161). The groups are made anew.
 - The apps, `cbb`, the installers, the website and the docs no longer call the network where the
@@ -544,8 +567,29 @@ All notable changes to cbb are documented in this file. The format follows
 - The push service `cbb-push` and its unit, and the phones' push keys. A phone hands its push token
   to the core, which answers "not written yet"; the notification extension shows its neutral text.
   The push server of 0.6 stays on release 0.6.3.
+- What the apps still showed of the way over the internet of 0.6: **Servers and networks** with
+  **Strict networks** and **Blind relay**, the hub's tunnel and forwarder on its card and in the
+  texts, the renewal of the servers' credentials, and the reasons under **Why it does not sync**
+  that nothing gives any more.
+- The admin key of a watch, on every kind of watch. An Apple Watch acts in the group with its
+  iPhone's rights, after its own passcode; the watches of Wear OS and HarmonyOS show the group.
 
 ### Fixed
+- Every app says in its own words that a text is too long, that a newer CBB saved the group, that
+  the device is already in a group or in none, and that sync over the internet needs to be allowed
+  first, instead of "Something went wrong".
+- The iPhone and Android apps ask again for the touch that a YubiKey on USB waits for when it opens
+  the recovery key.
+- The recovery sheet's date in Russian ended with two dots on the iPhone and Android.
+- An Apple Watch no longer shows itself offline: it is always online to itself, and its app asks
+  the iPhone for the state as it is now when it opens.
+- Turning CBB off and on again on the iPhone or the Mac no longer leaves Internet off.
+- On the iPad one press of an arrow key moves the choice by one device. A press could move it twice.
+- In a right-to-left language the left arrow goes on to the next tile and the right one goes back, on
+  the iPad, Android tablets, HarmonyOS computers and, in Arrange mode, on the Mac and in the tray.
+- Every app says "CBB cannot do this yet." for what CBB does not do yet, such as creating a group.
+  The iPhone and Android apps said that the computer refused and asked to run `cbb pair` again; the
+  others showed a general text.
 - A copy that a program writes while another program starts to watch the clipboard gets its answer
   at once; it stayed without one until the next copy.
 - Home's header on the iPhone and iPad keeps the count of devices online above the switches at every

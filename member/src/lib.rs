@@ -1548,7 +1548,12 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
         }
         let v = service::VERSION;
         let other = update::method_command(&method);
+        // The Mac app comes with the service's release, from the package that
+        // installed it.
+        let app = || u.apply_app(found.source, r, &|pkg| update_os::install_app(pkg, &r.version));
         match () {
+            // The service was updated, and its app was not.
+            _ if !check && other.is_none() && r.version == v && update_os::app_behind(v) => return app(),
             _ if !found.newer => log(&tr!("CBB {} is the newest release; this device runs {}.", r.version, v)),
             _ if other.is_some() => {
                 if !timer {
@@ -1580,7 +1585,10 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
                 }
                 let res = u.apply(found.source, &mut st, r);
                 update::save_state(&dir, &st)?;
-                return res;
+                res?;
+                if update_os::app_behind(&r.version) {
+                    return app();
+                }
             }
         }
         Ok(())

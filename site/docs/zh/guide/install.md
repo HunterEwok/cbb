@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9af67d4b6cf9 -->
+<!-- source: a9d2bdacfe7e -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -219,7 +219,7 @@ Connect Beyond Borders 需要传入的 **TCP 端口 8764**（或你自定义的�
   - 检查是否有新版本：`cbb update -check`
   - 安装最新的已签名版本：`sudo cbb update`（在 Windows 上，在管理员终端中运行 `cbb update`；在无 root 的 Linux 上，不用 `sudo` 直接运行 `cbb update`；在 SteamOS 上，运行 `sudo /opt/cbb/bin/cbb update`）。
 
-  `cbb update` 会保留你的设置和密钥，只安装项目签名的版本，拒绝旧版本；如果更新后的服务在一分钟内未能启动，会自动恢复到上一个版本。重新运行原来的 `get.sh` 或 `get.ps1` 命令同样可以更新。
+  `cbb update` 会保留你的设置和密钥，只安装项目签名的版本，拒绝旧版本；如果更新后的服务在一分钟内未能启动，会自动恢复到上一个版本。重新运行原来的 `get.sh` 或 `get.ps1` 命令同样可以更新。在用 `.pkg` 安装的 Mac 上，它还会更新 App，App 随后自动重新打开。
 - **Homebrew**：运行 `brew upgrade cbb`，然后重新运行 [Mac](#mac) 或 [Linux](#linux) 部分的 `install.sh` 命令。
 - **winget**：运行 `winget upgrade HunterEwok.cbb`，然后在管理员终端中运行 `cbb install`。
 - **Docker**：运行 `docker compose -f compose.home.yaml pull` 并重建容器。

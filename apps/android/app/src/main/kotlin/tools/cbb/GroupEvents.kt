@@ -88,8 +88,8 @@ data class GroupEvent(val what: What, val name: String = "") {
 /**
  * Notifies of the group's events: compares the devices with what it saw
  * last time, whenever records arrive (the service keeps the connections in
- * the background) and at each refresh, and watches the tunnel while away
- * from home.
+ * the background) and at each refresh, and watches the hub while it
+ * syncs over the internet.
  */
 class Notifier(private val context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -120,7 +120,7 @@ class Notifier(private val context: Context) {
         hubNotified = false
     }
 
-    /** Notifies once when the hub has not answered through the tunnel for a while, and again only after it answered. */
+    /** Notifies once when the hub has not answered for a while, and again only after it answered. */
     @Synchronized
     fun away(trying: Boolean, nowMS: Long = System.currentTimeMillis()) {
         if (!trying) {

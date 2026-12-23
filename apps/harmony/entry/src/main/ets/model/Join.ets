@@ -3,10 +3,8 @@
 
 // Joining a group of 0.6 from afar by a remote invitation (docs/protocol.md,
 // section 12) as the engine's process join with the invitation's text: the
-// phone dials the hub through the invitation's guest tunnel and shows its
-// fingerprint, which the inviting admin compares; once admitted, the engine
-// runs the group and reaches the hub through that tunnel until the hub's
-// offer comes. A phone joins on the local network through the pairing window
+// phone dials the group's hub and shows its fingerprint, which the inviting
+// admin compares; once admitted, the engine runs the group. A phone joins on the local network through the pairing window
 // (Pairing06.ets).
 
 import { cbb } from '../api/cbb';
@@ -17,7 +15,7 @@ import { Member } from './Member';
 
 @ObservedV2
 export class Join {
-  // idle, dialing (until the hub answered through the guest tunnel),
+  // idle, dialing (until the hub answered),
   // joining (waiting for the inviting admin), joined or failed.
   @Trace state: string = 'idle';
   @Trace error: string = '';

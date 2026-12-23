@@ -11,7 +11,7 @@ import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
 
-private let relayLog = Logger(subsystem: "tools.cbb", category: "relay")
+private let nearLog = Logger(subsystem: "tools.cbb", category: "near")
 private let pairLog = Logger(subsystem: "tools.cbb", category: "pair")
 private let modeLog = Logger(subsystem: "tools.cbb", category: "mode")
 private let keysLog = Logger(subsystem: "tools.cbb", category: "keys")
@@ -60,7 +60,7 @@ final class LiveGroup: GroupController {
     /// by itself.
     var onPanic: ((String) -> Void)?
     enum Failure: Error, Equatable {
-        case unreachable, noNetwork, timedOut, notAdmin, notRoot, needsRoot, noGroup, rootLeaves([String]), hubUnreachable
+        case unreachable, noNetwork, timedOut, notAdmin, notRoot, noGroup, rootLeaves([String]), hubUnreachable
         /// The device a command or a fetch needs is not connected, nor is a
         /// hub that passes it on.
         case notConnected
@@ -178,7 +178,7 @@ final class LiveGroup: GroupController {
         n.devices = devices.compactMap { Data(hex: $0) }
         Task.detached {
             do { _ = try engine.call(.hostNear(n)) } catch {
-                relayLog.error("near devices: \(String(reflecting: error), privacy: .public)")
+                nearLog.error("near devices: \(String(reflecting: error), privacy: .public)")
             }
         }
     }
@@ -1079,9 +1079,8 @@ final class LiveGroup: GroupController {
     }
 
     /// Joins a group of 0.6 from afar by a remote invitation's text
-    /// (docs/protocol.md, section 12): this phone dials the hub through the
-    /// invitation's guest tunnel and shows its fingerprint (shown) for the
-    /// inviting admin to compare; once admitted, the group runs. A hub that
+    /// (docs/protocol.md, section 12): this phone dials the group's hub
+    /// and shows its fingerprint (shown) for the inviting admin to compare; once admitted, the group runs. A hub that
     /// never answered is hubUnreachable.
     func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws {
         guard !inGroup else { return }
@@ -1332,30 +1331,6 @@ final class LiveGroup: GroupController {
         }
     }
 
-    /// The hub whose offer this phone keeps and how its tunnel hides, as
-    /// the member's away status says; nil while sync over the internet is off
-    /// or no hub is known.
-    func hubTunnel() async -> (hub: String, obfuscated: Bool, vless: Bool)? {
-        guard let a = await awayState(), a.on else { return nil }
-        let id = a.hub.id.hex
-        return id.isEmpty ? nil : (id, a.obfuscated, a.vless)
-    }
-
-    /// Sets how the hub id hides its tunnel on strict networks: the hub
-    /// command on again, keeping its addresses and forwarder, with AmneziaWG
-    /// and VLESS each on or off; the hub answers.
-    func setHubTunnel(_ id: String, obfuscate: Bool, vless: Bool) async throws {
-        var s = Cbb_Api_V1_AwayServe()
-        (s.device, s.on, s.keep) = (Data(hex: id) ?? Data(), true, true)
-        (s.obfuscateOn, s.obfuscateOff) = (obfuscate, !obfuscate)
-        (s.vlessOn, s.vlessOff) = (vless, !vless)
-        do {
-            try await admin(String(localized: "Make a computer a hub", bundle: .app), .awayServe(s))
-        } catch let f as Engine.Failure where f.code == "commands/not_done" || f.code.hasPrefix("command/") {
-            throw refused(f, id)
-        }
-    }
-
     /// Stops a computer being a hub: the hub command off, which the
     /// computer answers.
     func stopHub(_ id: String) async throws {
@@ -1523,10 +1498,8 @@ final class LiveGroup: GroupController {
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission {
         guard inGroup, isAdmin else { throw Failure.notAdmin }
         var w = Cbb_Api_V1_DevicesAddWatch()
-        (w.key, w.name, w.os) = (request.key, request.name, "watchos")
-        // The watch's own member key, for its own network (D-146): the
-        // group knows the watch by it.
-        if let member = request.member { w.member = member }
+        // Its one key: the group knows the watch by it (D-146).
+        (w.key, w.member, w.name, w.os) = (request.key, request.key, request.name, "watchos")
         let r = try await asking(String(localized: "Add the watch to your group", bundle: .app)) {
             try await ask(.devicesAddWatch(w), "devices.add_watch") { if case let .devicesAddWatch(r) = $0 { r } else { nil } }
         }
@@ -1535,96 +1508,10 @@ final class LiveGroup: GroupController {
                                     request: request.device)
     }
 
-    /// Takes a watch's new key, after the root took its admin key back, as
-    /// its offer (D-144): nothing is signed, so no Face ID.
-    func renewWatch(_ request: WatchState.KeyRequest) async throws {
-        guard isRoot else { throw Failure.notRoot }
-        guard let watch = Data(hex: request.device) else { throw Engine.Mismatch("watch device ID") }
-        var w = Cbb_Api_V1_DevicesAddWatch()
-        (w.key, w.name, w.os, w.watch) = (request.key, request.name, "watchos", watch)
-        _ = try await ask(.devicesAddWatch(w), "devices.add_watch") { if case let .devicesAddWatch(r) = $0 { r } else { nil } }
-        await refresh()
-    }
-
     /// The group's ID, hex; nil without a group.
     var groupID: String? {
         guard let g = snapshot?.group, let id = Data(base64Encoded: g), !id.isEmpty else { return nil }
         return id.hex
-    }
-
-    /// What the engine's process watch_sign asks next: the watch's
-    /// signature over a message, or nothing more.
-    enum WatchStep: Equatable {
-        case sign(Data)
-        case done
-    }
-
-    /// The last state of each process watch_sign that the phone read.
-    private var watchVersions: [String: UInt64] = [:]
-
-    /// Opens the engine's process watch_sign for what the watch asked
-    /// (D-140): the engine writes it with the watch's key, and each
-    /// message to sign goes to the watch. No Face ID here: the watch asks
-    /// for its person on the wrist.
-    func watchSign(_ ask: WatchState.Sign) async throws -> String {
-        guard let device = Data(hex: ask.device), let watch = Data(hex: ask.watch) else { throw Failure.unreachable }
-        var w = Cbb_Api_V1_ProcessOpen.WatchSign()
-        (w.watch, w.key) = (watch, ask.key)
-        switch ask.action {
-        case "make_hub":
-            var s = Cbb_Api_V1_AwayServe()
-            (s.device, s.on) = (device, true)
-            w.awayServe = s
-        case "mute", "unmute":
-            var c = Cbb_Api_V1_CommandSend()
-            c.device = device
-            if ask.action == "mute" { c.mute = .init() } else { c.unmute = .init() }
-            w.commandSend = c
-        case "freeze":
-            var f = Cbb_Api_V1_AdminsFreeze()
-            f.device = device
-            w.adminsFreeze = f
-        case "remove":
-            var r = Cbb_Api_V1_MembersRemove()
-            r.device = device
-            w.membersRemove = r
-        default:
-            throw Failure.unreachable
-        }
-        var open = Cbb_Api_V1_ProcessOpen()
-        open.watchSign = w
-        let o = try await self.ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-        watchVersions[o.process] = 0
-        return o.process
-    }
-
-    /// Hands the watch's signature, DER, to process p.
-    func watchSigned(_ p: String, signature: Data) async throws {
-        var a = Cbb_Api_V1_ProcessAnswer()
-        (a.process, a.signature) = (p, signature)
-        try await call(.processAnswer(a))
-    }
-
-    /// Waits for process p's next message to sign, or its end.
-    func watchNext(_ p: String) async throws -> WatchStep {
-        let until = Date().addingTimeInterval(120)
-        while Date() < until {
-            let st = try await next(p, watchVersions[p] ?? 0)
-            watchVersions[p] = st.version
-            switch st.state {
-            case let .needSignature(n)?: return .sign(n.message)
-            case .done?: return .done
-            case let .failed(f)?: throw Engine.Failure(f.error)
-            case .closed?: throw Failure.unreachable
-            default: continue
-            }
-        }
-        throw Failure.unreachable
-    }
-
-    func watchClose(_ p: String) {
-        watchVersions[p] = nil
-        closeProcess(p)
     }
 
     // MARK: Changing the root
@@ -1636,8 +1523,10 @@ final class LiveGroup: GroupController {
     /// Who stays after moving the group's root to this phone with the
     /// recovery key (docs/design.md, "Changing the root"): the list the
     /// engine writes, with leaveOut unticked. A new key opens a new change;
-    /// the same key only changes who is left out.
-    func changePreview(_ recovery: RecoveryInput, leaveOut: [String]) async throws -> ChangePreview {
+    /// the same key only changes who is left out. plugged is called when a
+    /// YubiKey on USB waits for its touch.
+    func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
+                       plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview {
         if changing?.recovery != recovery {
             cancelChangeRoot()
             var open = Cbb_Api_V1_ProcessOpen()
@@ -1658,7 +1547,7 @@ final class LiveGroup: GroupController {
                     (a.card.pin, a.card.transport) = (pin, "apdu")
                     let answer = a
                     try await onCard(prompt: String(localized: "Hold the YubiKey with the recovery key to the top of the phone.", bundle: .app),
-                                     done: String(localized: "The YubiKey opened the recovery key.", bundle: .app), plugged: {}) { e in
+                                     done: String(localized: "The YubiKey opened the recovery key.", bundle: .app), plugged: plugged) { e in
                         _ = try e.call(.processAnswer(answer))
                     }
                 }
@@ -1688,7 +1577,7 @@ final class LiveGroup: GroupController {
     /// confirm only with overWaiting when a change already waits for its
     /// records; the engine then writes over it.
     func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting _: Bool) async throws {
-        _ = try await changePreview(recovery, leaveOut: leaveOut)
+        _ = try await changePreview(recovery, leaveOut: leaveOut, plugged: {})
         guard let p = changing?.process else { throw Failure.unreachable }
         let before = handedKey()
         do {
@@ -1775,7 +1664,7 @@ final class LiveGroup: GroupController {
         }
     }
 
-    // MARK: Internet and the relay
+    // MARK: Internet
 
     /// Sync over the internet as the member runs it; nil outside a group.
     private func awayState() async -> Cbb_Api_V1_Away? {
@@ -1783,8 +1672,8 @@ final class LiveGroup: GroupController {
         return s.internet
     }
 
-    /// Why sync over the internet of 0.6 does not get through, as the member says.
-    struct Away06Failure: Error, CustomStringConvertible {
+    /// Why sync over the internet does not get through, as the member says.
+    struct AwayFailure: Error, CustomStringConvertible {
         let message: String
         var description: String { message }
     }
@@ -1796,45 +1685,13 @@ final class LiveGroup: GroupController {
         return (state?.why ?? []).map(WhyReason.init)
     }
 
-    /// The blind relay as Settings shows it; nil without a group.
-    func relayStatus() async -> AppModel.BlindRelay? {
-        guard inGroup else { return nil }
-        let a = await awayState()
-        let (status, error) = AwayOn06.relayStatus(a)
-        let relay = a.flatMap { $0.hasRelay && !$0.relay.endpoint.isEmpty ? HubState.Forwarder(endpoint: $0.relay.endpoint, pin: "") : nil }
-        var r = AppModel.BlindRelay(status: status, error: error, relay: relay, online: Int(a?.relay.online ?? 0))
-        r.project = a?.relay.project == true
-        r.editable = isRoot
-        r.periodOverdue = isRoot && a?.periodOverdue == true
-        return r
-    }
-
-    /// Sets the group's relay (docs/design.md, "Blind relay") at address,
-    /// whose key is pin, after the user read what a relay learns; both
-    /// empty meet at no relay. Only the root writes it, into the group's
-    /// settings, signed with the root key after Face ID.
-    func setRelay(address: String, pin: String) async throws {
-        guard isRoot else { throw Failure.needsRoot }
-        let a = address.trimmingCharacters(in: .whitespaces), p = pin.trimmingCharacters(in: .whitespaces)
-        var r = Cbb_Api_V1_AwayRelays()
-        if a == "default", p == "default" {
-            // The project's relay, by name: the engine knows its address and key.
-            r.relays = ["default default"]
-        } else if !a.isEmpty || !p.isEmpty {
-            guard let ep = HubState.endpoint(a), !p.isEmpty else { throw RelayOnPhone.Failure.badRelay }
-            r.relays = ["\(ep) \(p)"]
-        }
-        r.consent = true
-        try await admin(String(localized: "Set the group's relay", bundle: .app), .awayRelays(r))
-    }
-
-    /// Sync over the internet as Settings shows it; nil without a group.
+    /// Sync over the internet as Home shows it; nil without a group.
     func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])? {
         guard inGroup else { return nil }
         let a = await awayState()
         let connected = connectedIDs
-        let status = AwayOn06.awayStatus(a) { connected.contains($0) }
-        let error = a.flatMap { $0.error.isEmpty ? nil : Away06Failure(message: AwayOn06.reason($0.error, $0.detail)) }
+        let status = AwayFromHome.status(a) { connected.contains($0) }
+        let error = a.flatMap { $0.error.isEmpty ? nil : AwayFailure(message: AwayFromHome.reason($0.error, $0.detail)) }
         let id = a?.hub.id.hex ?? ""
         let hub = id.isEmpty || status == .connecting ? nil : id
         return (a?.on == true, status, error, hub, id.isEmpty ? [] : [id])
@@ -1851,9 +1708,7 @@ final class LiveGroup: GroupController {
 
     /// The app's entry: one Face ID, Touch ID or passcode check, which the
     /// keys then sign with for authorizedFor seconds (the engine hears it by
-    /// host.entered), and with which the root phone renews the group's
-    /// server credentials when the state names that duty (HM21), without
-    /// asking again.
+    /// host.entered).
     func enter() async -> Bool {
         do {
             _ = try await authorized(reason: String(localized: "Unlock CBB", bundle: .app))
@@ -1866,23 +1721,7 @@ final class LiveGroup: GroupController {
         do { try await call(.hostEntered(e)) } catch {
             keysLog.error("telling the engine of the entry: \(String(reflecting: error), privacy: .public)")
         }
-        await renewPeriod()
         return true
-    }
-
-    /// On the root phone, renews the group's server credentials with the
-    /// root key when the state names that duty, with the entry's check:
-    /// only at the entry, never at another moment. A failure tries again at
-    /// the next entry.
-    private func renewPeriod() async {
-        guard isRoot, state?.duties.contains("renew_server_keys") == true else { return }
-        do {
-            try await asking(String(localized: "Unlock CBB", bundle: .app)) {
-                try await call(.hostPeriod(.init()))
-            }
-        } catch {
-            relayLog.warning("renewing the group's server credentials; the next entry tries again: \(String(describing: error), privacy: .public)")
-        }
     }
 
     // MARK: Syncing

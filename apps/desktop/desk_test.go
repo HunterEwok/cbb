@@ -77,8 +77,30 @@ func TestDescribe(t *testing.T) {
 	if got := d.describe(&control.RequestError{Msg: "refused", Detail: "why"}); got != "R\n\nwhy" {
 		t.Errorf("translated: %q", got)
 	}
-	if got := d.describe(&control.RequestError{Msg: "the hub needs a forwarder", Detail: "x"}); got != "G\n\nthe hub needs a forwarder: x" {
+	if got := d.describe(&control.RequestError{Msg: "the hub needs an address", Detail: "x"}); got != "G\n\nthe hub needs an address: x" {
 		t.Errorf("general: %q", got)
+	}
+	// What CBB does not do yet is said as such, by the engine's code.
+	d.tr["CBB cannot do this yet."] = "Y"
+	for _, code := range []string{"bus/not_built", "engine/not_written"} {
+		req := &control.RequestError{Msg: "CBB cannot do this yet", Detail: code + ": x"}
+		if got := d.describe(req); got != "Y\n\nCBB cannot do this yet: "+code+": x" {
+			t.Errorf("%s: %q", code, got)
+		}
+	}
+	// The other codes of the engine that have words of their own.
+	for code, text := range map[string]string{
+		"clip/too_long": "This text is too long.",
+		"records/newer": "A newer version of CBB saved this group. Update CBB on this device.",
+		"group/already": "This device is already in a group.",
+		"group/none":    "This device is in no group.",
+		"away/consent":  "Allow sync over the internet first.",
+	} {
+		d.tr[text] = "T:" + text
+		req := &control.RequestError{Msg: "no", Detail: code + ": x"}
+		if got := d.describe(req); got != "T:"+text+"\n\nno: "+code+": x" {
+			t.Errorf("%s: %q", code, got)
+		}
 	}
 	d.lang = ""
 	d.tr = map[string]string{"Something failed on this computer.": "X"}
@@ -226,9 +248,6 @@ func TestDeskActions(t *testing.T) {
 		{d.CreateGroup, "new", "", "The group is made: this computer is its main device. Add a device with the + button."},
 		{func() { d.Leave(false) }, "leave -yes", "", "Left the group. This computer can join a group again."},
 		{func() { d.Leave(true) }, "leave -force -yes", "", "Left the group. Devices that were not connected keep the group until each one leaves it."},
-		{func() { d.SetRelay("off", "") }, "global relay off", "", "The group meets at no relay now."},
-		{func() { d.SetRelay("default", "") }, "global relay default", "", "The group meets at the project's relay now."},
-		{func() { d.SetRelay("198.51.100.9:8765", "KEY") }, "global relay 198.51.100.9:8765 KEY", "", "The group meets at this relay now."},
 		{func() { d.Freeze("mac") }, "freeze mac", "", "Frozen."},
 		{func() { d.Unfreeze("mac") }, "unfreeze mac", "", "Unfrozen."},
 		{func() { d.MakeHub("mac", false, true) }, "global hub -on mac -forward-only", "", "It is a hub now that only passes the copies on, and reads none of them."},

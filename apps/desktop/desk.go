@@ -125,7 +125,7 @@ type Settings struct {
 	// Lang is the language the user picked, "" for the system's.
 	Lang string `json:"lang,omitempty"`
 	// Advanced shows the advanced settings: why the computer does not
-	// sync, making a device the hub and the hub's tunnel.
+	// sync, and making a device the hub.
 	Advanced bool `json:"advanced,omitempty"`
 	// JoinNoticeHidden skips the notice of what this computer allows once
 	// it joins (D-152), which Don't show again ticked hides.
@@ -354,20 +354,6 @@ func (d *Desk) StopHub(id string) {
 		args = []string{"global", "hub", "off", "-on", id, "-yes"}
 	}
 	d.admin(args, false, "It is no hub any more.")
-}
-
-// SetRelay sets the group's blind relay, on the main device: "off" for
-// none, "default" for the project's, else addr with its key (cbb global
-// relay). The person read what a relay learns before.
-func (d *Desk) SetRelay(addr, key string) {
-	switch addr {
-	case "off":
-		d.admin([]string{"global", "relay", "off"}, false, "The group meets at no relay now.")
-	case "default":
-		d.admin([]string{"global", "relay", "default"}, false, "The group meets at the project's relay now.")
-	default:
-		d.admin([]string{"global", "relay", addr + " " + key}, false, "The group meets at this relay now.")
-	}
 }
 
 // HomeNetwork takes the networks this computer is on now as ones where
@@ -632,6 +618,29 @@ func (d *Desk) describe(err error) string {
 	return text
 }
 
+// engineText is the window's own text for an error of the engine, by the
+// code its details begin with; empty for a code it has no words for.
+func (d *Desk) engineText(details string) string {
+	code, _, _ := strings.Cut(details, ":")
+	switch code {
+	case "bus/not_built", "engine/not_written":
+		// Not built on the bus, or not written in CBB (docs/bus.md, "Not
+		// built").
+		return d.T("CBB cannot do this yet.")
+	case "clip/too_long":
+		return d.T("This text is too long.")
+	case "records/newer":
+		return d.T("A newer version of CBB saved this group. Update CBB on this device.")
+	case "group/already":
+		return d.T("This device is already in a group.")
+	case "group/none":
+		return d.T("This device is in no group.")
+	case "away/consent":
+		return d.T("Allow sync over the internet first.")
+	}
+	return ""
+}
+
 func (d *Desk) summary(err error) (string, string) {
 	var dial *control.DialError
 	var req *control.RequestError
@@ -649,23 +658,14 @@ func (d *Desk) summary(err error) (string, string) {
 		if t, ok := d.translated(req.Msg); ok {
 			return t, req.Detail
 		}
+		if t := d.engineText(req.Detail); t != "" {
+			return t, strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
+		}
 		return d.T("The service could not do it. Try again."), strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
 	case errors.As(err, &adm):
 		return d.T(adm.msg), adm.detail
 	}
 	return d.T("Something failed on this computer."), err.Error()
-}
-
-// projectTerms is the page of the terms of the project's forwarder and
-// relay, in the reader's language.
-const projectTerms = "https://cbb.tools/?p=terms.html"
-
-// OpenTerms opens the terms of the project's servers in the browser.
-func (d *Desk) OpenTerms() error {
-	if d.app == nil {
-		return errors.New("no application")
-	}
-	return d.app.Browser.OpenURL(projectTerms)
 }
 
 // Open shows the window.

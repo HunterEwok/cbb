@@ -6,6 +6,7 @@ package tools.cbb
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Log
+import cbb.api.v1.Away
 import java.io.File
 import java.io.IOException
 import java.security.KeyStore
@@ -16,12 +17,29 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Sync over the internet as the screens show it, which the Live member runs
- * (AwayOn06).
+ * Sync over the internet (docs/design.md, "Sync over the internet") as the
+ * screens show it, from where the engine says it stands. A phone is no hub
+ * (D-134).
  */
 object AwayFromHome {
     /** What the screens show. */
     enum class Status { OFF, WAITING_FOR_HUB, AT_HOME, CONNECTING, CONNECTED }
+
+    /**
+     * Where it stands: off; waiting until the group has a hub; through the
+     * hub; on the local network, where the member reaches the hub directly;
+     * or on its way to the hub.
+     */
+    fun status(a: Away?, reached: (String) -> Boolean): Status {
+        val hub = a?.hub?.id?.hex().orEmpty()
+        return when {
+            a == null || !a.on -> Status.OFF
+            a.through != null -> Status.CONNECTED
+            hub.isEmpty() -> Status.WAITING_FOR_HUB
+            reached(hub) -> Status.AT_HOME
+            else -> Status.CONNECTING
+        }
+    }
 }
 
 /**

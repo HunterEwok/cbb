@@ -77,7 +77,7 @@ struct OrbitView: View {
     }
 }
 
-/// A device on an orbit: its icon with the live dot, its name.
+/// A device on an orbit: its icon, its name and its system.
 struct OrbitNode: View {
     let device: AppModel.Computer
     let chosen: Bool
@@ -88,7 +88,6 @@ struct OrbitNode: View {
         Button(action: open) {
             VStack(spacing: 6) {
                 DeviceIcon(device: device, size: 52)
-                    .overlay(alignment: .topTrailing) { OnlineDot(online: device.online).offset(x: 3, y: -3) }
                     .padding(6)
                     .glassTile(.fixed(22))
                     .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(chosen ? palette.accent : .clear, lineWidth: 2))

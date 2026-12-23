@@ -64,15 +64,22 @@ The **Home** screen shows how many devices are online alongside two switches:
 - **Internet** (globe icon): Turns syncing over the internet on or off. While **Sync** is off,
   **Internet** waits until you turn **Sync** back on.
 
-On iPhone and iPad the two switches are called **Local network** (Wi-Fi icon) and **Internet**
-(globe); turning **Local network** off turns **Internet** off too, and **Internet** turns on only
-while **Local network** is on. When something stops syncing, a small connection symbol appears at the bottom of Home:
-tap it to see why and what to do. Group notices show one at a time; close one and it does not
-come back.
+On iPhone and iPad these are two round buttons beside the count: a globe for **Internet** and a
+power symbol that turns CBB off or on for this phone. A button that is off is struck through. While
+CBB is off, **Internet** keeps its position and cannot be pressed. The symbol at the bottom of
+**Home** shows how syncing stands:
+
+- **Green signal bars:** All is well.
+- **Yellow house:** Only the local network is on.
+- **Wi-Fi in a prohibition sign:** CBB is off on this phone.
+- **Wi-Fi with an exclamation mark:** Something is wrong. Tap it to see why and what to do.
+
+Group notices show one at a time; close one and it does not come back.
 
 Under the header, **Home** shows any group notices, the latest copy received (with a **Copy**
 button to put it back on your clipboard), and your group's devices as tiles or a list. Each
-device tile shows its online status both as a dot and as text on its details page.
+device tile shows its online status as a dot, on iPhone, iPad and Mac as a bright or dim icon; the
+details page shows it as text.
 
 How copying and pasting work depends on your phone's operating system:
 
@@ -94,8 +101,8 @@ How copying and pasting work depends on your phone's operating system:
   button, or run it by saying its name to Siri. Use the **Sync** control in Control Center
   (iOS 18 or later) to toggle sync on or off. **Share → Connect Beyond Borders** queues
   text, links, images, or files (up to 50 MB together) and sends them the next time you open
-  **CBB**. On iOS 17 or later, Dynamic Island and the Lock Screen show active pairing, tunnel
-  connection time, and sync confirmation (never clipboard text).
+  **CBB**. On iOS 17 or later, Dynamic Island and the Lock Screen show active pairing, the
+  time connected through the hub, and sync confirmation (never clipboard text).
 - **Android:** Copies from your computers arrive on your phone's clipboard automatically in the
   background. To send copies from your phone automatically too, turn on **Clipboard sync** in
   **Settings** (an accessibility service; on Android 13 or later, APK installs require **Allow
@@ -176,8 +183,8 @@ the app also asks to renew the group's server credentials for sync over the inte
 Basic settings appear first on the **Settings** screen:
 
 - **Appearance and theme:** Choose **System**, **Dark**, or **Light** appearance and one of
-  **eleven themes** (Chalkboard, Blueprint, Precise, Glass, Soft, Swiss, Hardware, Art Deco,
-  Liquid Glass, Terminal, and Retro). Android 12 and later also offer **Material You** (wallpaper
+  **twelve themes** (Chalkboard, Blueprint, Precise, Glass, Soft, Swiss, Hardware, Art Deco,
+  Liquid Glass, Terminal, Retro, and Paper). Android 12 and later also offer **Material You** (wallpaper
   colors); Aurora OS follows the system ambience.
 - **Language:** Follow the system language or choose from eight languages: English, Chinese
   (Simplified), Spanish, Russian, Arabic, Swahili, Hebrew, and Hindi. Arabic and Hebrew lay out
@@ -204,10 +211,6 @@ Turn on **Advanced settings** to access:
 
 - **Why it does not sync:** Explains in plain words why this device is not syncing and what to do
   next (on iPhone and iPad it is on **Home** instead, while something is wrong).
-- **Internet** and **Blind relay:** Shows tunnel status and lets the main device configure
-  a blind relay for groups without a hub ([Over the internet](over-the-internet.md)). On the iPhone and
-  the Mac they come last, for the main device and admins, behind their own switch, **Servers and
-  networks**, with the hub's **Strict networks**.
 - **Group** (admins only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by default),
   **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Require attestation**
   (on the main device; [Keys and attestation](keys.md#require-attestation)).
@@ -235,9 +238,13 @@ The **Apple Watch**, **Wear OS**, and **HarmonyOS watch** apps work through thei
 and never hold your clipboard. Each watch app displays:
 
 - How many devices are online and the device list (organized by your phone's collections)
-- Recent group events
-- Your phone's **Sync** (house) and **Internet** (globe) switches, called **Local network** and
-  **Internet** on Apple Watch
+- Recent group events (Wear OS and HarmonyOS watches)
+- Your phone's **Sync** (house) and **Internet** (globe) switches
+
+Apple Watch shows your iPhone's colors and has two pages. The first has the same connection symbol
+as the iPhone, how many devices are online, and two buttons: a power symbol for CBB on your iPhone
+and a globe for **Internet**. If something is wrong, it says what; tap the symbol for more. Turn the
+Digital Crown for the devices.
 
 On Apple Watch every device opens its card, where the iPhone's admin and hub actions (make it an
 admin or a hub, or take that back) ask your iPhone to do them; open CBB on the iPhone if it says
@@ -265,15 +272,15 @@ Both desktop apps provide:
   When in a group as an admin, **+** opens a pairing window (QR code and six digits) or sends an
   invitation.
 - **Admin and hub controls:** Lets you rename, mute, freeze, remove, promote admins, configure
-  the computer as a hub (including AmneziaWG, VLESS, and forwarder settings), and adjust group
+  the computer as a hub, and adjust group
   lifetimes and attestation. Actions that change the group ask for your administrator password or
   system confirmation (Touch ID, Windows Hello, or polkit).
 - **Remote paste on macOS:** The Mac app acts as the remote paste receiver while open, once you
   grant it Accessibility permission in **System Settings > Privacy & Security > Accessibility**.
-- **Settings:** Appearance, all eleven themes, eight languages, **Open at sign-in**, **Advanced
+- **Settings:** Appearance, all twelve themes, eight languages, **Open at sign-in**, **Advanced
   settings** (on the tray app including **Why it does not sync**), and **Show error details**
-  (seven clicks on the version). The Mac app shows a small connection symbol at the bottom of its
-  window while something is wrong (point at it to read why, click it for more), and its menu bar and window use the **Local network** and **Internet**
-  switches.
+  (seven clicks on the version). The Mac app has the same two round buttons and the same connection
+  symbol at the bottom of its window as the iPhone (point at the symbol to read why, click it for
+  more).
 
 When something does not work as expected, see [Troubleshooting](troubleshooting.md).

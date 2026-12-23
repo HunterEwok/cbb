@@ -799,6 +799,7 @@
  "{} has no {} for this device": "{} 中没有适用于此设备的 {}",
  "release.json lists no cbb in {}": "release.json 未列出 {} 中的 cbb",
  "the release came from the group, which no longer answers": "该发布版本来自群组，但群组已不再响应",
+ "CBB {} is installed, but the app is still the old one: {}": "CBB {} 已安装，但 App 仍是旧版本：{}",
  "cannot unpack {}: {}": "无法解压 {}：{}",
  "{} in {} does not match release.json": "{}（位于 {} 中）与 release.json 不匹配",
  "cannot keep a copy of {}": "无法保留 {} 的副本",

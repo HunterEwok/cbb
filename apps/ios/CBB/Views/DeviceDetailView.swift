@@ -152,7 +152,7 @@ struct DeviceDetailView: View {
             } label: { Text("Make it a hub") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("Your devices that connect over the internet then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
+            Text("Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.")
         }
     }
 
@@ -181,10 +181,7 @@ struct DeviceDetailView: View {
         HStack(alignment: .top, spacing: Tokens.spacingMedium) {
             DeviceIcon(device: d, size: 64)
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(d.name).font(.system(.title2, design: .monospaced).weight(.bold)).lineLimit(2)
-                    OnlineDot(online: d.online)
-                }
+                Text(d.name).font(.system(.title2, design: .monospaced).weight(.bold)).lineLimit(2)
                 (d.throughHub ? Text("online through the hub") : d.online ? Text("online") : Text("offline"))
                     .font(.subheadline)
                     .foregroundStyle(d.online ? palette.accent : palette.textDim)

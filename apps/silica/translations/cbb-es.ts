@@ -77,8 +77,8 @@
         <translation>Activar</translation>
     </message>
     <message>
-        <source>When the phone is not on the local network, it syncs through the WireGuard tunnel of your own hub, a computer of the group set up with cbb global hub; its port is reachable from the internet, but only through WireGuard with the group's keys. The hub answers this phone the next time it connects on the local network. Nothing goes anywhere else, and without the tunnel there is no connection. Turning it off forgets this phone's tunnel key.</source>
-        <translation>Cuando el teléfono no está en la red local, se sincroniza por el túnel WireGuard de tu propio hub, un ordenador del grupo configurado con cbb global hub; su puerto es accesible desde internet, pero solo por WireGuard con las claves del grupo. El hub responde a este teléfono la próxima vez que se conecte a la red local del hub. Nada va a ningún otro sitio y, sin el túnel, no hay conexión. Al desactivarlo, este teléfono olvida su clave del túnel.</translation>
+        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
+        <translation>Cuando este dispositivo no está en la red local, sincroniza a través del hub propio de tu grupo, cifrado de extremo a extremo.</translation>
     </message>
 </context>
 <context>
@@ -557,8 +557,20 @@
         <translation>%1 ejecuta esta acción rápida solo para otros dispositivos.</translation>
     </message>
     <message>
+        <source>A newer version of CBB saved this group. Update CBB on this device.</source>
+        <translation>Una versión más nueva de CBB guardó este grupo. Actualiza CBB en este dispositivo.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>Añadir un dispositivo requiere el PIN de administrador.</translation>
+    </message>
+    <message>
+        <source>Allow sync over the internet first.</source>
+        <translation>Primero permite la sincronización por internet.</translation>
+    </message>
+    <message>
+        <source>CBB cannot do this yet.</source>
+        <translation>CBB todavía no puede hacer esto.</translation>
     </message>
     <message>
         <source>Choose a PIN of at least six digits that is not easy to guess.</source>
@@ -649,10 +661,6 @@
         <translation>El dispositivo</translation>
     </message>
     <message>
-        <source>The device did not paste.</source>
-        <translation>El dispositivo no pegó.</translation>
-    </message>
-    <message>
         <source>The device did not take the command.</source>
         <translation>El dispositivo no aceptó la orden.</translation>
     </message>
@@ -683,10 +691,6 @@
     <message>
         <source>The phone could not save its key.</source>
         <translation>El teléfono no pudo guardar su clave.</translation>
-    </message>
-    <message>
-        <source>The phone could not save the group.</source>
-        <translation>El teléfono no pudo guardar el grupo.</translation>
     </message>
     <message>
         <source>The phone could not save the sheet.</source>
@@ -757,6 +761,14 @@
         <translation>Este dispositivo todavía no puede hacerlo.</translation>
     </message>
     <message>
+        <source>This device is already in a group.</source>
+        <translation>Este dispositivo ya está en un grupo.</translation>
+    </message>
+    <message>
+        <source>This device is in no group.</source>
+        <translation>Este dispositivo no está en ningún grupo.</translation>
+    </message>
+    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Esto no es una invitación de CBB.</translation>
     </message>
@@ -779,6 +791,10 @@
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>Esta acción rápida está desactivada en %1. Su usuario la activa allí con sudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>This text is too long.</source>
+        <translation>Este texto es demasiado largo.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -1171,16 +1187,8 @@
         <translation>Comprobar la clave de nuevo</translation>
     </message>
     <message>
-        <source>Connected to the hub %1 through the tunnel.</source>
-        <translation>Conectado al hub %1 por el túnel.</translation>
-    </message>
-    <message>
-        <source>Connected to the hub through the tunnel.</source>
-        <translation>Conectado al hub por el túnel.</translation>
-    </message>
-    <message>
-        <source>Connecting to the hub through the tunnel…</source>
-        <translation>Conectando con el hub por el túnel…</translation>
+        <source>Connecting to the hub…</source>
+        <translation>Conectando con el hub…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1255,10 +1263,6 @@
         <translation>Desactivar hasta que la active</translation>
     </message>
     <message>
-        <source>On the local network: syncing directly.</source>
-        <translation>Red local: sincroniza directamente.</translation>
-    </message>
-    <message>
         <source>Send an invitation</source>
         <translation>Enviar una invitación</translation>
     </message>
@@ -1299,6 +1303,14 @@
         <translation>Este dispositivo está silenciado: sus copias no llegan al grupo.</translation>
     </message>
     <message>
+        <source>Through the hub %1.</source>
+        <translation>A través del hub %1.</translation>
+    </message>
+    <message>
+        <source>Through your hub.</source>
+        <translation>A través de tu hub.</translation>
+    </message>
+    <message>
         <source>Turn Internet off</source>
         <translation>Desactivar Internet</translation>
     </message>
@@ -1319,8 +1331,8 @@
         <translation>Escribir el portapapeles en %1</translation>
     </message>
     <message>
-        <source>Waiting for the hub: open the app on the local network once, near a computer of the group.</source>
-        <translation>Esperando al hub: abre la app una vez en la red local del hub.</translation>
+        <source>Waiting for the hub.</source>
+        <translation>Esperando al hub.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1633,89 +1645,10 @@
     </message>
 </context>
 <context>
-    <name>RelayDialog</name>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>Encontrarse en este relé</translation>
-    </message>
-    <message>
-        <source>Meet at this relay?</source>
-        <translation>¿Encontrarse en este relé?</translation>
-    </message>
-    <message>
-        <source>The clipboard stays encrypted end to end between the devices: the relay cannot read it or pose as a device. It does learn, while the devices use it, which devices of the group are online and their internet addresses, and which of them talk to each other, when and how much they send. A hub of the group's own lets none of this out. Use a relay you run yourself, or one whose operator you trust with this.</source>
-        <translation>El portapapeles sigue cifrado de extremo a extremo entre los dispositivos: el relé no puede leerlo ni hacerse pasar por un dispositivo. Pero sí sabe, mientras los dispositivos lo usan, qué dispositivos del grupo están en línea y sus direcciones de internet, y cuáles hablan entre sí, cuándo y cuánto envían. Un hub propio del grupo no deja salir nada de esto. Usa un relé que gestiones tú, o uno cuyo operador te merezca esa confianza.</translation>
-    </message>
-</context>
-<context>
     <name>RelayPage</name>
-    <message>
-        <source>At the relay: no other device of the group is there now.</source>
-        <translation>En el relé: ahora no hay ningún otro dispositivo del grupo.</translation>
-    </message>
-    <message>
-        <source>At the relay; devices of the group there: %1.</source>
-        <translation>En el relé; dispositivos del grupo allí: %1.</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>Relé ciego</translation>
-    </message>
-    <message>
-        <source>Connecting to the relay…</source>
-        <translation>Conectando con el relé…</translation>
-    </message>
-    <message>
-        <source>For a group without a hub: the devices meet at the relay from the internet. Off by default.</source>
-        <translation>Para un grupo sin hub: los dispositivos se encuentran en el relé desde internet. Desactivado de forma predeterminada.</translation>
-    </message>
-    <message>
-        <source>Give the relay's address with its port and its key, as cbb relay prints them, or leave both empty.</source>
-        <translation>Indica la dirección del relé con su puerto y su clave, tal como los imprime cbb relay, o deja ambos vacíos.</translation>
-    </message>
-    <message>
-        <source>Meet at this relay</source>
-        <translation>Encontrarse en este relé</translation>
-    </message>
     <message>
         <source>Off</source>
         <translation>Desactivado</translation>
-    </message>
-    <message>
-        <source>Off: this phone meets nobody at a relay.</source>
-        <translation>Desactivado: este teléfono no se encuentra con nadie en un relé.</translation>
-    </message>
-    <message>
-        <source>Project server</source>
-        <translation>Servidor del proyecto</translation>
-    </message>
-    <message>
-        <source>Relay address, such as 198.51.100.9:8764</source>
-        <translation>Dirección del relé, como 198.51.100.9:8764</translation>
-    </message>
-    <message>
-        <source>Relay key, 44 characters</source>
-        <translation>Clave del relé, 44 caracteres</translation>
-    </message>
-    <message>
-        <source>Renew the group's keys for sync over the internet</source>
-        <translation>Renovar las claves del grupo para sincronizar por internet</translation>
-    </message>
-    <message>
-        <source>The group's keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device's key.</source>
-        <translation>Las claves del grupo para sincronizar por internet han caducado: su relé y sus hubs no aceptan ningún dispositivo hasta que este teléfono las renueve con la clave del dispositivo principal.</translation>
-    </message>
-    <message>
-        <source>The group's main device sets the relay for every device; this phone meets the others there while sync over the internet is on.</source>
-        <translation>El dispositivo principal del grupo configura el relé para todos los dispositivos; este teléfono se encuentra allí con los demás mientras la sincronización por internet está activada.</translation>
-    </message>
-    <message>
-        <source>Waiting: the relay works while the app syncs.</source>
-        <translation>Esperando: el relé funciona mientras la app sincroniza.</translation>
-    </message>
-    <message>
-        <source>Your own server</source>
-        <translation>Tu propio servidor</translation>
     </message>
 </context>
 <context>
@@ -1778,10 +1711,6 @@
     <message>
         <source>As the phone</source>
         <translation>Como el teléfono</translation>
-    </message>
-    <message>
-        <source>Blind relay</source>
-        <translation>Relé ciego</translation>
     </message>
     <message>
         <source>Change the admin PIN</source>
@@ -1943,18 +1872,6 @@
         <translation>%1 no es un dispositivo de este grupo.</translation>
     </message>
     <message>
-        <source>A change of the group's main device is on its way.</source>
-        <translation>Está en camino un cambio del dispositivo principal del grupo.</translation>
-    </message>
-    <message>
-        <source>A copy waits until this device learns which device sent it.</source>
-        <translation>Una copia espera hasta que este dispositivo sepa qué dispositivo la envió.</translation>
-    </message>
-    <message>
-        <source>Add a phone or a computer.</source>
-        <translation>Añade un teléfono o un ordenador.</translation>
-    </message>
-    <message>
         <source>Also</source>
         <translation>Además</translation>
     </message>
@@ -1963,36 +1880,16 @@
         <translation>Un error detuvo el grupo en este dispositivo.</translation>
     </message>
     <message>
-        <source>Ask the group's owner to let it have secrets.</source>
-        <translation>Pide al propietario del grupo que le permita recibir secretos.</translation>
-    </message>
-    <message>
         <source>Ask the group's owner to restore its rights.</source>
         <translation>Pide al propietario del grupo que le devuelva sus derechos.</translation>
-    </message>
-    <message>
-        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
-        <translation>Bloqueados hasta que decida el dispositivo principal: %1. Dos administradores los admitieron de forma distinta.</translation>
     </message>
     <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 está disponible.</translation>
     </message>
     <message>
-        <source>Check that the hub is on and online.</source>
-        <translation>Comprueba que el hub está encendido y conectado.</translation>
-    </message>
-    <message>
         <source>Check the address.</source>
         <translation>Comprueba la dirección.</translation>
-    </message>
-    <message>
-        <source>Check the internet connection; CBB tries again by itself.</source>
-        <translation>Comprueba la conexión a internet; CBB vuelve a intentarlo por sí solo.</translation>
-    </message>
-    <message>
-        <source>Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.</source>
-        <translation>Conéctalo una vez a la red local del hub con el hub encendido: después llegará al hub desde cualquier lugar.</translation>
     </message>
     <message>
         <source>Connected, but no other device of the group is online.</source>
@@ -2001,18 +1898,6 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>Días desde la última vez que este dispositivo encontró a su grupo: %1.</translation>
-    </message>
-    <message>
-        <source>Devices on the local network cannot connect to this one: %1.</source>
-        <translation>Los dispositivos de la red local no pueden conectarse a este: %1.</translation>
-    </message>
-    <message>
-        <source>Devices reach it over the internet after they connect once to its local network with Internet on.</source>
-        <translation>Los dispositivos llegan a él por internet después de conectarse una vez a su red local con Internet activado.</translation>
-    </message>
-    <message>
-        <source>Devices that connect over the internet may not reach it; CBB tries again by itself.</source>
-        <translation>Los dispositivos que se conectan por internet podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2027,32 +1912,12 @@
         <translation>Internet está activado, pero el grupo no tiene hub.</translation>
     </message>
     <message>
-        <source>Internet is on, but this device has not been on the hub's local network yet.</source>
-        <translation>Internet está activado, pero este dispositivo aún no ha estado en la red local del hub.</translation>
-    </message>
-    <message>
-        <source>Keep this device on near the group's other devices until it arrives.</source>
-        <translation>Mantén este dispositivo encendido cerca de los demás dispositivos del grupo hasta que llegue.</translation>
-    </message>
-    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Sal del grupo en este dispositivo y vuelve a unirte.</translation>
     </message>
     <message>
-        <source>Let CBB through this computer's firewall.</source>
-        <translation>Permite CBB en el cortafuegos de este ordenador.</translation>
-    </message>
-    <message>
-        <source>Make a new group and join your devices to it.</source>
-        <translation>Crea un grupo nuevo y une tus dispositivos a él.</translation>
-    </message>
-    <message>
         <source>Make one of your computers the hub, on its page in the app.</source>
         <translation>Haz que uno de tus ordenadores sea el hub, en su página de la app.</translation>
-    </message>
-    <message>
-        <source>Move the group to a new main device with the group's recovery key.</source>
-        <translation>Mueve el grupo a un nuevo dispositivo principal con la clave de recuperación del grupo.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2065,14 +1930,6 @@
     <message>
         <source>Offline: %1.</source>
         <translation>Sin conexión: %1.</translation>
-    </message>
-    <message>
-        <source>On the group's main device, decide in its alerts.</source>
-        <translation>En el dispositivo principal del grupo, decide en sus avisos.</translation>
-    </message>
-    <message>
-        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
-        <translation>En el dispositivo principal, admite tú el dispositivo, elimínalo o quita a uno de los dos administradores.</translation>
     </message>
     <message>
         <source>Restart this device. To see the cause, turn on Show error details.</source>
@@ -2103,20 +1960,8 @@
         <translation>La fecha o la hora no es correcta en este dispositivo o en otro del grupo.</translation>
     </message>
     <message>
-        <source>The forwarder does not take this hub.</source>
-        <translation>El reenviador no acepta este hub.</translation>
-    </message>
-    <message>
         <source>The group has records of a newer version.</source>
         <translation>El grupo tiene registros de una versión más nueva.</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets to this device.</source>
-        <translation>El grupo no envía secretos a este dispositivo.</translation>
-    </message>
-    <message>
-        <source>The group sends no secrets until its owner decides.</source>
-        <translation>El grupo no envía secretos hasta que su propietario decida.</translation>
     </message>
     <message>
         <source>The group sends nothing to this device.</source>
@@ -2139,38 +1984,6 @@
         <translation>Los registros del grupo detienen el intercambio.</translation>
     </message>
     <message>
-        <source>The group's recovery key was used twice, so the group stopped for good.</source>
-        <translation>La clave de recuperación del grupo se usó dos veces, así que el grupo se detuvo para siempre.</translation>
-    </message>
-    <message>
-        <source>The hub %1 does not answer.</source>
-        <translation>El hub %1 no responde.</translation>
-    </message>
-    <message>
-        <source>The list of the forwarders' entry points is out of date.</source>
-        <translation>La lista de puntos de entrada de los reenviadores está desactualizada.</translation>
-    </message>
-    <message>
-        <source>The main device's key signed two different histories, so the group stopped.</source>
-        <translation>La clave del dispositivo principal firmó dos historiales distintos, así que el grupo se detuvo.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>Los registros del dispositivo principal esperan registros que ningún dispositivo ha transmitido.</translation>
-    </message>
-    <message>
-        <source>The relay does not answer.</source>
-        <translation>El relé no responde.</translation>
-    </message>
-    <message>
-        <source>The tunnel to the hub %1 does not get through.</source>
-        <translation>El túnel al hub %1 no consigue pasar.</translation>
-    </message>
-    <message>
-        <source>This device and the group disagree about which device is the main one.</source>
-        <translation>Este dispositivo y el grupo no coinciden sobre cuál es el dispositivo principal.</translation>
-    </message>
-    <message>
         <source>This device is in no group.</source>
         <translation>Este dispositivo no está en ningún grupo.</translation>
     </message>
@@ -2183,28 +1996,12 @@
         <translation>Este dispositivo está silenciado: sus copias no llegan al grupo.</translation>
     </message>
     <message>
-        <source>This device is the hub, and no device has connected yet.</source>
-        <translation>Este dispositivo es el hub y aún no se ha conectado ningún dispositivo.</translation>
-    </message>
-    <message>
         <source>This device was removed from the group.</source>
         <translation>Este dispositivo se quitó del grupo.</translation>
     </message>
     <message>
-        <source>This device's rights as a trusted device are paused.</source>
-        <translation>Los derechos de este dispositivo como dispositivo de confianza están en pausa.</translation>
-    </message>
-    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>El chip de seguridad de este dispositivo no tiene la clave de su grupo.</translation>
-    </message>
-    <message>
-        <source>This is the group's only device.</source>
-        <translation>Este es el único dispositivo del grupo.</translation>
-    </message>
-    <message>
-        <source>This network may block tunnels: turn on Strict networks on the hub.</source>
-        <translation>Esta red puede bloquear túneles: activa Redes estrictas en el hub.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>
@@ -2223,24 +2020,12 @@
         <translation>Enciende otro dispositivo del grupo. Si este dispositivo se eliminó, sal del grupo en él.</translation>
     </message>
     <message>
-        <source>Turn on the group's other devices.</source>
-        <translation>Enciende los demás dispositivos del grupo.</translation>
-    </message>
-    <message>
         <source>Turn sync on.</source>
         <translation>Activa la sincronización.</translation>
     </message>
     <message>
-        <source>Two admins disagree about a device: the group waits for its main device.</source>
-        <translation>Dos administradores no coinciden sobre un dispositivo: el grupo espera a su dispositivo principal.</translation>
-    </message>
-    <message>
         <source>Unmute it from a trusted device of the group.</source>
         <translation>Quítale el silencio desde un dispositivo de confianza del grupo.</translation>
-    </message>
-    <message>
-        <source>Update CBB on a computer of the group.</source>
-        <translation>Actualiza CBB en un ordenador del grupo.</translation>
     </message>
     <message>
         <source>Update CBB on this device.</source>

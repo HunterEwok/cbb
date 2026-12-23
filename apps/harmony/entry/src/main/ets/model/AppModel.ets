@@ -17,7 +17,7 @@ import { Errors, Failure } from '../core/Errors';
 import { ensure, forget } from '../core/Keys';
 import { cardFailure, withCard } from '../common/YubiKey';
 import { Membership } from '../core/Membership';
-import { OS, osVersion, phoneName } from '../core/Phone';
+import { osVersion, phoneName } from '../core/Phone';
 import { t } from '../core/Text';
 import { Bugs } from './Bugs';
 import { Events } from './Events';
@@ -28,9 +28,9 @@ import { Keyboard } from './Keyboard';
 import { Device, levelOf, Member } from './Member';
 import { dropShare, queuedShares } from './ShareQueue';
 
-// The root's duties (the attestations, the next period of the server
-// keys) are due days ahead, so a look every few hours, and one a minute
-// after the member starts, once it reached its peers, is plenty.
+// The root's duty (what the phones' attestations show) is never urgent, so
+// a look every few hours, and one a minute after the member starts, once it
+// reached its peers, is plenty.
 const DUTIES_EVERY_MS: number = 6 * 3600 * 1000;
 const DUTIES_FIRST_MS: number = 60 * 1000;
 
@@ -49,12 +49,10 @@ export interface ChangePreview {
 }
 
 // What an admin's change answers that the pages read: the key level's
-// devices below it, how many attestations were recorded, the watch's
-// device ID in hex.
+// devices below it, how many attestations were recorded.
 export interface ManageAnswer {
   recorded?: number;
   below?: string[];
-  device?: string;
 }
 
 // What the process of a new group showed: its recovery sheet, or why it
@@ -181,8 +179,7 @@ export class AppModel {
       this.keep(Membership.of(device, group, false));
       this.startDuties();
     };
-    // Joined from afar: the engine reaches the hub through the invitation's
-    // guest tunnel, kept with the group, until the hub's offer comes.
+    // Joined from afar, through the group's hub.
     this.join.onJoined = (group: string, device: string) => {
       this.keep(Membership.of(device, group, false));
       this.startDuties();
@@ -371,7 +368,7 @@ export class AppModel {
 
   // An admin's change to a device (remove, rename, freeze, thaw,
   // make_admin) or command for it (mute, unmute, sync_on, sync_off; hub:
-  // an admin computer a hub through the project's forwarder), signed with
+  // an admin computer a hub over the internet), signed with
   // the group's key; forMinutes: how long a mute or a sync off lasts, 0 for
   // until undone. True once the change is in the records or the device took
   // the command.
@@ -723,18 +720,6 @@ export class AppModel {
     }
   }
 
-  // Makes the watch an admin as the root (devices.add_watch) with the admin
-  // key it made, key its SubjectPublicKeyInfo in base64: the watch's device
-  // ID in hex.
-  async addWatch(key: string, name: string): Promise<ManageAnswer | undefined> {
-    if (!this.isRoot()) {
-      return undefined;
-    }
-    const a = await this.runManage({ devicesAddWatch: { key: new Uint8Array(fromBase64(key)), name: name, os: OS } },
-      'watch: add');
-    return a !== undefined ? { device: hex(a.devicesAddWatch?.device?.id) } : undefined;
-  }
-
   // Sends an admin's request, which the group's key signs after the user's
   // consent. Shows a failure (quiet: only logs it) and answers undefined.
   private async runManage(request: cbb.api.v1.IRequest, what: string,
@@ -792,7 +777,7 @@ export class AppModel {
 
   // The root's duties, quietly: only the log says. It records what the
   // Android phones' attestations show (docs/protocol.md, section 17), with
-  // the revocation list, and signs the next period of the server keys.
+  // the revocation list.
   private async duties(): Promise<void> {
     if (this.busy || !this.isRoot() || !this.member.running) {
       return;
@@ -804,32 +789,6 @@ export class AppModel {
         Errors.log(`attest: recorded what ${recorded} attestations show`);
       }
     }
-    // The root key signs the next period of the group's server keys
-    // (docs/protocol.md, section 18) when it is due.
-    if (this.member.periodDue) {
-      if (await this.runManage({ hostPeriod: {} }, 'servers: period', true) !== undefined) {
-        Errors.log('servers: signed the next period of the server keys');
-        this.member.periodDue = false;
-      }
-    }
-  }
-
-  // The root sets the group's relay, where every device meets the others:
-  // the address with its key's pin, the project's with the key 'default',
-  // or none with both empty. Shows why not.
-  async setRelay(relay: string, key: string): Promise<boolean> {
-    if (!this.isRoot()) {
-      this.show(Errors.shown(new Failure(t('relay_by_root'), 'relay: only the root sets the group\'s relay')));
-      return false;
-    }
-    const relays: string[] = relay.length === 0 ? [] : key === 'default' ? ['default'] : [`${relay} ${key}`];
-    const a = await this.runManage({ awayRelays: { relays: relays, consent: true } }, 'relay');
-    if (a === undefined) {
-      return false;
-    }
-    Errors.log(relays.length > 0 ? `relay: the group meets at ${relay}` : 'relay: the group meets at no relay');
-    this.show('');
-    return true;
   }
 
   // Keeps next as the membership, or shows why it could not.

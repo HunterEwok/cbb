@@ -273,6 +273,12 @@ final class AppModelTests: XCTestCase {
         var refreshed = 0
         func refresh() async { refreshed += 1 }
         var devices: [AppModel.Computer] { computers + [.init(id: "me", name: "iPhone", online: true, role: "phone", isSelf: true, syncOff: syncOff)] }
+        /// Internet's switch, nil for a group that does not tell.
+        var internet: Bool?
+        func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])? {
+            internet.map { ($0, .atHome, nil, nil, []) }
+        }
+        func setAwayFromHome(_ on: Bool) async throws { internet = on }
         var syncOff: AppModel.Hold?
         func setSync(_ on: Bool, forMS: Int64) throws {
             syncOff = on ? nil : AppModel.Hold(ms: forMS > 0 ? Int64(Date().timeIntervalSince1970 * 1000) + forMS : 0)
@@ -541,8 +547,84 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(AppModel.describe(LiveGroup.Failure.unreachable, details: true).contains("unreachable"))
     }
 
+    /// What CBB does not do yet is said as such, by the engine's code, and
+    /// the code stands in the details; any other refusal has the general
+    /// text.
+    func testDescribeNotYet() {
+        for code in ["bus/not_built", "engine/not_written"] {
+            let e = Engine.Failure(code: code, kind: .refused, message: "CBB cannot do this yet.", details: "x")
+            XCTAssertEqual(AppModel.describe(e, details: false), String(localized: "CBB cannot do this yet.", bundle: .app))
+            XCTAssertTrue(AppModel.describe(e, details: true).contains(code))
+        }
+        let own = [
+            "clip/too_long": String(localized: "This text is too long.", bundle: .app),
+            "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app),
+            "group/already": String(localized: "This device is already in a group.", bundle: .app),
+            "group/none": String(localized: "This device is in no group.", bundle: .app),
+            "away/consent": String(localized: "Allow sync over the internet first.", bundle: .app),
+        ]
+        for (code, text) in own {
+            XCTAssertEqual(AppModel.describe(Engine.Failure(code: code, kind: .refused, message: "no"), details: false), text, code)
+        }
+        let other = Engine.Failure(code: "group/unheard", kind: .refused, message: "no")
+        XCTAssertEqual(AppModel.describe(other, details: false), String(localized: "Something went wrong. Try again.", bundle: .app))
+    }
+
+    /// The arrow keys go through the devices by one and stop at the ends.
+    func testArrowSteps() {
+        let ids = ["a", "b", "c"]
+        XCTAssertEqual(ArrowKeys.step(1, from: "a", in: ids), "b")
+        XCTAssertEqual(ArrowKeys.step(-1, from: "b", in: ids), "a")
+        XCTAssertEqual(ArrowKeys.step(1, from: "c", in: ids), "c")
+        XCTAssertEqual(ArrowKeys.step(-1, from: "a", in: ids), "a")
+        XCTAssertEqual(ArrowKeys.step(1, from: nil, in: ids), "a")
+        XCTAssertEqual(ArrowKeys.step(-1, from: "gone", in: ids), "c")
+        XCTAssertNil(ArrowKeys.step(1, from: nil, in: [String]()))
+    }
+
+    /// Each key has one command, before the system's own, and a command is
+    /// one step; from right to left the arrows change sides.
+    @MainActor func testArrowKeys() throws {
+        let view = ArrowKeys.KeysView()
+        XCTAssertEqual(view.keyCommands, [])
+        (view.arrows, view.escape) = (true, true)
+        let keys = try XCTUnwrap(view.keyCommands)
+        XCTAssertEqual(Set(keys.map(\.input)).count, 5)
+        XCTAssertEqual(keys.count, 5)
+        XCTAssertTrue(keys.allSatisfy(\.wantsPriorityOverSystemBehavior))
+        var steps: [Int] = [], closed = 0
+        view.move = { steps.append($0) }
+        view.close = { closed += 1 }
+        for key in keys.dropLast() { view.arrow(key) }
+        XCTAssertEqual(steps, [-1, -1, 1, 1])
+        view.mirrored = true
+        steps = []
+        for key in keys.dropLast() { view.arrow(key) }
+        XCTAssertEqual(steps, [1, -1, -1, 1])
+        view.escaped(keys[4])
+        XCTAssertEqual(closed, 1)
+    }
+
+    /// CBB off and on again leaves Internet where it was (HM5, HM7), and
+    /// the symbol at the bottom of Home follows both (HM22).
+    func testConnection() async {
+        let g = FakeGroup()
+        g.hasGroup = true
+        g.internet = true
+        let m = AppModel(group: g, defaults: freshDefaults())
+        await m.setAway(true)
+        XCTAssertEqual(m.connection, .good)
+        m.turnSync(false)
+        XCTAssertEqual(m.connection, .off)
+        XCTAssertEqual(g.internet, true)
+        m.turnSync(true)
+        XCTAssertEqual(m.connection, .good)
+        await m.setAway(false)
+        XCTAssertEqual(m.connection, .local)
+    }
+
     func testThemes() {
-        XCTAssertEqual(Tokens.themes.count, 11)
+        XCTAssertEqual(Tokens.themes.count, 12)
         XCTAssertEqual(Tokens.themes[0].name, "board")
         let first = Tokens.themes[0]
         XCTAssertEqual(Appearance.system.palette(first.name, for: .dark), first.dark)
@@ -643,26 +725,41 @@ final class AppModelTests: XCTestCase {
         s.away = .connected
         s.sync = false
         s.group = "tag"
+        s.dark = false
+        s.why = [WhyReason(code: "muted", level: "warn", untilMS: 1, device: "mac", devices: ["pi"], value: "2", detail: "x")]
         XCTAssertEqual(WatchState(s.data), s)
         XCTAssertNil(WatchState([:]))
     }
 
-    /// An admin watch does what the phone's card offers, of what it signs,
-    /// but removes no admin and leaves the main device and watches alone
-    /// (D-140).
-    func testWatchCan() {
-        var mac = AppModel.Computer(id: "a", name: "mac", online: true)
-        mac.may = ["rename", "remove", "mute", "make_hub", "make_admin"]
-        XCTAssertEqual(WatchLink.watchCan(mac), ["make_hub", "mute", "remove"])
-        mac.admin = true
-        mac.may = ["remove", "mute", "freeze", "take_admin"]
-        XCTAssertEqual(WatchLink.watchCan(mac), ["freeze", "mute"])
-        var root = AppModel.Computer(id: "r", name: "iphone", online: true)
-        (root.isRoot, root.may) = (true, ["mute"])
-        XCTAssertNil(WatchLink.watchCan(root))
-        var watch = AppModel.Computer(id: "w", name: "watch", online: true)
-        (watch.role, watch.may) = ("watch", ["remove", "make_admin"])
-        XCTAssertNil(WatchLink.watchCan(watch))
+    /// The watch is online to itself whatever the iPhone last said, and the
+    /// iPhone while the two reach each other; the others are as it said.
+    func testWatchMarksOnline() {
+        var s = WatchState()
+        s.devices = [
+            .init(id: "phone", name: "iphone", symbol: "iphone", online: true, phone: true),
+            .init(id: "watch", name: "watch", symbol: "applewatch", online: false),
+            .init(id: "mac", name: "mac", symbol: "laptopcomputer", online: true),
+            .init(id: "pi", name: "pi", symbol: "cpu", online: false),
+        ]
+        s.mark(own: "watch", reachable: false)
+        XCTAssertEqual(s.devices.map(\.online), [false, true, true, false])
+        s.mark(own: "watch", reachable: true)
+        XCTAssertEqual(s.devices.map(\.online), [true, true, true, false])
+        s.mark(own: nil, reachable: true)
+        XCTAssertEqual(s.devices.map(\.online), [true, true, true, false])
+    }
+
+    /// The watch shows the symbol of the iPhone's Home (HM22).
+    func testWatchConnection() {
+        var s = WatchState()
+        (s.sync, s.away) = (true, .connected)
+        XCTAssertEqual(s.connection, .good)
+        s.away = .off
+        XCTAssertEqual(s.connection, .local)
+        s.why = [WhyReason(code: "muted", level: "warn")]
+        XCTAssertEqual(s.connection, .trouble)
+        s.sync = false
+        XCTAssertEqual(s.connection, .off)
     }
 
     /// The watch lists the devices in no collection first, then each
