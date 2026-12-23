@@ -308,6 +308,133 @@ fn off_and_on() {
     assert!(matches!(acts(&mut l)[..], [Act::Dial(..)]));
 }
 
+/// What the bus named and nothing proved are few connections, for a short
+/// time, whatever comes over them; and they keep nobody out.
+#[test]
+fn an_unproven_connection_has_little_room() {
+    let device = |n: u32| DeviceId([n.to_be_bytes(); 8].concat().try_into().unwrap());
+    let mut l = Links::default();
+    let connect = |l: &mut Links, now: u64, n: u32, d: DeviceId| {
+        let from = IpAddr::V4(Ipv4Addr::from(0x0a00_0000 + n));
+        let c = l.accepted(from).unwrap();
+        assert!(l.opened(now, c, [n.to_be_bytes(); 8].concat().try_into().unwrap()));
+        whose(l, now, c, d, false);
+        c
+    };
+    let live = |l: &Links| l.links.len();
+    // One device: from an address each, then from one address.
+    let first = connect(&mut l, 0, 1, B);
+    for n in 2..200 {
+        connect(&mut l, 1, n, B);
+        assert!(live(&l) <= MAX_UNPROVEN_OF_ONE);
+    }
+    assert!(!l.links.contains_key(&first), "the oldest one goes");
+    let honest = connect(&mut l, 2, 200, B);
+    for _ in 0..50 {
+        connect(&mut l, 3, 201, B);
+    }
+    assert!(l.links.contains_key(&honest), "one address takes only its own places");
+    // Many devices from one address, then from as many.
+    for n in 0..50 {
+        connect(&mut l, 4, 300, device(1000 + n));
+    }
+    assert!(
+        l.links.values().filter(|l| l.from == Some(IpAddr::V4(Ipv4Addr::from(0x0a00_0000 + 300)))).count()
+            <= MAX_UNPROVEN_FROM_ONE
+    );
+    for n in 0..500 {
+        connect(&mut l, 5, 1000 + n, device(2000 + n));
+        assert!(live(&l) <= MAX_UNPROVEN);
+    }
+    // A sign of life every second keeps none of them.
+    let last = connect(&mut l, 6, 5000, B);
+    for second in 0..PROOF_MS / 1000 {
+        let now = second * 1000 + 5;
+        let all: Vec<Conn> = l.links.keys().copied().collect();
+        all.into_iter().for_each(|c| l.came(now, c, &frame(b"")));
+        l.tick(now);
+        assert!(l.links.contains_key(&last), "at {now}");
+    }
+    l.tick(PROOF_MS + 6);
+    assert_eq!(live(&l), 0);
+    assert!(acts(&mut l).contains(&Act::Close(last, Why::Stranger)));
+
+    // The proof lifts all of it.
+    let c = connect(&mut l, 100_000, 1, B);
+    assert!(!whose(&mut l, 100_001, c, B, true));
+    for n in 0..200 {
+        l.came(100_002 + n * 5_000, c, &frame(&vec![1; 10_000]));
+        l.receive().unwrap();
+        l.tick(100_002 + n * 5_000);
+    }
+    assert_eq!(live(&l), 1);
+}
+
+/// Before the proof a host may send one long message, and nobody much.
+#[test]
+fn what_an_unproven_end_may_send() {
+    let named = |l: &mut Links| {
+        let c = taken(l, 0, 1);
+        whose(l, 0, c, B, false);
+        c
+    };
+    let mut l = Links::default();
+    let c = named(&mut l);
+    l.came(1, c, &frame(&vec![1; MAX_MESSAGE]));
+    assert!(l.is_full(c));
+    assert_eq!(received(&mut l).len(), 1);
+    assert!(!l.is_full(c));
+    l.came(2, c, &frame(&vec![1; MAX_MESSAGE]));
+    assert_eq!(received(&mut l).len(), 1);
+    l.came(3, c, &1u32.to_be_bytes());
+    assert!(acts(&mut l).contains(&Act::Close(c, Why::Broken)));
+
+    let c = named(&mut l);
+    for _ in 0..MAX_UNPROVEN_MESSAGES {
+        l.came(1, c, &frame(b"m"));
+    }
+    assert_eq!(received(&mut l).len(), MAX_UNPROVEN_MESSAGES);
+    l.came(1, c, &frame(b"m"));
+    assert!(acts(&mut l).contains(&Act::Close(c, Why::Broken)));
+}
+
+/// Places that prove nothing hold up neither the others nor the place where
+/// the device was before.
+#[test]
+fn unproven_places_leave_room() {
+    let mut l = Links::default();
+    l.found(0, "b", place(2));
+    l.tick(0);
+    let [Act::Dial(b, _)] = acts(&mut l)[..] else { panic!("no dial") };
+    l.opened(0, b, [1; 32]);
+    whose(&mut l, 0, b, B, true);
+    l.closed(40_000, b);
+    // Somebody else repeats what B said.
+    let c = taken(&mut l, 40_000, 2);
+    whose(&mut l, 40_000, c, B, false);
+    l.tick(41_000);
+    assert!(matches!(acts(&mut l)[..], [Act::Dial(..)]), "B's own place");
+
+    let mut l = Links::default();
+    for n in 0..200 {
+        l.found(0, &alloc::format!("{n}"), place(3));
+    }
+    let (mut now, mut dialed) = (0, 0);
+    while now < 10 * PROOF_MS {
+        l.tick(now);
+        for a in acts(&mut l) {
+            if let Act::Dial(c, _) = a {
+                dialed += 1;
+                l.opened(now, c, [u8::try_from(dialed % 251).unwrap(); 32]);
+                whose(&mut l, now, c, DeviceId([u8::try_from(dialed % 199).unwrap(); 32]), false);
+            }
+        }
+        assert!(l.links.len() <= MAX_UNPROVEN);
+        now += 500;
+    }
+    assert!(dialed >= 200, "every place had its turn");
+}
+
 /// One end of a pair in [`every_order_leaves_one`].
 struct End {
     links: Links,

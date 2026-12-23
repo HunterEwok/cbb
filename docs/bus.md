@@ -108,6 +108,10 @@ group the bus proves. `cbb_core::bus::link` has the rules, `lan.rs` the sockets 
 - **Whose a connection is.** An announcement names a device; anybody who heard it can repeat it. The
   first packet that opens under the keys of the session proves the device. Only then is it online.
   Until then a message to it goes over every connection that names it.
+- **Before the proof** a connection has 60 seconds, 64 messages and 512 KiB, whatever keeps it busy.
+  Of those that others made there are at most 4 of one device, 8 from one address and 64 in all, and
+  as many of its own; the next one takes the place of the oldest one from the address that has the
+  most. While the host is away nothing is proven, and the devices connect again each minute.
 - **One connection** stays between two devices that connected to each other: the one whose
   certificate has the lesser SHA-256. The other one ends after 2 seconds.
 - **Connecting.** The caller names places, up to 1,024, each with up to 8 addresses (`host.found`,

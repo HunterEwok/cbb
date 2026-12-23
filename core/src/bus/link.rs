@@ -12,7 +12,8 @@
 //!
 //! 1. It took an announcement of a device that came over the connection. The
 //!    announcement is signed, but whoever heard it once can send it again. The
-//!    connection serves the device while there is no better one.
+//!    connection serves the device while there is no better one, for a short
+//!    time and among few.
 //! 2. It opened a packet that came over the connection. Only the device
 //!    itself makes one, and only once. Now the connection is proven to be its.
 //!
@@ -23,6 +24,7 @@ use alloc::borrow::ToOwned;
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::string::String;
 use alloc::vec::Vec;
+use core::cmp::Reverse;
 use core::net::{IpAddr, SocketAddr};
 
 use crate::bus::DeviceId;
@@ -50,6 +52,17 @@ const MAX_STRANGE_MESSAGES: usize = 8;
 /// and those of them from one address.
 pub const MAX_STRANGERS: usize = 16;
 pub const MAX_STRANGERS_OF_ONE: usize = 4;
+/// The connections whose device the bus named and nothing proved yet, of
+/// those others made and of those this device made, and among them those of
+/// one device and those from one address. The next one takes the place of
+/// another.
+pub const MAX_UNPROVEN: usize = 64;
+pub const MAX_UNPROVEN_OF_ONE: usize = 4;
+pub const MAX_UNPROVEN_FROM_ONE: usize = 8;
+/// What an end may send before the proof: a host may have the whole way for
+/// this device, which opens no packet before it has taken that.
+const MAX_UNPROVEN_MESSAGES: usize = 64;
+const MAX_UNPROVEN_BYTES: usize = 2 * MAX_MESSAGE;
 /// All connections, the places on the network to dial, and the dials at once.
 const MAX_LINKS: usize = 1024;
 const MAX_FOUND: usize = 1024;
@@ -62,6 +75,9 @@ const MAX_UNWRITTEN: usize = 4 << 20;
 
 /// How long an end may be unknown.
 const STRANGER_MS: u64 = 10_000;
+/// How long the proof may take. A session needs a few messages; with the
+/// host away there is no proof, and the end that dialed comes again.
+const PROOF_MS: u64 = 60_000;
 /// Who wrote nothing for this long writes an empty frame.
 const PING_MS: u64 = 5_000;
 /// A connection silent for this long is over, and sooner when the same device
@@ -96,7 +112,7 @@ pub enum Act {
 /// Why this device closed a connection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Why {
-    /// The other end is no device of the group the bus knows.
+    /// The other end did not show, or not prove, a device of the group.
     Stranger,
     /// Nothing came for too long.
     Silent,
@@ -147,7 +163,9 @@ struct Link {
     wrote: u64,
     /// The start of the next frame.
     part: Vec<u8>,
+    /// What came before the proof.
     messages: usize,
+    bytes: usize,
     unread: usize,
     unwritten: usize,
 }
@@ -166,6 +184,7 @@ impl Link {
             wrote: 0,
             part: Vec::new(),
             messages: 0,
+            bytes: 0,
             unread: 0,
             unwritten: 0,
         }
@@ -173,6 +192,19 @@ impl Link {
 
     fn is_open(&self) -> bool {
         self.tag.is_some()
+    }
+
+    /// Whether the next message, of `length` bytes, is more than an end may
+    /// send that proved nothing.
+    fn is_too_much(&mut self, length: usize) -> bool {
+        if self.proven {
+            return length > MAX_MESSAGE;
+        }
+        let (long, messages, bytes) = match self.device {
+            None => (MAX_STRANGE_MESSAGE, MAX_STRANGE_MESSAGES, MAX_UNPROVEN_BYTES),
+            Some(_) => (MAX_MESSAGE, MAX_UNPROVEN_MESSAGES, MAX_UNPROVEN_BYTES),
+        };
+        length > long || self.messages >= messages || self.bytes.saturating_add(length) > bytes
     }
 
     /// Whether it carries what is sent to `device`.
@@ -318,20 +350,17 @@ impl Links {
         l.heard = now;
         l.part.extend_from_slice(bytes);
         let mut broken = false;
-        while let Some((head, rest)) = l.part.split_first_chunk::<HEAD>() {
+        while let Some((head, _)) = l.part.split_first_chunk::<HEAD>() {
             let length = usize::try_from(u32::from_be_bytes(*head)).unwrap_or(usize::MAX);
-            let strange = l.device.is_none();
-            if length > if strange { MAX_STRANGE_MESSAGE } else { MAX_MESSAGE } {
+            // Before the message is there, so that nobody has it kept.
+            if length > 0 && l.is_too_much(length) {
                 broken = true;
                 break;
             }
-            let Some(message) = rest.get(..length) else { break };
+            let Some(message) = l.part.get(HEAD..HEAD.saturating_add(length)) else { break };
             if !message.is_empty() {
                 l.messages = l.messages.saturating_add(1);
-                if strange && l.messages > MAX_STRANGE_MESSAGES {
-                    broken = true;
-                    break;
-                }
+                l.bytes = l.bytes.saturating_add(length);
                 l.unread = l.unread.saturating_add(length);
                 self.inbox.push_back((conn, message.to_vec()));
             }
@@ -343,9 +372,10 @@ impl Links {
     }
 
     /// Whether the caller waits before it reads more of `conn`: the bus has
-    /// not taken what came.
+    /// not taken what came. Before the proof that is little, so that a device
+    /// that sends much at once is proven before it sent too much.
     pub fn is_full(&self, conn: Conn) -> bool {
-        self.links.get(&conn).is_some_and(|l| l.unread >= MAX_UNREAD)
+        self.links.get(&conn).is_some_and(|l| l.unread >= if l.proven { MAX_UNREAD } else { MAX_STRANGE_MESSAGE })
     }
 
     /// The network took `length` bytes of [`Act::Write`].
@@ -457,6 +487,9 @@ impl Links {
         if let Some(f) = place.as_ref().and_then(|name| self.found.get_mut(name)) {
             f.device = Some(device);
         }
+        if new && !proven {
+            self.make_room(now, c);
+        }
         let best = self.way(&device);
         for (other, l) in &mut self.links {
             if l.proven && l.serves(&device) && Some(*other) != best {
@@ -472,6 +505,35 @@ impl Links {
             let _ = self.write(now, c, &m);
         }
         new
+    }
+
+    /// Ends the connections that are too many beside `conn`, which the bus just
+    /// gave a device without a proof. The address that has the most of them
+    /// loses its oldest one, so that one address takes nobody else's place.
+    fn make_room(&mut self, now: u64, conn: Conn) {
+        let Some(new) = self.links.get(&conn) else { return };
+        let (device, from, dialed) = (new.device.map(|(d, _)| d), new.from, new.dialed.is_some());
+        let shared = from.is_none_or(|a| a.is_loopback());
+        for most in [MAX_UNPROVEN_OF_ONE, MAX_UNPROVEN_FROM_ONE, MAX_UNPROVEN] {
+            let counts = |l: &Link| match most {
+                MAX_UNPROVEN_OF_ONE => l.device.is_some_and(|(d, _)| Some(d) == device),
+                MAX_UNPROVEN_FROM_ONE => !shared && l.from == from,
+                _ => true,
+            };
+            let unproven = self.links.iter().filter(|(_, l)| !l.proven && l.dialed.is_some() == dialed);
+            let among: Vec<(Conn, Option<IpAddr>, u64)> = unproven
+                .filter(|(_, l)| counts(l))
+                .filter_map(|(c, l)| l.device.map(|(_, since)| (*c, l.from, since)))
+                .collect();
+            if among.len() <= most {
+                continue;
+            }
+            let share = |a: &Option<IpAddr>| among.iter().filter(|(_, b, _)| a == b).count();
+            let out = among.iter().max_by_key(|(c, a, since)| (share(a), Reverse((*since, *c))));
+            if let Some((c, _, _)) = out {
+                self.close(now, *c, Why::Stranger);
+            }
+        }
     }
 
     /// Closes every connection and makes none until [`Links::turn_on`].
@@ -535,7 +597,11 @@ impl Links {
         }
         let mut beside = self.links.values().filter(|o| o.tag != l.tag && o.serves(&device)).peekable();
         let silent = if beside.peek().is_some() { SILENT_BESIDE_MS } else { SILENT_MS };
-        let silent = (l.heard.saturating_add(silent), Why::Silent);
+        let mut silent = (l.heard.saturating_add(silent), Why::Silent);
+        if !l.proven {
+            let proof = (since.saturating_add(PROOF_MS), Why::Stranger);
+            silent = [silent, proof].into_iter().min_by_key(|e| e.0).unwrap_or(silent);
+        }
         // A proven one that said something since is alive, and is the one.
         let given_up = since.saturating_add(DOUBLE_MS);
         let alive = |o: &Link| o.proven && o.heard.saturating_add(SILENT_BESIDE_MS) > given_up;
@@ -545,14 +611,17 @@ impl Links {
         Some(silent)
     }
 
-    /// The places without a connection whose device is not reached either.
+    /// The places without a connection whose device has proven none either.
     fn waiting(&self) -> impl Iterator<Item = (&String, &Found)> {
-        self.found.iter().filter(|(_, f)| f.conn.is_none() && f.device.is_none_or(|d| self.way(&d).is_none()))
+        let has = |d: DeviceId| self.links.values().any(|l| l.proven && l.serves(&d));
+        self.found.iter().filter(move |(_, f)| f.conn.is_none() && !f.device.is_some_and(has))
     }
 
     fn may_dial(&self) -> bool {
-        let dials = self.links.values().filter(|l| l.dialed.is_some() && !l.is_open()).count();
-        self.on && dials < MAX_DIALS && self.links.len() < MAX_LINKS
+        let dialed = || self.links.values().filter(|l| l.dialed.is_some());
+        let room = dialed().filter(|l| !l.is_open()).count() < MAX_DIALS
+            && dialed().filter(|l| !l.proven).count() < MAX_UNPROVEN;
+        self.on && room && self.links.len() < MAX_LINKS
     }
 
     fn dial(&mut self, now: u64) {
