@@ -1291,10 +1291,9 @@ jobs:
           # The hub's server has a user of its own and answers the service's only.
           systemctl is-active -q cbb-hub.socket
           test "$(id -Gn cbb-hub)" = cbb-hub
-          cp .github/hubserver.py "$RUNNER_TEMP/hubserver.py"
-          chmod 0755 "$RUNNER_TEMP"
-          sudo -u cbb python3 "$RUNNER_TEMP/hubserver.py" /run/cbb-hub.sock closed || { journalctl -u 'cbb-hub@*' --no-pager; exit 1; }
-          sudo -u nobody python3 "$RUNNER_TEMP/hubserver.py" /run/cbb-hub.sock refused
+          cp .github/hubserver.py /tmp/hubserver.py
+          sudo -u cbb python3 /tmp/hubserver.py /run/cbb-hub.sock closed || { journalctl -u 'cbb-hub@*' --no-pager; exit 1; }
+          sudo -u nobody python3 /tmp/hubserver.py /run/cbb-hub.sock refused
           test "$(sudo stat -c '%U %a' /var/lib/cbb-hub)" = "cbb-hub 700"
           # A CBB_INTERFACES line set by hand survives the next install.
           dev=$(ip route show default | awk '{print $5; exit}')
