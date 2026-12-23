@@ -44,7 +44,8 @@ const ENTROPY: usize = 64;
 /// A message whose packets stopped coming is given up after this long.
 const STALLED_MS: u64 = 30_000;
 /// A session begins again after this long, and after twice the time when the
-/// try before came to nothing.
+/// try before came to nothing. A message whose record was not written is taken
+/// again after it.
 const BEGIN_AGAIN_MS: u64 = 60_000;
 /// The longest such time of a device without a session.
 const UNBEGUN_MS: u64 = 10 * 60_000;
@@ -312,6 +313,11 @@ pub struct Node<'m> {
     begin_again: Option<u64>,
     /// When it did so last, or will, and how long it waited for that.
     tried: Option<(u64, u64)>,
+    /// Whether a record failed to be written since the last message was taken.
+    unwritten: bool,
+    /// The message whose record could not be written, and when the core gets
+    /// it once more: its sender may say it once in a session only.
+    again: Option<(u64, Address, Vec<u8>)>,
     kept: BTreeMap<DeviceId, Kept>,
     /// Whether the core was given packets since it had nothing to send.
     fed: bool,
@@ -365,6 +371,8 @@ impl<'m> Node<'m> {
             able: false,
             begin_again: None,
             tried: None,
+            unwritten: false,
+            again: None,
             kept: BTreeMap::new(),
             fed: false,
             hosted: records.iter().find_map(|(name, bytes)| hosted(*name, bytes)),
@@ -583,8 +591,9 @@ impl<'m> Node<'m> {
             }
         }
         while self.happened.is_empty()
-            && let Some((from, message)) = self.parts.transport.receive()
+            && let Some((from, message)) = self.next_message(now)
         {
+            self.unwritten = false;
             let length = u64::try_from(message.len()).unwrap_or(u64::MAX);
             match self.core.receive(now, &from, length, 0, &message) {
                 // A message the bus discards is normal on a network anybody
@@ -598,6 +607,9 @@ impl<'m> Node<'m> {
                 }
             }
             self.pump(now)?;
+            if self.unwritten {
+                self.again = Some((now.saturating_add(BEGIN_AGAIN_MS), from, message));
+            }
         }
         if self.core.poll_deadline().ok().flatten().is_some_and(|d| d <= now) {
             let r = self.core.handle_timeout(now);
@@ -624,7 +636,17 @@ impl<'m> Node<'m> {
         let bus = self.core.poll_deadline();
         let bus = self.check("ask for the next deadline", bus)?;
         let stalled = self.incoming.iter().map(|i| self.stalls(i)).min();
-        Ok(bus.into_iter().chain(stalled).chain(self.begin_again).min())
+        let again = self.again.as_ref().map(|(at, ..)| *at);
+        Ok(bus.into_iter().chain(stalled).chain(self.begin_again).chain(again).min())
+    }
+
+    /// The next message for the core: one whose record could not be written,
+    /// when its time has come, or what the transport has.
+    fn next_message(&mut self, now: u64) -> Option<(Address, Vec<u8>)> {
+        match self.again.take_if(|(at, ..)| *at <= now) {
+            Some((_, from, message)) => Some((from, message)),
+            None => self.parts.transport.receive(),
+        }
     }
 
     /// The device whose announcement of a later epoch `message` is. Anybody
@@ -718,6 +740,7 @@ impl<'m> Node<'m> {
                     self.say(&format!("{error}"));
                     self.record_error.get_or_insert(error);
                     self.unbegun |= begins;
+                    self.unwritten |= !begins;
                     self.core.confirm_store(id, Status::StorageFailed.value(), e.code)
                 }
             };

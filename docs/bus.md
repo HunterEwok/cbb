@@ -222,6 +222,10 @@ bus that it was removed. After that nobody on the local network answers it. A de
 one of its group for 14 days says so with the reason `not_met`; the person turns on another device,
 or leaves the group on this one. The host does not say it of itself.
 
+The host says a removal in two answers, each once in a session of its own, and the bus repeats none
+of them. If one is lost, or the power goes before the device wrote that it was removed, it learns of
+it in the next session, up to 24 hours later. Nobody of the group hears it meanwhile.
+
 A device that did not meet the host since a removal has the old secret as its present one. Until it does, the
 removed device recognizes it.
 
@@ -304,6 +308,9 @@ When the device key refuses to sign the answer to another device, the two do not
 bus makes no other answer in that session. The session goes on for the devices that do. The device
 begins a new one only when the key signs again, which another signature shows or the platform says
 (`Signer::back`): a minute later, then after twice the time, up to an hour.
+
+A message whose record is not written is given to the bus again a minute later, until the record is
+there.
 
 A group that changes just while two members begin a pipe can keep them apart until the next session
 of either: the bus of one discards the answer of the other as one of an earlier group state, and makes

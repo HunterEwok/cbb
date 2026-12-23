@@ -586,6 +586,8 @@ All notable changes to cbb are documented in this file. The format follows
     after a minute, then more seldom, at least every ten minutes. It waited for a restart.
   - Two devices hear each other again soon after the key of one of them, which refused to sign its
     answer to the other, signs again. They waited for the next session.
+  - A device that could not write that it was removed, or that its group is closed, tries again a
+    minute later. It stayed in the group for up to a day.
   - A signature that the person confirms after its session ended does not stop the core.
   - A device that was removed, or whose group was closed, starts and says so. Its start failed.
   - The host of a closed group repeats that it is closed until each device has heard it.

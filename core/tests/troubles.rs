@@ -450,3 +450,66 @@ fn an_old_word_that_comes_late_does_not_turn_the_exchange_off() {
     g.settle();
     reaches(&mut g, HOST, ONE);
 }
+
+/// A device is removed, or its group is closed, and the one record of it is
+/// not written. The host says it once in a session only, so the device takes
+/// the same message again.
+#[test]
+fn a_device_learns_that_the_group_is_over_when_the_record_of_it_fails_once() {
+    for (device, over) in [(ONE, StopReason::Removed), (HOST, StopReason::GroupClosed)] {
+        let mut g = Group::with(&[HOST, ONE, TWO]);
+        if over == StopReason::Removed {
+            // The bus approves nothing before the first change of the key.
+            g.change_owner_key(1);
+            g.start(HOST).unwrap();
+            g.pass(MINUTE);
+            g.stop(HOST);
+            let id = g.ids[ONE];
+            g.owner(Change::Remove(id)).unwrap();
+            g.records[device].slip(0, 5);
+            g.start(HOST).unwrap();
+        } else {
+            let closure = g.closure();
+            g.records[device].slip(0, 5);
+            g.give(HOST, &closure);
+        }
+        g.pass(10_000);
+        assert!(!g.records[device].slips(), "{over:?}: a record failed");
+        assert_ne!(g.member(device).waiting(), Some(Waiting::Stopped(over)));
+        g.pass(MINUTE);
+        assert_eq!(g.member(device).waiting(), Some(Waiting::Stopped(over)), "{}", g.log(device));
+        if over == StopReason::GroupClosed {
+            assert_eq!(g.member(TWO).waiting(), Some(Waiting::Stopped(over)), "{}", g.log(TWO));
+        }
+    }
+}
+
+/// Any one record that is not written while the group changes leaves a
+/// device behind for minutes at most.
+#[test]
+fn a_change_of_the_group_survives_any_record_that_fails_once() {
+    for device in [HOST, ONE] {
+        for after in 0.. {
+            let mut g = Group::with(&[HOST, ONE, TWO]);
+            g.change_owner_key(1);
+            g.start(HOST).unwrap();
+            g.pass(MINUTE);
+            g.stop(HOST);
+            let id = g.ids[TWO];
+            g.owner(Change::Remove(id)).unwrap();
+            g.records[device].slip(after, 5);
+            if g.start(HOST).is_err() {
+                // It says so, and the next start goes on.
+                g.start(HOST).unwrap();
+            }
+            g.pass(3 * MINUTE);
+            if g.records[device].slips() {
+                assert!(after > 3, "the change writes records");
+                break;
+            }
+            assert_eq!(g.member(TWO).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "record {after}");
+            reaches(&mut g, HOST, ONE);
+            reaches(&mut g, ONE, HOST);
+        }
+    }
+}
