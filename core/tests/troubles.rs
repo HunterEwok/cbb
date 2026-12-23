@@ -272,7 +272,8 @@ fn a_copy_number_that_was_not_written_is_not_said() {
 }
 
 /// Somebody sends the host an old announcement of a device, and it answers
-/// with the later one it holds. What it keeps to repeat to the device stays.
+/// with the later one it holds, which the device made for it. The answer of
+/// the host that is kept to be repeated stays.
 #[test]
 fn an_announcement_sent_back_takes_no_place_of_an_answer() {
     let mut g = Group::with(&[HOST, ONE]);
@@ -280,29 +281,30 @@ fn an_announcement_sent_back_takes_no_place_of_an_answer() {
     g.net.hold();
     g.start(TWO).unwrap();
     let old = taken(&mut g, TWO, HOST);
-    g.net.release(true);
     g.start(TWO).unwrap();
-    g.net.hold();
-    let new = taken(&mut g, TWO, HOST);
-    for m in &new {
-        g.net.deliver(m);
+    // The host hears of the new session only by the answer to its own.
+    taken(&mut g, TWO, HOST);
+    g.now += MINUTE;
+    for m in taken(&mut g, HOST, TWO) {
+        g.net.deliver(&m);
     }
-    let now = g.now;
-    // The answer of the host is lost.
-    g.member(HOST).drive(now).unwrap();
-    g.net.take_held();
+    for m in taken(&mut g, TWO, HOST) {
+        g.net.deliver(&m);
+    }
+    // What the host answers is lost.
+    taken(&mut g, HOST, TWO);
     for m in &old {
         g.net.deliver(m);
     }
-    g.member(HOST).drive(now).unwrap();
-    g.net.take_held();
+    assert_eq!(taken(&mut g, HOST, TWO).len(), 1, "the later announcement of the device");
     g.net.release(true);
-    g.pass(2 * MINUTE);
+    g.pass(3 * MINUTE);
     assert_eq!(g.member(TWO).waiting(), None, "{}", g.log(TWO));
 }
 
-/// The closure is lost on its way to the others, and the owner changed the
-/// key many times while a device slept: the host brings it all.
+/// The closure and the first answer of the host are lost on their way, and
+/// the owner changed the key many times while a device slept: the host
+/// brings it all.
 #[test]
 fn the_host_of_a_closed_group_repeats_that_it_is_closed() {
     for keys in [0, 16] {
@@ -313,8 +315,9 @@ fn the_host_of_a_closed_group_repeats_that_it_is_closed() {
         let closure = g.closure_in(EPOCH + keys);
         g.start(ONE).unwrap();
         g.give(HOST, &closure);
-        g.net.lose(6);
-        g.settle();
+        g.net.lose(usize::MAX);
+        g.pass(3 * MINUTE);
+        g.net.lose(0);
         g.pass(5 * MINUTE);
         let closed = Some(Waiting::Stopped(StopReason::GroupClosed));
         assert_eq!(g.member(ONE).waiting(), closed, "after {keys} keys: {}", g.log(ONE));
