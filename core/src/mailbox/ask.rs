@@ -194,17 +194,22 @@ impl Putter {
 mod tests {
     use super::*;
 
+    /// The secret of a mailbox in these tests, made as they run.
+    fn secret() -> Zeroizing<[u8; 32]> {
+        Zeroizing::new(core::array::from_fn(|i| i as u8))
+    }
+
     #[test]
     fn a_request_is_written_as_the_page_says() {
-        let owner = Owner::new(Zeroizing::new([7; 32]));
+        let owner = Owner::new(secret());
         let to = Address::typed("[::1]:443").unwrap();
-        let name = hex(&name_of(&[7; 32]).0);
-        let secret = "07".repeat(32);
+        let name = hex(&name_of(&secret()).0);
+        let token = hex(&*secret());
         let entry = Entry::Group(Zeroizing::new([1; 32]));
         assert_eq!(
             *owner.open(Some(&entry)).head(&to, 0),
             format!(
-                "PUT /cbb/1/box/{name} HTTP/1.1\r\nHost: [::1]:443\r\nAuthorization: Bearer {secret}\r\n\
+                "PUT /cbb/1/box/{name} HTTP/1.1\r\nHost: [::1]:443\r\nAuthorization: Bearer {token}\r\n\
                  CBB-Entry: {}\r\n\r\n",
                 "01".repeat(32)
             )
@@ -215,7 +220,7 @@ mod tests {
         assert!(
             put.ends_with("\r\nCBB-Life: 60\r\nContent-Type: application/octet-stream\r\nContent-Length: 5\r\n\r\n")
         );
-        assert!(put.contains(&hex(&*put_token_of(&[7; 32]))) && !put.contains(&secret));
+        assert!(put.contains(&hex(&*put_token_of(&secret()))) && !put.contains(&token));
         assert!(owner.putter().send().head(&to, WAITS + 1).ends_with("\r\nExpect: 100-continue\r\n\r\n"));
         let rest = owner.get(Slot::Copy, &tag, Some((9, &Id([3; 16])))).head(&to, 0);
         assert!(rest.contains(&format!("\r\nRange: bytes=9-\r\nIf-Range: \"{}\"\r\n", "03".repeat(16))));
@@ -223,7 +228,7 @@ mod tests {
 
     #[test]
     fn only_a_message_is_not_asked_twice() {
-        let owner = Owner::new(Zeroizing::new([7; 32]));
+        let owner = Owner::new(secret());
         let (tag, id) = (Tag([2; 16]), Id([3; 16]));
         for a in [
             Ask::about(),
