@@ -146,7 +146,7 @@ struct WatchHome: View {
 struct WatchThemed: ViewModifier {
     @Environment(\.palette) private var palette
 
-    func body(content: Content) -> some View {
+    func body(content: Self.Content) -> some View {
         content
             .scrollContentBackground(.hidden)
             .listItemTint(.fixed(palette.surface))
