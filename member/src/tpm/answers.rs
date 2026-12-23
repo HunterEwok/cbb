@@ -41,7 +41,7 @@ pub fn hold(data: &[u8]) {
     assert!(chip().seal(&[7; 32]).is_err(), "sealed by a chip that made up its answers");
     let blob = Blob { public: vec![0, 8, 0, 11], private: vec![1] };
     for storage in [None, Some(blob.clone())] {
-        let mut kept = Kept { root: Vec::new(), storage, password: vec![9; 32], sealed: blob.clone() };
+        let mut kept = Kept { root: Vec::new(), storage, password: (0..32).collect(), sealed: blob.clone() };
         // The first answer gives the root key: with its Name the rest is read.
         match chip().unseal(&kept) {
             Err(Error::Another { found, .. }) => kept.root = found,
