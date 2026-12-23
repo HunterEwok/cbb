@@ -147,13 +147,6 @@ review = 2027-06-01
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
-what = "libc"
-reason = "libc 0.2.190 and 0.2.191 drop constants that nix needs on iOS, so the iPhone library does not build; only those versions are held"
-review = 2027-06-01
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
 what = "protobufjs"
 reason = "the HarmonyOS port of protobuf.js does not run protobuf.js 8's code (roadmap 72)"
 review = 2027-06-01
