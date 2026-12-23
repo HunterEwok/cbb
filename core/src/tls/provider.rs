@@ -50,6 +50,13 @@ pub fn provider() -> CryptoProvider {
     }
 }
 
+/// The provider of a connection between two devices: X25519MLKEM768 alone.
+/// Both ends are CBB's, so none lacks it, and what somebody records today
+/// stays closed when X25519 is broken.
+pub(super) fn hybrid() -> CryptoProvider {
+    CryptoProvider { kx_groups: Vec::from([&super::hybrid::HYBRID as &dyn SupportedKxGroup]), ..provider() }
+}
+
 /// The signature scheme of every key in a group.
 pub const SCHEME: SignatureScheme = SignatureScheme::ECDSA_NISTP256_SHA256;
 
@@ -364,37 +371,6 @@ impl Signer for EcdsaSigningKey {
     fn sign(&self, message: &[u8]) -> Result<Vec<u8>, Error> {
         let sig: Signature = self.0.sign(message);
         Ok(sig.to_der().as_bytes().to_vec())
-    }
-
-    fn scheme(&self) -> SignatureScheme {
-        SCHEME
-    }
-}
-
-/// A device key the core does not hold (crate::identity::ExternalKey), for
-/// the TLS signature of a joiner whose key is in a phone's hardware.
-#[derive(Clone)]
-pub(super) struct ExternalSigningKey(pub(super) Arc<dyn crate::identity::ExternalKey>);
-
-impl core::fmt::Debug for ExternalSigningKey {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.write_str("ExternalSigningKey")
-    }
-}
-
-impl SigningKey for ExternalSigningKey {
-    fn choose_scheme(&self, offered: &[SignatureScheme]) -> Option<Box<dyn Signer>> {
-        offered.contains(&SCHEME).then(|| Box::new(self.clone()) as Box<dyn Signer>)
-    }
-
-    fn algorithm(&self) -> SignatureAlgorithm {
-        SignatureAlgorithm::ECDSA
-    }
-}
-
-impl Signer for ExternalSigningKey {
-    fn sign(&self, message: &[u8]) -> Result<Vec<u8>, Error> {
-        crate::identity::sign_external(&*self.0, message).map_err(|e| Error::General(alloc::format!("{e}")))
     }
 
     fn scheme(&self) -> SignatureScheme {

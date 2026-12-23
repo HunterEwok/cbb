@@ -1,19 +1,17 @@
 # cbb on the Arduino Nano ESP32
 
 Firmware for the [Arduino Nano ESP32](https://docs.arduino.cc/hardware/nano-esp32/) (an
-ESP32-S3), written in Rust on the same protocol core as cbb on computers (`core/`), with
-the member TLS 1.3 on the chip itself (docs/roadmap.md, item 15).
+ESP32-S3), written in Rust on the same core as cbb on computers (`core/`), with TLS 1.3 on
+the chip itself (docs/roadmap.md, item 15).
 
 So far the board keeps its settings in flash, joins the Wi-Fi network set on its console
-and takes an address by DHCP, and runs a self-test of the
-protocol core: it makes two keys
-and self-signed certificates with the chip's true random number generator (fed by the
-ADC's noise), runs a pairing TLS 1.3 handshake between them in memory, passes a message
-and checks that both ends export the same key. Its USB port can be a keyboard that types a
+and takes an address by DHCP, and runs a self-test of the core: it makes two keys and
+self-signed certificates with the chip's true random number generator (fed by the ADC's
+noise), runs a TLS 1.3 handshake between them in memory and passes a message. Its USB port can be a keyboard that types a
 text on the computer, TV or console it is plugged into (see "The USB keyboard" below), and
 the board can be a Bluetooth LE keyboard for a TV, tablet or computer nearby (see "The
 Bluetooth keyboard").
-Syncing (which needs the time of day, from SNTP) comes next, and with it remote paste
+Joining a group comes later (see "Joining a group" below), and with it remote paste
 through the keyboard. It is not yet run on a real board.
 
 ## Build and flash
@@ -69,7 +67,6 @@ cbb> status
 | `status` | what the board knows and how its network is doing |
 | `wifi` | sets the Wi-Fi network to join: asks for its name and password, saves them and joins it |
 | `wifi forget` | leaves the Wi-Fi network and forgets it |
-| `leave` | forgets a group the board holds; remove the board in the app too, so the group revokes it |
 | `debug on`, `debug off` | shows the details of errors under their message, or not; saved in flash. Without it a debug build shows them and a release build does not |
 | `selftest` | runs the TLS 1.3 self-test |
 | `usb keyboard`, `usb console` | makes the USB port a keyboard with the console beside it, or the console again; saved, and the board restarts |
@@ -86,8 +83,10 @@ again after the connection drops.
 
 ## Joining a group
 
-The board does not join a group in 0.6: joining a group of 0.6 by its home window, and sync,
-come in 0.7. `status` says so.
+The board cannot join a group yet, and `status` says so. A device of a group runs the bus
+([docs/bus.md](../docs/bus.md)), whose keys and exchange need at least 387 KiB of memory at
+their peak; what the board has left for it beside Wi-Fi is to be measured on the board first.
+A place in a group of CBB 0.6 that the board still holds is erased at the first start.
 
 ## The USB keyboard
 
@@ -144,10 +143,8 @@ The partition `cbb` (64 KB) holds two slots. A save goes to the slot that does n
 newest copy, and each copy ends with its SHA-256, so a power cut while saving keeps the
 last good copy (`cbb_core::store`, with its tests on the host).
 
-The flash is not encrypted: whoever holds the board can read the Wi-Fi password and the
-member's key from it. The ESP32-S3 could encrypt its flash, but that burns eFuses for
-good, so it is not done yet. Removing the board from the group revokes its certificate,
-as for any lost device.
+The flash is not encrypted: whoever holds the board can read the Wi-Fi password from it. The
+ESP32-S3 could encrypt its flash, but that burns eFuses for good, so it is not done yet.
 
 ## Test in QEMU
 

@@ -43,9 +43,6 @@ type Fleet struct {
 	extra         []string // the run's other networks
 	mu            sync.Mutex
 	n, nets       int
-	// serverEnv is the environment of the forwarders and relays started
-	// from then on, memberEnv that of the members, beside their own.
-	serverEnv, memberEnv []string
 }
 
 // NewFleet makes the run's network; members come with Add. cbb is a static
@@ -110,15 +107,6 @@ func (f *Fleet) Add(ctx context.Context, env ...string) (*Device, error) {
 	return f.AddOn(ctx, f.net, env...)
 }
 
-// adminInFile is the test hook that has a root count a key in a file as
-// one in hardware when it makes an admin (member/src/service/on_live.rs).
-const adminInFile = "CBB_TEST_ADMIN_IN_FILE"
-
-// noAutoHub is the test hook that keeps a computer with its Hub setting on
-// from making itself a hub at the project's forwarder (member/src/live/away.rs):
-// the bench makes its hubs itself.
-const noAutoHub = "CBB_TEST_AUTO_HUB=off"
-
 // AddOn starts a new member in no group on the network net.
 func (f *Fleet) AddOn(ctx context.Context, net string, env ...string) (*Device, error) {
 	return f.AddWith(ctx, net, nil, env...)
@@ -128,13 +116,8 @@ func (f *Fleet) AddOn(ctx context.Context, net string, env ...string) (*Device, 
 // arguments for docker run, such as a small tmpfs for its state.
 func (f *Fleet) AddWith(ctx context.Context, net string, run []string, env ...string) (*Device, error) {
 	// sh stands in for the service manager: it starts the service again
-	// a second after it dies, as systemd's Restart= does. The containers
-	// keep their keys in files, which a root never makes admins (D-151);
-	// the build under test reads hooks, so its root does here, and no
-	// computer makes itself a hub, unless env says otherwise (the last
-	// value of a variable wins).
-	all := append([]string{adminInFile + "=yes", noAutoHub}, f.memberEnv...)
-	d, err := f.container(ctx, net, run, append(all, env...), "mkdir -p /run/cbb /var/lib/cbb; while :; do cbb service; sleep 1; done")
+	// a second after it dies, as systemd's Restart= does.
+	d, err := f.container(ctx, net, run, env, "mkdir -p /run/cbb /var/lib/cbb; while :; do cbb service; sleep 1; done")
 	if err != nil {
 		return nil, err
 	}
@@ -148,9 +131,9 @@ func (f *Fleet) AddWith(ctx context.Context, net string, run []string, env ...st
 }
 
 // addServer starts a container on the network net that runs cmd instead
-// of the service, such as a forwarder or the stand-in for the internet.
+// of the service, such as a TV of the forge.
 func (f *Fleet) addServer(ctx context.Context, net string, run []string, cmd string) (*Device, error) {
-	return f.container(ctx, net, run, f.serverEnv, cmd)
+	return f.container(ctx, net, run, nil, cmd)
 }
 
 // container starts a container of the fleet's image that runs cmd with sh.
@@ -169,12 +152,9 @@ func (f *Fleet) containerOf(ctx context.Context, bin, net string, run, env []str
 		"--network", net, "--label", "cbbbench=fleet",
 		"--cap-add", "NET_ADMIN",
 		"-v", bin + ":/usr/local/bin/cbb:ro"}
-	// cbb-helper, the Go helper the Rust cbb starts, and cbb-forward and
-	// cbb-relay, which cbb forward and cbb relay run, beside it when built.
-	for _, p := range []string{"cbb-helper", "cbb-forward", "cbb-relay"} {
-		if path := filepath.Join(filepath.Dir(bin), p); fileExists(path) {
-			args = append(args, "-v", path+":/usr/local/bin/"+p+":ro")
-		}
+	// cbb-helper, the Go helper the Rust cbb starts, beside it when built.
+	if path := filepath.Join(filepath.Dir(bin), "cbb-helper"); fileExists(path) {
+		args = append(args, "-v", path+":/usr/local/bin/cbb-helper:ro")
 	}
 	if fleetCoverDir != "" {
 		args = append(args, "-v", fleetCoverDir+":/cover", "-e", "GOCOVERDIR=/cover", "-e", "LLVM_PROFILE_FILE=/cover/cbb-%p-%m.profraw")

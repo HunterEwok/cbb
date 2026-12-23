@@ -350,12 +350,10 @@ final class WatchModel: NSObject, ObservableObject {
         }
     }
 
-    /// Runs one of WatchState.watchActions with the watch's own key (D-140):
-    /// the phone's engine writes the record or the command and hands each
-    /// message to sign here; the watch reads it through its own core,
-    /// checks that it says what was asked, asks for the watch's passcode,
-    /// for each action as Face ID is asked on the phone, and signs in its
-    /// Secure Enclave. The phone only passes the messages.
+    /// Asks the phone for one of WatchState.watchActions in the name of the
+    /// watch's own key. The watch signs nothing: actions on other devices
+    /// are not in the bus yet (docs/bus.md, "Not built"), and the phone's
+    /// engine answers so.
     private func sign(_ action: String, on device: String) async {
         guard let a = admission else { return }
         acting = true
@@ -365,19 +363,7 @@ final class WatchModel: NSObject, ObservableObject {
         do {
             guard let key = try WatchKey.adminKey() else { throw WatchKey.Failure.noKey }
             let point = key.publicKey.x963Representation
-            var reply = try await send([WatchState.signKey: try JSONEncoder().encode(WatchState.Sign(action: action, device: device, watch: a.device, key: point))])
-            var confirmed = false
-            while let d = reply[WatchState.needKey] as? Data {
-                let need = try JSONDecoder().decode(WatchState.Need.self, from: d)
-                try WatchCore.check(try WatchCore.describe(need.message, key: point), action: action, device: device, group: a.group)
-                if !confirmed {
-                    let ok = try await approve(String(localized: "Sign the action with this watch's key"))
-                    guard ok else { throw WatchKey.Failure.notProtected }
-                    confirmed = true
-                }
-                let signature = try key.signature(for: need.message).derRepresentation
-                reply = try await send([WatchState.signatureKey: try JSONEncoder().encode(WatchState.Signature(signature: signature))])
-            }
+            let reply = try await send([WatchState.signKey: try JSONEncoder().encode(WatchState.Sign(action: action, device: device, watch: a.device, key: point))])
             guard reply[WatchState.doneKey] as? Bool == true else {
                 throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
             }
@@ -386,11 +372,6 @@ final class WatchModel: NSObject, ObservableObject {
             expect(action, on: device)
         } catch ActionFailure.refused(let why) {
             actionNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
-        } catch let e as WatchCore.Failure {
-            // What the phone handed over is not what the watch asked: it
-            // signs nothing, and says so.
-            log.error("not signed: \(String(reflecting: e), privacy: .public)")
-            actionNote = detailed(String(localized: "The watch did not sign: the iPhone asked for something else."), e)
         } catch {
             log.error("watch action failed: \(String(reflecting: error), privacy: .public)")
             actionNote = detailed(String(localized: "The action was not signed. Keep the watch on your wrist, then try again."), error)

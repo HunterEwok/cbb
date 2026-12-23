@@ -401,22 +401,6 @@ fn device_commands() {
                 ..Case::default()
             },
             Case {
-                name: "takeover delay",
-                args: &["takeover", "-delay", "24h"],
-                answer: err("the group's root changes only with its recovery key (cbb recovery)"),
-                sent: Some(("takeover_delay", Some(|s| s.s("value") == "24h"))),
-                code: 1,
-                stderr: "only with its recovery key (cbb recovery)",
-                ..Case::default()
-            },
-            Case {
-                name: "takeover delay without a duration",
-                args: &["takeover", "-delay"],
-                code: 2,
-                stderr: "usage: cbb takeover -delay",
-                ..Case::default()
-            },
-            Case {
                 name: "key level",
                 args: &["keys", "proven"],
                 answer: json!({}),
@@ -550,25 +534,6 @@ fn device_commands() {
                 args: &["admin"],
                 code: 2,
                 stderr: "usage: cbb admin",
-                ..Case::default()
-            },
-            Case { name: "takeover without a device", args: &["takeover"], code: 2, ..Case::default() },
-            Case {
-                name: "takeover",
-                args: &["takeover", "old"],
-                answer: err("the group's root changes only with its recovery key (cbb recovery)"),
-                sent: Some(("take_over", Some(|s| s.s("device") == "old"))),
-                code: 1,
-                stderr: "only with its recovery key (cbb recovery)",
-                ..Case::default()
-            },
-            Case {
-                name: "handover",
-                args: &["handover", "phone"],
-                answer: err("the group's root changes only with its recovery key (cbb recovery)"),
-                sent: Some(("hand_over", Some(|s| s.s("device") == "phone"))),
-                code: 1,
-                stderr: "only with its recovery key (cbb recovery)",
                 ..Case::default()
             },
         ],
@@ -1002,279 +967,6 @@ fn copy() {
     );
 }
 
-/// cbb pair -code takes the code from standard input, never from the
-/// command line: without an address the service joins by the window mDNS
-/// finds; with one, cbb joins itself before its service starts.
-#[test]
-fn pair_with_a_code() {
-    run_cases(
-        "pair-code",
-        vec![
-            // The window's six digits from standard input, never the
-            // command line; the service finds the window.
-            Case {
-                name: "pair -code",
-                args: &["pair", "-code"],
-                stdin: "123 456\n",
-                sent: Some(("join", Some(|s| s.s("code") == "123456" && s.s("address").is_empty()))),
-                stdout: "Joined the group",
-                ..Case::default()
-            },
-            // With the service running, it joins, at the address, and
-            // takes the service's -name and -caps unless cbb pair gives them.
-            Case {
-                name: "pair -code ADDRESS",
-                args: &["pair", "-code", "127.0.0.1:1"],
-                stdin: "123456\n",
-                sent: Some((
-                    "join",
-                    Some(|s| {
-                        s.s("code") == "123456"
-                            && s.s("address") == "127.0.0.1:1"
-                            && s.s("name").is_empty()
-                            && s.h.get("caps").is_none()
-                    }),
-                )),
-                stdout: "Joined the group",
-                ..Case::default()
-            },
-            Case {
-                name: "pair -name -caps -code ADDRESS",
-                args: &["pair", "-name", "den", "-caps", "dials", "-code", "127.0.0.1:1"],
-                stdin: "123456\n",
-                sent: Some(("join", Some(|s| s.s("name") == "den" && s.h.get("caps") == Some(&json!(["dials"]))))),
-                stdout: "Joined the group",
-                ..Case::default()
-            },
-            Case {
-                name: "pair -caps none -code",
-                args: &["pair", "-caps", "none", "-code"],
-                stdin: "123456\n",
-                sent: Some(("join", Some(|s| s.h.get("caps") == Some(&json!([]))))),
-                stdout: "Joined the group",
-                ..Case::default()
-            },
-            // The window's QR code text goes as it is.
-            Case {
-                name: "pair -code with the QR code's text",
-                args: &["pair", "-code"],
-                stdin: WINDOW_LINK,
-                sent: Some(("join", Some(|s| s.s("code") == WINDOW_LINK.trim()))),
-                stdout: "Joined the group",
-                ..Case::default()
-            },
-            // Without a service, cbb joins by itself.
-            Case {
-                name: "pair -code ADDRESS, no service",
-                args: &["-socket", "no-service.sock", "pair", "-code", "127.0.0.1:1"],
-                stdin: WINDOW_LINK,
-                code: 1,
-                stderr: "cannot reach 127.0.0.1:1",
-                ..Case::default()
-            },
-            Case {
-                name: "a code as the address",
-                args: &["pair", "-code", "123456"],
-                code: 2,
-                stderr: "usage",
-                ..Case::default()
-            },
-            Case {
-                name: "a code in two",
-                args: &["pair", "-code", "123", "456"],
-                code: 2,
-                stderr: "usage",
-                ..Case::default()
-            },
-            // On 0.6 no device waits for a phone to dial it (D-119): the
-            // QR code's old flags say to dial a pairing window instead.
-            Case {
-                name: "pair -port -addr",
-                args: &["pair", "-port", "0", "-addr", "192.0.2.7"],
-                code: 1,
-                stderr: "open a pairing window",
-                ..Case::default()
-            },
-            Case {
-                name: "an address without -code",
-                args: &["pair", "192.168.1.5:4000"],
-                code: 2,
-                stderr: "usage",
-                ..Case::default()
-            },
-            Case {
-                name: "-code after -invite",
-                args: &["pair", "-invite", "x", "-code"],
-                code: 2,
-                stderr: "usage",
-                ..Case::default()
-            },
-            // The invitation is a secret: never on the command line, where
-            // other users and the system's log see it.
-            Case {
-                name: "an invitation's text as an argument",
-                args: &["pair", "-invite", "cbb://join#abc"],
-                code: 1,
-                stderr: "never on the command line",
-                ..Case::default()
-            },
-            Case {
-                name: "an invitation on standard input",
-                args: &["pair", "-invite", "-"],
-                stdin: "cbb://join#not-one\n",
-                code: 1,
-                stderr: "invitation",
-                ..Case::default()
-            },
-            // Not six digits: refused here, before the service hears of it.
-            Case {
-                name: "five digits on standard input",
-                args: &["pair", "-code"],
-                stdin: "12345\n",
-                code: 1,
-                stderr: "six digits",
-                ..Case::default()
-            },
-        ],
-    );
-}
-
-/// A home window's QR code text, as standard input gives it.
-const WINDOW_LINK: &str = "cbb://pair?addr=192.168.1.5:8764&fp=1111111111111111111111111111111111111111111111111111111111111111&i=22222222222222222222222222222222&c=123456\n";
-
-/// A join of 0.6 needs no answer: the six digits are CPace's password. A
-/// home window shows its digits, its address, each failed try, and the
-/// device's name.
-#[test]
-fn pairing_by_a_home_window() {
-    let dir = tempdir("compare");
-    let r = run_with(&dir, &["pair", "-code"], "123456\n", group_then("", |_| vec![done(json!({}))]), &[]);
-    want("join", &r, 0, "Joined the group", "");
-    assert!(!r.sent.iter().any(|s| s.op() == "answer"), "nothing to answer");
-    let window = group_then("g1", |s| match s.op() {
-        "pair" => vec![
-            (
-                json!({"kind": "home-window", "code": "654321", "expires": 300, "address": "192.168.1.5:8764",
-                       "invite": WINDOW_LINK.trim()}),
-                Vec::new(),
-            ),
-            (json!({"refused": true, "detail": "the code did not match (pairing error 1)"}), Vec::new()),
-            done(json!({"name": "laptop"})),
-        ],
-        "devices" => vec![done(json!({}))],
-        _ => Vec::new(),
-    });
-    let r = run_with(&dir, &["pair"], "", window, &[]);
-    want("window", &r, 0, "cbb pair -code 192.168.1.5:8764", "");
-    for part in ["Pairing code: 654 321", "scan this QR code", "A device did not pair", "laptop joined the group"] {
-        assert!(r.stdout.contains(part), "{part}: {:?}", r.stdout);
-    }
-    // A window the service names no address for gives its line alone,
-    // and the root that is the group's only admin hears that it should
-    // make another. No window admits an admin (D-148): -admin is gone.
-    let window = || {
-        group_then("g1", |s| match s.op() {
-            "pair" => vec![
-                (
-                    json!({"kind": "home-window", "code": "654321", "expires": 300, "invite": WINDOW_LINK.trim()}),
-                    Vec::new(),
-                ),
-                done(json!({"name": "phone"})),
-            ],
-            "devices" => {
-                vec![done(
-                    json!({"devices": [{"name": "desk", "id": "d1", "self": true, "root": true, "admin": true}]}),
-                )]
-            }
-            _ => vec![done(json!({"error": "not a window"}))],
-        })
-    };
-    let r = run_with(&dir, &["pair", "-admin"], "", window(), &[]);
-    want("pair -admin", &r, 2, "", "usage: cbb pair [-app FILE]");
-    let r = run_with(&dir, &["pair"], "", window(), &[]);
-    want("window without an address", &r, 0, "phone joined the group", "");
-    for part in ["type this line instead of the code:", "the group's only admin"] {
-        assert!(r.stdout.contains(part), "{part}: {:?}", r.stdout);
-    }
-    assert!(!r.stdout.contains("scan this QR code"), "no QR code without an address: {:?}", r.stdout);
-    // The code typed: six digits or the QR code's text, at most 1024 bytes.
-    let joiner = || group_then("", |_| vec![done(json!({}))]);
-    let r = run_with(&dir, &["pair", "-code"], "12345\n", joiner(), &[]);
-    want("five digits", &r, 1, "", "type the six digits the pairing window shows");
-    let long = format!("{}\n", "1".repeat(1025));
-    let r = run_with(&dir, &["pair", "-code"], &long, joiner(), &[]);
-    want("too long", &r, 1, "", "the input is longer than 1024 bytes");
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// cbb pair in no group (D-154): the computer shows its own code, the
-/// QR code and its text, while a phone of the group scans it and opens a
-/// window for it; with -app FILE the code goes into the app's file as one
-/// line of JSON, rewritten with done once the computer joined.
-#[test]
-fn pairing_by_its_own_code() {
-    let dir = tempdir("pair-own");
-    const CODE: &str = "cbb://joiner?s=c2VjcmV0&fp=0011&n=laptop";
-    let own = || {
-        group_then("", |s| match (s.op(), s.s("kind")) {
-            ("join", "own_code") => {
-                vec![(json!({"kind": "own_code", "invite": CODE}), Vec::new()), done(json!({"kind": "own_code"}))]
-            }
-            _ => Vec::new(),
-        })
-    };
-    let r = run_with(&dir, &["pair"], "", own(), &[]);
-    want("pair in no group", &r, 0, "Joined the group.", "");
-    assert!(r.stdout.contains("Add a device") && r.stdout.contains(CODE), "pair shows no code: {:?}", r.stdout);
-    let file = dir.join("join.json");
-    let path = file.to_str().unwrap().to_string();
-    let r = run_with(&dir, &["pair", "-app", &path], "", own(), &[]);
-    want("pair -app without its file", &r, 1, "", "");
-    std::fs::write(&file, "").unwrap();
-    let r = run_with(&dir, &["pair", "-app", &path], "", own(), &[]);
-    want("pair -app", &r, 0, "Joined the group.", "");
-    let line: Value = serde_json::from_str(std::fs::read_to_string(&file).unwrap().trim()).unwrap();
-    assert!(line["code"] == CODE && line["done"] == true, "{line}");
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// cbb pair -app FILE, for the desktop apps: the window goes into the
-/// app's own file as one line of JSON, rewritten when a device fails and
-/// when one joins; cbb writes only over a file the app made.
-#[test]
-fn pairing_window_for_an_app() {
-    let dir = tempdir("pair-app");
-    let window = || {
-        group_then("g1", |s| match s.op() {
-            "pair" => vec![
-                (
-                    json!({"kind": "home-window", "code": "654321", "expires": 300, "address": "192.168.1.5:8764",
-                           "invite": WINDOW_LINK.trim()}),
-                    Vec::new(),
-                ),
-                (json!({"refused": true, "detail": "the code did not match (pairing error 1)"}), Vec::new()),
-                done(json!({"name": "laptop"})),
-            ],
-            _ => Vec::new(),
-        })
-    };
-    let file = dir.join("window.json");
-    let path = file.to_str().unwrap().to_string();
-    let r = run_with(&dir, &["pair", "-app", &path], "", window(), &[]);
-    want("pair -app without its file", &r, 1, "", "");
-    std::fs::write(&file, "").unwrap();
-    let r = run_with(&dir, &["pair", "-app", &path], "", window(), &[]);
-    want("pair -app", &r, 0, "", "");
-    let line: Value = serde_json::from_str(std::fs::read_to_string(&file).unwrap().trim()).unwrap();
-    assert_eq!(line["code"], "654321", "{line}");
-    assert_eq!(line["qr"], WINDOW_LINK.trim(), "{line}");
-    assert_eq!(line["address"], "192.168.1.5:8764", "{line}");
-    assert_eq!(line["expires"], 300, "{line}");
-    assert!(line["done"] == true && line["name"] == "laptop", "{line}");
-    assert!(r.sent.iter().any(|s| s.op() == "pair"), "pair -app sent {:?}", ops(&r));
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
 #[test]
 fn new_group() {
     let dir = tempdir("new");
@@ -1295,37 +987,8 @@ fn new_group() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// cbb pair in a group opens a home window of 0.6 and shows its code and
-/// address.
-#[test]
-fn pair_in_a_group() {
-    let dir = tempdir("pair-group");
-    let r = run_with(
-        &dir,
-        &["pair"],
-        "",
-        group_then("g1", |_| {
-            vec![
-                (
-                    json!({"kind": "home-window", "code": "123456", "expires": 300, "address": "192.168.1.5:8764"}),
-                    Vec::new(),
-                ),
-                done(json!({"name": "deck"})),
-            ]
-        }),
-        &[],
-    );
-    let _ = std::fs::remove_dir_all(&dir);
-    want("pair", &r, 0, "Pairing code: 123 456", "");
-    want("pair", &r, 0, "cbb pair -code 192.168.1.5:8764", "");
-    want("pair", &r, 0, "deck joined", "");
-    assert_eq!(ops(&r).first(), Some(&"status"), "pair asked first {:?}", ops(&r));
-    assert!(ops(&r).contains(&"pair"), "pair sent {:?}", ops(&r));
-}
-
 #[test]
 fn status_lines() {
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
     let dir = tempdir("status");
     for (st, want_line) in [
         (json!({"os": "linux"}), "Run cbb new here to start one"),
@@ -1336,36 +999,16 @@ fn status_lines() {
             "This device was removed from the group",
         ),
         (json!({"os": "linux", "device": "d2", "group": "g1", "frozen": true}), "froze this computer's admin key"),
-        (
-            json!({"os": "linux", "device": "d3", "group": "g1", "cert_ends_ms": now - 3_600_000}),
-            "This device's certificate ended on",
-        ),
-        (
-            json!({"os": "linux", "device": "d3", "group": "g1", "cert_ends_ms": now + 7 * 86_400_000}),
-            "no admin has renewed it",
-        ),
         (json!({"os": "linux", "group": "g1", "mode": "shared"}), "the group's copies come here."),
         (json!({"os": "linux", "group": "g1", "mode": "own"}), "Sync is off until cbb sync on"),
         (
             json!({"os": "linux", "group": "g1", "mode": "own", "sync_until_ms": 1_800_000_000_000i64}),
             "Sync is off until 20",
         ),
-        (json!({"os": "linux", "group": "g1", "quiet": ["wlan0", "eth1"]}), "Quiet on wlan0, eth1"),
     ] {
         let r = run_in(&dir, &["status"], "", status(st.clone()), b"");
         want(&format!("status of {st}"), &r, 0, want_line, "");
     }
-    // A certificate with a year left, or none, gets no line; quiet
-    // interfaces in no group neither.
-    for st in [
-        json!({"os": "linux", "device": "d3", "group": "g1", "cert_ends_ms": now + 365 * 86_400_000}),
-        json!({"os": "linux", "device": "d3", "group": "g1"}),
-    ] {
-        let r = run_in(&dir, &["status"], "", status(st.clone()), b"");
-        assert!(r.code == 0 && !r.stdout.contains("certificate"), "status of {st}: {:?}", r.stdout);
-    }
-    let r = run_in(&dir, &["status"], "", status(json!({"os": "linux", "quiet": ["wlan0"]})), b"");
-    assert!(r.code == 0 && !r.stdout.contains("Quiet"), "quiet in no group: {:?}", r.stdout);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1903,182 +1546,20 @@ fn paste_on_another_device() {
     );
 }
 
-/// How cbb global tells each state of sync over the internet: the hub, its
-/// forwarder, the relay and the client's way to the hub; an error's detail
-/// only in debug mode.
-#[test]
-fn away_states() {
-    let dir = tempdir("away");
-    for (name, debug, away, want, not) in [
-        (
-            "a hub reached directly",
-            "",
-            json!({"hub": true, "port": 8764, "clients": 3, "obfuscated": true, "endpoints": ["203.0.113.7:8764"]}),
-            &[
-                "this device is the hub, on UDP port 8764, for 3 devices.",
-                "Obfuscated",
-                "Reached at 203.0.113.7:8764.",
-                "forward UDP port 8764",
-            ][..],
-            &[][..],
-        ),
-        (
-            "a hub without an address",
-            "",
-            json!({"hub": true, "port": 8764}),
-            &["The hub has no address on the internet"][..],
-            &[][..],
-        ),
-        (
-            "registered, port seen",
-            "",
-            json!({"hub": true, "port": 8764, "vless": true, "forwarder": {"endpoint": "198.51.100.9:8764", "registered": true, "seen": "203.0.113.7:40000"}}),
-            &[
-                "reach the forwarder over VLESS, which looks like HTTPS",
-                "Registered with the forwarder at 198.51.100.9:8764, which reaches this hub at 203.0.113.7:40000.",
-            ][..],
-            &["tunnel goes inside VLESS"][..],
-        ),
-        (
-            "registered, port not heard",
-            "",
-            json!({"hub": true, "forwarder": {"endpoint": "f:1", "registered": true}}),
-            &["it has not heard the hub's UDP port yet"][..],
-            &[][..],
-        ),
-        (
-            "registering",
-            "",
-            json!({"hub": true, "forwarder": {"endpoint": "f:1"}}),
-            &["Registering with the forwarder at f:1."][..],
-            &[][..],
-        ),
-        (
-            "not registered, release",
-            "0",
-            json!({"hub": true, "forwarder": {"endpoint": "f:1", "error": "the forwarder refused the group", "detail": "tls: bad certificate"}}),
-            &["Not registered with the forwarder at f:1: the forwarder refused the group."][..],
-            &["bad certificate"][..],
-        ),
-        (
-            "not registered, debug",
-            "1",
-            json!({"hub": true, "forwarder": {"endpoint": "f:1", "error": "the forwarder refused the group", "detail": "tls: bad certificate"}}),
-            &["tls: bad certificate"][..],
-            &[][..],
-        ),
-        (
-            "a standby hub looking",
-            "",
-            json!({"hub": true, "standby": true}),
-            &["It looks for the hubs above it, and serves if none answers."][..],
-            &[][..],
-        ),
-        (
-            "a standby hub with a forwarder",
-            "",
-            json!({"hub": true, "standby": true, "hub_device": "deck", "port": 8764, "forwarder": {"endpoint": "198.51.100.9:8764", "error": "the hub is not running"}}),
-            &["stands by as its client"][..],
-            &["this device is the hub", "not running"][..],
-        ),
-        (
-            "relay, through",
-            "",
-            json!({"through": true, "relay": {"endpoint": "r:1", "connected": true, "online": ["a"]}}),
-            &["connected to the relay at r:1 and through it to other devices."][..],
-            &[][..],
-        ),
-        (
-            "relay, alone",
-            "",
-            json!({"relay": {"endpoint": "r:1", "connected": true}}),
-            &["no other device of the group is there now."][..],
-            &[][..],
-        ),
-        (
-            "relay, with others",
-            "",
-            json!({"relay": {"endpoint": "r:1", "connected": true, "online": ["a", "b"]}}),
-            &["with 2 other devices of the group there."][..],
-            &[][..],
-        ),
-        (
-            "relay, connecting",
-            "",
-            json!({"relay": {"endpoint": "r:1"}}),
-            &["connecting to the relay at r:1."][..],
-            &[][..],
-        ),
-        (
-            "relay, failed, debug",
-            "1",
-            json!({"relay": {"endpoint": "r:1", "error": "the relay is full", "detail": "quota"}}),
-            &["not connected to the relay at r:1: the relay is full.", "quota"][..],
-            &[][..],
-        ),
-        (
-            "relay, failed, release",
-            "0",
-            json!({"relay": {"endpoint": "r:1", "error": "the relay is full", "detail": "quota"}}),
-            &[][..],
-            &["quota"][..],
-        ),
-        ("waiting for the hub", "", json!({}), &["waiting to meet the group's hub on the local network"][..], &[][..]),
-        (
-            "through the tunnel",
-            "",
-            json!({"hub_device": "deck", "through": true}),
-            &["connected to the hub deck through the tunnel."][..],
-            &[][..],
-        ),
-        (
-            "over VLESS",
-            "",
-            json!({"hub_device": "deck", "vless": true}),
-            &["reached over VLESS through its forwarder", "the tunnel goes inside VLESS"][..],
-            &[][..],
-        ),
-        (
-            "a problem, keys in files",
-            "0",
-            json!({"hub_device": "abc", "endpoints": ["203.0.113.7:8764"], "keys_in_file": true, "error": "the hub did not answer at 203.0.113.7:8764", "detail": "i/o timeout"}),
-            &["the hub did not answer"][..],
-            &["keys in files", "i/o timeout"][..],
-        ),
-    ] {
-        let mut env = vec![];
-        if !debug.is_empty() {
-            env.push(("CBB_DEBUG", debug));
-        }
-        let r = run_with(&dir, &["global"], "", always(in_group(json!({"away": away})), b""), &env);
-        assert_eq!(r.code, 0, "{name}: {:?}", r.stderr);
-        for w in want {
-            assert!(r.stdout.contains(w), "{name}: no {w:?} in {:?}", r.stdout);
-        }
-        for w in not {
-            assert!(!r.stdout.contains(w), "{name}: {w:?} in {:?}", r.stdout);
-        }
-    }
-    let r = run_in(&dir, &["global"], "", in_group(json!({})), b"");
-    want("off", &r, 0, "Sync over the internet: off", "");
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// cbb global's commands. The project's own servers are a name that needs
-/// DNS, which global_cli's project_servers and addresses check without the
-/// network; these cases name addresses.
+/// cbb global: what it says of sync over the internet, the question before
+/// it turns on, and the request each verb of its usage sends.
 #[test]
 fn global_commands() {
-    let away = |a: Value| in_group(json!({ "away": a }));
+    let away = |name: &'static str| json!({"away": {"name": name}});
     run_cases(
         "global",
         vec![
             Case {
                 name: "status",
                 args: &["global"],
-                answer: away(json!({"hub_device": "deck", "through": true})),
+                answer: in_group(json!({})),
                 sent: Some(("status", None)),
-                stdout: "connected to the hub deck",
+                stdout: "Sync over the internet: off",
                 ..Case::default()
             },
             Case {
@@ -2099,245 +1580,6 @@ fn global_commands() {
                 ..Case::default()
             },
             Case {
-                name: "on",
-                args: &["global", "on"],
-                stdin: "yes\n",
-                answer: away(json!({})),
-                sent: Some(("away", Some(|s| s.s("name") == "on" && s.b("consent")))),
-                stdout: "waiting to meet the group's hub",
-                ..Case::default()
-            },
-            Case {
-                name: "off elsewhere",
-                args: &["global", "off", "-on", "tv"],
-                sent: Some(("away", Some(|s| s.s("name") == "off" && s.s("device") == "tv"))),
-                ..Case::default()
-            },
-            Case {
-                name: "hub",
-                args: &[
-                    "global",
-                    "hub",
-                    "-port",
-                    "9000",
-                    "-firewall",
-                    "no",
-                    "-no-obfuscate",
-                    "-no-vless",
-                    "203.0.113.7:9000",
-                ],
-                answer: away(json!({"hub": true, "port": 9000, "endpoints": ["203.0.113.7:9000"]})),
-                sent: Some((
-                    "away",
-                    Some(|s| {
-                        s.s("name") == "hub"
-                            && s.i("port") == 9000
-                            && s.b("obfuscate_off")
-                            && s.b("vless_off")
-                            && s.list("addrs") == ["203.0.113.7:9000"]
-                    }),
-                )),
-                stdout: "The hub does not have to stay on.",
-                ..Case::default()
-            },
-            Case {
-                name: "hub through a forwarder",
-                args: &[
-                    "global",
-                    "hub",
-                    "-firewall",
-                    "no",
-                    "-forwarder",
-                    "198.51.100.9:8764",
-                    "-forwarder-key",
-                    "KEY",
-                    "-no-vless",
-                ],
-                sent: Some((
-                    "away",
-                    Some(|s| {
-                        s.s("forwarder") == "198.51.100.9:8764"
-                            && s.s("forwarder_key") == "KEY"
-                            && s.b("vless_off")
-                            && !s.b("obfuscate_off")
-                            && s.list("addrs").is_empty()
-                    }),
-                )),
-                ..Case::default()
-            },
-            Case {
-                name: "the project's forwarder takes no key",
-                args: &["global", "hub", "-forwarder", "default", "-forwarder-key", "K"],
-                code: 1,
-                stderr: "takes no -forwarder-key",
-                ..Case::default()
-            },
-            Case {
-                name: "default is no key of another forwarder",
-                args: &["global", "hub", "-forwarder", "198.51.100.9:8764", "-forwarder-key", "default"],
-                code: 1,
-                stderr: "goes with -forwarder default",
-                ..Case::default()
-            },
-            Case {
-                name: "hub with sync over the internet, declined",
-                args: &["global", "hub", "-away-on", "203.0.113.7:9000"],
-                stdin: "no\n",
-                code: 1,
-                stdout: "Nothing changed.",
-                ..Case::default()
-            },
-            Case {
-                name: "hub off",
-                args: &["global", "hub", "off"],
-                answer: away(json!({})),
-                sent: Some(("away", Some(|s| s.s("name") == "hub-off" && s.s("device").is_empty() && !s.b("force")))),
-                stdout: "no hub of the group any more",
-                ..Case::default()
-            },
-            Case {
-                name: "hub off anyway elsewhere",
-                args: &["global", "hub", "off", "-on", "desk", "-yes"],
-                sent: Some(("away", Some(|s| s.s("name") == "hub-off" && s.s("device") == "desk" && s.b("force")))),
-                stdout: "desk is no hub of the group any more.",
-                ..Case::default()
-            },
-            Case {
-                name: "hub off takes no address",
-                args: &["global", "hub", "off", "203.0.113.8:8764"],
-                code: 2,
-                ..Case::default()
-            },
-            Case {
-                name: "hub elsewhere at an address",
-                args: &["global", "hub", "-on", "desk", "203.0.113.8:8764"],
-                sent: Some((
-                    "away",
-                    Some(|s| {
-                        s.s("name") == "hub"
-                            && s.s("device") == "desk"
-                            && s.s("forwarder").is_empty()
-                            && s.list("addrs") == ["203.0.113.8:8764"]
-                    }),
-                )),
-                stdout: "desk is a hub of the group now.",
-                ..Case::default()
-            },
-            Case {
-                name: "hub elsewhere takes none of this hub's settings",
-                args: &["global", "hub", "-on", "desk", "-no-obfuscate"],
-                code: 2,
-                stderr: "-on takes only",
-                ..Case::default()
-            },
-            Case {
-                name: "hub with the strict networks' switches",
-                args: &["global", "hub", "-firewall", "no", "-keep", "-obfuscate", "-vless"],
-                sent: Some((
-                    "away",
-                    Some(|s| {
-                        s.s("name") == "hub"
-                            && s.b("keep")
-                            && s.b("obfuscate_on")
-                            && s.b("vless_on")
-                            && !s.b("obfuscate_off")
-                            && !s.b("vless_off")
-                    }),
-                )),
-                ..Case::default()
-            },
-            Case {
-                name: "another device's hub takes no strict networks' switch",
-                args: &["global", "hub", "-on", "mac", "-vless"],
-                code: 2,
-                stderr: "its own settings stay its own",
-                ..Case::default()
-            },
-            Case {
-                name: "hub keeps its settings",
-                args: &["global", "hub", "-firewall", "no", "-keep", "-no-obfuscate"],
-                sent: Some((
-                    "away",
-                    Some(|s| {
-                        s.s("name") == "hub"
-                            && s.b("keep")
-                            && s.b("obfuscate_off")
-                            && s.s("forwarder").is_empty()
-                            && s.list("addrs").is_empty()
-                    }),
-                )),
-                ..Case::default()
-            },
-            Case {
-                name: "-keep is for this hub",
-                args: &["global", "hub", "-on", "desk", "-keep"],
-                code: 2,
-                stderr: "-keep changes this hub",
-                ..Case::default()
-            },
-            Case {
-                name: "hub with a strange firewall",
-                args: &["global", "hub", "-firewall", "maybe", "a:1"],
-                code: 2,
-                ..Case::default()
-            },
-            Case {
-                name: "move",
-                args: &["global", "move", "desk", "203.0.113.8:8764"],
-                sent: Some(("away", Some(|s| s.s("device") == "desk" && s.list("addrs") == ["203.0.113.8:8764"]))),
-                ..Case::default()
-            },
-            Case {
-                name: "move without a device",
-                args: &["global", "move", "-forwarder", "x:1"],
-                code: 2,
-                ..Case::default()
-            },
-            Case {
-                name: "relay, declined",
-                args: &["global", "relay", "198.51.100.9:8765", "-key", "K"],
-                stdin: "no\n",
-                answer: away(json!({})),
-                code: 1,
-                stdout: "A blind relay is a meeting point",
-                ..Case::default()
-            },
-            Case {
-                name: "relay",
-                args: &["global", "relay", "-key", "K", "-yes", "198.51.100.9:8765"],
-                sent: Some((
-                    "away",
-                    Some(|s| s.s("relay") == "198.51.100.9:8765" && s.s("relay_key") == "K" && s.b("consent")),
-                )),
-                ..Case::default()
-            },
-            Case {
-                name: "relay without a key",
-                args: &["global", "relay", "198.51.100.9:8765"],
-                code: 2,
-                ..Case::default()
-            },
-            Case {
-                name: "relay off",
-                args: &["global", "relay", "off"],
-                sent: Some(("away", Some(|s| s.s("relay") == "off" && !s.b("consent")))),
-                ..Case::default()
-            },
-            Case {
-                name: "the project's relay takes no key",
-                args: &["global", "relay", "default", "-key", "K"],
-                code: 2,
-                stderr: "takes no -key",
-                ..Case::default()
-            },
-            Case {
-                name: "default is no key of another relay",
-                args: &["global", "relay", "198.51.100.9:8765", "-key", "default"],
-                code: 2,
-                stderr: "goes with the project's relay",
-                ..Case::default()
-            },
-            Case {
                 name: "on, no answer on standard input",
                 args: &["global", "on"],
                 code: 1,
@@ -2345,126 +1587,99 @@ fn global_commands() {
                 ..Case::default()
             },
             Case {
-                name: "forward-only for this device",
-                args: &["global", "hub", "-forward-only", "203.0.113.7:9000"],
+                name: "on",
+                args: &["global", "on"],
+                stdin: "yes\n",
+                answer: away("on"),
+                sent: Some(("away", Some(|s| s.s("name") == "on" && s.b("consent")))),
+                stdout: "Turn it on? [y/N]",
+                ..Case::default()
+            },
+            Case {
+                name: "on, refused",
+                args: &["global", "on", "-yes"],
+                answer: err("CBB cannot do this yet"),
+                sent: Some(("away", Some(|s| s.s("name") == "on" && s.b("consent")))),
+                code: 1,
+                stderr: "CBB cannot do this yet",
+                ..Case::default()
+            },
+            Case {
+                name: "off elsewhere",
+                args: &["global", "off", "-on", "desk"],
+                answer: away("off"),
+                sent: Some(("away", Some(|s| s.s("name") == "off" && s.s("device") == "desk"))),
+                ..Case::default()
+            },
+            Case {
+                name: "hub",
+                args: &["global", "hub", "203.0.113.7:9000"],
+                answer: away("hub"),
+                sent: Some(("away", Some(|s| s.s("name") == "hub" && s.list("addrs") == ["203.0.113.7:9000"]))),
+                ..Case::default()
+            },
+            Case {
+                name: "hub elsewhere, one that only passes copies on",
+                args: &["global", "hub", "-on", "desk", "-forward-only"],
+                answer: away("hub"),
+                sent: Some(("away", Some(|s| s.s("name") == "hub" && s.s("device") == "desk" && s.b("forward_only")))),
+                ..Case::default()
+            },
+            Case {
+                name: "-forward-only is for another device",
+                args: &["global", "hub", "-forward-only"],
                 code: 2,
                 stderr: "-forward-only goes with -on DEVICE",
                 ..Case::default()
             },
             Case {
-                name: "away-on with keep",
-                args: &["global", "hub", "-away-on", "-keep"],
-                code: 2,
-                stderr: "-away-on comes with making this device a hub",
+                name: "hub off anyway elsewhere",
+                args: &["global", "hub", "off", "-on", "desk", "-yes"],
+                answer: away("hub-off"),
+                sent: Some(("away", Some(|s| s.s("name") == "hub-off" && s.s("device") == "desk" && s.b("force")))),
                 ..Case::default()
             },
             Case {
-                name: "a switch given false, and the addresses after --",
-                args: &["global", "hub", "-no-vless=false", "-no-obfuscate=1", "--", "203.0.113.7:9000"],
-                answer: away(json!({})),
-                sent: Some((
-                    "away",
-                    Some(|s| {
-                        s.s("name") == "hub"
-                            && !s.b("vless_off")
-                            && s.b("obfuscate_off")
-                            && s.list("addrs") == ["203.0.113.7:9000"]
-                    }),
-                )),
+                name: "move",
+                args: &["global", "move", "desk"],
+                answer: away("move"),
+                sent: Some(("away", Some(|s| s.s("name") == "move" && s.s("device") == "desk"))),
                 ..Case::default()
             },
             Case {
-                name: "a switch given what is no truth value",
-                args: &["global", "hub", "-keep=maybe"],
-                code: 2,
-                stderr: "usage: cbb global",
+                name: "relay",
+                args: &["global", "relay", "198.51.100.9:8765"],
+                answer: away("relay"),
+                sent: Some(("away", Some(|s| s.s("name") == "relay" && s.list("relays") == ["198.51.100.9:8765"]))),
                 ..Case::default()
             },
             Case {
-                name: "a port that is no number",
-                args: &["global", "hub", "-port", "high", "203.0.113.7:9000"],
-                code: 2,
-                stderr: "usage: cbb global",
-                ..Case::default()
-            },
-            Case { name: "allow with an argument", args: &["global", "allow", "x"], code: 2, ..Case::default() },
-            Case { name: "on with an argument", args: &["global", "on", "x"], code: 2, ..Case::default() },
-            Case {
-                name: "refused",
-                args: &["global", "on"],
-                stdin: "yes\n",
-                answer: err("this device is in no group"),
-                sent: Some(("away", None)),
-                code: 1,
-                stderr: "in no group",
+                name: "relay off",
+                args: &["global", "relay", "off"],
+                answer: away("relay"),
+                sent: Some(("away", Some(|s| s.s("name") == "relay" && s.list("relays").is_empty()))),
                 ..Case::default()
             },
             Case {
-                name: "unknown",
+                name: "an unknown verb",
                 args: &["global", "sideways"],
                 code: 2,
                 stderr: "usage: cbb global",
+                ..Case::default()
+            },
+            Case {
+                name: "global -h",
+                args: &["global", "-h"],
+                code: 2,
+                stderr: "cbb global relay ADDRESS:PORT|off",
                 ..Case::default()
             },
         ],
     );
 }
 
-/// cbb invite writes the invitation to a file of its own, asks before each
-/// device that uses it, and deletes the file at the end.
-#[test]
-fn invite() {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    let dir = tempdir("invite");
-    let out = dir.join("guest.cbb");
-    let seen = Arc::new(Mutex::new(None::<String>));
-    let answers = Arc::new(AtomicUsize::new(0));
-    let (o, sn, n) = (out.clone(), seen.clone(), answers.clone());
-    let joining = json!({"joining": {"id": "0123456789abcdef", "name": "stranger", "os": "linux", "fingerprint": "sha256:00112233445566778899"}});
-    let h = handler(move |s| match s.op() {
-        "invite" => {
-            vec![(json!({"invite": "the-invitation", "expires": 3600}), Vec::new()), (joining.clone(), Vec::new())]
-        }
-        "answer" => {
-            // The command wrote the file before it read what came.
-            sn.lock().unwrap().get_or_insert_with(|| std::fs::read_to_string(&o).unwrap_or_default());
-            if n.fetch_add(1, Ordering::SeqCst) == 0 {
-                vec![(joining.clone(), Vec::new())]
-            } else {
-                vec![done(json!({"name": "stranger"}))]
-            }
-        }
-        _ => vec![done(json!({}))],
-    });
-    let r = run_with(&dir, &["invite", "-for", "2h", "-o", out.to_str().unwrap()], "no\nyes\n", h, &[]);
-    assert_eq!(r.code, 0, "{:?} {:?}", r.stdout, r.stderr);
-    let inv = r.sent.iter().find(|s| s.op() == "invite").expect("no invite");
-    assert_eq!(inv.i("expires"), 7200, "{:?}", inv.h);
-    let a: Vec<&Sent> = r.sent.iter().filter(|s| s.op() == "answer").collect();
-    assert!(
-        a.len() == 2 && !a[0].b("consent") && a[1].b("consent"),
-        "the answers: {:?}",
-        a.iter().map(|s| &s.h).collect::<Vec<_>>()
-    );
-    assert_eq!(seen.lock().unwrap().as_deref(), Some("the-invitation\n"));
-    assert!(!out.exists(), "the invitation file is still there");
-    for w in [
-        format!("cbb pair -invite {}", out.display()),
-        "stranger (Linux, device 0123456789abcdef) used the invitation".into(),
-        "Not admitted.".into(),
-        "stranger joined the group.".into(),
-    ] {
-        assert!(r.stdout.contains(&w), "no {w:?} in {:?}", r.stdout);
-    }
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
 #[test]
 fn invite_refusals() {
-    let dir = tempdir("invite-taken");
-    let existing = dir.join("taken.cbb");
-    std::fs::write(&existing, "mine").unwrap();
-    let path = leak(existing.to_str().unwrap().to_string());
     run_cases(
         "invite-refusals",
         vec![
@@ -2486,24 +1701,8 @@ fn invite_refusals() {
                 stderr: "only an admin invites",
                 ..Case::default()
             },
-            // A file already there is never overwritten.
-            Case {
-                name: "the file is there",
-                args: leak_args(&["invite", "-o", path]),
-                answer: json!({"invite": "x", "expires": 60}),
-                sent: Some(("invite", None)),
-                code: 1,
-                stderr: "writing the invitation",
-                ..Case::default()
-            },
         ],
     );
-    assert_eq!(std::fs::read_to_string(&existing).unwrap(), "mine");
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-fn leak_args(a: &[&'static str]) -> &'static [&'static str] {
-    Box::leak(a.to_vec().into_boxed_slice())
 }
 
 #[test]
@@ -2611,47 +1810,16 @@ fn update_usage() {
     );
 }
 
-/// What cbb status says when the records stop the exchange: the stop, each
-/// conflict with what ends it, and the records of a later version.
+/// What cbb status says while the group's records stop the exchange.
 #[test]
 fn stop_lines() {
     let dir = tempdir("stop");
-    let st = json!({"os": "linux", "device": "d1", "group": "g1", "stop": "full", "newer": 2,
-    "conflicts": [{"kind": "admins", "devices": ["Laptop", "Desk"]}, {"kind": "two_histories", "devices": ["Pi"]}]});
+    let st = json!({"os": "linux", "device": "d1", "group": "g1", "stop": "full"});
     let r = run_in(&dir, &["status"], "", status(st), b"");
-    for w in [
-        "exchange records only",
-        "Laptop, Desk",
-        "cbb remove NAME",
-        "Pi signed two histories",
-        "cbb resolve",
-        "2 records of a later version",
-    ] {
-        assert!(r.stdout.contains(w), "no {w:?} in {:?}", r.stdout);
-    }
-    let r = run_in(
-        &dir,
-        &["status"],
-        "",
-        status(json!({"os": "linux", "device": "d1", "group": "g1", "stop": "secrets"})),
-        b"",
-    );
-    assert!(r.stdout.contains("no secrets"), "{:?}", r.stdout);
+    want("stopped", &r, 0, "The group is stopped until its root decides.", "");
     let r = run_in(&dir, &["status"], "", status(json!({"os": "linux", "device": "d1", "group": "g1"})), b"");
-    assert!(!r.stdout.contains("stopped") && !r.stdout.contains("conflict"), "{:?}", r.stdout);
+    assert!(!r.stdout.contains("stopped"), "{:?}", r.stdout);
     let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// cbb pair -qr admitted a device that waited for the group to dial it,
-/// which is gone on 0.6 (D-119): it says so, reads nothing and sends
-/// nothing to the service.
-#[test]
-fn pair_qr_is_gone() {
-    let dir = tempdir("pair-qr");
-    let r = run_with(&dir, &["pair", "-qr"], "123456\n", group_then("g1", |_| vec![done(json!({}))]), &[]);
-    let _ = std::fs::remove_dir_all(&dir);
-    want("pair -qr", &r, 1, "", "no device waits for the group to dial it");
-    assert!(!r.sent.iter().any(|s| s.op() == "pair"), "pair -qr sent {:?}", ops(&r));
 }
 
 /// The service's side of cbb copy FILE: it takes the copy-media request, its
@@ -2854,34 +2022,6 @@ fn media_lines() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// cbb global off asks first on a device that reaches its hub only through
-/// the tunnel: its new keys would reach the hub only on the local network.
-#[test]
-fn global_off_away() {
-    let through = || in_group(json!({"away": {"hub_device": "deck", "through": true}}));
-    run_cases(
-        "global-off",
-        vec![
-            Case {
-                name: "off, answered no",
-                args: &["global", "off"],
-                stdin: "no\n",
-                answer: through(),
-                code: 1,
-                stdout: "only once it is on the local network",
-                ..Case::default()
-            },
-            Case {
-                name: "off -yes",
-                args: &["global", "off", "-yes"],
-                answer: through(),
-                sent: Some(("away", Some(|s| s.s("name") == "off"))),
-                ..Case::default()
-            },
-        ],
-    );
-}
-
 /// The program's own words: no command, version, help, an unknown command,
 /// the program's name typed twice, and -h after a command.
 #[test]
@@ -2940,13 +2080,6 @@ fn run_basics() {
                 args: &["remove", "-h"],
                 code: 2,
                 stderr: "usage: cbb remove",
-                ..Case::default()
-            },
-            Case {
-                name: "takeover -help",
-                args: &["takeover", "-help"],
-                code: 2,
-                stderr: "usage: cbb takeover",
                 ..Case::default()
             },
             Case {
@@ -3360,44 +2493,6 @@ fn next_image() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// cbb global entries: the signed entry points shown, given as a string
-/// or a QR code, and taken from one.
-#[test]
-fn global_entries() {
-    const HELD: &[u8] = br#"{"entries":{"body":"eyJzZXEiOiAzLCAiZXhwaXJlc19tcyI6IDE4OTM0NTYwMDAwMDAsICJmb3J3YXJkZXJzIjogW3sibmFtZSI6ICJmdzEiLCAidmxlc3MiOiBbeyJzZXJ2ZXJfbmFtZSI6ICJzLmV4YW1wbGUiLCAicG9ydCI6IDQ0MywgInBhdGgiOiAiL3AifV19XX0="}}"#;
-    // The string of HELD, as export gives it.
-    let dir = tempdir("entries");
-    let r = run_in(&dir, &["global", "entries"], "", json!({}), HELD);
-    want("entries", &r, 0, "Signed entry points 3, valid until 2030-01-01", "");
-    assert!(r.stdout.contains("  the forwarder fw1\n    over VLESS: XHTTP at s.example, port 443, /p"), "{}", r.stdout);
-    let r = run_in(&dir, &["global", "entries", "export"], "", json!({}), HELD);
-    want("entries export", &r, 0, "cbb-entries:", "");
-    let s = r.stdout.trim().to_string();
-    let r = run_in(&dir, &["global", "entries", "export", "-qr"], "", json!({}), HELD);
-    assert_eq!(r.code, 0, "{}", r.stderr);
-    assert!(r.stdout.lines().count() > 10, "{}", r.stdout);
-    let r = run_in(&dir, &["global", "entries", "import", &s], "", json!({}), b"");
-    want("entries import", &r, 0, "The signed entry points check out", "");
-    let imported = r.sent.iter().find(|m| m.op() == "entries").expect("no entries request");
-    let v: Value = serde_json::from_slice(&imported.payload).unwrap();
-    assert_eq!(v, serde_json::from_slice::<Value>(HELD).unwrap());
-    for (bad, why) in [
-        ("entries:abc", "that is not a string of signed entry points"),
-        ("cbb-entries:!!!", "is damaged"),
-        ("cbb-entries:WzFd", "is damaged"), // [1], not an object
-    ] {
-        let r = run_in(&dir, &["global", "entries", "import", bad], "", json!({}), b"");
-        want(bad, &r, 1, "", why);
-    }
-    let r = run_in(&dir, &["global", "entries"], "", json!({}), b"not json");
-    want("entries undecodable", &r, 1, "", "do not decode");
-    let r = run_in(&dir, &["global", "entries"], "", json!({}), br#"{"entries":{"body":"e30="}}"#);
-    want("entries without fields", &r, 0, "Signed entry points 0", "");
-    let r = run_in(&dir, &["global", "entries", "nonsense"], "", json!({}), b"");
-    want("entries usage", &r, 2, "", "cbb global entries export");
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
 /// cbb update's settings in a rootless install, whose user owns the
 /// updater's folder: where updates come from, and what installed this copy.
 #[test]
@@ -3490,79 +2585,36 @@ fn update_from_a_mirror_that_does_not_answer() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// cbb leave (docs/reference/cli.md, `cbb leave`): in no group there is
-/// nothing to leave; without -yes it asks first, and anything but yes
-/// changes nothing; the main device leaves alone only with -force, which
-/// removes every other device first and says which learned it now and
-/// which keep the group until they leave it; without the service it
-/// deletes the group's files itself.
+/// cbb leave asks first and says what it deletes; a no, or no answer,
+/// changes nothing, and -force asks the service to remove the group's other
+/// devices as well.
 #[test]
 fn leave() {
     let dir = tempdir("leave");
-    let state = dir.join("state");
-    std::fs::create_dir_all(&state).unwrap();
-    let r = run_in(&dir, &["leave", "-yes"], "", json!({}), b"");
-    want("in no group", &r, 1, "", "");
-    assert!(ops(&r).is_empty(), "{:?}", ops(&r));
-    std::fs::write(state.join("identity.json"), "{}").unwrap();
+    let r = run_in(&dir, &["leave", "-yes"], "", status(json!({})), b"");
+    want("in no group", &r, 1, "", "this device is in no group");
+    assert!(!ops(&r).contains(&"leave"), "{:?}", ops(&r));
     let r = run_in(&dir, &["leave", "-now"], "", json!({}), b"");
     want("usage", &r, 2, "", "usage: cbb leave [-force] [-yes]");
-
-    // A member: the question, and a no.
-    let member = json!({ "devices": [{ "id": "01010101010101010101010101010101", "name": "Desk", "self": true }, { "id": "02020202020202020202020202020202", "name": "Mac", "root": true, "listed": true }] });
-    let r = run_in(&dir, &["leave"], "n\n", member.clone(), b"");
+    let member = || in_group(json!({}));
+    let r = run_in(&dir, &["leave"], "n\n", member(), b"");
     want("no", &r, 1, "Leave the group? [y/N] Nothing changed.", "");
     assert!(!ops(&r).contains(&"leave"), "{:?}", ops(&r));
-    let r = run_in(&dir, &["leave"], "y\n", member, b"");
-    want("yes", &r, 0, "Left the group. The service restarts in no group", "");
+    let r = run_in(&dir, &["leave"], "", member(), b"");
+    want("no answer", &r, 1, "Leave the group? [y/N]", "no answer on standard input");
+    assert!(!ops(&r).contains(&"leave"), "{:?}", ops(&r));
+    let r = run_in(&dir, &["leave"], "y\n", member(), b"");
+    want("yes", &r, 0, "Left the group: cbb pair joins one.", "");
     assert!(r.sent.iter().any(|s| s.op() == "leave" && !s.b("force")));
-
-    // The main device: refused without -force, asked with the devices
-    // it removes, and told who learned it.
-    let root = |extra: Value| {
-        let mut a = json!({ "devices": [
-            { "id": "02020202020202020202020202020202", "name": "Mac", "self": true, "root": true, "listed": true },
-            { "id": "01010101010101010101010101010101", "name": "Desk", "listed": true },
-            { "id": "03030303030303030303030303030303", "name": "Pi", "listed": true },
-        ] });
-        a.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
-        a
-    };
-    let r = run_in(&dir, &["leave", "-yes"], "", root(json!({})), b"");
-    want("root alone", &r, 1, "", "Desk, Pi");
-    let r = run_in(&dir, &["leave", "-force"], "no\n", root(json!({})), b"");
-    want("root, no", &r, 1, "Desk, Pi", "");
-    assert!(r.stdout.contains("Nothing changed."), "{}", r.stdout);
-    let r =
-        run_in(&dir, &["leave", "-force"], "yes\n", root(json!({ "leave": ["Desk", "Pi"], "reached": ["Desk"] })), b"");
-    want("root, yes", &r, 0, "Removed, and they learned it now: Desk.", "");
-    assert!(r.stdout.contains("they keep the group until each one leaves it: Pi."), "{}", r.stdout);
+    let r = run_in(&dir, &["leave", "-force", "-yes"], "", member(), b"");
+    want("with the other devices", &r, 0, "Left the group: cbb pair joins one.", "");
     assert!(r.sent.iter().any(|s| s.op() == "leave" && s.b("force")));
-
-    // Without the service: the group's files go, here.
-    let alone = dir.join("alone");
-    let alone_state = alone.join("state");
-    std::fs::create_dir_all(&alone_state).unwrap();
-    std::fs::write(alone_state.join("identity.json"), "{}").unwrap();
-    let out = Command::new(bin::cbb())
-        .args(["leave", "-yes"])
-        .env("CBB_LANG", "en")
-        .env("CBB_SOCKET", alone.join("control.sock"))
-        .env("CBB_STATE", &alone_state)
-        .env("HOME", &alone)
-        .output()
-        .unwrap();
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(out.status.success(), "{stdout} {}", String::from_utf8_lossy(&out.stderr));
-    assert!(stdout.contains("Left the group: cbb pair joins one."), "{stdout}");
-    assert!(!alone_state.join("identity.json").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// What cbb service refuses before it starts (docs/reference/cli.md,
-/// `cbb service`): a flag it does not know, a flag without its value, a
-/// port that is not a number, a name the group takes no device by, and
-/// capabilities other than admin, dials and hub.
+/// `cbb service`): a flag it does not know, a flag without its value, and a
+/// name the group takes no device by.
 #[test]
 fn service_refuses_its_arguments() {
     run_cases(
@@ -3575,23 +2627,14 @@ fn service_refuses_its_arguments() {
                 stderr: "unknown argument",
                 ..Case::default()
             },
-            Case { name: "no value", args: &["service", "-port"], code: 1, stderr: "needs a value", ..Case::default() },
-            Case {
-                name: "port",
-                args: &["service", "-port", "eighty"],
-                code: 1,
-                stderr: "the port is a number",
-                ..Case::default()
-            },
+            Case { name: "no value", args: &["service", "-name"], code: 1, stderr: "needs a value", ..Case::default() },
             Case {
                 name: "name",
-                args: &["service", "-name", "", "-no-mdns", "-no-listen"],
+                args: &["service", "-name", ""],
                 code: 1,
                 stderr: "the device name must be 1 to 64 bytes",
                 ..Case::default()
             },
-            Case { name: "caps", args: &["service", "-caps", "wings"], code: 1, ..Case::default() },
-            Case { name: "peer", args: &["service", "-peer", "no port"], code: 1, ..Case::default() },
         ],
     );
 }
@@ -3747,13 +2790,6 @@ fn usage_and_refusals() {
                 ..Case::default()
             },
             Case {
-                name: "a server program that is not beside cbb",
-                args: &["forward", "-listen", "[::]:443"],
-                code: 1,
-                stderr: "cbb forward runs cbb-forward, which is not beside this cbb",
-                ..Case::default()
-            },
-            Case {
                 name: "copy, an unknown flag",
                 args: &["copy", "-bogus"],
                 code: 2,
@@ -3792,15 +2828,7 @@ fn usage_and_refusals() {
                 name: "status, an extra word",
                 args: &["status", "now"],
                 code: 2,
-                stderr: "cbb status [-relay]",
-                ..Case::default()
-            },
-            Case {
-                name: "status -relay in no group",
-                args: &["status", "-relay"],
-                answer: status(json!({})),
-                code: 1,
-                stderr: "this device is in no group",
+                stderr: "usage: cbb status",
                 ..Case::default()
             },
             Case {
@@ -3813,6 +2841,7 @@ fn usage_and_refusals() {
             Case {
                 name: "leave in no group",
                 args: &["leave", "-yes"],
+                answer: status(json!({})),
                 code: 1,
                 stderr: "no group",
                 ..Case::default()
@@ -3902,43 +2931,7 @@ fn at_a_terminal() {
     let r = run_tty(&dir, &["keyboard", "pair"], "", handler(gone));
     want("no device asked", &r, 0, "No device asked to pair.", "");
 
-    // cbb pair: the window's digits and an invitation pasted get a
-    // prompt; an invitation asks before it turns sync over the internet on,
-    // and one with no way in through a hub is refused before that.
     let none = || handler(|_| vec![done(json!({}))]);
-    let r = run_tty(&dir, &["pair", "-code"], "12345\n", none());
-    want("pair -code", &r, 1, "The six digits the pairing window shows", "type the six digits");
-    let r = run_tty(&dir, &["pair", "-invite", "-"], "not one\n", none());
-    want("pair -invite -", &r, 1, "Paste the invitation: ", "this is not an invitation");
-    use cbb_core::join::invitation::{Invitation, Path as Way, PathKind, Profile};
-    let member = Profile { rights: 3, home_only: false, guarded: false };
-    let guest = Way {
-        kind: PathKind::Guest,
-        endpoints: vec!["203.0.113.7:51820".into()],
-        hub_key: Some([1; 32]),
-        guest: Some(([2; 32], [3; 32])),
-        obfuscation: None,
-        vless: None,
-    };
-    let home =
-        Way { kind: PathKind::Home, endpoints: Vec::new(), hub_key: None, guest: None, obfuscation: None, vless: None };
-    let file = dir.join("guest.cbb");
-    std::fs::write(&file, Invitation::new(vec![home.clone()], member).text()).unwrap();
-    let r = run_tty(&dir, &["pair", "-invite", file.to_str().unwrap()], "yes\n", none());
-    want("an invitation without a hub", &r, 1, "", "no way in through a hub");
-    std::fs::write(&file, Invitation::new(vec![home, guest], member).text()).unwrap();
-    let r = run_tty(&dir, &["pair", "-invite", file.to_str().unwrap()], "no\n", none());
-    want("an invitation declined", &r, 1, "Type yes to join", "nothing changed");
-    assert!(file.exists(), "a declined invitation stays");
-    // cbb pair -app writes only into a regular file the app made.
-    #[cfg(unix)]
-    {
-        let link = dir.join("window-link.json");
-        std::os::unix::fs::symlink(&file, &link).unwrap();
-        let r = run_with(&dir, &["pair", "-app", link.to_str().unwrap()], "", group_then("g1", |_| Vec::new()), &[]);
-        want("pair -app through a link", &r, 1, "", "is not a regular file");
-    }
-
     // cbb next copy on the Pi's serial line, a terminal it reads raw: the
     // bytes as the Next sends them, without the line's own editing.
     let r = run_tty(&dir, &["next", "copy", "5", "3610a686"], "hello", none());

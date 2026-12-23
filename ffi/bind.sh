@@ -11,9 +11,7 @@
 #   bind.sh android OUT   OUT/jniLibs/<abi>/libcbb_ffi.so, for the Android app (needs
 #                         ANDROID_NDK_HOME and cargo-ndk)
 #   bind.sh watch OUT     OUT/watchos/libcbb_ffi.a and OUT/watchsimulator/libcbb_ffi.a,
-#                         for the Apple Watch app, which reads what it signs through
-#                         cbb_call and runs the member with its tunnel on its own
-#                         network (D-146) (needs Xcode; watchOS is a tier 3
+#                         for the Apple Watch app (needs Xcode; watchOS is a tier 3
 #                         target of Rust, built from source with a pinned nightly,
 #                         CBB_WATCH_TOOLCHAIN to choose another)
 #   bind.sh watch-sim OUT only OUT/watchsimulator/libcbb_ffi.a, for the arm64
@@ -28,12 +26,7 @@
 #                         module (apps/harmony; needs OHOS_NDK_HOME, OpenHarmony's
 #                         native SDK, which ffi/ohos-sdk.sh downloads)
 # OUT is made absolute; nothing it writes belongs in git. The Kotlin kit's
-# tests build the host's shared library themselves (apps/android/kit). Every
-# library carries the member (the feature member, docs/core-api.md, "The
-# member"), which the phones' apps sync through, and the tunnel (the feature
-# tunnel), which takes them to the hub over the internet; the watch's too, whose
-# member goes through the app's URLSession (cbb_member_set_web) on the watch's
-# own network and otherwise syncs through its iPhone.
+# tests build the host's shared library themselves (apps/android/kit).
 set -eu
 if [ $# -ne 2 ]; then
 	echo "usage: bind.sh ios|ios-sim|watch|watch-sim|android|host|aurora|harmony OUT" >&2
@@ -66,7 +59,7 @@ case $target in
 ios)
 	for t in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do
 		rustup target add "$t" >/dev/null
-		IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo build --locked -p cbb-ffi --features member,tunnel --release --target "$t"
+		IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo build --locked -p cbb-ffi --release --target "$t"
 	done
 	mkdir -p "$out/iphoneos" "$out/iphonesimulator"
 	cp target/aarch64-apple-ios/release/libcbb_ffi.a "$out/iphoneos/"
@@ -83,7 +76,7 @@ ios-sim)
 	# link-time optimization and single code generation unit, where the
 	# build spent most of its minutes.
 	CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
-		IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo build --locked -p cbb-ffi --features member,tunnel --release --target "$t"
+		IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo build --locked -p cbb-ffi --release --target "$t"
 	mkdir -p "$out/iphonesimulator"
 	cp "target/$t/release/libcbb_ffi.a" "$out/iphonesimulator/"
 	;;
@@ -98,7 +91,7 @@ watch | watch-sim)
 		targets="arm64_32-apple-watchos aarch64-apple-watchos aarch64-apple-watchos-sim"
 	fi
 	for t in $targets; do
-		WATCHOS_DEPLOYMENT_TARGET=10.0 cargo "+$tc" build --locked -p cbb-ffi --features member,tunnel --release \
+		WATCHOS_DEPLOYMENT_TARGET=10.0 cargo "+$tc" build --locked -p cbb-ffi --release \
 			--target "$t" -Z build-std=std,panic_unwind
 	done
 	if [ "$target" = watch-sim ]; then
@@ -114,42 +107,32 @@ watch | watch-sim)
 android)
 	rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android >/dev/null
 	for abi in arm64-v8a armeabi-v7a x86 x86_64; do
-		cargo ndk --platform 29 -t "$abi" -o "$out/jniLibs" build --locked -p cbb-ffi --features member,tunnel --release
+		cargo ndk --platform 29 -t "$abi" -o "$out/jniLibs" build --locked -p cbb-ffi --release
 	done
 	;;
 host)
 	# Only the static library: the linker would take a shared one beside it,
 	# which the tests would then have to find at run time.
-	cargo build --locked -p cbb-ffi --features member,tunnel --release
+	cargo build --locked -p cbb-ffi --release
 	cp target/release/libcbb_ffi.a "$out/"
 	;;
 aurora)
 	# The Aurora and Sailfish apps' static libraries, by qmake's QT_ARCH. Only
 	# the static library: building the shared one needs the SDK's linker.
-	# With member (and join): the app joins by its QR code and syncs as a
-	# member, with its key in OP-TEE; with tunnel, it syncs over the internet
-	# through the group's hub as the other phones do.
-	# GotaTun, which the tunnel takes, is also a shared library, which needs
-	# the target's linker even here: the GNU cross compilers, or LINKER_ARM and
-	# LINKER_ARM64 in the environment.
-	export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER="${LINKER_ARM:-arm-linux-gnueabihf-gcc}"
-	export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER="${LINKER_ARM64:-aarch64-linux-gnu-gcc}"
 	for pair in arm:armv7-unknown-linux-gnueabihf arm64:aarch64-unknown-linux-gnu; do
 		arch=${pair%%:*}
 		t=${pair#*:}
 		rustup target add "$t" >/dev/null
-		cargo rustc --locked -p cbb-ffi --features member,tunnel --lib --release --target "$t" --crate-type staticlib
+		cargo rustc --locked -p cbb-ffi --lib --release --target "$t" --crate-type staticlib
 		mkdir -p "$out/$arch"
 		cp "target/$t/release/libcbb_ffi.a" "$out/$arch/"
 	done
 	;;
 harmony)
 	# The HarmonyOS app's static library (HarmonyOS 5 and later, without
-	# Android's layer), linked into its Node-API module; with member and
-	# tunnel, as Aurora's. The target's libc is musl; the SDK's clang
-	# wrappers pass the target and the sysroot, to cargo as the linker
-	# (GotaTun's shared library needs one even here) and to cc as the C
-	# compiler.
+	# Android's layer), linked into its Node-API module. The target's
+	# libc is musl; the SDK's clang wrappers pass the target and the sysroot,
+	# to cargo as the linker and to cc as the C compiler.
 	ndk=${OHOS_NDK_HOME:?"set OHOS_NDK_HOME to the OpenHarmony native SDK (ffi/ohos-sdk.sh)"}
 	t=aarch64-unknown-linux-ohos
 	export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_OHOS_LINKER="$ndk/llvm/bin/$t-clang"
@@ -157,7 +140,7 @@ harmony)
 	export CXX_aarch64_unknown_linux_ohos="$ndk/llvm/bin/$t-clang++"
 	export AR_aarch64_unknown_linux_ohos="$ndk/llvm/bin/llvm-ar"
 	rustup target add "$t" >/dev/null
-	cargo rustc --locked -p cbb-ffi --features member,tunnel --lib --release --target "$t" --crate-type staticlib
+	cargo rustc --locked -p cbb-ffi --lib --release --target "$t" --crate-type staticlib
 	mkdir -p "$out/arm64-v8a"
 	cp "target/$t/release/libcbb_ffi.a" "$out/arm64-v8a/"
 	;;

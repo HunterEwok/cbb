@@ -118,7 +118,6 @@ fun Root(model: AppModel) {
                     AppModel.Phase.START -> StartScreen(model)
                     AppModel.Phase.JOINING -> JoinScreen(model)
                     AppModel.Phase.HOME -> HomeScreen(model)
-                    AppModel.Phase.BEFORE_06 -> Before06Screen(model)
                 }
             }
             // While the phone leaves, the old screen goes at once.
@@ -279,7 +278,7 @@ private fun JoinScreen(model: AppModel) {
         JoinByInviteScreen(model)
         return
     }
-    // The new phone dials a window (docs/protocol.md, section 6, "The window and who dials").
+    // The new phone dials a window (docs/protocol.md, section 6).
     JoinByWindowScreen(model)
 }
 
@@ -748,7 +747,7 @@ private fun AutoSend() {
     }
 }
 
-/** The root phone makes its Wear OS watch an admin, for the emergency actions (docs/protocol.md, section 10, "Watches"). */
+/** The root phone makes its Wear OS watch an admin, for the emergency actions (docs/protocol.md, section 10). */
 @Composable
 private fun WatchSection(model: AppModel) {
     val palette = LocalPalette.current

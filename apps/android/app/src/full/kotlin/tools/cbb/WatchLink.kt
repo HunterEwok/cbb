@@ -21,7 +21,7 @@ import kotlinx.coroutines.withTimeout
  * group as the app sees it, in a data item of the Wearable Data Layer, and
  * turns sync over the internet on or off when the watch asks (docs/apps.md,
  * Wear OS); on the root phone it asks the watch for its admin key and hands
- * it the admin CA (docs/protocol.md, section 10, "Watches"). Without Google
+ * it the admin CA (docs/protocol.md, section 10). Without Google
  * Play services there is no watch to tell. This is the full build's; the
  * F-Droid build's (src/fdroid) has no watch.
  */
@@ -150,7 +150,7 @@ object WatchLink {
 /** The watch's two switches, the house and the globe, the same as Home's; Play services start it when the watch asks. */
 class WatchListener : WearableListenerService() {
     /**
-     * The watch's emergency actions (docs/protocol.md, section 10, "Watches"):
+     * The watch's emergency actions (docs/protocol.md, section 10):
      * the body it asks for, or what it signed brought into the group; the
      * answer goes back to the watch that asked.
      */

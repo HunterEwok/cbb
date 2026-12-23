@@ -17,14 +17,22 @@ use rustls::unbuffered::UnbufferedConnectionCommon;
 use rustls::unbuffered::{ConnectionState, EncodeError, EncryptError, UnbufferedStatus};
 use rustls::{ClientConfig, CommonState, ProtocolVersion, ServerConfig};
 
+use zeroize::Zeroizing;
+
 use super::TlsError;
+use super::exporter::Exporter;
 use crate::error::{Error, Result};
+
+/// What a connection without a common protocol tells the person.
+pub const OTHER_VERSION: &str =
+    "the other device runs another version of cbb that this one cannot talk to: update the older one";
 
 /// One TLS connection, as client or server.
 pub struct Session {
     conn: Side,
     incoming: Vec<u8>, // received TLS bytes not yet processed
     bufs: Bufs,
+    exporter: Option<Arc<Exporter>>,
 }
 
 enum Side {
@@ -54,7 +62,7 @@ impl Session {
     pub fn client(cfg: Arc<ClientConfig>, name: ServerName<'static>) -> Result<Session> {
         let conn = UnbufferedClientConnection::new(cfg, name)
             .map_err(|e| Error::with(crate::en!("cannot set up TLS"), TlsError(e)))?;
-        let mut s = Session { conn: Side::Client(conn), incoming: Vec::new(), bufs: Bufs::default() };
+        let mut s = Session { conn: Side::Client(conn), incoming: Vec::new(), bufs: Bufs::default(), exporter: None };
         s.run(Action::None)?;
         Ok(s)
     }
@@ -63,7 +71,36 @@ impl Session {
     pub fn server(cfg: Arc<ServerConfig>) -> Result<Session> {
         let conn = UnbufferedServerConnection::new(cfg)
             .map_err(|e| Error::with(crate::en!("cannot set up TLS"), TlsError(e)))?;
-        Ok(Session { conn: Side::Server(conn), incoming: Vec::new(), bufs: Bufs::default() })
+        Ok(Session { conn: Side::Server(conn), incoming: Vec::new(), bufs: Bufs::default(), exporter: None })
+    }
+
+    /// A client connection with an exporter ([`Session::exported`]). The
+    /// configuration is its own, so no two connections share a secret.
+    pub fn exporting_client(mut cfg: ClientConfig, name: ServerName<'static>) -> Result<Session> {
+        let exporter = Arc::new(Exporter::default());
+        cfg.key_log = exporter.clone();
+        let mut s = Session::client(Arc::new(cfg), name)?;
+        s.exporter = Some(exporter);
+        Ok(s)
+    }
+
+    /// A server connection with an exporter, as [`Session::exporting_client`].
+    pub fn exporting_server(mut cfg: ServerConfig) -> Result<Session> {
+        let exporter = Arc::new(Exporter::default());
+        cfg.key_log = exporter.clone();
+        let mut s = Session::server(Arc::new(cfg))?;
+        s.exporter = Some(exporter);
+        Ok(s)
+    }
+
+    /// The exporter of TLS 1.3 for `label` without a context: the same at
+    /// both ends and on no other connection. Once, after the handshake; else
+    /// None.
+    pub fn exported(&mut self, label: &[u8]) -> Option<Zeroizing<[u8; 32]>> {
+        if self.is_handshaking() {
+            return None;
+        }
+        self.exporter.take()?.take(label)
     }
 
     /// Takes bytes received from the peer and processes them: the
@@ -142,12 +179,6 @@ impl Session {
     /// The certificates the peer presented, leaf first.
     pub fn peer_certificates(&self) -> Option<&[CertificateDer<'static>]> {
         self.common().peer_certificates()
-    }
-
-    /// The key exchange group agreed (X25519MLKEM768, or X25519 with a
-    /// peer that lacks the hybrid).
-    pub fn kx_group(&self) -> Option<rustls::NamedGroup> {
-        self.common().negotiated_key_exchange_group().map(|g| g.name())
     }
 
     fn common(&self) -> &CommonState {
@@ -324,5 +355,5 @@ fn failed(e: rustls::Error) -> Error {
         rustls::Error::NoApplicationProtocol
             | rustls::Error::AlertReceived(rustls::AlertDescription::NoApplicationProtocol)
     );
-    Error::with(if other { crate::alpn::OTHER_VERSION } else { "the TLS connection failed" }, TlsError(e))
+    Error::with(if other { OTHER_VERSION } else { "the TLS connection failed" }, TlsError(e))
 }

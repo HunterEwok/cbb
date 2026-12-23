@@ -4,9 +4,8 @@
 package tools.cbb.kit
 
 /**
- * The sealed blob of a copy's images and files (docs/format.md, section 10.2,
- * "The blob"): the core seals and opens it; the app needs only its size, to
- * bound a fetch.
+ * The sealed blob of a copy's images and files: the core seals and opens it;
+ * the app needs only its size, to bound a fetch.
  */
 object Blob {
     /** A blob's segment before sealing, and after. */

@@ -53,8 +53,6 @@
     <string name="away_waits">״אינטרנט״ ממתין כל עוד הסנכרון כבוי</string>
     <string name="back">חזרה</string>
     <string name="badge_hub">רכזת</string>
-    <string name="before06_body">הטלפון הזה נמצא בקבוצה שנוצרה לפני 0.6, וגרסה זו כבר לא מריצה אותה. צאו ממנה בטלפון הזה, ואז צרו קבוצה חדשה או הצטרפו לאחת. שום דבר לא נמחק עד שתצאו.</string>
-    <string name="before06_title">קבוצה מלפני 0.6</string>
     <string name="bug_allow">לאשר</string>
     <string name="bug_always">לאשר תמיד</string>
     <string name="bug_broke_restarted">משהו ב-CBB נשבר. הוא הופעל מחדש.</string>
@@ -84,7 +82,6 @@
     <string name="change_root_waiting_body">שינוי של המכשיר הראשי כבר בדרך, ולא כל הרשומות שלו הגיעו. התחברו קודם למכשירים שלכם; דרסו אותו רק אם השינוי הזה לא יגיע לעולם, למשל כי הטלפון שיצר אותו אבד.</string>
     <string name="change_root_who_stays">מי נשאר בקבוצה</string>
     <string name="channel_events">אירועי הקבוצה</string>
-    <string name="channel_push">כשהאפליקציה סגורה</string>
     <string name="channel_sync">מסנכרן עם המחשבים שלכם</string>
     <string name="close">סגירה</string>
     <string name="close_tip">סגירת הטיפ</string>
@@ -133,7 +130,6 @@
     <string name="error_no_nfc">בטלפון הזה אין NFC וגם לא יציאת USB שמקבלת YubiKey.</string>
     <string name="error_no_screen">CBB לא היה על המסך, ולכן לא יכול היה לבקש טביעת אצבע, פנים או נעילת מסך. פתחו את CBB ונסו שוב.</string>
     <string name="error_no_screen_lock">הגדירו קודם נעילת מסך בטלפון הזה: המפתחות של הקבוצה צריכים אותה.</string>
-    <string name="error_no_window">אף מכשיר בקבוצה שלכם לא מציג שש ספרות ברשת הזו. בטלפון של הקבוצה הקישו +, או במחשב בחרו „הוספת מכשיר”, ונסו שוב.</string>
     <string name="error_not_admin">רק טלפון מנהל יכול לעשות זאת.</string>
     <string name="error_not_authenticated">טביעת האצבע, הפנים או נעילת המסך לא אושרו, ולכן שום דבר לא השתנה.</string>
     <string name="error_not_confirmed">המחשב הצטרף אבל לא אישר זאת. בדקו את cbb status בו.</string>
@@ -145,7 +141,6 @@
     <string name="error_rootless">המחשב הזה מותקן ללא root, ולכן כל אחת מהתוכנות שלו יכולה לקרוא את המפתחות שלו. הוא לעולם לא יכול להיות מנהל.</string>
     <string name="error_timed_out">אף טלפון לא סרק את הקוד בתוך חמש דקות. נסו שוב.</string>
     <string name="error_too_many_codes">יותר מדי קודים שגויים. נסו שוב עם קוד חדש.</string>
-    <string name="error_two_windows">שני מכשירים בקבוצה שלכם מציגים שש ספרות בו־זמנית. סגרו את „הוספת מכשיר” באחד מהם ונסו שוב.</string>
     <string name="error_unavailable_here">הטלפון הזה עדיין לא יכול לעשות זאת.</string>
     <string name="error_unreachable">לא ניתן היה להגיע למחשב. האם הוא באותה רשת כמו הטלפון הזה, והאם חומת האש שלו מאפשרת ל-CBB להיכנס?</string>
     <string name="error_wrong_code">הקוד לא תאם. הריצו שוב cbb pair במחשב וסרקו את הקוד החדש.</string>
@@ -365,9 +360,6 @@
     <string name="period_overdue">תוקף המפתחות של הקבוצה לסנכרון דרך האינטרנט פג: הממסר והרכזות שלה לא מקבלים אף מכשיר עד שהטלפון הזה יחדש אותם במפתח של המכשיר הראשי.</string>
     <string name="privacy_policy">מדיניות פרטיות</string>
     <string name="push_copy">העתקה</string>
-    <string name="push_event_removed">מכשיר הוסר מהקבוצה שלכם. פתחו את האפליקציה כדי לבדוק.</string>
-    <string name="push_event_root">המכשיר הראשי של הקבוצה שלכם השתנה. פתחו את האפליקציה כדי לבדוק.</string>
-    <string name="push_event_stopped">הקבוצה שלכם נעצרה. פתחו את האפליקציה כדי לבדוק.</string>
     <string name="push_no_distributor">לא מותקן מפיץ UnifiedPush. התקינו אחד, כמו ntfy, כדי לקבל התראות כשהאפליקציה סגורה.</string>
     <string name="push_note">הודעה מוצפנת עוברת דרך שירות ההתראות של הטלפון שלכם; רק הטלפון הזה פותח אותה, ולא השירות הזה ולא השירות של CBB רואים את ההעתקות שלכם. הם כן יודעים את אסימון ההתראות של הטלפון הזה, את הכתובת של המכשיר ששולח ומתי.</string>
     <string name="push_problem">לא ניתן היה להגדיר התראות כשהאפליקציה סגורה.</string>
@@ -591,10 +583,14 @@
     <string name="why_also">עוד</string>
     <string name="why_away_off_d">הפעילו את ״אינטרנט״.</string>
     <string name="why_away_off_t">אף מכשיר של הקבוצה לא נמצא ברשת הזו.</string>
+    <string name="why_broken_d">הפעילו מחדש את המכשיר הזה. כדי לראות את הסיבה, הפעילו את „הצגת פרטי שגיאות”.</string>
+    <string name="why_broken_t">שגיאה עצרה את הקבוצה במכשיר הזה.</string>
     <string name="why_change_arriving_d">השאירו את המכשיר הזה דלוק ליד שאר מכשירי הקבוצה עד שההחלפה תגיע.</string>
     <string name="why_change_arriving_t">החלפה של המכשיר הראשי של הקבוצה בדרך.</string>
     <string name="why_checkpoint_stuck_d">הדליקו את שאר מכשירי הקבוצה.</string>
     <string name="why_checkpoint_stuck_t">הרשומות של המכשיר הראשי ממתינות לרשומות שאף מכשיר עוד לא העביר.</string>
+    <string name="why_clock_off_d">הפעילו הגדרה אוטומטית של תאריך ושעה בשניהם.</string>
+    <string name="why_clock_off_t">התאריך או השעה שגויים במכשיר הזה או במכשיר אחר של הקבוצה.</string>
     <string name="why_copy_waits_t">העתקה ממתינה עד שהמכשיר הזה יידע איזה מכשיר שלח אותה.</string>
     <string name="why_devices_muted_t">מושתקים: %1$s.</string>
     <string name="why_devices_offline_t">לא מחוברים: %1$s.</string>
@@ -605,6 +601,8 @@
     <string name="why_forwarder_down_t">המעביר לא מקבל את הרכזת הזו.</string>
     <string name="why_frozen_d">בקשו מהבעלים של הקבוצה להחזיר לו את ההרשאות.</string>
     <string name="why_frozen_t">ההרשאות של המכשיר הזה כמכשיר מהימן מושהות.</string>
+    <string name="why_host_silent_d">הפעילו אותו וחברו אותו לרשת הזו.</string>
+    <string name="why_host_silent_t">המכשיר הראשי של הקבוצה, %1$s, לא עונה.</string>
     <string name="why_hub_not_met_d">חברו אותו פעם אחת לרשת המקומית של הרכזת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.</string>
     <string name="why_hub_not_met_t">״אינטרנט״ מופעל, אבל המכשיר הזה עוד לא היה ברשת המקומית של הרכזת.</string>
     <string name="why_hub_unreachable_d">ודאו שהרכזת דולקת ומחוברת לרשת.</string>
@@ -615,15 +613,19 @@
     <string name="why_muted_t">המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</string>
     <string name="why_muted_until_t">המכשיר הזה מושתק עד %1$s: ההעתקות שלו לא מגיעות לקבוצה.</string>
     <string name="why_new_network_d">אם אתם סומכים על הרשת הזו, סמנו אותה כמהימנה.</string>
-    <string name="why_new_network_t">המחשב הזה עוד לא פגש את הקבוצה שלו ברשת הזו.</string>
+    <string name="why_new_network_t">המחשבים האחרים של הקבוצה לא יכולים למצוא את המחשב הזה ברשת הזו.</string>
     <string name="why_newer_d">עדכנו את CBB במכשיר הזה.</string>
     <string name="why_newer_t">בקבוצה יש רשומות של גרסה חדשה יותר.</string>
     <string name="why_no_hub_d">הפכו אחד מהמחשבים שלכם לרכזת, בדף שלו באפליקציה.</string>
     <string name="why_no_hub_t">״אינטרנט״ מופעל, אבל לקבוצה אין רכזת.</string>
+    <string name="why_no_proof_d">בדקו את הכתובת.</string>
+    <string name="why_no_proof_t">%1$s הוא לא מכשיר של הקבוצה הזו.</string>
     <string name="why_no_secrets_here_d">בקשו מבעל הקבוצה לאפשר לו לקבל סודות.</string>
     <string name="why_no_secrets_here_t">הקבוצה לא שולחת סודות למכשיר הזה.</string>
     <string name="why_not_in_group_d">צרו קבוצה או הצטרפו לאחת.</string>
     <string name="why_not_in_group_t">המכשיר הזה לא בשום קבוצה.</string>
+    <string name="why_not_met_d">הפעילו מכשיר אחר של הקבוצה. אם המכשיר הזה הוסר, עזבו בו את הקבוצה.</string>
+    <string name="why_not_met_t">ימים מאז שהמכשיר הזה פגש לאחרונה את הקבוצה שלו: %1$s.</string>
     <string name="why_nothing_here_d">בקשו מהבעלים של הקבוצה להחזיר לו את ההרשאות.</string>
     <string name="why_nothing_here_t">הקבוצה לא שולחת דבר למכשיר הזה.</string>
     <string name="why_ok">הכול מסתנכרן.</string>

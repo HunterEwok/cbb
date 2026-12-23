@@ -1,23 +1,22 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# The Rust workspace: the core (core/), the member's program cbb (member/), the
-# core's C functions (ffi/), the ring stand-in (ring-shim/). The ESP32 firmware
+# The Rust workspace: the core on the Ciphered Private Bus (core/), the app
+# API and its engines (api/, engine/), the program cbb (member/), the server
+# with mailboxes (mailbox/), the phones' library (ffi/). The ESP32 firmware
 # (esp32/) and the fuzz targets (core/fuzz/) are workspaces of their own.
 [workspace]
-members = ["api", "core", "engine", "ffi", "member", "ring-shim", "tools/size"]
+members = ["api", "core", "engine", "ffi", "mailbox", "member", "tools/size"]
 exclude = ["esp32", "core/fuzz", "member/fuzz"]
 # A cargo build or run without -p or --workspace means the program cbb.
 default-members = ["member"]
 resolver = "3"
 
-# GotaTun's AEAD on RustCrypto instead of ring's C and assembly (ring-shim/src/lib.rs).
-# GotaTun 0.10.3 with two changes that let it build for watchOS (CLOCK_MONOTONIC there,
-# constant_time_eq 0.6.2 for arm64_32), from a branch of a fork pinned to its commit, until
-# a GotaTun release carries them (the clock is mullvad/gotatun#243).
-[patch.crates-io]
-ring = { path = "ring-shim" }
-gotatun = { git = "https://github.com/HunterEwok/gotatun", rev = "e7e8a3e1ec12301d6fefab86ace18dc33ff96d3b" }
+[workspace.dependencies]
+# The Ciphered Private Bus, pinned to a commit, with the one cipher suite CBB
+# uses: ML-DSA-65 for devices, ML-DSA-87 for the owner, X-Wing,
+# ChaCha20-Poly1305. Only core/src/bus.rs calls it; the tests run its test group.
+cpb = { git = "https://github.com/HunterEwok/ciphered-private-bus", rev = "da5325198a8cf3eb2b2b16532804db8fc4f3d9d8", default-features = false, features = ["suite-0x0003"] }
 
 [profile.release]
 # Small devices: a small binary matters more than the last bit of speed.
@@ -27,16 +26,13 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
-# The tests check signatures by the thousand (the record sets at the limits
-# that core/src/groupgen.rs builds); unoptimized elliptic curves make
-# that minutes instead of seconds. Only the dependencies: the crates of this
+# The tests check many signatures; unoptimized elliptic curves and lattices
+# make that minutes instead of seconds. Only the dependencies: the crates of this
 # workspace still build as the tests want them, with overflow checks.
 [profile.dev.package."*"]
 opt-level = 2
 
 # The core's generic signature code (SLH-DSA, whose parameter set the core
-# picks, so it is built in the core) is many times slower unoptimized: the
-# recovery heads' signatures took the core's tests from about a minute and
-# a half to eight. Level 1 keeps debug assertions and overflow checks.
+# picks, so it is built in the core) is many times slower unoptimized. Level 1 keeps debug assertions and overflow checks.
 [profile.dev.package.cbb-core]
 opt-level = 1

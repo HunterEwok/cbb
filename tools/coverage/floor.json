@@ -4,6 +4,8 @@
   "go-tray": 90.0,
   "rust-core": 90.0,
   "rust-core/branches": 79.0,
+  "rust-bus": 90.0,
+  "rust-mailbox": 90.0,
   "rust-member": 90.0,
   "rust-service": 90.0,
   "swift-kit": 90.0,

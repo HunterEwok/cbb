@@ -7,7 +7,6 @@
 #
 #   sh packaging/macos/sign.sh IDENTITY path/to/cbb
 #   sh packaging/macos/sign.sh IDENTITY path/to/cbb-helper
-#   sh packaging/macos/sign.sh IDENTITY path/to/cbb-forward (or cbb-relay)
 #   sh packaging/macos/sign.sh IDENTITY path/to/CBB.app
 #
 # IDENTITY is a Developer ID Application identity in a keychain (its SHA-1
@@ -17,8 +16,7 @@
 # signature carries a secure timestamp, which notarization requires; an ad hoc
 # one cannot. The binary keeps its identifier tools.cbb.cli, so that every
 # release is the same program to macOS; cbb-helper, the Go helper cbb starts
-# as its child, keeps tools.cbb.helper, and the servers cbb-forward and
-# cbb-relay keep tools.cbb.forward and tools.cbb.relay. An app, built by xcodebuild without
+# as its child, keeps tools.cbb.helper. An app, built by xcodebuild without
 # signing, is signed from the inside out: its nested code first, then the
 # bundle, which keeps the identifier of its Info.plist.
 #
@@ -61,8 +59,6 @@ esac
 identifier=tools.cbb.cli
 case $bin in
 */cbb-helper | cbb-helper | */cbb-helper-* | cbb-helper-*) identifier=tools.cbb.helper ;;
-*/cbb-forward | cbb-forward) identifier=tools.cbb.forward ;;
-*/cbb-relay | cbb-relay) identifier=tools.cbb.relay ;;
 esac
 sign "$bin" --identifier "$identifier"
 codesign --verify --strict --verbose=2 "$bin"

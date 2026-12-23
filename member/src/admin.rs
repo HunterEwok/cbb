@@ -4,9 +4,14 @@
 //! What a computer says about itself to its group, how long a quick action
 //! may take, and whether it may hold the keys of the group's root or an
 //! admin (docs/design.md, "Full members, admins and the operating
-//! system"); the writers of the records are `crate::writers`.
+//! system").
 
+use std::ffi::OsStr;
+use std::path::Path;
 use std::time::Duration;
+
+use cbb_core::bus::member::About;
+use cbb_core::bus::message::Mac;
 
 use crate::error::{Error, Result};
 
@@ -17,6 +22,60 @@ pub fn os_name() -> &'static str {
         "windows" => "windows",
         _ => "linux",
     }
+}
+
+/// What kind of computer this is, where it is not an ordinary one: "board"
+/// for a small one such as a Raspberry Pi or a router.
+pub(crate) fn form() -> &'static str {
+    if Path::new("/proc/device-tree/model").exists() { "board" } else { "" }
+}
+
+/// What this computer says of itself to its group.
+pub(crate) fn about() -> About {
+    About {
+        version: crate::service::VERSION.into(),
+        form: form().into(),
+        os: os_name().into(),
+        os_version: os_version(),
+        mac: if cfg!(target_os = "linux") { mac(Path::new("/sys/class/net")) } else { None },
+    }
+}
+
+/// The hardware address of the first network card that is up, by its name,
+/// of those Linux lists in `cards`: wired or wireless, no bridge, container
+/// or tunnel.
+fn mac(cards: &Path) -> Option<Mac> {
+    let mut names: Vec<_> = std::fs::read_dir(cards).ok()?.filter_map(|e| Some(e.ok()?.file_name())).collect();
+    names.sort();
+    let read = |name: &OsStr, file: &str| std::fs::read_to_string(cards.join(name).join(file)).unwrap_or_default();
+    let card = names.iter().find(|n| {
+        let name = n.to_string_lossy();
+        ["eth", "en", "wl"].iter().any(|p| name.starts_with(p)) && read(n, "operstate").trim() == "up"
+    })?;
+    let address = read(card, "address");
+    let bytes: Option<Vec<u8>> = address.trim().split(':').map(|b| u8::from_str_radix(b, 16).ok()).collect();
+    bytes?.try_into().ok()
+}
+
+/// The system's version, as a person names it; empty where nothing says.
+pub(crate) fn os_version() -> String {
+    os_release(&std::fs::read_to_string("/etc/os-release").unwrap_or_default())
+}
+
+/// The pretty name of os-release, or its name and version when that is too
+/// long.
+fn os_release(text: &str) -> String {
+    let get = |key: &str| {
+        text.lines()
+            .find_map(|l| l.strip_prefix(key).and_then(|v| v.strip_prefix('=')))
+            .map(|v| v.trim_matches(|c| c == '"' || c == '\'').to_string())
+            .unwrap_or_default()
+    };
+    let pretty = get("PRETTY_NAME");
+    if !pretty.is_empty() && pretty.len() <= 32 {
+        return pretty;
+    }
+    format!("{} {}", get("NAME"), get("VERSION_ID")).trim().to_string()
 }
 
 /// How long a quick action may take on its device, as Go's actionWait.
@@ -47,4 +106,66 @@ pub(crate) fn keys_allowed() -> Result<()> {
         )));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A folder like /sys/class/net, with these cards: name, state, address.
+    fn cards(test: &str, cards: &[(&str, &str, &str)]) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("cbb-cards-{test}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for (name, state, address) in cards {
+            let card = dir.join(name);
+            std::fs::create_dir(&card).unwrap();
+            std::fs::write(card.join("operstate"), format!("{state}\n")).unwrap();
+            std::fs::write(card.join("address"), format!("{address}\n")).unwrap();
+        }
+        dir
+    }
+
+    #[test]
+    fn the_first_real_card_that_is_up_gives_the_address() {
+        let found = |test, list: &[_]| {
+            let dir = cards(test, list);
+            let m = mac(&dir);
+            std::fs::remove_dir_all(dir).unwrap();
+            m
+        };
+        let docker = ("docker0", "up", "02:42:00:00:00:01");
+        let down = ("eth0", "down", "02:00:00:00:00:01");
+        let wireless = ("wlan0", "up", "02:00:00:00:0A:ff");
+        let list = [docker, down, wireless, ("wlan1", "up", "02:00:00:00:00:03")];
+        assert_eq!(found("up", &list), Some([2, 0, 0, 0, 0x0A, 0xFF]));
+        assert_eq!(found("none", &[docker, down]), None);
+        for (test, odd) in [("long", "02:00:00:00:00:01:02"), ("empty", ""), ("words", "02:00:00:00:00:zz")] {
+            assert_eq!(found(test, &[("eth0", "up", odd)]), None, "{odd}");
+        }
+        assert_eq!(mac(Path::new("/nonexistent/net")), None);
+    }
+
+    #[test]
+    fn a_computer_says_what_the_group_takes() {
+        use cbb_core::bus::message::{os_ok, os_version_ok};
+        let a = about();
+        assert!(os_ok(&a.os), "{a:?}");
+        assert!(a.os_version.is_empty() || os_version_ok(&a.os_version), "{a:?}");
+        assert!(cfg!(target_os = "linux") || a.mac.is_none(), "{a:?}");
+    }
+
+    #[test]
+    fn os_release_names() {
+        assert_eq!(
+            os_release(
+                "NAME=\"Raspbian GNU/Linux\"\nVERSION_ID=\"13\"\nPRETTY_NAME=\"Raspbian GNU/Linux 13 (trixie)\"\n"
+            ),
+            "Raspbian GNU/Linux 13 (trixie)"
+        );
+        assert_eq!(
+            os_release("NAME=SteamOS\nVERSION_ID=3.7\nPRETTY_NAME=\"SteamOS Holo with a very long pretty name\"\n"),
+            "SteamOS 3.7"
+        );
+    }
 }

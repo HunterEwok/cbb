@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The long times of the bench's time-scaled build (docs/maintainers/testbench-catalogue.md,
-//! section 0.1, "time"), as Go's internal/benchtime. Built with the feature
+//! section 0.1, "time"). Built with the feature
 //! `benchtime`, never for a release, the certificates' and credential
 //! periods' times run `scale()` times faster, so expiry and renewal play out
 //! in minutes; the program sets the scale once at start ([`set_scale`]). In

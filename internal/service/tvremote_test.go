@@ -4,7 +4,6 @@
 package service
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -19,21 +18,12 @@ import (
 	appletvtest "github.com/HunterEwok/cbb/internal/tvremote/appletv/atvtest"
 )
 
-// TestRemote: cbb remote against a fake Android TV and a fake Roku:
-// pairing with the code, typing, a remote paste sent to the TV, and
-// removing it.
+// TestRemote: cbb remote against a fake Android TV: pairing with the code,
+// typing, a target of remote pastes, and removing it.
 func TestRemote(t *testing.T) {
 	tv := atvtest.New(t)
-	var h hub
-	pi := startService(t, &h, "pi")
-	clock := newTestClock(t, 0) // deck's, for its limit of one paste a second
-	deck := startEnv(t, &h, "deck", clock.env())
-	pairWith(t, pi, deck)
-	waitFor(t, "connected", func() bool { return len(pi.status(t).Peers) == 1 })
-
-	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "add", Address: "8.8.8.8"}, ""); err == nil || !strings.Contains(err.Error(), "local network") {
-		t.Errorf("a TV over the internet: %v", err)
-	}
+	deck := startInGroup(t, "deck")
+	deck.refused(t, control.Header{Op: control.OpRemote, Name: "add", Address: "8.8.8.8"}, "", "local network")
 	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "code", Code: "123456"}, ""); err == nil {
 		t.Error("a code with no pairing was taken")
 	}
@@ -50,79 +40,41 @@ func TestRemote(t *testing.T) {
 	if tvs := m.Status.TVs; len(tvs) != 1 || !tvs[0].Pairing {
 		t.Fatalf("pairing: %+v", tvs)
 	}
-	m, err = deck.do(t, control.Header{Op: control.OpRemote, Name: "code", Code: tv.Code()}, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	m = deck.must(t, control.Header{Op: control.OpRemote, Name: "code", Code: tv.Code()}, "")
 	if tvs := m.Status.TVs; len(tvs) != 1 || tvs[0].Name != "Fake TV" || tvs[0].Kind != "androidtv" || tvs[0].Pairing {
 		t.Fatalf("paired: %+v", tvs)
 	}
 
-	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "type"}, "hi"); err == nil || !strings.Contains(err.Error(), "no text field") {
-		t.Errorf("typing with no text field: %v", err)
-	}
+	deck.refused(t, control.Header{Op: control.OpRemote, Name: "type"}, "hi", "no text field")
 	tv.Focus()
-	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "type"}, "hi"); err != nil {
-		t.Fatal(err)
-	}
+	deck.must(t, control.Header{Op: control.OpRemote, Name: "type"}, "hi")
 	tv.Wait(t, 1)
+	if text, _ := tv.Text(); !slices.Equal(text, []string{"hi"}) {
+		t.Errorf("the TV got %q", text)
+	}
 
-	// A remote paste goes to the TV, and a line break needs Enter.
-	if _, err := deck.do(t, control.Header{Op: control.OpReceive, Name: "on"}, ""); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "pastes", Device: "fake tv", Value: "on"}, ""); err != nil {
-		t.Fatal(err)
-	}
+	deck.must(t, control.Header{Op: control.OpReceive, Name: "on"}, "")
+	deck.must(t, control.Header{Op: control.OpRemote, Name: "pastes", Device: "fake tv", Value: "on"}, "")
 	if p := deck.status(t).Paste; !slices.Contains(p.Targets, peripheral.TargetTV) {
 		t.Errorf("the paste targets: %v", p.Targets)
 	}
-	paste := func(text string) error {
-		clock.nextSecond(t) // one paste a second from one sender
-		_, err := pi.do(t, control.Header{Op: control.OpPasteOn, Device: "deck"}, text)
-		return err
-	}
-	if err := paste("Wi-Fi 42"); err != nil {
-		t.Fatal(err)
-	}
-	tv.Wait(t, 2)
-	if text, _ := tv.Text(); !slices.Equal(text, []string{"hi", "Wi-Fi 42"}) {
-		t.Errorf("the TV got %q", text)
-	}
-	if err := paste("a\nb"); err == nil || !strings.Contains(err.Error(), "takes as Enter") {
-		t.Errorf("two lines: %v", err)
-	}
 	// A TV that was reset refuses the remote: the error names it.
 	tv.Forget()
-	if err := paste("x"); err == nil || !strings.Contains(err.Error(), "Fake TV (Android TV)") {
-		t.Errorf("a reset TV: %v", err)
-	}
+	deck.refused(t, control.Header{Op: control.OpRemote, Name: "type"}, "x", "Fake TV (Android TV)")
 
-	m, err = deck.do(t, control.Header{Op: control.OpRemote, Name: "remove", Device: "Fake TV"}, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	m = deck.must(t, control.Header{Op: control.OpRemote, Name: "remove", Device: "Fake TV"}, "")
 	if len(m.Status.TVs) != 0 || slices.Contains(m.Status.Paste.Targets, peripheral.TargetTV) {
 		t.Errorf("after remove: %+v, %v", m.Status.TVs, m.Status.Paste.Targets)
 	}
 }
 
 // TestRemoteAppleTV: cbb remote against a fake Apple TV: pairing with its
-// PIN, typing, a remote paste sent to it, and a TV that forgot the remote.
+// PIN, typing, and a TV that forgot the remote.
 func TestRemoteAppleTV(t *testing.T) {
 	tv := appletvtest.New(t)
-	var h hub
-	pi := startService(t, &h, "pi")
-	clock := newTestClock(t, 0) // deck's, for its limit of one paste a second
-	deck := startEnv(t, &h, "deck", clock.env())
-	pairWith(t, pi, deck)
-	waitFor(t, "connected", func() bool { return len(pi.status(t).Peers) == 1 })
-
+	deck := startInGroup(t, "deck")
 	add := control.Header{Op: control.OpRemote, Name: "add", Address: tv.Addr(), Value: "appletv", NewName: "Lounge"}
-	m, err := deck.do(t, add, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	m := deck.must(t, add, "")
 	if tvs := m.Status.TVs; len(tvs) != 1 || !tvs[0].Pairing || tvs[0].Kind != "appletv" {
 		t.Fatalf("pairing: %+v", tvs)
 	}
@@ -130,16 +82,9 @@ func TestRemoteAppleTV(t *testing.T) {
 	if tv.PIN() == wrong {
 		wrong = "1111"
 	}
-	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "code", Code: wrong}, ""); err == nil || !strings.Contains(err.Error(), "not the PIN") {
-		t.Errorf("a wrong PIN: %v", err)
-	}
-	if _, err := deck.do(t, add, ""); err != nil {
-		t.Fatal(err)
-	}
-	m, err = deck.do(t, control.Header{Op: control.OpRemote, Name: "code", Code: tv.PIN()}, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	deck.refused(t, control.Header{Op: control.OpRemote, Name: "code", Code: wrong}, "", "not the PIN")
+	deck.must(t, add, "")
+	m = deck.must(t, control.Header{Op: control.OpRemote, Name: "code", Code: tv.PIN()}, "")
 	if tvs := m.Status.TVs; len(tvs) != 1 || tvs[0].Name != "Lounge" || tvs[0].Kind != "appletv" || tvs[0].Pairing {
 		t.Fatalf("paired: %+v", tvs)
 	}
@@ -147,36 +92,17 @@ func TestRemoteAppleTV(t *testing.T) {
 		t.Errorf("the TV knows the remote as %q", names)
 	}
 
-	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "type"}, "hi"); err == nil || !strings.Contains(err.Error(), "no text field") {
-		t.Errorf("typing with no text field: %v", err)
-	}
+	deck.refused(t, control.Header{Op: control.OpRemote, Name: "type"}, "hi", "no text field")
 	tv.Focus()
-	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "type"}, "\u041f\u0440\u0438\u0432\u0435\u0442"); err != nil {
-		t.Fatal(err)
-	}
-
-	if _, err := deck.do(t, control.Header{Op: control.OpReceive, Name: "on"}, ""); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "pastes", Device: "lounge", Value: "on"}, ""); err != nil {
-		t.Fatal(err)
-	}
-	paste := func(text string) error {
-		clock.nextSecond(t) // one paste a second from one sender
-		_, err := pi.do(t, control.Header{Op: control.OpPasteOn, Device: "deck"}, text)
-		return err
-	}
-	if err := paste("Wi-Fi 42"); err != nil {
-		t.Fatal(err)
-	}
-	tv.Wait(t, 2)
-	if text := tv.Text(); !slices.Equal(text, []string{"\u041f\u0440\u0438\u0432\u0435\u0442", "Wi-Fi 42"}) {
-		t.Errorf("the TV got %q", text)
+	const text = "\u041f\u0440\u0438\u0432\u0435\u0442"
+	deck.must(t, control.Header{Op: control.OpRemote, Name: "type"}, text)
+	tv.Wait(t, 1)
+	if got := tv.Text(); !slices.Equal(got, []string{text}) {
+		t.Errorf("the TV got %q", got)
 	}
 	tv.Forget()
-	if err := paste("x"); err == nil || !strings.Contains(err.Error(), "Lounge (Apple TV)") || !strings.Contains(err.Error(), "pair it again") {
-		t.Errorf("a reset TV: %v", err)
-	}
+	deck.refused(t, control.Header{Op: control.OpRemote, Name: "type"}, "x", "Lounge (Apple TV)")
+	deck.refused(t, control.Header{Op: control.OpRemote, Name: "type"}, "x", "pair it again")
 }
 
 // TestRemoteAppleTVName: an Apple TV added without a name gets the one it
@@ -184,12 +110,7 @@ func TestRemoteAppleTV(t *testing.T) {
 func TestRemoteAppleTVName(t *testing.T) {
 	for _, announced := range []string{"Den TV", ""} {
 		tv := appletvtest.New(t)
-		defer func(f func(context.Context, string) string) { peripheral.AppleTVName = f }(peripheral.AppleTVName)
-		peripheral.AppleTVName = func(context.Context, string) string { return announced }
-		// cbb-helper beside the Rust service stands in the same way.
-		t.Setenv("CBB_TEST_APPLETV_NAME", announced)
-		var h hub
-		deck := startService(t, &h, "deck")
+		deck := startService(t, "deck", "CBB_TEST_APPLETV_NAME="+announced)
 		if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "add", Address: tv.Addr(), Value: "appletv"}, ""); err != nil {
 			t.Fatal(err)
 		}
@@ -222,8 +143,7 @@ func TestRemoteRoku(t *testing.T) {
 		}
 	}))
 	defer roku.Close()
-	var h hub
-	deck := startService(t, &h, "deck")
+	deck := startService(t, "deck")
 	addr := strings.TrimPrefix(roku.URL, "http://")
 	if _, err := deck.do(t, control.Header{Op: control.OpRemote, Name: "add", Address: addr, Value: "roku"}, ""); err == nil || !strings.Contains(err.Error(), "plain HTTP") {
 		t.Errorf("a Roku without consent: %v", err)

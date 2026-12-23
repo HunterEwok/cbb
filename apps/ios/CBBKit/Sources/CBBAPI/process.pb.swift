@@ -846,7 +846,7 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     public var modules: [String] = []
 
     /// What a host that announces the window itself (EngineConfig.no_mdns)
-    /// puts in its announcement (docs/protocol.md, "Discovery").
+    /// puts in its announcement (docs/protocol.md, section 3).
     public var announce: Cbb_Api_V1_ProcessState.ShowCode.Announce {
       get {_announce ?? Cbb_Api_V1_ProcessState.ShowCode.Announce()}
       set {_announce = newValue}
@@ -1004,8 +1004,8 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
   }
 
   /// A watch signs the message on the wrist (process.open watch_sign): the
-  /// phone hands it to the watch, which reads what it says before it signs
-  /// (core.describe_signed), and gives back the signature as the answer.
+  /// phone hands it to the watch, which shows what it says before it
+  /// signs, and gives back the signature as the answer.
   public nonisolated struct NeedSignature: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

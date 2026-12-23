@@ -226,11 +226,11 @@ describe('the group\'s file', () => {
   it('keeps the group and reads it back', () => {
     const dir = folder();
     assert.strictEqual(Membership.load(dir), undefined, 'no group');
-    const m = Membership.of06('01'.repeat(16), 'ab'.repeat(16), true);
+    const m = Membership.of('01'.repeat(16), 'ab'.repeat(16), true);
     assert.strictEqual(m.save(dir), undefined);
     const back = Membership.load(dir);
-    assert.deepStrictEqual(back.member, { device: '01'.repeat(16), root: true, group06: 'ab'.repeat(16) });
-    assert.deepStrictEqual([back.isRoot(), back.isBefore06(), back.isAdmin(), back.groupTag()], [true, false, true, 'ab'.repeat(8)]);
+    assert.deepStrictEqual(back.member, { device: '01'.repeat(16), root: true, group: 'ab'.repeat(16) });
+    assert.deepStrictEqual([back.isRoot(), back.isAdmin(), back.groupTag()], [true, true, 'ab'.repeat(8)]);
     const copy = back.copy();
     assert.notStrictEqual(copy.member, back.member);
     assert.strictEqual(JSON.stringify(copy.member), JSON.stringify(back.member));
@@ -243,10 +243,10 @@ describe('the group\'s file', () => {
     assert.deepStrictEqual([f.message, f.details], ['The phone could not read its group.', 'membership: member.json is version 9']);
     fs.writeFileSync(path.join(dir, 'member.json'), '{');
     assert.match(Membership.load(dir).details, /^membership: member\.json: SyntaxError/);
-    const before = new Membership({ device: 'd' });
-    assert.deepStrictEqual([before.isBefore06(), before.isAdmin(), before.groupTag()], [true, false, '']);
+    // The erasing leaves such a file to its reader.
+    assert.strictEqual(Membership.eraseOld(dir), false);
     const gone = path.join(dir, 'gone');
-    const w = Membership.of06('d', 'g', false).save(gone);
+    const w = Membership.of('d', 'g', false).save(gone);
     assert.match(w.details, /^membership: member\.json: Error: ENOENT/);
   });
 

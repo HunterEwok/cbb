@@ -54,8 +54,6 @@
     <string name="away_waits">Internet waits while sync is off</string>
     <string name="back">Back</string>
     <string name="badge_hub">hub</string>
-    <string name="before06_body">This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</string>
-    <string name="before06_title">A group from before 0.6</string>
     <string name="bug_allow">Allow</string>
     <string name="bug_always">Always allow</string>
     <string name="bug_broke_restarted">Something in CBB broke. It started again.</string>
@@ -86,7 +84,6 @@
     <string name="change_root_waiting_body">A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</string>
     <string name="change_root_who_stays">Who stays in the group</string>
     <string name="channel_events">The group\'s events</string>
-    <string name="channel_push">While the app is closed</string>
     <string name="channel_sync">Syncing with your computers</string>
     <string name="close">Close</string>
     <string name="close_tip">Close the tip</string>
@@ -135,7 +132,6 @@
     <string name="error_no_nfc">This phone has neither NFC nor a USB port that takes a YubiKey.</string>
     <string name="error_no_screen">CBB was not on the screen, so it could not ask for your fingerprint, face or screen lock. Open CBB and try again.</string>
     <string name="error_no_screen_lock">Set a screen lock on this phone first: the group\'s keys need it.</string>
-    <string name="error_no_window">No device of your group shows six digits on this network. On a phone of the group, tap +, or on a computer choose Add a device, then try again.</string>
     <string name="error_not_admin">Only an admin phone can do this.</string>
     <string name="error_not_authenticated">The fingerprint, face or screen lock was not confirmed, so nothing changed.</string>
     <string name="error_not_confirmed">The computer joined but did not confirm it. Check cbb status on it.</string>
@@ -147,7 +143,6 @@
     <string name="error_rootless">This computer is installed without root, so any of its programs can read its keys. It can never be an admin.</string>
     <string name="error_timed_out">No phone scanned the code in five minutes. Try again.</string>
     <string name="error_too_many_codes">Too many wrong codes. Try again with a new code.</string>
-    <string name="error_two_windows">Two devices of your group show six digits at once. Close Add a device on one of them, then try again.</string>
     <string name="error_unavailable_here">This phone cannot do this yet.</string>
     <string name="error_unreachable">Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?</string>
     <string name="error_wrong_code">The code did not match. Run cbb pair on the computer again and scan the new code.</string>
@@ -368,9 +363,6 @@
     <string name="period_overdue">The group\'s keys for sync over the internet have expired: its relay and hubs take no device until this phone renews them with the main device\'s key.</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="push_copy">Copy</string>
-    <string name="push_event_removed">A device was removed from your group. Open the app to check.</string>
-    <string name="push_event_root">Your group\'s main device changed. Open the app to check.</string>
-    <string name="push_event_stopped">Your group stopped. Open the app to check.</string>
     <string name="push_no_distributor">No UnifiedPush distributor is installed. Install one, such as ntfy, to be notified while the app is closed.</string>
     <string name="push_note">A sealed notice goes through your phone\'s push service; only this phone opens it, and neither that service nor CBB\'s sees your copies. They learn this phone\'s push token, the address of the device that sends it and when.</string>
     <string name="push_problem">Notifications while the app is closed could not be set up.</string>
@@ -594,10 +586,14 @@
     <string name="why_also">Also</string>
     <string name="why_away_off_d">Turn on Internet.</string>
     <string name="why_away_off_t">No device of the group is on this network.</string>
+    <string name="why_broken_d">Restart this device. To see the cause, turn on Show error details.</string>
+    <string name="why_broken_t">An error stopped the group on this device.</string>
     <string name="why_change_arriving_d">Keep this device on near the group\'s other devices until it arrives.</string>
     <string name="why_change_arriving_t">A change of the group\'s main device is on its way.</string>
     <string name="why_checkpoint_stuck_d">Turn on the group\'s other devices.</string>
     <string name="why_checkpoint_stuck_t">The main device\'s records wait for records no device has passed on.</string>
+    <string name="why_clock_off_d">Set the date and time to automatic on both.</string>
+    <string name="why_clock_off_t">The date or time is wrong on this device or on another one of the group.</string>
     <string name="why_copy_waits_t">A copy waits until this device learns which device sent it.</string>
     <string name="why_devices_muted_t">Muted: %1$s.</string>
     <string name="why_devices_offline_t">Offline: %1$s.</string>
@@ -608,6 +604,8 @@
     <string name="why_forwarder_down_t">The forwarder does not take this hub.</string>
     <string name="why_frozen_d">Ask the group\'s owner to restore its rights.</string>
     <string name="why_frozen_t">This device\'s rights as a trusted device are paused.</string>
+    <string name="why_host_silent_d">Turn it on and bring it to this network.</string>
+    <string name="why_host_silent_t">The group\'s main device %1$s does not answer.</string>
     <string name="why_hub_not_met_d">Connect it once to the hub\'s local network while the hub is on: then it reaches the hub from anywhere.</string>
     <string name="why_hub_not_met_t">Internet is on, but this device has not been on the hub\'s local network yet.</string>
     <string name="why_hub_unreachable_d">Check that the hub is on and online.</string>
@@ -618,15 +616,19 @@
     <string name="why_muted_t">This device is muted: its copies do not reach the group.</string>
     <string name="why_muted_until_t">This device is muted until %1$s: its copies do not reach the group.</string>
     <string name="why_new_network_d">If you trust this network, mark it as trusted.</string>
-    <string name="why_new_network_t">This computer has not met its group on this network.</string>
+    <string name="why_new_network_t">The group\'s other computers cannot find this one on this network.</string>
     <string name="why_newer_d">Update CBB on this device.</string>
     <string name="why_newer_t">The group has records of a newer version.</string>
     <string name="why_no_hub_d">Make one of your computers the hub, on its page in the app.</string>
     <string name="why_no_hub_t">Internet is on, but the group has no hub.</string>
+    <string name="why_no_proof_d">Check the address.</string>
+    <string name="why_no_proof_t">%1$s is not a device of this group.</string>
     <string name="why_no_secrets_here_d">Ask the group\'s owner to let it have secrets.</string>
     <string name="why_no_secrets_here_t">The group sends no secrets to this device.</string>
     <string name="why_not_in_group_d">Start a group or join one.</string>
     <string name="why_not_in_group_t">This device is in no group.</string>
+    <string name="why_not_met_d">Turn on another device of the group. If this device was removed, leave the group on it.</string>
+    <string name="why_not_met_t">Days since this device last met its group: %1$s.</string>
     <string name="why_nothing_here_d">Ask the group\'s owner to restore its rights.</string>
     <string name="why_nothing_here_t">The group sends nothing to this device.</string>
     <string name="why_ok">Everything syncs.</string>

@@ -11,7 +11,7 @@ Any member that can be a hub (a computer, a router or a board, not frozen) is on
 device (the owner, 2026-12-08). The setting is on from the join. **Stop being a hub**, on the
 device or from another one, turns it off, and nobody goes through the device until **Make it a
 hub** turns it on again. The root's hubs record only orders the hubs, and the limit of 16 hubs
-goes: the group's 256 devices bound them ([protocol](../protocol.md), section 11, "Several
+goes: the group's 256 devices bound them ([protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11, "Several
 hubs").
 
 ## Consequences

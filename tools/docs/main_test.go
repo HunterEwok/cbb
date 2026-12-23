@@ -17,7 +17,7 @@ func TestIsDocPage(t *testing.T) {
 		"CONTRIBUTING.md":          true,
 		"CHANGELOG.md":             false,
 		"docs/guide/install.md":    true,
-		"docs/model/records.qnt":   false,
+		"docs/images/copy.svg":     false,
 		"site/docs/ru/guide/x.md":  false,
 		"tools/docs/third_party/x": false,
 		"member/README.md":         false,

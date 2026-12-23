@@ -53,8 +53,6 @@
     <string name="away_waits">Internet espera mientras la sincronización está desactivada</string>
     <string name="back">Atrás</string>
     <string name="badge_hub">hub</string>
-    <string name="before06_body">Este teléfono está en un grupo creado antes de 0.6, que esta versión ya no ejecuta. Sal de él en este teléfono y luego crea un grupo nuevo o únete a uno. No se borra nada hasta que salgas.</string>
-    <string name="before06_title">Un grupo anterior a 0.6</string>
     <string name="bug_allow">Permitir</string>
     <string name="bug_always">Permitir siempre</string>
     <string name="bug_broke_restarted">Algo se rompió en CBB. Se ha vuelto a iniciar.</string>
@@ -84,7 +82,6 @@
     <string name="change_root_waiting_body">Ya hay un cambio del dispositivo principal en camino y no han llegado todos sus registros. Conéctate primero a tus dispositivos; sobrescríbelo solo si ese cambio nunca va a llegar, por ejemplo porque se perdió el teléfono que lo hizo.</string>
     <string name="change_root_who_stays">Quién se queda en el grupo</string>
     <string name="channel_events">Eventos del grupo</string>
-    <string name="channel_push">Con la app cerrada</string>
     <string name="channel_sync">Sincronizando con tus ordenadores</string>
     <string name="close">Cerrar</string>
     <string name="close_tip">Cerrar el consejo</string>
@@ -133,7 +130,6 @@
     <string name="error_no_nfc">Este teléfono no tiene NFC ni un puerto USB que admita una YubiKey.</string>
     <string name="error_no_screen">CBB no estaba en pantalla, así que no pudo pedir tu huella, tu cara o el bloqueo de pantalla. Abre CBB y vuelve a intentarlo.</string>
     <string name="error_no_screen_lock">Primero pon un bloqueo de pantalla en este teléfono: las claves del grupo lo necesitan.</string>
-    <string name="error_no_window">Ningún dispositivo de tu grupo muestra seis dígitos en esta red. En un teléfono del grupo, toca +, o en un ordenador elige Añadir un dispositivo, y vuelve a intentarlo.</string>
     <string name="error_not_admin">Solo un teléfono administrador puede hacer esto.</string>
     <string name="error_not_authenticated">No se confirmó la huella, la cara ni el bloqueo de pantalla, así que nada cambió.</string>
     <string name="error_not_confirmed">El ordenador se unió pero no lo confirmó. Revisa cbb status en él.</string>
@@ -145,7 +141,6 @@
     <string name="error_rootless">Este ordenador está instalado sin root, así que cualquiera de sus programas puede leer sus claves. Nunca puede ser administrador.</string>
     <string name="error_timed_out">Ningún teléfono escaneó el código en cinco minutos. Vuelve a intentarlo.</string>
     <string name="error_too_many_codes">Demasiados códigos incorrectos. Vuelve a intentarlo con un código nuevo.</string>
-    <string name="error_two_windows">Dos dispositivos de tu grupo muestran seis dígitos a la vez. Cierra Añadir un dispositivo en uno de ellos y vuelve a intentarlo.</string>
     <string name="error_unavailable_here">Este teléfono aún no puede hacer esto.</string>
     <string name="error_unreachable">No se pudo llegar al ordenador. ¿Está en la misma red que este teléfono y su cortafuegos deja pasar a CBB?</string>
     <string name="error_wrong_code">El código no coincide. Vuelve a ejecutar cbb pair en el ordenador y escanea el código nuevo.</string>
@@ -365,9 +360,6 @@
     <string name="period_overdue">Las claves del grupo para sincronizar por internet han caducado: su relé y sus hubs no aceptan ningún dispositivo hasta que este teléfono las renueve con la clave del dispositivo principal.</string>
     <string name="privacy_policy">Política de privacidad</string>
     <string name="push_copy">Copiar</string>
-    <string name="push_event_removed">Se quitó un dispositivo de tu grupo. Abre la app para comprobarlo.</string>
-    <string name="push_event_root">Cambió el dispositivo principal de tu grupo. Abre la app para comprobarlo.</string>
-    <string name="push_event_stopped">Tu grupo se detuvo. Abre la app para comprobarlo.</string>
     <string name="push_no_distributor">No hay ningún distribuidor de UnifiedPush instalado. Instala uno, como ntfy, para recibir avisos con la app cerrada.</string>
     <string name="push_note">Un aviso sellado pasa por el servicio de notificaciones push de tu teléfono; solo este teléfono lo abre, y ni ese servicio ni el de CBB ven tus copias. Sí conocen el token de notificaciones de este teléfono, la dirección del dispositivo que lo envía y cuándo.</string>
     <string name="push_problem">No se pudieron configurar los avisos con la app cerrada.</string>
@@ -591,10 +583,14 @@
     <string name="why_also">Además</string>
     <string name="why_away_off_d">Activa Internet.</string>
     <string name="why_away_off_t">No hay ningún dispositivo del grupo en esta red.</string>
+    <string name="why_broken_d">Reinicia este dispositivo. Para ver la causa, activa «Mostrar detalles de los errores».</string>
+    <string name="why_broken_t">Un error detuvo el grupo en este dispositivo.</string>
     <string name="why_change_arriving_d">Mantén este dispositivo encendido cerca de los demás dispositivos del grupo hasta que llegue.</string>
     <string name="why_change_arriving_t">Está en camino un cambio del dispositivo principal del grupo.</string>
     <string name="why_checkpoint_stuck_d">Enciende los demás dispositivos del grupo.</string>
     <string name="why_checkpoint_stuck_t">Los registros del dispositivo principal esperan registros que ningún dispositivo ha transmitido.</string>
+    <string name="why_clock_off_d">Activa el ajuste automático de fecha y hora en ambos.</string>
+    <string name="why_clock_off_t">La fecha o la hora no es correcta en este dispositivo o en otro del grupo.</string>
     <string name="why_copy_waits_t">Una copia espera hasta que este dispositivo sepa qué dispositivo la envió.</string>
     <string name="why_devices_muted_t">Silenciados: %1$s.</string>
     <string name="why_devices_offline_t">Sin conexión: %1$s.</string>
@@ -605,6 +601,8 @@
     <string name="why_forwarder_down_t">El reenviador no acepta este hub.</string>
     <string name="why_frozen_d">Pide al propietario del grupo que le devuelva sus derechos.</string>
     <string name="why_frozen_t">Los derechos de este dispositivo como dispositivo de confianza están en pausa.</string>
+    <string name="why_host_silent_d">Enciéndelo y conéctalo a esta red.</string>
+    <string name="why_host_silent_t">El dispositivo principal del grupo, %1$s, no responde.</string>
     <string name="why_hub_not_met_d">Conéctalo una vez a la red local del hub con el hub encendido: después llegará al hub desde cualquier lugar.</string>
     <string name="why_hub_not_met_t">Internet está activado, pero este dispositivo aún no ha estado en la red local del hub.</string>
     <string name="why_hub_unreachable_d">Comprueba que el hub está encendido y conectado.</string>
@@ -615,15 +613,19 @@
     <string name="why_muted_t">Este dispositivo está silenciado: sus copias no llegan al grupo.</string>
     <string name="why_muted_until_t">Este dispositivo está silenciado hasta %1$s: sus copias no llegan al grupo.</string>
     <string name="why_new_network_d">Si confías en esta red, márcala como de confianza.</string>
-    <string name="why_new_network_t">Este ordenador aún no ha encontrado su grupo en esta red.</string>
+    <string name="why_new_network_t">En esta red, los demás ordenadores del grupo no pueden encontrar este.</string>
     <string name="why_newer_d">Actualiza CBB en este dispositivo.</string>
     <string name="why_newer_t">El grupo tiene registros de una versión más nueva.</string>
     <string name="why_no_hub_d">Haz que uno de tus ordenadores sea el hub, en su página de la app.</string>
     <string name="why_no_hub_t">Internet está activado, pero el grupo no tiene hub.</string>
+    <string name="why_no_proof_d">Comprueba la dirección.</string>
+    <string name="why_no_proof_t">%1$s no es un dispositivo de este grupo.</string>
     <string name="why_no_secrets_here_d">Pide al propietario del grupo que le permita recibir secretos.</string>
     <string name="why_no_secrets_here_t">El grupo no envía secretos a este dispositivo.</string>
     <string name="why_not_in_group_d">Crea un grupo o únete a uno.</string>
     <string name="why_not_in_group_t">Este dispositivo no está en ningún grupo.</string>
+    <string name="why_not_met_d">Enciende otro dispositivo del grupo. Si este dispositivo se eliminó, sal del grupo en él.</string>
+    <string name="why_not_met_t">Días desde la última vez que este dispositivo encontró a su grupo: %1$s.</string>
     <string name="why_nothing_here_d">Pide al propietario del grupo que le devuelva sus derechos.</string>
     <string name="why_nothing_here_t">El grupo no envía nada a este dispositivo.</string>
     <string name="why_ok">Todo se sincroniza.</string>

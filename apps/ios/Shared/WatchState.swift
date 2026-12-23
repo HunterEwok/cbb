@@ -114,7 +114,7 @@ struct WatchState: Codable, Equatable {
     static let syncKey = "sync"
 
     /// The root phone's ask that the watch make its key (docs/protocol.md,
-    /// section 10, "Watches"); the watch answers with requestKey, a
+    /// section 10); the watch answers with requestKey, a
     /// KeyRequest, or refusedKey, why it made none.
     static let certifyKey = "certify", requestKey = "request", refusedKey = "refused"
     /// The root's answer once the watch is in the group: an Admission.
@@ -283,7 +283,7 @@ struct WatchState: Codable, Equatable {
     }
 
     /// A message the engine needs the watch's key to sign, which the watch
-    /// reads through its own core before it signs (describe_signed).
+    /// does not sign yet (docs/bus.md, "Not built").
     struct Need: Codable, Equatable {
         var message: Data
     }

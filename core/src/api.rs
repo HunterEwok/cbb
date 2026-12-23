@@ -13,8 +13,6 @@
 //! are stable and listed in Code. `call` never panics on any input and
 //! always answers.
 
-mod push;
-mod set;
 mod signed;
 
 use alloc::collections::BTreeMap;
@@ -34,8 +32,8 @@ use crate::strict;
 /// caller would misread raises it; the core answers only its own version.
 pub const ABI: u32 = 1;
 
-/// The largest request the core reads, in bytes: far above any group's
-/// records, and small enough for a microcontroller to refuse early.
+/// The largest request the core reads, in bytes: far above any
+/// signed file, and small enough for a microcontroller to refuse early.
 pub const MAX_REQUEST: usize = 8 << 20;
 
 /// The core's version, as its crate states it.
@@ -64,18 +62,9 @@ pub enum Code {
     /// The code that answers it broke (a panic, which the library around
     /// the core caught): the request did nothing.
     Panic = 5,
-    /// A record body is refused: its size, form or a field.
-    Body = 10,
-    /// A certificate is refused.
-    Cert = 11,
-    /// The group's saved set file cannot be read.
-    Saved = 14,
-    /// A signed body that is not a record (a server credential, a release
-    /// file or a manifest) is refused: its form or a field.
+    /// A signed body (a release file or a manifest) is refused: its form or
+    /// a field.
     Signed = 16,
-    /// A push registration cannot be made, or a push body does not open
-    /// with the phone's push keys.
-    Push = 18,
 }
 
 impl Code {
@@ -87,11 +76,7 @@ impl Code {
             Code::Op => "op",
             Code::TooLarge => "too_large",
             Code::Panic => "panic",
-            Code::Body => "body",
-            Code::Cert => "cert",
-            Code::Saved => "saved",
             Code::Signed => "signed",
-            Code::Push => "push",
         }
     }
 }
@@ -182,37 +167,16 @@ fn answer(result: Result<Vec<u8>, Refusal>) -> Vec<u8> {
 fn dispatch(op: &str, args: Value) -> Result<Vec<u8>, Refusal> {
     match op {
         "version" => Ok(version()),
-        "read_invite" => read_invite(serde_json::from_value(args).map_err(bad_args)?),
         "new_device_key" => new_device_key(),
         "sign_digest" => sign_digest(serde_json::from_value(args).map_err(bad_args)?),
         "keyboard" => keyboard(serde_json::from_value(args).map_err(bad_args)?),
-        "why" => why(serde_json::from_value(args).map_err(bad_args)?),
         "bug_report" => bug_report(serde_json::from_value(args).map_err(bad_args)?),
         "bug_allow" => bug_allow(serde_json::from_value(args).map_err(bad_args)?),
         "bug_sent" => bug_sent(serde_json::from_value(args).map_err(bad_args)?),
         "bug_pending" => bug_pending(serde_json::from_value(args).map_err(bad_args)?),
-        _ => push::dispatch(op, &args)
-            .or_else(|| signed::dispatch(op, &args))
-            .or_else(|| set::dispatch(op, &args))
+        _ => signed::dispatch(op, &args)
             .unwrap_or_else(|| Err(refuse(Code::Op, Error::msg(alloc::format!("The core has no call named {op:?}."))))),
     }
-}
-
-/// The arguments of `why`.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WhyArgs {
-    facts: crate::why::Facts,
-    now_ms: i64,
-}
-
-/// `why`: why a device does not sync (crate::why), from the facts a member
-/// gathered, the reason that stops the most first.
-fn why(a: WhyArgs) -> Result<Vec<u8>, Refusal> {
-    let reasons = crate::why::diagnose(&a.facts, a.now_ms);
-    let mut m = serde_json::Map::new();
-    m.insert("why".into(), serde_json::to_value(reasons).unwrap_or_default());
-    Ok(json(Value::Object(m)))
 }
 
 /// The arguments of `keyboard`.
@@ -357,8 +321,8 @@ fn bug_pending(mut a: BugPendingArgs) -> Result<Vec<u8>, Refusal> {
 /// file (Sailfish OS, a phone without a TEE: level 3), as `{"pkcs8",
 /// "public"}`.
 fn new_device_key() -> Result<Vec<u8>, Refusal> {
-    let pkcs8 = crate::identity::new_key().map_err(|e| refuse(Code::Request, e))?;
-    let key = crate::identity::signing_key(&pkcs8).map_err(|e| refuse(Code::Request, e))?;
+    let pkcs8 = crate::certs::new_key().map_err(|e| refuse(Code::Request, e))?;
+    let key = crate::certs::signing_key(&pkcs8).map_err(|e| refuse(Code::Request, e))?;
     let public = key.verifying_key().to_sec1_point(false);
     let mut m = serde_json::Map::new();
     m.insert("pkcs8".into(), b64_value(&pkcs8));
@@ -380,7 +344,7 @@ struct SignDigestArgs {
 /// as `{"sig"}`: what a phone's sign callback gives for a key in a file.
 fn sign_digest(a: SignDigestArgs) -> Result<Vec<u8>, Refusal> {
     use p256::ecdsa::signature::hazmat::PrehashSigner as _;
-    let key = crate::identity::signing_key(&a.pkcs8).map_err(|e| refuse(Code::Request, e))?;
+    let key = crate::certs::signing_key(&a.pkcs8).map_err(|e| refuse(Code::Request, e))?;
     if a.digest.len() != 32 {
         return Err(refuse(Code::Request, Error::msg(crate::en!("The digest is not 32 bytes."))));
     }
@@ -411,32 +375,6 @@ fn version() -> Vec<u8> {
         m.insert("source".into(), Value::from(SOURCE));
     }
     json(Value::Object(m))
-}
-
-/// The arguments of `read_invite`.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct InviteArgs {
-    text: String,
-}
-
-/// `read_invite`: a remote invitation's text (`cbb://join#`,
-/// docs/protocol.md, section 12) read and checked before the user agrees
-/// to join: `{"invitation": {}}` (an invitation names no kind of device:
-/// every device joins with it as a plain member, D-148), or `{"refused": {"reason", "message"}}` with its stable reason and a
-/// sentence for the user. The invitation carries no expiry: the hub
-/// refuses it once its time is over.
-fn read_invite(a: InviteArgs) -> Result<Vec<u8>, Refusal> {
-    use crate::join::invitation::{Invitation, PathKind};
-    let refused =
-        |reason: &str, message: &str| serde_json::json!({ "refused": { "reason": reason, "message": message } });
-    Ok(json(match Invitation::parse(&a.text) {
-        Ok(inv) if inv.paths.iter().any(|p| p.kind == PathKind::Guest) => {
-            serde_json::json!({ "invitation": {} })
-        }
-        Ok(_) => refused("invite/guest", "the invitation has no way in through a hub; ask for a new one"),
-        Err(r) => refused(r.name(), "this is not an invitation of CBB"),
-    }))
 }
 
 #[cfg(test)]
@@ -506,21 +444,6 @@ mod tests {
         e["code"].as_u64().unwrap()
     }
 
-    /// why answers the vectors' reasons and refuses facts it cannot read.
-    #[test]
-    fn why_answers_the_vectors() {
-        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../testdata/why/vectors.json");
-        let vs: Vec<Value> = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-        for v in vs {
-            let a = ask("why", serde_json::json!({"facts": v["facts"], "now_ms": v["now_ms"]}));
-            assert_eq!(a["ok"]["why"], v["want"], "{}", v["name"]);
-        }
-        assert_eq!(
-            code(&ask("why", serde_json::json!({"facts": {"connected": "two"}, "now_ms": 1}))),
-            Code::Request as u64
-        );
-    }
-
     /// A key from new_device_key signs a digest that its public key
     /// verifies, and a digest of the wrong size or a key that is not one
     /// is refused.
@@ -559,49 +482,6 @@ mod tests {
         assert_eq!(code(&ask("keyboard", serde_json::json!({"layout": "dvorak"}))), Code::Request as u64);
     }
 
-    /// read_invite takes an invitation with a guest path, says whose it
-    /// is, and refuses any other text with its rule.
-    #[test]
-    fn reads_invitations() {
-        use crate::join::invitation::{Invitation, Path, PathKind, Profile};
-        use crate::records::body::{RIGHT_READ, RIGHT_SEND};
-        let guest = Path {
-            kind: PathKind::Guest,
-            endpoints: alloc::vec!["203.0.113.9:8764".into()],
-            hub_key: Some([7; 32]),
-            guest: Some(([8; 32], [9; 32])),
-            obfuscation: None,
-            vless: None,
-        };
-        let home = Path {
-            kind: PathKind::Home,
-            endpoints: Vec::new(),
-            hub_key: None,
-            guest: None,
-            obfuscation: None,
-            vless: None,
-        };
-        let profile = Profile { rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false };
-        let away = Invitation::new(alloc::vec![guest], profile);
-        let got = ask("read_invite", serde_json::json!({"text": format!("  {}\n", away.text())}));
-        assert_eq!(got["ok"]["invitation"], serde_json::json!({}));
-        let at_home = Invitation::new(alloc::vec![home], profile);
-        let got = ask("read_invite", serde_json::json!({"text": at_home.text()}));
-        assert_eq!(got["ok"]["refused"]["reason"], "invite/guest");
-        for (text, reason) in [
-            ("", "invite/shape"),
-            ("cbb://invite#e30", "invite/shape"),
-            ("https://cbb.tools", "invite/shape"),
-            ("cbb://join#!", "invite/shape"),
-            ("cbb://join#", "cbor/truncated"),
-        ] {
-            let got = ask("read_invite", serde_json::json!({"text": text}));
-            assert_eq!(got["ok"]["refused"]["reason"], reason, "{text}");
-            assert!(!got["ok"]["refused"]["message"].as_str().unwrap().is_empty());
-        }
-        assert_eq!(code(&ask("read_invite", serde_json::json!({}))), Code::Request as u64);
-    }
-
     /// Requests of the wrong shape, version or size are refused with their
     /// codes, and any bytes at all get an answer.
     #[test]
@@ -612,14 +492,10 @@ mod tests {
         assert_eq!(code(&read(b"[]")), Code::Request as u64);
         assert_eq!(code(&read(br#"{"abi":2,"op":"version"}"#)), Code::Abi as u64);
         assert_eq!(code(&read(br#"{"abi":1,"op":"nothing"}"#)), Code::Op as u64);
-        assert_eq!(code(&read(br#"{"abi":1,"op":"read_invite","args":{}}"#)), Code::Request as u64);
+        assert_eq!(code(&read(br#"{"abi":1,"op":"keyboard","args":{}}"#)), Code::Request as u64);
         assert_eq!(code(&read(&alloc::vec![b' '; MAX_REQUEST + 1])), Code::TooLarge as u64);
-        let names: Vec<_> =
-            [Code::Request, Code::Abi, Code::Op, Code::TooLarge, Code::Body, Code::Cert, Code::Saved, Code::Signed]
-                .iter()
-                .map(|c| c.name())
-                .collect();
-        assert_eq!(names, ["request", "abi", "op", "too_large", "body", "cert", "saved", "signed"]);
+        let names = [Code::Request, Code::Abi, Code::Op, Code::TooLarge, Code::Signed].map(Code::name);
+        assert_eq!(names, ["request", "abi", "op", "too_large", "signed"]);
     }
 
     /// version names the ABI and the core's version.

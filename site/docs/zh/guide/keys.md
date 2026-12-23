@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 5cfbf1946359 -->
+<!-- source: 2a2079f5f543 -->
 # 密钥与认证
 
 适合想了解每台设备在哪里存放加密密钥、设备如何证明密钥位于安全硬件中，以及何时在群组中**需要认证**的人。完整的线路规范见[协议](../protocol.md)第 17 节和[密码学](../cryptography.md)。
@@ -27,6 +27,8 @@
 使用 0.6.4 之前版本加入群组的 iPhone，在退出群组之前会将其成员密钥保存在钥匙串而非 Secure Enclave 中；再次加入之前，应用会在 Secure Enclave 中重新生成该密钥。其记录仍显示为 `hardware`。
 
 在电脑上设置 `CBB_TPM=off` 会让新生成的密钥保存在文件而非硬件中。Docker 容器默认拒绝保存主密钥或管理员密钥，除非你在其环境中设置了 `CBB_KEYS_IN_FILE=yes`。
+
+只有在电脑没有 TPM 或 Secure Enclave、`cbb` 无权打开 TPM（大多数无 root 安装都是如此）或设置了 `CBB_TPM=off` 时，密钥才会保存在文件中。如果硬件存在但出现故障，`cbb` 会报告错误，不会把密钥写入文件。
 
 ### 恢复密钥
 

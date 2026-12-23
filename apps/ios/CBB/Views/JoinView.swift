@@ -12,8 +12,7 @@ struct JoinView: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        // On 0.6 the new phone dials a window (docs/protocol.md, section 6,
-        // "The window and who dials").
+        // On 0.6 the new phone dials a window (docs/protocol.md, section 6).
         if model.joiningInvite == nil {
             JoinByWindowView()
         } else {

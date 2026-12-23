@@ -4,22 +4,14 @@
 package clip
 
 import (
-	"bytes"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
 	"unicode/utf8"
-
-	"github.com/HunterEwok/cbb/internal/strict"
-
-	"github.com/HunterEwok/cbb/internal/jsonnum"
 )
 
-// Images and files (design.md, "Images and files"; docs/format.md,
-// section 10.3). A media event carries a manifest instead of the
+// Images and files (design.md, "Images and files"; docs/protocol.md,
+// section 1). A media event carries a manifest instead of the
 // bytes: each part's type or path, size and SHA-256. The manifest is small,
 // so it travels in events and hellos like a text and the sync model applies
 // unchanged; the members that want the content fetch it by its hashes.
@@ -31,8 +23,6 @@ const (
 	// MaxParts bounds the parts of a manifest: a copied folder keeps its
 	// tree up to this many entries.
 	MaxParts = 10000
-	// MaxTypes bounds the parts of clipboard data, one per type.
-	MaxTypes = 8
 	// MaxPaths bounds the bytes of all the paths of a manifest, so that a
 	// media event stays far below the frame limit.
 	MaxPaths = 2 << 20
@@ -52,176 +42,6 @@ const (
 	TypeGIF  = "image/gif" // an animated image: a receiver offers its first frame as PNG too
 	TypeHTML = "text/html"
 )
-
-// Manifest says what a media event's content is.
-type Manifest struct {
-	Size  int64  `json:"size"` // all the parts together
-	Parts []Part `json:"parts"`
-}
-
-// UnmarshalJSON reads a manifest and refuses one with a number that is not
-// an integer written as in a signed body, such as "-0": Go takes it for 0,
-// the Rust core's reader for a float, so the members would not read one
-// manifest alike.
-func (m *Manifest) UnmarshalJSON(data []byte) error {
-	if err := jsonnum.IntegersOnly(data); err != nil {
-		return fmt.Errorf("clip: a manifest: %w", err)
-	}
-	type plain Manifest
-	return json.Unmarshal(data, (*plain)(m))
-}
-
-// ParseManifest reads a manifest received from another member
-// (docs/format.md, section 10.3): in the strict form of signed
-// bodies and in its canonical form, with no member its table does not
-// name, and valid, as the Rust core reads it.
-func ParseManifest(b []byte) (*Manifest, error) {
-	if err := strict.CheckCanonical(b, "parts", "size"); err != nil {
-		return nil, fmt.Errorf("clip: a manifest is not in the strict form: %w", err)
-	}
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.DisallowUnknownFields()
-	// plain has no UnmarshalJSON, which would read without the decoder's
-	// refusal of unknown members.
-	type plain Manifest
-	m := new(Manifest)
-	if err := d.Decode((*plain)(m)); err != nil {
-		return nil, fmt.Errorf("clip: a manifest: %w", err)
-	}
-	if err := canonicalHashes(b); err != nil {
-		return nil, err
-	}
-	if err := m.Validate(); err != nil {
-		return nil, err
-	}
-	return m, nil
-}
-
-// canonicalHashes checks that each part's sha256 is in canonical base64:
-// encoding/json takes bits after the last byte, which the Rust core and the
-// kits refuse, so one manifest would read as two.
-func canonicalHashes(b []byte) error {
-	var raw struct {
-		Parts []struct {
-			SHA256 *string `json:"sha256"`
-		} `json:"parts"`
-	}
-	if err := json.Unmarshal(b, &raw); err != nil {
-		return fmt.Errorf("clip: a manifest: %w", err)
-	}
-	for _, p := range raw.Parts {
-		if p.SHA256 == nil {
-			continue
-		}
-		h, err := base64.StdEncoding.DecodeString(*p.SHA256)
-		if err != nil || base64.StdEncoding.EncodeToString(h) != *p.SHA256 {
-			return errors.New("clip: a part of a manifest has a SHA-256 not in canonical base64")
-		}
-	}
-	return nil
-}
-
-// Part is one item of a manifest: a piece of clipboard data of a Type, or a
-// file or folder of a copy of files at its Path.
-type Part struct {
-	Type   string `json:"type,omitempty"`   // clipboard data: TypePNG, TypeJPEG, TypeGIF or TypeHTML
-	Path   string `json:"path,omitempty"`   // a file or folder: names joined by "/"
-	Dir    bool   `json:"dir,omitempty"`    // with Path: a folder, without size or hash
-	Size   int64  `json:"size,omitempty"`   // bytes
-	SHA256 []byte `json:"sha256,omitempty"` // of the bytes, 32
-}
-
-// Files reports whether m is a copy of files, not clipboard data.
-func (m *Manifest) Files() bool { return len(m.Parts) > 0 && m.Parts[0].Path != "" }
-
-// Validate checks a manifest received from another member, or made here.
-func (m *Manifest) Validate() error {
-	if len(m.Parts) == 0 || len(m.Parts) > MaxParts {
-		return fmt.Errorf("clip: a manifest has %d parts, not 1 to %d", len(m.Parts), MaxParts)
-	}
-	files := m.Files()
-	if !files && len(m.Parts) > MaxTypes {
-		return fmt.Errorf("clip: a manifest has more than %d types", MaxTypes)
-	}
-	var size int64
-	paths := 0
-	seen := make(map[string]bool, len(m.Parts))
-	for _, p := range m.Parts {
-		key := p.Type
-		switch {
-		case files && (p.Path == "" || p.Type != ""):
-			return errors.New("clip: a manifest mixes files and clipboard data")
-		case !files && (p.Type == "" || p.Dir):
-			return errors.New("clip: a manifest mixes files and clipboard data")
-		case files:
-			if err := CheckPath(p.Path); err != nil {
-				return err
-			}
-			paths += len(p.Path)
-			// Paths compare as a receiver writes them: two that SavePath
-			// makes one would land in one place.
-			key = SavePath(p.Path)
-		case p.Type != TypePNG && p.Type != TypeJPEG && p.Type != TypeGIF && p.Type != TypeHTML:
-			return fmt.Errorf("clip: unknown media type %q", p.Type)
-		}
-		if seen[key] {
-			return fmt.Errorf("clip: %q is twice in a manifest, as a receiver writes it", key)
-		}
-		seen[key] = true
-		if p.Dir {
-			if p.Size != 0 || p.SHA256 != nil {
-				return errors.New("clip: a folder in a manifest has a size or a hash")
-			}
-			continue
-		}
-		if len(p.SHA256) != sha256.Size {
-			return errors.New("clip: a part of a manifest has no valid SHA-256")
-		}
-		if p.Size < 0 || p.Size > MaxMedia {
-			return fmt.Errorf("clip: a part of %d bytes", p.Size)
-		}
-		size += p.Size
-	}
-	switch {
-	case paths > MaxPaths:
-		return fmt.Errorf("clip: the paths of a manifest have more than %d bytes", MaxPaths)
-	case size != m.Size:
-		return fmt.Errorf("clip: a manifest says %d bytes, its parts %d", m.Size, size)
-	case size > MaxMedia:
-		return fmt.Errorf("clip: a copy of %d bytes is larger than %d", size, MaxMedia)
-	}
-	if files {
-		return checkTree(m.Parts)
-	}
-	return nil
-}
-
-// checkTree checks that no file of a copy is also a folder, or inside a
-// file, by the paths as a receiver writes them (SavePath).
-func checkTree(parts []Part) error {
-	kind := make(map[string]bool, len(parts)) // path: is a folder
-	saved := make([]string, len(parts))
-	for i, p := range parts {
-		saved[i] = SavePath(p.Path)
-		kind[saved[i]] = p.Dir
-	}
-	for _, path := range saved {
-		for i := strings.IndexByte(path, '/'); i >= 0; i = nextSlash(path, i) {
-			if dir, ok := kind[path[:i]]; ok && !dir {
-				return fmt.Errorf("clip: %q is inside the file %q", path, path[:i])
-			}
-		}
-	}
-	return nil
-}
-
-func nextSlash(s string, i int) int {
-	j := strings.IndexByte(s[i+1:], '/')
-	if j < 0 {
-		return -1
-	}
-	return i + 1 + j
-}
 
 // CheckPath checks a path of a manifest: names joined by "/", each a
 // clean name (CheckName), at most MaxPath bytes as a receiver writes it

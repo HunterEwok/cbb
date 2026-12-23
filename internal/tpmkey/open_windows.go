@@ -4,7 +4,9 @@
 package tpmkey
 
 import (
+	"errors"
 	"fmt"
+	"os"
 
 	"github.com/google/go-tpm/tpm2/transport"
 	"github.com/google/go-tpm/tpm2/transport/windowstpm"
@@ -16,12 +18,28 @@ import (
 // the keys go under its storage root key at PersistentSRK.
 func openDevice() (transport.TPMCloser, error) {
 	info, err := tbs.GetDeviceInfo()
-	if err != nil || info.TPMVersion != tbs.TPMVersion20 {
+	var answer tbs.Error
+	switch {
+	case errors.Is(err, tbs.ErrTPMNotFound), err != nil && !errors.As(err, &answer):
+		// Without an answer, Windows has no TPM Base Services here.
+		return nil, ErrNoTPM
+	case err != nil:
+		return nil, opening(err)
+	case info.TPMVersion != tbs.TPMVersion20:
 		return nil, ErrNoTPM
 	}
 	t, err := windowstpm.Open()
 	if err != nil {
-		return nil, fmt.Errorf("tpmkey: %w", err)
+		return nil, opening(err)
 	}
 	return t, nil
+}
+
+// opening is the error of a TPM that did not open; os.ErrPermission when this
+// program may not use it.
+func opening(err error) error {
+	if errors.Is(err, tbs.ErrAccessDenied) {
+		return fmt.Errorf("tpmkey: %w: %w", os.ErrPermission, err)
+	}
+	return fmt.Errorf("tpmkey: %w", err)
 }

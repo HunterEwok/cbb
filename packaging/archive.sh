@@ -7,8 +7,8 @@
 #   sh packaging/archive.sh path/to/cbb linux|darwin|freebsd|windows NAME OUTDIR
 #
 # writes OUTDIR/cbb-<os>-<NAME>.tar.gz, which holds cbb/ with
-# the binary, LICENSE, THIRD_PARTY_NOTICES (the licenses of the Go modules and
-# the copied code and Go itself that the binary is built from; it needs the
+# the binary, LICENSE, THIRD_PARTY_NOTICES (the licenses of the Go modules
+# and Go itself that the binary is built from; it needs the
 # go command) and
 # packaging/ (the platform's installer and tmux; OpenWrt's beside Linux's). For
 # Windows the binary is cbb.exe, with the windowless cbbw.exe beside it for
@@ -18,9 +18,8 @@
 # it, so a wrong path fails on every pull request, not only at a release.
 # cbb-helper (cbb-helper.exe), when it was built beside the binary, goes
 # beside cbb, where the Rust cbb looks for it (docs/design.md, "The service
-# and its helper"); so do cbb-forward and cbb-relay, the servers that cbb
-# forward and cbb relay run, and on Linux cbb-push, the push service,
-# cbb-bug, the receiver of bug reports, and cbb-digest, the collector. Each
+# and its helper"); so do, on Linux, cbb-bug, the receiver of bug
+# reports, and cbb-digest, the collector. Each
 # Go program packed adds its modules' notices.
 # The binary is the Rust cbb. With RUST_NOTICES naming a file, the notices
 # of the Rust cbb's crates (packaging/notices.sh TARGET) come first.
@@ -51,8 +50,7 @@ modules() {
 }
 
 # notices writes the license files of every module that the programs for
-# this OS are built from (the tray app's too, when it is packed), and of the
-# code copied into internal/third_party.
+# this OS are built from (the tray app's too, when it is packed).
 notices() {
 	echo "CBB is free software under the GNU Affero General Public License v3.0"
 	echo "only (LICENSE). It is built with the code below, under its own licenses."
@@ -71,11 +69,6 @@ notices() {
 		printf 'The Go standard library and runtime, %s\n' "$(go env GOVERSION)"
 		license_files "$(go env GOROOT)"
 	fi
-	for copied in "$root"/internal/third_party/*/; do
-		printf '\n================================================================\n'
-		printf 'internal/third_party/%s (copied; see its README.md)\n' "$(basename "$copied")"
-		license_files "$copied"
-	done
 }
 
 license_files() {
@@ -100,7 +93,7 @@ exe=
 [ ! -f "$(dirname "$bin")/cbb-helper$exe" ] || helper=$(dirname "$bin")/cbb-helper$exe
 # The servers, when they were built beside the binary.
 servers=
-for server in cbb-forward cbb-relay cbb-push cbb-bug cbb-digest; do
+for server in cbb-bug cbb-digest; do
 	[ ! -f "$(dirname "$bin")/$server$exe" ] || servers="$servers $server"
 done
 # The Go programs packed, by their folders, for their modules' notices.

@@ -2,13 +2,12 @@
 # The Connect Beyond Borders image
 
 The full service in a container, for machines that are always on but have no desktop: a
-NAS, a home server, or a rented server for a forwarder or a relay. The design is in
-[docs/design.md](../../docs/design.md#docker).
+NAS or a home server. The design is in [docs/design.md](../../docs/design.md#docker).
 
 The image is built `FROM scratch`: the static `cbb` of a release, which carries its own
 certificate roots, a user (65532) and its two directories. It runs as that user, needs no
-capabilities, no `/dev/net/tun` and no `--privileged` (the tunnel runs in the process), and
-works with a read-only root file system. Its state is one volume, `/var/lib/cbb`.
+capabilities and no `--privileged`, and works with a read-only root file system. Its state
+is one volume, `/var/lib/cbb`.
 
 Each release publishes it as `ghcr.io/hunterewok/cbb`, tagged with its
 version and `latest`, with a build provenance attestation; the release notes give its
@@ -49,32 +48,15 @@ has them. So it holds none of the keys that admit and remove devices: `cbb new` 
 refuses to make a group, and it offers no admin key, so the root cannot make it an admin
 (the image sets `CBB_CONTAINER`). Make the group on the phone or on a computer you hold.
 
-It can still pass copies on for sync over the internet without reading them: on the main device,
-`sudo cbb global hub -on NAME -forward-only` makes it a forwarding-only hub. It is never a full
-hub, which has to be an admin: its keys are in a file in its volume, and no root makes such a key
-an admin's.
-
-## On a server
-
-[compose.server.yaml](compose.server.yaml) runs a forwarder (`cbb forward`) with its ports
-published, or with the command changed, a blind relay of your own groups (`cbb relay`).
-Neither holds any group's keys; the forwarder's own key stays in the volume:
-
-```sh
-docker compose -f compose.server.yaml exec forward cbb forward -show-key
-```
-
 ## Building it
 
 ```sh
 rust=$(sh packaging/build.sh linux/amd64)
-mkdir -p bin-amd64 && cp "$rust/cbb" "$rust/cbb-relay" bin-amd64/
-for p in cbb-helper cbb-forward; do
-	CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -o "bin-amd64/$p" "./cmd/$p"
-done
+mkdir -p bin-amd64 && cp "$rust/cbb" bin-amd64/
+CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -o bin-amd64/cbb-helper ./cmd/cbb-helper
 sh packaging/docker/context.sh build amd64=bin-amd64/cbb
 docker build -t cbb build
-sh tools/e2e/docker.sh cbb     # two containers pair and sync
+sh tools/e2e/docker.sh cbb     # it starts, answers and starts again
 ```
 
 `context.sh` takes `amd64`, `arm64` and `armv7` binaries; `docker build --platform` picks

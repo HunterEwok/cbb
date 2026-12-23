@@ -673,14 +673,6 @@
         <translation>El teléfono no pudo borrar su clave.</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>El teléfono no pudo salir del grupo.</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>El teléfono no pudo leer los datos de su grupo.</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>El teléfono no pudo leer su clave.</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%1 de %2 en línea</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>Un grupo anterior a 0.6</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>Añadir un dispositivo</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>El teléfono aún no tiene clave. Desliza hacia abajo para comprobarlo de nuevo.</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>Este teléfono está en un grupo creado antes de 0.6, que esta versión ya no ejecuta. Sal de él en este teléfono y luego crea un grupo nuevo o únete a uno. No se borra nada hasta que salgas.</translation>
     </message>
     <message>
         <source>Turn Internet off</source>
@@ -1951,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 no es un dispositivo de este grupo.</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>Está en camino un cambio del dispositivo principal del grupo.</translation>
     </message>
@@ -1965,6 +1953,10 @@
     <message>
         <source>Also</source>
         <translation>Además</translation>
+    </message>
+    <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>Un error detuvo el grupo en este dispositivo.</translation>
     </message>
     <message>
         <source>Ask the group's owner to let it have secrets.</source>
@@ -1987,6 +1979,10 @@
         <translation>Comprueba que el hub está encendido y conectado.</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>Comprueba la dirección.</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>Comprueba la conexión a internet; CBB vuelve a intentarlo por sí solo.</translation>
     </message>
@@ -1997,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>Conectado, pero ningún otro dispositivo del grupo está en línea.</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>Días desde la última vez que este dispositivo encontró a su grupo: %1.</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2071,6 +2071,14 @@
         <translation>En el dispositivo principal, admite tú el dispositivo, elimínalo o quita a uno de los dos administradores.</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>Reinicia este dispositivo. Para ver la causa, activa «Mostrar detalles de los errores».</translation>
+    </message>
+    <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>Activa el ajuste automático de fecha y hora en ambos.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>Crea un grupo o únete a uno.</translation>
     </message>
@@ -2085,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>La sincronización está desactivada en: %1.</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>La fecha o la hora no es correcta en este dispositivo o en otro del grupo.</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2105,6 +2117,14 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>El grupo no envía nada a este dispositivo.</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>El dispositivo principal del grupo, %1, no responde.</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>En esta red, los demás ordenadores del grupo no pueden encontrar este.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2143,10 +2163,6 @@
         <translation>El túnel al hub %1 no consigue pasar.</translation>
     </message>
     <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>Este ordenador aún no ha encontrado su grupo en esta red.</translation>
-    </message>
-    <message>
         <source>This device and the group disagree about which device is the main one.</source>
         <translation>Este dispositivo y el grupo no coinciden sobre cuál es el dispositivo principal.</translation>
     </message>
@@ -2183,12 +2199,20 @@
         <translation>Esta red puede bloquear túneles: activa Redes estrictas en el hub.</translation>
     </message>
     <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>Enciéndelo y conéctalo a esta red.</translation>
+    </message>
+    <message>
         <source>Turn on Internet.</source>
         <translation>Activa Internet.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>
         <translation>Enciende otro dispositivo del grupo.</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>Enciende otro dispositivo del grupo. Si este dispositivo se eliminó, sal del grupo en él.</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

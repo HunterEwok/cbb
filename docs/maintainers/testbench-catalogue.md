@@ -7,6 +7,10 @@ along with how it runs and any hardware, account, or dependency it requires. Cas
 hardware, account, or dependency is absent stay in the catalogue and list the requirement in the
 **Needs** column so coverage reports track them as skipped with a reason.
 
+The cases over the internet (forwarder, blind relay, AmneziaWG, VLESS) are those of release 0.6. The
+way over the internet on the bus is not built ([On the bus](../bus.md#not-built)), so no suite runs
+them.
+
 Product functions mapped to these cases live in [testbench-functions.md](testbench-functions.md).
 `go run ./tools/bench coverage` parses both documents and reports how many functions have a case,
 how many cases run automatically, and how many the harness currently executes, by area (section 17).
@@ -23,7 +27,7 @@ arrival checks, error verification, and packet capture) live in
 | Kind | What | Used for |
 |---|---|---|
 | **real** | Physical and virtual bench devices ([testbench.md](testbench.md), section 3): Linux desktop, Windows PC/VM, Mac, small board, remote server, OpenWrt router, FreeBSD host, forwarder/relay server, phones, watches, and TV | End-to-end user behavior on real systems: live clipboards, desktop sessions, installers, sleep/wake, and apps |
-| **fleet** | Containers on `controller`, each a member with its own network namespace and state volume (up to 32 members with `cbb-helper` and 8 without), FreeBSD and OpenWrt VMs in QEMU, and Linux phone members (`ffi`'s `phone-on-linux` example) | Multi-member topologies, disposable groups, destructive faults (`netem`, port blocks, full disk, killed processes), and side-by-side groups |
+| **fleet** | Containers on `controller`, each a member with its own network namespace and state volume (up to 32 members with `cbb-helper` and 8 without), and FreeBSD and OpenWrt VMs in QEMU | Multi-member topologies, disposable groups, destructive faults (`netem`, port blocks, full disk, killed processes), and side-by-side groups |
 | **time** | Time-scaled test build (`cargo build --release --bin cbb --features benchtime`, never released; identified by `cbb version`) where long intervals run 100,000 times faster by default (`CBB_TEST_SCALE`): certificate lifetimes (~10 minutes) and renewals, 12 h renewal timer (~5 s), 30-day server-credential periods (~30 s), and hub key handovers; `CBB_TEST_CLOCK` (duration or RFC 3339 timestamp) or `CBB_TEST_CLOCK_FILE` shifts one member's wall clock (set `CBB_TEST_SCALE=1` to shift only the clock). Short intervals (pairing windows, invitations, 60 s secrets, media cache, replay caches) keep real durations | Certificate expiry, renewal, credential rotation, and clock-skew rules in minutes |
 | **feed** | Local release feed on `controller` signed with bench test keys in the production format ([protocol.md](../protocol.md), section 16) | Updates, rollbacks, refused downgrades, and tampered or expired manifests without touching production release keys |
 | **ui** | UI Automator over `adb` (Android phone, Wear OS, Android TV), XCUITest (iPhone simulator, physical iPhone, Mac app), and headless browser tests for the tray app | App screens, controls, accessibility, localization, and notifications |
@@ -87,7 +91,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | I24 | Windows binaries carry a valid Authenticode signature; `cbb update` checks it; SmartScreen lets the installer run | real | signing |
 | I25 | The installers' errors: a failed step names its exit status; `CBB_ERROR_DETAILS=1` shows every command and the full Windows error record | real | |
 | I26 | Incompatible prior-format group migration: a group from an older incompatible record format is left on first start, reported in `cbb status`, local settings stay intact, a new group works, and a peer still on the older format cannot connect | real, fleet | |
-| I27 | Cross-version interoperability between compatible releases (D-131): the previous release's `cbb` (`tools/e2e/previous.sh`) and the current build join one group, sync both ways, accept records for newly admitted devices, and honor removals (`TestPreviousRelease` in CI) | fleet | |
+| I27 | Cross-version interoperability between compatible releases (D-131): the previous release's `cbb` and the current build join one group, sync both ways, accept records for newly admitted devices, and honor removals | fleet | |
 
 ## 2. Groups, pairing and roles (G)
 
@@ -175,7 +179,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | D1 | mDNS: every member, with and without its helper, publishes and browses; avahi, systemd-resolved, mDNSResponder and the Windows DNS client keep working beside it; another group's records are ignored | real, fleet | |
 | D2 | Who dials: of two computers the lower ID dials; the other dials after 30 s when that is blocked; one connection per pair stays [P4] | fleet, real | |
 | D3 | Members that dial dial those that publish `r=listen` at once, whatever their device IDs; of two that dial, the lower device ID dials and the other does after 30 s; phones dial everyone, and no member dials a phone (`r=phone`) | fleet, ui | |
-| D6 | Known networks: a member is quiet on a network it does not know; it learns one by making or joining a group, a pairing window or a member connection; `cbb status` names quiet networks; `sudo cbb network` after a new router | fleet | |
+| D6 | Known networks: on a network it does not know a member opens no port and announces nothing, but finds and connects to the others; it learns one by making or joining a group, a pairing window or a member connection; `cbb status` names such networks while nobody is near; `sudo cbb network` after a new router | fleet | |
 | D7 | Only private, unique-local and link-local addresses are published and accepted; a public source address on the member port is refused by the program and by the unit's limits | fleet | |
 | D8 | Only IPv6 between two members; link-local addresses tried last [P19] | fleet, real | |
 | D9 | Across subnets: `-peer`; the router's mDNS reflector on and off [P18] | real | |

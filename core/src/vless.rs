@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! VLESS over XHTTP for the tunnel of cbb and the phones (docs/protocol.md, section
-//! 11, "VLESS"), without I/O: the settings of a hub's offer and their
-//! checks, VLESS's request and response headers, its framing of UDP
-//! packets, and the shape of XHTTP's `packet-up` requests (Xray-core's
-//! splithttp, which the forwarder runs). cbb (member/src/vless.rs)
-//! carries them over TLS and TCP. VLESS adds no security: the boundary stays
-//! WireGuard, then the member TLS.
+//! VLESS over XHTTP (docs/protocol.md, section 11), without I/O: the
+//! settings of a link and their checks, VLESS's request and response
+//! headers, its framing of UDP packets, and the shape of XHTTP's
+//! `packet-up` requests (Xray-core's splithttp). VLESS adds no security:
+//! what it carries is sealed by the bus.
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -141,8 +139,8 @@ pub fn check_path(p: &str) -> Result<()> {
 }
 
 /// The group's own part of the XHTTP path below the forwarder's path for
-/// the group's VLESS user ID id, as the forwarder makes it (internal/forward's
-/// groupPath, docs/protocol.md, section 13, "VLESS"): the first 16 bytes of
+/// the group's VLESS user ID id, as the server makes it
+/// (docs/protocol.md, section 11): the first 16 bytes of
 /// SHA-256 over `cbb group path`, a zero byte and the ID, in unpadded
 /// base64url. A hub thus knows the path of its next ID before it registers
 /// it, and hands both to its clients ahead of time.
@@ -155,7 +153,7 @@ pub fn group_path(id: &str) -> String {
 
 /// An offer's VLESS settings v with the user ID id in place of theirs and
 /// the path's group part made for it ([group_path]): the settings a hub
-/// gives with its next key (docs/protocol.md, section 11, "The hub's key").
+/// gives with its next key (docs/protocol.md, section 11).
 /// None when v does not read or id is no user ID.
 pub fn with_id(v: &Value, id: &str) -> Option<Value> {
     let link = Link::from_offer(v).ok()?;

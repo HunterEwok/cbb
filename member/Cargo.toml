@@ -22,38 +22,21 @@ path = "src/main.rs"
 [[bin]]
 name = "cbb-bug"
 path = "src/bug_main.rs"
-required-features = ["tunnel"]
+required-features = ["web"]
 
 # The collector on cbb.tools: runs, crash reports and mails, and the
 # maintainer's mails of them (src/digestd).
 [[bin]]
 name = "cbb-digest"
 path = "src/digest_main.rs"
-required-features = ["tunnel"]
-
-# The blind relay, a service of its own (src/relayd).
-[[bin]]
-name = "cbb-relay"
-path = "src/relay_main.rs"
-required-features = ["tunnel"]
+required-features = ["web"]
 
 # cbbw.exe, the same program without a console window, which Windows starts
 # at sign-in for the agent (packaging/windows/install.ps1).
 [[bin]]
-name = "cbb-push"
-path = "src/push_main.rs"
-required-features = ["tunnel"]
-
-[[bin]]
 name = "cbbw"
 path = "src/windowless.rs"
 required-features = ["windowless"]
-
-# It runs cbb with the hook CBB_TEST_ACTIONS, which only a build for tests
-# reads (src/testbuild.rs): cargo test --features testhooks.
-[[test]]
-name = "remote_commands"
-required-features = ["testhooks"]
 
 # It points cbb at a fake helper with CBB_HELPER, a hook only a build for
 # tests reads: cargo test --features testhooks.
@@ -61,46 +44,29 @@ required-features = ["testhooks"]
 name = "helper_faults"
 required-features = ["testhooks"]
 
-# It shortens a hub's wait before it serves with CBB_TEST_STANDBY_GRACE,
-# which only a build for tests reads: cargo test --features testhooks.
-[[test]]
-name = "away_hubs"
-required-features = ["testhooks", "tunnel"]
-
-# A phone's push with ffi's example phone-on-linux (CBB_PHONE_ON_LINUX)
-# and the push service in process; it points the members at that service
-# with CBB_TEST_PUSH_AT, which only a build for tests reads.
-[[test]]
-name = "phone_push"
-required-features = ["testhooks", "tunnel"]
-
 [features]
-default = ["tunnel"]
+default = ["web"]
 # Builds cbbw as well; for Windows.
 windowless = []
 # The bench's time-scaled build (src/benchtime.rs), never a release's.
 benchtime = ["cbb-core/benchtime"]
 # testhooks lets Go's service tests steer the service through their hooks
 # (CBB_TEST_*, src/testbuild.rs); never a release's, as benchtime.
-testhooks = []
+testhooks = ["dep:cpb"]
 # fuzzing opens the service's readers of outside input to the cargo fuzz
 # targets in fuzz/ (src/fuzzing.rs).
 fuzzing = []
-# Sync over the internet. GotaTun needs 64-bit atomics, which 32-bit MIPS lacks,
-# so the MIPS builds leave it out (docs/roadmap.md, item 37).
-tunnel = ["cbb-core/web", "dep:rustls", "dep:rustls-platform-verifier", "dep:gotatun", "dep:bytes", "dep:smoltcp", "dep:blake2", "dep:chacha20", "dep:chacha20poly1305", "dep:socket2", "dep:rsa"]
+# web: the web's TLS and RSA, which the project's servers (cbb-bug, cbb-digest),
+# the ways to the push platforms and Windows Hello need.
+web = ["cbb-core/web", "dep:rustls", "dep:rsa"]
 
 [dependencies]
 # The app API on the service's sockets (src/service/api.rs).
 cbb-api = { path = "../api" }
 cbb-core = { path = "../core", features = ["std", "tls"] }
-cbb-engine = { path = "../engine", features = ["v06"] }
-if-addrs = "0.15.0"
+cbb-engine = { path = "../engine", features = ["cpb"] }
+if-addrs = "0.16.0"
 libc = "0.2.189"
-# mdns-sd's debug log, written to the file CBB_MDNS_TRACE names in tests
-# (src/discovery.rs, trace).
-log = "0.4.34"
-mdns-sd = "0.22.0"
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
 qrcode = { version = "0.15.0", default-features = false }
 serde = { version = "1", features = ["derive"] }
@@ -110,12 +76,12 @@ sha2 = "0.11"
 # JPEG, in pure Rust.
 png = "0.18.1"
 zune-jpeg = { version = "0.5.15", default-features = false, features = ["std"] }
-# Keys in a Mac's Secure Enclave (src/sekey.rs): checking the enclave's
-# signatures and sealing secrets as Go's internal/sekey does.
+# Keys on P-256: a YubiKey's certificates (src/piv), the token for APNs and
+# Web Push's encryption (src/pushd).
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "ecdh"] }
 hkdf = "0.13"
 aes = "0.9"
-# The push service's way to FCM (src/pushd/fcm.rs): a Google service
+# The way to FCM (src/pushd/fcm.rs): a Google service
 # account's key is RSA, and its OAuth assertion RS256. Signing only, in
 # constant time on crypto-bigint, which the core already brings.
 rsa = { version = "0.10.0", default-features = false, features = ["std", "encoding", "pkcs1v15"], optional = true }
@@ -123,51 +89,35 @@ aes-gcm = { version = "0.11", default-features = false, features = ["aes", "allo
 # A YubiKey's management key (src/piv/recovery.rs): Triple DES up to firmware
 # 5.6, AES (the aes above) from 5.7, for the PIV challenge and response only.
 des = "0.9"
-# WireGuard for sync over the internet: GotaTun's noise protocol, sans I/O, with
-# the ring stand-in below; smoltcp is the TCP inside the tunnel.
-gotatun = { version = "0.10.2", default-features = false, features = ["ring"], optional = true }
-bytes = { version = "1", optional = true }
 getrandom = { version = "0.4", features = ["std"] }
-# AmneziaWG around GotaTun's messages (src/awg.rs), with the crates GotaTun
-# already brings.
-blake2 = { version = "0.11.0", optional = true }
-chacha20 = { version = "0.10.2", optional = true }
-hmac = "0.13"
-chacha20poly1305 = { version = "0.11.0", optional = true }
+# The texts of the clipboard are wiped when they go (src/service/clipboard.rs).
+zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
+# The ready-made test group of a build for tests (src/service/testgroup.rs).
+cpb = { workspace = true, optional = true }
 base64 = "0.23.1"
-# The way over VLESS (src/vless.rs): rustls with the core's provider, and
-# its standard library's connections and system time.
+# The servers' HTTPS (src/tls.rs), with the core's provider.
 rustls = { version = "0.23.46", default-features = false, features = ["std"], optional = true }
-smoltcp = { version = "0.13.1", default-features = false, features = ["std", "medium-ip", "proto-ipv6", "socket-tcp"], optional = true }
-# The hub's dial to its loopback ports, bound before it connects so that the
-# connection's tunnel address is noted first (src/hub.rs).
-socket2 = { version = "0.6.5", optional = true }
 
 # AF_UNIX sockets, the socket's access list, the process's user and the
 # service's control on Windows (src/sys).
-# The way over VLESS checks the web server's certificate with the system's
-# own trust on Apple's systems and Windows, which keep no CA file that every
-# app may read (src/vless.rs); the others read the system's CA files.
-[target.'cfg(any(target_vendor = "apple", windows))'.dependencies]
-rustls-platform-verifier = { version = "0.7.1", optional = true }
+# The search on the local network (src/discovery/own.rs); a phone of Apple's
+# asks its system.
+[target.'cfg(not(any(target_os = "ios", target_os = "watchos")))'.dependencies]
+mdns-sd = "0.23.0"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement_NetManagement", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_System_Console", "Win32_System_IO", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # Windows Hello, which confirms an admin action (src/confirm.rs).
-windows = { version = "0.62", features = ["Foundation", "Security_Credentials", "Security_Cryptography", "Security_Cryptography_Core", "Storage_Streams"] }
+windows = { version = "0.101", features = ["Foundation", "Security_Credentials", "Security_Cryptography", "Security_Cryptography_Core", "Storage_Streams"] }
 
 [dev-dependencies]
 # The release-signing keys of the tests (cbb_core::release::testing).
 cbb-core = { path = "../core", features = ["std", "tls", "testkit"] }
+# Cuts the writes of files short, as a power cut does.
+cbb-engine = { path = "../engine", features = ["cpb", "faults"] }
 # Signs the releases the update tests check.
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "pkcs8"] }
-# The properties of the service's copies: their order, the clock, the rule.
-proptest = { version = "1", default-features = false, features = ["std"] }
-
-# The push tests build registrations, whose key is kept in Zeroizing.
-zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
-
-# Asks for a TXT record from port 5353 in discovery's tests; mdns-sd already
-# brings it.
-[target.'cfg(target_os = "linux")'.dev-dependencies]
-socket2 = "0.6.5"
+# The random numbers of the tests' RSA key (src/pushd/fcm.rs).
+getrandom = { version = "0.4", features = ["std", "sys_rng"] }
+# The tests' group of four devices (core/tests/group).
+cpb = { workspace = true }

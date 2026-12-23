@@ -5,8 +5,7 @@
 //! app"): `cbb_engine_open` starts it from an `EngineConfig`, with the host's
 //! callbacks (`cbb_host`); `cbb_engine_call` answers a `Request` with a
 //! `Response`; events go to the host's event callback as `Event`s. The
-//! config's `fake` runs the fake engine; otherwise the engine runs on the
-//! core 0.6 (`v06`, feature `member`).
+//! config's `fake` runs the fake engine.
 
 use std::sync::Arc;
 
@@ -14,8 +13,9 @@ use cbb_api::v1 as api;
 use cbb_engine::{Dispatcher, Events, Log, error};
 use prost::Message;
 
-#[cfg(feature = "member")]
-mod v06;
+mod host;
+mod near;
+mod phone;
 
 /// Signs a 32-byte SHA-256 digest with ECDSA P-256 with the key whose
 /// 65-byte public point is at `key`: the DER signature goes to `sig`
@@ -43,11 +43,8 @@ pub struct Host {
     pub sign: Option<SignKeyFn>,
     pub event: Option<BytesFn>,
     pub log: Option<BytesFn>,
-    /// Carries an APDU to a YubiKey (`host.card`), as cbb_piv's callback.
-    #[cfg(feature = "member")]
+    /// Carries an APDU to a YubiKey (`host.card`).
     pub transmit: Option<crate::piv::TransmitFn>,
-    #[cfg(not(feature = "member"))]
-    pub transmit: Option<unsafe extern "C" fn()>,
 }
 
 // SAFETY: the host's contract: its callbacks may be called from any thread
@@ -142,74 +139,8 @@ fn engine(cfg: &api::EngineConfig, host: Host) -> Result<Arc<dyn cbb_engine::Eng
         let f = cbb_engine::fake::Fake::new(fake, &cfg.name, &cfg.os, host.events())?;
         return Ok(Arc::new(f));
     }
-    #[cfg(feature = "member")]
-    {
-        Ok(Arc::new(v06::V06::open(cfg, host)?))
-    }
-    #[cfg(not(feature = "member"))]
-    {
-        Err(error::unavailable("an engine on the core 0.6 in a build without the member"))
-    }
+    Ok(Arc::new(phone::open(cfg, host)?))
 }
 
 #[cfg(test)]
-mod tests {
-    #![allow(clippy::unwrap_used, clippy::expect_used)]
-
-    use super::*;
-    use std::sync::Mutex;
-
-    static EVENTS: Mutex<Vec<Vec<u8>>> = Mutex::new(Vec::new());
-
-    unsafe extern "C" fn keep(_: *mut core::ffi::c_void, b: *const u8, len: usize) {
-        // SAFETY: the engine gives len readable bytes.
-        let b = unsafe { core::slice::from_raw_parts(b, len) };
-        EVENTS.lock().unwrap().push(b.to_vec());
-    }
-
-    fn host() -> Host {
-        Host { ctx: core::ptr::null_mut(), sign: None, event: Some(keep), log: None, transmit: None }
-    }
-
-    fn response(b: &[u8]) -> api::response::Result {
-        api::Response::decode(b).unwrap().result.unwrap()
-    }
-
-    #[test]
-    fn the_fake_runs_through_the_engine_functions() {
-        let cfg = api::EngineConfig {
-            name: "Pixel".into(),
-            os: "android".into(),
-            fake: Some(api::engine_config::Fake { scenario: "member".into(), step_ms: 0 }),
-            ..Default::default()
-        };
-        let (e, a) = Engine::open(&cfg.encode_to_vec(), host());
-        assert!(matches!(response(&a), api::response::Result::Done(_)));
-        let e = e.unwrap();
-        let sync = api::request::Op::ClipSync(api::ClipSync { on: false, for_ms: 0 });
-        let r =
-            e.call(&api::Request { api: cbb_engine::API, id: 3, op: Some(sync), ..Default::default() }.encode_to_vec());
-        assert!(matches!(response(&r), api::response::Result::Standing(s) if s.sync_off));
-        // The engine's state comes as events of their own too, from another
-        // thread: the standing is among the events, not always the last.
-        let standing = EVENTS.lock().unwrap().iter().any(|b| {
-            matches!(api::Event::decode(b.as_slice()).map(|ev| ev.event), Ok(Some(api::event::Event::ClipStanding(_))))
-        });
-        e.close();
-        assert!(standing, "no standing among the events");
-    }
-
-    #[test]
-    fn settings_that_do_not_decode_start_nothing() {
-        let (e, a) = Engine::open(&[0xff, 0xff], host());
-        assert!(e.is_none());
-        assert!(matches!(response(&a), api::response::Result::Error(err) if err.code == "api/decode"));
-        let cfg = api::EngineConfig {
-            fake: Some(api::engine_config::Fake { scenario: "nope".into(), step_ms: 0 }),
-            ..Default::default()
-        };
-        let (e, a) = Engine::open(&cfg.encode_to_vec(), host());
-        assert!(e.is_none());
-        assert!(matches!(response(&a), api::response::Result::Error(err) if err.code == "engine/scenario"));
-    }
-}
+mod tests;

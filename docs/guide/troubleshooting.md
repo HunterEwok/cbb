@@ -53,7 +53,7 @@ Before changing settings, check what Connect Beyond Borders reports:
 - **Fix:** Re-run the installer and answer `y` to the firewall prompt, or add the rules manually
   using the commands in [Installing: the firewall](install.md#the-firewall).
 
-### `cbb status` says "Quiet on" for your local network
+### `cbb status` says that the other computers cannot find this one
 
 - **Cause:** Computers announce themselves and accept local connections only on trusted networks. If you replaced your router or changed subnets, the computer treats the network as
   unfamiliar.

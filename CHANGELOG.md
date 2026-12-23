@@ -7,6 +7,45 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md), D-160): the
+  core's module `bus` exchanges texts between the devices of a ready group, and the engine of the
+  phones and of the computers' service runs on it. What the bus cannot do yet, creating a group and
+  joining among it, answers "CBB cannot do this yet." and names what it waits for. A group may have
+  65,535 devices, the limit of the bus.
+- A device keeps its group over a restart and a power cut ([docs/bus.md](docs/bus.md), "Records on a
+  disk"): each record is a sealed file, its key under the computer's TPM or Secure Enclave or the
+  phone's key store. A Mac needs no `cbb-helper` for it. The key lies in a file only where there is
+  no such hardware, `cbb` may not open the TPM, or `CBB_TPM=off` is set; hardware that fails is an
+  error. Records that are damaged or come from another device stop the exchange with their error, and
+  the service and the app go on. The records stay out of the phones' backups and out of Time Machine.
+- The devices of a group exchange texts over the local network ([docs/bus.md](docs/bus.md), "Over the
+  local network"): each opens port 8764, two devices keep one connection, and a stranger who connects
+  hears nothing. Computers find each other by mDNS under a random name that changes at each start
+  ([docs/bus.md](docs/bus.md), "Finding each other"). `cbb service`
+  has `-port`, `-peer`, `-no-listen` and `-no-mdns` again, and its status names the port.
+- The devices of a group tell each other their system, its version and, on Linux, the MAC address of
+  the network card ([docs/bus.md](docs/bus.md), "Messages"), and the apps show them with each
+  device.
+- The core finds the other devices on the phones too ([docs/bus.md](docs/bus.md), "Finding each
+  other"), on the iPhone through the system's Bonjour; the apps' own search is gone. A phone opens its
+  port and announces itself only while its app is on the screen and its exchange is on. With its
+  exchange off it does nothing on the local network, so the others show it as away.
+- The devices of a group recognize each other on a local network before they name themselves
+  ([docs/bus.md](docs/bus.md), "The local secret"): by marks in the announcement, new every
+  10 minutes, and by a proof inside the connection. A stranger sees that CBB is there and nothing more,
+  and a removed device recognizes nobody after a day. TLS between two devices uses X25519MLKEM768
+  alone.
+- On a network where a computer never met its group it looks for the other devices and connects to
+  them, for example to a phone with the app on the screen, with nothing to press (D-63). It opens no
+  port and announces nothing there, so two such computers do not meet until `cbb network`.
+- New reasons why a device does not sync: the date or time of a device is wrong, an address somebody
+  typed is of no device of the group, and this device has not met its group for two weeks or longer.
+- The exchange of a device turns off and on again, for good or for a while, and stays so over a
+  restart ([docs/bus.md](docs/bus.md), "The switch"). What is copied there meanwhile stays there.
+- The server with mailboxes ([docs/mailbox.md](docs/mailbox.md)): the program `cbb-mailbox` passes
+  sealed messages between the devices of a group over the internet and keeps sealed items for a
+  device that sleeps. It holds no key of a group. Its settings say what a mailbox may hold, in
+  tiers. The devices do not use it yet, and it does not keep the copy of a group yet.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:
@@ -190,6 +229,8 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The first start of the phones' apps erases a group of CBB 0.6 without reading it, the keys of that
+  group too; the settings stay (D-161). The groups are made anew.
 - The apps, `cbb`, the installers, the website and the docs no longer call the network where the
   devices meet "home": they say the local network and the internet. **This is my home network**
   is **Trust this network**, and a device that has not yet met the hub is asked to connect once to
@@ -437,22 +478,43 @@ All notable changes to cbb are documented in this file. The format follows
   Android builds resolve every dependency to the versions in their lock files
   (`gradle.lockfile`), and their verification metadata covers the parent POMs and BOMs read
   with an empty Gradle cache.
-- Dependencies: rustls 0.23.48, sha2 0.11.3, slh-dsa 0.2.0 (the version the bus pins), hpke
-  0.15.3, ml-kem 0.3.7, crypto-bigint 0.7.12, getrandom 0.4.4, serde 1.0.230, mdns-sd 0.22.1 and
-  windows-sys 0.101.0 (Rust), with nix 0.31.4, which builds for the iPhone with the libc 0.2.192
-  that getrandom brings; Gradle 9.9.4, Compose BOM 2026.12.00,
-  Firebase BOM 35.3.0, Roborazzi 1.82.0 and org.json 20261213 for the Android apps;
-  swift-protobuf 1.43.0, whose generator writes the iPhone kit's API types again; protobuf
-  7.37.0 and grpcio-tools 1.86.1 for the API generators; cryptography 51.0.1 for the format's
-  test vectors; cargo-zigbuild 0.25.0, typos 1.53.0, CodeQL's actions 4.39.7, Gradle's
-  wrapper validation 6.5.0 and freebsd-vm 1.6.1.
+- Dependencies: rustls 0.23.49, sha2 0.11.3, slh-dsa 0.2.0 (the version the bus pins), hpke
+  0.15.3, ml-kem 0.3.8, crypto-bigint 0.7.12, getrandom 0.4.4, serde 1.0.230, libc 0.2.192,
+  mdns-sd 0.23.0, if-addrs 0.16.0, socket2 0.6.7, windows 0.101.0 and windows-sys 0.101.0 (Rust);
+  Gradle 9.9.4, Compose BOM 2026.12.00, Firebase BOM 35.3.0, Roborazzi 1.82.0 and org.json
+  20261213 for the Android apps; swift-protobuf 1.43.0, whose generator writes the iPhone kit's
+  API types again; protobuf 7.37.0 and grpcio-tools 1.86.1 for the API generators; cryptography
+  51.0.1 for the format's test vectors; cargo-zigbuild 0.25.0, typos 1.53.0, CodeQL's actions
+  4.39.7, Gradle's wrapper validation 6.5.0 and freebsd-vm 1.6.1.
 - The Android app logs every failure it used to drop without a word: Bluetooth keyboard, NFC
   and USB YubiKey, network search, sync mode, keys and the engine's calls.
 - CI and the release fetch the Android builds' Maven Central dependencies from Google's mirror of
   it (`.github/actions/maven-mirror`), so Maven Central's limit (status 429) no longer fails a
   build whose Gradle cache is empty. Builds outside CI, F-Droid's too, use Maven Central as before.
 
+### Removed
+- The phones' member and engine on the records of 0.6: the C functions `cbb_member_*`,
+  `cbb_window_*`, `cbb_joiner_*`, `cbb_invite_*`, `cbb_group_new` and `cbb_piv`, the features of
+  `ffi/`, the example `phone-on-linux`, the watch's requests for the tunnel, and the apps' screen
+  about a group from before 0.6. A phone makes, joins and changes no group until the bus can.
+- The computers' member on the records of 0.6, with its pairing windows, invitations, admins, group
+  settings, recovery and sealed copies. A computer makes, joins and changes no group until the bus
+  can: these commands answer "CBB cannot do this yet."
+- The way over the internet of 0.6: the WireGuard and AmneziaWG tunnel, hubs, the VLESS transport,
+  the forwarder `cbb forward` and the blind relay `cbb-relay`, in Rust and in Go, with their
+  packages, settings and test hooks. Servers of 0.6 stay on release 0.6.3.
+- The options that nothing reads any more: `cbb pair -name`, `cbb service -peer`, `-no-listen`,
+  `-tunnel-via`, `cbb next link -window` and `-fp`.
+- The core's records, joining, copies, commands, push bodies and the rest of the format of 0.6, with
+  its page, its model, its simulation and their tools; `docs/protocol.md` keeps the texts and files
+  beside the bus. The core keeps what the bus does not do.
+- The push service `cbb-push` and its unit, and the phones' push keys. A phone hands its push token
+  to the core, which answers "not written yet"; the notification extension shows its neutral text.
+  The push server of 0.6 stays on release 0.6.3.
+
 ### Fixed
+- A copy that a program writes while another program starts to watch the clipboard gets its answer
+  at once; it stayed without one until the next copy.
 - Home's header on the iPhone and iPad keeps the count of devices online above the switches at every
   text size and width. It stood beside them where both fitted, so the layout changed between two
   text sizes, and the accessibility audit reported its texts, at random, as clipped.
@@ -460,8 +522,6 @@ All notable changes to cbb are documented in this file. The format follows
 - CI writes the Android and Apple apps' messages of the app API again from the schema, as it did
   the Aurora OS and HarmonyOS apps', and fails when the committed files differ; the Android ones
   lacked a field and two comments of the schema.
-- `testdata/format/push_gen.py` writes `push.json` as it is committed: it left out the field
-  `silent` of `push/send`. CI's `format` job runs it again and compares, as it does `gen.py`.
 - A device that leaves its group, or that the group removed, no longer writes the group's file
   again after deleting it, when a record from a device still connected comes at that moment.
 - Builds use Go 1.27.5 and golang.org/x/net 0.64.0, which fix excessive CPU use in HTTP/2
@@ -4187,7 +4247,7 @@ with 0.5 is set up again once. The details follow.
   `parse_body` kind `command` and its entry `seal_command`, the kit's `sealCommand`, the
   vectors (`testdata/interop/go-sealed-commands.json` and the commands of `strict.json` and
   `strict-generated-*.json`) and the field list of `tools/difffuzz`'s verdicts.
-  `docs/protocol.md`, section 15, describes the commands of 0.6 alone ([format](docs/format.md),
+  `docs/protocol.md`, section 15, describes the commands of 0.6 alone ([format](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md),
   section 6), and the `command` fuzz target reads them (D-130).
 - The core's calls for the copies of 0.5 that no program called: `open_copy`, `seal_segment`,
   `open_segment`, `copy_verdict` and `seal_public`, the kit's `sealPublic`, and the error codes

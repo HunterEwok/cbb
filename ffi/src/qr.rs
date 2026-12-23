@@ -9,7 +9,7 @@
 use cbb_core::error::{Error, Result};
 use serde::Serialize;
 
-use crate::join::answer;
+use crate::answer::answer;
 
 /// The largest frame side it takes, in pixels.
 const MAX_SIDE: usize = 4096;
@@ -61,14 +61,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_a_join_code() {
-        let text = cbb_core::join::invitation::WindowLink {
-            addrs: vec!["192.168.1.20:8767".into()],
-            fp: cbb_core::format::KeyHash([7; 32]),
-            id: [9; 16],
-            digits: "246802".into(),
-        }
-        .text();
+    fn reads_a_code() {
+        let text = "cbb://join#0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
         let code = qrcode::QrCode::new(text.as_bytes()).unwrap();
         let w = code.width();
         // Four pixels a module and a quiet zone of four modules.
@@ -87,7 +81,7 @@ mod tests {
             }
         }
         let got: serde_json::Value = serde_json::from_slice(&read(&gray, side, side, side)).unwrap();
-        assert_eq!(got["ok"]["texts"][0], text.as_str());
+        assert_eq!(got["ok"]["texts"][0], text);
         let bad: serde_json::Value = serde_json::from_slice(&read(&gray, side, side + 1, side)).unwrap();
         assert!(bad["error"].is_object());
     }

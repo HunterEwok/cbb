@@ -8,28 +8,6 @@ import XCTest
 
 /// The kit's small rules at their edges, from docs/protocol.md.
 final class KitEdgesTests: XCTestCase {
-    /// Pairing in 0.6: a joiner's TXT has no group tag, a window's names
-    /// its group, ID and fingerprint and never its digits; the link escapes
-    /// what a URL query cannot hold, keeping an IPv6 host's brackets.
-    func testPairingRecords() {
-        XCTAssertEqual(Discovery.joinerTXT(fingerprint: "ab"), ["v": "1", "j": "1", "f": "ab"])
-        let w = Discovery.windowTXT(group: "tag", fingerprint: "ab", id: "w1")
-        XCTAssertEqual(w, ["v": "1", "g": "tag", "p": "1", "f": "ab", "i": "w1"])
-        XCTAssertNil(w.values.first { $0.count == 6 && $0.allSatisfy(\.isNumber) })
-        XCTAssertEqual(
-            Discovery.windowLink(address: "[fe80::1%en0]:3277", fingerprint: "ab", id: "w1", digits: "123456"),
-            "cbb://pair?addr=[fe80::1%25en0]:3277&fp=ab&i=w1&c=123456")
-        XCTAssertEqual(
-            Discovery.windowLink(address: "192.168.0.5:3277", fingerprint: "f", id: "i", digits: "000001"),
-            "cbb://pair?addr=192.168.0.5:3277&fp=f&i=i&c=000001")
-        // An empty window ID or fingerprint is none.
-        let id = String(repeating: "ab", count: 16)
-        let m = Discovery.member(instance: id, txt: ["v=1", "g=tag", "p=1", "i=", "f="])
-        XCTAssertNil(m?.windowID)
-        XCTAssertNil(m?.fingerprint)
-        XCTAssertEqual(m?.pairing, true)
-    }
-
     /// A release file is taken only when release.json lists it with its
     /// size and SHA-256.
     func testReleaseFiles() throws {
@@ -75,7 +53,7 @@ final class KitEdgesTests: XCTestCase {
         XCTAssertEqual(f.left, 0)
     }
 
-    /// docs/format.md, section 10.3: a path of names joined by "/", none
+    /// docs/protocol.md, section 1: a path of names joined by "/", none
     /// empty, "." or "..", each at most 765 bytes and all at most 16 KiB.
     func testCopyPathsAtTheirLimits() {
         XCTAssertTrue(Media.checkPath("a/b.txt"))

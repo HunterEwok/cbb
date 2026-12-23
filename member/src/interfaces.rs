@@ -1,19 +1,49 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The interface list, CBB_INTERFACES, as the full member has it
-//! (docs/design.md): on a router cbb publishes and browses
-//! mDNS, listens for members and joins only on the network devices it
-//! names, never on the one that faces the internet. A connection counts
-//! only when it arrives at an address of a listed device from an address
-//! on that device's own networks. Without the list, every device counts.
+//! From where this computer takes connections of its group, and whom it
+//! connects to: the local network only, and with the interface list
+//! CBB_INTERFACES, as a router has it, only through the network devices the
+//! list names, never the one that faces the internet. There a connection
+//! counts only when it arrives at an address of a listed device from an
+//! address on that device's own networks.
 
-use std::net::{IpAddr, SocketAddr, TcpStream};
-use std::sync::OnceLock;
+use std::net::{IpAddr, SocketAddr};
+use std::sync::{Arc, OnceLock};
+
+use cbb_engine::cpb::lan::{Gate, Home, plain};
+
+use crate::networks::{Networks, within};
+
+/// What this computer's settings let in and out.
+pub struct Reach {
+    home: Home,
+    /// It takes connections only where it met its group.
+    networks: Arc<Networks>,
+}
+
+impl Reach {
+    pub fn new(networks: Arc<Networks>) -> Reach {
+        let cgnat = crate::settings::get("CBB_HOME_CGNAT").is_some_and(|on| on.trim() == "1");
+        Reach { home: Home { cgnat }, networks }
+    }
+}
+
+impl Gate for Reach {
+    fn takes(&self, local: SocketAddr, remote: SocketAddr) -> bool {
+        self.home.takes(local, remote)
+            && (plain(remote.ip()).is_loopback() || self.networks.has(local.ip()))
+            && (only().is_empty() || on_link(&system(), only(), local, remote))
+    }
+
+    fn dials(&self, remote: IpAddr) -> bool {
+        self.home.dials(remote)
+    }
+}
 
 /// The names in CBB_INTERFACES, separated by commas or spaces; empty when
-/// it is not set. On OpenWrt, a cbb pair started by hand reads the list
-/// that the init script gave the service.
+/// it is not set. On OpenWrt, a cbb run by hand reads the list that the init
+/// script gave the service.
 pub fn only() -> &'static [String] {
     static ONLY: OnceLock<Vec<String>> = OnceLock::new();
     ONLY.get_or_init(|| {
@@ -39,21 +69,15 @@ fn parse(v: &str) -> Vec<String> {
     names
 }
 
-/// Reports whether the device named name may be used.
-pub fn allowed(name: &str) -> bool {
-    let only = only();
-    only.is_empty() || only.iter().any(|n| n == name)
-}
-
 /// One address of a network device.
-pub struct Iface {
-    pub name: String,
-    pub ip: IpAddr,
-    pub prefix: u8,
-    pub index: Option<u32>,
+struct Iface {
+    name: String,
+    ip: IpAddr,
+    prefix: u8,
+    index: Option<u32>,
 }
 
-pub fn system() -> Vec<Iface> {
+fn system() -> Vec<Iface> {
     if_addrs::get_if_addrs()
         .unwrap_or_default()
         .into_iter()
@@ -67,22 +91,10 @@ pub fn system() -> Vec<Iface> {
         .collect()
 }
 
-/// Reports whether the connection arrived on a listed device from that
-/// device's networks.
-pub fn arrived(sock: &TcpStream) -> bool {
-    if only().is_empty() {
-        return true;
-    }
-    match (sock.local_addr(), sock.peer_addr()) {
-        (Ok(local), Ok(remote)) => on_link(&system(), only(), local, remote),
-        _ => false,
-    }
-}
-
 /// Reports whether a connection from remote to local is on one of the
 /// devices only names: local is an address of that device, and remote is
 /// on one of its networks, or link-local on that device.
-pub fn on_link(ifs: &[Iface], only: &[String], local: SocketAddr, remote: SocketAddr) -> bool {
+fn on_link(ifs: &[Iface], only: &[String], local: SocketAddr, remote: SocketAddr) -> bool {
     let (l, r) = (plain(local.ip()), plain(remote.ip()));
     if r.is_loopback() {
         return true;
@@ -99,28 +111,6 @@ pub fn on_link(ifs: &[Iface], only: &[String], local: SocketAddr, remote: Socket
         }
         ifs.iter().filter(|i| i.name == dev.name).any(|i| within(r, i.ip, i.prefix))
     })
-}
-
-/// An IPv4 address that arrives as IPv6 (::ffff:a.b.c.d), as IPv4.
-fn plain(ip: IpAddr) -> IpAddr {
-    match ip {
-        IpAddr::V6(a) => a.to_ipv4_mapped().map(IpAddr::V4).unwrap_or(ip),
-        v4 => v4,
-    }
-}
-
-fn within(ip: IpAddr, net: IpAddr, prefix: u8) -> bool {
-    match (ip, net) {
-        (IpAddr::V4(a), IpAddr::V4(n)) => {
-            let mask = if prefix == 0 { 0 } else { u32::MAX << (32 - u32::from(prefix.min(32))) };
-            u32::from(a) & mask == u32::from(n) & mask
-        }
-        (IpAddr::V6(a), IpAddr::V6(n)) => {
-            let mask = if prefix == 0 { 0 } else { u128::MAX << (128 - u32::from(prefix.min(128))) };
-            u128::from(a) & mask == u128::from(n) & mask
-        }
-        _ => false,
-    }
 }
 
 #[cfg(test)]

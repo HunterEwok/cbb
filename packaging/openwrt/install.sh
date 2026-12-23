@@ -124,6 +124,8 @@ put 0644 "$here/cbb.keep" /lib/upgrade/keep.d/cbb
 put 0644 "$here/cbb.json" /etc/capabilities/cbb.json
 put 0644 "$here/firewall.sh" /usr/share/cbb/firewall.sh
 put 0644 "$here/uninstall.sh" /usr/share/cbb/uninstall.sh
+# The service is no hub: a port opened for one is closed.
+rm -f /etc/cbb/firewall.hub
 # uninstall.sh speaks the user's language too: only in this one, as a
 # router's flash is small.
 put 0644 "$here/../l10n.sh" /usr/share/cbb/l10n.sh
@@ -185,6 +187,6 @@ say "Packages from outside OpenWrt's feeds are left out by attended sysupgrade (
 # shellcheck source=packaging/pair.sh
 . "$here/../pair.sh"
 # OpenWrt has no su; root pairs through the service's socket.
-if ! CBB_SOCKET=/var/run/cbb/control.sock pair_now /usr/bin/cbb "" -name router; then
-	say "Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows."
+if ! CBB_SOCKET=/var/run/cbb/control.sock pair_now /usr/bin/cbb ""; then
+	say "Next: open a pairing window on a device of the group, then run cbb pair -code as root here and type the six digits it shows."
 fi

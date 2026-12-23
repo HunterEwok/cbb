@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! Errors with their cause (docs/api.md, "Errors and logs"): a stable code,
+//! a short polite message, and the details that say what happened and where.
+//! Nothing here holds a key, the text of a copy or a device's name.
+
+use alloc::format;
+use alloc::string::String;
+use core::ffi::CStr;
+use core::fmt;
+
+use cpb::device::failure::Failure;
+use cpb::device::log::LogRecord;
+use cpb::device::names::StopReason;
+use cpb::status::{ErrorClass, Status};
+
+use crate::bus::records::{RecordError, RecordName};
+
+/// What an error lets the caller do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// A rule forbids it; trying again does not help.
+    Refused,
+    /// It may work later.
+    Failed,
+    /// Something unexpected.
+    Bug,
+}
+
+/// Why something did not work.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Error {
+    /// The bus refused a call.
+    Bus {
+        /// What the core asked for.
+        doing: &'static str,
+        /// The status of the bus.
+        status: Status,
+        /// The rule, the section of the specification, the code underneath
+        /// and the place in the bus's source; empty when it gave none.
+        cause: String,
+    },
+    /// The device takes no further step in its group.
+    Stopped(StopReason),
+    /// A record could not be written or read.
+    Record {
+        /// The record.
+        name: RecordName,
+        /// The store's own error.
+        error: RecordError,
+    },
+    /// The system gave no random bytes; its own words.
+    Random(String),
+    /// A record of the core does not read: the rule it breaks.
+    Broken(&'static str),
+    /// A copy is longer than a message holds.
+    TooLong {
+        /// Its length in bytes.
+        length: usize,
+        /// The most it may have.
+        limit: usize,
+    },
+}
+
+impl Error {
+    /// The error of a call that made no core yet.
+    pub(crate) fn failure(doing: &'static str, f: &Failure) -> Error {
+        Error::Bus {
+            doing,
+            status: f.status,
+            cause: format!(
+                "check {}, {}, code {}, at {}",
+                f.rule.name(),
+                f.section.to_string_lossy(),
+                f.underlying_code,
+                place(f.source_location)
+            ),
+        }
+    }
+
+    /// The error of a call on a core, with what the core says of it.
+    pub(crate) fn bus(doing: &'static str, status: Status, last: Option<&LogRecord>) -> Error {
+        let cause = last.filter(|l| l.status == status).map(cause).unwrap_or_default();
+        Error::Bus { doing, status, cause }
+    }
+
+    /// A stable `area/rule` code.
+    pub fn code(&self) -> String {
+        match self {
+            Error::Bus { status, .. } => {
+                let name = status.name();
+                format!("bus/{}", name.strip_prefix("CPB_STATUS_").unwrap_or(name).to_ascii_lowercase())
+            }
+            Error::Stopped(reason) => {
+                let name = reason.name();
+                format!("bus/stopped_{}", name.strip_prefix("CPB_STOP_").unwrap_or(name).to_ascii_lowercase())
+            }
+            Error::Record { .. } => "bus/record".into(),
+            Error::Random(_) => "bus/random".into(),
+            Error::Broken(_) => "bus/broken_record".into(),
+            Error::TooLong { .. } => "clip/too_long".into(),
+        }
+    }
+
+    /// What the caller can do about it.
+    pub fn kind(&self) -> Kind {
+        match self {
+            Error::Bus { status: Status::NotBuilt, .. } => Kind::Refused,
+            Error::Bus { status, .. } => match status.class() {
+                ErrorClass::None | ErrorClass::Expected | ErrorClass::RetryLater => Kind::Failed,
+                ErrorClass::NeedsPerson => Kind::Refused,
+                ErrorClass::Unrecoverable => Kind::Bug,
+            },
+            Error::Stopped(_) | Error::TooLong { .. } => Kind::Refused,
+            Error::Record { .. } | Error::Random(_) => Kind::Failed,
+            Error::Broken(_) => Kind::Bug,
+        }
+    }
+
+    /// The short message for a person.
+    pub fn message(&self) -> String {
+        match self {
+            Error::Bus { status: Status::NotBuilt, .. } => "CBB cannot do this yet.".into(),
+            Error::Bus { status, .. } => status.text().to_string_lossy().into_owned(),
+            Error::Stopped(_) => "This device no longer takes part in its group.".into(),
+            Error::Record { .. } => "This device could not save its state.".into(),
+            Error::Random(_) => "This device has no random numbers now.".into(),
+            Error::Broken(_) => "This device cannot read its saved state.".into(),
+            Error::TooLong { .. } => "This text is too long to send.".into(),
+        }
+    }
+
+    /// The cause, for debug mode and the log.
+    pub fn details(&self) -> String {
+        match self {
+            Error::Bus { doing, status, cause } if cause.is_empty() => {
+                format!("{doing}: {} ({})", status.name(), status.value())
+            }
+            Error::Bus { doing, status, cause } => format!("{doing}: {} ({}), {cause}", status.name(), status.value()),
+            Error::Stopped(reason) => format!("the bus stopped: {} ({})", reason.name(), reason.value()),
+            Error::Record { name, error } => format!("{name}: {error}"),
+            Error::Random(e) => e.clone(),
+            Error::Broken(rule) => format!("breaks {rule}"),
+            Error::TooLong { length, limit } => format!("{length} bytes, at most {limit}"),
+        }
+    }
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {} ({})", self.code(), self.message(), self.details())
+    }
+}
+
+impl core::error::Error for Error {}
+
+/// The fields of a log record of the bus that say why.
+pub(crate) fn cause(l: &LogRecord) -> String {
+    let mut s = format!("check {}, {}", l.rule.name(), l.section.to_string_lossy());
+    let mut put = |name: &str, n: u32| {
+        if n != 0 {
+            s.push_str(&format!(", {name} {n}"));
+        }
+    };
+    put("message kind", l.message_kind);
+    put("packet kind", l.packet_kind);
+    put("transfer", l.transfer_number);
+    put("packet", l.packet_number);
+    if let Some(d) = crate::bus::DeviceId::from_reference(l.device.as_bytes()) {
+        s.push_str(&format!(", device {d:?}"));
+    }
+    if l.underlying_code != 0 {
+        s.push_str(&format!(", code {}", l.underlying_code));
+    }
+    s.push_str(", at ");
+    s.push_str(place(l.source_location));
+    s
+}
+
+/// A place in the bus's source without the folders of the computer that
+/// built it.
+fn place(location: &CStr) -> &str {
+    let at = location.to_str().unwrap_or("");
+    at.find("cpb/src/").and_then(|i| at.get(i..)).unwrap_or(at)
+}
+
+#[cfg(test)]
+mod tests {
+    use cpb::device::config::{Config, Limits};
+    use cpb::device::names::KeyLocation;
+
+    use super::*;
+
+    #[test]
+    fn every_error_has_a_code_words_for_a_person_and_its_cause() {
+        let stopped = StopReason::Removed;
+        let record = Error::Record { name: RecordName::Copies, error: RecordError { code: 28, doing: "write" } };
+        let cases = [
+            (
+                Error::bus("send a message", Status::UnknownTransfer, None),
+                "bus/unknown_transfer",
+                None,
+                "send a message: ",
+            ),
+            (
+                Error::Stopped(stopped),
+                "bus/stopped_removed",
+                Some(Kind::Refused),
+                "the bus stopped: CPB_STOP_REMOVED (",
+            ),
+            (record, "bus/record", Some(Kind::Failed), "record of the copies: write, code 28"),
+            (Error::Random("no entropy".into()), "bus/random", Some(Kind::Failed), "no entropy"),
+            (Error::Broken("copies/seen"), "bus/broken_record", Some(Kind::Bug), "breaks copies/seen"),
+            (Error::TooLong { length: 9, limit: 8 }, "clip/too_long", Some(Kind::Refused), "9 bytes, at most 8"),
+        ];
+        for (e, code, kind, details) in cases {
+            assert_eq!(e.code(), code);
+            assert!(kind.is_none_or(|k| k == e.kind()), "{code}: {:?}", e.kind());
+            assert!(e.details().starts_with(details), "{code}: {}", e.details());
+            assert!(e.message().ends_with('.') && !e.message().contains("CPB_"), "{code}: {}", e.message());
+            assert_eq!(e.to_string(), format!("{code}: {} ({})", e.message(), e.details()));
+        }
+    }
+
+    #[test]
+    fn what_can_be_done_follows_the_class_of_the_status() {
+        let mut seen = alloc::vec::Vec::new();
+        for value in 0..256 {
+            let Some(status) = Status::from_value(value) else { continue };
+            let kind = Error::bus("ask", status, None).kind();
+            if !seen.contains(&kind) {
+                seen.push(kind);
+            }
+        }
+        assert_eq!(seen.len(), 3, "{seen:?}");
+    }
+
+    #[test]
+    fn a_core_that_cannot_be_made_says_why() {
+        let f = Config::new(&[], Limits::default(), KeyLocation::InLibrary, 0).unwrap_err();
+        let e = Error::failure("configure the bus", &f);
+        assert_eq!(e.code(), "bus/invalid_argument");
+        assert!(e.details().starts_with("configure the bus: CPB_STATUS_INVALID_ARGUMENT ("), "{}", e.details());
+        assert!(e.details().contains(", at cpb/src/device/config.rs:"), "{}", e.details());
+    }
+
+    #[test]
+    fn a_place_says_nothing_of_the_computer_that_built_it() {
+        assert_eq!(place(c"/home/somebody/.cargo/x/crates/cpb/src/device/core.rs:7"), "cpb/src/device/core.rs:7");
+        assert_eq!(place(c"elsewhere.rs:1"), "elsewhere.rs:1");
+    }
+}

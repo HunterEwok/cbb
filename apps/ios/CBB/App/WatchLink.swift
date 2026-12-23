@@ -11,8 +11,7 @@ private let log = Logger(subsystem: "tools.cbb", category: "watch")
 /// The phone's side of the Apple Watch app: it hands the watch the group as
 /// the app sees it, and turns sync over the internet on or off when the watch
 /// asks (docs/apps.md, Apple Watch); on the root phone it asks the watch for
-/// its key and adds the watch to the group (docs/protocol.md, section 10,
-/// "Watches"); for a watch that is an admin it passes what the engine needs
+/// its key and adds the watch to the group (docs/protocol.md, section 10); for a watch that is an admin it passes what the engine needs
 /// signed to the watch and the signatures back (D-140).
 @MainActor
 final class WatchLink: NSObject {

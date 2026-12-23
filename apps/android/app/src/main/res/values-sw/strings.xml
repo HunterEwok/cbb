@@ -53,8 +53,6 @@
     <string name="away_waits">Intaneti inasubiri wakati usawazishaji umezimwa</string>
     <string name="back">Rudi</string>
     <string name="badge_hub">kitovu</string>
-    <string name="before06_body">Simu hii iko katika kikundi kilichoundwa kabla ya 0.6, ambacho toleo hili halikiendeshi tena. Ondoka kwenye kikundi hicho kwenye simu hii, kisha unda kikundi kipya au ujiunge na kimoja. Hakuna kinachofutwa hadi uondoke.</string>
-    <string name="before06_title">Kikundi cha kabla ya 0.6</string>
     <string name="bug_allow">Ruhusu</string>
     <string name="bug_always">Ruhusu kila mara</string>
     <string name="bug_broke_restarted">Kuna kitu kimeharibika katika CBB. Kimeanza upya.</string>
@@ -84,7 +82,6 @@
     <string name="change_root_waiting_body">Mabadiliko ya kifaa kikuu tayari yako njiani, na rekodi zake hazijafika zote. Unganisha vifaa vyako kwanza; andika juu yake tu ikiwa mabadiliko hayo hayatafika kamwe, kwa mfano kwa sababu simu iliyoyafanya imepotea.</string>
     <string name="change_root_who_stays">Nani anabaki kwenye kikundi</string>
     <string name="channel_events">Matukio ya kikundi</string>
-    <string name="channel_push">Programu ikiwa imefungwa</string>
     <string name="channel_sync">Inasawazisha na kompyuta zako</string>
     <string name="close">Funga</string>
     <string name="close_tip">Funga kidokezo</string>
@@ -133,7 +130,6 @@
     <string name="error_no_nfc">Simu hii haina NFC wala mlango wa USB unaopokea YubiKey.</string>
     <string name="error_no_screen">CBB haikuwa kwenye skrini, kwa hiyo haikuweza kuomba alama ya kidole, uso au kufuli ya skrini. Fungua CBB ujaribu tena.</string>
     <string name="error_no_screen_lock">Weka kufuli ya skrini kwenye simu hii kwanza: funguo za kikundi zinaihitaji.</string>
-    <string name="error_no_window">Hakuna kifaa cha kikundi chako kinachoonyesha tarakimu sita kwenye mtandao huu. Kwenye simu ya kikundi, gusa +, au kwenye kompyuta chagua Ongeza kifaa, kisha ujaribu tena.</string>
     <string name="error_not_admin">Simu ya msimamizi pekee inaweza kufanya hivi.</string>
     <string name="error_not_authenticated">Alama ya kidole, uso au kufuli ya skrini haikuthibitishwa, kwa hivyo hakuna kilichobadilika.</string>
     <string name="error_not_confirmed">Kompyuta ilijiunga lakini haikuthibitisha. Kagua cbb status kwenye kompyuta hiyo.</string>
@@ -145,7 +141,6 @@
     <string name="error_rootless">Kompyuta hii imesakinishwa bila root, kwa hivyo programu yake yoyote inaweza kusoma funguo zake. Haiwezi kamwe kuwa msimamizi.</string>
     <string name="error_timed_out">Hakuna simu iliyochanganua msimbo ndani ya dakika tano. Jaribu tena.</string>
     <string name="error_too_many_codes">Misimbo mingi mno isiyo sahihi. Jaribu tena kwa msimbo mpya.</string>
-    <string name="error_two_windows">Vifaa viwili vya kikundi chako vinaonyesha tarakimu sita kwa wakati mmoja. Funga Ongeza kifaa kwenye kimoja wapo, kisha ujaribu tena.</string>
     <string name="error_unavailable_here">Simu hii bado haiwezi kufanya hivi.</string>
     <string name="error_unreachable">Haikuweza kufikia kompyuta. Je, iko kwenye mtandao mmoja na simu hii, na ngome yake inaruhusu CBB?</string>
     <string name="error_wrong_code">Msimbo haukulingana. Endesha cbb pair kwenye kompyuta tena na uchanganue msimbo mpya.</string>
@@ -365,9 +360,6 @@
     <string name="period_overdue">Funguo za kikundi za usawazishaji kupitia intaneti zimeisha muda: relei na vitovu vyake havipokei kifaa chochote hadi simu hii izisasishe kwa ufunguo wa kifaa kikuu.</string>
     <string name="privacy_policy">Sera ya faragha</string>
     <string name="push_copy">Nakili</string>
-    <string name="push_event_removed">Kifaa kimeondolewa kwenye kikundi chako. Fungua programu kuhakikisha.</string>
-    <string name="push_event_root">Kifaa kikuu cha kikundi chako kimebadilika. Fungua programu kuhakikisha.</string>
-    <string name="push_event_stopped">Kikundi chako kimesimama. Fungua programu kuhakikisha.</string>
     <string name="push_no_distributor">Hakuna msambazaji wa UnifiedPush aliyesakinishwa. Sakinisha mmoja, kama ntfy, ili upate arifa programu ikiwa imefungwa.</string>
     <string name="push_note">Arifa iliyofungwa hupitia huduma ya arifa za simu yako; simu hii pekee ndiyo huifungua, na wala huduma hiyo wala ya CBB haioni nakala zako. Zinajua tokeni ya arifa ya simu hii, anwani ya kifaa kinachoituma na wakati.</string>
     <string name="push_problem">Arifa wakati programu imefungwa hazikuweza kuwekwa.</string>
@@ -591,10 +583,14 @@
     <string name="why_also">Pia</string>
     <string name="why_away_off_d">Washa Intaneti.</string>
     <string name="why_away_off_t">Hakuna kifaa cha kikundi kwenye mtandao huu.</string>
+    <string name="why_broken_d">Washa upya kifaa hiki. Ili kuona sababu, washa “Onyesha maelezo ya hitilafu”.</string>
+    <string name="why_broken_t">Hitilafu imesimamisha kikundi kwenye kifaa hiki.</string>
     <string name="why_change_arriving_d">Weka kifaa hiki kikiwa kimewashwa karibu na vifaa vingine vya kikundi hadi mabadiliko yafike.</string>
     <string name="why_change_arriving_t">Mabadiliko ya kifaa kikuu cha kikundi yako njiani.</string>
     <string name="why_checkpoint_stuck_d">Washa vifaa vingine vya kikundi.</string>
     <string name="why_checkpoint_stuck_t">Rekodi za kifaa kikuu zinasubiri rekodi ambazo hakuna kifaa kimezipitisha.</string>
+    <string name="why_clock_off_d">Weka tarehe na saa zijiweke kiotomatiki kwenye vyote viwili.</string>
+    <string name="why_clock_off_t">Tarehe au saa si sahihi kwenye kifaa hiki au kwenye kifaa kingine cha kikundi.</string>
     <string name="why_copy_waits_t">Nakala inasubiri hadi kifaa hiki kijue ni kifaa gani kiliituma.</string>
     <string name="why_devices_muted_t">Vimenyamazishwa: %1$s.</string>
     <string name="why_devices_offline_t">Nje ya mtandao: %1$s.</string>
@@ -605,6 +601,8 @@
     <string name="why_forwarder_down_t">Kisambazaji hakikubali kitovu hiki.</string>
     <string name="why_frozen_d">Omba mmiliki wa kikundi arejeshe haki zake.</string>
     <string name="why_frozen_t">Haki za kifaa hiki kama kifaa kinachoaminika zimesitishwa.</string>
+    <string name="why_host_silent_d">Kiwashe na ukiunganishe kwenye mtandao huu.</string>
+    <string name="why_host_silent_t">Kifaa kikuu cha kikundi, %1$s, hakijibu.</string>
     <string name="why_hub_not_met_d">Kiunganishe mara moja kwenye mtandao wa karibu wa kitovu huku kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote.</string>
     <string name="why_hub_not_met_t">Intaneti imewashwa, lakini kifaa hiki bado hakijawahi kuwa kwenye mtandao wa karibu wa kitovu.</string>
     <string name="why_hub_unreachable_d">Hakikisha kitovu kimewashwa na kiko mtandaoni.</string>
@@ -615,15 +613,19 @@
     <string name="why_muted_t">Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</string>
     <string name="why_muted_until_t">Kifaa hiki kimenyamazishwa hadi %1$s: nakala zake hazifiki kwa kikundi.</string>
     <string name="why_new_network_d">Ikiwa unauamini mtandao huu, uutie alama kama unaoaminika.</string>
-    <string name="why_new_network_t">Kompyuta hii bado haijakutana na kikundi chake kwenye mtandao huu.</string>
+    <string name="why_new_network_t">Kompyuta nyingine za kikundi haziwezi kuipata kompyuta hii kwenye mtandao huu.</string>
     <string name="why_newer_d">Sasisha CBB kwenye kifaa hiki.</string>
     <string name="why_newer_t">Kikundi kina rekodi za toleo jipya zaidi.</string>
     <string name="why_no_hub_d">Fanya mojawapo ya kompyuta zako kuwa kitovu, kwenye ukurasa wake katika programu.</string>
     <string name="why_no_hub_t">Intaneti imewashwa, lakini kikundi hakina kitovu.</string>
+    <string name="why_no_proof_d">Kagua anwani.</string>
+    <string name="why_no_proof_t">%1$s si kifaa cha kikundi hiki.</string>
     <string name="why_no_secrets_here_d">Mwombe mmiliki wa kikundi akiruhusu kupokea siri.</string>
     <string name="why_no_secrets_here_t">Kikundi hakitumi siri kwa kifaa hiki.</string>
     <string name="why_not_in_group_d">Anzisha kikundi au ujiunge na kimoja.</string>
     <string name="why_not_in_group_t">Kifaa hiki hakimo kwenye kikundi chochote.</string>
+    <string name="why_not_met_d">Washa kifaa kingine cha kikundi. Ikiwa kifaa hiki kiliondolewa, ondoka kwenye kikundi juu yake.</string>
+    <string name="why_not_met_t">Siku tangu kifaa hiki kikutane na kikundi chake mara ya mwisho: %1$s.</string>
     <string name="why_nothing_here_d">Omba mmiliki wa kikundi arejeshe haki zake.</string>
     <string name="why_nothing_here_t">Kikundi hakitumi chochote kwa kifaa hiki.</string>
     <string name="why_ok">Kila kitu kinasawazishwa.</string>

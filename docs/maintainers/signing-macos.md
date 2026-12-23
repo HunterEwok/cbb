@@ -7,8 +7,8 @@ Apple Developer account inventory.
 ## Command-line binaries
 
 When `CBB_APPLE_DEVID_APP_P12`, `CBB_APPLE_DEVID_APP_PASSWORD`, and `CBB_ASC_*` are set in the
-`release` environment, `.github/workflows/release.yml` signs `cbb` (`tools.cbb.cli`), `cbb-helper`
-(`tools.cbb.helper`), `cbb-forward` (`tools.cbb.forward`), and `cbb-relay` (`tools.cbb.relay`) with
+`release` environment, `.github/workflows/release.yml` signs `cbb` (`tools.cbb.cli`) and `cbb-helper`
+(`tools.cbb.helper`) with
 the **Developer ID Application** certificate and hardened runtime (`packaging/macos/sign.sh`), then
 notarizes each binary with `notarytool` (`packaging/macos/notarize.sh`). Certificates live only in
 a temporary per-step keychain (`packaging/macos/keychain.sh`). Without the secrets, binaries are
@@ -101,7 +101,7 @@ offline beside the other release keys):
 - **Provisioning profiles**: App Store profiles for the five iPhone App IDs (renewed yearly; edit,
   re-save, and re-download any profile after changing its App ID capabilities).
 - **Keys**: App Store Connect API key (App Manager role) for CI, plus two APNs keys (Sandbox for
-  development builds and Production for `cbb-push`).
+  development builds and Production for the push service).
 
 Never revoke a Developer ID certificate when rotating it: revoking invalidates all previously
 signed releases. Let the old certificate expire and sign future releases with the new one; existing

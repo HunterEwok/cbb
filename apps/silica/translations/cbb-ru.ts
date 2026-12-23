@@ -673,14 +673,6 @@
         <translation>Телефону не удалось удалить свой ключ.</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>Телефону не удалось выйти из группы.</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>Телефону не удалось прочитать данные группы.</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>Телефону не удалось прочитать свой ключ.</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>В сети %1 из %2</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>Группа до версии 0.6</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>Добавить устройство</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>У телефона ещё нет ключа. Потяните вниз, чтобы проверить снова.</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>Этот телефон в группе, созданной до версии 0.6, а эта версия её больше не запускает. Выйдите из неё на этом телефоне, затем создайте новую группу или вступите в другую. Пока вы не выйдете, ничего не удаляется.</translation>
     </message>
     <message>
         <source>Turn Internet off</source>
@@ -1951,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 — не устройство этой группы.</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>Смена главного устройства группы уже в пути.</translation>
     </message>
@@ -1965,6 +1953,10 @@
     <message>
         <source>Also</source>
         <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>Ошибка остановила группу на этом устройстве.</translation>
     </message>
     <message>
         <source>Ask the group's owner to let it have secrets.</source>
@@ -1987,6 +1979,10 @@
         <translation>Проверьте, что хаб включён и в сети.</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>Проверьте адрес.</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>Проверьте подключение к интернету; CBB попробует снова сам.</translation>
     </message>
@@ -1997,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>Связь есть, но других устройств группы нет в сети.</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>Дней с тех пор, как это устройство встречалось со своей группой: %1.</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2071,6 +2071,14 @@
         <translation>На главном устройстве впустите устройство сами, удалите его или снимите одного из двух администраторов.</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>Перезагрузите это устройство. Причину покажет настройка «Показывать подробности ошибок».</translation>
+    </message>
+    <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>Включите автоматическую установку даты и времени на обоих.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>Создайте группу или вступите в неё.</translation>
     </message>
@@ -2085,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>Синхронизация выключена на: %1.</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>Неверная дата или время: это устройство или другое устройство группы.</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2105,6 +2117,14 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>Группа ничего не пересылает этому устройству.</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>Главное устройство группы, %1, не отвечает.</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>В этой сети другие компьютеры группы не могут найти этот.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2143,10 +2163,6 @@
         <translation>Туннель к хабу %1 не проходит.</translation>
     </message>
     <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>Этот компьютер ещё не встречал свою группу в этой сети.</translation>
-    </message>
-    <message>
         <source>This device and the group disagree about which device is the main one.</source>
         <translation>Это устройство и группа расходятся в том, какое устройство главное.</translation>
     </message>
@@ -2183,12 +2199,20 @@
         <translation>Эта сеть может блокировать туннели: включите «Строгие сети» на хабе.</translation>
     </message>
     <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>Включите его и подключите к этой сети.</translation>
+    </message>
+    <message>
         <source>Turn on Internet.</source>
         <translation>Включите «Интернет».</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>
         <translation>Включите другое устройство группы.</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>Включите другое устройство группы. Если это устройство удалили, выйдите на нём из группы.</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

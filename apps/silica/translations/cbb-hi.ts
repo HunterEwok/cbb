@@ -673,14 +673,6 @@
         <translation>फ़ोन अपनी कुंजी नहीं मिटा सका।</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>फ़ोन समूह नहीं छोड़ सका।</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>फ़ोन अपने समूह का डेटा नहीं पढ़ सका।</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>फ़ोन अपनी कुंजी नहीं पढ़ सका।</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%2 में से %1 ऑनलाइन</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>0.6 से पहले का समूह</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>डिवाइस जोड़ें</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>फ़ोन के पास अभी कोई कुंजी नहीं है। फिर से जाँचने के लिए नीचे खींचें।</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>यह फ़ोन 0.6 से पहले बने समूह में है, जिसे यह संस्करण अब नहीं चलाता। इस फ़ोन पर उससे बाहर निकलें, फिर नया समूह बनाएँ या किसी में शामिल हों। जब तक आप बाहर नहीं निकलते, कुछ भी नहीं हटता।</translation>
     </message>
     <message>
         <source>Turn Internet off</source>
@@ -1951,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 इस समूह का डिवाइस नहीं है।</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>समूह के मुख्य डिवाइस का बदलाव आ रहा है।</translation>
     </message>
@@ -1965,6 +1953,10 @@
     <message>
         <source>Also</source>
         <translation>और</translation>
+    </message>
+    <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>एक त्रुटि ने इस डिवाइस पर समूह को रोक दिया।</translation>
     </message>
     <message>
         <source>Ask the group's owner to let it have secrets.</source>
@@ -1987,6 +1979,10 @@
         <translation>जाँचें कि हब चालू है और ऑनलाइन है।</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>पता जाँचें।</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>इंटरनेट कनेक्शन जाँचें; CBB खुद फिर कोशिश करता है।</translation>
     </message>
@@ -1997,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>जुड़ा है, पर समूह का कोई दूसरा डिवाइस ऑनलाइन नहीं है।</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>इस डिवाइस को अपने समूह से मिले इतने दिन हुए: %1।</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2071,6 +2071,14 @@
         <translation>मुख्य डिवाइस पर डिवाइस को खुद शामिल करें, उसे हटाएं, या दोनों एडमिन में से एक को हटाएं।</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>यह डिवाइस रीस्टार्ट करें। कारण देखने के लिए “त्रुटि का विवरण दिखाएँ” चालू करें।</translation>
+    </message>
+    <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>दोनों पर तारीख और समय को अपने-आप सेट होने पर रखें।</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>समूह बनाएँ या किसी में शामिल हों।</translation>
     </message>
@@ -2085,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>इन पर सिंक बंद है: %1।</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>इस डिवाइस पर या समूह के किसी दूसरे डिवाइस पर तारीख या समय गलत है।</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2105,6 +2117,14 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>समूह इस डिवाइस को कुछ नहीं भेजता।</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>समूह का मुख्य डिवाइस %1 जवाब नहीं दे रहा।</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>इस नेटवर्क पर समूह के दूसरे कंप्यूटर इस कंप्यूटर को नहीं ढूँढ सकते।</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2143,10 +2163,6 @@
         <translation>हब %1 तक सुरंग नहीं पहुँच रही।</translation>
     </message>
     <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>यह कंप्यूटर इस नेटवर्क पर अभी अपने समूह से नहीं मिला है।</translation>
-    </message>
-    <message>
         <source>This device and the group disagree about which device is the main one.</source>
         <translation>यह डिवाइस और समूह इस पर असहमत हैं कि मुख्य डिवाइस कौन-सा है।</translation>
     </message>
@@ -2183,12 +2199,20 @@
         <translation>यह नेटवर्क सुरंगें रोक सकता है: हब पर सख़्त नेटवर्क चालू करें।</translation>
     </message>
     <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>उसे चालू करें और इस नेटवर्क से जोड़ें।</translation>
+    </message>
+    <message>
         <source>Turn on Internet.</source>
         <translation>इंटरनेट चालू करें।</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>
         <translation>समूह का कोई दूसरा डिवाइस चालू करें।</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>समूह का कोई दूसरा डिवाइस चालू करें। अगर इस डिवाइस को हटा दिया गया था, तो इस पर समूह छोड़ें।</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

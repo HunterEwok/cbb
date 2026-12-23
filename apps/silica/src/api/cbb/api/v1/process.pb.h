@@ -238,7 +238,7 @@ typedef struct _cbb_api_v1_ProcessState_ShowCode {
     pb_size_t modules_count;
     char **modules;
     /* What a host that announces the window itself (EngineConfig.no_mdns)
- puts in its announcement (docs/protocol.md, "Discovery"). */
+ puts in its announcement (docs/protocol.md, section 3). */
     bool has_announce;
     cbb_api_v1_ProcessState_ShowCode_Announce announce;
 } cbb_api_v1_ProcessState_ShowCode;
@@ -294,8 +294,8 @@ typedef struct _cbb_api_v1_ProcessState_NeedKey {
 } cbb_api_v1_ProcessState_NeedKey;
 
 /* A watch signs the message on the wrist (process.open watch_sign): the
- phone hands it to the watch, which reads what it says before it signs
- (core.describe_signed), and gives back the signature as the answer. */
+ phone hands it to the watch, which shows what it says before it
+ signs, and gives back the signature as the answer. */
 typedef struct _cbb_api_v1_ProcessState_NeedSignature {
     /* The watch's device ID. */
     pb_bytes_array_t *watch;

@@ -718,8 +718,8 @@ func TestLifetimeInRange(t *testing.T) {
 }
 
 // TestStrictFiles reads the release files of
-// testdata/interop/strict-files.json, which internal/group's
-// TestStrictGeneratedFiles writes from the tables of docs/protocol.md.
+// testdata/interop/strict-files.json, made from the tables of
+// docs/protocol.md.
 func TestStrictFiles(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "interop", "strict-files.json"))
 	if err != nil {

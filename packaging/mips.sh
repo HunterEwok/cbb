@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# Builds cbb for 32-bit MIPS routers, without the tunnel:
+# Builds cbb for 32-bit MIPS routers:
 #
 #   sh packaging/mips.sh mips|mipsel [FEATURES]
 #
@@ -11,11 +11,9 @@
 # mips-unknown-linux-musl (big-endian) and mipsel-unknown-linux-musl are
 # Tier 3 in Rust, so the standard library is built from source on nightly
 # Rust, and zig links the static musl binary (cargo-zigbuild); both soft
-# float, as OpenWrt's MIPS targets. GotaTun needs 64-bit atomics, which
-# 32-bit MIPS lacks, so the build leaves out sync over the internet (the
-# feature tunnel; docs/roadmap.md, item 37). The binary is not
-# position-independent: a static PIE crashed at its start under
-# qemu-mips. It lands in target/<target>/release/cbb.
+# float, as OpenWrt's MIPS targets. The binary is not position-independent:
+# a static PIE crashed at its start under qemu-mips. It lands in
+# target/<target>/release/cbb.
 set -eu
 
 nightly="nightly-2026-10-26"

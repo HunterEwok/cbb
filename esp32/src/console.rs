@@ -169,7 +169,6 @@ impl Console {
                 println!("  status        what the board knows and how its network is doing");
                 println!("  wifi          set the Wi-Fi network to join (asks for its name and password)");
                 println!("  wifi forget   leave the Wi-Fi network and forget it");
-                println!("  leave         forget the group (remove the board in the app too)");
                 println!("  debug on|off  show the details of errors, or not (debug build: on by default)");
                 println!("  selftest      run the TLS 1.3 self-test");
                 println!("  usb keyboard  make the USB port a keyboard, with the console beside it; restarts");
@@ -199,13 +198,7 @@ impl Console {
                     },
                     Err(e) => println!("  settings: {}", e.for_user()),
                 }
-                if let Ok(s) = store {
-                    match s.identity() {
-                        Some(Ok(id)) => println!("  group: {} as {}", id.tag(), id.id),
-                        Some(Err(e)) => println!("  group: {}", e.for_user()),
-                        None => println!("  group: none; joining a group comes in 0.7"),
-                    }
-                }
+                println!("  group: none; the board cannot join a group yet");
                 println!("  network: {}", board.network());
                 if let Ok(s) = store {
                     let usb = if s.usb_keyboard() { "keyboard and console" } else { "console" };
@@ -238,10 +231,6 @@ impl Console {
                 }
                 println!("Error details are {mode}.");
             }
-            (Some("leave"), None, _) => match edit(store, |f| f.remove(tag::IDENTITY)) {
-                Ok(()) => println!("The board left its group. Remove it in the app too, so the group revokes it."),
-                Err(e) => println!("{}", e.for_user()),
-            },
             (Some("usb"), None, _) => match store {
                 Ok(s) if s.usb_keyboard() => println!("The USB port is a keyboard, with the console beside it."),
                 Ok(_) => println!("The USB port is the console. Type usb keyboard to make it a keyboard."),

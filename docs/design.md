@@ -8,6 +8,13 @@ requirements and the risks. The wire format is in [protocol.md](protocol.md), wh
 next in [roadmap.md](roadmap.md), the decisions in [decisions.md](decisions/README.md), and the
 threats with their defences in [threat-model.md](threat-model.md).
 
+**On the bus.** The service and the phones run on the [Ciphered Private Bus](bus.md), which proves
+who is in the group and seals what passes between two devices. The parts below
+about member connections, records, pairing, sync over the internet and pushes describe
+release 0.6, whose servers run at `cbb.tools`; their paths under `core/`, `member/` and `internal/` name
+[its sources](https://github.com/HunterEwok/cbb/tree/v0.6.3). What takes their place and is not
+built yet is in [On the bus](bus.md#not-built).
+
 ## 1. Introduction and goals
 
 Connect Beyond Borders gives one person's devices one clipboard, without a cloud. This part says
@@ -109,7 +116,7 @@ apps" below).
   compares the same way everywhere.
 - **Member port**: CBB's one port, TCP 8764 unless the installer was given another,
   advertised in the mDNS SRV record. Every computer and small device listens there for mutual
-  TLS (Macs too, D-50); phones only dial. The ALPN protocol of a connection picks
+  TLS (Macs too, D-50), and a phone while its app is on the screen. The ALPN protocol of a connection picks
   what it gets (docs/protocol.md, section 4):
   - members and the phone app, with the member ALPN protocol and mutual TLS;
   - pairing, with its own ALPN protocol.
@@ -135,7 +142,7 @@ The few ideas the rest follows from:
 - **One member, one rule**: the member protocol, pairing and the records run in the Rust
   core, which `cbb` and every phone app run (D-86); Go (`cbb-helper`, the forwarder, the end
   to end tests) and the Swift and Kotlin kits keep only what is theirs. Shared vectors in
-  `testdata/interop` and `testdata/format` hold them together.
+  `testdata/interop` hold them together.
 - **Copies sealed end to end** (D-84). The device that copies seals each copy to the devices
   of the group that read copies and signs it, so the members that pass it on, a hub among
   them, carry it without reading or changing it, and the forwarder and the relay see even
@@ -198,8 +205,8 @@ Bluetooth keyboard.
   the device's local key (`local.json`, which seals the sealing keys of each epoch in
   `epochs.json`) and the tunnel's keys (`tunnel.json`) sealed this way. On a Mac, which has no
   TPM, `cbb` does all of this with the Secure Enclave itself (`member/src/sekey.rs`, through
-  Security.framework, the same blobs and the same sealed format as Go's `internal/sekey`,
-  checked against `testdata/interop/go-sekey-seal.json`), so there the helper holds no key.
+  Security.framework, the same blobs and the same sealed format as Go's `internal/sekey`),
+  so there the helper holds no key.
   A YubiKey `cbb` reads itself on every system (`member/src/piv.rs`, through pcscd's socket on Linux, PCSC.framework on a Mac and winscard on
   Windows): it finds the slot by its certificate's key hash, takes the PIN and signs.
 - **The keyboard and the TVs.** `keyboard`, `remote`, `peripheral-status`,
@@ -519,7 +526,7 @@ installs:
   `Clipboard Viewer Ignore`, or with `CanIncludeInClipboardHistory` set to 0, is a secret.
   Received secrets are written with all of these and `CanUploadToCloudClipboard` set to 0, so
   the clipboard history, the cloud clipboard and other monitors skip them.
-- **mDNS**: the service (the `mdns-sd` crate, `member/src/discovery.rs`) shares UDP 5353
+- **mDNS**: the service (the `mdns-sd` crate, `member/src/discovery/own.rs`) shares UDP 5353
   with the DNS Client service through `SO_REUSEADDR`.
 - **Installer**: `install.ps1` (or `get.ps1`, which checks a release against
   `SHA256SUMS`) needs an administrator once. It allows TCP 8764 and UDP 5353 for `cbb.exe`
@@ -558,8 +565,7 @@ creates the phone is the root of the group (D-34 to D-36, D-105; the wire side i
 - Every phone app syncs through the same member: `cbb`'s node in the Rust core,
   which runs in the app's process (`ffi/`, docs/core-api.md, "The member"; D-86). The
   iPhone, Android and Aurora apps keep only what is theirs: their keys and the prompts that
-  unlock them, the prompts before the records they sign, finding the computers on the network
-  (Bonjour, NSD) and handing their addresses in, and the tunnel. One implementation of the
+  unlock them, the prompts before the records they sign, and the tunnel. One implementation of the
   member protocol, the records, the clipboard rule and the button then serves every phone, and
   the kits' tests drive it through `ffi/`.
 
@@ -571,8 +577,8 @@ switches) and sends the phone the switches for sync and for sync over the intern
 phone applies as its own switches do ([apps.md](apps.md), Apple Watch and Wear OS). The root
 makes a watch an admin by a button, as any device, with the key the watch keeps in its Secure
 Enclave and a phone's powers; it is never a hub. An admin watch signs on the wrist: its phone
-hands it the whole message of each record or command, the watch reads it through the core
-(`describe_signed`) and signs, and the phone sends it on (D-140; [protocol](protocol.md),
+hands it the whole message of each record or command, the watch shows what it says and signs,
+and the phone sends it on (D-140; [protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md),
 section 10, "Watches").
 
 #### Its own way to the group
@@ -656,6 +662,14 @@ asking, and the "CBB: sync" shortcut takes its text from Shortcuts' "Get Clipboa
 the clipboard when the app opens and while it is on screen asks the person to allow pasting
 unless they allowed CBB to paste from other apps in Settings, so the app explains that
 setting.
+
+### The server with mailboxes
+
+`mailbox/` is a Rust library and the program `cbb-mailbox`. Only the [format](mailbox.md) ties it to
+the core: it links nothing of the group's code. A blocking thread serves each connection, and the
+long *live* ones move to a few poll loops. `Gate` charges everything to its source, `Boxes` keeps
+the mailboxes and the items on the disk, and `beside` runs the server for the service of a hub over
+standard input and output.
 
 ### Build
 
@@ -764,82 +778,21 @@ sync over the internet, the admins, and remote paste.
 
 ### Discovery
 
-- Members advertise `<device ID>._cbb._tcp.local` with SRV, TXT (the protocol
-  version `v=1`; the group tag `g=`, the first 8 bytes of the group ID in hex, so the members
-  of another group are ignored; and `p=1` while a pairing window is open)
-  and A/AAAA records under their own host label `cb-<device ID>.local`, never the system
-  host name. Members that do not dial publish with `r=listen`.
-- Computers run CBB's own small mDNS responder, which shares UDP port 5353 with
-  avahi-daemon or systemd-resolved; a CI job checks that avahi browses and resolves it. On
-  FreeBSD a socket shares a port only with the sockets of its own user unless root opened
-  it, so the rc.d script starts `cbb service -user cbb` as root: it opens the
-  mDNS sockets, then runs as its user, and shares the port with avahi. OPNsense's
-  mdns-repeater sets no `SO_REUSEPORT`, so it and the service cannot both hold 5353; the
-  service's error names the program that holds it. It
-  answers each query with the addresses of the interface the query arrived on, and with an
-  NSEC record when the name has no address of the asked type, so a resolver does not wait
-  for it. Records that name a host (SRV, A, AAAA) live 120 seconds, PTR and TXT 75 minutes.
-  The member announces its records twice at start and after every change, and sends
-  goodbyes, without the cache-flush bit, for addresses that go away and for everything when
-  it stops. A record is multicast at most once a second on an interface, and
-  a legacy unicast resolver gets a few answers a second at most. Packets are read record by
-  record, so a record Connect Beyond Borders cannot read, such as an Apple device's instance name with a
-  dot in it, costs only itself. It browses at growing intervals, listing the members it
-  knows as known answers, and from 1 s again when it loses a member; when it finds a member it did not have, it
-  announces itself once more, as that member may have lost it too and browse only minutes
-  later. It asks again for the records of the members it found at 80,
-  85, 90 and 95 percent of their lifetime, so they do not expire while the members are
-  there. A received record lives no longer than CBB's own records of its type, and
-  only names in the form of device IDs count as members. Names are not probed: device IDs
-  are random. Macs
-  publish and browse with the same code, as computers; a test on macOS showed that it shares port 5353 with
-  mDNSResponder and that the system's `dns-sd` sees what it publishes, so no Bonjour
-  binding is needed.
-- Members connect to the addresses from discovery, never by resolving a `.local` name: a
-  static Linux binary cannot resolve `.local` itself. Peers are authenticated by the member
-  keys the group's records name, not by name. A group is small: of two members with the capability `dials` the
-  one with the lower device ID dials, and the other dials as well when no connection has
-  come up within 30 seconds, so a firewall that keeps the first out does not keep them
-  apart; a member without `dials` is dialed by every member, and phones
-  dial every member. With any one member on, the phones sync with it.
-- Only private IPv4, unique-local and link-local IPv6 addresses are published.
-- **Known networks** (D-63). A member publishes itself, and takes connections on the
-  member port, only on networks where it met its group: where it created or joined the
-  group (not by a remote invitation), opened a pairing window, or had a member connection
-  come up. Elsewhere, in a café or a hotel, it only browses, so that its host label and the
-  group tag do not follow a laptop around and its port answers nobody there. A network is
-  told by the IPv4 networks of the interface (its IPv6 networks when it has none, since ISPs
-  change IPv6 prefixes) and the link-layer address of its default gateway, read from the
-  system's ARP table (`member/src/networks.rs`), so the same `192.168.1.0/24` behind a café's router
-  is another network. Just after a link comes up, before the gateway's address is in the
-  table, the addresses alone count. `networks.json` in the state directory keeps a random key
-  and, for at most 64 networks, an HMAC of each under that key, which says nothing about
-  them. A member that has no list yet takes the networks it is on as known, as it is most likely on the local network then. In a network it does not
-  know it still finds the members that publish themselves, and once a connection to one
-  comes up there the network is known. `cbb status` names the interfaces where it keeps
-  quiet; `sudo cbb network` takes the current networks as known, for a network with a new
-  router where every member keeps quiet. A pairing window takes connections on any network
-  while it is open. A small device, which stays on the local network, takes the networks it is on as known
-  at its first start in a group. A phone's member keeps no list.
-- **The interface list.** A router or a gateway is on the internet side and the LAN side
-  at once, and its internet side may even carry a private address (double NAT). So the
-  service can be limited to some interfaces by name (`CBB_INTERFACES`, which the router's
-  init script sets to the devices of its LAN zones): mDNS joins, publishes and browses only
-  there, those networks alone can become known, and the member port takes a connection only when it came to an address of such
-  an interface from an address on that interface's own networks (a link-local one must name
-  it as its zone). The firewall should keep the internet side out as well; this holds even
-  when it is opened there by mistake. Without the list every interface counts, as on a
-  computer.
+The computers of a group find each other by mDNS under a name that says nothing of them, and by marks
+that only their group can read. They announce themselves only on the networks where they met their
+group; the program runs its own mDNS beside the system's, since no
+library of a system is on all of them. How, and what a router's interface list limits:
+[On the bus](bus.md#finding-each-other).
 
 ### Sync model
 
-What the members must do to converge is in [protocol.md](protocol.md), section 5; this is the
+What the members must do to converge is in [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 5; this is the
 idea behind it.
 
 - **A copy.** A clipboard change on a member becomes a copy: a random ID, the origin device,
   a hybrid timestamp, the content (a text, or images and files), its kind (ordinary or secret)
   and its lifetime, sealed to the devices of the group that read copies and signed by the
-  origin ([format](format.md), section 10). Its age travels beside it, outside the signature,
+  origin ([format of 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md), section 10). Its age travels beside it, outside the signature,
   since it grows on the way.
 - **Passing copies on.** A member passes each copy it has not seen once to every other
   connection, also one it cannot read and also with its sync off, and drops a copy it has seen
@@ -1072,8 +1025,8 @@ Formatted text over 8 MiB, or whose text is over 256 KiB, goes as its text alone
 
 #### Manifest and blob
 
-The wire format is in docs/protocol.md, section 4, "Content", and [format](format.md),
-sections 10.2 and 10.3. In short:
+The wire format is in docs/protocol.md, section 4, and the
+[format of 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md), sections 10.2 and 10.3. In short:
 
 - The copy carries a **manifest** inside its sealed content: for each part its type (or
   name and path inside a copied folder), size and SHA-256, and an optional plain-text
@@ -1250,7 +1203,7 @@ forwarder's own site. Where a network admits only listed addresses (allow-lists)
   (below), and it is a member of the group, so it must be the user's own device. Copies are
   sealed end to end (D-84), so it need not read them: the user makes it a trusted hub, an
   admin that reads copies like any reader, or one that only passes copies on, which reads
-  none and needs no keys in hardware (docs/protocol.md, section 11, "Two kinds of hub"); an
+  none and needs no keys in hardware (docs/protocol.md, section 11); an
   always-on board such as a Raspberry Pi without a TPM can be the latter. Any other meeting point is someone else's server, which learns at least which
   devices talk and when; the user's own hub lets nothing out but encrypted packets. A group
   without such a computer syncs on the local network only, unless the user runs a blind relay of their
@@ -1307,7 +1260,7 @@ the Android app on a TV only dial (D-134).
 |---|---|
 | Phones only, or phones and Android TVs or other Android devices | they meet at the group's blind relay while they run (Android in its foreground service, an iPhone with its app open) |
 | A phone and small devices | syncs on the local network, where small devices listen; a small device can be the hub, else the blind relay from afar |
-| A computer is the hub but is off, broken or offline | another hub of the group serves: the root's computer and every admin computer with a hub set up (D-96; docs/protocol.md, section 11, "Several hubs"); the root can order the main hubs in a signed table (D-65, `cbb global hubs`) |
+| A computer is the hub but is off, broken or offline | another hub of the group serves: the root's computer and every admin computer with a hub set up (D-96; docs/protocol.md, section 11); the root can order the main hubs in a signed table (D-65, `cbb global hubs`) |
 | The hub's home has no public address and the project's forwarder is not reached | nothing syncs over the internet, unless the group has a forwarder or relay of the user's own (`cbb forward`, `cbb relay`) |
 | A network blocks WireGuard | AmneziaWG, then VLESS; the hub's setting in every app |
 
@@ -1337,7 +1290,7 @@ command, and the records make no phone a hub (D-134).
 For homes behind carrier-grade NAT, and for clients without IPv6, the project runs a
 forwarder on its own server for all users. It holds no keys and only passes encrypted
 WireGuard packets between a group's clients and that group's hub (`cbb forward`,
-`cbb global hub -forwarder`; the wire format is in [protocol.md](protocol.md), section 13).
+`cbb global hub -forwarder`; the wire format is in [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 13).
 The project's forwarder runs at `cbb.tools`; a user can also run `cbb forward` on a server of
 their own ([self-hosting](admin/self-hosting.md)).
 
@@ -1367,7 +1320,7 @@ their own ([self-hosting](admin/self-hosting.md)).
   between groups.
 - **Registration.** The hub keeps one connection out to the forwarder and registers its
   WireGuard public key with the period's hubs' credential (D-67, D-75,
-  [protocol.md](protocol.md), section 18). The group lives in periods of 35 days, a new one about every three weeks: for
+  [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 18). The group lives in periods of 35 days, a new one about every three weeks: for
   each, the root signs inside the group a fresh tag for the servers and a fresh period key,
   and every device signs with its member key a fresh server key, which is all it shows the
   servers. The period key signs the hubs' credential: the hashes of the hubs' and the admins'
@@ -1406,7 +1359,7 @@ their own ([self-hosting](admin/self-hosting.md)).
 - The hub changes its WireGuard key for its clients with each period of the server
   credentials, about every three weeks, handing the next key to its clients inside the tunnel three
   days ahead, so that the forwarder cannot link a group's traffic from one period to the
-  next by the hub's key ([protocol.md](protocol.md), section 11, "The hub's key").
+  next by the hub's key ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11, "The hub's key").
 - The forwarder is a program apart, `cbb-forward`, which holds no keys and runs under a user
   of its own; `cbb forward` starts it. A hub never runs on a rented server: that would put
   the decrypted clipboard on someone else's hardware.
@@ -1421,7 +1374,7 @@ their own ([self-hosting](admin/self-hosting.md)).
   a member connection, for the device whose member key the records name on that connection,
   so the connection binds the key and no extra signed record is needed (one would ask the
   root phone for Face ID for every device and add nothing the connection does not prove).
-  The wire format is in [protocol.md](protocol.md), section 11.
+  The wire format is in [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11.
 - Removing a device (its removal record) makes the hub drop its key at once. A new
   preshared key can be issued through the tunnel at any time.
 - A device joins with the six-digit code only where no stranger can try it: on the local network, or through a path the user already controls (see "Joining from another
@@ -1564,7 +1517,7 @@ relay, or a hub.
    settings it is plain WireGuard on the wire.
    - The hub makes the group's settings at random and keeps them for a period of the
      group's server credentials, while obfuscation stays on, then the next ones it gave its
-     clients ahead of time (protocol.md, section 11, "The hub's key"): 3 to 8 junk packets of 40 to 600 bytes before each handshake, 16 to 64 random
+     clients ahead of time (protocol.md, section 11): 3 to 8 junk packets of 40 to 600 bytes before each handshake, 16 to 64 random
      bytes in front of each handshake message and 16 to 32 in front of each data message,
      each message type drawn from its own random range instead of WireGuard's 1 to 4, and a
      header protection key that encrypts the rest of each header (the session indices
@@ -1676,7 +1629,7 @@ sing-box is not used (GPL).
 #### Traffic analysis
 
 Every member frame is padded to a size of the format's grid (64, 256, 1024, 4096 or
-16 384 bytes, then multiples of 16 KiB; [format](format.md), section 9.1), so the network
+16 384 bytes, then multiples of 16 KiB; [format of 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md), section 9.1), so the network
 learns a text's size only to its step, and chunk frames are padded to a multiple of 16 KiB.
 There is no cover traffic: the network between a client and the hub sees when a copy goes.
 
@@ -1849,7 +1802,7 @@ in the pairing Info, in its hello and in its device record: `linux`, `windows`, 
 | `watch`  | a watch, through its phone                  | shows the group; an admin watch signs on the wrist (D-140)       |
 | `leaf`   | a small device with firmware (an ESP32 board, a lock) | takes frames of at most 16 KiB; a guarded leaf is a lock or a door |
 
-A member's **capabilities** (protocol.md, section 4, "Capabilities") say what it can do
+A member's **capabilities** (protocol.md, section 4) say what it can do
 beyond syncing: `admin` (it can hold an admin key; only the root makes it an admin), `dials` (it dials the other members; of two that dial, the lower device ID does)
 and `hub` (it may be chosen as the group's hub). Its device record names them, and its
 hello and its pairing Info say them.
@@ -2284,7 +2237,7 @@ A device works in a group with devices of its own release (D-131), so every devi
 group is updated to the same release, and the format of the records and messages may still
 change from one release to the next. The records already leave room for later
 versions: a record of a later `v` is kept and passed on in sync, never applied, and the
-device tells the user to update ([protocol](protocol.md), section 10, "Records of a later
+device tells the user to update ([protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 10, "Records of a later
 version"). CI's `tools/e2e/upgrade.sh` updates members of the last published release to the
 build under test, one at a time. A group of 0.5 is not carried over: 0.6 reads no records of
 version 1, so each member leaves such a group at its first start, keeps its settings, and the
@@ -2413,7 +2366,7 @@ What the image needs:
 - **The host's firewall stays the host's.** The container cannot change it, so `cbb` answers
   the firewall question with No (as `--no-firewall` does): it
   prints the exact rules for the host and says in `cbb status` whether a member on the local network could
-  reach it. Its own limit (`internal/netguard`) works inside the container as everywhere.
+  reach it. Its own limit (`engine/src/cpb/lan.rs`) works inside the container as everywhere.
 - **Joining without a screen.** `docker exec -it cbb cbb pair -code` takes the six digits
   of a pairing window in the terminal, as on any server.
 

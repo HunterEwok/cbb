@@ -673,14 +673,6 @@
         <translation>הטלפון לא הצליח למחוק את המפתח שלו.</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>הטלפון לא הצליח לצאת מהקבוצה.</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>הטלפון לא הצליח לקרוא את נתוני הקבוצה שלו.</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>הטלפון לא הצליח לקרוא את המפתח שלו.</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%1 מתוך %2 מחוברים</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>קבוצה מלפני 0.6</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>הוספת מכשיר</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>לטלפון עדיין אין מפתח. משכו למטה כדי לבדוק שוב.</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>הטלפון הזה נמצא בקבוצה שנוצרה לפני 0.6, וגרסה זו כבר לא מריצה אותה. צאו ממנה בטלפון הזה, ואז צרו קבוצה חדשה או הצטרפו לאחת. שום דבר לא נמחק עד שתצאו.</translation>
     </message>
     <message>
         <source>Turn Internet off</source>
@@ -1951,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 הוא לא מכשיר של הקבוצה הזו.</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>החלפה של המכשיר הראשי של הקבוצה בדרך.</translation>
     </message>
@@ -1965,6 +1953,10 @@
     <message>
         <source>Also</source>
         <translation>עוד</translation>
+    </message>
+    <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>שגיאה עצרה את הקבוצה במכשיר הזה.</translation>
     </message>
     <message>
         <source>Ask the group's owner to let it have secrets.</source>
@@ -1987,6 +1979,10 @@
         <translation>ודאו שהרכזת דולקת ומחוברת לרשת.</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>בדקו את הכתובת.</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>בדקו את החיבור לאינטרנט; CBB ינסה שוב בעצמו.</translation>
     </message>
@@ -1997,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>יש חיבור, אבל אף מכשיר אחר בקבוצה לא מחובר.</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>ימים מאז שהמכשיר הזה פגש לאחרונה את הקבוצה שלו: %1.</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2071,6 +2071,14 @@
         <translation>במכשיר הראשי, קבלו את המכשיר בעצמכם, הסירו אותו או הסירו אחד משני המנהלים.</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>הפעילו מחדש את המכשיר הזה. כדי לראות את הסיבה, הפעילו את „הצגת פרטי שגיאות”.</translation>
+    </message>
+    <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>הפעילו הגדרה אוטומטית של תאריך ושעה בשניהם.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>צרו קבוצה או הצטרפו לאחת.</translation>
     </message>
@@ -2085,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>הסנכרון כבוי במכשירים: %1.</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>התאריך או השעה שגויים במכשיר הזה או במכשיר אחר של הקבוצה.</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2105,6 +2117,14 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>הקבוצה לא שולחת דבר למכשיר הזה.</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>המכשיר הראשי של הקבוצה, %1, לא עונה.</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>המחשבים האחרים של הקבוצה לא יכולים למצוא את המחשב הזה ברשת הזו.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2143,10 +2163,6 @@
         <translation>המנהרה לרכזת %1 לא עוברת.</translation>
     </message>
     <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>המחשב הזה עוד לא פגש את הקבוצה שלו ברשת הזו.</translation>
-    </message>
-    <message>
         <source>This device and the group disagree about which device is the main one.</source>
         <translation>המכשיר הזה והקבוצה חלוקים לגבי איזה מכשיר הוא הראשי.</translation>
     </message>
@@ -2183,12 +2199,20 @@
         <translation>ייתכן שהרשת הזו חוסמת מנהרות: הפעילו ״רשתות מחמירות״ ברכזת.</translation>
     </message>
     <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>הפעילו אותו וחברו אותו לרשת הזו.</translation>
+    </message>
+    <message>
         <source>Turn on Internet.</source>
         <translation>הפעילו את ״אינטרנט״.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>
         <translation>הפעילו מכשיר אחר של הקבוצה.</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>הפעילו מכשיר אחר של הקבוצה. אם המכשיר הזה הוסר, עזבו בו את הקבוצה.</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

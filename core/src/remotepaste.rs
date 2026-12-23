@@ -93,7 +93,6 @@ mod tests {
 
     #[test]
     fn cleans_as_the_full_member() {
-        // The cases of internal/remotepaste's TestClean.
         for (input, want) in [
             ("ls -l\n", "ls -l\n"),
             ("a\tb\r\nc\rd", "a\tb\nc\nd"),

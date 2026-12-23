@@ -11,7 +11,7 @@ public protocol SmartCard: AnyObject {
 }
 
 /// The group's recovery secret on a YubiKey (docs/protocol.md, "The recovery
-/// key on a YubiKey (0.6)"): the engine speaks PIV through the host's
+/// key on a YubiKey"): the engine speaks PIV through the host's
 /// `transmit` (docs/api.md) and the app only carries each APDU to the card.
 /// The root phone seals the sheet's secret onto the card; a phone in the
 /// group opens it with the PIN to change the root. This names what the core

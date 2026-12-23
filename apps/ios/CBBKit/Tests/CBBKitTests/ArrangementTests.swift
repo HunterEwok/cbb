@@ -6,6 +6,35 @@ import XCTest
 @testable import CBBKit
 
 final class ArrangementTests: XCTestCase {
+    /// The engine's view as the app holds it: its devices by their IDs, one
+    /// the app does not know left out, and a tile of nothing too.
+    func testAViewFindsItsDevices() {
+        func device(_ b: UInt8) -> Cbb_Api_V1_Tile {
+            var t = Cbb_Api_V1_Tile()
+            t.device = Data([b])
+            return t
+        }
+        var c = Cbb_Api_V1_Collection()
+        (c.id, c.name, c.devices) = ("c1", "Work", [Data([1]), Data([9])])
+        var work = Cbb_Api_V1_Tile()
+        work.collection = c
+        var v = Cbb_Api_V1_DevicesViewResult()
+        v.tiles = [device(2), device(9), work, Cbb_Api_V1_Tile()]
+        (v.online, v.others, v.custom) = (1, 2, true)
+        let known = ["01": "Mac", "02": "Phone"]
+        let view = Arrangement.View(v) { known[$0] }
+        XCTAssertEqual(view.tiles.count, 2)
+        if case let .device(d) = view.tiles[0] { XCTAssertEqual(d, "Phone") } else { XCTFail("\(view.tiles[0])") }
+        if case let .collection(id, name, devices) = view.tiles[1] {
+            XCTAssertEqual([id, name] + devices, ["c1", "Work", "Mac"])
+        } else {
+            XCTFail("\(view.tiles[1])")
+        }
+        XCTAssertEqual([view.online, view.others], [1, 2])
+        XCTAssertTrue(view.custom && view.warnings.isEmpty)
+        XCTAssertTrue(Arrangement.View<String>().tiles.isEmpty)
+    }
+
     /// A vector's device name as an ID in hex: its UTF-8 bytes.
     private func hex(_ name: String) -> String { Data(name.utf8).hex }
 

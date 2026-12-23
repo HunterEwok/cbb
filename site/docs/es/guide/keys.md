@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 5cfbf1946359 -->
+<!-- source: 2a2079f5f543 -->
 # Claves y atestación
 
 Para cualquiera que quiera entender dónde guarda cada dispositivo sus claves criptográficas, cómo demuestran los dispositivos que sus claves viven en hardware de seguridad y cuándo **exigir atestación** en su grupo. Para la especificación completa del protocolo, consulta [Protocolo](../protocol.md), sección 17, y [Criptografía](../cryptography.md).
@@ -27,6 +27,8 @@ La lista de dispositivos en las apps y la columna `KEYS` de `cbb status` muestra
 Un iPhone que se unió a su grupo con una versión anterior a la 0.6.4 conserva su clave de miembro en el llavero, no en el Secure Enclave, hasta que abandone el grupo; la app crea la clave de nuevo en el Secure Enclave antes de que vuelva a unirse. Su registro sigue indicando `hardware`.
 
 Configurar `CBB_TPM=off` en un ordenador guarda las claves recién generadas en archivos en lugar de en hardware. Un contenedor Docker rechaza guardar claves principales o de administrador salvo que definas `CBB_KEYS_IN_FILE=yes` en su entorno.
+
+Un ordenador guarda una clave en un archivo solo cuando no tiene TPM ni Secure Enclave, cuando `cbb` no tiene permiso para abrir el TPM (como en la mayoría de las instalaciones sin root) o con `CBB_TPM=off`. Si el hardware está presente y falla, `cbb` informa del error y no escribe ninguna clave en un archivo.
 
 ### La clave de recuperación
 

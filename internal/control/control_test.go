@@ -10,8 +10,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/HunterEwok/cbb/internal/clip"
 )
 
 func TestRoundTrip(t *testing.T) {
@@ -19,7 +17,7 @@ func TestRoundTrip(t *testing.T) {
 	msgs := []*Message{
 		{Header: Header{Op: OpCopy, Kind: "secret"}, Payload: []byte("line one\nline two\x00 with a NUL")},
 		{Header: Header{Op: OpPaste}},
-		{Header: Header{Op: OpReply, Status: &Status{Device: "d", Peers: []Device{{ID: "p", SkewMS: -7}}}}},
+		{Header: Header{Op: OpReply, Status: &Status{Device: "d", Peers: []Device{{ID: "p", LastSeenMS: 7}}}}},
 		{Header: Header{Op: OpWrite, Seq: 9}, Payload: []byte(strings.Repeat("x", 1<<20))},
 	}
 	for _, m := range msgs {
@@ -39,7 +37,7 @@ func TestRoundTrip(t *testing.T) {
 		}
 		read = append(read, got)
 	}
-	if st := read[2].Status; st == nil || st.Device != "d" || len(st.Peers) != 1 || st.Peers[0].SkewMS != -7 {
+	if st := read[2].Status; st == nil || st.Device != "d" || len(st.Peers) != 1 || st.Peers[0].LastSeenMS != 7 {
 		t.Errorf("the status did not survive: %+v", st)
 	}
 	if _, err := r.Read(); err == nil {
@@ -163,32 +161,5 @@ func TestDialErrors(t *testing.T) {
 	var de *DialError
 	if !errors.As(err, &de) || de.Err == nil || strings.Contains(err.Error(), "nonexistent") {
 		t.Errorf("Dial of a missing socket: %#v", err)
-	}
-}
-
-func TestNames(t *testing.T) {
-	// The names on the socket are the engine's own.
-	for _, name := range []string{ViaCopy, ViaPhone, ViaUniversal} {
-		var v clip.Via
-		if err := v.UnmarshalText([]byte(name)); err != nil {
-			t.Errorf("via %q: %v", name, err)
-		}
-	}
-	for _, name := range []string{KindText, KindSecret} {
-		var k clip.Kind
-		if err := k.UnmarshalText([]byte(name)); err != nil {
-			t.Errorf("kind %q: %v", name, err)
-		}
-	}
-}
-
-// TestNeedsAdmin: this device's own sync is on either socket; another
-// device's sync and a mute only on the admin socket.
-func TestNeedsAdmin(t *testing.T) {
-	if NeedsAdmin(Header{Op: OpSync, On: Bool(false)}) {
-		t.Error("turning this device's sync off needs the admin socket")
-	}
-	if !NeedsAdmin(Header{Op: OpSync, On: Bool(false), Device: "beta"}) || !NeedsAdmin(Header{Op: OpMute, Device: "beta"}) || !NeedsAdmin(Header{Op: OpUnmute, Device: "beta"}) {
-		t.Error("another device's sync or mute does not need the admin socket")
 	}
 }

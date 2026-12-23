@@ -170,7 +170,7 @@ impl Fcm {
 
 impl Platform for Fcm {
     fn send(&self, d: &Delivery<'_>) -> Outcome {
-        if d.env != cbb_core::push::ENV_FCM {
+        if d.env != crate::pushd::ENV_FCM {
             return Outcome::NoPath;
         }
         let now = u64::try_from(crate::uptime::wall_ms() / 1000).unwrap_or(0);
@@ -235,7 +235,7 @@ mod tests {
     fn a_message_is_data_only_and_fits_fcms_limit() {
         let token = b"dGVzdA:APA91b_token-of-the-phone";
         let c = [3u8; 24];
-        let m = message(token, Some(&[0u8; cbb_core::push::MAX_BODY]), Some(&c), 3600).unwrap();
+        let m = message(token, Some(&[0u8; crate::pushd::MAX_BODY]), Some(&c), 3600).unwrap();
         let v: serde_json::Value = serde_json::from_str(&m).unwrap();
         let data = v["message"]["data"].as_object().unwrap();
         let size: usize = data.iter().map(|(k, v)| k.len() + v.as_str().unwrap().len()).sum();
@@ -281,15 +281,7 @@ mod tests {
     }
 
     fn delivery<'a>(token: &'a [u8], body: Option<&'a [u8]>) -> Delivery<'a> {
-        Delivery {
-            env: cbb_core::push::ENV_FCM,
-            token,
-            body,
-            challenge: None,
-            silent: false,
-            expires_s: 0,
-            tag: [0; 32],
-        }
+        Delivery { env: crate::pushd::ENV_FCM, token, body, challenge: None, silent: false, expires_s: 0, tag: [0; 32] }
     }
 
     fn has(block: &[u8], s: &str) -> bool {
@@ -335,7 +327,7 @@ mod tests {
         assert_eq!(f.send(&delivery(b"not a token", Some(b"body"))), Outcome::Gone);
         assert_eq!(f.send(&delivery(b"phone-token", None)), Outcome::NoPath);
         let mut d = delivery(b"phone-token", Some(b"body"));
-        d.env = cbb_core::push::ENV_APNS;
+        d.env = crate::pushd::ENV_APNS;
         assert_eq!(f.send(&d), Outcome::NoPath);
         assert!(Fcm::new(account(), rustls::RootCertStore::empty()).is_ok());
     }

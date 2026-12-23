@@ -84,7 +84,7 @@ func TestWriteSeeds(t *testing.T) {
 	if err := writeSeeds(vectors, out); err != nil {
 		t.Fatal(err)
 	}
-	for _, target := range []string{"command", "wire", "release", "api", "sheet", "yubikey_object", "welcome_fields", "welcome_parts"} {
+	for _, target := range []string{"announcement", "wire", "release", "api", "sheet", "yubikey_object"} {
 		files, err := os.ReadDir(filepath.Join(out, target))
 		if err != nil || len(files) == 0 {
 			t.Errorf("no seeds for %s: %v", target, err)

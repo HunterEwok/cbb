@@ -19,8 +19,8 @@ on each mutated body.
   bits and bytes, JSON syntax characters, duplicate or reordered or differently cased or escaped
   member names, mismatched JSON types, boundary integers and non-canonical numeric forms, control
   and bidirectional characters, invalid UTF-8, uppercase hex, alternate base64 alphabets, and
-  limit-boundary strings and arrays. Binary CBOR records are parsed only by the Rust core and are
-  fuzzed by the `format` cargo-fuzz target using vectors in `testdata/format`.
+  limit-boundary strings and arrays. CBOR is read only by the Rust core and is fuzzed by the
+  `cbor` cargo-fuzz target.
 - **Verdict tests**: Each implementation provides a test that reads a corpus from `CBB_VERDICTS`
   and writes one verdict line per case to `CBB_VERDICTS_OUT`:
   - Go: `TestVerdicts` in `internal/release` (release files)
@@ -51,38 +51,29 @@ Each verdict line has one of four values:
 - **Nightly differential run** (`.github/workflows/nightly.yml`, `differential` job): Runs
   `.github/differential.sh` with a fresh timestamp seed (logged for replay) and 200,000 bodies.
 - **Nightly Go fuzz targets** (`go-fuzz` job, 10 minutes each):
-  - `FuzzForwardWire` and `FuzzRegister` (`internal/forward`): Hub registration and forwarder
-    responses (`cbb-forward/3`), seeded from `testdata/format/messages3.json`.
-  - `FuzzCredential` (`internal/blind`): Forwarder parser for the CBOR profile, frames, and server
-    credentials, seeded from `testdata/format/credentials.json` and `testdata/format/frames.json`.
   - `FuzzDecodeDIB` (`internal/pasteboard`): Windows DIB image decoding.
   - `FuzzUnpack` and `FuzzDecodePlist` (`internal/tvremote/appletv/wire`): Apple TV Companion
     protocol framing and binary plist decoding.
 - **Nightly Rust core fuzz targets** (`cargo-fuzz` job, `core/fuzz`, 10 minutes each, seeded by
-  `go run ./tools/difffuzz seeds -o core/fuzz/corpus` from `testdata/interop` and
-  `testdata/format`):
-  - `command`: Wire commands ([Wire format](format.md), section 6), round-trip stability, and order
-    parsing.
-  - `release`: Signed release file parsing.
-  - `wire`: Member protocol frames.
-  - `vless`: Forwarder VLESS and XHTTP responses split at arbitrary chunk boundaries, checking
-    chunk-size independence.
-  - `format`: Strict CBOR profile, records, and envelopes.
-  - `welcome_message`: Pairing message 67 authentication before its tag (must accept no forged
-    bytes).
-  - `sheet`: Recovery sheet text and QR parsing and round-trip stability.
-  - `yubikey_object`: YubiKey PIV recovery object parsing (must reject unsealed inputs).
-  - `welcome_parts`: Reassembly of message 67 Welcome parts in any order, with duplicates or
-    truncation.
-  - `welcome_fields`: Forward-compatible Welcome fields canonicalization.
+  `go run ./tools/difffuzz seeds -o core/fuzz/corpus` from `testdata`):
+  - `announcement`: What a neighbour announces on the local network: its name, TXT record and
+    marks.
   - `api`: The `cbb_core::api` entry point ([The core's entry point](core-api.md)), verifying every
     input yields a valid ABI response (`ok` or a defined error code) and deterministic repeat
     answers.
+  - `cbor`: The strict CBOR profile ([Protocol](protocol.md#conventions)): what is read writes back
+    the same bytes.
+  - `connection`: What a neighbour sends over a connection it made: nothing before its proof, and
+    chunk-size independence.
+  - `release`: Signed release file parsing.
+  - `sheet`: Recovery sheet text and QR parsing and round-trip stability.
+  - `vless`: VLESS and XHTTP responses split at arbitrary chunk boundaries, checking chunk-size
+    independence.
+  - `wire`: The forms of the core that only programs of one device read.
+  - `yubikey_object`: YubiKey PIV recovery object parsing (must reject unsealed inputs).
 - **Nightly Rust service fuzz targets** (`cargo-fuzz-service` job, `member/fuzz`, 10 minutes each):
   - `control`: Local control socket and `cbb-helper` channel framing (round-trip stability).
   - `next_frames`: ZX Spectrum Next UART frames and character-set conversion.
-  - `relay_wire`: Blind relay protocol (`cbb-relay/3`) registrations and notes (round-trip
-    stability).
 
 Manifests follow the canonical signed-body rules and fail the differential run on disagreement like
 other kinds. `tools/difffuzz compare -report-only KIND` prints disagreements for a kind without

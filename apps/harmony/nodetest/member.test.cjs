@@ -251,13 +251,11 @@ describe('the phone in the fake group', () => {
     assert.strictEqual(m.awayStatus, 'off');
   });
 
-  it('arranges the tiles and listens for a pairing window', async () => {
+  it('arranges the tiles', async () => {
     const m = await opened('member');
     // The fake keeps no arrangement: unavailable.
     const f = await m.arrange({ op: 'move', item: { device: MAC } });
     assert.strictEqual(f.code, 'engine/unavailable');
-    assert.strictEqual(await m.listen(), undefined);
-    assert.strictEqual(await m.listen(), undefined);
     await m.dismissNotice('n1');
     assert.strictEqual(m.error, '');
     m.rootChangedFrom = 'Mac';
@@ -300,7 +298,9 @@ describe('the phone in the fake group', () => {
     await m.req({ processNext: { process: name.ok, version: states.at(-1).version } }, 'next');
     while (states.at(-1).showRecovery === undefined || states.at(-1).showRecovery === null) await new Promise((r) => later(r, 5));
     await m.answer({ process: name.ok, saved: true }, 'saved');
-    while (!m.running) await new Promise((r) => later(r, 5));
+    // onGroup comes last, once the phone has read its group.
+    while (group === 0) await new Promise((r) => later(r, 5));
+    assert.strictEqual(m.running, true);
     assert.strictEqual(m.role, 'root');
     assert.strictEqual(group, 1);
   });
@@ -460,13 +460,17 @@ describe('the phone on a scripted engine', () => {
     assert.ok(e.calls.includes('hostGroupKey'));
   });
 
-  it('listens on the member port, else on any', async () => {
-    const ports = [];
-    const { m } = onScript({ hostListen: (r) => { ports.push(r.port); return r.port === 8764 ? refused('host/port') : { hostListen: { port: 7000 } }; } });
-    assert.strictEqual(await m.listen(), undefined);
-    assert.deepStrictEqual(ports, [8764, 0]);
-    const none = onScript({ hostListen: () => refused('host/listen') });
-    assert.strictEqual((await none.m.listen()).code, 'host/listen');
+  it('the engine hears whether the app is on the screen, in a group only', async () => {
+    const heard = [];
+    const { m } = onScript({ hostResume: () => { heard.push('on'); return done(); }, hostPause: () => { heard.push('off'); return done(); } });
+    m.running = false;
+    m.setForeground(true);
+    m.running = true;
+    m.tellScreen(); // as when the phone joins a group
+    m.setForeground(false);
+    m.setForeground(true);
+    await until(() => heard.length === 3);
+    assert.deepStrictEqual(heard, ['on', 'off', 'on']);
   });
 
   it('a process follows its states, early ones and the last kept', async () => {

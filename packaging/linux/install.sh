@@ -225,11 +225,11 @@ install -m 0755 "$bin" "$cbb"
 if [ "$helper" = yes ]; then
 	install -m 0755 "$(dirname "$bin")/cbb-helper" "${cbb%/*}/cbb-helper"
 fi
-# The servers, which cbb forward and cbb relay run, and their systemd units
-# (cbb-forward.service, cbb-relay.service, cbb-push.service, cbb-bug.service,
-# cbb-digest.service)
-# start by themselves.
-for server in cbb-forward cbb-relay cbb-push cbb-bug cbb-digest; do
+# Two servers that an install of 0.6 left there and nothing runs any more.
+rm -f "${cbb%/*}/cbb-forward" "${cbb%/*}/cbb-relay"
+# The project's servers, which their systemd units (cbb-bug.service,
+# cbb-digest.service) start.
+for server in cbb-bug cbb-digest; do
 	if [ -f "$(dirname "$bin")/$server" ]; then
 		install -m 0755 "$(dirname "$bin")/$server" "${cbb%/*}/$server"
 	fi
@@ -409,7 +409,9 @@ else
 	chmod 0644 "$env"
 fi
 # The unit allows the local network's addresses only; a local network on
-# 100.64.0.0/10 is added by a drop-in of its own, beside cbb global's.
+# 100.64.0.0/10 is added by a drop-in of its own. A drop-in with addresses
+# on the internet (away.conf) goes: the service reaches none.
+rm -f /etc/systemd/system/cbb.service.d/away.conf
 cgnatconf=/etc/systemd/system/cbb.service.d/cgnat.conf
 if [ "$cgnat" = 1 ]; then
 	install -d -m 0755 "${cgnatconf%/*}"
@@ -466,6 +468,8 @@ yes) firewall=ask ;; # what get.sh passed before --express
 	;;
 esac
 sh "$share/firewall.sh" setup "$firewall" "$port"
+# The service is no hub: a port opened for one is closed.
+sh "$share/firewall.sh" hub-close
 if [ "$port" != 8764 ]; then
 	say "CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network." "$port" "$port"
 fi
@@ -517,13 +521,6 @@ if [ "$helper" = yes ]; then
 				note install.sh "the desktop agent of %s did not start again; it starts at their next login" "$user"
 		fi
 	done
-fi
-# A limit that cbb global wrote is brought in line with what the service
-# asks for now, once it answers.
-if [ -f /etc/systemd/system/cbb.service.d/away.conf ]; then
-	if ! "$cbb" global allow; then
-		note install.sh "cbb global allow failed; run sudo cbb global allow once the service runs."
-	fi
 fi
 # How this copy came, and automatic updates.
 # shellcheck source=packaging/update.sh

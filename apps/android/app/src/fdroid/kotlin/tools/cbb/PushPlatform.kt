@@ -19,10 +19,9 @@ import tools.cbb.kit.Push
 /**
  * The F-Droid build's push platform: UnifiedPush (env 4), through the
  * distributor the user installed (ntfy or another). The endpoint and the
- * app's RFC 8291 keys are the token; the distributor decrypts each message,
- * which is parts told apart by a kind byte (`Push.parts`). Without a
- * distributor Settings says how to get one. The full build's (src/full) is
- * FCM.
+ * app's RFC 8291 keys are the token; the distributor decrypts each message.
+ * Without a distributor Settings says how to get one. The full build's
+ * (src/full) is FCM.
  */
 object PushPlatform {
     const val env = Push.Env.UNIFIED_PUSH
@@ -33,8 +32,8 @@ object PushPlatform {
     private fun prefs(c: Context) = c.getSharedPreferences("push", Context.MODE_PRIVATE)
 
     /**
-     * The distributor's instance this app now uses: a new one with each
-     * removal applied (newEndpoint), so the endpoint every member knew dies.
+     * The distributor's instance this app now uses: a new one after each
+     * group left (giveUp), so the endpoint its members knew dies.
      */
     fun instance(c: Context): String = prefs(c).getString(INSTANCE, null) ?: INSTANCE_DEFAULT
 
@@ -54,7 +53,7 @@ object PushPlatform {
             if (ok) {
                 UnifiedPush.register(c, instance(c))
             } else {
-                PushSetup.lost(c, c.getString(R.string.push_no_distributor))
+                PushSetup.lost(c.getString(R.string.push_no_distributor))
             }
         }
     }
@@ -63,19 +62,6 @@ object PushPlatform {
         is Activity -> this
         is ContextWrapper -> baseContext.activity()
         else -> null
-    }
-
-    /**
-     * A removal was applied: a new instance and so a new endpoint, and the
-     * old one unregistered, so that a removed device's knowledge of the old
-     * address and keys reaches nothing.
-     */
-    fun newEndpoint(c: Context) {
-        val old = instance(c)
-        val new = "cbb-" + java.util.UUID.randomUUID().toString()
-        prefs(c).edit { putString(INSTANCE, new) }
-        UnifiedPush.register(c, new)
-        UnifiedPush.unregister(c, old)
     }
 
     /**
@@ -102,26 +88,26 @@ class PushMessages : PushService() {
     override fun onNewEndpoint(endpoint: PushEndpoint, instance: String) {
         // An endpoint of an instance this app left is not its address any more.
         if (instance != PushPlatform.instance(applicationContext)) return
-        val keys = endpoint.pubKeySet ?: return PushSetup.lost(applicationContext, null)
+        val keys = endpoint.pubKeySet ?: return PushSetup.lost()
         val flags = Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
-        val up = Push.UnifiedPush(endpoint.url, Base64.decode(keys.pubKey, flags), Base64.decode(keys.auth, flags))
-        PushSetup.got(applicationContext, PushSetup.Token(null, up))
+        val up = Push.Token.UnifiedPush(endpoint.url, Base64.decode(keys.pubKey, flags), Base64.decode(keys.auth, flags))
+        PushSetup.got(applicationContext, up)
     }
 
     override fun onMessage(message: PushMessage, instance: String) {
         // A message the distributor could not decrypt is not ours to read.
         if (!message.decrypted) return
         if (instance != PushPlatform.instance(applicationContext)) return
-        Push.parts(message.content)?.let { PushSetup.received(applicationContext, it) }
+        PushSetup.received()
     }
 
     override fun onRegistrationFailed(reason: FailedReason, instance: String) {
         if (instance != PushPlatform.instance(applicationContext)) return
-        PushSetup.lost(applicationContext, applicationContext.getString(R.string.push_problem))
+        PushSetup.lost(applicationContext.getString(R.string.push_problem))
     }
 
     override fun onUnregistered(instance: String) {
         if (instance != PushPlatform.instance(applicationContext)) return
-        PushSetup.lost(applicationContext, null)
+        PushSetup.lost()
     }
 }

@@ -275,50 +275,6 @@ func TestAdmin(t *testing.T) {
 	}
 }
 
-func TestAway(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "inventory.toml")
-	if err := os.WriteFile(path, []byte(`
-[device.desktop]
-os = "linux"
-ssh = "a@desktop"
-roles = ["member", "hub", "away"]
-
-[device.remote]
-os = "linux"
-ssh = "a@remote"
-roles = ["away"]
-
-[forwarder]
-ssh = "a@relay"
-address = "relay.example.net:8764"
-key = "AAAA"
-service = "cbb-forward"
-
-[relay]
-address = "relay.example.net:8765"
-key = "BBBB"
-`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	inv, err := LoadInventory(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if inv.Forwarder.Address != "relay.example.net:8764" || inv.Forwarder.Service != "cbb-forward" || inv.Relay.Key != "BBBB" {
-		t.Fatalf("servers: %+v %+v", inv.Forwarder, inv.Relay)
-	}
-	ds, _ := inv.Select("")
-	if home := atHome(ds); len(home) != 1 || home[0].Name != "desktop" {
-		t.Fatalf("atHome = %v", home)
-	}
-	if away := awayOnly(ds); len(away) != 1 || away[0].Name != "remote" {
-		t.Fatalf("awayOnly = %v", away)
-	}
-	if m := fingerprintRE.FindStringSubmatch("Its key fingerprint:  ab12 cd34 ef56"); m == nil || m[1] != "ab12 cd34 ef56" {
-		t.Fatalf("fingerprint: %q", m)
-	}
-}
-
 func TestReset(t *testing.T) {
 	for _, c := range []struct{ os, machine, want string }{
 		{"linux", "x86_64", "cbb-linux-amd64.tar.gz"},

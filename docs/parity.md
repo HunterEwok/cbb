@@ -33,7 +33,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Custom member port (default `8764`) | yes (`--port`) | yes (`--port`) | yes (`-Port`) | |
 | Inbound restricted to local network (in `cbb`) | yes | yes | yes | Member port drops non-local source addresses |
 | Inbound restricted to local network (by OS) | yes (ufw, firewalld) | **OS** | yes (Windows Firewall) | macOS application firewall filters per binary, not per IP range |
-| Outbound restricted to local network and group servers (in `cbb`) | yes | yes | yes | `internal/netguard` |
+| Outbound restricted to local network and group servers (in `cbb`) | yes | yes | yes | `engine/src/cpb/lan.rs`; a TV: `internal/netguard` |
 | Outbound restricted to local network and group servers (by OS) | yes (systemd unit; direct-address hub: **OS**) | **OS** | yes (Windows Firewall rule) | systemd cannot restrict a single UDP port; macOS lacks per-address app firewall rules |
 | Optional `100.64.0.0/10` local network | yes (`--home-cgnat on`) | yes (`--home-cgnat on`) | yes (`-HomeCgnat on`) | Applied consistently to `cbb`, inbound firewall rules, and outbound limits |
 | Skip firewall changes on request | `--no-firewall`, `CBB_FIREWALL=no` | `--no-firewall`, `CBB_FIREWALL=no` | `-NoFirewall`, `CBB_FIREWALL=no` | |
@@ -61,9 +61,9 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Create group with hardware-backed root key | yes (StrongBox or TEE behind biometrics/lock) | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5, D-94; file key on Aurora 4 / Sailfish OS) | yes (HUKS behind User Authentication Kit) | Aurora 5.1.5 exposes no OS biometric API to regular apps |
 | Add a computer or small device by QR code | yes | yes | yes | yes | Core QR reader used on Aurora OS |
 | Join another group as a member | yes | yes | yes | yes | Every phone joins as a member; main device promotes admins afterward (D-95) |
-| Manage devices (make admin, remove, freeze/unfreeze, make hub) | yes | yes | yes | yes | Signed via the Rust core (`cbb_member_manage`) |
-| Main-device settings (key level, copy lifetimes, recovery key) | yes | yes | yes | yes | Built and signed in the Rust core (`cbb_member_manage`) |
-| Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | Core implements PIV (`cbb_piv`); moving a group runs on a device already in the group (D-125); USB-C card paths not yet tested on physical cards |
+| Manage devices (make admin, remove, freeze/unfreeze, make hub) | yes | yes | yes | yes | Waits for the bus on phones ([On the bus](bus.md), "Not built") |
+| Main-device settings (key level, copy lifetimes, recovery key) | yes | yes | yes | yes | Waits for the bus on phones ([On the bus](bus.md), "Not built") |
+| Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | The core speaks PIV through the app (`host.card`); the move itself waits for the bus; moving a group runs on a device already in the group (D-125); USB-C card paths not yet tested on physical cards |
 | Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs (tunnel and blind relay) | While app runs or continuous task (tunnel and blind relay) | iOS suspends background network connections |
 | Receive copies automatically | yes (foreground service) | **OS** (while app is open) | yes | While app is in foreground | iOS restricts clipboard reads and writes to the foreground |
 | Send copies without a tap | yes (accessibility service) | **OS** | **OS** | **OS** | iOS uses Back Tap / Action button shortcut; Aurora OS and HarmonyOS send when brought to the foreground |
@@ -88,7 +88,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Sync clipboard | yes | not yet | yes (through Pi) | ESP32 Wi-Fi, USB, and BLE keyboard firmware is built; sync tracked in [Roadmap](roadmap.md) |
 | Accept connections from phones and Macs | yes | not yet | yes (through Pi) | |
 | Secrets (`copy -secret`) | yes | not yet | yes (`.cbb text -s`, `.cbb copy -s`) | |
-| Sync over the internet | yes (`member/tests/away_live.rs`) | not yet | yes (through Pi) | Excluded on 32-bit MIPS routers (no 64-bit atomics for GotaTun) |
+| Sync over the internet | not yet | not yet | not yet | Not built on the bus ([On the bus](bus.md#not-built)) |
 | Self-update | yes (`cbb update`, Linux and OpenWrt) | not yet | yes (`.cbb update` through Pi) | |
 | Error details switch | yes (`-debug`, `CBB_DEBUG=1`) | not yet | yes (`.cbb -d`) | |
 

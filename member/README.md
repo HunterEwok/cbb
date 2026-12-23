@@ -4,18 +4,14 @@
 router, a small board. There it is usually installed without `cbb-helper` beside it, which only
 a desktop's clipboard, keys in a TPM, the Bluetooth keyboard and the TVs' remotes need; the
 commands, paths and service are the same ([commands](../docs/reference/cli.md#without-cbb-helper)).
-It speaks the member protocol of [docs/protocol.md](../docs/protocol.md) like any member and
+It runs on the [bus](../docs/bus.md) like any computer and
 
 - keeps its keys in files, so it is never an admin, though it can be a hub
   ([keys](../docs/guide/keys.md#admins-and-attestation));
-- dials the computers on the local network (found by mDNS, or named with `-peer`), and
-  publishes itself in mDNS and listens on the member port, TCP 8764, so that phones and
-  other devices dial it: a phone syncs with it directly, with no computer on;
 - has no desktop clipboard of its own: other programs use `copy`, `paste` and `watch`.
 
-Over the internet, or on another subnet where mDNS does not reach, it syncs through the group's
-WireGuard tunnel to the hub once `cbb global on` is run on it ("Sync over the internet" below);
-it dials no address over the internet itself.
+Making and joining a group, the way over the local network and the way over the internet are not
+built on the bus yet ([Not built](../docs/bus.md#not-built)); their commands say so.
 
 The protocol core is its own crate, [`core`](../core) (`cbb_core`): certificates, records,
 the hybrid clock, the copies sealed end to end and the rule of incoming copies, the frames
@@ -32,13 +28,9 @@ provider of RustCrypto code (TLS 1.3 only, ChaCha20-Poly1305 or AES-128-GCM, X25
 ECDSA P-256), the certificate checks, a `Session` that does no I/O (the caller moves the
 bytes) and the pairing's TLS exporter, which rustls offers only with std: the core takes
 the exporter secret from the connection's key log and derives the exporter itself
-(RFC 8446, section 7.5). `cbb` runs on exactly this code, so the e2e tests
-check the TLS a microcontroller would use.
-`cbb` itself (`src`) adds the state files, the sockets, mDNS, the control socket,
-the service and the tunnel to the hub (`src/tunnel.rs`, `src/away.rs`): GotaTun's WireGuard
-from Mullvad and smoltcp's TCP, in one thread, behind a port on the loopback address that the
-member TLS dials. GotaTun gets its ChaCha20-Poly1305 from a stand-in for ring on RustCrypto
-([`ring-shim`](../ring-shim), patched in by the top `Cargo.toml`), so the build stays all Rust.
+(RFC 8446, section 7.5).
+`cbb` itself (`src`) adds the program around the engine (`src/service`), the control socket and
+the commands.
 
 ## Build
 
@@ -89,13 +81,6 @@ artifacts of the `cbb (Rust)` job. A release builds cbb for each system and arch
 and `THIRD_PARTY_NOTICES`, the licenses of the crates it is built from
 (`packaging/notices.sh`).
 
-The e2e test runs `cbb` without its helper among other members: it joins through the
-phone's QR code and syncs both ways.
-
-```sh
-CBB_TEST_ALONE=$PWD/target/release/cbb go test ./internal/service -run TestAloneMember -v
-```
-
 ## Install
 
 On the device, with systemd (Raspberry Pi OS, Debian, Ubuntu):
@@ -126,17 +111,15 @@ group and its output is a terminal (over SSH too): it shows the QR code at once.
 a reinstall that keeps the group, skips it; `--no-pair` (or `CBB_PAIR=no`) skips it for a
 scripted install, which a script needs whenever it runs the installer with a terminal (`ssh -t`
 too), or it waits up to 5 minutes for a phone; Ctrl+C stops the pairing but not the installer. Joining still takes the code
-shown on the device. To pair later, join as the service's user, so that it can read its keys:
+shown on the device. To pair later:
 
 ```sh
-sudo -u cbb cbb pair -name pi
+sudo cbb pair
 ```
 
 It shows a QR code: on a phone of the group, tap + in the Connect Beyond Borders app, then Scan a
-code, and scan it. The phone reaches the device on
-TCP port 8764 (`-port` to change it), while it joins and afterwards to sync. In a group
-without a phone, run `cbb pair` on the group's root or an admin and
-`sudo -u cbb cbb pair -code <that member>:8764` here, then type the code.
+code, and scan it. In a group without a phone, run `cbb pair` on the group's main device or an
+admin and `sudo cbb pair -code` here, then type the code.
 
 The installer adds the user who ran `sudo` to the `cbb` group, for the control
 socket without `sudo`:
@@ -156,11 +139,6 @@ service does not report the new version within a minute. `cbb update -check` onl
 whether there is one; `sudo cbb update -auto on|off` checks once a day (a systemd timer, or
 cron on OpenWrt), as the installer asks once (`--auto-update on|off`).
 
-Without mDNS on the network, name the computers in a drop-in
-(`sudo systemctl edit cbb`): `ExecStart=` and then
-`ExecStart=/usr/local/bin/cbb service -peer 192.168.0.10:8764 -peer ...`. `service -no-listen`
-turns the member port off (the device then only dials the computers).
-
 ### Without sudo (rootless)
 
 On a Linux computer where you have no `sudo`, install it for your own user instead
@@ -168,7 +146,7 @@ On a Linux computer where you have no `sudo`, install it for your own user inste
 
 ```sh
 curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh -s -- --no-helper --rootless
-cbb pair -name pi              # later, as yourself, without sudo -u (the installer pairs once)
+cbb pair                       # later, as yourself, without sudo (the installer pairs once)
 ```
 
 It runs as your own systemd user service (`systemctl --user status cbb`), with the
@@ -185,41 +163,19 @@ OpenWrt has no user services, so a router takes the normal install.
 
 ### OpenWrt
 
-On a router with OpenWrt 25.12 or later (ARM64, ARMv7, x86-64, MIPS or MIPSel; on MIPS cbb
-syncs only on the local network for now, without sync over the internet), as root:
+On a router with OpenWrt 25.12 or later (ARM64, ARMv7, x86-64, MIPS or MIPSel), as root:
 
 ```sh
 apk update && apk add curl                    # OpenWrt's uclient-fetch cannot read GitHub's downloads
 curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
-cbb pair -code -name router                   # later; the installer pairs once
+cbb pair -code                                # later; the installer pairs once
 ```
 
 It installs OpenWrt's procd service, cbb without its helper
 ([installing](../docs/guide/install.md#openwrt)), which runs `cbb service` as the user
 `cbb`. The keys live in `/etc/cbb/state`, the control socket is
-`/var/run/cbb/control.sock`. The member port, mDNS and the QR code's addresses
-use only the devices of the `lan` zone, which the service gets as `CBB_INTERFACES`; the same
-variable limits `cbb` on any Linux.
-
-### Sync over the internet
-
-```sh
-sudo cbb global on             # read the warning, type yes
-cbb global                     # the hub, and whether it is reached through the tunnel
-sudo cbb global off            # forget the tunnel's keys
-```
-
-Turn it on on the local network: the device then meets the group's hub (a computer made the hub with
-`cbb global hub` there) and keeps the hub's offer, its keys and addresses. Whenever the hub is
-neither found on the local network nor connected, it dials the hub through the tunnel: plain
-WireGuard to the hub's UDP port, with the member TLS inside, so the clipboard stays encrypted
-end to end. On the local network it sends nothing to the hub's outside addresses. A hub that hides its
-tunnel (AmneziaWG and VLESS, as a hub does unless `-no-obfuscate -no-vless`) is reached too: `cbb`
-speaks AmneziaWG, and VLESS over XHTTP through the forwarder's web site, whose
-certificate it checks against the system's CA certificates (`ca-certificates`, or the file
-`SSL_CERT_FILE` names). The keys are in
-`/var/lib/cbb/tunnel.json`, a file, so the warning asks you to protect the disk
-or memory card.
+`/var/run/cbb/control.sock`. The service gets the devices of
+the `lan` zone as `CBB_INTERFACES`.
 
 ### Remote paste
 
@@ -299,28 +255,19 @@ runs at NextPi's shell on the Pi's UART until the driver stops it:
 
 ```
 cbb next link -to 192.168.0.10:8764 -serve 8764:8764 -zone +01:00 -log /ram/link.log
-cbb service -peer 127.0.0.1:8769
 ```
 
 - `-to host:port`: the member to dial, a computer on the local network; each connection `cbb`
   makes to the link's local port (`-port`, 8769 by default) becomes a connection of
-  the ESP to it. The member protocol and its TLS run on the Pi, so the ESP and the Z80
+  the ESP to it. The group's sessions end on the Pi, so the ESP and the Z80
   see only ciphertext.
 - `-serve esp-port:local-port`: the ESP takes connections on its own port and leads each
   to the local one, where `cbb` listens: phones that sync with it.
 - `-udp local-port:host:port`: a local UDP port that leads, through one UDP connection
-  of the ESP, to host:port: the hub, or a forwarder that leads to it. With
-  `cbb service -tunnel-via 127.0.0.1:local-port`, the tunnel of sync over the internet sends its
-  packets there instead of to the hub's own addresses, so the Pi syncs over the internet
-  through the ESP too; WireGuard's keys stay on the Pi.
+  of the ESP, to host:port.
 - `-join code`: join the group with the code of `cbb pair` on the computer at `-to`,
   through a connection to the link's own port, once the Pi's clock is set; the service
   starts after it has joined. `.cbb pair CODE` on the Next runs the link with it.
-- `-window id -fp hash`, with `-join`: the home window of a group of 0.6 that the Next
-  found by mDNS, its ID (TXT `i`, 32 hex digits) and the hash of its member's key (TXT
-  `f`); the code is then the window's six digits (dashes and spaces are dropped), and the
-  link joins only the member with that key. `-join` needs them: a group of 0.6 has no
-  other window.
 - `-paste on|on-enter|off`: tells the service, once it answers, whether the group's admins
   may paste on the Next (`cbb paste-receive`), as `.cbb paste-receive` on the Next set it:
   the Next's user is the Pi's. The Next passes it once after each change of its user's and

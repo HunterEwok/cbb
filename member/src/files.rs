@@ -7,6 +7,8 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use sha2::{Digest, Sha256};
+
 use crate::error::{Error, Result};
 
 /// Writes data to path with the given mode, through a temporary file in the
@@ -14,36 +16,27 @@ use crate::error::{Error, Result};
 /// new one. The temporary file has a random name and must be new, so that
 /// nothing already at a name it could have, such as a link, is written.
 pub fn write_atomic(path: &Path, data: &[u8], mode: u32) -> Result<()> {
-    let fail = |e| Error::with(cbb_core::en!("cannot write {}", path.display()), e);
-    #[cfg(test)]
-    let cut = faults::take();
-    let dir = path.parent().unwrap_or(Path::new("."));
-    let rnd = random_name();
-    let tmp = dir.join(format!(".{}.{rnd}.tmp", path.file_name().and_then(|n| n.to_str()).unwrap_or("file")));
-    let mut opts = fs::OpenOptions::new();
-    opts.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.mode(mode);
+    cbb_engine::whole::write(path, data, mode)
+        .map_err(|e| Error::with(cbb_core::en!("cannot write {}", path.display()), e))
+}
+
+/// A file's size and SHA-256.
+pub fn sum(path: &Path) -> Result<(u64, [u8; 32])> {
+    use std::io::Read;
+    let fail = |e| Error::with(cbb_core::en!("cannot read {}", path.display()), e);
+    let mut f = fs::File::open(path).map_err(fail)?;
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 1 << 16];
+    let mut n = 0u64;
+    loop {
+        let got = f.read(&mut buf).map_err(fail)?;
+        if got == 0 {
+            break;
+        }
+        h.update(&buf[..got]);
+        n += got as u64;
     }
-    #[cfg(not(unix))]
-    let _ = mode;
-    let mut f = opts.open(&tmp).map_err(fail)?;
-    #[cfg(test)]
-    if let Some(c) = cut {
-        return faults::cut(c, f, &tmp, path, data).map_err(fail);
-    }
-    let written = f.write_all(data).and_then(|()| f.sync_all());
-    drop(f);
-    if let Err(e) = written.and_then(|()| fs::rename(&tmp, path)) {
-        let _ = fs::remove_file(&tmp);
-        return Err(fail(e));
-    }
-    if let Ok(d) = fs::File::open(dir) {
-        let _ = d.sync_all();
-    }
-    Ok(())
+    Ok((n, h.finalize().into()))
 }
 
 /// A file written in pieces that appears at its path only whole: the
@@ -145,65 +138,6 @@ fn is_left_over(name: &str) -> bool {
     !file.is_empty() && rnd.len() == 16 && rnd.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-/// Cuts in write_atomic for the tests of a power cut (docs/testing.md,
-/// "Power loss"): the next write on this thread stops at a step, either as
-/// a process that dies there (nothing more happens, the temporary file
-/// stays) or as an error of the system (write_atomic cleans up as it does).
-/// Steps 0 to len: that many bytes of the data written; len + 1: written,
-/// not yet synced; len + 2: synced, not yet renamed; len + 3: renamed.
-#[cfg(test)]
-pub mod faults {
-    use std::cell::Cell;
-    use std::fs;
-    use std::io::Write;
-    use std::path::Path;
-
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub enum How {
-        Dies,
-        Fails,
-    }
-
-    thread_local! {
-        static NEXT: Cell<Option<(usize, How)>> = const { Cell::new(None) };
-    }
-
-    /// Cuts the next write_atomic on this thread at step.
-    pub fn at(step: usize, how: How) {
-        NEXT.with(|n| n.set(Some((step, how))));
-    }
-
-    pub(super) fn take() -> Option<(usize, How)> {
-        NEXT.with(Cell::take)
-    }
-
-    pub(super) fn cut(c: (usize, How), mut f: fs::File, tmp: &Path, path: &Path, data: &[u8]) -> std::io::Result<()> {
-        let (step, how) = c;
-        let stop = || std::io::Error::other(format!("cut at step {step} ({how:?})"));
-        let end = |r: std::io::Error| {
-            if how == How::Fails {
-                let _ = fs::remove_file(tmp);
-            }
-            Err(r)
-        };
-        f.write_all(&data[..step.min(data.len())])?;
-        if step <= data.len() {
-            return end(stop());
-        }
-        if step == data.len() + 1 {
-            return end(stop());
-        }
-        f.sync_all()?;
-        drop(f);
-        if step == data.len() + 2 {
-            return end(stop());
-        }
-        fs::rename(tmp, path)?;
-        // Renamed: the write is done, whatever comes after.
-        Ok(())
-    }
-}
-
 /// The path with its links followed, as a program that is not Rust takes
 /// it: on Windows without the prefix \\?\ that fs::canonicalize puts
 /// before it, which PowerShell's -File and Join-Path refuse. The path
@@ -247,7 +181,7 @@ mod tests {
     /// temporary file is swept once old, and the next write succeeds.
     #[test]
     fn a_write_cut_at_every_step_leaves_the_old_file_or_the_new() {
-        use faults::How;
+        use cbb_engine::whole::faults::{self, How};
         let dir = std::env::temp_dir().join(format!("cbb-cut-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
@@ -259,6 +193,7 @@ mod tests {
                 write_atomic(&path, &old, 0o600).unwrap();
                 faults::at(step, how);
                 let r = write_atomic(&path, &new, 0o600);
+                faults::off();
                 let got = fs::read(&path).unwrap();
                 if step == new.len() + 3 {
                     assert!(r.is_ok());

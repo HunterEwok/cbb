@@ -83,7 +83,7 @@ The table below lists every party outside your group that can observe any traffi
 
 | Party | What they can see | How to avoid or limit it |
 |---|---|---|
-| **Other devices on the local network** | mDNS broadcasts showing that devices run Connect Beyond Borders, their random device IDs, group tag, and port; which local IP addresses connect and how much data moves. Never device names or clipboard contents | Computers announce only on trusted networks and stay silent on unfamiliar Wi-Fi |
+| **Other devices on the local network** | mDNS broadcasts showing that devices run Connect Beyond Borders, and their port, under a random name that changes at each start; which local IP addresses connect and how much data moves. Never device names or clipboard contents | Computers announce themselves only on trusted networks; on unfamiliar Wi-Fi they only ask whether your devices are near |
 | **Other networks** (café, hotel, mobile operator, ISP) | Encrypted WireGuard/AmneziaWG UDP packets—or with VLESS, an HTTPS connection to the forwarder's domain (visible in TLS SNI)—plus timing and traffic volume | Run a system VPN on your device to hide destinations and timing |
 | **Forwarder** (the project's at `cbb.tools`, or your own) | IP addresses exchanging encrypted WireGuard packets with your hub, packet times, and packet sizes; rotating server-credential tags only, never device names, group membership, or clipboard contents | Forward UDP port 8764 directly to your hub so no forwarder is used, or [run your own forwarder](../admin/self-hosting.md#a-forwarder) |
 | **Blind relay** (the project's at `cbb.tools`, or your own) | Rotating device pseudonyms online at the same time, their IP addresses, which pseudonyms talk to each other, timing, and volume (kept in memory only, never written to logs). Never clipboard contents or device names | Use a hub of your own instead of a blind relay, or [run your own relay](../admin/self-hosting.md#a-blind-relay) |
@@ -104,6 +104,6 @@ app settings) adds underlying error details locally and never sends them anywher
 - What a forwarder and a blind relay store on disk:
   [Running your own servers: what the server keeps](../admin/self-hosting.md#what-the-server-keeps).
 - Exact wire fields seen by servers and push services:
-  [Protocol](../protocol.md), sections 13 and 14.
+  [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), sections 13 and 14.
 - Threats defended against and residual risks:
   [Threat model](../threat-model.md).

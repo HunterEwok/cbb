@@ -12,11 +12,11 @@
 # pinned to a git commit on purpose and are left alone. gradle covers the Android app and its kit.
 # npm covers the checks of the website in CI (site/package.json) and the TypeScript that runs
 # the HarmonyOS app's tests under Node (apps/harmony/nodetest/package.json) and the generator of its
-# API messages (apps/harmony/api/package.json), and CI's own npm tools, Biome and Quint
+# API messages (apps/harmony/api/package.json), and CI's own npm tool, Biome
 # (.github/tools/package.json), as pip covers its Python ones (.github/tools/*requirements.txt).
 # swift covers the iPhone kit's packages. Versions written out by hand in the workflows (qemu,
 # zig, the ESP32 toolchain, the cargo tools CI installs) are checked weekly by tools/pins, as are
-# the Go modules go.mod pins at a commit (gVisor, amneziawg-go), the code copied under third_party
+# the code copied under third_party
 # and the age of the esp-hal commit: Dependabot proposes none of them.
 # The cooldown waits a week after a release before proposing it, so a compromised release
 # has time to be noticed and pulled.
@@ -116,19 +116,6 @@ updates:
         versions: [">= 2.4.30"]
       - dependency-name: "jvm"
         versions: [">= 2.4.30"]
-
-  # What testdata/format/gen.py needs (requirements.txt, pinned by hash).
-  - package-ecosystem: "pip"
-    directory: "/testdata/format"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      timezone: "UTC"
-    cooldown:
-      default-days: 7
-    groups:
-      format-generator:
-        patterns: ["*"]
 
   # zig and cargo-zigbuild for the release's builds (requirements.txt,
   # pinned by hash).

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# What each part of the core costs in a small device's flash: one program per
+# What each part of the core and the bus costs in a small device's flash: one program per
 # part for the ESP32-C6's RISC-V, measured by size.sh (docs/testing.md,
 # "Firmware size"). On the host it is an empty program.
 [package]
@@ -23,11 +23,9 @@ bench = false
 # the core.
 p256 = ["dep:cbb-core"]
 json = ["dep:serde_json"]
-records = ["dep:cbb-core"]
 seal = ["dep:cbb-core"]
-copy = ["dep:cbb-core"]
-pair = ["dep:cbb-core"]
 tls = ["dep:cbb-core", "cbb-core/tls", "dep:rustls"]
+bus = ["dep:cbb-core", "dep:zeroize"]
 api = ["dep:cbb-core", "cbb-core/tls"]
 
 # Only the device's program uses them: on the host it is empty.
@@ -36,3 +34,4 @@ cbb-core = { path = "../../core", optional = true }
 getrandom = { version = "0.4", default-features = false }
 rustls = { version = "0.23.46", default-features = false, optional = true }
 serde_json = { version = "1", default-features = false, features = ["alloc"], optional = true }
+zeroize = { version = "1.9", default-features = false, features = ["alloc"], optional = true }

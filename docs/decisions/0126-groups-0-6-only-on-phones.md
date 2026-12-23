@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # D-126: Groups are 0.6 only on phones
 
-- Status: accepted
+- Status: partly replaced by [D-161](0161-first-start-erases-a-group-of-0-6.md)
 - Decided: owner, 2026-11-20
 
 ## Decision

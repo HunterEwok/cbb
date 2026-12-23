@@ -2,21 +2,14 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The recovery sheet: its text and QR code read back, every refusal with
-//! the reason a person is shown, and the keys checked against the group.
+//! the reason a person is shown.
 
 use alloc::string::ToString;
 
 use super::*;
-use crate::records::key::Key;
 
 fn secret(n: u8) -> [u8; 32] {
     core::array::from_fn(|i| n.wrapping_mul(31).wrapping_add(i as u8))
-}
-
-fn recovery(s: &[u8; 32]) -> Recovery {
-    use p256::elliptic_curve::sec1::ToSec1Point as _;
-    let (k1, k2) = crate::records::pq::recovery_keys(s).unwrap();
-    Recovery::new(Key::es256(k1.public_key().to_sec1_point(false).as_bytes().to_vec()), k2.key()).unwrap()
 }
 
 /// The text with the character at (line, index in the line) replaced.
@@ -134,7 +127,7 @@ fn padding_bits_must_be_zero() {
 #[test]
 fn the_qr_code_reads_back_and_names_its_group() {
     let s = secret(4);
-    let g = GroupId::from_slice(&[6; 16]).unwrap();
+    let g = [6; 16];
     let q = qr(&s, &g);
     assert_eq!(q.len(), 4 + 1 + 77);
     assert!(q.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_uppercase()), "QR alphanumeric mode");
@@ -152,23 +145,6 @@ fn the_qr_code_reads_back_and_names_its_group() {
     assert_eq!(read(core::str::from_utf8(&pad).unwrap()).err(), Some(Reason::Padding));
 }
 
-#[test]
-fn the_keys_decide_the_group() {
-    let s = secret(8);
-    let g = GroupId::from_slice(&[1; 16]).unwrap();
-    let rec = recovery(&s);
-    check(&read(&text(&s)).unwrap(), &g, &rec).unwrap();
-    check(&read(&qr(&s, &g)).unwrap(), &g, &rec).unwrap();
-    let other = recovery(&secret(9));
-    assert_eq!(check(&read(&text(&s)).unwrap(), &g, &other).err(), Some(Reason::OtherGroup));
-    assert_eq!(
-        check(&read(&qr(&s, &GroupId::from_slice(&[2; 16]).unwrap())).unwrap(), &g, &rec).err(),
-        Some(Reason::OtherGroup)
-    );
-    // Our Group ID with keys that are not ours: damaged.
-    assert_eq!(check(&read(&qr(&secret(9), &g)).unwrap(), &g, &rec).err(), Some(Reason::Damaged));
-}
-
 fn reason_name(r: Reason) -> String {
     match r {
         Reason::NotSheet => "not_sheet".into(),
@@ -179,7 +155,6 @@ fn reason_name(r: Reason) -> String {
         Reason::Lines(m) => alloc::format!("lines:{m}"),
         Reason::Padding => "padding".into(),
         Reason::Whole => "whole".into(),
-        Reason::OtherGroup => "other_group".into(),
     }
 }
 
@@ -187,38 +162,26 @@ fn unhex(s: &str) -> Vec<u8> {
     (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
 }
 
-/// testdata/format/sheet.json, written apart from the core by gen.py.
+/// testdata/sheet/vectors.json: sheets as they are written, read and refused.
 #[test]
 fn the_sheet_vectors() {
-    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../testdata/format/sheet.json");
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../testdata/sheet/vectors.json");
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
     let s = |x: &serde_json::Value, k: &str| x[k].as_str().unwrap().to_string();
-    let mut rec = None;
-    let mut gid = None;
     for t in v["take"].as_array().unwrap() {
         let secret: [u8; 32] = unhex(&s(t, "secret")).try_into().unwrap();
-        let group = GroupId::from_slice(&unhex(&s(t, "group"))).unwrap();
+        let group: GroupId = unhex(&s(t, "group")).try_into().unwrap();
         assert_eq!(text(&secret), s(t, "text"), "{}", s(t, "name"));
         assert_eq!(qr(&secret, &group), s(t, "qr"), "{}", s(t, "name"));
         assert_eq!(*read(&s(t, "text")).unwrap().secret, secret);
-        let r = recovery(&secret);
-        assert_eq!(r.k1.public(), unhex(&s(t, "k1")).as_slice(), "{}", s(t, "name"));
-        assert_eq!(r.k2.public(), unhex(&s(t, "k2")).as_slice(), "{}", s(t, "name"));
-        rec = Some(r);
-        gid = Some(group);
     }
-    let (rec, gid) = (rec.unwrap(), gid.unwrap());
     for t in v["read"].as_array().unwrap() {
         let r = read(&s(t, "input")).unwrap_or_else(|e| panic!("{}: {e:?}", s(t, "name")));
         assert_eq!(r.secret.to_vec(), unhex(&s(t, "secret")), "{}", s(t, "name"));
-        assert_eq!(r.group.map(|g| g.0.to_vec()), t["group"].as_str().map(unhex), "{}", s(t, "name"));
+        assert_eq!(r.group.map(|g| g.to_vec()), t["group"].as_str().map(unhex), "{}", s(t, "name"));
     }
     for t in v["refuse"].as_array().unwrap() {
         let got = read(&s(t, "input")).err().map(reason_name);
-        assert_eq!(got.as_deref(), Some(s(t, "reason").as_str()), "{}", s(t, "name"));
-    }
-    for t in v["check"].as_array().unwrap() {
-        let got = check(&read(&s(t, "input")).unwrap(), &gid, &rec).err().map(reason_name);
         assert_eq!(got.as_deref(), Some(s(t, "reason").as_str()), "{}", s(t, "name"));
     }
 }

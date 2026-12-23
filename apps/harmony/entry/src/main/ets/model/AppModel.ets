@@ -134,6 +134,8 @@ export class AppModel {
   private creating: string = '';
   private changing: string = '';
   private sendingQueued: boolean = false;
+  // The keys of an erased group are still in the key store.
+  private oldKeys: boolean = false;
 
   init(dir: string, prefs: preferences.Preferences): void {
     this.dir = dir;
@@ -144,10 +146,17 @@ export class AppModel {
     this.wideLayout = prefs.getSync('wide_layout', 'orbit') as string;
     this.advanced = prefs.getSync('advanced', false) as boolean;
     this.errorDetails = Errors.showDetails();
+    const erased = Membership.eraseOld(dir);
+    if (erased instanceof Failure) {
+      this.show(Errors.shown(erased));
+    } else if (erased) {
+      this.oldKeys = true;
+      Errors.log('group: the group of CBB 0.6 is erased');
+    }
     const m = Membership.load(dir);
     if (m instanceof Membership) {
       this.membership = m;
-      Errors.log(m.isBefore06() ? 'group: from before 0.6, which needs a new group' : `group: ${m.groupTag()} as ${m.member.device}`);
+      Errors.log(`group: ${m.groupTag()} as ${m.member.device}`);
     } else if (m !== undefined) {
       this.show(Errors.shown(m));
     }
@@ -169,13 +178,13 @@ export class AppModel {
     };
     // A phone that joined: the engine runs the group now.
     this.joiner.onJoined = (group: string, device: string) => {
-      this.keep(Membership.of06(device, group, false));
+      this.keep(Membership.of(device, group, false));
       this.startDuties();
     };
     // Joined from afar: the engine reaches the hub through the invitation's
     // guest tunnel, kept with the group, until the hub's offer comes.
     this.join.onJoined = (group: string, device: string) => {
-      this.keep(Membership.of06(device, group, false));
+      this.keep(Membership.of(device, group, false));
       this.startDuties();
     };
   }
@@ -187,10 +196,10 @@ export class AppModel {
       return;
     }
     const before = this.membership;
-    const next = Membership.of06(m.me, m.group, m.role === 'root');
-    next.member.admin06 = m.role === 'admin';
-    if (before !== undefined && before.member.device === next.member.device && before.member.group06 === next.member.group06 &&
-      before.isRoot() === next.isRoot() && (before.member.admin06 === true) === (next.member.admin06 === true)) {
+    const next = Membership.of(m.me, m.group, m.role === 'root');
+    next.member.admin = m.role === 'admin';
+    if (before !== undefined && before.member.device === next.member.device && before.member.group === next.member.group &&
+      before.isRoot() === next.isRoot() && (before.member.admin === true) === (next.member.admin === true)) {
       return;
     }
     if (this.keep(next)) {
@@ -202,7 +211,7 @@ export class AppModel {
     return this.membership !== undefined && this.membership.isAdmin();
   }
 
-  // As an admin of a group of 0.6: opens the member's pairing window.
+  // As an admin of the group: opens the member's pairing window.
   openWindow(): void {
     if (this.membership === undefined || !this.membership.isAdmin()) {
       return;
@@ -210,7 +219,7 @@ export class AppModel {
     this.window.open(this.member);
   }
 
-  // Without a group: joins a group of 0.6 by text, the six digits a window
+  // Without a group: joins a group by text, the six digits a window
   // of the group shows (the window announced on the local network), or a window's QR code
   // text, scanned or pasted.
   joinByWindow(text: string): void {
@@ -233,17 +242,13 @@ export class AppModel {
     this.error = error;
   }
 
-  // A group from before 0.6, which this version no longer runs (D-126).
-  isBefore06(): boolean {
-    return this.membership !== undefined && this.membership.isBefore06();
-  }
-
   // Opens the engine on the app's folder, which runs the group kept there,
-  // with the timer of the root's duties. A group from before 0.6 stays as
-  // it is until the person leaves it.
+  // with the timer of the root's duties.
   async startMember(): Promise<void> {
-    if (this.isBefore06()) {
-      return;
+    if (this.oldKeys) {
+      this.oldKeys = false;
+      const gone = await forget();
+      Errors.log(gone.ok === undefined ? `key: ${gone.failure?.details ?? ''}` : 'key: deleted the keys of the erased group');
     }
     const opening = !this.member.isOpen();
     await this.member.open(this.dir, phoneName());
@@ -313,7 +318,7 @@ export class AppModel {
     return true;
   }
 
-  // A group of 0.6 (the engine's process create_group): the engine keeps it
+  // A new group (the engine's process create_group): the engine keeps it
   // in the app's files and runs it, and its recovery sheet is shown once
   // (pages/Recovery); the process ends once the person kept the sheet.
   private async newGroup(): Promise<Failure | undefined> {
@@ -529,7 +534,7 @@ export class AppModel {
 
   // Seals the sheet's recovery key onto a YubiKey held to the phone or
   // plugged in, after its PIN, into its first empty retired slot, named for
-  // this group (docs/protocol.md, "The recovery key on a YubiKey (0.6)").
+  // this group (docs/protocol.md, "The recovery key on a YubiKey").
   // The creation of the group ends with it. Answers what to tell the
   // person, empty with the failure shown.
   async sealOnCard(context: common.UIAbilityContext, pin: string,
@@ -840,8 +845,7 @@ export class AppModel {
 
   // Leaves the group on this phone: the engine deletes the group's files
   // (the main device removes the others first, see below), and the app
-  // the membership and the keys (D-83); for a group from before 0.6, its old
-  // files too, which only this choice deletes (D-126). The group still
+  // the membership and the keys (D-83). The group still
   // lists the phone until an admin removes it.
   //
   // The main device of a group with other devices leaves only removingAll:

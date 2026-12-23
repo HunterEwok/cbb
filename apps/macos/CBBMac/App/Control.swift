@@ -28,7 +28,7 @@ enum Control {
         var enter: Bool?
         var refused: Bool?
         /// With refused, in an injected answer: the word of the catalogue
-        /// the refusal is (cbb_core::wire::why), which the sender says in
+        /// the refusal is (cbb_core::refusal), which the sender says in
         /// its language; nil when none fits.
         var why: String?
         /// A watch request: the app pastes images, files and formatted

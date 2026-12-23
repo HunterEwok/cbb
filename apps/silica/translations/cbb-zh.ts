@@ -673,14 +673,6 @@
         <translation>手机无法删除它的密钥。</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>手机未能退出群组。</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>手机未能读取群组数据。</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>手机未能读取密钥。</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%2 台中 %1 台在线</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>0.6 之前的群组</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>添加设备</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>手机还没有密钥。下拉可再次检查。</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>此手机所在的群组创建于 0.6 之前，此版本已无法运行该群组。请在此手机上退出该群组，然后新建群组或加入一个群组。在你退出之前，不会删除任何内容。</translation>
     </message>
     <message>
         <source>Turn Internet off</source>
@@ -1951,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 不是此群组的设备。</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>群组主设备的更换即将生效。</translation>
     </message>
@@ -1965,6 +1953,10 @@
     <message>
         <source>Also</source>
         <translation>另外</translation>
+    </message>
+    <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>一个错误使此设备上的群组停止。</translation>
     </message>
     <message>
         <source>Ask the group's owner to let it have secrets.</source>
@@ -1987,6 +1979,10 @@
         <translation>请确认中心节点已开机并联网。</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>请检查地址。</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>请检查网络连接；CBB 会自动重试。</translation>
     </message>
@@ -1997,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>已连接，但群组中没有其他设备在线。</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>此设备已有 %1 天没有遇到它的群组。</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2071,6 +2071,14 @@
         <translation>在主设备上亲自接纳该设备、将其移除，或撤销两位管理员中的一位。</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>请重启此设备。要查看原因，请打开“显示错误详情”。</translation>
+    </message>
+    <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>请在两台设备上都开启自动设置日期和时间。</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>创建一个群组或加入一个群组。</translation>
     </message>
@@ -2085,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>以下设备已关闭同步：%1。</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>这台设备或群组中另一台设备的日期或时间不正确。</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2105,6 +2117,14 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>群组不会向此设备发送任何内容。</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>群组的主设备 %1 没有响应。</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>在此网络中，群组的其他电脑找不到这台电脑。</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2143,10 +2163,6 @@
         <translation>通往中心节点 %1 的隧道无法连通。</translation>
     </message>
     <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>这台电脑尚未在此网络中遇到它的群组。</translation>
-    </message>
-    <message>
         <source>This device and the group disagree about which device is the main one.</source>
         <translation>此设备与群组对哪台设备是主设备意见不一。</translation>
     </message>
@@ -2183,12 +2199,20 @@
         <translation>此网络可能会阻止隧道：请在中心节点上打开“严格网络”。</translation>
     </message>
     <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>请打开它并将其连接到此网络。</translation>
+    </message>
+    <message>
         <source>Turn on Internet.</source>
         <translation>开启“互联网”。</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>
         <translation>打开群组中的另一台设备。</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>打开群组中的另一台设备。如果这台设备已被移除，请在它上面退出群组。</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

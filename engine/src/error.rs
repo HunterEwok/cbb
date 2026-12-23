@@ -38,6 +38,13 @@ pub fn unavailable(what: &str) -> api::Error {
     new("engine/unavailable", Kind::Unavailable, "This device cannot do this.").details(what)
 }
 
+/// CBB has not written `what` on the bus yet (docs/bus.md, "Not built").
+#[cfg(feature = "cpb")]
+pub fn not_written(what: &str) -> api::Error {
+    new("engine/not_written", Kind::Refused, "CBB cannot do this yet.")
+        .details(format!("not written on the bus yet: {what}"))
+}
+
 /// Something unexpected: shown with its details and offered for a bug report.
 pub fn bug(code: &str, details: impl Into<String>) -> api::Error {
     new(code, Kind::Bug, "Something unexpected happened in cbb.").details(details)
@@ -70,12 +77,12 @@ pub fn no_group() -> api::Error {
 }
 
 /// A command the target device refused for the word `word` of the
-/// message catalogue (`cbb_core::wire::why`): the code `command/<word>`,
+/// message catalogue (`cbb_core::refusal`): the code `command/<word>`,
 /// the catalogue's English, and the target's own reason as the details.
 /// A word the catalogue does not know is `command/refused`.
-#[cfg(feature = "v06")]
+#[cfg(feature = "json")]
 pub fn command_refused(word: &str, reason: &str) -> api::Error {
-    match cbb_core::wire::why::advice(word) {
+    match cbb_core::refusal::advice(word) {
         Some(text) => refused(&format!("command/{word}"), text).details(reason.to_string()),
         None => refused("command/refused", "The device refused it.").details(reason.to_string()),
     }

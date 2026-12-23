@@ -143,7 +143,7 @@ Useful flags:
   commit and push the file. `release-sign extend` on `cbb.tools` renews it automatically, `take`
   accepts renewals only when both forwarders and relays match, `due` warns when expiry approaches,
   and `mirror` serves the newest verified copy.
-- **Push service key**: `cbb-push` has no built-in pin, so groups reach it only after `keys.json`
+- **Push service key**: the push service of release 0.6, `cbb-push`, has no built-in pin, so groups reach it only after `keys.json`
   lists its public key. On `cbb.tools`, `cbb-push` creates `/var/lib/private/cbb-push/push.pem` on
   first start (preserve this file). Extract its public key and certify it on your Mac:
 

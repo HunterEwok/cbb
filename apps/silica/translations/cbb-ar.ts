@@ -673,14 +673,6 @@
         <translation>تعذّر على الهاتف حذف مفتاحه.</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>تعذّر على الهاتف مغادرة المجموعة.</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>تعذّر على الهاتف قراءة بيانات مجموعته.</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>تعذّر على الهاتف قراءة مفتاحه.</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%1 من %2 متصل</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>مجموعة من قبل الإصدار 0.6</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>إضافة جهاز</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>لا يملك الهاتف مفتاحًا بعد. اسحب للأسفل للتحقق مرة أخرى.</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>هذا الهاتف في مجموعة أُنشئت قبل الإصدار 0.6، وهذا الإصدار لم يعد يشغّلها. غادرها على هذا الهاتف، ثم أنشئ مجموعة جديدة أو انضم إلى واحدة. لا يُحذف شيء حتى تغادر.</translation>
     </message>
     <message>
         <source>Turn Internet off</source>
@@ -1951,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 ليس جهازًا من هذه المجموعة.</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>تغيير الجهاز الرئيسي للمجموعة في الطريق.</translation>
     </message>
@@ -1965,6 +1953,10 @@
     <message>
         <source>Also</source>
         <translation>أيضًا</translation>
+    </message>
+    <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>أوقف خطأ المجموعة على هذا الجهاز.</translation>
     </message>
     <message>
         <source>Ask the group's owner to let it have secrets.</source>
@@ -1987,6 +1979,10 @@
         <translation>تأكد من أن المحور يعمل ومتصل بالشبكة.</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>تحقّق من العنوان.</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>تحقق من الاتصال بالإنترنت؛ يعيد CBB المحاولة تلقائيًا.</translation>
     </message>
@@ -1997,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>متصل، لكن لا يوجد جهاز آخر من المجموعة متصل.</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>عدد الأيام منذ آخر لقاء لهذا الجهاز بمجموعته: %1.</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2071,6 +2071,14 @@
         <translation>على الجهاز الرئيسي، اقبل الجهاز بنفسك أو أزله أو أزل أحد المشرفَين.</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>أعد تشغيل هذا الجهاز. لمعرفة السبب، فعّل عرض تفاصيل الأخطاء في الإعدادات.</translation>
+    </message>
+    <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>فعّل ضبط التاريخ والوقت تلقائيًا على كليهما.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>أنشئ مجموعة أو انضم إلى واحدة.</translation>
     </message>
@@ -2085,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>المزامنة متوقفة على: %1.</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>التاريخ أو الوقت غير صحيح على هذا الجهاز أو على جهاز آخر من المجموعة.</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2105,6 +2117,14 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>لا ترسل المجموعة أي شيء إلى هذا الجهاز.</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>الجهاز الرئيسي للمجموعة %1 لا يستجيب.</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>لا تستطيع حواسيب المجموعة الأخرى العثور على هذا الحاسوب على هذه الشبكة.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2143,10 +2163,6 @@
         <translation>النفق إلى المحور %1 لا يمر.</translation>
     </message>
     <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>لم يلتقِ هذا الحاسوب بمجموعته على هذه الشبكة بعد.</translation>
-    </message>
-    <message>
         <source>This device and the group disagree about which device is the main one.</source>
         <translation>يختلف هذا الجهاز والمجموعة حول أيّ جهاز هو الرئيسي.</translation>
     </message>
@@ -2183,12 +2199,20 @@
         <translation>قد تحجب هذه الشبكة الأنفاق: فعّل «الشبكات الصارمة» على المحور.</translation>
     </message>
     <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>شغّله وصِله بهذه الشبكة.</translation>
+    </message>
+    <message>
         <source>Turn on Internet.</source>
         <translation>شغّل «الإنترنت».</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>
         <translation>شغّل جهازًا آخر من المجموعة.</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>شغّل جهازًا آخر من المجموعة. وإن كان هذا الجهاز قد أُزيل، فغادر المجموعة عليه.</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

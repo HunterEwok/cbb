@@ -2761,52 +2761,6 @@
         }
       }
     },
-    "The watch did not sign: the iPhone asked for something else.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم تُوقِّع الساعة: طلب iPhone شيئًا آخر."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El reloj no firmó: el iPhone pidió otra cosa."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השעון לא חתם: ה-iPhone ביקש משהו אחר."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घड़ी ने हस्ताक्षर नहीं किए: iPhone ने कुछ और माँगा।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Часы не подписали: iPhone попросил о другом."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saa haikutia sahihi: iPhone iliomba kitu kingine."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手表未签名：iPhone 请求的是其他操作。"
-          }
-        }
-      }
-    },
     "This watch is an admin of the group.": {
       "localizations": {
         "ar": {

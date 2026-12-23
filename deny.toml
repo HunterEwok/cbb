@@ -33,13 +33,6 @@ confidence-threshold = 0.9
 # One list for both workspaces, so a license only one of them uses is fine.
 unused-allowed-license = "allow"
 
-# The Mozilla roots as data, which rustls-platform-verifier takes only on
-# wasm32, a target no build of ours has: the graph counts every target, so
-# the crate is named here alone, under its data license.
-[[licenses.exceptions]]
-crate = "webpki-root-certs"
-allow = ["CDLA-Permissive-2.0"]
-
 [bans]
 # Two versions of one crate cost size, not safety (the crypto crates move between
 # majors slowly), so they are not reported.
@@ -50,10 +43,10 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-# The ESP32 firmware's esp-hal is pinned to a git commit (esp32/Cargo.toml), and so is
-# GotaTun with the changes that let it build for watchOS (Cargo.toml).
+# The ESP32 firmware's esp-hal is pinned to a git commit (esp32/Cargo.toml), and so is the
+# Ciphered Private Bus, the project's own (Cargo.toml).
 allow-git = [
-    "https://github.com/HunterEwok/gotatun",
+    "https://github.com/HunterEwok/ciphered-private-bus",
     "https://github.com/esp-rs/esp-hal",
     "https://github.com/esp-rs/esp-pacs.git",
     "https://github.com/esp-rs/esp-wifi-sys.git",

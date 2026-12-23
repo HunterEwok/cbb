@@ -4,6 +4,9 @@
 //! A mutex for the core: the standard library's with the std feature, a
 //! spin lock without it.
 
+#[cfg(feature = "std")]
+use spin as _;
+
 /// A mutual exclusion lock whose lock never fails: a thread that panicked
 /// while holding it leaves the data as it was.
 pub struct Mutex<T> {
@@ -31,5 +34,11 @@ impl<T> Mutex<T> {
         return self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         #[cfg(not(feature = "std"))]
         return self.inner.lock();
+    }
+}
+
+impl<T: Default> Default for Mutex<T> {
+    fn default() -> Mutex<T> {
+        Mutex::new(T::default())
     }
 }

@@ -118,9 +118,6 @@ struct Main {
     if (app.membership === undefined) {
       router.clear();
       router.replaceUrl({ url: 'pages/Start' });
-    } else if (app.isBefore06()) {
-      router.clear();
-      router.replaceUrl({ url: 'pages/Before06' });
     }
   }
 

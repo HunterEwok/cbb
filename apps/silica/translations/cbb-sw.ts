@@ -673,14 +673,6 @@
         <translation>Simu haikuweza kufuta ufunguo wake.</translation>
     </message>
     <message>
-        <source>The phone could not leave the group.</source>
-        <translation>Simu imeshindwa kuondoka kwenye kikundi.</translation>
-    </message>
-    <message>
-        <source>The phone could not read its group.</source>
-        <translation>Simu imeshindwa kusoma data ya kikundi chake.</translation>
-    </message>
-    <message>
         <source>The phone could not read its key.</source>
         <translation>Simu imeshindwa kusoma ufunguo wake.</translation>
     </message>
@@ -1159,10 +1151,6 @@
         <translation>%1 kati ya %2 mtandaoni</translation>
     </message>
     <message>
-        <source>A group from before 0.6</source>
-        <translation>Kikundi cha kabla ya 0.6</translation>
-    </message>
-    <message>
         <source>Add a device</source>
         <translation>Ongeza kifaa</translation>
     </message>
@@ -1305,10 +1293,6 @@
     <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>Simu bado haina ufunguo. Vuta chini ili kuangalia tena.</translation>
-    </message>
-    <message>
-        <source>This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.</source>
-        <translation>Simu hii iko katika kikundi kilichoundwa kabla ya 0.6, ambacho toleo hili halikiendeshi tena. Ondoka kwenye kikundi hicho kwenye simu hii, kisha unda kikundi kipya au ujiunge na kimoja. Hakuna kinachofutwa hadi uondoke.</translation>
     </message>
     <message>
         <source>Turn Internet off</source>
@@ -1951,6 +1935,10 @@
 <context>
     <name>WhySection</name>
     <message>
+        <source>%1 is not a device of this group.</source>
+        <translation>%1 si kifaa cha kikundi hiki.</translation>
+    </message>
+    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>Mabadiliko ya kifaa kikuu cha kikundi yako njiani.</translation>
     </message>
@@ -1965,6 +1953,10 @@
     <message>
         <source>Also</source>
         <translation>Pia</translation>
+    </message>
+    <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>Hitilafu imesimamisha kikundi kwenye kifaa hiki.</translation>
     </message>
     <message>
         <source>Ask the group's owner to let it have secrets.</source>
@@ -1987,6 +1979,10 @@
         <translation>Hakikisha kitovu kimewashwa na kiko mtandaoni.</translation>
     </message>
     <message>
+        <source>Check the address.</source>
+        <translation>Kagua anwani.</translation>
+    </message>
+    <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
         <translation>Angalia muunganisho wa intaneti; CBB hujaribu tena yenyewe.</translation>
     </message>
@@ -1997,6 +1993,10 @@
     <message>
         <source>Connected, but no other device of the group is online.</source>
         <translation>Imeunganishwa, lakini hakuna kifaa kingine cha kikundi kilicho mtandaoni.</translation>
+    </message>
+    <message>
+        <source>Days since this device last met its group: %1.</source>
+        <translation>Siku tangu kifaa hiki kikutane na kikundi chake mara ya mwisho: %1.</translation>
     </message>
     <message>
         <source>Devices on the local network cannot connect to this one: %1.</source>
@@ -2071,6 +2071,14 @@
         <translation>Kwenye kifaa kikuu, kikubali kifaa wewe mwenyewe, kiondoe, au mwondoe mmoja wa wasimamizi wawili.</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>Washa upya kifaa hiki. Ili kuona sababu, washa “Onyesha maelezo ya hitilafu”.</translation>
+    </message>
+    <message>
+        <source>Set the date and time to automatic on both.</source>
+        <translation>Weka tarehe na saa zijiweke kiotomatiki kwenye vyote viwili.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>Anzisha kikundi au ujiunge na kimoja.</translation>
     </message>
@@ -2085,6 +2093,10 @@
     <message>
         <source>Sync is off on: %1.</source>
         <translation>Usawazishaji umezimwa kwenye: %1.</translation>
+    </message>
+    <message>
+        <source>The date or time is wrong on this device or on another one of the group.</source>
+        <translation>Tarehe au saa si sahihi kwenye kifaa hiki au kwenye kifaa kingine cha kikundi.</translation>
     </message>
     <message>
         <source>The forwarder does not take this hub.</source>
@@ -2105,6 +2117,14 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>Kikundi hakitumi chochote kwa kifaa hiki.</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>Kifaa kikuu cha kikundi, %1, hakijibu.</translation>
+    </message>
+    <message>
+        <source>The group's other computers cannot find this one on this network.</source>
+        <translation>Kompyuta nyingine za kikundi haziwezi kuipata kompyuta hii kwenye mtandao huu.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2143,10 +2163,6 @@
         <translation>Handaki kwenda kitovu %1 halipiti.</translation>
     </message>
     <message>
-        <source>This computer has not met its group on this network.</source>
-        <translation>Kompyuta hii bado haijakutana na kikundi chake kwenye mtandao huu.</translation>
-    </message>
-    <message>
         <source>This device and the group disagree about which device is the main one.</source>
         <translation>Kifaa hiki na kikundi havikubaliani kuhusu kifaa kipi ni kikuu.</translation>
     </message>
@@ -2183,12 +2199,20 @@
         <translation>Mtandao huu unaweza kuzuia mahandaki: washa Mitandao mikali kwenye kitovu.</translation>
     </message>
     <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>Kiwashe na ukiunganishe kwenye mtandao huu.</translation>
+    </message>
+    <message>
         <source>Turn on Internet.</source>
         <translation>Washa Intaneti.</translation>
     </message>
     <message>
         <source>Turn on another device of the group.</source>
         <translation>Washa kifaa kingine cha kikundi.</translation>
+    </message>
+    <message>
+        <source>Turn on another device of the group. If this device was removed, leave the group on it.</source>
+        <translation>Washa kifaa kingine cha kikundi. Ikiwa kifaa hiki kiliondolewa, ondoka kwenye kikundi juu yake.</translation>
     </message>
     <message>
         <source>Turn on the group's other devices.</source>

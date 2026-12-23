@@ -97,4 +97,11 @@ func TestCollectRefuses(t *testing.T) {
 	if _, _, err := Collect([]string{filepath.Join(t.TempDir(), "gone")}); err == nil {
 		t.Error("collected a path that is not there")
 	}
+	twice := t.TempDir()
+	if err := os.WriteFile(filepath.Join(twice, "a"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Collect([]string{twice, twice}); err == nil || !strings.Contains(err.Error(), "two files would be") {
+		t.Errorf("one folder twice: %v", err)
+	}
 }

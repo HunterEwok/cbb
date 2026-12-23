@@ -73,7 +73,7 @@ typedef struct _cbb_api_v1_CommandSendResult {
     /* Why the target refused or could not be reached; never the target's
  rule (it stays in the target's log). */
     char *reason;
-    /* For a refusal, the word of the message catalogue (cbb_core::wire::why,
+    /* For a refusal, the word of the message catalogue (cbb_core::refusal,
  docs/reference/errors.md, "Refused commands"), from which the app gives
  its own advice and keeps the reason for the log and the details; empty
  when the target gave none, and the app shows the reason. */

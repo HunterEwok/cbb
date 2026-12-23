@@ -53,8 +53,6 @@
     <string name="away_waits">सिंक बंद रहने तक इंटरनेट रुका रहता है</string>
     <string name="back">वापस</string>
     <string name="badge_hub">हब</string>
-    <string name="before06_body">यह फ़ोन 0.6 से पहले बने समूह में है, जिसे यह संस्करण अब नहीं चलाता। इस फ़ोन पर उससे बाहर निकलें, फिर नया समूह बनाएँ या किसी में शामिल हों। जब तक आप बाहर नहीं निकलते, कुछ भी नहीं हटता।</string>
-    <string name="before06_title">0.6 से पहले का समूह</string>
     <string name="bug_allow">अनुमति दें</string>
     <string name="bug_always">हमेशा अनुमति दें</string>
     <string name="bug_broke_restarted">CBB में कुछ टूट गया। यह फिर से शुरू हो गया।</string>
@@ -84,7 +82,6 @@
     <string name="change_root_waiting_body">मुख्य डिवाइस का एक बदलाव पहले से रास्ते में है, और उसके सारे रिकॉर्ड अभी नहीं आए हैं। पहले अपने डिवाइस से जुड़ें; उसके ऊपर तभी लिखें जब वह बदलाव कभी नहीं आएगा, जैसे कि उसे करने वाला फ़ोन खो गया हो।</string>
     <string name="change_root_who_stays">समूह में कौन रहेगा</string>
     <string name="channel_events">समूह की घटनाएँ</string>
-    <string name="channel_push">ऐप बंद होने पर</string>
     <string name="channel_sync">आपके कंप्यूटरों के साथ सिंक हो रहा है</string>
     <string name="close">बंद करें</string>
     <string name="close_tip">सुझाव बंद करें</string>
@@ -133,7 +130,6 @@
     <string name="error_no_nfc">इस फ़ोन में न NFC है, न ऐसा USB पोर्ट जिसमें YubiKey लगे।</string>
     <string name="error_no_screen">CBB स्क्रीन पर नहीं था, इसलिए वह आपकी फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक नहीं माँग सका। CBB खोलें और फिर से कोशिश करें।</string>
     <string name="error_no_screen_lock">पहले इस फ़ोन पर स्क्रीन लॉक लगाएँ: समूह की कुंजियों को इसकी ज़रूरत है।</string>
-    <string name="error_no_window">इस नेटवर्क पर आपके समूह का कोई डिवाइस छह अंक नहीं दिखा रहा है। समूह के किसी फ़ोन पर + टैप करें, या कंप्यूटर पर डिवाइस जोड़ें चुनें, फिर से कोशिश करें।</string>
     <string name="error_not_admin">केवल एडमिन फ़ोन ही यह कर सकता है।</string>
     <string name="error_not_authenticated">फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक की पुष्टि नहीं हुई, इसलिए कुछ नहीं बदला।</string>
     <string name="error_not_confirmed">कंप्यूटर जुड़ गया पर उसने पुष्टि नहीं की। उस पर cbb status देखें।</string>
@@ -145,7 +141,6 @@
     <string name="error_rootless">यह कंप्यूटर बिना रूट के इंस्टॉल है, इसलिए इसका कोई भी प्रोग्राम इसकी कुंजियाँ पढ़ सकता है। यह कभी एडमिन नहीं बन सकता।</string>
     <string name="error_timed_out">पाँच मिनट में किसी फ़ोन ने कोड स्कैन नहीं किया। दोबारा कोशिश करें।</string>
     <string name="error_too_many_codes">बहुत सारे ग़लत कोड। नए कोड के साथ दोबारा कोशिश करें।</string>
-    <string name="error_two_windows">आपके समूह के दो डिवाइस एक साथ छह अंक दिखा रहे हैं। उनमें से एक पर डिवाइस जोड़ें बंद करें, फिर से कोशिश करें।</string>
     <string name="error_unavailable_here">यह फ़ोन अभी ऐसा नहीं कर सकता।</string>
     <string name="error_unreachable">कंप्यूटर तक नहीं पहुँच सका। क्या वह इस फ़ोन वाले नेटवर्क पर है, और क्या उसका फ़ायरवॉल CBB को आने देता है?</string>
     <string name="error_wrong_code">कोड मेल नहीं खाया। कंप्यूटर पर cbb pair फिर से चलाएँ और नया कोड स्कैन करें।</string>
@@ -365,9 +360,6 @@
     <string name="period_overdue">इंटरनेट से सिंक के लिए समूह की कुंजियों की अवधि समाप्त हो गई है: जब तक यह फ़ोन मुख्य डिवाइस की कुंजी से उन्हें नवीनीकृत नहीं करता, उसका रिले और हब किसी डिवाइस को नहीं लेते।</string>
     <string name="privacy_policy">गोपनीयता नीति</string>
     <string name="push_copy">कॉपी करें</string>
-    <string name="push_event_removed">आपके समूह से एक डिवाइस हटाया गया। जाँचने के लिए ऐप खोलें।</string>
-    <string name="push_event_root">आपके समूह का मुख्य डिवाइस बदल गया। जाँचने के लिए ऐप खोलें।</string>
-    <string name="push_event_stopped">आपका समूह रुक गया। जाँचने के लिए ऐप खोलें।</string>
     <string name="push_no_distributor">कोई UnifiedPush वितरक इंस्टॉल नहीं है। ऐप बंद होने पर सूचना पाने के लिए एक इंस्टॉल करें, जैसे ntfy।</string>
     <string name="push_note">एक सीलबंद सूचना आपके फ़ोन की पुश सेवा से होकर जाती है; इसे केवल यही फ़ोन खोलता है, और न वह सेवा न CBB की सेवा आपकी कॉपी देखती है। वे इस फ़ोन का पुश टोकन, भेजने वाले डिवाइस का पता और समय जानती हैं।</string>
     <string name="push_problem">ऐप बंद रहने पर सूचनाएँ सेट नहीं हो सकीं।</string>
@@ -591,10 +583,14 @@
     <string name="why_also">और</string>
     <string name="why_away_off_d">इंटरनेट चालू करें।</string>
     <string name="why_away_off_t">इस नेटवर्क पर समूह का कोई डिवाइस नहीं है।</string>
+    <string name="why_broken_d">यह डिवाइस रीस्टार्ट करें। कारण देखने के लिए “त्रुटि का विवरण दिखाएँ” चालू करें।</string>
+    <string name="why_broken_t">एक त्रुटि ने इस डिवाइस पर समूह को रोक दिया।</string>
     <string name="why_change_arriving_d">बदलाव आने तक इस डिवाइस को समूह के दूसरे डिवाइसों के पास चालू रखें।</string>
     <string name="why_change_arriving_t">समूह के मुख्य डिवाइस का बदलाव आ रहा है।</string>
     <string name="why_checkpoint_stuck_d">समूह के दूसरे डिवाइस चालू करें।</string>
     <string name="why_checkpoint_stuck_t">मुख्य डिवाइस के रिकॉर्ड ऐसे रिकॉर्ड की प्रतीक्षा कर रहे हैं जिन्हें किसी डिवाइस ने आगे नहीं भेजा।</string>
+    <string name="why_clock_off_d">दोनों पर तारीख और समय को अपने-आप सेट होने पर रखें।</string>
+    <string name="why_clock_off_t">इस डिवाइस पर या समूह के किसी दूसरे डिवाइस पर तारीख या समय गलत है।</string>
     <string name="why_copy_waits_t">एक कॉपी तब तक प्रतीक्षा करती है जब तक यह डिवाइस न जान ले कि उसे किस डिवाइस ने भेजा।</string>
     <string name="why_devices_muted_t">म्यूट: %1$s।</string>
     <string name="why_devices_offline_t">ऑफ़लाइन: %1$s।</string>
@@ -605,6 +601,8 @@
     <string name="why_forwarder_down_t">फ़ॉरवर्डर इस हब को स्वीकार नहीं कर रहा।</string>
     <string name="why_frozen_d">समूह के मालिक से इसके अधिकार लौटाने को कहें।</string>
     <string name="why_frozen_t">भरोसेमंद डिवाइस के रूप में इस डिवाइस के अधिकार रोके गए हैं।</string>
+    <string name="why_host_silent_d">उसे चालू करें और इस नेटवर्क से जोड़ें।</string>
+    <string name="why_host_silent_t">समूह का मुख्य डिवाइस %1$s जवाब नहीं दे रहा।</string>
     <string name="why_hub_not_met_d">हब चालू रहते इसे एक बार हब के लोकल नेटवर्क से जोड़ें: फिर यह कहीं से भी हब तक पहुँचेगा।</string>
     <string name="why_hub_not_met_t">इंटरनेट चालू है, पर यह डिवाइस अभी तक हब के लोकल नेटवर्क से नहीं जुड़ा है।</string>
     <string name="why_hub_unreachable_d">जाँचें कि हब चालू है और ऑनलाइन है।</string>
@@ -615,15 +613,19 @@
     <string name="why_muted_t">यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>
     <string name="why_muted_until_t">यह डिवाइस %1$s तक म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>
     <string name="why_new_network_d">अगर आप इस नेटवर्क पर भरोसा करते हैं, तो इसे विश्वसनीय के रूप में चिह्नित करें।</string>
-    <string name="why_new_network_t">यह कंप्यूटर इस नेटवर्क पर अभी अपने समूह से नहीं मिला है।</string>
+    <string name="why_new_network_t">इस नेटवर्क पर समूह के दूसरे कंप्यूटर इस कंप्यूटर को नहीं ढूँढ सकते।</string>
     <string name="why_newer_d">इस डिवाइस पर CBB अपडेट करें।</string>
     <string name="why_newer_t">समूह में नए संस्करण के रिकॉर्ड हैं।</string>
     <string name="why_no_hub_d">ऐप में अपने किसी कंप्यूटर के पेज पर उसे हब बनाएँ।</string>
     <string name="why_no_hub_t">इंटरनेट चालू है, पर समूह में कोई हब नहीं है।</string>
+    <string name="why_no_proof_d">पता जाँचें।</string>
+    <string name="why_no_proof_t">%1$s इस समूह का डिवाइस नहीं है।</string>
     <string name="why_no_secrets_here_d">समूह के मालिक से कहें कि वह इसे सीक्रेट पाने दे।</string>
     <string name="why_no_secrets_here_t">समूह इस डिवाइस को सीक्रेट नहीं भेजता।</string>
     <string name="why_not_in_group_d">समूह बनाएँ या किसी में शामिल हों।</string>
     <string name="why_not_in_group_t">यह डिवाइस किसी समूह में नहीं है।</string>
+    <string name="why_not_met_d">समूह का कोई दूसरा डिवाइस चालू करें। अगर इस डिवाइस को हटा दिया गया था, तो इस पर समूह छोड़ें।</string>
+    <string name="why_not_met_t">इस डिवाइस को अपने समूह से मिले इतने दिन हुए: %1$s।</string>
     <string name="why_nothing_here_d">समूह के मालिक से इसके अधिकार लौटाने को कहें।</string>
     <string name="why_nothing_here_t">समूह इस डिवाइस को कुछ नहीं भेजता।</string>
     <string name="why_ok">सब कुछ सिंक हो रहा है।</string>

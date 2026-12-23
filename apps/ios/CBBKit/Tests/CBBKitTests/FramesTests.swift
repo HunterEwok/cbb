@@ -31,5 +31,6 @@ final class FramesTests: XCTestCase {
         XCTAssertThrowsError(try ApiFrames.take(&zero))
         var huge = Data([0, 0x11, 0, 1])
         XCTAssertThrowsError(try ApiFrames.take(&huge)) { XCTAssertEqual($0 as? ApiFrames.Bad, ApiFrames.Bad(size: 0x110001)) }
+        XCTAssertEqual(ApiFrames.Bad(size: 7).description, "a frame of 7 bytes")
     }
 }

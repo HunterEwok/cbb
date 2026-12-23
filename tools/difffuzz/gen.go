@@ -218,28 +218,54 @@ func writeSeeds(dir, out string) error {
 			return err
 		}
 	}
-	if err := writeFormatSeeds(filepath.Join(filepath.Dir(dir), "format"), out); err != nil {
+	if err := writeSheetSeeds(filepath.Join(filepath.Dir(dir), "sheet", "vectors.json"), out); err != nil {
+		return err
+	}
+	if err := writeAnnouncementSeeds(filepath.Join(filepath.Dir(dir), "bus", "recognition.json"), filepath.Join(out, "announcement")); err != nil {
 		return err
 	}
 	return writeAPISeeds(dir, filepath.Join(out, "api"), base)
 }
 
-// writeFormatSeeds writes the seeds of the 0.6 readers' targets from the
-// vectors of testdata/format: sheet (each sheet's text and QR code, and the
-// inputs read and refused), yubikey_object (the objects sealed and
-// refused), command (the commands and orders of wave4.json), welcome_fields (the Welcome a good tag covers) and
-// welcome_parts (that Welcome with its length in front, then the `records`
-// frame of frames.json once for each part it announces, each with a step
-// of one second and its length; the target tries them in both orders).
-func writeFormatSeeds(dir string, out string) error {
-	load := func(name string, v any) error {
-		b, err := os.ReadFile(filepath.Join(dir, name))
-		if err != nil {
+// writeAnnouncementSeeds writes the seeds of the announcements' reader from
+// the vectors at path: a line with the name, then a TXT record with the
+// version and the marks.
+func writeAnnouncementSeeds(path, out string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var v struct {
+		Marks []struct{ Name, Text string } `json:"marks"`
+	}
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		return err
+	}
+	for i, m := range v.Marks {
+		if len(m.Text) != 64 {
+			return fmt.Errorf("%s: marks of %d characters", path, len(m.Text))
+		}
+		// Each string of a TXT record has its length before it.
+		seed := []byte(m.Name + "\n" + "\x03v=3" + "\x42m=" + m.Text)
+		if err := os.WriteFile(filepath.Join(out, fmt.Sprint(i+1)), seed, 0o644); err != nil {
 			return err
 		}
-		return json.Unmarshal(b, v)
 	}
-	var sheet struct {
+	return nil
+}
+
+// writeSheetSeeds writes the seeds of the recovery sheet's readers from the
+// vectors at path: sheet (each sheet's text and QR code, and the inputs read
+// and refused) and yubikey_object (the objects sealed and refused).
+func writeSheetSeeds(path, out string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var v struct {
 		Take []struct {
 			Text string `json:"text"`
 			QR   string `json:"qr"`
@@ -251,90 +277,24 @@ func writeFormatSeeds(dir string, out string) error {
 			Refuse []struct{ Object string } `json:"refuse"`
 		} `json:"yubikey"`
 	}
-	var msgs struct {
-		Parts struct {
-			Tag []struct{ Welcome string } `json:"tag"`
-		} `json:"welcome_parts"`
-	}
-	var frames struct {
-		Take []struct {
-			Name  string `json:"name"`
-			Frame string `json:"frame"`
-		} `json:"take"`
-	}
-	var wave4 struct {
-		Commands []struct{ Envelope string } `json:"commands"`
-		Orders   []struct{ Orders string }   `json:"orders"`
-	}
-	for name, v := range map[string]any{"sheet.json": &sheet, "messages3.json": &msgs, "frames.json": &frames, "wave4.json": &wave4} {
-		if err := load(name, v); err != nil {
-			return err
-		}
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
 	}
 	seeds := map[string][][]byte{}
 	add := func(target string, b []byte) { seeds[target] = append(seeds[target], b) }
-	for _, t := range sheet.Take {
+	for _, t := range v.Take {
 		add("sheet", []byte(t.Text))
 		add("sheet", []byte(t.QR))
 	}
-	for _, t := range sheet.Read {
+	for _, t := range append(v.Read, v.Refuse...) {
 		add("sheet", []byte(t.Input))
 	}
-	for _, t := range sheet.Refuse {
-		add("sheet", []byte(t.Input))
-	}
-	for _, o := range append(sheet.Yubi.Take, sheet.Yubi.Refuse...) {
+	for _, o := range append(v.Yubi.Take, v.Yubi.Refuse...) {
 		b, err := hex.DecodeString(o.Object)
 		if err != nil {
 			return err
 		}
 		add("yubikey_object", b)
-	}
-	for _, c := range wave4.Commands {
-		b, err := hex.DecodeString(c.Envelope)
-		if err != nil {
-			return err
-		}
-		add("command", b)
-	}
-	for _, o := range wave4.Orders {
-		b, err := hex.DecodeString(o.Orders)
-		if err != nil {
-			return err
-		}
-		add("command", b)
-	}
-	var part []byte
-	for _, f := range frames.Take {
-		if f.Name == "records" {
-			b, err := hex.DecodeString(f.Frame)
-			if err != nil {
-				return err
-			}
-			part = b
-		}
-	}
-	if part == nil {
-		return errors.New("frames.json has no records frame")
-	}
-	for _, t := range msgs.Parts.Tag {
-		if t.Welcome == "" {
-			continue
-		}
-		w, err := hex.DecodeString(t.Welcome)
-		if err != nil {
-			return err
-		}
-		add("welcome_fields", w)
-		for n := 0; n <= 3; n++ {
-			b := []byte{byte(len(w) >> 8), byte(len(w))} //nolint:gosec // G115: generated test parts far below their fields' widths
-			b = append(b, w...)
-			for range n {
-				b = append(b, 1, byte(len(part)>>16), byte(len(part)>>8), byte(len(part))) //nolint:gosec // G115: generated test parts far below their fields' widths
-				b = append(b, part...)
-			}
-			add("welcome_parts", b)
-		}
 	}
 	for target, list := range seeds {
 		if err := os.MkdirAll(filepath.Join(out, target), 0o755); err != nil {
@@ -350,9 +310,8 @@ func writeFormatSeeds(dir string, out string) error {
 }
 
 // writeAPISeeds writes the seeds of the cargo fuzz target api, requests to
-// the core's entry point (docs/core-api.md): the version, each body of the
-// corpus's seeds of a kind parse_body reads, and a few invitations'
-// shapes for read_invite.
+// the core's entry point (docs/core-api.md): the version, and each body of
+// the corpus's seeds of a kind parse_body reads.
 func writeAPISeeds(dir, out string, base []Case) error {
 	var reqs [][]byte
 	add := func(op string, args any) error {
@@ -373,12 +332,6 @@ func writeAPISeeds(dir, out string, base []Case) error {
 		}
 		bodies[c.Kind]++
 		if err := add("parse_body", map[string]any{"kind": c.Kind, "body": c.Body}); err != nil {
-			return err
-		}
-	}
-	// Invitations: a few shapes, the corpus's mutations do the rest.
-	for _, text := range []string{"cbb://join#", "cbb://join#oA", "cbb://join#pAFQ", "cbb://invite#e30"} {
-		if err := add("read_invite", map[string]string{"text": text}); err != nil {
 			return err
 		}
 	}

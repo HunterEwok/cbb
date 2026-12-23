@@ -33,7 +33,7 @@ const (
 	OpKeySign = "key-sign"
 	// OpSeal seals a secret with the TPM or the Secure Enclave
 	// (group.Sealer); the request and the answer are a Sealed, the
-	// answer with no blob where secrets stay in files.
+	// answer with no blob and its reason where nothing sealed it.
 	OpSeal = "seal"
 	// OpUnseal opens what seal sealed; the request and the answer are a
 	// Sealed.
@@ -41,11 +41,15 @@ const (
 )
 
 // Sealed is a secret and the blob the hardware sealed it in, as the state
-// files keep it: key_tpm or key_se.
+// files keep it: key_tpm or key_se. Reason says, when seal gave no blob,
+// which case it is (group.TPMOff and the ones after it), and Why what failed,
+// if anything did.
 type Sealed struct {
 	Secret []byte          `json:"secret,omitempty"`
 	TPM    *tpmkey.Blob    `json:"tpm,omitempty"`
 	SE     json.RawMessage `json:"se,omitempty"`
+	Reason string          `json:"reason,omitempty"`
+	Why    string          `json:"why,omitempty"`
 }
 
 // Key is a device key that hardware holds: where the identity file keeps it,
@@ -92,8 +96,12 @@ func seal(req *control.Message) (*control.Message, error) {
 		return nil, errors.New("a sealing request that is not understood")
 	}
 	b, err := group.Sealer{}.Seal(r.Secret)
-	if err != nil || b == nil {
-		return answer(Sealed{})
+	if err != nil {
+		return answer(Sealed{Reason: group.TPMFailed, Why: err.Error()})
+	}
+	if b == nil {
+		reason, why := group.WhyNotSealed()
+		return answer(Sealed{Reason: reason, Why: why})
 	}
 	return answer(Sealed{TPM: b.TPM, SE: b.SE})
 }

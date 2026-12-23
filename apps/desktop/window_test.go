@@ -612,39 +612,6 @@ func (w *window) admin(t *testing.T) {
 		t.Errorf("make it a hub ran %q", r)
 	}
 
-	// On this computer, a hub, the tunnel's disguise and the forwarder
-	// change and keep the rest.
-	w.svc.mu.Lock()
-	w.svc.status.Away = &control.Away{Hub: true, Forwarder: &control.Forwarder{Endpoint: "198.51.100.20:8764", Registered: true}}
-	w.svc.mu.Unlock()
-	defer func() {
-		w.svc.mu.Lock()
-		w.svc.status.Away = nil
-		w.svc.mu.Unlock()
-	}()
-	// Strict networks, in Settings as on the Mac: a plain hub has both
-	// switches off, and the one for networks that let only the web through
-	// waits for the other.
-	w.wait(`$q('[data-strict="vpn"]') && !$q('[data-strict="vpn"]').checked && $q('[data-strict="web"]').disabled`)
-	w.eval(`$click("#settings")`, nil)
-	w.eval(`$click('[data-strict="vpn"]')`, nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("next time they are on this hub's local network")`)
-	w.eval(`$click("#confirm-ok")`, nil)
-	w.wait(`$q("#message").textContent === "The hub's settings are saved."`)
-	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no", "-obfuscate", "-no-vless"}}) {
-		t.Errorf("the disguise ran %q", r)
-	}
-	// The forwarder is the project's; the user's own takes its address and key.
-	w.wait(`$q('[data-server="forwarder-project"]').getAttribute("aria-checked") === "true" && !$q('[data-server="forwarder-own"]').disabled`)
-	w.eval(`$click('[data-server="forwarder-own"]')`, nil)
-	w.wait(`$q("#confirm").open && !$q("#confirm-input").hidden`)
-	w.eval(`$q("#confirm-input").value = " 203.0.113.9:8764   KEY "; $click("#confirm-ok")`, nil)
-	w.eval(`$settled()`, nil)
-	r := ran()
-	if !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no", "-no-obfuscate", "-no-vless", "-forwarder", "203.0.113.9:8764", "-forwarder-key", "KEY"}}) {
-		t.Errorf("the forwarder ran %q", r)
-	}
-
 	// The group's blind relay, which the main device picks: the project's,
 	// after the person read what a relay learns.
 	w.wait(`!$q('[data-server="relay-project"]').disabled && $q('[data-server="relay-off"]').getAttribute("aria-checked") === "true"`)
@@ -652,44 +619,24 @@ func (w *window) admin(t *testing.T) {
 	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("relay cannot read it")`)
 	w.eval(`$click("#confirm-ok")`, nil)
 	w.eval(`$settled()`, nil)
-	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "relay", "default", "-yes"}}) {
+	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "relay", "default"}}) {
 		t.Errorf("the project's relay ran %q", r)
-	}
-
-	// A hub with AmneziaWG turns VLESS on with the second switch. The
-	// window refreshes with Settings closed.
-	w.svc.mu.Lock()
-	w.svc.status.Away = &control.Away{Hub: true, Obfuscated: true, Forwarder: &control.Forwarder{Endpoint: "198.51.100.20:8764", Registered: true}}
-	w.svc.mu.Unlock()
-	w.eval(`$q("#settings-dialog").close(); true`, nil)
-	w.wait(`$q('[data-strict="vpn"]').checked`)
-	w.eval(`$click("#settings")`, nil)
-	w.wait(`$q('[data-strict="vpn"]').checked && !$q('[data-strict="web"]').disabled && !$q('[data-strict="web"]').checked`)
-	w.eval(`$click('[data-strict="web"]')`, nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("over VLESS")`)
-	w.eval(`$click("#confirm-ok")`, nil)
-	// The message is still the one of the switch above, so wait for the run.
-	w.eval(`$settled()`, nil)
-	r = ran()
-	if !reflect.DeepEqual(r, [][]string{{"global", "hub", "-keep", "-firewall", "no", "-vless"}}) {
-		t.Errorf("VLESS on ran %q", r)
 	}
 
 	// A network where this computer has not met its group: the user names
 	// it home from the window, as cbb network does, without a terminal.
 	w.svc.mu.Lock()
-	w.svc.status.Away = nil
+	w.svc.status.Away = &control.Away{Hub: true}
 	w.svc.status.Why = []control.WhyReason{{Code: "new_network", Level: "stop", Devices: []string{"mac"}}}
 	w.svc.mu.Unlock()
 	defer func() {
 		w.svc.mu.Lock()
-		w.svc.status.Why = nil
+		w.svc.status.Away, w.svc.status.Why = nil, nil
 		w.svc.mu.Unlock()
 	}()
-	// The window refreshes only with no dialog open: the hub's switches
-	// going away shows it has read the new status.
-	w.eval(`$q("#settings-dialog").close(); true`, nil)
-	w.wait(`!$q('[data-strict="vpn"]')`)
+	// The window refreshes only with no dialog open: the badge shows it has
+	// read the new status.
+	w.wait(`!$q("#away-badge").hidden`)
 	w.eval(`$click("#advanced-why")`, nil)
 	w.wait(`$q("[data-local-network]") && !$q("[data-local-network]").disabled && !$q("#why-list").textContent.includes("sudo")`)
 	w.eval(`$click("[data-local-network]")`, nil)

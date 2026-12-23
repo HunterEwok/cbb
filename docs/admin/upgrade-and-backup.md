@@ -47,9 +47,13 @@ directories.
 |---|---|---|
 | **Recovery key** (recovery sheet or YubiKey) | **Yes (required)** | Only the recovery key can move the group to a new main device if the current main device is lost; it is shown once at group creation and stored on no device |
 | **Main phone** | No | Its main key lives in security hardware (Secure Enclave, Android Keystore, OP-TEE, or HUKS) and cannot be exported; keep the recovery key and another device in the group instead |
-| **Main computer** (`cbb new`) | Optional (encrypted, file keys only) | Hardware-backed keys (TPM 2.0 or Mac Secure Enclave) cannot move to another machine; keeping the recovery key and another device in the group is safer than restoring a state backup |
+| **Main computer** (`cbb new`) | No | Its group does not take it back from an older copy; keep the recovery key and another device in the group instead |
 | **Admin or ordinary member** | No | Pairing a replacement device is faster and avoids copying keys or creating conflicting signed histories |
 | **Forwarder or blind relay** | **Yes** (key file and `.env`) | A new server key requires updating every hub or group that pins it; see [Running your own servers: updating](self-hosting.md#updating) |
+
+Leave the folder `bus` of the state directory out of every backup: it holds the group's records, and a
+device that goes on from older ones looks to its group like a copied key and is stopped. On a Mac,
+Time Machine skips it by itself.
 
 State directory paths for each operating system are listed in
 [Devices, ports and files: files and logs](../reference/devices.md#files-and-logs). If you back up
@@ -58,13 +62,8 @@ a device's state directory, follow these rules:
 - **Stop the service first and encrypt the backup.** Anyone who reads file-backed keys from a
   backup can impersonate that device until an admin removes it from the group.
 - **Do not copy hardware-bound keys to another machine.** Keys stored in a TPM 2.0 (Linux or
-  Windows) or a Mac Secure Enclave are bound to that hardware and cannot load on another computer;
-  the service refuses to start if its identity was copied from another machine.
-- **Do not restore an outdated backup of a main device or admin.** If a main computer or admin
-  computer signs new group records after a backup is taken and is later restored to that older
-  backup, it can sign a conflicting history (`two_histories`). That conflict pauses the group until
-  the main device resolves it (`sudo cbb resolve` on a main computer, or through the alert on the
-  main phone).
+  Windows) or a Mac Secure Enclave are bound to that hardware and cannot load on another computer:
+  the service there runs, says that it cannot open its saved group, and exchanges nothing.
 
 ### Keep a second device and a second admin
 
@@ -83,7 +82,7 @@ a device's state directory, follow these rules:
 | Situation | What to do |
 |---|---|
 | A device was reinstalled or replaced | Remove the old device (`sudo cbb remove NAME`, or **Remove** in the app), then pair the replacement as a new device |
-| A computer with file-backed keys was restored from backup | Start the service; it rejoins with its existing keys as long as it was not removed. If it was a main computer or admin restored from an older backup and `cbb status` reports two histories, run `sudo cbb resolve` on the main device |
+| A computer was restored from a backup | Remove the old device (`sudo cbb remove NAME`, or **Remove** in the app), then pair the computer as a new device |
 | The main device is lost and another device remains in the group | Move the group using the recovery key: on a remaining phone, open **Settings > Move the group to this phone**; on a remaining computer, run `sudo cbb recovery -leave LOST-DEVICE` (add `-yubikey` for a YubiKey) or choose **Move the group to this Mac** / **Move the group to this computer** in the desktop app |
 | The main device is lost and you have no recovery key (or no other device remains) | The group cannot be moved; leave the old group on any remaining devices (`sudo cbb leave` or **Leave the group** in the app), create a new group, and pair your devices again |
 | An OpenWrt router was upgraded | A standard `sysupgrade` keeps the install and keys in `/etc/cbb/state`; after an attended sysupgrade (ASU or `owut`), re-run the install command and your keys remain intact |
@@ -112,5 +111,5 @@ Requirements and behavior:
   5 minutes before switching to a client. Devices that connect over the internet that have already met the new hub (on the local network
   or through a blind relay) switch automatically; devices that connect over the internet that have never met the new hub
   connect to it once they connect once to its local network or at the group's relay ([Command reference](../reference/cli.md),
-  [Protocol](../protocol.md), section 11, "Moving the hub").
+  [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11, "Moving the hub").
 - Never copy a hub's state directory onto another computer.

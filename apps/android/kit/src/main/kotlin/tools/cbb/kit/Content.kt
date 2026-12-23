@@ -3,7 +3,7 @@
 
 package tools.cbb.kit
 
-/** Why the content of a copy of images or files is not taken (docs/protocol.md, section 4, "Content"). */
+/** Why the content of a copy of images or files is not taken (docs/protocol.md, section 4). */
 object Content {
     class TooLarge(val size: Long, val limit: Long) : Exception("the copy is $size bytes, more than the limit of $limit")
 

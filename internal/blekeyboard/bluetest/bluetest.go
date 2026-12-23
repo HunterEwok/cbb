@@ -114,6 +114,14 @@ func (f *BlueZ) Connect(t testing.TB) *dbus.Conn {
 	return c
 }
 
+// Leave takes bluetoothd off the bus, as when it stops or restarts.
+func (f *BlueZ) Leave(t testing.TB) {
+	t.Helper()
+	if _, err := f.conn.ReleaseName(bluezBus); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // SetPowered turns the adapter on or off.
 func (f *BlueZ) SetPowered(on bool) {
 	f.mu.Lock()

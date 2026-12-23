@@ -112,7 +112,6 @@ New member and admin keys of this device go into its TPM.	Новые ключи 
 CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network.	CBB использует TCP-порт %s вместо 8764. Если брандмауэр в сети ограничивает входящие подключения, разрешите TCP %s из локальной сети.
 the uinput helper did not start; see journalctl -u cbb-uinput	помощник uinput не запустился; см. journalctl -u cbb-uinput
 the desktop agent of %s did not start again; it starts at their next login	агент рабочего стола %s не перезапустился; он запустится при следующем входе этого пользователя
-cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow не удалось; выполните sudo cbb global allow, когда служба заработает.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB работает на TCP-порту %s. Удалить: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	Дальше: откройте окно сопряжения на устройстве группы, затем запустите здесь sudo -u cbb %s pair -code и введите шесть цифр, которые оно показывает.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB удалён. Его ключи остаются в %s/cbb для переустановки; --purge удаляет и их.
@@ -133,7 +132,6 @@ the service did not answer within 40 s: %s	служба не ответила з
 see logread -e cbb	см. logread -e cbb
 CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/uninstall.sh	CBB работает на TCP-порту %s, в зоне lan. Удалить: sh /usr/share/cbb/uninstall.sh
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	Attended sysupgrade (ASU, owut) не переносит пакеты не из лент OpenWrt: после такого обновления установите CBB ещё раз.
-Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	Дальше: откройте окно сопряжения на устройстве группы, затем запустите здесь cbb pair -code -name router и введите шесть цифр, которые оно показывает.
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	CBB удалён. Его ключи остаются в /etc/cbb для переустановки; --purge удаляет и их.
 This device is in no group yet. On a phone of the group, tap Add a device and scan the code shown here (--no-pair skips this).	Это устройство пока не в группе. На телефоне из группы нажмите «Добавить устройство» и отсканируйте код, показанный здесь (--no-pair пропускает это).
 could not record how CBB was installed; cbb update takes it as get.sh	не удалось записать, как установлен CBB; cbb update будет считать, что через get.sh
@@ -187,7 +185,7 @@ narrowing %s	ограничение доступа к %s
 allowing cbb in Windows Firewall	разрешение cbb в брандмауэре Windows
 the local subnet	локальной подсети
 the local subnet and 100.64.0.0/10	локальной подсети и 100.64.0.0/10
-CBB also adds an outbound rule that keeps its service on the local network and, with cbb global on, its group's servers.	CBB также добавляет исходящее правило, которое ограничивает его службу локальной сетью, а с cbb global on ещё и серверами его группы.
+CBB also adds an outbound rule that keeps its service on the local network.	CBB также добавляет исходящее правило, которое ограничивает его службу локальной сетью.
 keeping the service on the local network	ограничение службы локальной сетью
 starting the service	запуск службы
 starting the agent with every sign-in	запуск агента при каждом входе
@@ -200,8 +198,6 @@ adding CBB to the Start menu	добавление CBB в меню «Пуск»
 registering the uninstaller	регистрация программы удаления
 waiting for the service	ожидание службы
 the service does not answer; its log is %s	служба не отвечает; её журнал: %s
-writing the outbound rule for what the service reaches now	запись исходящего правила для адресов, к которым служба обращается сейчас
-cbb global allow exited with %s	cbb global allow завершился с кодом %s
 recording how CBB was installed	запись способа установки CBB
 Could not record how CBB was installed; cbb update takes it as get.ps1.	Не удалось записать, как установлен CBB; cbb update будет считать, что через get.ps1.
 setting automatic updates	настройка автообновлений

@@ -268,7 +268,7 @@ describe('the app\'s steps with a YubiKey', () => {
   it('seals the new group\'s recovery key on the card, which ends the creation', async () => {
     const answered = [];
     let answer = () => ({ done: {} });
-    const a = onScript({ processAnswer: (r) => { answered.push(r.card); return answer(); }, processClose: () => ({ done: {} }) }, Membership.of06('01', 'g', true));
+    const a = onScript({ processAnswer: (r) => { answered.push(r.card); return answer(); }, processClose: () => ({ done: {} }) }, Membership.of('01', 'g', true));
     assert.strictEqual(await a.sealOnCard(context, '123456'), '');
     a.creating = 'p1';
     usb.devices = [ccid(BULK)];
@@ -292,7 +292,7 @@ describe('the app\'s steps with a YubiKey', () => {
       processOpen: () => ({ processOpen: { process: 'c1', state: { process: 'c1', needKey: {} } } }),
       processAnswer: () => answer(),
       processClose: (r) => { closed.push(r.process); return { done: {} }; },
-    }, Membership.of06('01', 'g', false));
+    }, Membership.of('01', 'g', false));
     usb.devices = [ccid(BULK)];
     assert.strictEqual(await a.openCard(context, '123456'), true);
     assert.strictEqual(a.changing, 'c1');

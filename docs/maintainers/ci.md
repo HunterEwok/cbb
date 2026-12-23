@@ -28,13 +28,12 @@ areas skip their jobs while `ci-ok` still counts them as passed. The jobs are:
 - **test and build (macOS), homebrew, Mac app** (`buildmac`): runs `CBBKit` tests, `go test -race`, macOS release builds with ad hoc hardened-runtime signing and hook
   checks, Homebrew formula install test (`packaging/homebrew/formula.sh`), Mac app tests and
   unsigned `.pkg` install/uninstall test, and iOS Rust core build.
-- **test (linux/mips under qemu)** and **cbb for MIPS (no tunnel)** (`rustmips`): big-endian and
-  little-endian softfloat MIPS Go tests under QEMU and Rust router builds without the tunnel.
+- **test (linux/mips under qemu)** and **cbb for MIPS** (`rustmips`): big-endian and
+  little-endian softfloat MIPS Go tests under QEMU and Rust router builds.
 - **test (freebsd)** and **OpenWrt**: FreeBSD tests inside a VM and OpenWrt rootfs and apk feed
   install/remove tests (`tools/e2e/openwrt.sh`).
-- **upgrade from the last release**: tests upgrading from the previous release (`tools/e2e/upgrade.sh`).
-- **mdns with avahi**, **e2e**, and **desktop clipboards**: real-socket mDNS tests beside
-  `avahi-daemon`, three-member Docker e2e tests (`tools/e2e/e2e.sh`), and Wayland (headless sway)
+- **mdns with avahi** and **desktop clipboards**: real-socket mDNS tests beside
+  `avahi-daemon`, and Wayland (headless sway)
   and X11 (Xvfb) clipboard tests.
 - **packaging** and **windows installer**: `systemd-analyze verify` and `security`, desktop entry
   validation, OPNsense hook check, `get.sh` and `cbb update` verification against signed test
@@ -65,11 +64,8 @@ areas skip their jobs while `ci-ok` still counts them as passed. The jobs are:
 - **the core on the ESP32** and **ZX Spectrum Next**: `cbb-core` `no_std` builds for ESP32-C6
   (RISC-V) and ESP32-S3 (Xtensa), Nano ESP32 firmware self-test in QEMU, and `.cbb` / `.pibridge`
   builds with z88dk plus host frame-parser tests.
-- **advisories**, **docker image**, **website**, **differential**, **model**, and **the frozen
-  format**: OSV-Scanner and `cargo-deny`, multi-arch Docker build and container e2e, `nginx -t` +
-  HTML validation + Lighthouse, Go/Rust/Kotlin differential fuzzing (`.github/differential.sh`),
-  Quint record-model tests (`docs/model/records-v3.qnt`), and `tools/formatfreeze` + `gen.py`
-  vector checks.
+- **advisories**, **docker image**, **website** and **differential**: OSV-Scanner and `cargo-deny`, multi-arch Docker build and container e2e, `nginx -t` +
+  HTML validation + Lighthouse, Go/Rust differential fuzzing (`.github/differential.sh`).
 - **ci-ok**: final aggregation job required by the branch ruleset.
 
 Companion workflows outside `ci.yml`:
@@ -78,7 +74,7 @@ Companion workflows outside `ci.yml`:
   addresses, that GitHub verified every commit's signature, and pull request metadata
   (`tools/prcheck`); required by the branch ruleset.
 - [`nightly.yml`](../../.github/workflows/nightly.yml): daily extended differential fuzzing,
-  native Go and Cargo fuzz targets, 1,000-seed group simulation, slow core tests, mutation testing
+  native Go and Cargo fuzz targets, slow core tests, mutation testing
   (`cargo-mutants`), reproducible-build checks, Miri on `ffi/`, ASan on `cbb` and `ffi/`, Rust core
   branch coverage, and 10× unstable-test sweeps; on Mondays, from its second schedule, only the
   look-ahead with the Rust beta and the newest Xcode ([testing](../testing.md), "Warnings").

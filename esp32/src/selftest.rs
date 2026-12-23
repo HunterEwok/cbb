@@ -1,22 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Both ends of a pairing connection in memory: two devices make their keys
-//! and self-signed certificates, run the TLS 1.3 handshake of
-//! docs/protocol.md through the core's sans-I/O sessions, pass a message and
-//! agree on the pairing's exporter, with the time each step takes.
+//! Both ends of a connection in memory: two devices make their keys and
+//! self-signed certificates, run a TLS 1.3 handshake through the core's
+//! sans-I/O sessions and pass a message, with the time each step takes.
 
-use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use cbb_core::certs::{DeviceId, self_signed};
+use cbb_core::bus::recognition::EXPORTER;
+use cbb_core::certs::{new_key, self_signed, signing_key};
 use cbb_core::error::{Error, Result};
-use cbb_core::identity::{new_key, signing_key};
-use cbb_core::tls::{Session, pair_client, pair_server, server_name};
+use cbb_core::tls::{self, Session, server_name};
 use esp_hal::time::Instant;
 
 use crate::clock;
 use crate::println;
+
+/// The protocol both ends name in the handshake.
+const PROTOCOL: &[u8] = b"cbb-selftest";
 
 fn step(name: &str, start: Instant) {
     println!("cbb-esp32:   {name}: {} ms", start.elapsed().as_millis());
@@ -24,7 +25,7 @@ fn step(name: &str, start: Instant) {
 
 fn device() -> Result<(Vec<u8>, Vec<u8>)> {
     let key = new_key()?;
-    let cert = self_signed(&DeviceId::random(), &signing_key(&key)?)?;
+    let cert = self_signed("cbb-selftest", &signing_key(&key)?)?;
     Ok((cert, key))
 }
 
@@ -47,15 +48,21 @@ pub fn run() -> Result<()> {
     step("two keys and certificates", t);
 
     let t = Instant::now();
-    let (scfg, sx) = pair_server(&jc, &jk, &clock)?;
-    let (ccfg, cx) = pair_client(&mc, &mk, &clock)?;
-    let mut client = Session::client(Arc::new(ccfg), server_name(None))?;
-    let mut server = Session::server(Arc::new(scfg))?;
+    let scfg = tls::server(&jc, &jk, PROTOCOL, &clock)?;
+    let ccfg = tls::client(&mc, &mk, PROTOCOL, &clock)?;
+    // As two devices of a group connect: X25519MLKEM768 alone, and a value
+    // of the connection for the proof (docs/bus.md, "The local secret").
+    let mut client = Session::exporting_client(ccfg, server_name())?;
+    let mut server = Session::exporting_server(scfg)?;
     shuttle(&mut client, &mut server)?;
     if client.is_handshaking() || server.is_handshaking() {
         return Err(Error::msg("the handshake did not finish"));
     }
-    step("TLS 1.3 handshake", t);
+    match (client.exported(EXPORTER), server.exported(EXPORTER)) {
+        (Some(a), Some(b)) if a == b => {}
+        _ => return Err(Error::msg("the ends have no common value of the connection")),
+    }
+    step("TLS 1.3 handshake (X25519MLKEM768)", t);
 
     let t = Instant::now();
     client.write(b"hello from the chip")?;
@@ -65,12 +72,6 @@ pub fn run() -> Result<()> {
     if &buf[..n] != b"hello from the chip" {
         return Err(Error::msg("the message did not arrive"));
     }
-    let (mut a, mut b) = ([0u8; 32], [0u8; 32]);
-    cx.export(b"EXPORTER-cbb-test", b"", &mut a)?;
-    sx.export(b"EXPORTER-cbb-test", b"", &mut b)?;
-    if a != b {
-        return Err(Error::msg("the two ends export different keys"));
-    }
-    step("a message and the exporter", t);
+    step("a message", t);
     Ok(())
 }

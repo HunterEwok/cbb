@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f1f70e367fbf -->
+<!-- source: 7e5dd942e011 -->
 # Cómo funciona
 
 Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuentas, sin servicios en la nube y sin un servidor central.
@@ -82,7 +82,7 @@ En la red local, tus dispositivos se encuentran automáticamente mediante el des
 
 La sincronización directa en la red local requiere al menos un ordenador o dispositivo pequeño en la red, porque los teléfonos solo inician conexiones salientes.
 
-**Redes locales conocidas**: los ordenadores recuerdan las redes locales en las que coinciden con tu grupo (identificadas por la red y su router). En una red desconocida, como el Wi-Fi de una cafetería o de un hotel, un ordenador permanece en silencio: no se anuncia en la red local ni acepta conexiones entrantes.
+**Redes locales conocidas**: los ordenadores recuerdan las redes locales en las que coinciden con tu grupo (identificadas por la red y su router). En una red desconocida, como el Wi-Fi de una cafetería o de un hotel, un ordenador permanece en silencio: no se anuncia ni acepta conexiones entrantes, pero encuentra tu dispositivo que esté en esa red y se conecta a él, por ejemplo un teléfono con la app abierta.
 
 **Redes locales separadas**: el descubrimiento de red local (mDNS) no atraviesa routers entre redes locales separadas, como una red dedicada para dispositivos inteligentes. Puedes unir dos redes locales de tres maneras:
 

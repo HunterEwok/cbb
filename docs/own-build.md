@@ -95,10 +95,3 @@ Reproducibility relies on relative workspace paths, `--remap-path-prefix` to `/c
 `packaging/build.sh`, locked dependency versions in `Cargo.lock` and `go.sum`, and `-trimpath` in
 Go. The nightly workflow verifies reproducibility by building both programs twice in separate
 directories with separate Cargo homes (`.github/reproducible.sh`).
-
-## Forwarder and blind relay
-
-The forwarder (`cbb forward`) and blind relay (`cbb relay`) embed no release keys or project
-addresses; each group configures whichever servers it chooses
-([Running your own servers](admin/self-hosting.md)). Each server generates its own identity key on
-first start.

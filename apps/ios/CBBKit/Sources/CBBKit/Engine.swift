@@ -25,7 +25,7 @@ public final class Engine: @unchecked Sendable {
         func event(_ event: ApiEvent)
         /// Gets each line the engine logs.
         func log(_ line: String)
-        /// Carries bytes to a YubiKey (`recovery.card`), as cbb_piv does:
+        /// Carries bytes to a YubiKey (`recovery.card`):
         /// one APDU and its answer over NFC; on USB-C's CCID interface the
         /// bytes to write (answering nothing) or, with none, one read of at
         /// most `cap` bytes. Nil without a card.
@@ -68,9 +68,8 @@ public final class Engine: @unchecked Sendable {
 
     /// An engine of no group, opened on a folder of its own (`dir`), for
     /// the operations that need none (docs/api.md, "The engine without a
-    /// key"): push keys, registrations and bodies, bug reports, release
-    /// files. Code that runs without the app's group, such as the push
-    /// extension, opens it; it signs nothing.
+    /// key"): push registrations, bug reports, release files. It signs
+    /// nothing.
     public static func tools(dir: URL, log: @escaping @Sendable (String) -> Void = { _ in }) throws -> Engine {
         var c = Cbb_Api_V1_EngineConfig()
         c.dir = dir.path
@@ -79,7 +78,7 @@ public final class Engine: @unchecked Sendable {
 
     /// The process's one engine of no group (`tools`), opened the first time
     /// on a folder of its own in the app's support files, which the system
-    /// keeps: the push keys and registrations, the bug reports (what was
+    /// keeps: the push registrations, the bug reports (what was
     /// sent and what the person allowed) and the release files go through
     /// it. A failed open throws again on the next call, which tries again.
     @Sendable public static func shared() throws -> Engine {
@@ -134,7 +133,9 @@ public final class Engine: @unchecked Sendable {
         cbb_engine_close(handle)
     }
 
-    private static func take(_ answer: UnsafeMutablePointer<UInt8>?, _ count: Int) -> ApiResponse {
+    /// The answer the core gave, which this frees; none, or one that does
+    /// not read, is an error answer of its own.
+    static func take(_ answer: UnsafeMutablePointer<UInt8>?, _ count: Int) -> ApiResponse {
         guard let answer, count > 0 else {
             var r = ApiResponse()
             r.error = Failure(code: "engine/bug", message: "The engine gave no answer.").error
@@ -152,7 +153,7 @@ public final class Engine: @unchecked Sendable {
 }
 
 /// The host a callback reaches through its context.
-private final class Box {
+final class Box {
     let host: Engine.Host
     init(_ host: Engine.Host) { self.host = host }
 }
@@ -169,7 +170,7 @@ private final class Counter: @unchecked Sendable {
     }
 }
 
-private final class ToolsHost: Engine.Host, @unchecked Sendable {
+final class ToolsHost: Engine.Host, @unchecked Sendable {
     let line: @Sendable (String) -> Void
     init(log: @escaping @Sendable (String) -> Void) { line = log }
 
@@ -187,7 +188,10 @@ private func host(_ ctx: UnsafeMutableRawPointer?) -> Engine.Host? {
     return Unmanaged<Box>.fromOpaque(ctx).takeUnretainedValue().host
 }
 
-private func engineSign(_ ctx: UnsafeMutableRawPointer?, _ key: UnsafePointer<UInt8>?, _ keyLen: Int,
+// The callbacks the core gets (cbb_host), each with the Box of its host as
+// its context.
+
+func engineSign(_ ctx: UnsafeMutableRawPointer?, _ key: UnsafePointer<UInt8>?, _ keyLen: Int,
                         _ digest: UnsafePointer<UInt8>?, _ sig: UnsafeMutablePointer<UInt8>?,
                         _ sigLen: UnsafeMutablePointer<Int>?) -> Int32 {
     guard let h = host(ctx), let key, let digest, let sig, let sigLen else { return -1 }
@@ -203,7 +207,7 @@ private func engineSign(_ ctx: UnsafeMutableRawPointer?, _ key: UnsafePointer<UI
     }
 }
 
-private func engineEvent(_ ctx: UnsafeMutableRawPointer?, _ bytes: UnsafePointer<UInt8>?, _ len: Int) {
+func engineEvent(_ ctx: UnsafeMutableRawPointer?, _ bytes: UnsafePointer<UInt8>?, _ len: Int) {
     guard let h = host(ctx), let bytes else { return }
     do {
         h.event(try ApiEvent(serializedBytes: Data(bytes: bytes, count: len)))
@@ -212,12 +216,12 @@ private func engineEvent(_ ctx: UnsafeMutableRawPointer?, _ bytes: UnsafePointer
     }
 }
 
-private func engineLog(_ ctx: UnsafeMutableRawPointer?, _ bytes: UnsafePointer<UInt8>?, _ len: Int) {
+func engineLog(_ ctx: UnsafeMutableRawPointer?, _ bytes: UnsafePointer<UInt8>?, _ len: Int) {
     guard let h = host(ctx), let bytes else { return }
     h.log(String(decoding: UnsafeBufferPointer(start: bytes, count: len), as: UTF8.self))
 }
 
-private func engineTransmit(_ ctx: UnsafeMutableRawPointer?, _ apdu: UnsafePointer<UInt8>?, _ len: Int,
+func engineTransmit(_ ctx: UnsafeMutableRawPointer?, _ apdu: UnsafePointer<UInt8>?, _ len: Int,
                             _ out: UnsafeMutablePointer<UInt8>?, _ cap: Int, _ outLen: UnsafeMutablePointer<Int>?) -> Int32 {
     guard let h = host(ctx), let out, let outLen else { return -1 }
     let data = len > 0 && apdu != nil ? Data(bytes: apdu!, count: len) : Data()

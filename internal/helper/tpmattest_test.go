@@ -227,6 +227,20 @@ func TestAttestStatus(t *testing.T) {
 	if got := one(t, s, OpAttestStatus, nil); got.Error == "" {
 		t.Error("a missing file was taken")
 	}
+	cut := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", "100")
+		_, _ = w.Write([]byte("{"))
+	}))
+	for what, url := range map[string]string{"cut off": cut.URL + "/", "at no address": "://", "of a mirror that is gone": ""} {
+		if url == "" {
+			url = cut.URL + "/"
+			cut.Close()
+		}
+		t.Setenv("CBB_TEST_STATUS_URL", url)
+		if got := one(t, s, OpAttestStatus, nil); got.Error == "" {
+			t.Errorf("a file %s was taken", what)
+		}
+	}
 	t.Setenv("CBB_TEST_STATUS_URL", "")
 	if !strings.HasPrefix(statusURL(), "https://") {
 		t.Errorf("the mirror without the hook: %s", statusURL())

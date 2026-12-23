@@ -9,8 +9,7 @@ import XCTest
 /// the app as kinds it explains, and a card that leaves mid-step is a
 /// refusal of the core, not a crash; the engine's host.card carries each
 /// APDU through the host's transmit. The card's own steps are checked on
-/// the core's fake card (TestFFIPhoneYubiKey). The same as the Android
-/// kit's RecoveryCardTest.
+/// the core's fake card. The same as the Android kit's RecoveryCardTest.
 final class RecoveryCardTests: XCTestCase {
     /// A group's tag, as the app names the group's slot.
     private let group = "0123456789abcdef"

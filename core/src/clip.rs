@@ -2,21 +2,25 @@
 // Copyright (C) 2026 HunterEwok
 
 //! What a copy is to the clipboards: its kind, how its text reached the
-//! member that made it, a member's sync on or off, and a copy as a phone's
-//! button and app see it. The copies themselves travel as the core's
-//! `copies` seals them (docs/format.md, section 10); the rule of incoming
-//! copies is `crate::rule`.
+//! member that made it, and a member's sync on or off. The copies themselves travel as the bus seals
+//! them, in the profile's messages (docs/bus.md).
 
 use alloc::format;
-use alloc::string::String;
 
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
-use crate::media::Manifest;
 
 /// The largest text, in bytes, that the group carries.
 pub const MAX_TEXT: usize = 1 << 20;
+
+/// How long a copy is kept at most: an ordinary one's from a minute to an
+/// hour, a secret's from 5 seconds to a minute, a minute by default.
+pub const MIN_COPY_TTL_MS: u64 = 60_000;
+pub const MAX_COPY_TTL_MS: u64 = 3_600_000;
+pub const MIN_SECRET_TTL_MS: u64 = 5_000;
+pub const MAX_SECRET_TTL_MS: u64 = 60_000;
+pub const DEFAULT_SECRET_TTL_MS: u64 = 60_000;
 
 /// Normal text, a secret, such as a password, or images and files.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
@@ -40,28 +44,6 @@ pub enum Via {
     Phone,
     #[serde(rename = "universal-clipboard")]
     Universal,
-}
-
-/// A copy as a phone's button and app see it: its ID and origin, its age,
-/// and its content.
-#[derive(Clone, PartialEq, Debug, Default)]
-pub struct Event {
-    pub id: String,
-    pub origin: String,
-    /// How long ago, in milliseconds, it was copied.
-    pub age: i64,
-    pub kind: Kind,
-    pub text: String,
-    /// The content of a media copy, which only it has.
-    pub media: Option<Manifest>,
-}
-
-impl Event {
-    /// Reports whether this is the mark of a secret: the copy without its
-    /// text.
-    pub fn is_mark(&self) -> bool {
-        self.kind == Kind::Secret && self.text.is_empty()
-    }
 }
 
 /// Checks a text the group carries: not empty, at most MAX_TEXT bytes.
@@ -103,7 +85,7 @@ impl Mode {
         self == Mode::Shared
     }
 
-    /// The mode's name, as hellos and the admin's mode command carry it.
+    /// The mode's name, as an admin's mode command carries it.
     pub fn name(self) -> &'static str {
         match self {
             Mode::Shared => "shared",

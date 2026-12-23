@@ -144,7 +144,7 @@ among the replaced decisions and names a decision that exists.
 | [D-122](0122-away-sync-in-0-6-groups.md) | Away sync only in 0.6 groups | accepted |
 | [D-123](0123-phone-before-0-6-at-home.md) | Phone in pre-0.6 group syncs at home | accepted |
 | [D-125](0125-phone-root-recovery-while-in-group.md) | Phone root recovery while in group | accepted |
-| [D-126](0126-groups-0-6-only-on-phones.md) | Groups are 0.6 only on phones | accepted |
+| [D-126](0126-groups-0-6-only-on-phones.md) | Groups are 0.6 only on phones | partly replaced by [D-161](0161-first-start-erases-a-group-of-0-6.md) |
 | [D-127](0127-yubikey-recovery-key-slot-rules.md) | YubiKey recovery key slot rules | accepted |
 | [D-128](0128-phone-button-swaps-clipboards.md) | Phone button swaps clipboards | accepted |
 | [D-129](0129-copy-lifetimes-set-by-group.md) | Copy lifetimes set by the group | accepted |
@@ -178,6 +178,8 @@ among the replaced decisions and names a decision that exists.
 | [D-157](0157-one-app-state-from-the-scenario.md) | One app state from the scenario | accepted |
 | [D-158](0158-restore-a-group-without-joining.md) | Restore a group with its recovery key without joining | accepted |
 | [D-159](0159-every-computer-is-a-hub-by-its-setting.md) | Every computer is a hub by its own setting | accepted |
+| [D-160](0160-the-core-stands-on-the-bus.md) | The core stands on the Ciphered Private Bus | accepted |
+| [D-161](0161-first-start-erases-a-group-of-0-6.md) | The first start erases a group of 0.6 | accepted |
 
 ## Replaced decisions
 

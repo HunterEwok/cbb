@@ -195,16 +195,6 @@ GOARCH=mips GOMIPS=softfloat go test -exec qemu-mips-static ./internal/mdns ./in
 
 ### The other parts
 
-The model of the record rules (Quint, Node; the `model` job in CI runs its scenarios, all but
-the two that take minutes each, when the core or the model changes; the header of the model lists
-its promises for longer random runs):
-
-```sh
-mkdir -p /tmp/npm && cp .github/tools/package*.json /tmp/npm/ && npm ci --prefix /tmp/npm --ignore-scripts   # Quint, by hash
-/tmp/npm/node_modules/.bin/quint test --backend=typescript docs/model/records-v3.qnt
-/tmp/npm/node_modules/.bin/quint run --backend=typescript --invariant=promises --max-steps=25 --max-samples=500 docs/model/records-v3.qnt
-```
-
 cbb and the Rust workspace (the `rust` job in CI). `rust-toolchain.toml` names the one Rust
 that CI, the release and the phones' libraries build with, and rustup takes it for every
 `cargo` run in the repository; the Android app's `cbb.rust` and F-Droid's recipe name the same
@@ -222,20 +212,13 @@ CBB_FULL_SIZE=1 cargo test -p cbb-core --features std,tls,web records   # the re
 cargo build -p cbb-core --target riscv32imac-unknown-none-elf   # the core without an OS
 cargo deny --locked check licenses bans sources   # the crates' licenses and sources (deny.toml, CI's advisories job)
 cargo build --release -p cbb-member --features testhooks && go build -tags testhooks -o target/release/cbb-helper ./cmd/cbb-helper && \
-  CBB_TEST_ALONE=$PWD/target/release/cbb go test ./internal/service -run TestAloneMember   # joins by the phone, syncs with other services, and through the hub's tunnel
-```
-
-Every test of `internal/service` at once, in parts that run in Docker containers side by side
-(docs/testing.md, "Running tests in parallel"; IMAGE has Go, Rust, swtpm, Xvfb and xclip):
-
-```sh
-sh tools/e2e/parallel.sh -n 6 IMAGE
+  CBB_TEST_RUST_SERVICE=$PWD/target/release/cbb go test ./internal/service   # the service as the host of the ready-made test group
 ```
 
 The end-to-end tests run `cbb` and `cbb-helper` built with the test hooks (the feature and
 build tag `testhooks`; `member/src/testbuild.rs`, `internal/testhook`): only such a build reads the variables that change whom they trust or
 their clock (`CBB_TEST_AHEAD_FILE`, `CBB_RELEASE_ROOTS`, `CBB_HELPER`,
-`CBB_TEST_ATTEST_ROOTS`, `CBB_TEST_TPM_ROOTS`, `CBB_TEST_BLUEZ`, `CBB_TEST_LISTS_MIRROR`), and says so in `cbb version`
+`CBB_TEST_ATTEST_ROOTS`, `CBB_TEST_TPM_ROOTS`, `CBB_TEST_BLUEZ`, `CBB_TEST_GROUP`), and says so in `cbb version`
 and its log. Never install one; a release never has them. CI's `hooks` job runs
 `.github/release-ignores-hooks.sh` on `cbb` and `cbb-helper` built as the release builds them:
 with every hook set they answer as without, and `tools/hookprobe` checks that the helper still
@@ -257,21 +240,11 @@ group's root; it stops the TPM and removes its state when the command ends:
 go run ./tools/devtpm run -- cargo run -p cbb-member --features testhooks -- service
 ```
 
-The Rust tests of the keys in a TPM (`member/src/keys.rs`, `member/src/live/evidence.rs`) run
-the real helper on a TPM of each test's own, which `devtpm swtpm` starts, when
-`CBB_TEST_HELPER` names a helper built with the test hooks and `CBB_DEVTPM` names devtpm; CI's
-Rust tests set both, with `CBB_TPM_REQUIRED=1`:
-
-```sh
-go build -o /tmp/devtpm ./tools/devtpm && mkdir -p /tmp/cbb-th && go build -tags testhooks -o /tmp/cbb-th/cbb-helper ./cmd/cbb-helper
-CBB_DEVTPM=/tmp/devtpm CBB_TEST_HELPER=/tmp/cbb-th/cbb-helper cargo test -p cbb-member --lib tpm
-```
-
 The Android app (`apps/android`, Gradle 9 with JDK 17 or later): the protocol core `kit` has
 no Android dependencies and builds anywhere with Rust, whose core its tests build (see below);
 the app needs the Android SDK with the NDK of `cbb.ndk` in `apps/android/gradle.properties`,
-the Rust of `cbb.rust` there with the Android targets and cargo-ndk for the core, Go for the
-tunnel (see below) and Google's Maven repository (CI, or a Mac with Android Studio). It has two builds, full and fdroid
+the Rust of `cbb.rust` there with the Android targets and cargo-ndk for the core, and
+Google's Maven repository (CI, or a Mac with Android Studio). It has two builds, full and fdroid
 ([docs/apps.md](docs/apps.md#f-droid)):
 
 ```sh
@@ -315,16 +288,10 @@ sh ffi/bind.sh host /tmp/cbb-core
 cd apps/ios/CBBKit && swift test -Xlinker -L/tmp/cbb-core
 ```
 
-The phones' sync over the internet is the Live member's own tunnel (`member/src/live/away.rs`),
-which the feature `tunnel` builds into the Rust core's library (`ffi/bind.sh` builds it for
-every app); `cargo test --workspace` and the service tests (`TestFFIPhoneAway`,
-`TestFFIPhoneHub`) run it.
-
-The group rules of the records of 0.6 (docs/protocol.md, section 10) reach the phones from the Rust core:
-`ffi/` exports the core's one entry point (`cbb_core::api`, docs/core-api.md) as the C
-functions of `ffi/include/cbb_core.h`, which the Swift kit links as its module `CCbbCore`
-and the Kotlin kit calls through JNA (`Core.swift`, `Core.kt`). Its `bind.sh` builds the
-libraries; the Android app's `bindCore` task and the Kotlin kit's tests build them
+The phones' engine runs on the bus (docs/bus.md): `ffi/` exports it and the core's one entry point
+(docs/api.md, docs/core-api.md) as the C functions of `ffi/include/cbb_core.h`, which the
+Swift kit links as its module `CCbbCore` and the Kotlin kit calls through JNA (`Core.swift`,
+`Core.kt`). Its `bind.sh` builds the libraries; the Android app's `bindCore` task and the Kotlin kit's tests build them
 themselves, and CI builds them with the latest Rust (`phone core (android)`, and the
 `phone kit (macos-latest)` job for the iPhone's):
 
@@ -425,7 +392,7 @@ sh .github/differential.sh 1 20000 /tmp/differential
 The app (macOS with Xcode):
 
 ```sh
-sh ffi/bind.sh ios apps/ios/CbbCore   # the Rust core and tunnel the kit links; needs Rust
+sh ffi/bind.sh ios apps/ios/CbbCore   # the Rust core the kit links; needs Rust
 sh apps/ios/xcodegen.sh apps/ios   # pinned XcodeGen; CBB.xcodeproj and Info.plist are not committed
 xcodebuild test -project apps/ios/CBB.xcodeproj -scheme CBB \
   -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=  # any installed iPhone simulator
@@ -440,7 +407,7 @@ Such a build runs for 7 days, and a free team may have three apps on a phone at 
 2. On the iPhone turn on Developer Mode (Settings, Privacy & Security), connect it by cable,
    unlock it and trust the Mac; for the watch app turn on Developer Mode on the paired
    Apple Watch too.
-3. Run `apps/ios/device.sh`: it builds the tunnel and the core when missing, generates the
+3. Run `apps/ios/device.sh`: it builds the core when missing, generates the
    project, builds the Debug app with the watch app, installs both and launches the app
    (`--test` runs the app's unit tests on the phone instead; `--all` adds the share
    extension and the widgets).
@@ -507,7 +474,7 @@ translates it at once. A message of the service or the core goes through `cbb_co
 English `format!` whose places are only `{}` (or `{0}`, `{1}`): the service may run in another
 language than the person's terminal, so it says every message in English, and `cbb` finds the
 template that made it in the catalogs and shows its translation (`l10n::translate`). Logs, wire
-text and the server tools (`cbb relay`, `cbb-push`, `cbb-bug`, `cbb-digest`) stay English and use
+text and the server tools (`cbb-bug`, `cbb-digest`) stay English and use
 neither; only `cbb-digest`'s mails to the maintainer are translated with `tr!`.
 The test `catalogs_are_complete` fails when a catalog lacks a text of `tr!` or `en!`, or a
 translation changes its places.

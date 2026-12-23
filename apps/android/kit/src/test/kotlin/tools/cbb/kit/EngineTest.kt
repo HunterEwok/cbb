@@ -4,10 +4,6 @@
 package tools.cbb.kit
 
 import cbb.api.v1.ClipCurrent
-import cbb.api.v1.EngineHelloResult
-import cbb.api.v1.ProcessAnswer
-import cbb.api.v1.ProcessState
-import cbb.api.v1.ProcessNext
 import cbb.api.v1.ProcessOpen
 import okio.ByteString.Companion.toByteString
 import java.nio.file.Files
@@ -21,7 +17,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class EngineTest {
@@ -69,15 +64,20 @@ class EngineTest {
     }
 
     @Test
-    fun theToolsEngineHasNoGroupAndMakesPushKeys() {
+    fun theToolsEngineHasNoGroup() {
         val hello = Tools.engine.call(Request(engine_hello = EngineHello())).engine_hello!!
         assertFalse(hello.in_group)
-        assertEquals("0.6", hello.core)
+        assertEquals("cpb", hello.core)
         assertFalse("group.create" in hello.capabilities, "an engine of no group's key makes no group")
-        val a = Push.newKeys(Tools.engine)
-        val b = Push.newKeys(Tools.engine)
-        assertEquals(32, a.key.size)
-        assertFalse(a.key.contentEquals(b.key))
+    }
+
+    /** The app hears from the core that push does not work yet (docs/bus.md, "Not built"). */
+    @Test
+    fun pushIsNotWrittenYet() {
+        for (t in listOf(Push.Token.Bytes(byteArrayOf(1)), Push.Token.UnifiedPush("https://push.example/1", ByteArray(65), ByteArray(16)))) {
+            val e = assertFailsWith<Engine.Failure> { Push.register(Tools.engine, t, Push.Env.FCM) }
+            assertEquals("engine/not_written", e.code)
+        }
     }
 
     /** The app calls the engine from many threads at once: each answer is the one asked for. */
@@ -93,50 +93,26 @@ class EngineTest {
     }
 
     /**
-     * A phone makes a group on the core 0.6 through the engine, with its keys
-     * signing through the host's sign as the app's key store does
-     * (SoftwareSigner standing in for it): the group's root is this device.
+     * A phone with a key for a new group may make one, and hears from the
+     * core what the bus cannot do yet (docs/bus.md, "Not built").
      */
     @Test
-    fun aPhoneMakesAGroupWithItsKeys() {
-        val device = SoftwareSigner()
-        val root = SoftwareSigner()
+    fun aPhoneHearsWhatTheBusCannotDoYet() {
         fun point(s: SoftwareSigner) = s.publicKeyDER.copyOfRange(s.publicKeyDER.size - 65, s.publicKeyDER.size)
-        var signed = 0
-        val host = object : Engine.Host {
-            override fun sign(key: ByteArray, digest: ByteArray): ByteArray {
-                signed++
-                return when {
-                    key.contentEquals(point(device)) -> device.signDigest(digest)
-                    key.contentEquals(point(root)) -> root.signDigest(digest)
-                    else -> error("no such key")
-                }
-            }
-
-            override fun event(event: Event) {}
-
-            override fun log(line: String) {}
-        }
         val dir = Files.createTempDirectory("cbb-kit-group").toFile()
         try {
             val config = EngineConfig(
-                dir = dir.path, name = "Pixel", os = "android", version = "0.6.0",
-                device_key = point(device).toByteString(), group_key = point(root).toByteString(), no_mdns = true,
+                dir = dir.path, name = "Pixel", os = "android", version = "0.7.0",
+                device_key = point(SoftwareSigner()).toByteString(), group_key = point(SoftwareSigner()).toByteString(), no_mdns = true,
             )
-            Engine.open(config, host).use { e ->
+            Engine.open(config, Quiet()).use { e ->
                 assertTrue("group.create" in e.call(Request(engine_hello = EngineHello())).engine_hello!!.capabilities)
-                val opened = e.call(Request(process_open = ProcessOpen(create_group = ProcessOpen.CreateGroup()))).process_open!!
-                assertNotNull(opened.state?.show_recovery, "the recovery sheet comes first")
-                e.call(Request(process_answer = ProcessAnswer(process = opened.process, saved = true)))
-                var state: ProcessState = opened.state
-                while (state.done == null && state.failed == null && state.closed == null) {
-                    state = e.call(Request(process_next = ProcessNext(process = opened.process, version = state.version, timeout_ms = 30_000))).process_state!!
+                val f = assertFailsWith<Engine.Failure> {
+                    e.call(Request(process_open = ProcessOpen(create_group = ProcessOpen.CreateGroup())))
                 }
-                assertNotNull(state.done, "the group is made: $state")
-                val hello = e.call(Request(engine_hello = EngineHello())).engine_hello!!
-                assertTrue(hello.in_group)
-                assertEquals(EngineHelloResult.Role.ROOT, hello.role)
-                assertTrue(signed > 0, "the keys signed through the host")
+                assertEquals("bus/not_built", f.code)
+                assertTrue(f.error.details.isNotEmpty(), "the details name what it waits for")
+                assertFalse(e.call(Request(engine_hello = EngineHello())).engine_hello!!.in_group)
             }
         } finally {
             dir.deleteRecursively()

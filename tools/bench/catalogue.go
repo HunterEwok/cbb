@@ -25,22 +25,17 @@ var automated = map[string][]string{
 	"Y1": {"full"}, "Y2": {"full"}, "Y3": {"full"}, "Y4": {"full"}, "Y5": {"full"},
 	"Y10": {"full"}, "Y11": {"full"}, "Y30": {"full"},
 	// Groups and pairing.
-	"G1": {"full"}, "G3": {"smoke", "full"}, "G12": {"away"}, "G23": {"smoke", "full", "fleet"},
+	"G1": {"full"}, "G3": {"smoke", "full"}, "G23": {"smoke", "full", "fleet"},
 	// Modes, installs, the command line.
 	"M1": {"full"}, "M5": {"full", "fleet"}, "I16": {"full"},
-	"U1": {"check", "smoke"}, "U3": {"full"}, "U4": {"full", "away", "relay", "faults"},
+	"U1": {"check", "smoke"}, "U3": {"full"}, "U4": {"full", "faults"},
 	"U5": {"faults"}, "U6": {"faults"}, "U7": {"faults"}, "U10": {"full"},
 	"H6": {"full"}, "K8": {"full"},
-	// Over the internet.
-	"W1": {"away"}, "W10": {"away", "fleet"}, "W13": {"away", "fleet"}, "W14": {"away", "fleet"}, "W15": {"away", "fleet"},
-	"W31": {"away", "fleet"}, "W36": {"relay", "fleet"}, "W3": {"fleet"}, "W11": {"fleet"}, "W18": {"fleet"},
-	"W19": {"fleet"}, "W20": {"fleet"}, "W32": {"fleet"}, "W33": {"fleet"}, "W34": {"fleet"}, "W35": {"fleet"},
-	"W30": {"fleet"}, "W37": {"fleet"}, "W38": {"fleet"}, "W4": {"fleet"}, "W21": {"fleet"}, "W40": {"fleet"},
 	// Security.
 	"S10": {"full"}, "S11": {"full"}, "S15": {"full"}, "S16": {"full"},
-	"S3": {"fleet"}, "S4": {"fleet"}, "S20": {"fleet"}, "S21": {"fleet"}, "S5": {"fleet"}, "S8": {"fleet"},
+	"S20": {"fleet"}, "S21": {"fleet"},
 	// Load and faults.
-	"E7": {"faults"}, "E8": {"faults"}, "E11": {"faults"}, "E6": {"fleet"},
+	"E7": {"faults"}, "E8": {"faults"}, "E11": {"faults"},
 	// The fleet of containers.
 	"G5": {"fleet"}, "G6": {"fleet"}, "G9": {"fleet"}, "G20": {"fleet"}, "G21": {"fleet"},
 	"G22": {"fleet"}, "G26": {"fleet"}, "G30": {"fleet"}, "G42": {"fleet"}, "G43": {"fleet"},
@@ -55,13 +50,13 @@ var automated = map[string][]string{
 	"Q6": {"fleet"}, "Q7": {"fleet"}, "Q2": {"fleet"}, "Q5": {"fleet"}, "U2": {"fleet"},
 	"O2": {"fleet"}, "O3": {"fleet"}, "O5": {"fleet"}, "Y20": {"fleet"}, "Y21": {"fleet"},
 	"Y22": {"fleet"}, "Y23": {"fleet"}, "G34": {"fleet"}, "K9": {"fleet"},
-	"Y33": {"fleet"}, "D16": {"fleet"}, "U11": {"fleet"}, "T17": {"fleet"}, "T19": {"fleet"}, "G13": {"fleet"}, "D17": {"fleet"}, "D3": {"fleet"}, "D14": {"fleet"}, "D13": {"fleet"}, "Y15": {"fleet"}, "G16": {"fleet"}, "G40": {"fleet"},
+	"Y33": {"fleet"}, "D16": {"fleet"}, "U11": {"fleet"}, "T17": {"fleet"}, "T19": {"fleet"}, "D17": {"fleet"}, "D3": {"fleet"}, "D14": {"fleet"}, "D13": {"fleet"}, "Y15": {"fleet"}, "G16": {"fleet"}, "G40": {"fleet"},
 	"E1": {"fleet"}, "E2": {"fleet"}, "E4": {"fleet"}, "O7": {"fleet"}, "O8": {"fleet"},
 	"S17": {"fleet"}, "K11": {"fleet"}, "G41": {"fleet"}, "Y6": {"fleet"}, "I3": {"fleet"}, "I8": {"fleet"}, "I9": {"fleet"}, "I10": {"fleet"}, "I11": {"fleet"}, "I12": {"fleet"}, "I2": {"fleet"}, "I4": {"fleet"}, "I6": {"fleet"}, "I7": {"fleet"}, "O9": {"fleet"}, "U9": {"fleet"}, "O6": {"fleet"}, "S22": {"fleet"}, "I1": {"fleet"},
-	"I5": {"fleet"}, "I20": {"fleet"}, "S12": {"fleet"}, "G15": {"fleet"}, "S7": {"fleet"}, "S6": {"fleet"}, "H5": {"fleet"},
+	"I5": {"fleet"}, "I20": {"fleet"}, "S12": {"fleet"}, "H5": {"fleet"},
 	"M8": {"fleet"}, "M9": {"fleet"}, "M10": {"fleet"},
-	"W44": {"fleet"}, "W45": {"fleet"}, "W46": {"time"}, "W47": {"time"}, "W48": {"fleet"}, "S25": {"fleet"}, "S26": {"fleet"}, "W43": {"fleet"}, "Y36": {"fleet"},
-	"W17": {"fleet"}, "D1": {"fleet"}, "S1": {"fleet"}, "S2": {"fleet"}, "S9": {"fleet"}, "S18": {"fleet"}, "O10": {"fleet"}, "Y34": {"fleet"}, "I25": {"fleet"}, "W2": {"fleet"}, "D10": {"fleet"},
+	"Y36": {"fleet"},
+	"D1":  {"fleet"}, "Y34": {"fleet"}, "I25": {"fleet"}, "D10": {"fleet"},
 	// The desktops' own clipboards.
 	"Y24": {"desktop"}, "Y25": {"desktop"}, "Y31": {"desktop"}, "Y32": {"desktop"},
 	"T3": {"desktop"}, "T5": {"desktop"}, "T11": {"desktop"}, "T12": {"desktop"},
@@ -71,7 +66,7 @@ var automated = map[string][]string{
 	// XCUITest of the iPhone app and the Mac app, the Android app on Robolectric.
 	// The Android app on an emulator in a group with the fleet (the phone suite).
 	"A1": {"phone"}, "M7": {"phone"}, "T16": {"phone"}, "Q8": {"phone"}, "A6": {"phone"},
-	"A12": {"phone"}, "O11": {"phone"}, "Y35": {"phone"}, "W5": {"phone"}, "W42": {"phone"},
+	"A12": {"phone"}, "O11": {"phone"}, "Y35": {"phone"},
 	"A2": {"ci"}, "A4": {"ci"}, "A5": {"ci"}, "A8": {"ci"}, "A9": {"ci"}, "A14": {"ci"}, "A15": {"ci"}, "A16": {"ci"}, "U12": {"ci"},
 	// CI's OpenWrt job (the apk feed, procd, UCI, fw4, the NTP wait, a
 	// sysupgrade's kept files) and the mips tests under qemu, its FreeBSD
@@ -79,26 +74,19 @@ var automated = map[string][]string{
 	// Xvfb), and the F-Droid build reproduced without Play services, whose
 	// screens the Android ScreensTest drives.
 	"I23": {"ci"}, "H9": {"ci"}, "H10": {"ci"}, "A10": {"ci"},
-	// The Go tests and the interop vectors that refuse version-1 group records.
-	"G29": {"ci"},
-	// CI's upgrade job moves members of the latest release to the build under
-	// test (tools/e2e/upgrade.sh), and a Go test admits a device by the code it shows.
-	"I26": {"ci"}, "I27": {"ci"}, "G44": {"ci"},
-	// The kits' tests and the core's: no phone is a hub, and a phone invites through a computer hub.
-	"W16": {"ci"}, "G14": {"ci"},
-	// The phone kits' tests and the Go tests that read what they sign: the
-	// Swift and Kotlin phones admit a Go joiner by its QR code (G10), a root change by the recovery key (G28), a computer made an admin (G36), the
-	// watch's shared vectors (G38), the attestation and EK chains (K10).
-	"G10": {"ci"}, "G28": {"ci"}, "G36": {"ci", "phone"}, "G38": {"ci"}, "K10": {"ci"},
+	// The service's first start in a group of 0.6 (internal/service).
+	"I26": {"ci"},
+	// A computer made an admin (G36), the attestation and EK chains (K10).
+	"G36": {"phone"}, "K10": {"ci"},
 	// The published workflow's check of every release (release-check).
 	"I22": {"ci"},
 	// The time-scaled build.
 	"K1": {"time"}, "K4": {"time"}, "K6": {"time"}, "K7": {"time"}, "Y14": {"time"}, "T8": {"time"},
-	"Y13": {"time"}, "W39": {"time"}, "W12": {"time"}, "K5": {"time"},
+	"Y13": {"time"}, "W39": {"time"},
 }
 
 // suites lists every suite `testbench` runs, in the order `all` runs them.
-var suites = []string{"check", "smoke", "full", "faults", "desktop", "away", "relay", "fleet", "time", "phone"}
+var suites = []string{"check", "smoke", "full", "faults", "desktop", "fleet", "time", "phone"}
 
 // catCase is one case of the catalogue.
 type catCase struct {
@@ -116,8 +104,8 @@ type catCase struct {
 // window ("ui") or the feed, never for the devices.
 var suiteKinds = map[string][]string{
 	"check": {"real"}, "smoke": {"real"}, "full": {"real"}, "faults": {"real"},
-	"away": {"real"}, "relay": {"real"}, "desktop": {"real", "helper"},
-	"fleet": {"fleet", "feed", "helper"}, "time": {"time", "fleet"},
+	"desktop": {"real", "helper"},
+	"fleet":   {"fleet", "feed", "helper"}, "time": {"time", "fleet"},
 	"phone": {"ui", "fleet"}, "ci": {"ui", "feed"},
 }
 

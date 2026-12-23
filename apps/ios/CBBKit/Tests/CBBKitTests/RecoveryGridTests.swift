@@ -31,6 +31,15 @@ final class RecoveryGridTests: XCTestCase {
         XCTAssertFalse(g.isComplete)
     }
 
+    func testAnEmptyGrid() {
+        var g = RecoveryGrid()
+        XCTAssertTrue(g.isEmpty)
+        XCTAssertEqual(g.take("abcd", at: RecoveryGrid.groups), RecoveryGrid.groups)
+        XCTAssertTrue(g.isEmpty, "there is no such group")
+        g.take("a", at: 2)
+        XCTAssertFalse(g.isEmpty)
+    }
+
     func testTheGridKeepsOnlyLettersAndDigits() {
         XCTAssertEqual(RecoveryGrid.clean("ab-c\nd é"), "ABCD")
     }

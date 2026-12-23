@@ -5,8 +5,7 @@ import CBBModel
 import SwiftUI
 
 /// What the group's records stop and what ends it, from cbb status: the
-/// stop and each conflict (docs/protocol.md, section 10,
-/// "Stopping the exchange"). On the group's root it offers what ends each:
+/// stop and each conflict (docs/protocol.md, section 10). On the group's root it offers what ends each:
 /// cbb resolve for two histories, removing an admin for the others.
 struct GroupAlerts: View {
     @EnvironmentObject private var model: MacModel

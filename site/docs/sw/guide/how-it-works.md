@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f1f70e367fbf -->
+<!-- source: 7e5dd942e011 -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti, huduma ya wingu, wala seva kuu.
@@ -82,7 +82,7 @@ Kwenye mtandao wa karibu, vifaa vyako hupatana kiotomatiki kupitia ugunduzi wa m
 
 Usawazishaji wa moja kwa moja kwenye mtandao wa karibu unahitaji angalau kompyuta moja au kifaa kidogo kwenye mtandao, kwa sababu simu huanzisha miunganisho inayotoka nje pekee.
 
-**Mitandao ya karibu inayojulikana**: Kompyuta hukumbuka mitandao ya karibu ambako hukutana na kikundi chako (ikiwa imetambuliwa na mtandao na kipanga njia chake). Kwenye mtandao usiojulikana, kama Wi-Fi ya mkahawa au hoteli, kompyuta hubaki kimya: haijitangazi kwenye mtandao wa karibu wala haipokei miunganisho inayoingia.
+**Mitandao ya karibu inayojulikana**: Kompyuta hukumbuka mitandao ya karibu ambako hukutana na kikundi chako (ikiwa imetambuliwa na mtandao na kipanga njia chake). Kwenye mtandao usiojulikana, kama Wi-Fi ya mkahawa au hoteli, kompyuta hubaki kimya: haijitangazi wala haipokei miunganisho inayoingia, lakini hupata kifaa chako kilicho kwenye mtandao huo na kuunganisha nacho, kama simu yenye programu iliyofunguliwa.
 
 **Mitandao tofauti kwenye mtandao wa karibu**: Ugunduzi wa mtandao wa karibu (mDNS) hauvuki vipanga njia kati ya mitandao tofauti ya karibu, kama mtandao maalum wa vifaa mahiri. Unaweza kuunganisha mitandao miwili ya karibu kwa njia tatu:
 

@@ -75,9 +75,10 @@ func (b *fakeBoard) ClearIfUnchanged() error {
 // copyOn is the user copying on the desktop.
 func (b *fakeBoard) copyOn(it Item) { b.changes <- it }
 
-// startService runs the service, the Rust cbb that CBB_TEST_RUST_SERVICE
-// names, alone: without mDNS or the member port. Without it the test is
-// skipped; CI's service job sets it.
+// startService runs the service, the cbb that CBB_TEST_RUST_SERVICE names, a
+// build with the feature testhooks, as the host of the ready-made test
+// group, whose other devices are off. Without it the test is skipped; CI's
+// service job sets it.
 func startService(t *testing.T) string {
 	t.Helper()
 	bin := os.Getenv("CBB_TEST_RUST_SERVICE")
@@ -90,7 +91,8 @@ func startService(t *testing.T) string {
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	socket := filepath.Join(dir, "c.sock")
-	cmd := exec.Command(bin, "-state", dir, "-socket", socket, "service", "-name", "pi", "-no-mdns", "-no-listen")
+	cmd := exec.Command(bin, "-state", dir, "-socket", socket, "service", "-name", "pi")
+	cmd.Env = append(os.Environ(), "CBB_TEST_GROUP=host")
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -106,29 +108,7 @@ func startService(t *testing.T) string {
 			<-done
 		}
 	})
-	deadline := time.Now().Add(10 * time.Second)
-	// The admin socket, which OpNew goes to, opens a moment after the
-	// user's one: wait for both.
-	var c *control.Client
-	for {
-		if u, err := control.Dial(socket); err == nil {
-			_ = u.Close()
-			if c, err = control.DialAt(socket, control.OpNew); err == nil {
-				break
-			}
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the service did not start")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if _, err := c.Do(&control.Message{Header: control.Header{Op: control.OpNew}}); err != nil {
-		t.Fatal(err)
-	}
-	_ = c.Close()
-	// The service starts in its new group a moment later; the tests' waits
-	// start once it runs there.
-	for {
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
 		if c, err := control.Dial(socket); err == nil {
 			m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpStatus}})
 			_ = c.Close()
@@ -139,13 +119,12 @@ func startService(t *testing.T) string {
 		if time.Now().After(deadline) {
 			t.Fatal("the service did not start in its group")
 		}
-		time.Sleep(10 * time.Millisecond)
 	}
 }
 
 func do(t *testing.T, socket string, h control.Header, payload string) *control.Message {
 	t.Helper()
-	c, err := control.DialAt(socket, h.Op)
+	c, err := control.Dial(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,25 +145,6 @@ func waitFor(t *testing.T, what string, ok func() bool) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-}
-
-// watching copies text on b until the service has it. Each watcher tells
-// the service what its clipboard holds as it connects, so the other
-// board's watcher, connecting a moment later, can replace a first copy
-// with its empty clipboard; once both watch, a copy stays.
-func watching(t *testing.T, socket string, b *fakeBoard, text string) {
-	t.Helper()
-	next := time.Now()
-	waitFor(t, "the board's copy", func() bool {
-		if paste(t, socket) == text {
-			return true
-		}
-		if time.Now().After(next) {
-			b.copyOn(Item{Text: text})
-			next = time.Now().Add(500 * time.Millisecond)
-		}
-		return false
-	})
 }
 
 func paste(t *testing.T, socket string) string {

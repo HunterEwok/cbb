@@ -52,32 +52,25 @@ In the user interface, the device that holds the group's root key is called the 
      brings the group back on a device in no group, without joining first ("Changing the main
      device").
    - **Join a group:** The new device always dials the admin's pairing window
-     ([protocol.md](protocol.md), section 6, "The window and who dials"; D-119). On iOS **Join a
+     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 6, "The window and who dials"; D-119). On iOS **Join a
      group** opens the camera for a window's QR code, beside a field that takes 6 digits or a
      pasted `cbb://pair?...` link. **Show QR Code**, or a phone without a camera, shows this
      phone's own code instead (`cbb://joiner?...`, the engine's `join` with `own_code`; D-154),
-     which a phone of the group scans on **Add a device**; the app browses Bonjour for the window
-     that phone opens for it (the `i` the code's state names) and hands it to the engine
-     (`process.answer` `found`). On Android
-     **Join a group** opens the camera to scan the window's QR code and accepts a 6-digit code or
-     pasted `cbb://pair?...` link. When the user types 6 digits, the app browses Bonjour (iOS) or
-     NSD (Android) for `_cbb._tcp` records carrying `p=1`, `f`, and `i` (never the digits) and
-     constructs the link with `Discovery.windowLink`. On Aurora OS and HarmonyOS, the Rust core
-     discovers the window over mDNS; Aurora OS also accepts pasted links and HarmonyOS scans QR
-     codes with Scan Kit. A wrong code joins no device and writes nothing; three failed attempts or
+     which a phone of the group scans on **Add a device**; the engine finds the window that phone
+     opens for it. On Android **Join a group** opens the camera to scan the window's QR code and accepts a 6-digit code or
+     pasted `cbb://pair?...` link. When the user types 6 digits, the engine finds the window on the
+     local network. Aurora OS also accepts pasted links and HarmonyOS scans QR codes with Scan Kit. A wrong code joins no device and writes nothing; three failed attempts or
      one admitted device close the window.
    - **Join with an invitation:** For joining over the internet through a group hub
-     ([protocol.md](protocol.md), section 12). The user scans the invitation QR code, pastes its
+     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12). The user scans the invitation QR code, pastes its
      text, or opens an invitation file (up to 4096 bytes). A confirmation screen warns to join only
-     requested invitations (invitations disclose no group, hub, or expiry before joining;
-     [format.md](format.md), section 11.3) and offers **Join** or **Decline** (declining sends
+     requested invitations (invitations disclose no group, hub, or expiry before joining) and offers **Join** or **Decline** (declining sends
      nothing). While joining, the phone shows its key fingerprint for the inviting admin to compare.
-   - **Incompatible group directory:** If an app opens a state directory that lacks `group.cbor`
-     (D-126), it shows a dedicated screen (`AlertsCard.swift` `Before06Card`, `Leave.kt`
-     `Before06Screen`, `MainPage.qml`, `Before06.ets`) offering only **Leave the group**. Old files
-     are deleted only when the user confirms leaving.
-   - **Group state:** The device list, main-device role, and admin roles come from the member's
-     `group` or `devices` operation ([core-api.md](core-api.md)). Joining phones join as ordinary
+   - **A group of CBB 0.6:** At the first start the engine erases its folder unread and the app the
+     keys and files it kept for that group (`Membership`, `LiveGroup.eraseOldGroup`), without a
+     question; the app's settings stay, and it opens on **Start**.
+   - **Group state:** The device list, main-device role, and admin roles come from the engine
+     ([The app API](api.md), "The app's state"). Joining phones join as ordinary
      members and offer their admin key as they join (iOS and Android ask Face ID or the
      fingerprint once first; a person who declines joins all the same), so that the root can
      make them admins later (D-142); no screen admits a device as an admin as it joins, and an
@@ -214,7 +207,7 @@ In the user interface, the device that holds the group's root key is called the 
      this phone only.)
    - **Admin controls:**
      - **Sync switch** (house): Turns sync on or off on a connected computer by signing a `mode`
-       command ([protocol.md](protocol.md), section 15). The iPhone's card has none: muting is
+       command ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15). The iPhone's card has none: muting is
        the one way it keeps a device's copies apart, as on the Mac.
      - **Mute / Unmute:** Signs a `mute` command.
      - **Paste on it…** ([design.md](design.md), "Remote paste"): Sends text as a paste (the
@@ -223,12 +216,12 @@ In the user interface, the device that holds the group's root key is called the 
        device by signing a `paste` command. On iOS, `PasteView.swift` reads `UIPasteboard.general`
        when the text field is left empty and offers `PhotosPicker` and `fileImporter` (up to
        100 MiB).
-     - **Quick actions** ([protocol.md](protocol.md), section 15; iOS and Android): Lists the preset
+     - **Quick actions** ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15; iOS and Android): Lists the preset
        and user-defined actions enabled on an online computer; reboot and shutdown ask for a second
        confirmation. **Turn all off** signs `actions-off`.
      - **Overflow menu (`…`):** **Rename**, **Make it an admin** (main device only; warns when a
        computer stores its keys in files), **Make it a hub** (for a computer that is not frozen and
-       stopped being one; a phone is never a hub, D-134; signs a `hub` command per [protocol.md](protocol.md), section 11,
+       stopped being one; a phone is never a hub, D-134; signs a `hub` command per [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11,
        "Several hubs"), **Freeze** (for another admin computer), **Unfreeze** (main device only),
        and **Remove** (asks once, then requires biometric, passcode, or PIN confirmation). Moving
        the main-device role uses the recovery key rather than device removal. On the iPhone and
@@ -264,20 +257,18 @@ In the user interface, the device that holds the group's root key is called the 
      settings**), **Group** (admins: **Copy lifetime** and **Secret lifetime**, D-129; main device:
      **Require attestation**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
-   - **Over the internet and blind relay:** The Rust member (`member/src/live/away.rs`) manages tunnel
-     keys, hub offers, and blind relay connections in user space inside the app process, trying
-     AmneziaWG over UDP before VLESS over HTTPS, and exposes state through `away_status`
-     ([core-api.md](core-api.md)). The main device configures the group's blind relay (`relay`
+   - **Over the internet and blind relay:** The core has no way over the internet yet
+     ([On the bus](bus.md#not-built)), so these screens say so. The main device configures the group's blind relay (`relay`
      manage action) after displaying what a relay observes; other devices show the relay status
      read-only.
    - **Server credentials renewal:** Group server credentials rotate every 30 days
-     ([protocol.md](protocol.md), section 18). On iOS and Android, the main device prompts to renew
+     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 18). On iOS and Android, the main device prompts to renew
      them on foreground launch (**Renew the group's keys for sync over the internet**). On HarmonyOS,
      periodic `AppModel.duties()` checks 1 minute after start and every 6 hours. On Aurora OS,
      `RelayPage.qml` provides a renew button when credentials are due or expired.
    - **Remote invitations:** On an admin phone, **+ > Send an invitation** (or the pull-down menu on
      Aurora OS) creates a 1-hour single-use invitation through a connected hub
-     ([protocol.md](protocol.md), section 12), displays its QR code, and shares `cbb.cbbinvite`
+     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12), displays its QR code, and shares `cbb.cbbinvite`
      (or copies the invitation text on Aurora OS and HarmonyOS) for `cbb pair -invite` on a
      computer. When a device connects, the app shows its fingerprint and asks **Admit …?** before
      signing admission.
@@ -302,7 +293,7 @@ dialogs.
 
 ### Notices
 
-The member produces a list of active group notices (`member/src/notices.rs`), exposed through
+The engine produces the list of the group's active notices, exposed through
 `notices` on phones ([core-api.md](core-api.md)) and `cbb status` on desktop apps. Home displays
 each notice above the device list (under alerts on macOS and the tray app):
 
@@ -394,7 +385,7 @@ which the tray app shows as `cbb` prints it.
 
 On the refusing computer, a refusal its own user can lift (remote paste, Enter, the console, an
 app that was closed, a hub it may not become, a quick action that is off) is a notice of kind
-`refused` for an hour (`member/src/refusals.rs`, one per word and sender, at most 16). The Mac
+`refused` for an hour (one per word and sender, at most 16). The Mac
 and tray apps show it with **Allow**, which turns the switch on (the service asks the user to
 confirm), and post it once as a system notification with the same **Allow**; turning the switch
 on, or **Hide**, ends it. Other refusals and every command carried out tell only the sender: an
@@ -425,9 +416,7 @@ the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECU
 screenshots.
 
 On a device in no group, **Restore a group** on Start takes the same key and restores the group
-there (D-158): the engine finds a device of the group on the local network (the iPhone browses
-Bonjour for the group the sheet names and hands it the addresses; the Mac's service browses mDNS),
-takes the group from it and makes this device the main device. Every device stays, so nothing is
+there (D-158): the engine finds a device of the group on the local network, takes the group from it and makes this device the main device. Every device stays, so nothing is
 previewed; a lost one is removed from Home afterward. A YubiKey works on the Mac; on the iPhone the
 sheet's QR code or text.
 
@@ -505,7 +494,7 @@ Every app (iPhone, Android, Aurora OS, HarmonyOS, macOS, and the tray app) inclu
 reason first in large type and secondary reasons below it. The reference apps (Mac, iPhone, iPad)
 open it from a button on their main screen, shown only while a reason is a warning or a stop; the
 other apps still open it under **Advanced settings** until they follow them. The Rust core computes all reasons in
-`cbb_core::why` (`core/src/why.rs`), verified by `testdata/why/vectors.json`, returning a sorted
+`cbb_core::why` (`core/src/why.rs`), returning a sorted
 list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. Desktop apps read
 `why` from `cbb status`, phone apps call `why` (or `view.warnings`) on the member
 ([core-api.md](core-api.md)), and `cbb status` prints the first blocking reason. When **Show error
@@ -528,11 +517,16 @@ my local network** for `new_network`.
 | `stopped` | `stop` | — | Group records halted exchange until the main device decides. |
 | `sync_off` | `stop` | `until_ms` | Sync is turned off locally (timed or indefinite). |
 | `away_off` | `stop` | — | No group peer is on this network; turn **Internet** on. |
-| `new_network` | `stop` | `devices` | Computer has not met its group on these interfaces (mark it trusted via app button or `sudo cbb network`). |
+| `new_network` | `stop` | `devices` | Nobody is near, and on these interfaces the computer is on a network where it never met its group: its port is closed there, and the others cannot find it (mark it trusted via app button or `sudo cbb network`). |
+| `clock_off` | `stop` | `detail` | Nobody is near, and a device of the group announces itself with a clock more than 10 minutes off: this clock or the other one is wrong. |
+| `no_proof` | `stop` or `info` | `value` | The address `value` that somebody named is of no device of the group (`stop` when nobody is near). |
+| `not_met` | `stop` | `value`, `detail` | This device met no other one of its group for `value` days, at least 14; perhaps it was removed. The host never says so. |
 | `no_hub` | `stop` | `detail` | **Internet** is on, but the group has no hub. |
 | `hub_not_met` | `stop` | `detail` | **Internet** is on, but this device has not been on the hub's local network since: a hub gives a device its way in only on a connection on the local network. |
 | `tunnel_blocked` | `stop` | `device`, `detail` | Plain WireGuard tunnel to hub did not connect; network may block it. |
 | `hub_unreachable` | `stop` | `device`, `detail` | Hub did not answer even with an obfuscated tunnel. |
+| `host_silent` | `stop` | `device` | The bus's host did not answer in this session yet, so nothing is exchanged. |
+| `broken` | `stop` | `value`, `detail` | An error stopped the group on this device; `value` is its code. |
 | `relay_down` | `stop` | `detail` | Blind relay did not answer. |
 | `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it over the internet once they have been on its local network with **Internet** on. |
 | `alone` | `stop` | `detail` | Connected to hub or relay, but no other group device is online. |
@@ -691,7 +685,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   `PushSetup.kt`, `PushPlatform.kt`): Same 5 switches and 7 events (sorted by name, removals last,
   2-minute hub grace) posted on channel `"The group's events"`. The foreground service (`SyncService`,
   type `connectedDevice`) keeps group connections alive in the background so events arrive
-  immediately, acquiring a `WifiManager.MulticastLock` only during mDNS browsing. Closed-app sealed
+  immediately; the app holds a `WifiManager.MulticastLock` while its engine runs a group, so that
+  the engine finds the other devices. Closed-app sealed
   push wakes the app; it notifies on channel `"While the app is closed"` only for the events
   iPhone shows (`PushSetup.shown`), never for a copy,
   using Firebase Cloud Messaging in the `full` flavor (`src/full/.../PushPlatform.kt`) and
@@ -718,9 +713,9 @@ The Apple Watch app (`apps/ios/Watch`, watchOS 10) talks to its paired iPhone ov
 URLSession (TN3135). With **Sync without iPhone** on (on by default, in the watch's **Settings** at the bottom of its
 page), and only while the iPhone is
 out of reach, the watch runs the kit's engine itself (`WatchEngine`, CBBKit on watchOS) with the
-member key it made in its Secure Enclave when its iPhone added it, reaching its hub through the
-forwarder the group's records name: the member's XHTTP goes through URLSession (`WatchWeb`,
-`cbb_member_set_web`), which wakes the watch's Wi-Fi or cellular network for each request (D-146).
+member key it made in its Secure Enclave when its iPhone added it. The way over the internet is not
+written yet for the engine on the bus ([On the bus](bus.md), "Not built"): it goes through
+URLSession (D-146), and until then the watch exchanges nothing by itself.
 Once the iPhone is in reach again the engine stops and the watch shows what the iPhone says. A
 watch added before it made such a key goes only through its iPhone. While the engine runs, the
 watch draws the engine's own app state (`state.watch`, `WatchModel.own`): the devices, what each
@@ -756,8 +751,7 @@ watch is an admin, what the watch may do to it (`WatchState.Device.can`, of
 **Remove from the group**), each after a tap that confirms it. The watch signs these itself
 (D-140): it sends `WatchState.Sign` to the phone, which opens the engine's process `watch_sign`
 ([api.md](api.md), "Processes") and hands each message the engine needs signed to the watch as a
-`WatchState.Need`; the watch reads it through its own core (`WatchCore`, `describe_signed`, from
-`ffi/bind.sh watch`), checks that it is signed by its key, in its group and of the kind
+`WatchState.Need`; the watch shows what it says, checks that it is signed by its key, in its group and of the kind
 the action writes to that device, asks for the watch's passcode (`deviceOwnerAuthentication`,
 for each action, D-145) and signs with its Secure Enclave key; the phone passes the signature back and answers done or why
 not. The phone computes `can` from its own card's `Device.actions`: an admin watch has an admin
@@ -1012,8 +1006,7 @@ Android 10 and later restrict clipboard reads to the app holding input focus (or
 while clipboard writes are permitted at any time.
 
 **Receiving.** A foreground service (`SyncService.kt`, type `connectedDevice`, with an ongoing
-notification) maintains connections to group peers and acquires a multicast lock only during mDNS
-browsing. Incoming copies update `lastReceived` in the background and are written to the Android
+notification) maintains connections to group peers. Incoming copies update `lastReceived` in the background and are written to the Android
 clipboard when the app is in the foreground (D-128).
 
 **Automatic sending: "Clipboard sync" (`CopyWatcher.kt`).** An optional accessibility service the
@@ -1231,7 +1224,7 @@ Users can reorder device tiles and organize devices into **collections** (D-72)�
   pickers.
 
 `cbb_core::arrange` (`core/src/arrange.rs`, verified by `testdata/arrangement/vectors.json`) defines
-the rules, and `member/src/view.rs` persists the JSON:
+the rules and the JSON:
 
 ```json
 {"v": 1, "group": "<group tag>", "items": [
@@ -1295,8 +1288,8 @@ Platform interactions:
 
 ## What the member shows
 
-Every app renders its device list from one member response (`cbb_member_call` on phones, control
-socket on computers). The `view` operation returns:
+Every app renders its device list from one answer (`devices.view` of the engine on phones, the
+control socket on computers). The `view` operation returns:
 
 ```json
 {
@@ -1335,7 +1328,7 @@ core stays for the keyboard's layouts, QR codes from the camera and the core's v
 protocol OS identifier is `harmonyos`. It provides all standard phone screens—Start, Home (tiles,
 list, and wide-screen orbit), Device detail (without Quick actions), Open window, Join window,
 Invitations, Recovery key, Change main device, Arrange and collections, Settings, Why it does not
-sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
+sync, and Lab.
 
 - **Keys (`cpp/keys.cpp`, `ets/core/Keys.ets`):** P-256 keys in HUKS inside the TEE (level
   `hardware`). The member key signs silently; the admin/root key requires User Authentication Kit
@@ -1568,11 +1561,9 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
 
 - `apps/ios/` — iPhone, iPad, Apple Watch, Widgets, ShareExtension, and NotificationService
   (SwiftUI). `project.yml` generates `CBB.xcodeproj` via XcodeGen (not committed).
-  `apps/ios/CBBKit/` wraps the Rust core (`CoreMember`, `CorePairing`, `Discovery`,
-  `BonjourBrowser`, `RecoveryCard`, `PhoneGroup`). Platform-independent tests run on Linux;
-  network-backed tests (`CoreMemberTests`, `CorePairingTests`, `WindowTests`, `DiscoveryTests`) are
-  guarded by `#if canImport(Network)` and run on Apple platforms. The app browses `_cbb._tcp` via
-  `BonjourBrowser` (declared in `NSBonjourServices` with `NSLocalNetworkUsageDescription`).
+  `apps/ios/CBBKit/` wraps the Rust core; its tests run on Linux as well.
+  `project.yml` declares `_cbb._tcp`, which the core searches for through Bonjour, in
+  `NSBonjourServices`, with `NSLocalNetworkUsageDescription`.
 - `apps/android/` — Gradle project (Kotlin, Compose) containing `kit` (JVM protocol/FFI wrapper),
   `shared` (tokens, glyphs, `WatchState`), `app` (`full` and `fdroid` flavors, phone/tablet/TV), and
   `wear` (Wear OS). Reproducible F-Droid recipe lives in `packaging/fdroid/`.
@@ -1597,7 +1588,7 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
     Android adaptive foreground, and HarmonyOS (app, phone, watch); menu bar template SVGs for macOS
     and symbolic SVGs, white/black PNGs, and white/black ICOs in `apps/desktop/trayicon/`; and the
     ZX Spectrum Next logo.
-- **YubiKey recovery integration (`cbb_piv`, D-127; [protocol.md](protocol.md), section 9, "The
+- **YubiKey recovery integration (`host.card`, D-127; [protocol.md](protocol.md), section 9, "The
   recovery key on a YubiKey"):** The Rust core speaks PIV (`seal` and `open` via `RecoveryCard` or
   native bindings), placing the sealed recovery secret in the first unused retired slot (95 down to
   82) without altering the card's management key (requires firmware 5.3 or later). Each platform

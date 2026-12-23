@@ -15,8 +15,7 @@ import (
 // connection that sends no request within its first 30 seconds, so idle
 // connections do not hold the room of a user (member/src/service.rs).
 func TestControlIdleConnection(t *testing.T) {
-	var h hub
-	pi := startService(t, &h, "pi")
+	pi := startService(t, "pi")
 	c, err := net.Dial("unix", pi.socket)
 	if err != nil {
 		t.Fatal(err)

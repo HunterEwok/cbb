@@ -66,9 +66,6 @@ protocol GroupController: AnyObject {
     func takeAdmin(_ id: String) async throws
     /// Whether this phone holds the group's root.
     var isRoot: Bool { get }
-    /// Whether the saved group was made before 0.6, which this version no
-    /// longer runs (D-126): the app offers only Leave.
-    var before06: Bool { get }
     /// Adds the paired watch to the group with the key it made, with the
     /// role watch; only the root phone does. Returns what the watch keeps.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission
@@ -263,7 +260,6 @@ extension GroupController {
     var removed: Bool { false }
     func leave(removingAll: Bool) async throws -> [String] { throw LiveGroup.Failure.noGroup }
     var isRoot: Bool { false }
-    var before06: Bool { false }
     var keyLevel: String? { nil }
     func setKeyLevel(_ level: String) async throws { throw LiveGroup.Failure.notRoot }
     var ttlMS: (copy: Int64, secret: Int64) { (Records.defaultTtlMS, Records.defaultSecretTtlMS) }
@@ -343,7 +339,7 @@ final class AppModel: ObservableObject {
         var online: Bool
         /// Online only through a connected computer, the hub over the
         /// internet, which passes commands on to it (docs/protocol.md, section
-        /// 4, "Reach"); a hub command still needs it connected here.
+        /// 4); a hub command still needs it connected here.
         var throughHub = false
         /// "member", "phone" or "watch".
         var role = "member"
@@ -497,8 +493,6 @@ final class AppModel: ObservableObject {
             // A change the card shows now waits no more.
             loadTiles()
             SyncSwitch.publish(group.hasGroup ? syncOff == nil : nil)
-            PushSetup.shared.group(tag: group.groupTag, me: devices.first(where: \.isSelf)?.id, devices: devices.map(\.id),
-                                   root: devices.first(where: \.isRoot)?.id)
         }
     }
     /// The devices and collections, this phone among them, in the user's
@@ -585,9 +579,6 @@ final class AppModel: ObservableObject {
         var to: String
         var seq: UInt64
     }
-    /// The saved group was made before 0.6 (D-126): the app shows that a
-    /// new group is needed and offers Leave.
-    @Published private(set) var before06 = false
     /// The group removed this phone. The app then leaves the group by
     /// itself (D-141): it deletes the group's keys and files and goes back
     /// to Start, ready to join again. The card on Home offers Leave only
@@ -1065,11 +1056,11 @@ final class AppModel: ObservableObject {
     }
 
     /// How a joining device's own code starts (docs/protocol.md, section
-    /// 7, "A joining device's code").
+    /// 7).
     nonisolated static let joinerCode = "cbb://joiner?"
 
     /// How the QR code of a pairing window of 0.6 starts (docs/protocol.md,
-    /// section 7, "The window's QR code").
+    /// section 7).
     static let windowQR = "cbb://pair?"
 
     func cancelJoin() {
@@ -1314,7 +1305,6 @@ final class AppModel: ObservableObject {
         // engine may not have told it yet, and a role changes later too.
         keep(\.isAdmin, group.isAdmin)
         keep(\.isRoot, group.isRoot)
-        keep(\.before06, group.before06)
         keep(\.removed, group.removed)
         leaveIfRemoved()
         keep(\.notices, group.notices)
@@ -1334,7 +1324,6 @@ final class AppModel: ObservableObject {
         }
         if notifies {
             Notifier.shared.observe(devices)
-            Notifier.shared.clearCopies(lifetimeMS: ttl.0)
             WatchLink.shared.update(self)
         }
     }
@@ -1568,19 +1557,15 @@ final class AppModel: ObservableObject {
             covering = nil
         }
         leaveRemoves = []
-        // Push off in this group while the phone still reaches its members.
-        PushSetup.shared.leaving()
         let missed: [String]
         do {
             missed = try await group.leave(removingAll: removingAll)
         } catch let LiveGroup.Failure.rootLeaves(others) where !removingAll {
             leaveRemoves = others
             message = Self.describe(LiveGroup.Failure.rootLeaves(others))
-            PushSetup.shared.stayed()
             return false
         } catch {
             message = Self.describe(error)
-            PushSetup.shared.stayed()
             return false
         }
         PushSetup.shared.left()
@@ -1846,7 +1831,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Adds the paired Apple Watch to the group with a key of its own
-    /// (docs/protocol.md, section 10, "Watches"; D-140): the watch, whose app
+    /// (docs/protocol.md, section 10; D-140): the watch, whose app
     /// is open, makes the key in its Secure Enclave, and the root signs
     /// after Face ID. The watch is a member, which the root makes an admin
     /// as any device.
@@ -1928,7 +1913,7 @@ final class AppModel: ObservableObject {
 
     /// Seals the recovery key of the group just made onto a YubiKey
     /// plugged in or held to the phone (CryptoTokenKit or Core NFC;
-    /// docs/protocol.md, "The recovery key on a YubiKey (0.6)"), after its
+    /// docs/protocol.md, "The recovery key on a YubiKey"), after its
     /// PIN, into the first empty retired slot named for the group. Sealing
     /// needs no touch. True once the card holds it.
     func sealOnCard(pin: String) async -> Bool {
@@ -2192,10 +2177,6 @@ final class AppModel: ObservableObject {
             case .timedOut: return String(localized: "No phone scanned the code in five minutes. Try again.", bundle: .app)
             case .notAdmin: return String(localized: "Only an admin phone can do this.", bundle: .app)
             case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
-            case .noWindow:
-                return String(localized: "No device of your group shows six digits on this network. On a phone of the group, tap +, or on a computer choose Add a device, then try again.", bundle: .app)
-            case .twoWindows:
-                return String(localized: "Two devices of your group show six digits at once. Close Add a device on one of them, then try again.", bundle: .app)
             case .needsRoot:
                 return String(localized: "Only the group's main device sets the group's relay.", bundle: .app)
             case .noGroup:

@@ -81,7 +81,7 @@ func TestPinsFound(t *testing.T) {
 
 // TestModuleLag checks the rule for a module pinned at a commit: behind
 // only when a newer version is more than the days newer and out for the
-// cooldown. gVisor's pin of January 2026 was behind August's fix.
+// cooldown.
 func TestModuleLag(t *testing.T) {
 	day := func(m, d int) time.Time { return time.Date(2026, time.Month(m), d, 0, 0, 0, 0, time.UTC) }
 	pinned := modInfo{"v0.0.0-20260122175437-89a5d21be8f0", day(1, 22)}
@@ -99,9 +99,9 @@ func TestModuleLag(t *testing.T) {
 			t.Errorf("latest %s: behind %v (lag %d), want %v", c.latest.Version, behind, lag, c.behind)
 		}
 	}
-	// amneziawg-go: a pin newer than the newest tag is not behind.
-	awg := modInfo{"v3.1.20261116", day(11, 16)}
-	if behind, _ := lagging(awg, modInfo{"v3.1.20260828", day(8, 28)}, day(12, 5), 30); behind {
+	// A pin newer than the newest tag is not behind.
+	ahead := modInfo{"v3.1.20261116", day(11, 16)}
+	if behind, _ := lagging(ahead, modInfo{"v3.1.20260828", day(8, 28)}, day(12, 5), 30); behind {
 		t.Error("a pin newer than the newest tag is behind")
 	}
 	if got := escapeModule("github.com/BurntSushi/toml"); got != "github.com/!burnt!sushi/toml" {
@@ -113,35 +113,15 @@ func TestModuleLag(t *testing.T) {
 func TestCopiesPins(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "README.md")
-	text := "copied from\nv3.1.20261116 (module checksum\n" +
-		"github.com/gballet/go-libpcsclite at v0.0.0-20250918194357-1ec6f2e601c6. The BSD\n" +
-		"[`rsc.io/cmd/mote`](https://pkg.go.dev/rsc.io/cmd/mote) v0.1.3\n"
+	text := "github.com/gballet/go-libpcsclite at v0.0.0-20250918194357-1ec6f2e601c6. The BSD\n"
 	if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"v3.1.20261116", "v0.0.0-20250918194357-1ec6f2e601c6", "v0.1.3"}
-	for i, m := range modulePins[1:] {
+	want := []string{"v0.0.0-20250918194357-1ec6f2e601c6"}
+	for i, m := range modulePins {
 		f, err := scanAny(m.re, []string{p})
 		if err != nil || len(f) != 1 || f[want[i]] == nil {
 			t.Errorf("%s: %v (%v), want %s", m.name, f, err, want[i])
 		}
-	}
-}
-
-// TestXrayPin checks that the Xray-core pin reads the tag from go.mod's
-// comment, not the commit beside it.
-func TestXrayPin(t *testing.T) {
-	dir := t.TempDir()
-	p := filepath.Join(dir, "go.mod")
-	line := "require (\n\tgithub.com/xtls/xray-core v1.260327.1-0.20261031132019-a4a3dff5b20c // v26.10.31\n)\n"
-	if err := os.WriteFile(p, []byte(line), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	f, err := scan(xrayRe, []string{p})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(f) != 1 || f["26.10.31"] == nil {
-		t.Fatalf("scan = %v, want 26.10.31", f)
 	}
 }

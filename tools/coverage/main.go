@@ -35,11 +35,8 @@
 // branches 90).
 //
 // Below the table are the hard gates, which have no floor and fail at once:
-// -audit, every closed audit finding's tests still exist; -rules with
-// -vectors, every rule a format reader names with Rule::field is refused by
-// some vector (not measured until the 0.6 core's readers are in the tree);
-// -mutants, cargo mutants left no survivor tools/mutants/missed.txt does not
-// name.
+// -audit, every closed audit finding's tests still exist; -mutants, cargo
+// mutants left no survivor tools/mutants/missed.txt does not name.
 // docs/testing.md, "Coverage", says what each part counts.
 package main
 
@@ -98,40 +95,31 @@ var testFakes = []string{
 	"internal/blekeyboard/bluetest",
 	"internal/ei/eitest",
 	"internal/mdns",
-	"internal/relay",
-	"internal/testnet",
 	"internal/tpmkey/tpmtest",
 	"internal/tvremote/androidtv/atvtest",
 	"internal/tvremote/appletv/atvtest",
-	"internal/vless/vlesstest",
 }
 
 // rustTestOnly are the files and directories of core/src and member/src
 // that only tests compile (a #[cfg(test)] module under a name of its own,
 // which llvm-cov does not leave out as it does tests.rs): the interop
-// vectors' checks, the verdicts of tools/difffuzz, the simulation, the
-// long rule checks, the power-loss checks, the tests' kit and mutants, and
-// the service's network tests.
-var rustTestOnly = []string{
-	"/core/src/vectors.rs", "/core/src/verdicts.rs", "/core/src/sim/", "/core/src/longrules.rs",
-	"/core/src/powerloss.rs", "/core/src/testkit.rs", "/core/src/msg/mutants.rs", "/member/src/nettest/",
-}
+// vectors' checks and the verdicts of tools/difffuzz.
+var rustTestOnly = []string{"/core/src/vectors.rs", "/core/src/verdicts.rs"}
 
 // testOnly tells a file that only tests compile.
 func testOnly(f string) bool {
-	return slices.ContainsFunc(rustTestOnly, func(t string) bool {
-		if strings.HasSuffix(t, "/") {
-			return strings.Contains(f, t)
-		}
-		return strings.HasSuffix(f, t)
-	})
+	return slices.ContainsFunc(rustTestOnly, func(t string) bool { return strings.HasSuffix(f, t) })
 }
 
 // llvmParts says which files of an llvm-cov export count for each part.
 var llvmParts = map[string]func(file string) bool{
 	"rust-core": func(f string) bool {
 		return strings.Contains(f, "/core/src/") && !strings.Contains(f, "/third_party/") && !strings.Contains(f, "/tests/") &&
-			!testOnly(f)
+			!testOnly(f) && !onBus(f)
+	},
+	"rust-bus": onBus,
+	"rust-mailbox": func(f string) bool {
+		return strings.Contains(f, "/mailbox/src/") && !strings.Contains(f, "/tests/")
 	},
 	"rust-member": inMember,
 	// rust-service is member/src again, measured with Go's tests of the
@@ -142,6 +130,11 @@ var llvmParts = map[string]func(file string) bool{
 	"swift-kit": func(f string) bool {
 		return strings.Contains(f, "/CBBKit/Sources/") && !strings.Contains(f, "/CBBKit/Sources/CBBAPI/")
 	},
+}
+
+// onBus tells the core's part on the Ciphered Private Bus.
+func onBus(f string) bool {
+	return strings.HasSuffix(f, "/core/src/bus.rs") || strings.Contains(f, "/core/src/bus/")
 }
 
 func inMember(f string) bool {
@@ -177,7 +170,6 @@ type options struct {
 	branchTarget, coreBranchTarget             float64
 	summary                                    string
 	audit, root                                string // the closed findings, and where their tests' paths start
-	rules, vectors                             string // the readers' sources and the format's vectors
 	mutants, knownMutants                      string // cargo mutants' missed.txt and the known list
 }
 
@@ -196,8 +188,6 @@ func main() {
 	flag.StringVar(&o.summary, "summary", "", "also append the table to this file")
 	flag.StringVar(&o.audit, "audit", "", "the closed audit findings and their tests (testdata/audit/closed.json): fail when a test is gone")
 	flag.StringVar(&o.root, "root", ".", "the repository, where -audit's test paths start")
-	flag.StringVar(&o.rules, "rules", "", "the format readers' Rust sources (core/src): with -vectors, fail when a rule named by Rule::field has no refused vector")
-	flag.StringVar(&o.vectors, "vectors", "", "the format's vectors (testdata/format)")
 	flag.StringVar(&o.mutants, "mutants", "", "cargo mutants' missed.txt: with -known-mutants, fail on a survivor the list does not name")
 	flag.StringVar(&o.knownMutants, "known-mutants", "tools/mutants/missed.txt", "the survivors the tests do not catch yet, each with why")
 	flag.Parse()
@@ -326,16 +316,6 @@ func runGates(o options) ([]gate, error) {
 	var gates []gate
 	if o.audit != "" {
 		g, err := auditGate(o.audit, o.root)
-		if err != nil {
-			return nil, err
-		}
-		gates = append(gates, g)
-	}
-	if o.rules != "" || o.vectors != "" {
-		if o.rules == "" || o.vectors == "" {
-			return nil, errors.New("-rules and -vectors go together")
-		}
-		g, err := formatGate(o.rules, o.vectors)
 		if err != nil {
 			return nil, err
 		}

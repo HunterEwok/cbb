@@ -461,6 +461,52 @@
         }
       }
     },
+    "%@ is not a device of this group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ليس جهازًا من هذه المجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no es un dispositivo de este grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ הוא לא מכשיר של הקבוצה הזו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ इस समूह का डिवाइस नहीं है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ — не устройство этой группы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ si kifaa cha kikundi hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 不是此群组的设备。"
+          }
+        }
+      }
+    },
     "%@ is now the group's main device, in place of %@.": {
       "localizations": {
         "ar": {
@@ -1427,98 +1473,6 @@
         }
       }
     },
-    "A phone joins from the start screen of its app.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ينضم الهاتف من شاشة البداية في تطبيقه."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un teléfono se une desde la pantalla de inicio de su app."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "טלפון מצטרף ממסך הפתיחה של האפליקציה שלו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फ़ोन अपने ऐप की शुरुआती स्क्रीन से जुड़ता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Телефон вступает в группу с начального экрана своего приложения."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Simu hujiunga kutoka skrini ya mwanzo ya programu yake."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手机从其应用的开始屏幕加入。"
-          }
-        }
-      }
-    },
-    "A phone with Aurora OS or Sailfish OS shows a QR code and waits. Paste the code's text, or open a picture of it:": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يعرض هاتف بنظام Aurora OS أو Sailfish OS رمز QR وينتظر. الصق نص الرمز، أو افتح صورة له:"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un teléfono con Aurora OS o Sailfish OS muestra un código QR y espera. Pega el texto del código o abre una imagen de él:"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "טלפון עם Aurora OS או Sailfish OS מציג קוד QR וממתין. הדביקו את הטקסט של הקוד, או פתחו תמונה שלו:"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aurora OS या Sailfish OS वाला फ़ोन QR कोड दिखाकर प्रतीक्षा करता है। कोड का टेक्स्ट पेस्ट करें, या उसकी तस्वीर खोलें:"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Телефон с ОС Аврора или Sailfish OS показывает QR-код и ждёт. Вставьте текст кода или откройте его снимок:"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Simu yenye Aurora OS au Sailfish OS huonyesha msimbo wa QR na kusubiri. Bandika maandishi ya msimbo, au fungua picha yake:"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "装有 Aurora OS 或 Sailfish OS 的手机会显示二维码并等待。粘贴二维码的文本，或打开它的图片："
-          }
-        }
-      }
-    },
     "About": {
       "localizations": {
         "ar": {
@@ -2025,52 +1979,6 @@
         }
       }
     },
-    "Admit by QR code": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "القبول برمز QR"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Admitir por código QR"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קבלה בקוד QR"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "QR कोड से शामिल करें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Принять по QR-коду"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kubali kwa msimbo wa QR"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通过二维码接纳"
-          }
-        }
-      }
-    },
     "Advanced": {
       "localizations": {
         "ar": {
@@ -2251,190 +2159,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "允许"
-          }
-        }
-      }
-    },
-    "Allow cbb to run as the administrator; the QR code shows next.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اسمح لـcbb بالعمل كمسؤول؛ يظهر رمز QR بعد ذلك."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permite que cbb se ejecute como administrador; después se muestra el código QR."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התירו ל־cbb לפעול כמנהל המערכת; קוד ה־QR יוצג אחר כך."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cbb को व्यवस्थापक के रूप में चलने दें; उसके बाद QR कोड दिखेगा।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разрешите cbb работать от имени администратора, и следом появится QR-код."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ruhusu cbb iendeshwe kama msimamizi wa mfumo; msimbo wa QR utaonekana baadaye."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "允许 cbb 以管理员身份运行；随后会显示二维码。"
-          }
-        }
-      }
-    },
-    "Allow cbb to run as the administrator; the code shows next.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اسمح لـcbb بالعمل كمسؤول؛ يظهر الرمز بعد ذلك."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permite que cbb se ejecute como administrador; después se muestra el código."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התירו ל־cbb לפעול כמנהל המערכת; הקוד יוצג אחר כך."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cbb को व्यवस्थापक के रूप में चलने दें; उसके बाद कोड दिखेगा।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разрешите cbb запуск от имени администратора; затем появится код."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ruhusu cbb iendeshwe kama msimamizi wa mfumo; msimbo utaonekana baadaye."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "允许 cbb 以管理员身份运行；随后会显示代码。"
-          }
-        }
-      }
-    },
-    "Allow cbb to run as the administrator; the invitation opens on the group's hub next.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اسمح لـ cbb بالعمل كمسؤول؛ بعدها تُفتح الدعوة على محور المجموعة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permite que cbb se ejecute como administrador; después la invitación se abre en el hub del grupo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התירו ל־cbb לפעול כמנהל המערכת; לאחר מכן ההזמנה נפתחת ברכזת של הקבוצה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cbb को व्यवस्थापक के रूप में चलने दें; इसके बाद निमंत्रण समूह के हब पर खुलता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разрешите cbb работать от имени администратора; затем приглашение откроется на хабе группы."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ruhusu cbb iendeshwe kama msimamizi wa mfumo; kisha mwaliko unafunguliwa kwenye kitovu cha kikundi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请允许 cbb 以管理员身份运行；随后邀请会在群组的中心节点上打开。"
-          }
-        }
-      }
-    },
-    "Allow cbb to run as the administrator; this Mac's key fingerprint shows next.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اسمح لـ cbb بالعمل كمسؤول؛ بعدها تظهر بصمة مفتاح جهاز Mac هذا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permite que cbb se ejecute como administrador; después se muestra la huella de la clave de este Mac."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התירו ל־cbb לפעול כמנהל המערכת; לאחר מכן תוצג טביעת האצבע של המפתח של ה-Mac הזה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cbb को व्यवस्थापक के रूप में चलने दें; इसके बाद इस Mac की कुंजी का फ़िंगरप्रिंट दिखता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разрешите cbb работать от имени администратора; затем появится отпечаток ключа этого Mac."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ruhusu cbb iendeshwe kama msimamizi wa mfumo; kisha alama ya ufunguo wa Mac hii inaonekana."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请允许 cbb 以管理员身份运行；随后会显示这台 Mac 的密钥指纹。"
           }
         }
       }
@@ -2895,6 +2619,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "应用打开时，管理员的粘贴会进入这台电脑当前的键盘焦点处。"
+          }
+        }
+      }
+    },
+    "An error stopped the group on this device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أوقف خطأ المجموعة على هذا الجهاز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un error detuvo el grupo en este dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שגיאה עצרה את הקבוצה במכשיר הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक त्रुटि ने इस डिवाइस पर समूह को रोक दिया।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибка остановила группу на этом устройстве."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hitilafu imesimamisha kikundi kwenye kifaa hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一个错误使此设备上的群组停止。"
           }
         }
       }
@@ -3773,52 +3543,6 @@
         }
       }
     },
-    "CBB lives in the menu bar; its window opens from there.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يوجد CBB في شريط القوائم؛ وتُفتح نافذته من هناك."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB vive en la barra de menús; su ventana se abre desde allí."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB נמצא בשורת התפריטים; החלון שלו נפתח משם."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB मेनू बार में रहता है; इसकी विंडो वहीं से खुलती है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB живёт в строке меню; его окно открывается оттуда."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB hukaa kwenye upau wa menyu; dirisha lake hufunguka kutoka hapo."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CBB 位于菜单栏中；它的窗口从那里打开。"
-          }
-        }
-      }
-    },
     "CBB types an admin's paste with the keyboard, which macOS allows in System Settings, Privacy & Security, Accessibility.": {
       "localizations": {
         "ar": {
@@ -4095,98 +3819,6 @@
         }
       }
     },
-    "Change the forwarder": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تغيير مُعيد التوجيه"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cambiar el reenviador"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שינוי המעביר"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फ़ॉरवर्डर बदलें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сменить сервер пересылки"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Badilisha kisambazaji"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "更改转发器"
-          }
-        }
-      }
-    },
-    "Change the forwarder…": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تغيير مُعيد التوجيه…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cambiar el reenviador…"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שינוי המעביר…"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फ़ॉरवर्डर बदलें…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сменить сервер пересылки…"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Badilisha kisambazaji…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "更改转发器…"
-          }
-        }
-      }
-    },
     "Check that the hub is on and online.": {
       "localizations": {
         "ar": {
@@ -4233,6 +3865,52 @@
         }
       }
     },
+    "Check the address.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحقّق من العنوان."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba la dirección."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בדקו את הכתובת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पता जाँचें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте адрес."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kagua anwani."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查地址。"
+          }
+        }
+      }
+    },
     "Check the internet connection; CBB tries again by itself.": {
       "localizations": {
         "ar": {
@@ -4275,52 +3953,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "请检查网络连接；CBB 会自动重试。"
-          }
-        }
-      }
-    },
-    "Click to turn sync off or on; open the menu for a time": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "انقر لإيقاف المزامنة أو تشغيلها؛ افتح القائمة لاختيار مدة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haz clic para desactivar o activar la sincronización; abre el menú para elegir un tiempo"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לחצו כדי לכבות או להפעיל סנכרון; פתחו את התפריט לבחירת זמן"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सिंक बंद या चालू करने के लिए क्लिक करें; समय चुनने के लिए मेनू खोलें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нажмите, чтобы выключить или включить синхронизацию; в меню можно выбрать время"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bofya kuzima au kuwasha usawazishaji; fungua menyu ili kuchagua muda"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "点按以关闭或打开同步；打开菜单可选择时长"
           }
         }
       }
@@ -5107,6 +4739,52 @@
         }
       }
     },
+    "Days since this device last met its group: %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عدد الأيام منذ آخر لقاء لهذا الجهاز بمجموعته: %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Días desde la última vez que este dispositivo encontró a su grupo: %@."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ימים מאז שהמכשיר הזה פגש לאחרונה את הקבוצה שלו: %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस को अपने समूह से मिले इतने दिन हुए: %@।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дней с тех пор, как это устройство встречалось со своей группой: %@."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siku tangu kifaa hiki kikutane na kikundi chake mara ya mwisho: %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备已有 %@ 天没有遇到它的群组。"
+          }
+        }
+      }
+    },
     "Deletes this device's keys and the group's files here; the settings stay.": {
       "localizations": {
         "ar": {
@@ -5797,52 +5475,6 @@
         }
       }
     },
-    "Error messages show the error underneath them, to find out what failed.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعرض رسائل الخطأ الخطأَ تحتها، لمعرفة ما الذي فشل."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los mensajes de error muestran el error debajo, para averiguar qué falló."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הודעות שגיאה מציגות את השגיאה מתחתיהן, כדי לברר מה נכשל."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "त्रुटि संदेशों के नीचे असली त्रुटि दिखती है, ताकि पता चले कि क्या विफल हुआ।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Под сообщением об ошибке показывается сама ошибка, чтобы понять, что не так."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ujumbe wa hitilafu huonyesha hitilafu chini yake, ili kujua kilichoshindwa."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "错误消息下方会显示错误本身，便于找出失败原因。"
-          }
-        }
-      }
-    },
     "Every device of the group shows the new name.": {
       "localizations": {
         "ar": {
@@ -5977,52 +5609,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "获取"
-          }
-        }
-      }
-    },
-    "Fetched from the group.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جُلب من المجموعة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obtenido del grupo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הובא מהקבוצה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह से लाया गया।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Получено из группы."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imeletwa kutoka kwa kikundi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已从群组获取。"
           }
         }
       }
@@ -6851,52 +6437,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "如果你信任此网络，请将其标记为受信任。"
-          }
-        }
-      }
-    },
-    "In a group of the phone, scan the QR code it shows with the phone app. In a group of computers, run this on this Mac or another admin and type the code it shows on the new computer:": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "في مجموعة الهاتف، امسح رمز QR الذي يعرضه باستخدام تطبيق الهاتف. في مجموعة حواسيب، شغّل هذا على هذا الـ Mac أو على مشرف آخر واكتب على الحاسوب الجديد الرمز الذي يعرضه:"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En un grupo del teléfono, escanea con la app del teléfono el código QR que muestra. En un grupo de ordenadores, ejecuta esto en este Mac o en otro administrador y escribe en el ordenador nuevo el código que muestra:"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בקבוצה של הטלפון, סרקו את קוד ה-QR שהוא מציג עם אפליקציית הטלפון. בקבוצה של מחשבים, הריצו את זה ב-Mac הזה או במנהל אחר והקלידו במחשב החדש את הקוד שהוא מציג:"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फ़ोन के समूह में, वह जो QR कोड दिखाता है उसे फ़ोन ऐप से स्कैन करें। कंप्यूटरों के समूह में, इसे इस Mac या किसी दूसरे एडमिन पर चलाएँ और वह जो कोड दिखाता है उसे नए कंप्यूटर पर लिखें:"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "В группе телефона отсканируйте показанный QR-код приложением на телефоне. В группе компьютеров выполните это на этом Mac или другом администраторе и введите показанный код на новом компьютере:"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Katika kikundi cha simu, changanua msimbo wa QR unaoonyeshwa kwa programu ya simu. Katika kikundi cha kompyuta, endesha hii kwenye Mac hii au msimamizi mwingine na uandike kwenye kompyuta mpya msimbo unaoonyeshwa:"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在手机的群组中，用手机应用扫描它显示的二维码。在电脑群组中，在这台 Mac 或其他管理员上运行以下命令，并在新电脑上输入它显示的代码："
           }
         }
       }
@@ -7817,52 +7357,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "加入群组"
-          }
-        }
-      }
-    },
-    "Join a phone's group": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الانضمام إلى مجموعة هاتف"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unirse al grupo de un teléfono"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הצטרפות לקבוצה של טלפון"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "किसी फ़ोन के समूह से जुड़ें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вступить в группу телефона"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jiunge na kikundi cha simu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "加入手机的群组"
           }
         }
       }
@@ -11087,52 +10581,6 @@
         }
       }
     },
-    "Off, the clipboard is this Mac's own; Fetch still brings the group's text.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عند الإيقاف، تكون الحافظة خاصة بهذا الـ Mac؛ ولا يزال الجلب يحضر نص المجموعة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desactivado, el portapapeles es solo de este Mac; Obtener sigue trayendo el texto del grupo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כשכבוי, הלוח שייך ל-Mac הזה בלבד; ״הבאה״ עדיין מביאה את הטקסט של הקבוצה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "बंद होने पर, क्लिपबोर्ड केवल इस Mac का है; लाएँ फिर भी समूह का टेक्स्ट लाता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Когда выключено, буфер обмена только этого Mac; «Получить» всё равно приносит текст группы."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kikizimwa, ubao wa kunakili ni wa Mac hii pekee; Leta bado huleta maandishi ya kikundi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "关闭时，剪贴板仅属于这台 Mac；“获取”仍可取回群组的文本。"
-          }
-        }
-      }
-    },
     "Offline": {
       "localizations": {
         "ar": {
@@ -11363,52 +10811,6 @@
         }
       }
     },
-    "On the group's hub, run cbb invite and send the file it makes through a channel you trust. On the new device, run cbb pair -invite with that file.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "على محور المجموعة، شغّل cbb invite وأرسل الملف الذي ينشئه عبر قناة تثق بها. على الجهاز الجديد، شغّل cbb pair -invite مع ذلك الملف."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En el hub del grupo, ejecuta cbb invite y envía el archivo que crea por un canal de confianza. En el dispositivo nuevo, ejecuta cbb pair -invite con ese archivo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ברכזת של הקבוצה, הריצו cbb invite ושלחו את הקובץ שהיא יוצרת בערוץ שאתם סומכים עליו. במכשיר החדש, הריצו cbb pair -invite עם הקובץ הזה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह के हब पर cbb invite चलाएँ और वह जो फ़ाइल बनाए उसे किसी भरोसेमंद माध्यम से भेजें। नए डिवाइस पर उस फ़ाइल के साथ cbb pair -invite चलाएँ।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На хабе группы выполните cbb invite и отправьте получившийся файл по надёжному каналу. На новом устройстве выполните cbb pair -invite с этим файлом."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kwenye kitovu cha kikundi, endesha cbb invite na utume faili inalounda kupitia njia unayoiamini. Kwenye kifaa kipya, endesha cbb pair -invite pamoja na faili hilo."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在群组的中心节点上运行 cbb invite，并通过你信任的渠道发送它生成的文件。在新设备上用该文件运行 cbb pair -invite。"
-          }
-        }
-      }
-    },
     "On the group's main device, decide in its alerts.": {
       "localizations": {
         "ar": {
@@ -11543,52 +10945,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在新电脑上选择“加入群组”，然后输入这六位数字。新手机扫描此二维码。"
-          }
-        }
-      }
-    },
-    "On the new computer, run:": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "على الحاسوب الجديد، شغّل:"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En el ordenador nuevo, ejecuta:"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "במחשב החדש, הריצו:"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "नए कंप्यूटर पर चलाएँ:"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На новом компьютере выполните:"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kwenye kompyuta mpya, endesha:"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在新电脑上运行："
           }
         }
       }
@@ -11961,52 +11317,6 @@
         }
       }
     },
-    "Open a picture": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فتح صورة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir una imagen"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פתיחת תמונה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "तस्वीर खोलें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открыть снимок"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fungua picha"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开图片"
-          }
-        }
-      }
-    },
     "Open again": {
       "localizations": {
         "ar": {
@@ -12049,52 +11359,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "再次打开"
-          }
-        }
-      }
-    },
-    "Open at login": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الفتح عند تسجيل الدخول"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir al iniciar sesión"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פתיחה בהתחברות"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "लॉग इन पर खोलें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открывать при входе в систему"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fungua wakati wa kuingia"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录时打开"
           }
         }
       }
@@ -12279,52 +11543,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在打开配对窗口…"
-          }
-        }
-      }
-    },
-    "Operating system": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نظام التشغيل"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sistema operativo"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מערכת הפעלה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ऑपरेटिंग सिस्टम"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Операционная система"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mfumo wa uendeshaji"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "操作系统"
           }
         }
       }
@@ -12647,52 +11865,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "精确"
-          }
-        }
-      }
-    },
-    "Pressing keys": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ضغط المفاتيح"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pulsando teclas"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקשת מקשים"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कुंजियाँ दबाना"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нажатие клавиш"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kubonyeza vitufe"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按键输入"
           }
         }
       }
@@ -13939,6 +13111,52 @@
         }
       }
     },
+    "Restart this device. To see the cause, turn on Show error details.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أعد تشغيل هذا الجهاز. لمعرفة السبب، فعّل عرض تفاصيل الأخطاء في الإعدادات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinicia este dispositivo. Para ver la causa, activa «Mostrar detalles de los errores»."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעילו מחדש את המכשיר הזה. כדי לראות את הסיבה, הפעילו את „הצגת פרטי שגיאות”."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस रीस्टार्ट करें। कारण देखने के लिए “त्रुटि का विवरण दिखाएँ” चालू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезагрузите это устройство. Причину покажет настройка «Показывать подробности ошибок»."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washa upya kifaa hiki. Ili kuona sababu, washa “Onyesha maelezo ya hitilafu”."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请重启此设备。要查看原因，请打开“显示错误详情”。"
+          }
+        }
+      }
+    },
     "Restore a group": {
       "localizations": {
         "ar": {
@@ -14675,98 +13893,6 @@
         }
       }
     },
-    "Send the clipboard": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إرسال الحافظة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviar el portapapeles"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שליחת הלוח"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "क्लिपबोर्ड भेजें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отправить буфер обмена"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tuma ubao wa kunakili"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发送剪贴板"
-          }
-        }
-      }
-    },
-    "Sent to the group.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أُرسل إلى المجموعة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviado al grupo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נשלח לקבוצה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह को भेजा गया।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отправлено в группу."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imetumwa kwenye kikundi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已发送到群组。"
-          }
-        }
-      }
-    },
     "Server": {
       "localizations": {
         "ar": {
@@ -14859,48 +13985,48 @@
         }
       }
     },
-    "Service version": {
+    "Set the date and time to automatic on both.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إصدار الخدمة"
+            "value": "فعّل ضبط التاريخ والوقت تلقائيًا على كليهما."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versión del servicio"
+            "value": "Activa el ajuste automático de fecha y hora en ambos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גרסת השירות"
+            "value": "הפעילו הגדרה אוטומטית של תאריך ושעה בשניהם."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "सेवा का संस्करण"
+            "value": "दोनों पर तारीख और समय को अपने-आप सेट होने पर रखें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Версия службы"
+            "value": "Включите автоматическую установку даты и времени на обоих."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toleo la huduma"
+            "value": "Weka tarehe na saa zijiweke kiotomatiki kwenye vyote viwili."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务版本"
+            "value": "请在两台设备上都开启自动设置日期和时间。"
           }
         }
       }
@@ -15039,52 +14165,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示二维码"
-          }
-        }
-      }
-    },
-    "Show a QR code here and scan it with the phone app, or make a group of computers with cbb new.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اعرض رمز QR هنا وامسحه باستخدام تطبيق الهاتف، أو أنشئ مجموعة حواسيب باستخدام cbb new."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muestra aquí un código QR y escanéalo con la app del teléfono, o crea un grupo de ordenadores con cbb new."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הציגו כאן קוד QR וסרקו אותו עם אפליקציית הטלפון, או צרו קבוצה של מחשבים עם cbb new."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यहाँ QR कोड दिखाएँ और उसे फ़ोन ऐप से स्कैन करें, या cbb new से कंप्यूटरों का समूह बनाएँ।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Покажите здесь QR-код и отсканируйте его приложением на телефоне или создайте группу компьютеров командой cbb new."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Onyesha msimbo wa QR hapa na uuchanganue kwa programu ya simu, au uunde kikundi cha kompyuta kwa cbb new."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在这里显示二维码并用手机应用扫描，或用 cbb new 创建电脑群组。"
           }
         }
       }
@@ -16837,98 +15917,6 @@
         }
       }
     },
-    "The app could not make the file for cbb.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذّر على التطبيق إنشاء الملف لـ cbb."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La app no pudo crear el archivo para cbb."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "האפליקציה לא הצליחה ליצור את הקובץ עבור cbb."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ऐप cbb के लिए फ़ाइल नहीं बना सका।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Приложению не удалось создать файл для cbb."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Programu haikuweza kutengeneza faili la cbb."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用无法为 cbb 创建文件。"
-          }
-        }
-      }
-    },
-    "The app could not make the file for the QR code.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذّر على التطبيق إنشاء الملف لرمز QR."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La app no pudo crear el archivo para el código QR."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "האפליקציה לא הצליחה ליצור את הקובץ עבור קוד ה-QR."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ऐप QR कोड के लिए फ़ाइल नहीं बना सका।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Приложение не смогло создать файл для QR-кода."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Programu haikuweza kutengeneza faili la msimbo wa QR."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用无法为二维码创建文件。"
-          }
-        }
-      }
-    },
     "The clipboard holds no text.": {
       "localizations": {
         "ar": {
@@ -17155,6 +16143,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "命令没有送达该设备。请在它在线时重试。"
+          }
+        }
+      }
+    },
+    "The date or time is wrong on this device or on another one of the group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التاريخ أو الوقت غير صحيح على هذا الجهاز أو على جهاز آخر من المجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La fecha o la hora no es correcta en este dispositivo o en otro del grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התאריך או השעה שגויים במכשיר הזה או במכשיר אחר של הקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस पर या समूह के किसी दूसरे डिवाइस पर तारीख या समय गलत है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неверная дата или время: это устройство или другое устройство группы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarehe au saa si sahihi kwenye kifaa hiki au kwenye kifaa kingine cha kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备或群组中另一台设备的日期或时间不正确。"
           }
         }
       }
@@ -17523,52 +16557,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "群组没有其他中心节点：你通过互联网连接的设备会停止同步，直到某台设备再次成为中心节点。要让它们继续同步，请先让另一台电脑成为中心节点。"
-          }
-        }
-      }
-    },
-    "The group has no text yet.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا يوجد نص في المجموعة بعد."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El grupo aún no tiene texto."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לקבוצה עדיין אין טקסט."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह में अभी कोई टेक्स्ट नहीं है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "В группе пока нет текста."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kikundi bado hakina maandishi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "群组中还没有文本。"
           }
         }
       }
@@ -18033,6 +17021,52 @@
         }
       }
     },
+    "The group's main device %@ does not answer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجهاز الرئيسي للمجموعة %@ لا يستجيب."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo principal del grupo, %@, no responde."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הראשי של הקבוצה, %@, לא עונה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह का मुख्य डिवाइस %@ जवाब नहीं दे रहा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главное устройство группы, %@, не отвечает."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu cha kikundi, %@, hakijibu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组的主设备 %@ 没有响应。"
+          }
+        }
+      }
+    },
     "The group's main device decides.": {
       "localizations": {
         "ar": {
@@ -18121,6 +17155,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "群组的主设备为所有设备设置中继。"
+          }
+        }
+      }
+    },
+    "The group's other computers cannot find this one on this network.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تستطيع حواسيب المجموعة الأخرى العثور على هذا الحاسوب على هذه الشبكة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En esta red, los demás ordenadores del grupo no pueden encontrar este."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המחשבים האחרים של הקבוצה לא יכולים למצוא את המחשב הזה ברשת הזו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस नेटवर्क पर समूह के दूसरे कंप्यूटर इस कंप्यूटर को नहीं ढूँढ सकते।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этой сети другие компьютеры группы не могут найти этот."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kompyuta nyingine za kikundi haziwezi kuipata kompyuta hii kwenye mtandao huu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此网络中，群组的其他电脑找不到这台电脑。"
           }
         }
       }
@@ -19551,52 +18631,6 @@
         }
       }
     },
-    "This Mac's clipboard": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "حافظة هذا الـ Mac"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El portapapeles de este Mac"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הלוח של ה-Mac הזה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इस Mac का क्लिपबोर्ड"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Буфер обмена этого Mac"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ubao wa kunakili wa Mac hii"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台 Mac 的剪贴板"
-          }
-        }
-      }
-    },
     "This Mac's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.": {
       "localizations": {
         "ar": {
@@ -19685,52 +18719,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这台电脑有一项移除待确认；它会在你下一次管理操作时确认。"
-          }
-        }
-      }
-    },
-    "This computer has not met its group on this network.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يلتقِ هذا الحاسوب بمجموعته على هذه الشبكة بعد."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este ordenador aún no ha encontrado su grupo en esta red."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המחשב הזה עוד לא פגש את הקבוצה שלו ברשת הזו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह कंप्यूटर इस नेटवर्क पर अभी अपने समूह से नहीं मिला है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Этот компьютер ещё не встречал свою группу в этой сети."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kompyuta hii bado haijakutana na kikundi chake kwenye mtandao huu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台电脑尚未在此网络中遇到它的群组。"
           }
         }
       }
@@ -21069,6 +20057,52 @@
         }
       }
     },
+    "Turn it on and bring it to this network.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شغّله وصِله بهذه الشبكة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enciéndelo y conéctalo a esta red."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעילו אותו וחברו אותו לרשת הזו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उसे चालू करें और इस नेटवर्क से जोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включите его и подключите к этой сети."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiwashe na ukiunganishe kwenye mtandao huu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请打开它并将其连接到此网络。"
+          }
+        }
+      }
+    },
     "Turn on": {
       "localizations": {
         "ar": {
@@ -21203,6 +20237,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开群组中的另一台设备。"
+          }
+        }
+      }
+    },
+    "Turn on another device of the group. If this device was removed, leave the group on it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شغّل جهازًا آخر من المجموعة. وإن كان هذا الجهاز قد أُزيل، فغادر المجموعة عليه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enciende otro dispositivo del grupo. Si este dispositivo se eliminó, sal del grupo en él."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעילו מכשיר אחר של הקבוצה. אם המכשיר הזה הוסר, עזבו בו את הקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह का कोई दूसरा डिवाइस चालू करें। अगर इस डिवाइस को हटा दिया गया था, तो इस पर समूह छोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включите другое устройство группы. Если это устройство удалили, выйдите на нём из группы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washa kifaa kingine cha kikundi. Ikiwa kifaa hiki kiliondolewa, ondoka kwenye kikundi juu yake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开群组中的另一台设备。如果这台设备已被移除，请在它上面退出群组。"
           }
         }
       }
@@ -22771,52 +21851,6 @@
         }
       }
     },
-    "Without a camera, paste this into the app:": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "دون كاميرا، الصق هذا في التطبيق:"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin cámara, pega esto en la app:"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בלי מצלמה, הדביקו את זה באפליקציה:"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "बिना कैमरे के, इसे ऐप में पेस्ट करें:"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Без камеры вставьте в приложение этот текст:"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bila kamera, bandika hii kwenye programu:"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有相机时，将此粘贴到应用中："
-          }
-        }
-      }
-    },
     "Your devices get the new settings on the local network.": {
       "localizations": {
         "ar": {
@@ -23089,52 +22123,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "之后你的设备会先尝试 AmneziaWG，在 UDP 无法通过的地方，通过 VLESS 经此中心节点的转发器连接到它，该转发器必须接受 VLESS。你的设备会在下次连接到此中心节点的本地网络时获得新设置；在那之前，它们无法通过互联网连接它。"
-          }
-        }
-      }
-    },
-    "Your own forwarder's address and key, as cbb forward prints them, or the project's forwarder at cbb.tools.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عنوان مُعيد توجيهك الخاص ومفتاحه، كما يطبعهما cbb forward، أو مُعيد توجيه المشروع على cbb.tools."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La dirección y la clave de tu propio reenviador, tal como las imprime cbb forward, o el reenviador del proyecto en cbb.tools."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הכתובת והמפתח של המעביר שלכם, כפי ש-cbb forward מדפיס אותם, או המעביר של הפרויקט ב-cbb.tools."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपके अपने फ़ॉरवर्डर का पता और कुंजी, जैसे cbb forward उन्हें छापता है, या cbb.tools पर प्रोजेक्ट का फ़ॉरवर्डर।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Адрес и ключ своего сервера пересылки, как их печатает cbb forward, или сервер пересылки проекта на cbb.tools."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anwani na ufunguo wa kisambazaji chako, kama cbb forward inavyozichapisha, au kisambazaji cha mradi kwenye cbb.tools."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你自己的转发器的地址和密钥（按 cbb forward 打印的格式），或项目在 cbb.tools 的转发器。"
           }
         }
       }

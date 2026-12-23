@@ -69,23 +69,15 @@ func percentile(ds []time.Duration, p int) time.Duration {
 }
 
 // latency (E1): 200 copies from the members in turn, a second apart; at
-// each receiver p50 and p95 of the time to arrive, at most 2 s on the local network and
-// 5 s for a client through the tunnel.
+// each receiver p50 and p95 of the time to arrive, at most 2 s.
 func latency(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/E1-latency/"
-	a := newAwayGroup(ctx, r, f, "fleet/E1-latency", 4)
+	a := fleetGroup(ctx, r, f, "fleet/E1-latency", 4)
 	if a == nil {
-		return
-	}
-	c := a.join(ctx, r, p+"away-invited")
-	if c == nil {
 		return
 	}
 	const file = "/tmp/cbbbench-seen"
 	if r.Do(p+"watch", func() error {
-		if err := connected(ctx, c, 3*time.Minute); err != nil {
-			return err
-		}
 		for _, d := range a.members {
 			if err := watchClipboard(ctx, d, file); err != nil {
 				return err
@@ -95,7 +87,7 @@ func latency(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	senders := a.members[:4]
+	senders := a.members
 	sent := map[string]int64{}
 	from := map[string]*Device{}
 	if r.Do(p+"copies", func() error {
@@ -117,24 +109,16 @@ func latency(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	// The worst receiver's times on the local network and the away client's, for the
-	// run's trend (trend.go).
-	worst := map[string][2]time.Duration{}
+	// The worst receiver's times, for the run's trend (trend.go).
+	var worst50, worst95 time.Duration
 	defer func() {
-		for _, where := range []string{"home", "away"} {
-			if w, ok := worst[where]; ok {
-				r.Metric("E1/"+where+"-p50", "ms", float64(w[0].Milliseconds()))
-				r.Metric("E1/"+where+"-p95", "ms", float64(w[1].Milliseconds()))
-			}
+		if worst95 > 0 {
+			r.Metric("E1/home-p50", "ms", float64(worst50.Milliseconds()))
+			r.Metric("E1/home-p95", "ms", float64(worst95.Milliseconds()))
 		}
 	}()
+	const limit = 2 * time.Second
 	for _, d := range a.members {
-		limit := 2 * time.Second
-		where := "home"
-		if d == c {
-			limit = 5 * time.Second
-			where = "away"
-		}
 		r.Case(fmt.Sprintf("fleet/E1-%s", d.Name), func() error {
 			at, err := seenAt(ctx, d, file)
 			if err != nil {
@@ -154,8 +138,7 @@ func latency(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 				ds = append(ds, time.Duration(got-t))
 			}
 			p50, p95 := percentile(ds, 50), percentile(ds, 95)
-			w := worst[where]
-			worst[where] = [2]time.Duration{max(w[0], p50), max(w[1], p95)}
+			worst50, worst95 = max(worst50, p50), max(worst95, p95)
 			_, _ = fmt.Fprintf(r.out, "     E1: %s got %d copies, p50 %v, p95 %v, %d not seen\n", d.Name, len(ds), p50.Round(time.Millisecond), p95.Round(time.Millisecond), missed)
 			switch {
 			case missed > len(sent)/20:

@@ -66,17 +66,15 @@ fn archive_of(os: &str, arch: &str) -> Option<String> {
 }
 
 /// The installed programs an update replaces and puts back, the main one
-/// first: cbb, on Windows cbbw.exe beside it, and the Go programs beside
-/// it when there are, so that a release goes back whole.
+/// first: cbb, on Windows cbbw.exe beside it, and cbb-helper beside
+/// it when there is one, so that a release goes back whole.
 pub fn programs(main: &Path) -> Vec<PathBuf> {
     let exe = std::env::consts::EXE_SUFFIX;
     let mut names = vec![];
     if cfg!(windows) {
         names.push(format!("cbbw{exe}"));
     }
-    for p in [crate::helper::PROGRAM, "cbb-forward", "cbb-relay"] {
-        names.push(format!("{p}{exe}"));
-    }
+    names.push(format!("{}{exe}", crate::helper::PROGRAM));
     let mut out = vec![main.to_path_buf()];
     out.extend(names.into_iter().map(|n| main.with_file_name(n)).filter(|p| p.is_file()));
     out

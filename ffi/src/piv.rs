@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The group's recovery secret on a YubiKey over the phone's NFC
-//! (docs/protocol.md, "The recovery key on a YubiKey (0.6)"): the core speaks
+//! (docs/protocol.md, "The recovery key on a YubiKey"): the core speaks
 //! PIV (cbb_member::piv::recovery) and the app only carries each APDU to the
 //! card through a callback, with Core NFC or Android's IsoDep; or, for a
 //! YubiKey on USB-C, only moves the bytes of the card's CCID interface and
@@ -14,7 +14,7 @@ use cbb_member::piv::{Card, recovery};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::join::answer;
+use crate::answer::answer;
 
 /// The app's card. With the transport `apdu` (NFC, or a card the system
 /// already speaks to): sends apdu (len bytes) and writes the answer, its
@@ -113,8 +113,7 @@ fn b64(b: &[u8]) -> Value {
 }
 
 /// Runs one PIV step (Args) on the app's card, where the recovery secret of
-/// a group of 0.6 goes (docs/protocol.md, "The recovery key on a YubiKey
-/// (0.6)"):
+/// a group of 0.6 goes (docs/protocol.md, "The recovery key on a YubiKey"):
 ///
 /// - `seal` seals the `recovery` key's secret (the sheet's QR code or text,
 ///   as `change_root` takes it) onto the card for the `group`, in the
@@ -148,11 +147,30 @@ pub(crate) fn run(request: &[u8], f: TransmitFn, ctx: usize) -> Vec<u8> {
     })())
 }
 
+/// The recovery key the app gives: `{"qr"}` or `{"text"}` of the sheet, or
+/// `{"secret"}`, the 32 bytes in base64 that a YubiKey opened
+/// (`open`).
+fn recovery_read(r: &Value) -> Result<cbb_core::sheet::Read> {
+    Ok(if let Some(t) = r.get("qr").or_else(|| r.get("text")).and_then(Value::as_str) {
+        cbb_core::sheet::read(t).map_err(|e| Error::msg(e.message()))?
+    } else if let Some(s) = r.get("secret") {
+        #[derive(serde::Deserialize)]
+        struct Der(#[serde(with = "cbb_core::bytes::b64")] Vec<u8>);
+        let Der(b) = serde_json::from_value(s.clone()).map_err(|_| Error::msg("the recovery secret is not base64"))?;
+        let b = cbb_core::secret::Zeroizing::new(b);
+        let secret: [u8; 32] =
+            b.as_slice().try_into().map_err(|_| Error::msg("the recovery secret is not 32 bytes"))?;
+        cbb_core::sheet::Read { secret: cbb_core::secret::Zeroizing::new(secret), group: None }
+    } else {
+        return Err(Error::msg("give the recovery key: the sheet's QR code or text, or the secret a YubiKey opened"));
+    })
+}
+
 /// One step (Args' op) on card.
 fn step(card: &mut dyn Card, a: &Args) -> Result<Value> {
     match a.op.as_str() {
         "seal" => {
-            let read = crate::member::live::recovery_read(&a.recovery)?;
+            let read = recovery_read(&a.recovery)?;
             let typed = Zeroizing::new(a.management.clone());
             let mut asked = false;
             let mut ask = |_alg: u8| {

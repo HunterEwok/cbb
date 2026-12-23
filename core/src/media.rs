@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The manifest of a media copy: images or files (docs/format.md,
-//! section 10.3). The core never fetches the content; it takes the copy,
-//! so that the group converges, and its plain-text alternative. It checks
-//! the manifest as Go's package clip does, since it passes the copy on.
+//! The manifest of a media copy: its images or files, in the strict form
+//! of signed bodies. The core never fetches the content. It checks the
+//! manifest as Go's package clip does.
 
 use alloc::collections::BTreeMap;
 use alloc::collections::BTreeSet;
@@ -30,8 +29,6 @@ pub const MAX_PATHS: usize = 2 << 20;
 /// file system takes is shortened when it is saved, not refused.
 pub const MAX_PATH: usize = 16 << 10;
 pub const MAX_NAME: usize = 765;
-/// The largest plain-text alternative of a media event.
-pub const MAX_ALT_TEXT: usize = 256 << 10;
 
 const TYPES: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "text/html"];
 
@@ -92,8 +89,7 @@ impl Manifest {
 
     /// Reads a manifest received from another member: in the strict form
     /// of signed bodies and in its canonical form, with no member its
-    /// table does not name (docs/format.md, section 10.3), and
-    /// valid.
+    /// table does not name, and valid.
     pub fn parse(data: &[u8]) -> Result<Manifest> {
         crate::strict::check_canonical(data, &["parts", "size"])
             .map_err(|e| e.context(crate::en!("the manifest is not in the strict form")))?;

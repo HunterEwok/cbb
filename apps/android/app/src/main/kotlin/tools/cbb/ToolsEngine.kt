@@ -11,9 +11,8 @@ import tools.cbb.kit.Engine
 /**
  * The process's engine of no group (Engine.tools; docs/api.md, "The engine
  * without a key"), on a folder of its own in the app's files that are not
- * backed up: push keys, registrations and bodies, bug reports and release
- * files go through it, also when the push receiver runs without the app's
- * group. It opens on first use and stays open for the process.
+ * backed up: push registrations, bug reports and release files go through
+ * it. It opens on first use and stays open for the process.
  */
 object ToolsEngine {
     private const val TAG = "cbb"

@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The TLS exporter for the pairing (RFC 8446, section 7.5), which binds
-//! the CPace exchange to the TLS connection. rustls offers the exporter
-//! only on its buffered connections, which need the standard library; the
-//! sans-I/O connections a microcontroller uses do not have it. So the
-//! connection's key log hands this crate the exporter master secret, and
+//! The TLS exporter (RFC 8446, section 7.5): a value both ends of one
+//! connection have and nobody else, which ties a proof to the connection.
+//! rustls offers it only on its buffered connections, which need the standard
+//! library; the unbuffered ones a microcontroller uses do not have it. So the
+//! key log of the connection hands this crate the exporter master secret, and
 //! the exporter is derived here from it.
+//!
+//! The key log takes that one secret, writes nothing anywhere, gives it out
+//! once and wipes it.
 
-use alloc::vec::Vec;
 use core::fmt;
 
 use hmac::{KeyInit, Mac};
@@ -16,21 +18,13 @@ use rustls::KeyLog;
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
-use crate::error::{Error, Result};
 use crate::sync::Mutex;
 
-/// Catches the exporter master secret of a connection. Give each pairing
-/// connection its own configuration with its own Exporter as the key log:
-/// it keeps the secret of the last handshake it saw.
-pub struct Exporter {
-    secret: Mutex<Option<Zeroizing<Vec<u8>>>>,
-}
+type Secret = Zeroizing<[u8; 32]>;
 
-impl Default for Exporter {
-    fn default() -> Exporter {
-        Exporter { secret: Mutex::new(None) }
-    }
-}
+/// The key log of one connection.
+#[derive(Default)]
+pub(super) struct Exporter(Mutex<Option<Secret>>);
 
 impl fmt::Debug for Exporter {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -38,13 +32,13 @@ impl fmt::Debug for Exporter {
     }
 }
 
+/// What rustls calls the exporter master secret.
 const LABEL: &str = "EXPORTER_SECRET";
 
 impl KeyLog for Exporter {
     fn log(&self, label: &str, _client_random: &[u8], secret: &[u8]) {
         if label == LABEL {
-            // The secret of an earlier handshake is wiped as it is dropped.
-            *self.secret.lock() = Some(Zeroizing::new(secret.to_vec()));
+            *self.0.lock() = secret.try_into().ok().map(Zeroizing::new);
         }
     }
 
@@ -54,49 +48,24 @@ impl KeyLog for Exporter {
 }
 
 impl Exporter {
-    /// Fills out with keying material for label and context (none and
-    /// empty are the same in TLS 1.3), as Go's ExportKeyingMaterial does.
-    /// It fails before the handshake has made the secret.
-    pub fn export(&self, label: &[u8], context: &[u8], out: &mut [u8]) -> Result<()> {
-        let guard = self.secret.lock();
-        let secret = guard.as_deref().ok_or_else(|| Error::msg(crate::en!("the TLS handshake is not over")))?;
-        // Derive-Secret(Secret, label, "") with the hash of no messages.
-        let derived = expand_label(secret, label, &Sha256::digest([]), 32)?;
-        let out_len = out.len();
-        let okm = expand_label(&derived, b"exporter", &Sha256::digest(context), out_len)?;
-        out.copy_from_slice(&okm);
-        Ok(())
+    /// 32 bytes for `label` without a context; None before the handshake made
+    /// the secret, and after the first time.
+    pub(super) fn take(&self, label: &[u8]) -> Option<Secret> {
+        let secret = self.0.lock().take()?;
+        let nothing: [u8; 32] = Sha256::digest([]).into();
+        // Derive-Secret(Secret, label, ""), then the exporter for no context.
+        let derived = expand_label(&secret, label, &nothing)?;
+        expand_label(&derived, b"exporter", &nothing)
     }
 }
 
-/// HKDF-Expand-Label with SHA-256 (RFC 8446, section 7.1).
-#[allow(clippy::expect_used, reason = "HMAC takes a key of any length, so this never fails")]
-fn expand_label(secret: &[u8], label: &[u8], context: &[u8], len: usize) -> Result<Zeroizing<Vec<u8>>> {
-    let full = label.len().saturating_add(6);
-    if len > 255 * 32 || full > 255 || context.len() > 255 {
-        return Err(Error::msg(crate::en!("the exporter cannot make that much")));
+/// HKDF-Expand-Label with SHA-256 for 32 bytes (RFC 8446, section 7.1), which
+/// is one block of HKDF-Expand (RFC 5869, section 2.3).
+fn expand_label(secret: &Secret, label: &[u8], context: &[u8; 32]) -> Option<Secret> {
+    let length = u8::try_from(label.len().checked_add(6)?).ok()?;
+    let mut mac = <hmac::Hmac<Sha256> as KeyInit>::new_from_slice(secret.as_slice()).ok()?;
+    for part in [&[0, 32, length][..], b"tls13 ", label, &[32], context, &[1]] {
+        mac.update(part);
     }
-    // All three are checked small above.
-    let mut info = Vec::with_capacity(full.saturating_add(context.len()).saturating_add(4));
-    info.extend_from_slice(&(len as u16).to_be_bytes());
-    info.push(full as u8);
-    info.extend_from_slice(b"tls13 ");
-    info.extend_from_slice(label);
-    info.push(context.len() as u8);
-    info.extend_from_slice(context);
-    // HKDF-Expand (RFC 5869, section 2.3).
-    let mut out = Zeroizing::new(Vec::with_capacity(len.saturating_add(32)));
-    let mut prev = Zeroizing::new(Vec::new());
-    let mut i = 1u8;
-    while out.len() < len {
-        let mut mac = hmac::Hmac::<Sha256>::new_from_slice(secret).expect("HMAC takes any key");
-        mac.update(&prev);
-        mac.update(&info);
-        mac.update(&[i]);
-        prev = Zeroizing::new(mac.finalize().into_bytes().to_vec());
-        out.extend_from_slice(&prev);
-        i = i.wrapping_add(1);
-    }
-    out.truncate(len);
-    Ok(out)
+    Some(Zeroizing::new(mac.finalize().into_bytes().into()))
 }

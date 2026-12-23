@@ -178,13 +178,6 @@ function glyph(d, size = 44) {
     `stroke-width="1.8" stroke-linecap="round">${shapes[kindOf(d)]}</svg></span>`;
 }
 
-// How a hub's tunnel hides: plain WireGuard, AmneziaWG or VLESS, which
-// strict networks' two switches set: networks that block VPNs (AmneziaWG)
-// and networks that let only the web through (VLESS, over AmneziaWG).
-const hubTunnel = (a) => a?.vless ? "vless" : a?.obfuscated ? "obfuscate" : "plain";
-// The tunnel after a switch: VLESS goes only with AmneziaWG.
-const tunnelAfter = (sw, on) => sw === "web" ? (on ? "vless" : "obfuscate") : (on ? "obfuscate" : "plain");
-
 // noHub says why d cannot be a hub, "" when it can: never a phone (D-134),
 // never a member without the cap hub, a watch or a computer without root, and a
 // computer only as the root or an admin with the hub power.
@@ -218,42 +211,24 @@ function hubLine(d, me) {
   return `<div class="card actions"><button data-action="hub-forward" ${busy}>${esc(t("Make it a hub that only passes them on"))}</button></div>`;
 }
 
-// The servers on the internet in Settings, as the Mac app has them: this
-// hub's strict networks and its forwarder, and the group's blind relay,
-// which the main device sets. Each server is the project's (cbb.tools,
-// filled in) or the user's own (its address and key); the forwarder is the
-// project's from the start, the relay off until the main device picks one.
+// The servers on the internet in Settings: the group's blind relay, which
+// the main device sets, the project's (cbb.tools, filled in) or the user's
+// own (its address and key), off until the main device picks one.
 function serversBox() {
   const a = state.status?.away;
   if (!state.status?.group || state.status?.removed) return "";
   const me = state.devices?.find((x) => x.self);
-  const busy = state.busy ? "disabled" : "";
   const pick = (attr, value, label, on, off) =>
     `<button type="button" role="radio" data-server="${attr}-${value}" aria-checked="${on}" ${off ? "disabled" : ""}>${esc(label)}</button>`;
-  let h = "";
-  if (a?.hub) {
-    const cur = hubTunnel(a);
-    const project = a.forwarder?.project !== false;
-    h += `<h3>${esc(t("Strict networks"))}</h3>` +
-      `<label class="switch"><input type="checkbox" data-strict="vpn" ${cur !== "plain" ? "checked" : ""} ${busy}> <span>${esc(t("Networks that block VPNs (AmneziaWG)"))}</span></label>` +
-      `<label class="switch"><input type="checkbox" data-strict="web" ${cur === "vless" ? "checked" : ""} ${cur === "plain" || busy ? "disabled" : ""}> <span>${esc(t("Networks that let only the web through (VLESS)"))}</span></label>` +
-      `<h3>${esc(t("Forwarder"))}</h3>` +
-      `<div class="segmented" role="radiogroup">${pick("forwarder", "project", t("Project server"), project, state.busy)}${pick("forwarder", "own", t("Your own server"), !project, state.busy)}</div>` +
-      `<div class="line"><span class="dim">${esc(t("Address"))}</span><span class="value mono">${esc(project ? "cbb.tools" : a.forwarder?.endpoint ?? "")}</span></div>` +
-      // The project's forwarder does not answer and the list of its entry
-      // points has expired (docs/protocol.md, section 16).
-      (a.forwarder?.entries_stale ? `<p class="small">⚠ ${esc(t("The list of the project's entry points is out of date, and the forwarder does not answer on the ways this device knows. Update CBB on a computer of the group, or import a new list there with cbb global entries import; the group passes it on."))}</p>` : "") +
-      `<p><button type="button" class="link small" data-server="terms">${esc(t("Terms of the project's servers"))}</button></p>`;
-  }
   const r = a?.relay;
   const relay = !r ? "off" : r.project ? "project" : "own";
   const root = !!me?.root;
-  h += `<h3>${esc(t("Blind relay"))}</h3>` +
+  return `<h3>${esc(t("Blind relay"))}</h3>` +
     `<div class="segmented" role="radiogroup">${pick("relay", "off", t("Off"), relay === "off", !root || state.busy)}` +
     `${pick("relay", "project", t("Project server"), relay === "project", !root || state.busy)}${pick("relay", "own", t("Your own server"), relay === "own", !root || state.busy)}</div>` +
     (r ? `<div class="line"><span class="dim">${esc(t("Address"))}</span><span class="value mono">${esc(r.project ? "cbb.tools" : r.endpoint)}</span></div>` : "") +
-    `<p class="dim small">${esc(root ? t("For a group without a hub: the devices meet at the relay from the internet. Off by default.") : t("The group's main device sets the relay for every device."))}</p>`;
-  return h;
+    `<p class="dim small">${esc(root ? t("For a group without a hub: the devices meet at the relay from the internet. Off by default.") : t("The group's main device sets the relay for every device."))}</p>` +
+    `<p><button type="button" class="link small" data-server="terms">${esc(t("Terms of the project's servers"))}</button></p>`;
 }
 
 // server acts on a choice in Settings' servers.
@@ -263,20 +238,6 @@ async function server(choice) {
     case "terms":
       await call("OpenTerms").catch((e) => console.error("OpenTerms", e));
       return;
-    case "forwarder-project":
-      if (a?.forwarder?.project === false) await act("SetHub", hubTunnel(a), "default", "");
-      break;
-    case "forwarder-own": {
-      const text = await ask(t("Change the forwarder"), t("Your own forwarder's address and key, as cbb forward prints them, with a space between; leave it empty for the project's forwarder at cbb.tools."), t("Save"), "");
-      if (text === null) break;
-      const [addr, key, extra] = text.trim().split(/\s+/).filter(Boolean);
-      if (extra || (addr && !key)) {
-        $("message").textContent = t("Give the forwarder's address and its key, such as 203.0.113.9:8764 and the key cbb forward prints.");
-        break;
-      }
-      await act("SetHub", hubTunnel(a), addr ?? "default", key ?? "");
-      break;
-    }
     case "relay-off":
       if (a?.relay) await act("SetRelay", "off", "");
       break;
@@ -393,7 +354,7 @@ function renderSwitches(inGroup) {
 // collections, a collection's page, or flat while a search or a filter is
 // on (more than 12 devices).
 // What the group's records stop and what ends it, from cbb status
-// (docs/protocol.md, section 10, "Stopping the exchange"): on the group's
+// (docs/protocol.md, section 10): on the group's
 // root, cbb resolve for two histories and removing an admin for the others.
 function renderAlerts(st) {
   const box = $("alerts");
@@ -1270,11 +1231,16 @@ function whyTitle(r) {
     case "sync_off": return r.until_ms ? t("Sync is off on this device until %s.", date) : t("Sync is off on this device.");
     case "only_device": return t("This is the group's only device.");
     case "away_off": return t("No device of the group is on this network.");
-    case "new_network": return t("This computer has not met its group on this network.");
+    case "new_network": return t("The group's other computers cannot find this one on this network.");
+    case "clock_off": return t("The date or time is wrong on this device or on another one of the group.");
+    case "no_proof": return t("%s is not a device of this group.", r.value);
+    case "not_met": return t("Days since this device last met its group: %s.", r.value);
     case "no_hub": return t("Internet is on, but the group has no hub.");
     case "hub_not_met": return t("Internet is on, but this device has not been on the hub's local network yet.");
     case "tunnel_blocked": return t("The tunnel to the hub %s does not get through.", r.device);
     case "hub_unreachable": return t("The hub %s does not answer.", r.device);
+    case "host_silent": return t("The group's main device %s does not answer.", r.device);
+    case "broken": return t("An error stopped the group on this device.");
     case "alone": return t("Connected, but no other device of the group is online.");
     case "relay_down": return t("The relay does not answer.");
     case "hub_waiting": return t("This device is the hub, and no device has connected yet.");
@@ -1311,10 +1277,15 @@ function whyAction(r) {
     case "only_device": return t("Add a phone or a computer.");
     case "away_off": return t("Turn on Internet.");
     case "new_network": return t("If you trust this network, mark it as trusted.");
+    case "clock_off": return t("Set the date and time to automatic on both.");
+    case "no_proof": return t("Check the address.");
+    case "not_met": return t("Turn on another device of the group. If this device was removed, leave the group on it.");
     case "no_hub": return t("Make one of your computers the hub, on its page in the app.");
     case "hub_not_met": return t("Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.");
     case "tunnel_blocked": return t("This network may block tunnels: turn on Strict networks on the hub.");
     case "hub_unreachable": return t("Check that the hub is on and online.");
+    case "host_silent": return t("Turn it on and bring it to this network.");
+    case "broken": return t("Restart this device. To see the cause, turn on Show error details.");
     case "alone": return t("Turn on another device of the group.");
     case "relay_down": return t("Check the internet connection; CBB tries again by itself.");
     case "hub_waiting": return t("Devices reach it over the internet after they connect once to its local network with Internet on.");
@@ -1724,19 +1695,6 @@ document.addEventListener("click", async (e) => {
     return act("SetSync", el.dataset.syncFor, on, 0);
   }
   if (el.dataset.localNetwork !== undefined) return act("HomeNetwork");
-  if (el.dataset.strict) {
-    // The box stays as it was until the change is saved and the status
-    // says so.
-    e.preventDefault();
-    const cur = hubTunnel(state.status?.away);
-    const to = tunnelAfter(el.dataset.strict, el.dataset.strict === "web" ? cur !== "vless" : cur === "plain");
-    if (to === cur) return;
-    const text = to === "vless"
-      ? t("Your devices then try AmneziaWG first and, where UDP does not pass, reach this hub over VLESS to its forwarder, which must take VLESS. They get the new settings the next time they are on this hub's local network; until then they do not reach it over the internet.")
-      : t("Your devices get the new settings the next time they are on this hub's local network; until then they do not reach it over the internet.");
-    if (await ask(t("Change how the hub's tunnel hides?"), text, t("Change"))) await act("SetHub", to, "", "");
-    return;
-  }
   if (el.dataset.id) {
     selected = el.dataset.id;
     return render();

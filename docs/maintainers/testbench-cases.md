@@ -13,6 +13,10 @@ section 9), and `Soak` (long run, section 10). Devices are named by bench role (
 [testbench.md](testbench.md)); real addresses and credentials live only in the controller's
 private inventory.
 
+The cases over the internet (forwarder, blind relay, AmneziaWG, VLESS) are those of release 0.6. The
+way over the internet on the bus is not built ([On the bus](../bus.md#not-built)), so no suite runs
+them.
+
 **Runs** indicates how each case executes:
 
 - **auto**: executed by the named `tools/bench` suite (or CI job).
@@ -211,7 +215,7 @@ Fail: it expires or sync stops.
 4. Turn the hub on; on it `cbb remove WIN`.
 Pass: each step works; after step 4 nothing re-pairs. Fail: an admin cannot admit, or a non-admin can.
 
-**L6. Move the group (layout A).** Runs: manual (CI covers recovery drills via `tools/e2e/drills.sh`).
+**L6. Move the group (layout A).** Runs: manual.
 1. Turn the hub (main device) off.
 2. On the replacement computer run `cbb recovery -leave HUB` and provide the recovery key printed
    by `cbb new` (D-117; `cbb takeover` returns an error pointing to `cbb recovery`).
@@ -225,7 +229,7 @@ refused by every member. Fail: any member follows the old main device.
 1. On the main device remove a Linux member, the Windows member, and the Mac in turn.
 Pass: the group stays, the others keep syncing, and no device re-pairs.
 
-**L9. Upgrade from the previous release.** Runs: auto (`fleet`: `I8-update`; CI: `tools/e2e/upgrade.sh`); manual before each release.
+**L9. Upgrade from the previous release.** Runs: auto (`fleet`: `I8-update`); manual before each release.
 1. Put every device on the previous release in one group; copy a marker.
 2. Update one device at a time to the candidate; after each, copy from an old and from a new one.
 3. When all run the candidate, check `cbb status` on each and copy once more.
@@ -522,8 +526,7 @@ Pass: steps 1 to 4 as written, with no step needing more than the compose file g
 
 **P36. Several hubs.** Runs: auto (`away`, after P37, without the capture and with one copy each way instead of 20 minutes of copies).
 Devices: `desktop` (the root), `mac` (an admin), `remote` (over the internet), `relay` (the forwarder). The order
-of the hubs is the root first, then the others by device ID (docs/protocol.md, section 11,
-"Several hubs"); phones are out of this run.
+of the hubs is the root first, then the others by device ID (docs/protocol.md, section 11); phones are out of this run.
 1. The group of R2. On `desktop` `sudo cbb global on` and `cbb global hub -forwarder ...` (as in
    P11); `cbb admin mac`; on `mac` the same two commands. `remote` joins by `cbb invite` from
    `desktop` (P11).

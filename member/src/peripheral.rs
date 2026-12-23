@@ -138,12 +138,6 @@ impl Peripherals {
         }
     }
 
-    /// Stops the paste typed after its answer: its command is no longer
-    /// taken.
-    pub fn stop(&self) {
-        let _ = self.call::<Status>("peripheral-stop", Request::default(), STATUS_WAIT);
-    }
-
     /// The quick action keyboard-layout: the keyboard types in the next
     /// layout.
     pub fn next_layout(&self) -> std::result::Result<(), crate::actions::Failure> {

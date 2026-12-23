@@ -223,7 +223,7 @@ func TestCheckPorts(t *testing.T) {
 	files := map[string][]byte{
 		"internal/mdns/mdns.go":       []byte("const Port = 5353\n"),
 		"internal/service/service.go": []byte("const (\n\tMemberPort = 8764\n\tbacklog = 32\n)\n"),
-		"cmd/cbb-forward/main.go":     []byte(`v := fs.String("vless-listen", ":443", "")`),
+		"cmd/cbb-helper/main.go":      []byte(`v := fs.String("listen", ":443", "")`),
 		"member/src/tunnel.rs":        []byte("const MEMBER_PORT: u16 = 8765;\n"),
 		"internal/third_party/x/x.go": []byte("const Port = 9999\n"),
 		"internal/service/x_test.go":  []byte("const testPort = 1234\n"),
@@ -245,7 +245,7 @@ func TestCheckOps(t *testing.T) {
 	files := map[string][]byte{
 		"internal/control/control.go": []byte("const (\n\tOpCopy       = \"copy\" // a copy\n\tOpPasteOn = \"paste_on\"\n\tOpNew = \"new\"\n\tOpThaw = \"thaw\"\n\tOpPart = \"part\"\n)\n"),
 		"docs/protocol.md":            []byte("# P\n\n## 7. Before\n\n`new`\n\n## 8. Local control socket\n\nparts as `part` messages\n\n## 9. After\n\n| `new` | |\n"),
-		"docs/core-api.md":            []byte("# C\n\n### The member's operations\n\n| `op` | where |\n|---|---|\n| `copy` | both |\n| `paste_on` | computer |\n| `thaw` | computer |\n\n## Operations\n\n| `new` | |\n"),
+		"docs/core-api.md":            []byte("# C\n\n## The control socket's operations\n\n| `op` | `args` |\n|---|---|\n| `copy` | none |\n| `paste_on` | none |\n| `thaw` | none |\n\n## Operations\n\n| `new` | |\n"),
 	}
 	got := checkOps(files)
 	if len(got) != 1 || !strings.Contains(got[0], "operation new ") {
@@ -274,7 +274,7 @@ func TestCheckOpsHeader(t *testing.T) {
 	files := map[string][]byte{
 		"internal/control/control.go": []byte("type Header struct {\n\tOp string `json:\"op\"`\n\tLen int `json:\"len,omitempty\"` // the length\n\tRelayKey string `json:\"relay_key,omitempty\"`\n}\n\ntype Other struct {\n\tX int `json:\"x\"`\n}\n"),
 		"docs/protocol.md":            []byte("# P\n\n## 8. Local control socket\n\n| `op` | string |\n\n## 9. After\n\n`len`\n"),
-		"docs/core-api.md":            []byte("# C\n\n### The member's operations\n\n| `away` | computer | `relay`, `relay_key` | |\n\n## After\n\n`len`\n"),
+		"docs/core-api.md":            []byte("# C\n\n## The control socket's operations\n\n| `away` | `relay`, `relay_key` | |\n\n## After\n\n`len`\n"),
 	}
 	got := checkOps(files)
 	if len(got) != 1 || !strings.Contains(got[0], "header field len ") {

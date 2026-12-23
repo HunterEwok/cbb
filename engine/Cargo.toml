@@ -3,8 +3,8 @@
 
 # What every engine of the app API shares (docs/api.md, "Engines"): the
 # dispatcher that decodes a request, checks it and encodes the answer, the
-# errors, and the fake engine. The engines on the core 0.6 live beside the
-# code they drive: in ffi/ (in the app) and in member/ (in the service).
+# errors, the engine on the bus (src/cpb.rs), which the phones' apps run in
+# ffi/ and the computers' service in member/, and the fake engine.
 [package]
 name = "cbb-engine"
 version = "0.1.0"
@@ -20,10 +20,35 @@ name = "cbb_engine"
 [dependencies]
 cbb-api = { path = "../api" }
 cbb-core = { path = "../core", features = ["std"], optional = true }
+# whole: the random name of a file being written.
+getrandom = { version = "0.4", optional = true }
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
+serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }
+zeroize = { version = "1.9", features = ["alloc"], optional = true }
 
 [features]
-# v06: what the engines on the core 0.6 share (src/v06.rs), in ffi/ and
-# member/; it goes with the core 0.6.
-v06 = ["dep:cbb-core", "dep:serde_json"]
+# cpb: the engine on the Ciphered Private Bus (src/cpb.rs).
+cpb = ["json", "cbb-core/tls", "dep:getrandom", "dep:serde", "dep:zeroize"]
+# faults: the tests of a power cut stop the writing of a file at any step
+# (src/whole.rs); never in a release.
+faults = []
+# json: reading the answers of the core's JSON entry point (src/json.rs).
+json = ["dep:cbb-core", "dep:serde_json"]
+
+[dev-dependencies]
+# The test group of four devices (core/tests/group), which the tests of the
+# engine on the bus run.
+cpb = { workspace = true }
+
+[[test]]
+name = "cpb"
+required-features = ["cpb"]
+
+[[test]]
+name = "lan"
+required-features = ["cpb"]
+
+[[test]]
+name = "disk"
+required-features = ["cpb", "faults"]

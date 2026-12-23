@@ -332,9 +332,8 @@ final class ReadersUITests: XCTestCase {
     }
 
     /// Home's cards about the group itself, with the debug build's made-up
-    /// group (-showcase -showcaseAlerts): a group from before 0.6 with its
-    /// Leave, and the member's notices, each in its sentence, pass the
-    /// audit in English and in Arabic; Hide hides the notice that may be
+    /// group (-showcase -showcaseAlerts): the member's notices,
+    /// each in its sentence, pass the audit in English and in Arabic; Hide hides the notice that may be
     /// hidden and only it. The group lists no devices (-showcaseNoDevices):
     /// the audit counts text that runs past the screen's edge as clipped,
     /// and the tiles under the cards do at the larger text sizes; the tiles
@@ -349,10 +348,8 @@ final class ReadersUITests: XCTestCase {
         UIPasteboard.general.string = "cbb"
         for language in ["en", "ar"] {
             let app = launch(language: language, extra: ["-showcase", "-showcaseAlerts", "-showcaseNoDevices", "-PasteChoice", "button"])
-            let before = app.staticTexts[tr("A group from before 0.6", language)]
-            XCTAssertTrue(before.waitForExistence(timeout: 30), "\(language): no card about a group from before 0.6 in \(app.debugDescription)")
             let recovery = app.staticTexts[tr("The group's recovery key is not saved yet: without it, losing this phone means making the group again.", language)]
-            XCTAssertTrue(recovery.exists, "\(language): no notice of the recovery key")
+            XCTAssertTrue(recovery.waitForExistence(timeout: 30), "\(language): no notice of the recovery key in \(app.debugDescription)")
             let silent = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'deck'")).firstMatch
             XCTAssertFalse(silent.exists, "\(language): two notices at once")
             picture("group-cards-\(language)")

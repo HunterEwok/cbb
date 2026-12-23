@@ -7,19 +7,10 @@
 
 use alloc::vec::Vec;
 
-/// A command (docs/format.md, section 6): one it takes writes back to the
-/// same bytes, and the orders of every type are read without a panic.
-pub fn command(data: &[u8]) {
-    if let Ok(c) = crate::commands::Command::read(data) {
-        let e = &c.envelope;
-        assert_eq!(
-            crate::format::envelope::write(e.body, e.sig, e.sig2),
-            data,
-            "took a command that does not write back"
-        );
-    }
-    for t in 1..=10 {
-        let _ = crate::commands::orders::check(t, data);
+/// The CBOR reader: bytes it takes are the one encoding of their value.
+pub fn cbor(data: &[u8]) {
+    if let Ok(v) = crate::cbor::decode(data) {
+        assert_eq!(v.encode(), data, "took a value that does not write back");
     }
 }
 
@@ -30,7 +21,7 @@ pub fn release(data: &[u8]) {
     let _ = crate::release::decode_channel(data);
 }
 
-/// A copy's manifest, as a member reads one that arrived.
+/// A media copy's manifest.
 pub fn wire(data: &[u8]) {
     let _ = crate::media::Manifest::parse(data);
 }
@@ -47,7 +38,7 @@ pub fn api(data: &[u8]) {
         (Some(_), None) => {}
         (None, Some(e)) => {
             let code = e.get("code").and_then(serde_json::Value::as_u64).expect("an error without a code");
-            assert!(matches!(code, 1..=4 | 10 | 11 | 14 | 16 | 18), "an error with the unknown code {code}");
+            assert!(matches!(code, 1..=4 | 16), "an error with the unknown code {code}");
             assert!(
                 e.get("name").and_then(serde_json::Value::as_str).is_some_and(|n| !n.is_empty()),
                 "an error without a name"
@@ -99,22 +90,6 @@ pub fn vless(data: &[u8]) {
     assert_eq!(read, packets, "framed packets did not read back");
 }
 
-/// Message 67 before its tag is checked: any bytes are read as a pairing
-/// frame after the confirm and their Welcome opened under a fixed ISK. No
-/// bytes panic, and none pass the tag (the fuzzer cannot forge
-/// HMAC-SHA-512), so nothing past the frame's walk is ever read of them.
-pub fn welcome_message(data: &[u8]) {
-    let Ok(m) = crate::join::read_pairing(data, true) else { return };
-    if m.t != crate::join::T_WELCOME {
-        return;
-    }
-    let body = data.get(4..).unwrap_or_default();
-    assert!(
-        crate::join::welcome::open(body, &[crate::bytes::sha256(b"a tag nobody made"); 2].concat()).is_err(),
-        "a Welcome passed a tag nobody made"
-    );
-}
-
 /// The recovery sheet's text or QR code, as typed or scanned: no input
 /// panics, and one it takes is written again (`text`, and `qr` when it
 /// named its group) and reads back as the same secret and group.
@@ -145,79 +120,62 @@ pub fn yubikey_object(data: &[u8]) {
     }
 }
 
-/// The Welcome's assembly from message 67 and its `records` parts, in any
-/// order, repeated or cut. Input: 2 bytes of the Welcome's length, the
-/// Welcome (field 3 of message 67), then frames, each 1 byte of seconds
-/// since the one before and 3 bytes of length. No input panics; a part
-/// taken counts one down and keeps the parts' bytes within their ceiling;
-/// nothing is taken once none is due or once late; `finish` gives the
-/// Welcome only when every part came, after exactly the parts announced and
-/// with the Welcome's own records kept; and the same parts in the other order give the same
-/// records and lists.
-pub fn welcome_parts(data: &[u8]) {
-    use crate::join::welcome::{Assembly, MAX_PARTS_BYTES, Welcome};
-    let Some((head, rest)) = data.split_first_chunk::<2>() else { return };
-    let n = usize::from(u16::from_be_bytes(*head));
-    let Some((body, mut rest)) = (rest.len() >= n).then(|| rest.split_at(n)) else { return };
-    let Ok(welcome) = Welcome::decode(body) else { return };
-    let mut frames: Vec<(u64, &[u8])> = Vec::new();
-    while let Some((h, tail)) = rest.split_first_chunk::<4>() {
-        let len = usize::from(h[1]) << 16 | usize::from(h[2]) << 8 | usize::from(h[3]);
-        let Some(frame) = tail.get(..len) else { break };
-        frames.push((u64::from(h[0]).saturating_mul(1000), frame));
-        rest = tail.get(len..).unwrap_or_default();
+/// What a neighbour announces (docs/bus.md, "Finding each other"): a line
+/// with the name, then the TXT record. A name that reads is written back as
+/// it was, and so are the marks; no device of the group is recognized.
+pub fn announcement(data: &[u8]) {
+    use crate::bus::recognition::{Marks, Place, Recognition, Secret, txt};
+    let Some(end) = data.iter().position(|b| *b == b'\n') else { return };
+    let (name, record) = data.split_at(end);
+    let record = record.split_first().map_or(record, |(_, r)| r);
+    let place = core::str::from_utf8(name).ok().and_then(|n| Place::of(n, 8764));
+    if let Some(place) = &place {
+        let digits: alloc::string::String = place.name.iter().map(|b| alloc::format!("{b:02x}")).collect();
+        assert!(name.starts_with(digits.as_bytes()), "took a name that does not write back");
     }
-    let run = |order: &mut dyn Iterator<Item = &(u64, &[u8])>| -> Option<Welcome> {
-        let mut a = Assembly::new(welcome.clone(), 0).ok()?;
-        let (mut now, mut bytes, mut taken) = (0u64, 0usize, 0u64);
-        for (step, frame) in order {
-            now = now.saturating_add(*step);
-            let (due, late) = (a.due(), a.late(now));
-            match a.take(frame, now) {
-                Ok(()) => {
-                    assert!(due > 0 && !late, "a part taken when none was due or late");
-                    assert_eq!(a.due(), due.saturating_sub(1), "a part taken did not count one down");
-                    bytes = bytes.saturating_add(frame.len());
-                    taken = taken.saturating_add(1);
-                    assert!(bytes <= MAX_PARTS_BYTES, "the parts passed their bytes");
-                }
-                Err(_) => assert_eq!(a.due(), due, "a refused part changed what is due"),
-            }
-            if a.due() == 0 {
-                break;
-            }
-        }
-        let due = a.due();
-        let w = a.finish();
-        assert_eq!(w.is_ok(), due == 0, "finish with parts still due");
-        let w = w.ok()?;
-        assert_eq!(taken, welcome.parts, "finish after another number of parts than announced");
-        assert!(w.records.len() >= welcome.records.len() && w.lists.len() >= welcome.lists.len(), "parts lost records");
-        Some(w)
-    };
-    let forward = run(&mut frames.iter());
-    let backward = run(&mut frames.iter().rev());
-    if let (Some(f), Some(b)) = (forward, backward)
-        && frames.len() as u64 == welcome.parts
-    {
-        let ids = |w: &Welcome| {
-            let mut v: Vec<_> = w.records.iter().map(crate::records::Record::id).collect();
-            v.sort();
-            let mut l = w.lists.clone();
-            l.sort();
-            (v, l)
-        };
-        assert_eq!(ids(&f), ids(&b), "the parts in the other order give another Welcome");
+    let Some(text) = txt(record, "m") else { return };
+    let Some(marks) = Marks::read(text) else { return };
+    assert_eq!(marks.text(), text, "took marks that do not write back");
+    let mut by = Recognition::default();
+    by.know(Some(&Secret::new([1; 32])), Some(&Secret::new([2; 32])), None);
+    if let Some(place) = &place {
+        assert!(!by.fits(place, &marks, 0), "recognized marks nobody of the group made");
+        let _ = by.clock_off(place, &marks, 0);
     }
 }
 
-/// Message 67's Welcome as a later version may write it (fields this
-/// version does not know, the digest and parts beside them): no bytes
-/// panic, and a Welcome that reads is written again in one form that reads
-/// back as itself.
-pub fn welcome_fields(data: &[u8]) {
-    let Ok(w) = crate::join::welcome::Welcome::decode(data) else { return };
-    let again = w.encode();
-    let back = crate::join::welcome::Welcome::decode(&again).expect("a Welcome written again does not read");
-    assert_eq!(back.encode(), again, "a Welcome written again changes");
+/// What a neighbour sends over a connection it made (docs/bus.md): in pieces
+/// whose sizes the first byte picks, after the proof when that byte is odd.
+/// Without the proof nothing reaches the bus and nothing is answered, and
+/// how the bytes were cut changes nothing.
+pub fn connection(data: &[u8]) {
+    use crate::bus::link::{Act, Links};
+    use crate::bus::recognition::{DIAL, Exported, Secret, Shared};
+    use core::net::{IpAddr, Ipv4Addr};
+    let Some((&step, data)) = data.split_first() else { return };
+    let proves = step % 2 == 1;
+    let exported = Exported::new([3; 32]);
+    let by = Shared::default();
+    by.lock().know(Some(&Secret::new([1; 32])), None, None);
+    let dial = by.lock().dial(&exported, None);
+    let run = |size: usize| {
+        let mut l = Links::default();
+        l.recognize(&by);
+        let c = l.accepted(IpAddr::V4(Ipv4Addr::new(192, 168, 0, 9))).expect("the first connection is taken");
+        assert!(l.opened(0, c, [3; 32], exported.clone()), "an open connection");
+        if proves {
+            let length = u32::try_from(DIAL).unwrap_or_default().to_be_bytes();
+            l.came(0, c, &length);
+            l.came(0, c, &dial);
+        }
+        data.chunks(size).for_each(|piece| l.came(1, c, piece));
+        let got: Vec<Vec<u8>> = core::iter::from_fn(|| l.receive()).map(|(_, m)| m).collect();
+        let answers = core::iter::from_fn(|| l.act()).filter(|a| matches!(a, Act::Write(..))).count();
+        (got, answers)
+    };
+    let (got, answers) = run(usize::from(step).max(1));
+    if !proves {
+        assert!(got.is_empty() && answers == 0, "an end that proved nothing was heard");
+    }
+    assert_eq!(run(data.len().max(1)), (got, answers), "the messages depend on how the bytes came");
 }

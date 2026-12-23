@@ -16,11 +16,5 @@ const permissionHint = "add your user to the " + Group + " group and log in agai
 // startHint tells a user whose service is not running how to start it.
 const startHint = "start it with: sudo launchctl kickstart system/tools.cbb"
 
-// adminSocketName is the admin socket's name next to the control socket.
-const adminSocketName = "admin.sock"
-
-// adminHint tells a user without access to the admin socket what to do.
-const adminHint = "run it with sudo"
-
 // readPoll is zero: a read here sees the other end close (wakeConn).
 const readPoll = 0

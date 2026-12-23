@@ -18,7 +18,7 @@ mkdir -p "$out"
 
 lib=${CBB_FFI_LIB:-}
 if [ -z "$lib" ]; then
-	(cd "$root" && cargo build --locked -p cbb-ffi --features member,tunnel)
+	(cd "$root" && cargo build --locked -p cbb-ffi)
 	lib=$root/target/debug/libcbb_ffi.a
 fi
 

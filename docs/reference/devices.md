@@ -41,14 +41,11 @@ quick actions remain disabled on every device until that device's own user enabl
 
 | Port | Listener | Allowed source | Purpose |
 |---|---|---|---|
-| TCP `8764` | Every computer and small device | Local network | Member-to-member TLS connections (`cbb/4`) and home pairing (`cbb-pair/3`). Configurable via `--port` / `CBB_PORT`. |
+| TCP `8764` | Every computer and small device | Local network | TLS connections between the group's devices (`cbb/5`). Configurable via `--port` / `CBB_PORT`. |
 | UDP `5353` | Every device | Local network | Local network discovery (mDNS). |
 | UDP `8764` | Hub | Internet | WireGuard/AmneziaWG tunnel for sync over the internet (requires router port forwarding or IPv6 when reached directly). |
-| UDP and TCP `8764` | Forwarder (`cbb forward`) or blind relay (`cbb relay`) | Internet | Self-hosted forwarder or blind relay ([Running your own servers](../admin/self-hosting.md)). |
 | UDP and TCP `8765` | Project open blind relay (`cbb.tools:8765`) | Internet | Default open blind relay for groups without a hub. |
-| TCP `443` | Web server in front of a forwarder with VLESS | Internet | VLESS over XHTTP disguised as HTTPS. |
-| TCP `3276` | Forwarder with VLESS (`-vless-listen`) | Loopback only | Plain HTTP handoff from the front-end web server for VLESS over XHTTP. |
-| TCP `8767` | Push service (`cbb-push`) | Internet | Sealed wake-up push relay for closed phone apps (`packaging/linux/cbb-push.service`). |
+| TCP `8767` | Push service of release 0.6 | Internet | Sealed wake-up push relay for closed phone apps. |
 | TCP `8791` | Bug report receiver (`cbb-bug`) | Loopback only | Sealed bug report intake behind nginx (`packaging/linux/cbb-bug.service`). |
 | TCP `8792` | Bug report receiver's feed (`cbb-bug -feed`) | Loopback only | The sealed reports, for the collector. |
 | TCP `8793` | Collector (`cbb-digest`) | Loopback only | The maintainer's machines' runs behind nginx (`packaging/linux/cbb-digest.service`). |

@@ -47,7 +47,7 @@ pub const HOOKS: bool = cfg!(any(feature = "benchtime", feature = "testhooks"));
 // A build that reads hooks is a test build, which the guards above catch.
 const _: () = assert!(!HOOKS || ENABLED);
 
-/// The test hook `name`, an environment variable such as CBB_TEST_RESOLVE:
+/// The test hook `name`, an environment variable such as CBB_TEST_GROUP:
 /// its value in a build that reads hooks ([`HOOKS`]), else always none, so
 /// that a release does as it would without the variable.
 pub fn env_os(name: &str) -> Option<std::ffi::OsString> {
@@ -55,6 +55,7 @@ pub fn env_os(name: &str) -> Option<std::ffi::OsString> {
 }
 
 /// [`env_os`] as text; a value that is not UTF-8 is none.
+#[cfg(feature = "benchtime")]
 pub fn env(name: &str) -> Option<String> {
     env_os(name)?.into_string().ok()
 }
@@ -85,6 +86,5 @@ mod tests {
         // PATH is set wherever the tests run.
         assert!(std::env::var_os("PATH").is_some());
         assert_eq!(env_os("PATH").is_some(), HOOKS);
-        assert_eq!(env("PATH").is_some(), HOOKS);
     }
 }

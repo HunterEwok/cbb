@@ -118,7 +118,7 @@ func TestKeysWithoutHardware(t *testing.T) {
 	}
 	got = exchange(t, s, request(t, OpSeal, 2, Sealed{Secret: []byte("a tunnel key")}))
 	var b Sealed
-	if err := json.Unmarshal(got[2].Payload, &b); err != nil || got[2].Error != "" || b.TPM != nil || b.SE != nil {
+	if err := json.Unmarshal(got[2].Payload, &b); err != nil || got[2].Error != "" || b.TPM != nil || b.SE != nil || b.Reason != group.TPMOff || !strings.Contains(b.Why, group.TPMEnv) {
 		t.Errorf("seal without hardware: %v, %+v, %+v", err, got[2].Header, b)
 	}
 }

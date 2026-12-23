@@ -26,8 +26,8 @@ rule.
 | Windows | `CBB_INTERFACES` in the service's `Environment` registry value ([Settings files](../reference/config.md#settings-files)) | All interfaces |
 
 Set `CBB_INTERFACES` to interface names separated by commas or spaces (for example,
-`igb1,igb1_vlan20`) on any machine that has a guest, IoT, or WAN interface. Computers also stay
-quiet on unfamiliar networks ([Hardening](hardening.md)), while `CBB_INTERFACES` enforces a hard
+`igb1,igb1_vlan20`) on any machine that has a guest, IoT, or WAN interface. Computers also open
+no port on unfamiliar networks ([Hardening](hardening.md)), while `CBB_INTERFACES` enforces a hard
 interface boundary regardless of network addressing.
 
 ## OpenWrt
@@ -100,7 +100,7 @@ Supported on FreeBSD 15 (`amd64` and `arm64`) and OPNsense running on FreeBSD 15
 
 | Component | Location and behavior |
 |---|---|
-| Program | `/usr/local/bin/cbb` (with `cbb-helper`, `cbb-forward`, and `cbb-relay` beside it) |
+| Program | `/usr/local/bin/cbb` (with `cbb-helper` beside it) |
 | Service | `/usr/local/etc/rc.d/cbb`, running through `daemon(8)` with `cbb_enable="YES"` in `/etc/rc.conf` |
 | Settings | `/usr/local/etc/cbb/cbb.env` |
 | Keys and group state | `/var/db/cbb` |

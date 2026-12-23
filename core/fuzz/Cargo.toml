@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# The cargo fuzz targets of the protocol core: the readers of
-# what comes from the network. Nightly CI runs them (.github/workflows/nightly.yml):
-#   cargo +nightly fuzz run command -- -max_total_time=60
+# The cargo fuzz targets of the core: the readers of what comes from the
+# network, a sheet or a card. Nightly CI runs them (.github/workflows/nightly.yml):
+#   cargo +nightly fuzz run cbor -- -max_total_time=60
 [package]
 name = "cbb-core-fuzz"
 version = "0.0.0"
@@ -16,18 +16,11 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-cbb-core = { path = "..", features = ["std", "fuzzing", "sim"] }
+cbb-core = { path = "..", features = ["std", "fuzzing"] }
 
 # Not a member of the top workspace.
 [workspace]
 members = ["."]
-
-[[bin]]
-name = "command"
-path = "fuzz_targets/command.rs"
-test = false
-doc = false
-bench = false
 
 [[bin]]
 name = "release"
@@ -58,15 +51,8 @@ doc = false
 bench = false
 
 [[bin]]
-name = "format"
-path = "fuzz_targets/format.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "welcome_message"
-path = "fuzz_targets/welcome_message.rs"
+name = "cbor"
+path = "fuzz_targets/cbor.rs"
 test = false
 doc = false
 bench = false
@@ -86,22 +72,15 @@ doc = false
 bench = false
 
 [[bin]]
-name = "welcome_parts"
-path = "fuzz_targets/welcome_parts.rs"
+name = "announcement"
+path = "fuzz_targets/announcement.rs"
 test = false
 doc = false
 bench = false
 
 [[bin]]
-name = "welcome_fields"
-path = "fuzz_targets/welcome_fields.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "sim"
-path = "fuzz_targets/sim.rs"
+name = "connection"
+path = "fuzz_targets/connection.rs"
 test = false
 doc = false
 bench = false

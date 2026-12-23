@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The recovery secret on a YubiKey: sealed and opened, every refusal with
-//! the reason a person is shown, and the vectors of sheet.json.
+//! the reason a person is shown, and the vectors of testdata/sheet.
 
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -77,16 +77,6 @@ fn every_change_of_the_object_is_refused() {
 }
 
 #[test]
-fn an_opened_secret_is_checked_against_the_group() {
-    use crate::records::key::{Key, Recovery};
-    let s = secret(9);
-    let (k1, k2) = crate::records::pq::recovery_keys(&s).unwrap();
-    let rec = Recovery::new(Key::es256(k1.public_key().to_sec1_point(false).as_bytes().to_vec()), k2.key()).unwrap();
-    assert_eq!(check(&s, &rec), Ok(()));
-    assert_eq!(check(&secret(10), &rec), Err(Reason::OtherKey));
-}
-
-#[test]
 fn a_card_key_that_is_not_a_point_seals_nothing() {
     let e = scalar(5);
     assert_eq!(seal(&secret(1), &[4u8; 65], &e).err(), Some(Reason::CardKey));
@@ -113,7 +103,7 @@ fn reason_name(r: Reason) -> &'static str {
 
 #[test]
 fn the_yubikey_vectors() {
-    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../testdata/format/sheet.json");
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../testdata/sheet/vectors.json");
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
     let v = &v["yubikey"];
     let s = |x: &serde_json::Value, k: &str| -> String { x[k].as_str().unwrap().to_string() };
@@ -164,8 +154,7 @@ fn a_container_needs_a_tag_and_a_point() {
 #[test]
 fn another_tools_certificate_is_no_container() {
     let key = p256::ecdsa::SigningKey::from_bytes(&[7u8; 32].into()).unwrap();
-    let id = crate::certs::DeviceId::random();
-    let der = crate::certs::self_signed(&id, &key).unwrap();
+    let der = crate::certs::self_signed("another tool", &key).unwrap();
     assert_eq!(read_container(&der), None);
     assert_eq!(read_container(b"not a certificate"), None);
     let (card, e) = (scalar(5), scalar(105));

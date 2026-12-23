@@ -22,8 +22,6 @@ mod acl_windows;
 #[cfg(windows)]
 pub use acl_windows::listen as listen_windows;
 #[cfg(windows)]
-pub use acl_windows::owner_only;
-#[cfg(windows)]
 pub mod service_windows;
 
 /// Whether the process runs as root, or on Windows as an administrator or
@@ -164,82 +162,6 @@ pub fn program_data() -> std::path::PathBuf {
 #[cfg(not(windows))]
 fn program_data() -> std::path::PathBuf {
     std::path::PathBuf::new()
-}
-
-/// A socket's handle as the system's poll takes it.
-#[cfg(all(unix, feature = "tunnel"))]
-pub type RawSock = std::os::fd::RawFd;
-#[cfg(all(windows, feature = "tunnel"))]
-pub type RawSock = std::os::windows::io::RawSocket;
-
-/// The handle of a socket, for [`poll`].
-#[cfg(all(unix, feature = "tunnel"))]
-pub fn raw<T: std::os::fd::AsRawFd>(s: &T) -> RawSock {
-    s.as_raw_fd()
-}
-
-/// The handle of a socket, for [`poll`].
-#[cfg(all(windows, feature = "tunnel"))]
-pub fn raw<T: std::os::windows::io::AsRawSocket>(s: &T) -> RawSock {
-    s.as_raw_socket()
-}
-
-/// Waits until one of the sockets can be read (the first flag) or written
-/// (the second), or the timeout passes; an error counts as the timeout,
-/// since the caller looks at every socket again anyway.
-#[cfg(all(unix, feature = "tunnel"))]
-pub fn poll(socks: &[(RawSock, bool, bool)], timeout: Duration) {
-    let mut fds: Vec<libc::pollfd> = socks
-        .iter()
-        .map(|&(fd, r, w)| libc::pollfd {
-            fd,
-            events: if r { libc::POLLIN } else { 0 } | if w { libc::POLLOUT } else { 0 },
-            revents: 0,
-        })
-        .collect();
-    let ms = timeout.as_millis().min(i32::MAX as u128) as libc::c_int;
-    // SAFETY: fds is a valid array of pollfd of the given length.
-    unsafe {
-        libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, ms);
-    }
-}
-
-/// Waits until one of the sockets can be read (the first flag) or written
-/// (the second), or the timeout passes; an error counts as the timeout,
-/// since the caller looks at every socket again anyway.
-#[cfg(all(windows, feature = "tunnel"))]
-pub fn poll(socks: &[(RawSock, bool, bool)], timeout: Duration) {
-    use windows_sys::Win32::Networking::WinSock::{POLLRDNORM, POLLWRNORM, WSAPOLLFD, WSAPoll};
-    let mut fds: Vec<WSAPOLLFD> = socks
-        .iter()
-        .map(|&(fd, r, w)| WSAPOLLFD {
-            fd: fd as usize,
-            events: if r { POLLRDNORM } else { 0 } | if w { POLLWRNORM } else { 0 },
-            revents: 0,
-        })
-        .collect();
-    let ms = timeout.as_millis().min(i32::MAX as u128) as i32;
-    // SAFETY: fds is a valid array of WSAPOLLFD of the given length.
-    let n = unsafe { WSAPoll(fds.as_mut_ptr(), fds.len() as u32, ms) };
-    if n < 0 {
-        // WSAPoll fails at once rather than waiting; do not spin.
-        std::thread::sleep(timeout.min(Duration::from_millis(10)));
-    }
-}
-
-/// The process's effective user id; on Windows, where users have no number,
-/// 0, which only the tables of /proc compare against.
-#[cfg(all(unix, feature = "tunnel"))]
-pub fn euid() -> u32 {
-    // SAFETY: geteuid has no preconditions and cannot fail.
-    unsafe { libc::geteuid() }
-}
-
-/// The process's effective user id; on Windows, where users have no number,
-/// 0, which only the tables of /proc compare against.
-#[cfg(all(windows, feature = "tunnel"))]
-pub fn euid() -> u32 {
-    0
 }
 
 /// A moment of the local clock, for the log's lines.

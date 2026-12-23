@@ -240,7 +240,7 @@ message ProcessState {
     // QR rows of '1' and '0', for apps without a QR drawer.
     repeated string modules = 5;
     // What a host that announces the window itself (EngineConfig.no_mdns)
-    // puts in its announcement (docs/protocol.md, "Discovery").
+    // puts in its announcement (docs/protocol.md, section 3).
     Announce announce = 6;
 
     message Announce {
@@ -295,8 +295,8 @@ message ProcessState {
   message NeedKey {}
 
   // A watch signs the message on the wrist (process.open watch_sign): the
-  // phone hands it to the watch, which reads what it says before it signs
-  // (core.describe_signed), and gives back the signature as the answer.
+  // phone hands it to the watch, which shows what it says before it
+  // signs, and gives back the signature as the answer.
   message NeedSignature {
     // The watch's device ID.
     bytes watch = 1;

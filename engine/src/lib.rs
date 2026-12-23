@@ -18,11 +18,17 @@ use prost::Message;
 
 use error::Details;
 
+#[cfg(feature = "cpb")]
+pub mod cpb;
+#[cfg(feature = "cpb")]
+pub mod erase;
 pub mod error;
 pub mod fake;
+#[cfg(feature = "json")]
+pub mod json;
 pub mod state;
-#[cfg(feature = "v06")]
-pub mod v06;
+#[cfg(feature = "cpb")]
+pub mod whole;
 
 pub use cbb_api::API;
 
@@ -31,6 +37,14 @@ pub type Events = Arc<dyn Fn(api::Event) + Send + Sync>;
 
 /// Gets each line the engine logs.
 pub type Log = Arc<dyn Fn(&str) + Send + Sync>;
+
+// The release workflow builds with CBB_RELEASE_BUILD=1: the cuts of
+// `whole::faults` there are a mistake in the build, which stops here.
+#[cfg(feature = "faults")]
+const _: () = assert!(
+    option_env!("CBB_RELEASE_BUILD").is_none(),
+    "a build for tests only (feature faults) cannot be a release's"
+);
 
 /// What an operation answers: its result, or why not.
 pub type Answer = Result<response::Result, api::Error>;

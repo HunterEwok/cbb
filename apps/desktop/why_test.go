@@ -62,7 +62,7 @@ func documentedReasons(t *testing.T) []control.WhyReason {
 // the words every app shares (apps/ios WhyView.swift, apps/android Why.kt,
 // apps/silica WhySection.qml): the hub that does not answer, and the
 // devices admitted twice or not reaching this computer.
-var named = map[string]bool{"tunnel_blocked": true, "hub_unreachable": true, "admits_conflict": true, "unreached": true}
+var named = map[string]bool{"tunnel_blocked": true, "hub_unreachable": true, "host_silent": true, "admits_conflict": true, "unreached": true}
 
 // why: the window's Why it does not sync shows every code of the table in
 // words of its own, never the bare code, naming the devices where the

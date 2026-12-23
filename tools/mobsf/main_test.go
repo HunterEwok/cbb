@@ -25,7 +25,7 @@ const report = `{
   "certificate_analysis": {"certificate_findings": [["high", "d", "Signed with SHA1withRSA"], ["info", "d", "Signed"]]},
   "binary_analysis": [{"name": "lib/x86/libcbb_ffi.so", "nx": {"is_nx": false, "severity": "high"}, "pie": {"severity": "info"}},
     {"name": "lib/arm64-v8a/libcbb_ffi.so", "nx": {"is_nx": false, "severity": "high"}},
-    {"name": "lib/x86_64/libgotatun-5a07f40f8b2133be.so", "stack_canary": {"has_canary": false, "severity": "high"}}]
+    {"name": "lib/x86_64/libcbb_ffi-5a07f40f8b2133be.so", "stack_canary": {"has_canary": false, "severity": "high"}}]
 }`
 
 func TestHighFindings(t *testing.T) {
@@ -35,7 +35,7 @@ func TestHighFindings(t *testing.T) {
 	}
 	want := []string{
 		"binary lib/*/libcbb_ffi.so nx",
-		"binary lib/*/libgotatun.so stack_canary",
+		"binary lib/*/libcbb_ffi.so stack_canary",
 		"certificate Signed with SHA1withRSA",
 		"code android_insecure_ssl org/conscrypt/Conscrypt.java",
 		"manifest explicitly_exported Activity a.B",

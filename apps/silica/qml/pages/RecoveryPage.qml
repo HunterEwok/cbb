@@ -4,8 +4,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
-// The group's recovery key, on the root phone (docs/protocol.md, section 9,
-// "The recovery sheet (0.6)"): made with the group and fixed in its ID. Right
+// The group's recovery key, on the root phone (docs/protocol.md, section 9): made with the group and fixed in its ID. Right
 // after the group is made the page offers to save it on a sheet (shown here,
 // saved as a PDF in Documents), on a YubiKey plugged into the USB-C port
 // (app.sealCard, through the system's pcscd), or both; leaving without

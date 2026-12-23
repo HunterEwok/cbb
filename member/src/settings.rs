@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The installer's settings in cbb.env (CBB_PORT, CBB_INTERFACES):
-//! systemd, rc.d and procd hand them to the service in its environment,
-//! but launchd on a Mac does not, and a cbb run by hand gets them from no
-//! one, so each is read from the environment and else from the file, as
-//! the Go service's Port did.
+//! The installer's settings in cbb.env (CBB_PORT, CBB_INTERFACES,
+//! CBB_HOME_CGNAT): systemd, rc.d and procd hand them to the service in its
+//! environment, but launchd on a Mac does not, and a cbb run by hand gets
+//! them from no one, so each is read from the environment and else from the
+//! file.
 
 use std::path::PathBuf;
 

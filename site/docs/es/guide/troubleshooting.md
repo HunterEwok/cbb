@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 0902652cef1f -->
+<!-- source: 792dc4c67b0f -->
 # Solución de problemas
 
 Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o devuelvan errores. Cada entrada siguiente indica el **síntoma**, la **causa** y la **solución**.
@@ -41,7 +41,7 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 - **Causa:** El cortafuegos del ordenador bloquea el tráfico entrante en el **puerto TCP 8764** (o tu puerto de miembro personalizado) o en el **puerto UDP 5353** (mDNS).
 - **Solución:** Vuelve a ejecutar el instalador y responde `y` a la pregunta del cortafuegos, o añade las reglas manualmente con los comandos de [Instalación: el cortafuegos](install.md#the-firewall).
 
-### `cbb status` dice "Quiet on" para tu red local
+### `cbb status` dice que los demás ordenadores no pueden encontrar este
 
 - **Causa:** Los ordenadores solo se anuncian y aceptan conexiones locales en redes de confianza. Si cambiaste de router o de subred, el ordenador trata la red como desconocida.
 - **Solución:** Marca la red actual como red local: ejecuta `sudo cbb network` en el ordenador, o haz clic en **Confiar en esta red** en la app para Mac o en la app de la bandeja.

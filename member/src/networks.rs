@@ -1,385 +1,311 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The networks where this device met its group (docs/design.md, "Known
-//! networks"): it was created or joined there, opened a pairing window
-//! there, or a member connection came up there. Only on those does it publish itself by mDNS and take
-//! connections on the member port; elsewhere, in a café or a hotel, it only
-//! browses, so that its device ID and group tag do not follow it around.
-//! networks.json keeps a random key and the networks' IDs under it, in Go's
-//! format, so a computer moving from the Go service keeps its list.
+//! The networks where this computer met its group (docs/bus.md, "Finding
+//! each other"). Only there does it open its port and announce itself; in a
+//! hotel or a café it only looks for the others.
+//!
+//! `networks.json` in the state folder has a random key and, under it, a mark
+//! of each network, so that the file tells nothing about them.
 
-use std::collections::{BTreeMap, HashMap};
-use std::net::IpAddr;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::collections::HashMap;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use cbb_core::bytes::b64;
-use hmac::{Hmac, KeyInit, Mac};
+use cbb_core::bytes::{b64, hex, random_bytes, sha256};
+use cbb_engine::cpb::lan::plain;
 use serde::{Deserialize, Serialize};
-use sha2::Sha256;
 
-/// The file in the state directory.
-pub const FILE: &str = "networks.json";
-/// The networks it keeps at most, the least recently seen going first.
+/// The file in the state folder.
+const FILE: &str = "networks.json";
+/// The networks it keeps, the one seen the longest ago going first.
 const MAX: usize = 64;
-/// How long the interfaces' list is trusted before it is read again.
-const LIST_EVERY: Duration = Duration::from_secs(2);
-/// How long the first look at the interfaces waits for their list.
-const FIRST_LIST: Duration = Duration::from_secs(2);
-/// How long the gateways' addresses are trusted before they are read again.
-const GATEWAYS_EVERY: Duration = Duration::from_secs(30);
+const KEY: usize = 32;
 
-/// An interface that is up, with the addresses mDNS may publish.
-#[derive(Clone, Debug)]
+/// An interface that is up, with its addresses in local networks.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Interface {
     pub index: u32,
     pub name: String,
     pub prefixes: Vec<(IpAddr, u8)>,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+/// A network, by its marks.
+#[derive(Serialize, Deserialize, Clone, Debug)]
 struct Known {
-    /// The ID of the network's addresses alone, which tells it while its
-    /// gateway's address is not known yet.
+    /// Of its addresses alone.
     net: String,
-    /// When it was seen last, in Unix seconds.
+    /// Of its addresses and its gateway; None until the gateway was seen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gate: Option<String>,
+    /// When this computer was there last, in seconds since 1970.
     seen: i64,
 }
 
 #[derive(Serialize, Deserialize, Default)]
 struct File {
-    #[serde(with = "b64", default)]
+    #[serde(with = "b64")]
     key: Vec<u8>,
-    #[serde(default)]
-    known: BTreeMap<String, Known>,
+    known: Vec<Known>,
+}
+
+/// What the system says of its networks.
+pub trait Source: Send + Sync {
+    fn interfaces(&self) -> Vec<Interface>;
+    /// The link-layer addresses of the gateways, by the interface's index.
+    fn gateways(&self) -> HashMap<u32, String>;
 }
 
 struct Inner {
     file: File,
-    gw: Option<(HashMap<u32, String>, Instant)>,
-    /// Set by close: the list is no longer written, as the device is
-    /// leaving its group and the file goes with the group's others.
-    closed: bool,
+    /// The networks this computer is on become known at the next look that
+    /// finds any.
+    learns: bool,
+    here: Vec<Interface>,
+    strange: Vec<Interface>,
 }
 
-/// The known networks.
 pub struct Networks {
     path: PathBuf,
-    log: Arc<dyn Fn(&str) + Send + Sync>,
+    source: Box<dyn Source>,
+    log: Box<dyn Fn(&str) + Send + Sync>,
     inner: Mutex<Inner>,
-    /// Lists the interfaces and reads the gateways; tests replace them.
-    interfaces: Arc<dyn Fn() -> Vec<Interface> + Send + Sync>,
-    gateways: Box<dyn Fn() -> HashMap<u32, String> + Send + Sync>,
-    /// The interfaces as a thread listed them last, and when: a connection
-    /// or a status never waits for the system's list, which can hang (as
-    /// musl's getifaddrs under qemu-mips does).
-    listed: Arc<Mutex<Listed>>,
-}
-
-#[derive(Default)]
-struct Listed {
-    ifs: Vec<Interface>,
-    at: Option<Instant>,
-    listing: bool,
-    /// Until when a caller waits for the first list: every caller waits,
-    /// as one that did not would see no interfaces, and learn_all at the
-    /// start would learn none (a member connection on the local network was
-    /// then refused until another one came up).
-    first_until: Option<Instant>,
 }
 
 impl Networks {
-    /// Reads the known networks from dir, as Go's loadNetworks: without the
-    /// file, a device already in a group (in_group) takes the networks it is
-    /// on now as known, as it is most likely on the local network when it is updated to a
-    /// version that keeps the list.
-    pub fn load(dir: &std::path::Path, in_group: bool, log: Arc<dyn Fn(&str) + Send + Sync>) -> Arc<Networks> {
-        Self::load_with(dir, in_group, log, Arc::new(system_interfaces), Box::new(gateways))
-    }
-
-    fn load_with(
-        dir: &std::path::Path,
-        in_group: bool,
-        log: Arc<dyn Fn(&str) + Send + Sync>,
-        interfaces: Arc<dyn Fn() -> Vec<Interface> + Send + Sync>,
-        gateways: Box<dyn Fn() -> HashMap<u32, String> + Send + Sync>,
-    ) -> Arc<Networks> {
+    /// The networks kept in `dir`. Without a list, those this computer is on
+    /// at the first look become known: it is most likely where its group is.
+    pub fn open(dir: &Path, source: Box<dyn Source>, log: Box<dyn Fn(&str) + Send + Sync>) -> Networks {
         let path = dir.join(FILE);
-        let n = Networks {
-            path: path.clone(),
-            log,
-            inner: Mutex::new(Inner { file: File::default(), gw: None, closed: false }),
-            interfaces,
-            gateways,
-            listed: Arc::new(Mutex::new(Listed::default())),
-        };
-        let n = Arc::new(n);
-        // Learnt in the background: the start does not wait for the list.
-        let learn_all = |n: &Arc<Networks>| {
-            let n = n.clone();
-            std::thread::spawn(move || n.learn_all());
-        };
-        match std::fs::read(&path) {
-            Ok(b) => match serde_json::from_slice::<File>(&b) {
-                Ok(f) if f.key.len() >= 16 => n.inner.lock().unwrap().file = f,
-                _ => {
-                    (n.log)(&cbb_core::said!(
-                        "cbb: {FILE} cannot be read; this device takes the networks it is on now as known"
-                    ));
-                    learn_all(&n);
-                }
-            },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                if in_group {
-                    learn_all(&n);
-                }
+        let file = match std::fs::read(&path) {
+            Ok(b) => serde_json::from_slice::<File>(&b).ok().filter(|f| f.key.len() == KEY).or_else(|| {
+                log("networks.json is damaged: the networks this computer is on now count as known");
+                None
+            }),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => {
+                log(&cbb_core::said!("networks.json cannot be read: {}", e));
+                None
             }
-            Err(e) => (n.log)(&cbb_core::said!("cbb: reading {FILE}: {e}")),
+        };
+        let learns = file.is_none();
+        let inner = Inner { file: file.unwrap_or_default(), learns, here: Vec::new(), strange: Vec::new() };
+        Networks { path, source, log, inner: Mutex::new(inner) }
+    }
+
+    fn inner(&self) -> MutexGuard<'_, Inner> {
+        self.inner.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Asks the system where this computer is now.
+    pub fn look(&self) {
+        let (ifs, gates) = (self.source.interfaces(), self.source.gateways());
+        let mut i = self.inner();
+        let mut changed = std::mem::take(&mut i.learns) && {
+            i.learns = ifs.is_empty();
+            i.file.learn(&ifs, &gates)
+        };
+        let (mut here, mut strange) = (Vec::new(), Vec::new());
+        for f in ifs {
+            let (known, bound) = i.file.knows(&f, gates.get(&f.index));
+            changed |= bound;
+            if known { here.push(f) } else { strange.push(f) }
         }
-        n
-    }
-
-    /// Whether the local address a of a connection is on a known network.
-    /// An address of no interface (the tunnel's, in the process) is not.
-    pub fn knows(&self, a: IpAddr) -> bool {
-        let Some(f) = self.find(a) else { return false };
-        self.known(&mut self.inner.lock().unwrap(), &f)
-    }
-
-    /// Makes the network of the local address a known, as a member
-    /// connection came up there; whether it is new.
-    pub fn learn(&self, a: IpAddr) -> bool {
-        match self.find(a) {
-            Some(f) => self.add(&[f]),
-            None => false,
+        (i.here, i.strange) = (here, strange);
+        if changed {
+            self.save(&i);
         }
     }
 
-    /// Makes the networks of every interface known: this device made or
-    /// joined its group, or opens a pairing window, here; whether one is new.
-    pub fn learn_all(&self) -> bool {
-        self.add(&self.ifs())
+    /// The networks this computer is on now are its group's as well; true
+    /// when it is on any.
+    pub fn learn(&self) -> bool {
+        self.inner().learns = true;
+        self.look();
+        !self.inner().here.is_empty()
     }
 
-    /// The interfaces on known networks, where mDNS publishes this device.
-    pub fn published(&self) -> Vec<Interface> {
-        let mut inner = self.inner.lock().unwrap();
-        self.ifs().into_iter().filter(|f| self.known(&mut inner, f)).collect()
+    /// The interfaces on known networks, at the last look.
+    pub fn here(&self) -> Vec<Interface> {
+        self.inner().here.clone()
     }
 
-    /// The interfaces on networks this device does not know, for status.
-    pub fn unknown(&self) -> Vec<String> {
-        let mut inner = self.inner.lock().unwrap();
-        let mut out: Vec<String> = self
-            .ifs()
-            .into_iter()
-            .filter(|f| !self.ids(&mut inner, f).0.is_empty() && !self.known(&mut inner, f))
-            .map(|f| f.name)
-            .collect();
-        out.sort();
-        out
+    /// The interfaces on other networks.
+    pub fn strange(&self) -> Vec<Interface> {
+        self.inner().strange.clone()
     }
 
-    /// The interfaces as listed last; a thread lists them again when the
-    /// list is older than LIST_EVERY.
-    fn ifs(&self) -> Vec<Interface> {
-        let mut l = self.listed.lock().unwrap();
-        if !l.listing && l.at.is_none_or(|at| at.elapsed() >= LIST_EVERY) {
-            l.listing = true;
-            let (list, listed) = (self.interfaces.clone(), self.listed.clone());
-            std::thread::spawn(move || {
-                let ifs = list();
-                let mut l = listed.lock().unwrap();
-                (l.ifs, l.at, l.listing) = (ifs, Some(Instant::now()), false);
-            });
+    /// Whether `ip` is this computer's address in a known network.
+    pub fn has(&self, ip: IpAddr) -> bool {
+        self.inner().here.iter().any(|f| f.prefixes.iter().any(|(a, _)| *a == plain(ip)))
+    }
+
+    /// Forgets every network, as the group is over; the next one starts anew.
+    pub fn erase(&self) -> std::io::Result<()> {
+        let mut i = self.inner();
+        i.learns = true;
+        (i.file, i.here, i.strange) = Default::default();
+        match std::fs::remove_file(&self.path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
         }
-        if l.at.is_some() {
-            return l.ifs.clone();
+    }
+
+    fn save(&self, i: &Inner) {
+        let written = serde_json::to_vec(&i.file)
+            .map_err(|e| e.to_string())
+            .and_then(|b| crate::files::write_atomic(&self.path, &b, 0o600).map_err(|e| e.for_log()));
+        if let Err(e) = written {
+            (self.log)(&cbb_core::said!("the known networks are not saved: {}", e));
         }
-        // The first list, waited for a moment, by every caller until the
-        // same deadline, so that a hanging list holds each up once at most.
-        let until = *l.first_until.get_or_insert_with(|| Instant::now() + FIRST_LIST);
-        drop(l);
-        loop {
-            let l = self.listed.lock().unwrap();
-            if l.at.is_some() || Instant::now() > until {
-                return l.ifs.clone();
+    }
+}
+
+impl File {
+    /// Whether `f` is on a known network, and whether that network got its
+    /// gateway now. Until the system has the gateway's address, and where it
+    /// does not say it, the addresses alone count.
+    fn knows(&mut self, f: &Interface, gate: Option<&String>) -> (bool, bool) {
+        let Some(net) = mark(&self.key, &f.prefixes, "") else { return (false, false) };
+        let same = |k: &&mut Known| k.net == net;
+        let Some(gate) = gate else { return (self.known.iter_mut().any(|k| same(&k)), false) };
+        let full = mark(&self.key, &f.prefixes, gate);
+        if self.known.iter_mut().filter(same).any(|k| k.gate == full) {
+            return (true, false);
+        }
+        match self.known.iter_mut().filter(same).find(|k| k.gate.is_none()) {
+            Some(k) => {
+                k.gate = full;
+                (true, true)
             }
-            drop(l);
-            std::thread::sleep(Duration::from_millis(10));
+            None => (false, false),
         }
     }
 
-    fn find(&self, a: IpAddr) -> Option<Interface> {
-        let a = unmapped(a);
-        self.ifs().into_iter().find(|f| f.prefixes.iter().any(|(p, _)| *p == a))
-    }
-
-    /// The IDs of an interface's network, with its gateway and without; ""
-    /// when it has none.
-    fn ids(&self, inner: &mut Inner, f: &Interface) -> (String, String) {
-        if inner.file.key.is_empty() {
-            inner.file.key = random_key();
+    /// Adds the networks of `ifs`; whether one is new.
+    fn learn(&mut self, ifs: &[Interface], gates: &HashMap<u32, String>) -> bool {
+        if self.key.len() != KEY {
+            self.key = random_bytes::<KEY>().to_vec();
         }
-        if inner.gw.as_ref().is_none_or(|(_, at)| at.elapsed() > GATEWAYS_EVERY) {
-            inner.gw = Some(((self.gateways)(), Instant::now()));
-        }
-        let gw = inner.gw.as_ref().and_then(|(m, _)| m.get(&f.index)).cloned().unwrap_or_default();
-        (id(&inner.file.key, &f.prefixes, &gw), id(&inner.file.key, &f.prefixes, ""))
-    }
-
-    /// Whether an interface's network is known: by its gateway's address
-    /// and its addresses, or, while the gateway's address is not known yet,
-    /// by its addresses alone.
-    fn known(&self, inner: &mut Inner, f: &Interface) -> bool {
-        let (full, addrs) = self.ids(inner, f);
-        if full.is_empty() {
-            return false;
-        }
-        if inner.file.known.contains_key(&full) {
-            return true;
-        }
-        let no_gw = inner.gw.as_ref().is_none_or(|(m, _)| !m.contains_key(&f.index));
-        if no_gw {
-            return inner.file.known.values().any(|k| k.net == addrs);
-        }
-        // A network learned before its gateway's address was known is bound
-        // to the first gateway seen on it.
-        if let Some(k) = inner.file.known.remove(&addrs) {
-            inner.file.known.insert(full, k);
-            self.save(inner);
-            return true;
-        }
-        false
-    }
-
-    fn add(&self, ifs: &[Interface]) -> bool {
-        let mut inner = self.inner.lock().unwrap();
         let now = crate::uptime::wall_ms() / 1000;
         let mut added = false;
         for f in ifs {
-            let (full, addrs) = self.ids(&mut inner, f);
-            if full.is_empty() {
+            let gate = gates.get(&f.index);
+            let Some(net) = mark(&self.key, &f.prefixes, "") else { continue };
+            if self.knows(f, gate).0 {
+                self.known.iter_mut().filter(|k| k.net == net).for_each(|k| k.seen = now);
                 continue;
             }
-            added |= !inner.file.known.contains_key(&full);
-            inner.file.known.insert(full, Known { net: addrs, seen: now });
+            let gate = gate.and_then(|g| mark(&self.key, &f.prefixes, g));
+            // Before the others of this moment, so that it stays.
+            self.known.insert(0, Known { net, gate, seen: now });
+            added = true;
         }
-        while inner.file.known.len() > MAX {
-            let oldest = inner.file.known.iter().min_by_key(|(_, k)| k.seen).map(|(id, _)| id.clone());
-            if let Some(id) = oldest {
-                inner.file.known.remove(&id);
-            }
-        }
-        if added {
-            self.save(&inner);
-        }
+        self.known.sort_by_key(|k| std::cmp::Reverse(k.seen));
+        self.known.truncate(MAX);
         added
     }
-
-    /// Stops writing the list: after close returns, nothing writes the file
-    /// again, so that a leave that deletes it next does not see it come
-    /// back from a learn or a lookup still running (the writes hold the
-    /// same lock).
-    pub fn close(&self) {
-        self.inner.lock().unwrap().closed = true;
-    }
-
-    fn save(&self, inner: &Inner) {
-        if inner.closed {
-            return;
-        }
-        let res = serde_json::to_vec(&inner.file)
-            .map_err(|e| e.to_string())
-            .and_then(|b| crate::files::write_atomic(&self.path, &b, 0o600).map_err(|e| e.message().to_string()));
-        if let Err(e) = res {
-            (self.log)(&cbb_core::said!("cbb: saving the known networks: {e}"));
-        }
-    }
 }
 
-/// A random 32-byte key, or none when the system has no randomness, so
-/// that the next ID tries again rather than keeping a key that is not
-/// random.
-fn random_key() -> Vec<u8> {
-    (0..4)
-        .map(|_| getrandom::u64().map(u64::to_le_bytes))
-        .collect::<Result<Vec<_>, _>>()
-        .map(|w| w.concat())
-        .unwrap_or_default()
-}
-
-fn unmapped(a: IpAddr) -> IpAddr {
-    match a {
-        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(a, IpAddr::V4),
-        a => a,
-    }
-}
-
-/// Whether mDNS may publish the address a, as Go's mdns.Published: private
-/// IPv4, unique-local and link-local IPv6.
-pub fn published_addr(a: IpAddr) -> bool {
-    match unmapped(a) {
-        IpAddr::V4(v4) => v4.is_private(),
-        IpAddr::V6(v6) => (v6.segments()[0] & 0xfe00) == 0xfc00 || (v6.segments()[0] & 0xffc0) == 0xfe80,
-    }
-}
-
-/// A network's identity: an HMAC under key of the
-/// interface's IPv4 networks (its IPv6 networks when it has none, as ISPs
-/// change IPv6 prefixes) and gw, the link-layer address of its gateway or
-/// "", so that the list says nothing about the networks.
-pub fn id(key: &[u8], prefixes: &[(IpAddr, u8)], gw: &str) -> String {
+/// The mark of a network: a hash under `key` of its IPv4 networks, or of the
+/// IPv6 ones where it has none, since a provider changes those, and of its
+/// gateway. None for link-local addresses alone.
+fn mark(key: &[u8], prefixes: &[(IpAddr, u8)], gate: &str) -> Option<String> {
     let (mut four, mut six) = (Vec::new(), Vec::new());
     for (a, bits) in prefixes {
-        match unmapped(*a) {
-            IpAddr::V4(v4) if !v4.is_loopback() && !v4.is_link_local() && *bits <= 32 => {
-                let m = if *bits == 0 { 0 } else { u32::MAX << (32 - u32::from(*bits)) };
-                four.push(format!("{}/{bits}", std::net::Ipv4Addr::from(u32::from(v4) & m)));
+        match a {
+            IpAddr::V4(a) if !a.is_loopback() && !a.is_link_local() => {
+                let mask = u32::MAX.checked_shl(32 - u32::from(*bits).min(32)).unwrap_or(0);
+                four.push(format!("{}/{bits}", Ipv4Addr::from(u32::from(*a) & mask)));
             }
-            IpAddr::V6(v6) if !v6.is_loopback() && (v6.segments()[0] & 0xffc0) != 0xfe80 && *bits <= 128 => {
-                let m = if *bits == 0 { 0 } else { u128::MAX << (128 - u32::from(*bits)) };
-                six.push(format!("{}/{bits}", std::net::Ipv6Addr::from(u128::from(v6) & m)));
+            IpAddr::V6(a) if !a.is_loopback() && !a.is_unicast_link_local() => {
+                let mask = u128::MAX.checked_shl(128 - u32::from(*bits).min(128)).unwrap_or(0);
+                six.push(format!("{}/{bits}", Ipv6Addr::from(u128::from(*a) & mask)));
             }
             _ => {}
         }
     }
     let mut nets = if four.is_empty() { six } else { four };
-    if nets.is_empty() {
-        return String::new();
-    }
     nets.sort();
     nets.dedup();
-    let mut m = <Hmac<Sha256> as KeyInit>::new_from_slice(key).expect("HMAC takes any key");
-    for n in &nets {
-        m.update(n.as_bytes());
-        m.update(&[0]);
-    }
-    m.update(gw.as_bytes());
-    m.finalize().into_bytes()[..16].iter().map(|b| format!("{b:02x}")).collect()
+    let nets = Some(nets.join("\0")).filter(|n| !n.is_empty())?;
+    let text = format!("{nets}\0\0{gate}");
+    sha256(&[key, text.as_bytes()].concat()).get(..16).map(hex)
 }
 
-/// The interfaces that are up, with the addresses mDNS may publish, within
-/// the interface list (CBB_INTERFACES), as Go's systemInterfaces.
-fn system_interfaces() -> Vec<Interface> {
+/// The system's own answers, within the interface list (CBB_INTERFACES).
+pub struct System;
+
+impl Source for System {
+    fn interfaces(&self) -> Vec<Interface> {
+        let only = crate::interfaces::only();
+        up(|i| only.is_empty() || only.contains(&i.name))
+    }
+
+    fn gateways(&self) -> HashMap<u32, String> {
+        gateways()
+    }
+}
+
+/// The interfaces that are up and that `takes` takes.
+fn up(takes: impl Fn(&if_addrs::Interface) -> bool) -> Vec<Interface> {
     let mut out: Vec<Interface> = Vec::new();
     for i in if_addrs::get_if_addrs().unwrap_or_default() {
-        if i.is_loopback() || !crate::interfaces::allowed(&i.name) || !published_addr(i.ip()) {
+        let (ip, bits) = match &i.addr {
+            if_addrs::IfAddr::V4(a) => (IpAddr::V4(a.ip), a.prefixlen),
+            if_addrs::IfAddr::V6(a) => (IpAddr::V6(a.ip), a.prefixlen),
+        };
+        if i.is_loopback() || !local(ip) || !takes(&i) {
             continue;
         }
-        let bits = match &i.addr {
-            if_addrs::IfAddr::V4(a) => a.prefixlen,
-            if_addrs::IfAddr::V6(a) => a.prefixlen,
-        };
-        let p = (unmapped(i.ip()), bits);
         match out.iter_mut().find(|f| f.name == i.name) {
-            Some(f) => f.prefixes.push(p),
-            None => out.push(Interface { index: i.index.unwrap_or(0), name: i.name, prefixes: vec![p] }),
+            Some(f) => f.prefixes.push((ip, bits)),
+            None => out.push(Interface { index: i.index.unwrap_or(0), name: i.name, prefixes: vec![(ip, bits)] }),
         }
     }
+    out.iter_mut().for_each(|f| f.prefixes.sort());
+    out.sort_by(|a, b| a.name.cmp(&b.name));
     out
+}
+
+/// The interfaces of a phone on local networks: neither a tunnel nor the
+/// mobile network, whose addresses are often private as well.
+pub fn of_phone() -> Vec<Interface> {
+    up(|i| !i.is_p2p() && !elsewhere(&i.name))
+}
+
+/// Whether the interface of a phone is one of its modem, as iOS and the makers
+/// of Android's modems call them, or a radio link of the system's own
+/// between two phones (AirDrop, Wi-Fi Aware).
+fn elsewhere(name: &str) -> bool {
+    const MODEM: [&str; 7] = ["pdp_ip", "rmnet", "ccmni", "v4-rmnet", "v4-ccmni", "wwan", "seth"];
+    const LINKS: [&str; 3] = ["awdl", "llw", "aware"];
+    MODEM.iter().chain(&LINKS).any(|p| name.starts_with(p))
+}
+
+/// Whether `ip` is in the network of `bits` bits that `net` is in.
+pub fn within(ip: IpAddr, net: IpAddr, prefix: u8) -> bool {
+    match (ip, net) {
+        (IpAddr::V4(a), IpAddr::V4(n)) => {
+            let mask = if prefix == 0 { 0 } else { u32::MAX << (32 - u32::from(prefix.min(32))) };
+            u32::from(a) & mask == u32::from(n) & mask
+        }
+        (IpAddr::V6(a), IpAddr::V6(n)) => {
+            let mask = if prefix == 0 { 0 } else { u128::MAX << (128 - u32::from(prefix.min(128))) };
+            u128::from(a) & mask == u128::from(n) & mask
+        }
+        _ => false,
+    }
+}
+
+/// Whether an address may be announced: private IPv4, unique-local and
+/// link-local IPv6.
+fn local(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(a) => a.is_private(),
+        IpAddr::V6(a) => a.is_unique_local() || a.is_unicast_link_local(),
+    }
 }
 
 /// The link-layer address of each interface's IPv4 default gateway, by
@@ -442,51 +368,136 @@ fn gateways_from(routes: &str, arp: &str, index: &dyn Fn(&str) -> Option<u32>) -
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use super::*;
 
-    fn p(s: &str) -> (IpAddr, u8) {
-        let (a, b) = s.split_once('/').unwrap();
-        (a.parse().unwrap(), b.parse().unwrap())
+    /// An empty folder, gone after the test.
+    struct Folder(PathBuf);
+
+    impl Folder {
+        fn new() -> Folder {
+            let dir = std::env::temp_dir().join(format!("cbb-networks-{}", hex(&random_bytes::<8>())));
+            std::fs::create_dir_all(&dir).unwrap();
+            Folder(dir)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    type Place = (Vec<Interface>, HashMap<u32, String>);
+
+    /// A computer that a test carries around.
+    #[derive(Clone, Default)]
+    struct Travels(Arc<Mutex<Place>>);
+
+    impl Travels {
+        fn to(&self, name: &str, prefix: &str, gate: Option<&str>) {
+            let (a, bits) = prefix.split_once('/').unwrap();
+            let f =
+                Interface { index: 2, name: name.into(), prefixes: vec![(a.parse().unwrap(), bits.parse().unwrap())] };
+            *self.0.lock().unwrap() = (vec![f], gate.map(|g| (2, g.to_owned())).into_iter().collect());
+        }
+    }
+
+    impl Source for Travels {
+        fn interfaces(&self) -> Vec<Interface> {
+            self.0.lock().unwrap().0.clone()
+        }
+
+        fn gateways(&self) -> HashMap<u32, String> {
+            self.0.lock().unwrap().1.clone()
+        }
+    }
+
+    fn open(dir: &Path, t: &Travels) -> Networks {
+        let n = Networks::open(dir, Box::new(t.clone()), Box::new(|_: &str| {}));
+        n.look();
+        n
     }
 
     #[test]
-    fn ids_as_go() {
-        // The IDs of testdata/interop/go-netid.json, which Go's reading of
-        // the same networks gives.
-        #[derive(Deserialize)]
-        struct Case {
-            prefixes: Vec<String>,
-            gateway: String,
-            id: String,
-        }
-        #[derive(Deserialize)]
-        struct Vectors {
-            #[serde(with = "cbb_core::bytes::b64")]
-            key: Vec<u8>,
-            cases: Vec<Case>,
-        }
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../testdata/interop/go-netid.json");
-        let v: Vectors = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
-        assert_eq!(v.cases.len(), 6);
-        for c in &v.cases {
-            let nets: Vec<(IpAddr, u8)> = c.prefixes.iter().map(|s| p(s)).collect();
-            assert_eq!(id(&v.key, &nets, &c.gateway), c.id, "{:?} {:?}", c.prefixes, c.gateway);
-        }
-        // Another address and IPv6 prefix on the same network: the same;
-        // another gateway: another; a link-local address alone: none.
-        assert_eq!(v.cases[3].id, v.cases[0].id);
-        assert_ne!(v.cases[4].id, v.cases[0].id);
-        assert_eq!(v.cases[5].id, "");
+    fn a_network_is_known_by_its_addresses_and_its_gateway() {
+        let (dir, t) = (Folder::new(), Travels::default());
+        // No network at the first start: the first one to come is the group's.
+        let n = open(dir.path(), &t);
+        assert!(n.here().is_empty() && n.strange().is_empty());
+        t.to("eth0", "192.168.0.5/24", None);
+        n.look();
+        assert!(n.has("192.168.0.5".parse().unwrap()) && n.has("::ffff:192.168.0.5".parse().unwrap()));
+        assert!(!n.has("192.168.0.6".parse().unwrap()));
+        // Its gateway shows later, and belongs to it from then on.
+        t.to("eth0", "192.168.0.7/24", Some("aa:bb:cc:dd:ee:ff"));
+        assert_eq!(open(dir.path(), &t).here().len(), 1, "after a restart");
+        // The same addresses behind another gateway are another network.
+        t.to("wlan0", "192.168.0.5/24", Some("11:22:33:44:55:66"));
+        let n = open(dir.path(), &t);
+        assert!(n.here().is_empty() && !n.has("192.168.0.5".parse().unwrap()));
+        assert!(matches!(&n.strange()[..], [f] if f.name == "wlan0"));
+        // Until the person says that the group is here too.
+        assert!(n.learn());
+        assert!(n.strange().is_empty());
+        t.to("eth0", "192.168.0.5/24", Some("aa:bb:cc:dd:ee:ff"));
+        assert_eq!(open(dir.path(), &t).here().len(), 1, "the first one stays");
+        t.to("eth0", "10.1.0.5/16", None);
+        assert!(open(dir.path(), &t).here().is_empty());
     }
 
     #[test]
-    fn reads_go_s_file() {
-        // As Go's networksJSON marshals it: the key in standard base64.
-        let go = br#"{"key":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=","known":{"82db5862fba2668b8d635ea4987a438b":{"net":"2adcec70816d94a395dfd553b451a30d","seen":1794000000}}}"#;
-        let f: File = serde_json::from_slice(go).unwrap();
-        assert_eq!(f.key, (0u8..32).collect::<Vec<_>>());
-        assert_eq!(f.known["82db5862fba2668b8d635ea4987a438b"].net, "2adcec70816d94a395dfd553b451a30d");
-        assert_eq!(serde_json::to_vec(&f).unwrap(), go.to_vec());
+    fn the_file_says_nothing_of_the_networks_and_goes_with_the_group() {
+        let (dir, t) = (Folder::new(), Travels::default());
+        t.to("eth0", "192.168.0.5/24", Some("aa:bb:cc:dd:ee:ff"));
+        let n = open(dir.path(), &t);
+        let text = std::fs::read_to_string(dir.path().join(FILE)).unwrap();
+        assert!(!text.contains("192") && !text.contains("aa:bb") && !text.contains("eth0"), "{text}");
+        n.erase().unwrap();
+        n.erase().unwrap();
+        assert!(n.here().is_empty() && !dir.path().join(FILE).exists());
+        // The next group is met anew.
+        n.look();
+        assert_eq!(n.here().len(), 1);
+        // A damaged one starts again where the computer is.
+        std::fs::write(dir.path().join(FILE), "{").unwrap();
+        assert_eq!(open(dir.path(), &t).here().len(), 1);
+    }
+
+    #[test]
+    fn keeps_the_networks_seen_last() {
+        let mut f = File::default();
+        for i in 0..=u8::try_from(MAX).unwrap() {
+            let at = Interface { index: 1, name: "e".into(), prefixes: vec![(Ipv4Addr::new(10, i, 0, 1).into(), 16)] };
+            assert!(f.learn(std::slice::from_ref(&at), &HashMap::new()));
+            assert!(!f.learn(&[at], &HashMap::new()));
+        }
+        assert_eq!(f.known.len(), MAX);
+    }
+
+    #[test]
+    fn marks() {
+        let m = |p: &[&str], g: &str| {
+            let nets: Vec<(IpAddr, u8)> = p
+                .iter()
+                .map(|p| p.split_once('/').unwrap())
+                .map(|(a, b)| (a.parse().unwrap(), b.parse().unwrap()))
+                .collect();
+            mark(&[7; KEY], &nets, g)
+        };
+        let home = m(&["192.168.0.5/24", "fd00::5/64"], "g");
+        assert!(home.is_some());
+        assert_eq!(m(&["fd99::1/64", "192.168.0.9/24"], "g"), home, "another address, another IPv6 network");
+        assert_ne!(m(&["192.168.0.5/25"], "g"), home);
+        assert_ne!(m(&["192.168.0.5/24"], "h"), home);
+        assert_eq!(m(&["fd00::5/64"], "g"), m(&["fd00::6/64"], "g"));
+        assert_eq!(m(&["fe80::1/64", "169.254.1.1/16"], "g"), None);
+        assert!(m(&["10.0.0.1/0"], "").is_some());
     }
 
     #[test]
@@ -494,143 +505,6 @@ mod tests {
         let routes = "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\nwlan0\t00000000\t0100A8C0\t0003\t0\t0\t600\t00000000\nwlan0\t0000A8C0\t00000000\t0001\t0\t0\t600\t00FFFFFF\n";
         let arp = "IP address       HW type     Flags       HW address            Mask     Device\n192.168.0.1      0x1         0x2         AA:bb:cc:dd:ee:ff     *        wlan0\n192.168.0.7      0x1         0x2         11:22:33:44:55:66     *        wlan0\n";
         let m = gateways_from(routes, arp, &|n| (n == "wlan0").then_some(3));
-        assert_eq!(m.get(&3).map(String::as_str), Some("aa:bb:cc:dd:ee:ff"));
-        assert_eq!(m.len(), 1);
-    }
-
-    #[test]
-    fn learns_and_binds_the_gateway() {
-        let dir = std::env::temp_dir().join(format!("cbb-networks-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let home = Interface { index: 2, name: "eth0".into(), prefixes: vec![p("192.168.0.5/24")] };
-        let ifs = Arc::new(Mutex::new(vec![home.clone()]));
-        let gws = Arc::new(Mutex::new(HashMap::new()));
-        let make = || {
-            let (i, g) = (ifs.clone(), gws.clone());
-            Networks::load_with(
-                &dir,
-                false,
-                Arc::new(|_: &str| {}),
-                Arc::new(move || i.lock().unwrap().clone()),
-                Box::new(move || g.lock().unwrap().clone()),
-            )
-        };
-        let n = make();
-        let at: IpAddr = "192.168.0.5".parse().unwrap();
-        assert!(!n.knows(at), "a network is known before it is learnt");
-        assert_eq!(n.unknown(), vec!["eth0".to_string()]);
-        // Learnt before its gateway's address is known, then bound to it.
-        assert!(n.learn(at));
-        assert!(!n.learn(at));
-        assert!(n.knows(at));
-        gws.lock().unwrap().insert(2, "aa:bb:cc:dd:ee:ff".to_string());
-        let n = make();
-        assert!(n.knows(at), "the network learnt without its gateway");
-        // The same subnet behind another gateway is another network.
-        gws.lock().unwrap().insert(2, "11:22:33:44:55:66".to_string());
-        let n = make();
-        assert!(!n.knows(at));
-        assert!(n.published().is_empty());
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    /// After close nothing writes the list again: a leave deletes it next,
-    /// and neither a learn nor a network bound to its gateway brings it back.
-    #[test]
-    fn writes_nothing_after_close() {
-        let dir = std::env::temp_dir().join(format!("cbb-networks-closed-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let home = Interface { index: 2, name: "eth0".into(), prefixes: vec![p("192.168.0.5/24")] };
-        let other = Interface { index: 3, name: "wlan0".into(), prefixes: vec![p("10.1.0.7/24")] };
-        let ifs = Arc::new(Mutex::new(vec![home, other]));
-        let gws = Arc::new(Mutex::new(HashMap::new()));
-        let make = || {
-            let (i, g) = (ifs.clone(), gws.clone());
-            Networks::load_with(
-                &dir,
-                false,
-                Arc::new(|_: &str| {}),
-                Arc::new(move || i.lock().unwrap().clone()),
-                Box::new(move || g.lock().unwrap().clone()),
-            )
-        };
-        let (at, other_at): (IpAddr, IpAddr) = ("192.168.0.5".parse().unwrap(), "10.1.0.7".parse().unwrap());
-        assert!(make().learn(at));
-        let file = dir.join(FILE);
-        assert!(file.exists());
-        // The gateway's address becomes known: the next look binds the
-        // network to it, which writes the list, unless closed.
-        gws.lock().unwrap().insert(2, "aa:bb:cc:dd:ee:ff".to_string());
-        let n = make();
-        n.close();
-        std::fs::remove_file(&file).unwrap();
-        assert!(n.knows(at), "a closed list still answers");
-        assert!(n.learn(other_at), "a closed list still learns in memory");
-        assert!(!file.exists(), "the list was written after close");
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    /// A device in a group that has no list yet takes the networks it is on
-    /// as known and saves them; a device in no group does not (Go's
-    /// TestKnownNetworksAtUpdate).
-    #[test]
-    fn a_member_without_a_list_knows_where_it_is() {
-        let ifc = Interface { index: 2, name: "eth0".into(), prefixes: vec![p("10.0.0.5/24")] };
-        let at: IpAddr = "10.0.0.5".parse().unwrap();
-        for in_group in [false, true] {
-            let dir = std::env::temp_dir().join(format!("cbb-networks-update-{}-{in_group}", std::process::id()));
-            let _ = std::fs::remove_dir_all(&dir);
-            std::fs::create_dir_all(&dir).unwrap();
-            let i = ifc.clone();
-            let n = Networks::load_with(
-                &dir,
-                in_group,
-                Arc::new(|_: &str| {}),
-                Arc::new(move || vec![i.clone()]),
-                Box::new(|| HashMap::from([(2, "aa:bb:cc:dd:ee:01".to_string())])),
-            );
-            // Learnt in the background.
-            let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
-            while in_group && !dir.join(FILE).exists() && std::time::Instant::now() < end {
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            }
-            assert_eq!(n.knows(at), in_group, "in a group: {in_group}");
-            assert_eq!(dir.join(FILE).exists(), in_group, "the list saved, in a group: {in_group}");
-            let _ = std::fs::remove_dir_all(&dir);
-        }
-    }
-
-    /// A slow first list holds up every caller, not only the first: the
-    /// learning at the start, which runs beside mDNS's first look, learnt
-    /// nothing when mDNS was first, and the member port refused the home
-    /// network's connections until a member connection came up.
-    #[test]
-    fn every_caller_waits_for_the_first_list() {
-        let ifc = Interface { index: 2, name: "eth0".into(), prefixes: vec![p("10.0.1.5/24")] };
-        let dir = std::env::temp_dir().join(format!("cbb-networks-slow-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let i = ifc.clone();
-        let n = Networks::load_with(
-            &dir,
-            false,
-            Arc::new(|_: &str| {}),
-            Arc::new(move || {
-                std::thread::sleep(std::time::Duration::from_millis(300));
-                vec![i.clone()]
-            }),
-            Box::new(HashMap::new),
-        );
-        let first = {
-            let n = n.clone();
-            std::thread::spawn(move || n.ifs().len())
-        };
-        std::thread::sleep(std::time::Duration::from_millis(50));
-        assert!(n.learn_all(), "the second caller learnt no network");
-        assert_eq!(first.join().unwrap(), 1);
-        assert!(n.knows("10.0.1.5".parse().unwrap()));
-        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(m, HashMap::from([(3, "aa:bb:cc:dd:ee:ff".to_owned())]));
     }
 }

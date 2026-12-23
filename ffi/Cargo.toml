@@ -16,41 +16,20 @@ name = "cbb_ffi"
 # the Kotlin kit's tests (through JNA), lib for the Rust tests.
 crate-type = ["lib", "staticlib", "cdylib"]
 
-[features]
-# join: a phone that joins by its QR code with a key the core does not hold
-# (src/join.rs), on the core's TLS; only the Aurora app's build takes it.
-join = ["cbb-core/tls", "dep:qrcode", "dep:rqrr", "dep:serde", "dep:serde_json"]
-# member: cbb's node inside the app, with the app's key
-# (src/member.rs); only the Aurora app's build takes it.
-member = ["join", "dep:cbb-member", "cbb-engine/v06"]
-# tunnel: the member's tunnel (cbb-member's `tunnel`), WireGuard with
-# AmneziaWG and VLESS with XHTTP, for sync over the internet on the member
-# inside the app, which it needs; the iPhone's and Android's builds take it.
-tunnel = ["member", "cbb-member/tunnel"]
-# testhooks: the member reads the hooks of Go's service tests (CBB_TEST_*,
-# member/src/testbuild.rs), for the example phone-on-linux in those tests;
-# never an app's build.
-testhooks = ["cbb-member?/testhooks"]
-
 [dependencies]
 cbb-api = { path = "../api" }
 cbb-core = { path = "../core", features = ["std"] }
-cbb-engine = { path = "../engine" }
-cbb-member = { path = "../member", default-features = false, optional = true }
+cbb-engine = { path = "../engine", features = ["cpb"] }
+# The bug reports, a YubiKey and the writing of files; of its member of 0.6
+# nothing runs here.
+cbb-member = { path = "../member", default-features = false }
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
-qrcode = { version = "0.15.0", default-features = false, optional = true }
-rqrr = { version = "0.11.0", default-features = false, optional = true }
-serde = { version = "1", features = ["derive"], optional = true }
-serde_json = { version = "1", optional = true }
+qrcode = { version = "0.15.0", default-features = false }
+rqrr = { version = "0.11.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [dev-dependencies]
-serde_json = "1"
-# The example phone-on-linux's software key and its answers' bytes.
-base64 = "0.23"
-p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "pkcs8"] }
-# Its YubiKey's management key.
-aes = "0.9"
-
-[[example]]
-name = "phone-on-linux"
-required-features = ["member"]
+# The tests' group of four devices (core/tests/group).
+cpb = { workspace = true }
+zeroize = "1.9"

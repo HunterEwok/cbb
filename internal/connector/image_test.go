@@ -32,55 +32,20 @@ func (b *imageBoard) WriteImage(img Image, text string) error {
 	return nil
 }
 
-// copyImage copies an image on the service as cbb copy -type does.
-func copyImage(t *testing.T, socket string, img Image, text string) {
-	t.Helper()
-	c, err := control.Dial(socket)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = c.Close() }()
-	_ = c.Send(&control.Message{Header: control.Header{Op: control.OpCopyMedia}, Payload: []byte(text)})
-	_ = c.Send(&control.Message{Header: control.Header{Op: control.OpPart, Part: &control.Part{Type: img.Type, Size: int64(len(img.Data))}}})
-	_ = c.Send(&control.Message{Header: control.Header{Op: control.OpData}, Payload: img.Data})
-	_ = c.Send(&control.Message{Header: control.Header{Op: control.OpPart, Done: true}})
-	if _, err := c.Receive(); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// TestImages: an image copied on the desktop reaches the service, and one
-// copied with cbb copy -type reaches the desktop, while a board without
-// images gets the text that goes with it.
+// TestImages: the service takes no image yet, and the connector goes on with
+// the texts copied after it.
 func TestImages(t *testing.T) {
 	socket := startService(t)
 	b := &imageBoard{fakeBoard: newBoard(), images: make(chan Image, 4)}
 	run(t, socket, b)
-	plain := newBoard()
-	run(t, socket, plain)
-	watching(t, socket, plain, "the plain board watches")
+	b.copyOn(Item{Text: "the board watches"})
+	waitFor(t, "the board's copy", func() bool { return paste(t, socket) == "the board watches" })
 
 	png := Image{Type: clip.TypePNG, Data: make([]byte, 3<<20+7)}
 	rand.Read(png.Data)
 	b.copyOn(Item{Image: &png})
-	waitFor(t, "the desktop's image", func() bool {
-		got, err := fetchMedia(t.Context(), socket, nil, "")
-		return err == nil && got.image != nil && bytes.Equal(got.image.Data, png.Data)
-	})
-
-	jpeg := Image{Type: clip.TypeJPEG, Data: []byte("not really a JPEG")}
-	copyImage(t, socket, jpeg, "a photo")
-	if img := <-b.images; img.Type != jpeg.Type || !bytes.Equal(img.Data, jpeg.Data) {
-		t.Errorf("wrote %s of %d bytes", img.Type, len(img.Data))
-	}
-	if it, _, _ := b.Current(); it.Text != "a photo" {
-		t.Errorf("the image's text is %q", it.Text)
-	}
-	expectWrite(t, plain, "a photo", false)
-
-	// A text after the image replaces it.
-	do(t, socket, control.Header{Op: control.OpCopy}, "a text again")
-	expectWrite(t, b.fakeBoard, "a text again", false)
+	b.copyOn(Item{Text: "a text again"})
+	waitFor(t, "the text after the image", func() bool { return paste(t, socket) == "a text again" })
 }
 
 // mediaTarget is a fake target that pastes images and files.

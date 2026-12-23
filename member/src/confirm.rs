@@ -65,22 +65,19 @@ pub const RIGHT_KEPT: &str = "tools.cbb.admin";
 /// The right that is asked for each time.
 pub const RIGHT_EACH: &str = "tools.cbb.admin.each";
 
-/// The operations confirmed each time: making a group, leaving it, taking
-/// it over or handing it on, recovering its root, making a device an admin
+/// The operations confirmed each time: making a group, leaving it,
+/// recovering its root, making a device an admin
 /// or taking its admin rights back,
 /// the settings that decide who may hold the group, and what lets another
 /// device in for good or sends this device's copies elsewhere: admitting a
 /// device here or by an invitation, joining a group, a hub and sync away
 /// from home, taking remote pastes, and pairing a Bluetooth keyboard or a
 /// TV's remote, which type what the group sends.
-pub const EACH_TIME: [&str; 18] = [
+pub const EACH_TIME: [&str; 15] = [
     op::NEW,
     op::LEAVE,
-    op::TAKE_OVER,
     op::RECOVER,
-    op::HAND_OVER,
     op::KEY_LEVEL,
-    op::TAKEOVER_DELAY,
     op::MAKE_ADMIN,
     op::TAKE_ADMIN,
     "pair",
@@ -135,7 +132,6 @@ pub fn exit_code(e: &Error) -> Option<i32> {
     match e.message() {
         CANCELLED => Some(CANCELLED_EXIT),
         UNAVAILABLE => Some(NEED_ADMIN_EXIT),
-        m if m == crate::awaynet::NEED_ROOT => Some(NEED_ADMIN_EXIT),
         _ => None,
     }
 }
@@ -183,7 +179,7 @@ pub fn action(h: &Header) -> String {
 
 /// Whether the action of h is one a prompt shows whole: each of its device,
 /// name, new name and value at most as long as a device's name may be (64
-/// bytes, docs/format.md section 4.1). A longer one is refused rather than
+/// bytes, docs/protocol.md, section 1). A longer one is refused rather than
 /// shown cut, so that no part of what is confirmed falls out of sight.
 pub fn action_fits(h: &Header) -> Result<()> {
     for part in [&h.device, &h.name, &h.new_name, &h.value] {
@@ -213,7 +209,7 @@ fn quoted(s: &str) -> String {
 
 /// c as it shows, or its code for one that would hide.
 fn shown(c: char) -> String {
-    if c.is_control() || cbb_core::format::is_hidden(c) { format!("\\u{{{:x}}}", c as u32) } else { c.to_string() }
+    if c.is_control() || cbb_core::names::is_hidden(c) { format!("\\u{{{:x}}}", c as u32) } else { c.to_string() }
 }
 
 /// The prompt's text for h in the user's language, and on a line of its
@@ -293,17 +289,14 @@ impl Pace {
 /// Marks the prompts for the catalogs, which take what tr! names
 /// (l10n.rs, catalogs_are_complete).
 #[cfg(test)]
-fn _catalog_marks() -> [&'static str; 20] {
+fn _catalog_marks() -> [&'static str; 17] {
     [
         tr!("Confirm a change to your CBB group."),
         tr!("Confirm an important change to your CBB group: it cannot be undone."),
         tr!("CBB: make a new group on this computer."),
         tr!("CBB: leave the group. It cannot be undone."),
-        tr!("CBB: take the group over from its root. It cannot be undone."),
         tr!("CBB: recover the group with its recovery key. It cannot be undone."),
-        tr!("CBB: hand the group over to another admin. It cannot be undone."),
         tr!("CBB: change where the group's devices must keep their keys."),
-        tr!("CBB: change how long a takeover of the group waits."),
         tr!("CBB: make a device an admin of the group."),
         tr!("CBB: take a device's admin rights back."),
         tr!("CBB: admit a new device to the group."),
@@ -338,11 +331,8 @@ pub fn op_prompt(op: &str) -> Option<&'static str> {
     Some(match op {
         op::NEW => "CBB: make a new group on this computer.",
         op::LEAVE => "CBB: leave the group. It cannot be undone.",
-        op::TAKE_OVER => "CBB: take the group over from its root. It cannot be undone.",
         op::RECOVER => "CBB: recover the group with its recovery key. It cannot be undone.",
-        op::HAND_OVER => "CBB: hand the group over to another admin. It cannot be undone.",
         op::KEY_LEVEL => "CBB: change where the group's devices must keep their keys.",
-        op::TAKEOVER_DELAY => "CBB: change how long a takeover of the group waits.",
         op::MAKE_ADMIN => "CBB: make a device an admin of the group.",
         op::TAKE_ADMIN => "CBB: take a device's admin rights back.",
         "pair" => "CBB: admit a new device to the group.",
@@ -394,7 +384,7 @@ pub fn prompts(right: &str) -> Vec<(&'static str, &'static str)> {
 /// Whether cbb confirms an admin action itself on this system, instead of
 /// running as the administrator.
 pub fn supported() -> bool {
-    cfg!(any(target_os = "macos", target_os = "linux", all(windows, feature = "tunnel")))
+    cfg!(any(target_os = "macos", target_os = "linux", all(windows, feature = "web")))
 }
 
 /// The service's check of the admin request h, which came on the control
@@ -408,9 +398,9 @@ pub fn check(conn: &UnixStream, h: &Header, payload: &[u8], accepted: u64) -> Re
     return mac::check(&h.auth, &system_right(&h.op));
     #[cfg(target_os = "linux")]
     return linux::check(conn, h, accepted);
-    #[cfg(all(windows, feature = "tunnel"))]
+    #[cfg(all(windows, feature = "web"))]
     return win::check(conn, h, payload);
-    #[cfg(not(any(target_os = "macos", target_os = "linux", all(windows, feature = "tunnel"))))]
+    #[cfg(not(any(target_os = "macos", target_os = "linux", all(windows, feature = "web"))))]
     Err(Error::msg(UNAVAILABLE))
 }
 
@@ -433,20 +423,20 @@ pub const OP_REGISTER: &str = "confirm_key";
 
 /// The service's answer to a confirm request on conn (OP_CHALLENGE), or to
 /// a registration on the admin socket (OP_REGISTER).
-#[cfg_attr(not(all(windows, feature = "tunnel")), allow(unused_variables))]
+#[cfg_attr(not(all(windows, feature = "web")), allow(unused_variables))]
 pub fn answer(conn: &UnixStream, h: &Header) -> Result<crate::control::Message> {
-    #[cfg(all(windows, feature = "tunnel"))]
+    #[cfg(all(windows, feature = "web"))]
     return if h.op == OP_REGISTER { win::register(h) } else { win::challenge(conn, h) };
-    #[cfg(not(all(windows, feature = "tunnel")))]
+    #[cfg(not(all(windows, feature = "web")))]
     Err(Error::msg(UNAVAILABLE))
 }
 
 /// Sets up what the prompts need when the service starts: the rights on a
 /// Mac, the polkit actions on Linux. A failure is logged and leaves the
 /// administrator's way.
-#[cfg_attr(not(all(windows, feature = "tunnel")), allow(unused_variables))]
+#[cfg_attr(not(all(windows, feature = "web")), allow(unused_variables))]
 pub fn install(log: &dyn Fn(&str), state: &std::path::Path) {
-    #[cfg(all(windows, feature = "tunnel"))]
+    #[cfg(all(windows, feature = "web"))]
     win::install(state);
     #[cfg(target_os = "macos")]
     if let Err(e) = mac::install() {
@@ -505,7 +495,7 @@ pub fn setup_cli(args: &[String]) -> Result<()> {
 /// itself, in the user's session; on Windows it signs the service's
 /// challenge with Windows Hello, which ask sends for (a request on the
 /// control socket); on Linux it says when cbb started, which polkit checks.
-#[cfg_attr(not(all(windows, feature = "tunnel")), allow(unused_variables))]
+#[cfg_attr(not(all(windows, feature = "web")), allow(unused_variables))]
 pub fn prepare(h: &mut Header, payload: &[u8], ask: &dyn Fn(Header) -> Result<Header>) -> Result<()> {
     action_fits(h)?;
     #[cfg(target_os = "macos")]
@@ -516,7 +506,7 @@ pub fn prepare(h: &mut Header, payload: &[u8], ask: &dyn Fn(Header) -> Result<He
         let text = (r == right(&h.op)).then(|| prompt_for(h));
         h.auth = mac::authorize(&r, text.as_deref())?;
     }
-    #[cfg(all(windows, feature = "tunnel"))]
+    #[cfg(all(windows, feature = "web"))]
     win::prepare(h, payload, ask)?;
     #[cfg(target_os = "linux")]
     {
@@ -530,7 +520,7 @@ pub fn prepare(h: &mut Header, payload: &[u8], ask: &dyn Fn(Header) -> Result<He
 /// cbb confirm-key SID KEY, which cbb runs as the administrator through
 /// UAC to register the user's Windows Hello key (OP_REGISTER), and cbb
 /// confirm-key -remove SID, which removes it.
-#[cfg_attr(not(all(windows, feature = "tunnel")), allow(unused_variables))]
+#[cfg_attr(not(all(windows, feature = "web")), allow(unused_variables))]
 pub fn register_cli(args: &[String], request: &dyn Fn(Header) -> Result<Header>) -> Result<()> {
     let (sid, key) = match args {
         [flag, sid] if flag == "-remove" => (sid, String::new()),
@@ -550,7 +540,7 @@ pub fn register_cli(args: &[String], request: &dyn Fn(Header) -> Result<Header>)
 /// decide what it does, as JSON in `value`, and the SHA-256 of its payload,
 /// in hex, in `name`. The service shows that action itself and binds the
 /// challenge to it.
-#[cfg_attr(not(all(windows, feature = "tunnel")), allow(dead_code))]
+#[cfg_attr(not(all(windows, feature = "web")), allow(dead_code))]
 pub fn challenge_request(h: &Header, payload: &[u8]) -> Header {
     let asked = Header { auth: String::new(), seq: 0, len: 0, done: false, ..h.clone() };
     Header {
@@ -562,7 +552,7 @@ pub fn challenge_request(h: &Header, payload: &[u8]) -> Header {
 }
 
 /// The request a challenge request c is for, and its payload's SHA-256.
-#[cfg_attr(not(all(windows, feature = "tunnel")), allow(dead_code))]
+#[cfg_attr(not(all(windows, feature = "web")), allow(dead_code))]
 pub fn challenged(c: &Header) -> Result<(Header, [u8; 32])> {
     let bad = || Error::msg(cbb_core::en!("the confirm request names no request"));
     let h: Header = serde_json::from_str(&c.value).map_err(|_| bad())?;
@@ -580,7 +570,7 @@ pub fn challenged(c: &Header) -> Result<(Header, [u8; 32])> {
 /// What a confirmation names: the action the user was shown (action, every
 /// field of the request) and, after a newline, the SHA-256 of the
 /// request's payload.
-#[cfg_attr(not(all(windows, feature = "tunnel")), allow(dead_code))]
+#[cfg_attr(not(all(windows, feature = "web")), allow(dead_code))]
 fn confirmed(h: &Header, digest: &[u8; 32]) -> Vec<u8> {
     let mut m = action(h).into_bytes();
     m.push(b'\n');
@@ -592,7 +582,7 @@ fn confirmed(h: &Header, digest: &[u8; 32]) -> Vec<u8> {
 /// service's challenge, after a fixed prefix that nothing else signs. The
 /// service derives all of it from the request itself, so a signature for
 /// one request confirms no other.
-#[cfg_attr(not(all(windows, feature = "tunnel")), allow(dead_code))]
+#[cfg_attr(not(all(windows, feature = "web")), allow(dead_code))]
 pub fn hello_message(h: &Header, payload: &[u8], challenge: &[u8]) -> Vec<u8> {
     signed(&confirmed(h, &cbb_core::bytes::sha256(payload)), challenge)
 }
@@ -1162,7 +1152,7 @@ mod mac {
     }
 }
 
-#[cfg(all(windows, feature = "tunnel"))]
+#[cfg(all(windows, feature = "web"))]
 mod win {
     use std::collections::HashMap;
     use std::path::{Path, PathBuf};
@@ -1649,7 +1639,7 @@ mod tests {
     }
 
     /// Every operation of the computers' control socket (docs/core-api.md,
-    /// "The member's operations", and the arms the service dispatches on)
+    /// "The control socket's operations", and the arms the service dispatches on)
     /// is one the socket takes without the admin, or one in a tier; every
     /// name in a tier is an operation; and those that make, leave, take
     /// over, hand on or recover the group, make an admin or set who may
@@ -1657,18 +1647,17 @@ mod tests {
     #[test]
     fn every_operation_has_a_tier() {
         let doc = include_str!("../../docs/core-api.md");
-        let start = doc.find("### The member's operations").expect("the operations' table");
+        let start = doc.find("## The control socket's operations").expect("the operations' table");
         let mut ops: Vec<String> = Vec::new();
         for line in doc[start..].lines().skip_while(|l| !l.starts_with("| `")) {
             if !line.starts_with('|') {
                 break;
             }
             let cells: Vec<&str> = line.split('|').map(str::trim).collect();
-            // The header row names the columns, `op` and where.
+            // The header row names the columns, `op` first.
             if cells.len() > 2
-                && cells[2] != "phone"
-                && cells[2] != "where"
                 && let Some(op) = cells[1].strip_prefix('`').and_then(|c| c.strip_suffix('`'))
+                && op != "op"
             {
                 ops.push(op.to_string());
             }
@@ -1708,11 +1697,8 @@ mod tests {
         for op in [
             "new",
             "leave",
-            "take_over",
             "recover",
-            "hand_over",
             "key_level",
-            "takeover_delay",
             "make_admin",
             "pair",
             "join",
@@ -1811,7 +1797,6 @@ mod tests {
     fn exit_codes() {
         assert_eq!(exit_code(&Error::msg(CANCELLED)), Some(CANCELLED_EXIT));
         assert_eq!(exit_code(&Error::msg("pkcheck").context(UNAVAILABLE)), Some(NEED_ADMIN_EXIT));
-        assert_eq!(exit_code(&Error::msg(crate::awaynet::NEED_ROOT)), Some(NEED_ADMIN_EXIT));
         assert_eq!(exit_code(&Error::msg("no device")), None);
     }
 

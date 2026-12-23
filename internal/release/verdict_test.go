@@ -13,15 +13,15 @@ import (
 )
 
 // TestVerdicts writes Go's verdict on the release files of a corpus of
-// tools/difffuzz (docs/differential.md); internal/group writes the other
-// kinds'. It runs when CBB_VERDICTS names the corpus and writes to
-// CBB_VERDICTS_OUT; without them it reads a corpus of its own.
+// tools/difffuzz (docs/differential.md) and skips the other kinds. It runs
+// when CBB_VERDICTS names the corpus and writes to CBB_VERDICTS_OUT; without
+// them it reads a corpus of its own.
 func TestVerdicts(t *testing.T) {
 	in, out := os.Getenv("CBB_VERDICTS"), os.Getenv("CBB_VERDICTS_OUT")
 	if in == "" {
 		in = t.TempDir() + "/corpus.jsonl"
 		out = in + ".out"
-		corpus := `{"kind":"keys","body":"e30="}` + "\n" + `{"kind":"record","body":"e30="}` + "\n"
+		corpus := `{"kind":"keys","body":"e30="}` + "\n" + `{"kind":"manifest","body":"e30="}` + "\n"
 		if err := os.WriteFile(in, []byte(corpus), 0o644); err != nil {
 			t.Fatal(err)
 		}

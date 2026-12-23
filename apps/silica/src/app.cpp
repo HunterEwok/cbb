@@ -31,17 +31,29 @@
 
 namespace {
 
-// Runs KeyStore::ensure in a thread of its own and hands the key back.
+// Runs KeyStore::ensure in a thread of its own and hands the key back. The
+// keys and files of a group of CBB 0.6 go first, so that the phone starts
+// with a key no group knew; what did not go is in erasing, for the log.
 class KeyThread : public QThread
 {
 public:
     KeyStore::Key key;
     QByteArray folderKey;
     Failure folderFailure;
+    bool erased = false;
+    QString erasing;
 
 protected:
     void run() override
     {
+        if (Membership::oldGroup()) {
+            Failure failure;
+            erased = true;
+            if (!KeyStore::forget(&failure))
+                erasing = failure.message + QStringLiteral(" | ") + failure.details;
+            else
+                erasing = Membership::eraseOldGroup().join(QStringLiteral(", "));
+        }
         key = KeyStore::ensure(KeyStore::Which::Member);
         if (key.state == KeyStore::State::Ready)
             folderKey = KeyStore::folderKey(&folderFailure);
@@ -172,12 +184,6 @@ App::App(QObject *parent)
     if (!failure.isNull())
         show(Errors::shown(failure));
     Errors::log(QStringLiteral("start: CBB %1, %2, %3").arg(version(), m_core.isEmpty() ? QStringLiteral("no core") : m_core, system()));
-    m_before06 = Membership::before06();
-    failure = Failure();
-    if (m_before06)
-        Errors::log(QStringLiteral("group: made before 0.6, which this version no longer runs"));
-    else if (!Membership::moveToEngine(&failure))
-        show(Errors::shown(failure));
     // The made-up group of the screenshots is not the phone's to remember.
     connect(&m_node, &Member::devicesChanged, this, [this]() {
         if (!m_showcase)
@@ -201,9 +207,11 @@ App::App(QObject *parent)
     auto *pinCheck = new QTimer(this);
     connect(pinCheck, &QTimer::timeout, this, [] { KeyStore::adminPinHeld(); });
     pinCheck->start(30 * 1000);
-    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [](Qt::ApplicationState state) {
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state != Qt::ApplicationActive)
             KeyStore::dropAdminPin();
+        else if (m_startFailed)
+            setUpKey(); // the key store may answer now, when it did not at the start
     });
     // Reports that waited for the network go now, and one that waits for
     // the person's answer is asked about.
@@ -303,6 +311,9 @@ void App::setUpKey()
     connect(thread, &QThread::finished, this, [this, thread]() {
         const KeyStore::Key key = thread->key;
         m_folderKey = thread->folderKey;
+        if (thread->erased)
+            Errors::log(thread->erasing.isEmpty() ? QStringLiteral("group: the group of CBB 0.6 is erased")
+                                                  : QStringLiteral("group: erasing the group of CBB 0.6 left: %1").arg(thread->erasing));
         if (!thread->folderFailure.isNull())
             Errors::log(QStringLiteral("key: the folder's key: %1 | %2").arg(thread->folderFailure.message, thread->folderFailure.details));
         thread->deleteLater();
@@ -320,6 +331,7 @@ void App::setUpKey()
             // key at level 3 needs the user's consent, which comes later.
             m_keyLevel = QStringLiteral("none");
             m_keyFingerprint.clear();
+            m_startFailed = true;
             show(Errors::shown(key.failure));
         }
         emit keyChanged();
@@ -351,7 +363,7 @@ void App::startJoinByInvite(const QString &text)
         show(Errors::shown({QCoreApplication::translate("Errors", "The phone has no key yet."), QStringLiteral("join: no key")}));
         return;
     }
-    if (m_node.running() || m_before06) {
+    if (m_node.running()) {
         show(Errors::shown({QCoreApplication::translate("Errors", "This phone is in a group already. Leave it first to join another."),
                             QStringLiteral("join: in a group")}));
         return;
@@ -925,7 +937,7 @@ void App::forgetRecovery()
 
 void App::makeGroup()
 {
-    if (m_busy || m_node.running() || m_before06)
+    if (m_busy || m_node.running())
         return;
     if (!m_node.engine()) {
         show(Errors::shown({QCoreApplication::translate("Errors", "The phone has no key yet."), QStringLiteral("group: no key")}));
@@ -1005,9 +1017,9 @@ void App::openWindow()
     if (askPin([this]() { openWindow(); },
                [this]() { m_window.fail({QCoreApplication::translate("Errors", "Adding a device needs the admin PIN."), QStringLiteral("window: no PIN")}); }))
         return;
-    Failure failure;
-    if (!m_node.listen(&failure)) {
-        m_window.fail(failure);
+    if (!m_node.running()) {
+        m_window.fail({QCoreApplication::translate("Errors", "The phone is not connected to its group yet. Try again in a moment."),
+                       QStringLiteral("member: not running")});
         return;
     }
     m_window.open(m_node.engine());
@@ -1015,7 +1027,7 @@ void App::openWindow()
 
 void App::joinByWindow(const QString &text)
 {
-    if (m_node.running() || m_before06)
+    if (m_node.running())
         return;
     if (!m_node.engine()) {
         m_joiner.fail({QCoreApplication::translate("Errors", "The phone has no key yet."), QStringLiteral("joiner: no key")});
@@ -1057,13 +1069,7 @@ void App::leaveHere(bool removingAll)
     Failure failure;
     QStringList others;
     QStringList missed;
-    if (m_before06) {
-        if (!Membership::removeBefore06(&failure)) {
-            show(Errors::shown(failure));
-            return;
-        }
-        m_before06 = false;
-    } else if (!m_node.leave(removingAll, &others, &missed, &failure)) {
+    if (!m_node.leave(removingAll, &others, &missed, &failure)) {
         if (!others.isEmpty()) {
             m_leaveRemoves = others;
             emit leaveRemovesChanged();
@@ -1293,7 +1299,8 @@ void App::startMember()
     // The recovery key on a YubiKey, through the system's pcscd.
     cfg.host << QStringLiteral("recovery.card");
     Failure failure;
-    if (!m_node.start(cfg, &failure))
+    m_startFailed = !m_node.start(cfg, &failure);
+    if (m_startFailed)
         show(Errors::shown(failure));
 }
 

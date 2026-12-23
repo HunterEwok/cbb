@@ -3,9 +3,11 @@
 
 //! The control socket's contract (docs/protocol.md, section 8) on a real
 //! service: every operation gets answers in the envelope {"ok"} or
-//! {"error"}, the last done or an error; the operations that change the group are taken only on the admin
-//! socket; a broken or hostile client never stops the service, which still
-//! answers the next request.
+//! {"error"}, the last done or an error; the operations that change the
+//! group are taken only on the admin socket; a broken or hostile client
+//! never stops the service, which still answers the next request. The
+//! service runs in no group; what the same operations do in one is tested
+//! in src/service/group/tests.rs.
 
 #![cfg(unix)]
 
@@ -35,10 +37,11 @@ const OPS: &[&str] = &[
     "copy",
     "copy_media",
     "devices",
+    "dismiss",
     "entries",
     "entries_get",
     "freeze",
-    "hand_over",
+    "hub_allow",
     "hubs",
     "invite",
     "join",
@@ -68,8 +71,7 @@ const OPS: &[&str] = &[
     "resolve",
     "status",
     "sync",
-    "take_over",
-    "takeover_delay",
+    "take_admin",
     "thaw",
     "ttl",
     "unmute",
@@ -93,6 +95,7 @@ const UNPRIVILEGED: &[&str] = &[
     "copy",
     "copy_media",
     "devices",
+    "dismiss",
     "entries",
     "entries_get",
     "keys",
@@ -108,11 +111,9 @@ const UNPRIVILEGED: &[&str] = &[
     "watch",
 ];
 
-/// The operations that would stop the service, wait for a peer or a
-/// client, or answer a bug report, so the sweeps leave them to their own
-/// tests.
-const SWEPT_APART: &[&str] =
-    &["leave", "watch", "join", "pair", "invite", "copy_media", "copied_media", "bug", "bug_allow", "bug_cancel"];
+/// The operations that wait for a client or answer a bug report, so the
+/// sweeps leave them to their own tests.
+const SWEPT_APART: &[&str] = &["copy_media", "copied_media", "bug", "bug_allow", "bug_cancel"];
 
 fn has(e: &str, part: &str) {
     assert!(e.contains(part), "{e:?} does not say {part:?}");
@@ -150,11 +151,11 @@ fn answer(svc: &Svc, admin: bool, h: Value) -> Msg {
 #[test]
 fn the_admin_socket_guards_the_group() {
     let svc = Svc::start("desk", &[], &[]);
-    svc.new_group();
     for op in OPS.iter().filter(|op| !SWEPT_APART.contains(op)) {
         let m = answer(&svc, false, json!({"op": op}));
-        // This device's own sync, without -on, any user turns.
-        let free = UNPRIVILEGED.contains(op) || *op == "sync";
+        // This device's own sync, without -on, any user turns, and its Hub
+        // setting any user reads.
+        let free = UNPRIVILEGED.contains(op) || matches!(*op, "sync" | "hub_allow");
         assert_eq!(refused(m.error()), !free, "{op} on the control socket: {:?}", m.h);
         let m = answer(&svc, true, json!({"op": op}));
         assert!(
@@ -163,60 +164,36 @@ fn the_admin_socket_guards_the_group() {
             m.h
         );
     }
-    // Turning this device's own sync on or off changes nothing for the
-    // group, so any user may; another device's is an admin's.
-    svc.ok(false, json!({"op": "sync", "on": true}));
+    has_refusal(&svc.err(false, json!({"op": "hub_allow", "name": "on"})));
     has_refusal(&svc.err(false, json!({"op": "sync", "on": true, "device": "x"})));
-    for op in SWEPT_APART.iter().filter(|op| !UNPRIVILEGED.contains(op)) {
-        has_refusal(&svc.err(false, json!({"op": op})));
-    }
 }
 
-/// Before a group, every operation answers: those that need none with
-/// their result, the others with why not.
+/// Every operation answers, the service still runs after each, and one it
+/// does not know is refused by name.
 #[test]
-fn every_operation_answers_outside_a_group() {
-    let svc = Svc::start("desk", &[], &[]);
-    for op in OPS.iter().filter(|op| !SWEPT_APART.contains(op) && **op != "new") {
-        let m = answer(&svc, true, json!({"op": op}));
-        match *op {
-            "version" | "status" => assert!(m.error().is_empty(), "{op}: {:?}", m.h),
-            _ => {}
-        }
-    }
-    let st = svc.status();
-    assert_eq!(st["version"], "dev");
-    assert!(st["group"].is_null(), "{st}");
-    assert!(st["port"].is_null() || st["port"] == 0, "{st}");
-    let v = svc.ok(false, json!({"op": "version"})).h["status"].clone();
-    assert_eq!((v["role"].as_str(), v["version"].as_str()), (Some("member"), Some("dev")));
-    // Nothing to leave, to watch or to admit with.
-    assert!(!svc.err(true, json!({"op": "leave"})).is_empty());
-    assert!(!svc.err(false, json!({"op": "watch"})).is_empty());
-    assert!(!svc.err(true, json!({"op": "pair"})).is_empty());
-    assert!(!svc.err(true, json!({"op": "invite"})).is_empty());
-    assert!(!svc.err(false, json!({"op": "copy"})).is_empty());
-    // A second new makes no second group.
-    svc.new_group();
-    has(&svc.err(true, json!({"op": "new"})), "already in a group");
-}
-
-/// In a group, every operation answers, the service still runs after
-/// each, and an operation it does not know is refused by name.
-#[test]
-fn every_operation_answers_in_a_group() {
+fn every_operation_answers() {
     let mut svc = Svc::start("desk", &[], &[]);
-    svc.new_group();
     for op in OPS.iter().filter(|op| !SWEPT_APART.contains(op)) {
         answer(&svc, true, json!({"op": op}));
         answer(&svc, true, json!({"op": op, "name": "x", "device": "nobody", "value": "?", "all": true}));
         assert!(svc.running(), "the service stopped after {op}:\n{}", svc.log());
     }
+    let st = svc.status();
+    assert_eq!(st["version"], "dev");
+    assert!(st["group"].is_null(), "{st}");
+    let v = svc.ok(false, json!({"op": "version"})).h["status"].clone();
+    assert_eq!((v["role"].as_str(), v["version"].as_str()), (Some("member"), Some("dev")));
+    // Nothing to leave, to watch, to copy to or to admit with.
+    for (admin, op) in [(true, "leave"), (false, "watch"), (true, "pair"), (true, "invite")] {
+        has(&svc.err(admin, json!({"op": op})), "in no group");
+    }
+    has(&svc.err_with(false, json!({"op": "copy"}), b"x"), "in no group");
+    // Images and files need a group too, whatever the client still sends.
+    has(&svc.err(false, json!({"op": "copy_media"})), "in no group");
     has(&svc.err(true, json!({"op": "no_such_op"})), "unknown operation \"no_such_op\"");
     has_refusal(&svc.err(false, json!({"op": ""})));
     // A header without op is an answer's envelope, which no client sends.
     has(&svc.err(true, json!({})), "unknown operation \"reply\"");
-    assert_eq!(svc.status()["role"], "member");
 }
 
 /// What a client that breaks the framing gets: the connection closes, and
@@ -224,7 +201,6 @@ fn every_operation_answers_in_a_group() {
 #[test]
 fn a_broken_client_does_not_stop_the_service() {
     let svc = Svc::start("desk", &[], &[]);
-    svc.new_group();
     let raw = |bytes: &[u8]| -> Vec<u8> {
         let mut c = UnixStream::connect(svc.socket(false)).unwrap();
         c.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
@@ -251,7 +227,7 @@ fn a_broken_client_does_not_stop_the_service() {
     for bytes in &cases {
         let got = raw(bytes);
         assert!(got.is_empty(), "{:?}: {:?}", String::from_utf8_lossy(&bytes[..bytes.len().min(40)]), got);
-        assert_eq!(svc.status()["role"], "member");
+        assert_eq!(svc.status()["version"], "dev");
     }
     // A client that hangs up before its answer.
     for _ in 0..20 {
@@ -275,82 +251,13 @@ fn a_broken_client_does_not_stop_the_service() {
     for t in threads {
         assert_eq!(t.join().unwrap(), Some(true));
     }
-    assert_eq!(svc.status()["role"], "member");
-}
-
-/// cbb copy and cbb paste: the text, its kind, and what is refused.
-#[test]
-fn copies_and_pastes_text() {
-    let svc = Svc::start("desk", &[], &[]);
-    svc.new_group();
-    has(&svc.err(false, json!({"op": "paste"})), "the clipboard is empty");
-    svc.ok_with(false, json!({"op": "copy"}), "hello, group".as_bytes());
-    let m = svc.ok(false, json!({"op": "paste"}));
-    assert_eq!((m.payload.as_slice(), m.s("kind")), (&b"hello, group"[..], "text"));
-    svc.ok_with(false, json!({"op": "copy", "kind": "secret", "via": "phone"}), b"pin 1234");
-    let m = svc.ok(false, json!({"op": "paste"}));
-    assert_eq!((m.payload.as_slice(), m.s("kind")), (&b"pin 1234"[..], "secret"));
-    assert!(!svc.err_with(false, json!({"op": "copy", "kind": "loud"}), b"x").is_empty());
-    assert!(!svc.err_with(false, json!({"op": "copy", "via": "pigeon"}), b"x").is_empty());
-    has(&svc.err_with(false, json!({"op": "copy"}), b"\xff\xfe"), "not UTF-8");
-}
-
-/// cbb copy FILE and cbb paste -o: the parts of a copy of files, and the
-/// framings that are refused.
-#[test]
-fn copies_and_pastes_files() {
-    let svc = Svc::start("desk", &[], &[]);
-    svc.new_group();
-    has(&svc.err(false, json!({"op": "paste_media"})), "");
-    let copy = |alt: &[u8], parts: &[(Value, Vec<&[u8]>)], end: bool| -> Msg {
-        let (mut c, mut r) = svc.open(false, &json!({"op": "copy_media"}), alt);
-        for (p, data) in parts {
-            send(&mut c, &json!({"op": "part", "part": p}), b"");
-            for d in data {
-                send(&mut c, &json!({"op": "data"}), d);
-            }
-        }
-        if end {
-            send(&mut c, &json!({"op": "part", "done": true}), b"");
-        }
-        let _ = c.shutdown(std::net::Shutdown::Write);
-        read(&mut r).expect("an answer")
-    };
-    let file = json!({"path": "a.txt", "size": 5});
-    let m = copy(b"a.txt", &[(file.clone(), vec![b"he", b"llo"])], true);
-    assert!(m.error().is_empty(), "{:?}\n{}", m.h, svc.log());
-    // paste-media gives the alternative, the part and its bytes.
-    let got = svc.ask_all(false, json!({"op": "paste_media"}), b"");
-    assert!(got.iter().all(|m| m.error().is_empty()), "{got:?}");
-    assert_eq!(got[0].s("kind"), "media");
-    assert_eq!(got[0].payload, b"a.txt");
-    let bytes: Vec<u8> = got.iter().skip(1).flat_map(|m| m.payload.clone()).collect();
-    assert_eq!(bytes, b"hello");
-    assert!(got.last().unwrap().done());
-    // The status names the limits.
-    let media = svc.status()["media"].clone();
-    assert!(media["max_copy"].as_i64().unwrap() > 0, "{media}");
-
-    // Refused: no parts, a part of other bytes than it says, a message that
-    // is no part, a copy past the limit, a text that is not UTF-8.
-    has(copy(b"", &[], true).error(), "no parts");
-    has(copy(b"", &[(file.clone(), vec![b"toolong"])], true).error(), "did not come as said");
-    has(copy(b"", &[(file.clone(), vec![b"he"])], false).error(), "did not come as said");
-    has(copy(b"", &[(json!({"path": "b", "size": -1}), vec![])], true).error(), "without its description");
-    has(copy(b"\xff", &[(file.clone(), vec![b"hello"])], true).error(), "not UTF-8");
-    has(copy(b"", &[(json!({"path": "b", "size": 1_i64 << 40}), vec![])], true).error(), "larger than");
-    let (mut c, mut r) = svc.open(false, &json!({"op": "copy_media"}), b"");
-    send(&mut c, &json!({"op": "status"}), b"");
-    has(read(&mut r).unwrap().error(), "expected a part");
-    // The service still takes copies.
-    svc.ok_with(false, json!({"op": "copy"}), b"after");
+    assert_eq!(svc.status()["version"], "dev");
 }
 
 /// cbb config: the largest copy on the local network and away, and what it refuses.
 #[test]
 fn sets_the_largest_copy() {
     let svc = Svc::start("desk", &[], &[]);
-    svc.new_group();
     let m = svc.ok(false, json!({"op": "config"}));
     let before = m.h["status"]["media"].clone();
     assert!(before["max_copy"].as_i64().unwrap() > 0, "{before}");
@@ -363,67 +270,22 @@ fn sets_the_largest_copy() {
     // Kept across a restart.
     let mut svc = svc;
     svc.restart(&[], &[]);
-    assert_eq!(svc.status()["media"]["max_copy"], 10 << 20);
+    let m = svc.ok(false, json!({"op": "config"}));
+    assert_eq!(m.h["status"]["media"]["max_copy"], 10 << 20);
 }
 
-/// The quick actions a device's user sets: the presets on and off, their
-/// own actions added and removed.
+/// The signed release cbb update brings, and what a device that holds none
+/// answers.
 #[test]
-fn sets_the_quick_actions() {
+fn releases() {
     let svc = Svc::start("desk", &[], &[]);
-    svc.new_group();
-    let set = |a: Value| svc.ask(true, json!({"op": "action_set", "actions": [a]}), b"");
-    let m = set(json!({"name": "lock", "on": true, "by": ["root"]}));
-    assert!(m.error().is_empty(), "{:?}", m.h);
-    let lock = m.h["status"]["actions"].as_array().unwrap().iter().find(|a| a["name"] == "lock").cloned().unwrap();
-    assert_eq!(lock["on"], true, "{lock}");
-    assert!(!set(json!({"name": "nothing-like-it", "on": true})).error().is_empty());
-    assert!(!set(json!({"name": "lock", "on": true, "by": ["strangers"]})).error().is_empty());
-    has(svc.ask(true, json!({"op": "action_set", "actions": []}), b"").error(), "one quick action at a time");
-    let m = set(json!({"name": "backup", "on": true, "command": ["/bin/true"]}));
-    assert!(m.error().is_empty(), "{:?}", m.h);
-    assert!(m.h["status"]["actions"].as_array().unwrap().iter().any(|a| a["name"] == "backup"));
-    // Turned off, an own action keeps its command.
-    assert!(set(json!({"name": "backup", "on": false})).error().is_empty());
-    svc.ok(true, json!({"op": "action_remove", "name": "backup"}));
-    has(&svc.err(true, json!({"op": "action_remove", "name": "backup"})), "no action of its user's own");
-    has(&svc.err(true, json!({"op": "action_remove", "name": "lock"})), "is a preset");
-    let m = svc.ok(true, json!({"op": "actions_off"}));
-    assert!(m.h["status"]["actions"].as_array().unwrap().iter().all(|a| a["on"] != true), "{:?}", m.h);
-}
-
-/// cbb paste-receive on this device: the switches, kept in the status.
-#[test]
-fn sets_remote_paste() {
-    let svc = Svc::start("desk", &[], &[]);
-    svc.new_group();
-    let m = svc.ok(true, json!({"op": "paste_receive", "name": "on", "enter": true, "no_lock_check": true}));
-    let p = m.h["status"]["paste"].clone();
-    assert_eq!((p["on"].as_bool(), p["enter"].as_bool()), (Some(true), Some(true)), "{p}");
-    assert_eq!(svc.status()["paste"]["on"], true);
-    let m = svc.ok(true, json!({"op": "paste_receive", "name": "off"}));
-    assert_eq!(m.h["status"]["paste"]["on"], false);
-}
-
-/// The signed release and entry points cbb update brings, and what a
-/// device that holds none answers.
-#[test]
-fn releases_and_entry_points() {
-    let svc = Svc::start("desk", &[], &[]);
-    svc.new_group();
-    has(&svc.err(false, json!({"op": "entries_get"})), "no signed entry points");
     has(&svc.err(false, json!({"op": "release_held"})), "no signed release");
-    has(&svc.err_with(false, json!({"op": "entries"}), b"not json"), "carries no entry points");
     has(&svc.err_with(false, json!({"op": "release"}), b"not json"), "carries no release");
     // Signed by nobody the device trusts: refused.
-    assert!(!svc.err_with(false, json!({"op": "entries"}), b"{\"v\":1}").is_empty());
     assert!(!svc.err_with(false, json!({"op": "release"}), b"{\"v\":1}").is_empty());
-    // Not a hub: it wants no archives; no way to update over the internet.
     let m = svc.ok(true, json!({"op": "release_want"}));
     assert_eq!(m.payload, b"null");
-    let m = svc.ok(true, json!({"op": "update_way"}));
-    assert!(m.payload.is_empty(), "{:?}", String::from_utf8_lossy(&m.payload));
-    assert!(!svc.err(false, json!({"op": "release_get", "value": "00"})).is_empty());
+    has(&svc.err(false, json!({"op": "release_get", "value": "00"})), "does not hold the file");
     assert!(!svc.err(true, json!({"op": "release_file"})).is_empty());
 }
 
@@ -435,90 +297,44 @@ fn peripherals_without_the_helper() {
     for op in ["keyboard", "remote"] {
         has(&svc.err(true, json!({"op": op, "name": "status"})), "cbb-helper");
     }
-    svc.new_group();
     for op in ["keyboard", "remote"] {
         has(&svc.err(true, json!({"op": op})), "cbb-helper");
     }
     assert!(svc.status()["keyboard"].is_null());
 }
 
-/// A watcher: the copies it reports go to the group, the group's go to it,
-/// and a watcher that offers an unknown paste target is still served.
+/// The first start erases the group of 0.6 with its keys, and says so.
 #[test]
-fn serves_a_watcher() {
-    let svc = Svc::start("desk", &[], &[]);
-    svc.new_group();
-    let (mut c, mut r) = svc.open(false, &json!({"op": "watch", "inject": "fax"}), b"");
-    send(&mut c, &json!({"op": "copied"}), b"from the watcher");
-    wait_for(
-        "the watcher's copy is the clipboard",
-        || {
-            let m = svc.ask(false, json!({"op": "paste"}), b"");
-            (m.payload == b"from the watcher").then_some(())
-        },
-        || svc.log(),
-    );
-    drop((c, r.get_mut().try_clone()));
-    let (mut c, _r) = svc.open(false, &json!({"op": "watch", "images": true}), b"");
-    send(&mut c, &json!({"op": "clipboard"}), b"local text");
-    send(&mut c, &json!({"op": "answer"}), b"");
-    std::thread::sleep(Duration::from_millis(200));
-    assert_eq!(svc.status()["role"], "member");
-    has(svc.log().as_str(), "\"fax\", which is not known");
-}
-
-/// A damaged group.cbor: the service runs without its group, answers
-/// every request with why, and takes only cbb leave, after which it starts
-/// again in no group.
-#[test]
-fn a_damaged_group_file_takes_only_leave() {
+fn the_first_start_erases_the_group_of_0_6() {
     let mut svc = Svc::start("desk", &[], &[]);
-    svc.new_group();
     svc.stop();
-    write(&svc.state().join("group.cbor"), "damaged");
-    svc.restart(&[], &[]);
-    for op in ["status", "devices", "copy", "rename", "pair"] {
-        let m = svc.ask(true, json!({"op": op}), b"");
-        assert!(m.error().contains("group.cbor"), "{op}: {:?}\n{}", m.h, svc.log());
-        assert!(!m.s("detail").is_empty(), "{:?}", m.h);
+    for name in ["group.cbor", "keys.json"] {
+        write(&svc.state().join(name), "\u{1}");
     }
-    svc.ok(true, json!({"op": "leave"}));
-    svc.wait_exit(Duration::from_secs(20));
-    assert!(!svc.state().join("group.cbor").exists());
     svc.restart(&[], &[]);
-    assert!(svc.status()["group"].is_null());
+    assert_eq!(svc.status()["left_old_group"], true);
+    assert!(!svc.state().join("group.cbor").exists() && !svc.state().join("keys.json").exists());
+    has(&svc.log(), "was in a group of 0.6");
+    svc.restart(&[], &[]);
+    assert!(svc.status()["left_old_group"].is_null());
 }
 
-/// The service keeps its group across a restart: the same device, group
-/// and settings.
+/// A second service at the same socket refuses to start, and the first
+/// one still answers.
 #[test]
-fn keeps_its_group_across_a_restart() {
-    let mut svc = Svc::start("desk", &[], &[]);
-    let made = svc.new_group();
-    svc.ok(true, json!({"op": "sync", "on": false, "for_ms": 3_600_000}));
-    svc.ok(true, json!({"op": "paste_receive", "name": "on"}));
-    svc.restart(&[], &[]);
-    let st = svc.status();
-    assert_eq!((&st["device"], &st["group"]), (&made["device"], &made["group"]));
-    assert!(st["sync_until_ms"].as_i64().unwrap() > 0, "{st}");
-    assert_eq!(st["paste"]["on"], true);
-    // A second service at the same socket refuses to start.
-    let dir = svc.dir.clone();
-    let mut second = std::process::Command::new(common::cbb())
+fn one_service_at_a_socket() {
+    let svc = Svc::start("desk", &[], &[]);
+    let second = std::process::Command::new(common::cbb())
         .env("CBB_LANG", "en")
         .arg("-state")
-        .arg(dir.join("s2"))
+        .arg(svc.dir.join("s2"))
         .arg("-socket")
         .arg(svc.socket(false))
-        .args(["service", "-name", "two", "-no-mdns", "-no-listen"])
+        .args(["service", "-name", "two"])
         .env("CBB_HELPER", "")
-        .stderr(std::process::Stdio::piped())
-        .spawn()
+        .output()
         .unwrap();
-    let st = second.wait().unwrap();
-    assert!(!st.success());
-    let mut err = String::new();
-    std::io::Read::read_to_string(second.stderr.as_mut().unwrap(), &mut err).unwrap();
-    has(&err, "another cbb service runs");
-    assert_eq!(svc.status()["device"], made["device"]);
+    assert!(!second.status.success());
+    has(&String::from_utf8_lossy(&second.stderr), "another cbb service runs");
+    assert_eq!(svc.status()["version"], "dev");
 }

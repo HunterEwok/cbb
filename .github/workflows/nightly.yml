@@ -1,10 +1,9 @@
 # Nightly: the differential comparison of the two implementations with a
 # fresh seed and more cases than a pull request's run, the native fuzz
 # targets of the readers of network input (docs/differential.md),
-# mutation testing of the records' code and of the Go readers of input
+# mutation testing of the Rust core's and the Go readers of input
 # (docs/testing.md, "Mutation testing"), the core's slow tests, the Rust core's branch coverage, a check that cbb and cbb-helper build
-# the same bytes twice (.github/reproducible.sh), the group simulation's guided
-# search (docs/testing.md, "The simulation"), and the members' tests run many times
+# the same bytes twice (.github/reproducible.sh), the members' tests run many times
 # over, to find the ones
 # that fail only now and then (docs/testing.md, "Unstable tests"), and the
 # documentation's links to other sites (.github/lychee.toml). On Mondays
@@ -43,7 +42,7 @@ jobs:
       - name: a corpus of a fresh seed, read by both
         run: |
           seed=$(date +%s)
-          echo "seed $seed: go run ./tools/difffuzz gen -seed $seed -n 200000 -sets 5000 makes the same corpus"
+          echo "seed $seed: go run ./tools/difffuzz gen -seed $seed -n 200000 makes the same corpus"
           sh .github/differential.sh "$seed" 200000 "$RUNNER_TEMP/differential"
       - name: the cases read differently
         if: failure()
@@ -62,9 +61,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { package: ./internal/forward, target: FuzzForwardWire }
-          - { package: ./internal/forward, target: FuzzRegister }
-          - { package: ./internal/blind, target: FuzzCredential }
           - { package: ./internal/pasteboard, target: FuzzDecodeDIB }
           - { package: ./internal/tvremote/appletv/wire, target: FuzzUnpack }
           - { package: ./internal/tvremote/appletv/wire, target: FuzzDecodePlist }
@@ -89,59 +85,9 @@ jobs:
           path: "**/testdata/fuzz/"
           if-no-files-found: ignore
 
-  # The group simulator guided by coverage (docs/testing.md, "The
-  # simulation"): an hour and a half of libFuzzer over the simulator's schedules,
-  # from the kept ones, on the runner's four cores. A failed check fails
-  # the job with its input; the inputs that reached new code or new group
-  # states, merged with the kept ones, are an artifact for a later commit
-  # (tools/sim/fuzz.sh keep), and the log says whether the search was
-  # enough.
-  simulation:
-    if: github.event.schedule != '41 3 * * 1'
-    name: the group simulation, a guided search
-    runs-on: ubuntu-latest
-    timeout-minutes: 200
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: the nightly toolchain
-        run: rustup toolchain install nightly --profile minimal
-      # An hour and a half of search leaves time for the merge below, which
-      # replays every input found once, in one process.
-      - name: guided search, each failure with its input
-        run: sh tools/sim/fuzz.sh run "$RUNNER_TEMP/sim" 5400 4
-      - name: the new kept schedules
-        if: always()
-        run: |
-          [ -d "$RUNNER_TEMP/sim/corpus" ] || exit 0
-          sh tools/sim/fuzz.sh keep "$RUNNER_TEMP/sim" 4
-          git status --short core/fuzz/kept/sim
-      - name: the kept schedules, to commit
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: sim-kept
-          path: core/fuzz/kept/sim/
-          if-no-files-found: ignore
-      - name: the search's log and the inputs that failed
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: sim-search
-          path: |
-            ${{ runner.temp }}/sim/log.txt
-            ${{ runner.temp }}/sim/crashes/
-          if-no-files-found: ignore
-
-  # The core's tests too slow for a pull request, ignored there: the restores
-  # of the record set step by step (core/tests/read_records.rs) and the
-  # timing tests of the secrets' comparisons (core/src/secret.rs), one
-  # thread so that no neighbour skews the times.
+  # The core's tests too slow for a pull request, ignored there: the timing
+  # tests of the secrets' comparisons (core/src/secret.rs), one thread so
+  # that no neighbour skews the times.
   slow-tests:
     if: github.event.schedule != '41 3 * * 1'
     name: the core's slow tests
@@ -156,8 +102,6 @@ jobs:
           persist-credentials: false
       - name: the Rust toolchain
         run: rustup toolchain install
-      - name: the record set's restores
-        run: cargo test --locked --release -p cbb-core --test read_records -- --ignored
       - name: the timing of the secrets' comparisons
         run: cargo test --locked --release -p cbb-core --lib -- --ignored timing --test-threads=1
 
@@ -197,7 +141,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [command, release, wire, vless, api, format, welcome_message, sheet, yubikey_object, welcome_parts, welcome_fields]
+        target: [announcement, api, cbor, connection, release, sheet, vless, wire, yubikey_object]
     defaults:
       run:
         working-directory: core/
@@ -240,7 +184,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [control, next_frames, relay_wire]
+        target: [control, next_frames]
     defaults:
       run:
         working-directory: member/
@@ -264,7 +208,7 @@ jobs:
           path: member/fuzz/artifacts/
           if-no-files-found: ignore
 
-  # Mutation testing: change the records' code (drop a check, turn < into <=)
+  # Mutation testing: change the code of the strict form (drop a check, turn < into <=)
   # and list every change that no test notices. A survivor that
   # tools/mutants/missed.txt does not name fails the job (no new survivor,
   # plans of 0.6); the list's baseline gets tests or reasons.
@@ -310,9 +254,9 @@ jobs:
           path: mutants.out/
           if-no-files-found: ignore
 
-  # The service's reader of the control socket and the seals of the copies: a
+  # The service's reader of the control socket and the sealed box of the core: a
   # mutant the tests let live that tools/mutants/missed.txt does not name
-  # fails the job. The core's seals are caught by its library's tests, which
+  # fails the job. The mutants of the core are caught by its library's tests, which
   # each mutant runs alone (the whole core's tests take longer than a
   # mutant's time).
   mutants-service:
@@ -382,7 +326,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { package: ./internal/blind, floor: 75 }
           - { package: ./internal/mdns, floor: 60 }
           - { package: ./internal/pasteboard, floor: 70 }
           - { package: ./internal/tvremote/appletv/wire, floor: 70 }
@@ -447,7 +390,7 @@ jobs:
     if: github.event.schedule != '41 3 * * 1'
     name: miri (the C functions of ffi)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -455,7 +398,11 @@ jobs:
       - name: the nightly toolchain with Miri
         run: rustup toolchain install nightly --profile minimal --component miri,rust-src
       - name: cargo miri test
-        run: cargo +nightly miri test --locked -p cbb-ffi --features join --lib
+        # The phone's engine keeps files and asks the clock, which Miri runs
+        # only with its isolation off.
+        env:
+          MIRIFLAGS: -Zmiri-disable-isolation
+        run: cargo +nightly miri test --locked -p cbb-ffi --lib
 
   asan:
     if: github.event.schedule != '41 3 * * 1'
@@ -475,21 +422,18 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: the nightly toolchain, and swtpm for the keys in a TPM
-        run: |
-          rustup toolchain install nightly --profile minimal --component rust-src
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends swtpm
+      - name: the nightly toolchain
+        run: rustup toolchain install nightly --profile minimal --component rust-src
       - name: the Rust tests
         run: |
           cargo +nightly test --locked -Zbuild-std --target x86_64-unknown-linux-gnu -p cbb-member
-          cargo +nightly test --locked -Zbuild-std --target x86_64-unknown-linux-gnu -p cbb-ffi --features member,tunnel
+          cargo +nightly test --locked -Zbuild-std --target x86_64-unknown-linux-gnu -p cbb-ffi
       - name: Go's tests of the service against the cbb built with it
         run: |
           cargo +nightly build --locked -Zbuild-std --target x86_64-unknown-linux-gnu --release -p cbb-member --features testhooks
           bin="$PWD/target/x86_64-unknown-linux-gnu/release"
           CGO_ENABLED=0 go build -tags testhooks -trimpath -o "$bin/cbb-helper" ./cmd/cbb-helper
-          CBB_TEST_RUST_SERVICE="$bin/cbb" CBB_TEST_ALONE="$bin/cbb" go test -timeout 60m ./internal/service
+          CBB_TEST_RUST_SERVICE="$bin/cbb" go test -timeout 20m ./internal/service
 
   # The Rust core's branches, which only a nightly compiler counts
   # (docs/testing.md, "Coverage"): the row rust-core/branches of the table,
@@ -523,18 +467,14 @@ jobs:
           if-no-files-found: ignore
 
   # A test that fails one run in ten never shows on a pull request's single run
-  # until it blocks one. Each test of the members runs ten times here, against
-  # the Rust service with its helper and alone, and the summary lists every test that
+  # until it blocks one. Each test of the service runs ten times here, against
+  # the Rust cbb with its helper, and the summary lists every test that
   # failed and how often; docs/testing.md, "Unstable tests", keeps the list.
   unstable:
     if: github.event.schedule != '41 3 * * 1'
-    name: unstable tests (${{ matrix.member }})
+    name: unstable tests
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        member: [service, alone]
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -550,23 +490,15 @@ jobs:
           cargo build --locked --release -p cbb-member --features testhooks
           CGO_ENABLED=0 go build -tags testhooks -trimpath -o target/release/cbb-helper ./cmd/cbb-helper
       - name: each test ten times
-        env:
-          MEMBER: ${{ matrix.member }}
         run: |
-          export CBB_TEST_ALONE="$PWD/target/release/cbb"
-          if [ "$MEMBER" = alone ]; then
-            set -- ./internal/service -run 'TestAlone'
-          else
-            export CBB_TEST_RUST_SERVICE="$PWD/target/release/cbb"
-            set -- ./internal/service ./internal/tunnel -skip 'TestAlone'
-          fi
-          go test -json -count=10 -timeout 100m "$@" >"$RUNNER_TEMP/tests.json" || true
+          CBB_TEST_RUST_SERVICE="$PWD/target/release/cbb" \
+            go test -json -count=10 -timeout 40m ./internal/service >"$RUNNER_TEMP/tests.json" || true
           jq -r 'select(.Action == "fail" and .Test != null) | "\(.Package) \(.Test)"' "$RUNNER_TEMP/tests.json" |
             sort | uniq -c | sort -rn >"$RUNNER_TEMP/failed.txt"
           jq -r 'select(.Action == "fail" and .Test == null) | .Package' "$RUNNER_TEMP/tests.json" |
             sort -u >"$RUNNER_TEMP/packages.txt"
           {
-            echo "### Unstable tests ($MEMBER), failures in 10 runs"
+            echo "### Unstable tests, failures in 10 runs"
             echo '```'
             if [ -s "$RUNNER_TEMP/failed.txt" ]; then cat "$RUNNER_TEMP/failed.txt"; else echo "(none)"; fi
             echo '```'
@@ -580,7 +512,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unstable-${{ matrix.member }}
+          name: unstable
           path: ${{ runner.temp }}/tests.json
           if-no-files-found: ignore
 

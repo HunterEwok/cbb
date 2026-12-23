@@ -13,13 +13,13 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use cbb_core::wire::why;
+use cbb_core::refusal;
 
 use crate::control::{self, Header, Message};
 use crate::error::{Context, Error, Result};
 
 /// Why a target did not paste: a refusal, whose reason goes to the sender
-/// as it is with the word of the catalogue it is (`cbb_core::wire::why`,
+/// as it is with the word of the catalogue it is (`cbb_core::refusal`,
 /// empty when none fits), or a failure, whose cause goes to the log and the
 /// detail.
 #[derive(Debug)]
@@ -83,7 +83,7 @@ fn consented(target: &dyn Target, h: &Header, payload: &[u8]) -> std::result::Re
         (h.method == "type" || target.name() == "console") && payload.iter().any(|b| matches!(b, b'\n' | b'\r'));
     if (h.enter || line_break) && !c.enter {
         return refuse_as(
-            why::ENTER_OFF,
+            refusal::ENTER_OFF,
             "this session presses Enter only when its user allowed it as this user (cbb paste-receive on -enter)",
         );
     }
@@ -413,10 +413,10 @@ fn pane(clients: &str) -> std::result::Result<String, Fail> {
         }
     }
     if pane.is_empty() {
-        return refuse_as(why::NO_TARGET, "no one is attached to tmux here");
+        return refuse_as(refusal::NO_TARGET, "no one is attached to tmux here");
     }
     if locked {
-        return refuse_as(why::LOCKED, "the tmux client is locked");
+        return refuse_as(refusal::LOCKED, "the tmux client is locked");
     }
     Ok(pane)
 }
@@ -489,15 +489,15 @@ impl Target for Console {
         };
         let tty = active.trim();
         if let Some(name) = locker() {
-            return refuse_as(why::LOCKED, format!("the console is locked ({name} runs)"));
+            return refuse_as(refusal::LOCKED, format!("the console is locked ({name} runs)"));
         }
         match session_on(tty) {
             Err(e) => return refuse(format!("cannot tell who is logged in on the console: {}", e.message())),
-            Ok(None) => return refuse_as(why::NO_TARGET, "no one is logged in on the active console"),
+            Ok(None) => return refuse_as(refusal::NO_TARGET, "no one is logged in on the active console"),
             Ok(Some(id)) => {
                 let hint = loginctl(&["show-session", &id, "-p", "LockedHint", "--value"]);
                 if let Some(reason) = lock_refusal(hint.as_deref().ok(), no_lock_check) {
-                    return refuse_as(why::LOCKED, reason);
+                    return refuse_as(refusal::LOCKED, reason);
                 }
             }
         }
@@ -672,11 +672,11 @@ mod tests {
         let h = answer(
             "tmux",
             5,
-            Err(Fail::Refused { why: why::LOCKED, reason: "the tmux client is locked".into() }),
+            Err(Fail::Refused { why: refusal::LOCKED, reason: "the tmux client is locked".into() }),
             &quiet,
         );
         assert_eq!((h.error.as_str(), h.refused, h.detail.as_str()), ("the tmux client is locked", true, ""));
-        assert_eq!(h.why, why::LOCKED, "the sender says it by the catalogue's word");
+        assert_eq!(h.why, refusal::LOCKED, "the sender says it by the catalogue's word");
         let h = answer("console", 6, Err(Fail::Failed(Error::msg("typing into tty2"))), &quiet);
         assert_eq!(
             (h.error.as_str(), h.refused, h.detail.as_str()),

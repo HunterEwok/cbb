@@ -5,77 +5,13 @@ package clip
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"encoding/json"
 	"flag"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
-
-func part(typ, path string, b string) Part {
-	sum := sha256.Sum256([]byte(b))
-	return Part{Type: typ, Path: path, Size: int64(len(b)), SHA256: sum[:]}
-}
-
-func manifest(parts ...Part) *Manifest {
-	m := &Manifest{Parts: parts}
-	for _, p := range parts {
-		m.Size += p.Size
-	}
-	return m
-}
-
-func TestManifestValidate(t *testing.T) {
-	png, html := part(TypePNG, "", "png bytes"), part(TypeHTML, "", "<b>x</b>")
-	file, dir := part("", "photos/a.jpg", "jpeg"), Part{Path: "photos", Dir: true}
-	for _, m := range []*Manifest{manifest(png), manifest(png, html), manifest(dir, file), manifest(part("", "empty.txt", ""))} {
-		if err := m.Validate(); err != nil {
-			t.Errorf("Validate(%+v): %v", m.Parts, err)
-		}
-	}
-	tooMany := make([]Part, MaxTypes+1)
-	for i := range tooMany {
-		tooMany[i] = png
-	}
-	bad := map[string]*Manifest{
-		"no parts":        {},
-		"mixed":           manifest(png, file),
-		"mixed the other": manifest(file, png),
-		"unknown type":    manifest(part("image/webp", "", "webp")),
-		"twice":           manifest(png, png),
-		"same path":       manifest(file, file),
-		"too many types":  manifest(tooMany...),
-		"no hash":         manifest(Part{Type: TypePNG, Size: 1}),
-		"folder size":     manifest(Part{Path: "d", Dir: true, Size: 1}),
-		"bad size":        {Size: 1, Parts: []Part{png}},
-		"too large":       manifest(Part{Type: TypePNG, Size: MaxMedia + 1, SHA256: png.SHA256}),
-		"inside a file":   manifest(part("", "a.txt", "x"), part("", "a.txt/b", "y")),
-		"dot dot":         manifest(part("", "../etc/passwd", "x")),
-		"absolute":        manifest(part("", "/etc/passwd", "x")),
-		"backslash":       manifest(part("", `a\b`, "x")),
-		"reserved":        manifest(part("", "dir/con.txt", "x")),
-	}
-	for name, m := range bad {
-		if err := m.Validate(); err == nil {
-			t.Errorf("%s: Validate(%+v) succeeded", name, m.Parts)
-		}
-	}
-	// 140 folders of 60 names of 250 bytes: more than MaxPaths together.
-	var paths []Part
-	for i := range 140 {
-		names := make([]string, 60)
-		for j := range names {
-			names[j] = strings.Repeat("d", 247) + fmt.Sprintf("%03d", i)
-		}
-		paths = append(paths, Part{Path: strings.Join(names, "/"), Dir: true})
-	}
-	if err := manifest(paths...).Validate(); err == nil || !strings.Contains(err.Error(), "paths") {
-		t.Errorf("paths of more than %d bytes: %v", MaxPaths, err)
-	}
-}
 
 func TestNames(t *testing.T) {
 	for _, name := range []string{"a.txt", "R\u00e9sum\u00e9 2026.pdf", "con", "LPT9.log", "a.", "a ", "", ".", "..", "a/b", "a:b", "tab\there", strings.Repeat("\u00e9", 200), "\xff",
@@ -107,71 +43,6 @@ func TestNames(t *testing.T) {
 	for _, name := range []string{"console", "com0", "lpt", "comX"} {
 		if err := CheckName(name); err != nil {
 			t.Errorf("CheckName(%q): %v", name, err)
-		}
-	}
-}
-
-// TestStrictManifests checks the manifests of testdata/interop/strict.json,
-// which every member reads alike: a folder has no hash, not even an empty
-// or a null one.
-func TestStrictManifests(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "interop", "strict.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var v struct {
-		Manifests []struct {
-			Name  string `json:"name"`
-			Body  []byte `json:"body"`
-			Valid bool   `json:"valid"`
-		} `json:"manifests"`
-	}
-	if err := json.Unmarshal(data, &v); err != nil || len(v.Manifests) == 0 {
-		t.Fatalf("no manifests: %v", err)
-	}
-	for _, c := range v.Manifests {
-		_, err := ParseManifest(c.Body)
-		if (err == nil) != c.Valid {
-			t.Errorf("manifest %q: valid %v, got %v", c.Name, c.Valid, err)
-		}
-	}
-}
-
-// TestStrictGeneratedManifests checks the manifests of
-// testdata/interop/strict-generated-*.json, the vectors of the manifest table
-// of docs/protocol.md.
-func TestStrictGeneratedManifests(t *testing.T) {
-	type file struct {
-		Manifests []struct {
-			Name  string `json:"name"`
-			Rule  string `json:"rule"`
-			Body  []byte `json:"body"`
-			Valid bool   `json:"valid"`
-		} `json:"manifests"`
-	}
-	var v file
-	files, err := filepath.Glob(filepath.Join("..", "..", "testdata", "interop", "strict-generated-*.json"))
-	if err != nil || len(files) == 0 {
-		t.Fatalf("no generated vectors: %v", err)
-	}
-	for _, f := range files {
-		data, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var part file
-		if err := json.Unmarshal(data, &part); err != nil {
-			t.Fatal(err)
-		}
-		v.Manifests = append(v.Manifests, part.Manifests...)
-	}
-	if len(v.Manifests) == 0 {
-		t.Fatal("no manifests")
-	}
-	for _, c := range v.Manifests {
-		_, err := ParseManifest(c.Body)
-		if (err == nil) != c.Valid {
-			t.Errorf("manifest %q (%s): valid %v, got %v", c.Name, c.Rule, c.Valid, err)
 		}
 	}
 }

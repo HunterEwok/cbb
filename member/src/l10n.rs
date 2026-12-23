@@ -71,7 +71,7 @@ pub fn pick(vars: &[Option<String>]) -> &'static str {
 }
 
 /// The language of the texts: a catalog's code, or "en".
-#[cfg(feature = "tunnel")]
+#[cfg(feature = "web")]
 pub fn language() -> &'static str {
     lang()
 }

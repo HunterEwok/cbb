@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The sans-I/O session and the exporter, both ends in memory, against
-//! rustls's own buffered connections and exporter.
+//! The sans-I/O session, both ends in memory.
 
 use std::sync::Arc;
 
@@ -10,8 +9,9 @@ use rustls::pki_types::UnixTime;
 use rustls::time_provider::TimeProvider;
 
 use super::*;
-use crate::certs::{DeviceId, self_signed};
-use crate::identity::{new_key, signing_key};
+use crate::certs::{new_key, self_signed, signing_key};
+
+const PROTOCOL: &[u8] = b"cbb-test/1";
 
 #[derive(Debug)]
 struct SystemClock;
@@ -26,10 +26,10 @@ fn clock() -> Clock {
     Arc::new(SystemClock)
 }
 
-/// A device's self-signed pairing certificate and its key.
+/// A device's self-signed certificate and its key.
 fn device() -> (Vec<u8>, Vec<u8>) {
     let key = new_key().unwrap();
-    let cert = self_signed(&DeviceId::random(), &signing_key(&key).unwrap()).unwrap();
+    let cert = self_signed("a device", &signing_key(&key).unwrap()).unwrap();
     (cert, key)
 }
 
@@ -57,32 +57,23 @@ fn read_all(s: &mut Session) -> Vec<u8> {
     }
 }
 
-fn pair_sessions() -> (Session, Arc<Exporter>, Session, Arc<Exporter>) {
-    let ((jc, jk), (mc, mk)) = (device(), device());
-    let (scfg, sx) = pair_server(&jc, &jk, &clock()).unwrap();
-    let (ccfg, cx) = pair_client(&mc, &mk, &clock()).unwrap();
-    let client = Session::client(Arc::new(ccfg), server_name(None)).unwrap();
-    let server = Session::server(Arc::new(scfg)).unwrap();
-    (client, cx, server, sx)
+fn sessions() -> (Session, Session) {
+    let ((sc, sk), (cc, ck)) = (device(), device());
+    let scfg = server(&sc, &sk, PROTOCOL, &clock()).unwrap();
+    let ccfg = client(&cc, &ck, PROTOCOL, &clock()).unwrap();
+    (Session::client(Arc::new(ccfg), server_name()).unwrap(), Session::server(Arc::new(scfg)).unwrap())
 }
 
 #[test]
 fn handshake_data_and_close() {
-    let (mut c, cx, mut s, sx) = pair_sessions();
+    let (mut c, mut s) = sessions();
     assert!(c.wants_write(), "the client hello is queued at once");
     assert!(c.write(b"early").is_err(), "no data before the handshake");
     shuttle(&mut c, &mut s);
     assert!(!c.is_handshaking() && !s.is_handshaking());
-    assert_eq!(c.alpn_protocol(), Some(alpn::PAIR));
+    assert_eq!(c.alpn_protocol(), Some(PROTOCOL));
     assert_eq!(s.protocol_version(), Some(rustls::ProtocolVersion::TLSv1_3));
     assert_eq!(s.peer_certificates().map(|c| c.len()), Some(1), "the client certificate");
-
-    // Both ends derive the same sid.
-    let (mut a, mut b) = ([0u8; 32], [0u8; 32]);
-    cx.export(b"EXPERIMENTAL-cbb-pair-v3", &[], &mut a).unwrap();
-    sx.export(b"EXPERIMENTAL-cbb-pair-v3", &[], &mut b).unwrap();
-    assert_eq!(a, b);
-    assert_ne!(a, [0u8; 32]);
 
     // Small and large writes (more than one record) both ways.
     let big: Vec<u8> = (0..100_000u32).map(|i| i as u8).collect();
@@ -108,48 +99,11 @@ fn handshake_data_and_close() {
     assert!(!c.peer_closed());
 }
 
-/// The exporter from the key log matches rustls's own, for the server
-/// and the client side and for any length and context.
-#[test]
-fn exporter_matches_rustls() {
-    let ((jc, jk), (mc, mk)) = (device(), device());
-    let (scfg, sx) = pair_server(&jc, &jk, &clock()).unwrap();
-    let (ccfg, cx) = pair_client(&mc, &mk, &clock()).unwrap();
-    let mut client = rustls::ClientConnection::new(Arc::new(ccfg), server_name(None)).unwrap();
-    let mut server = rustls::ServerConnection::new(Arc::new(scfg)).unwrap();
-    while client.is_handshaking() || server.is_handshaking() || client.wants_write() || server.wants_write() {
-        let mut buf = Vec::new();
-        client.write_tls(&mut buf).unwrap();
-        server.read_tls(&mut &buf[..]).unwrap();
-        server.process_new_packets().unwrap();
-        let mut buf = Vec::new();
-        server.write_tls(&mut buf).unwrap();
-        client.read_tls(&mut &buf[..]).unwrap();
-        client.process_new_packets().unwrap();
-    }
-    for (label, context, len) in [(&b"EXPERIMENTAL-cbb-pair-v3"[..], &b""[..], 32), (b"another", b"with a context", 77)]
-    {
-        let want = client.export_keying_material(vec![0u8; len], label, Some(context)).unwrap();
-        assert_eq!(want, server.export_keying_material(vec![0u8; len], label, Some(context)).unwrap());
-        let (mut a, mut b) = (vec![0u8; len], vec![0u8; len]);
-        cx.export(label, context, &mut a).unwrap();
-        sx.export(label, context, &mut b).unwrap();
-        assert_eq!(a, want);
-        assert_eq!(b, want);
-    }
-}
-
-#[test]
-fn exporter_needs_a_handshake() {
-    let (_, cx, _, _) = pair_sessions();
-    assert!(cx.export(b"x", &[], &mut [0u8; 32]).is_err());
-}
-
 /// A peer that does not speak TLS fails the session, and the failure
 /// stays.
 #[test]
 fn garbage_fails() {
-    let (_, _, mut s, _) = pair_sessions();
+    let (_, mut s) = sessions();
     assert!(s.feed(b"GET / HTTP/1.1\r\n\r\n").is_err());
     assert!(s.feed(b"").is_err());
     assert!(s.write(b"x").is_err());
@@ -160,16 +114,16 @@ fn garbage_fails() {
 #[test]
 fn wrong_protocol_fails() {
     let ((jc, jk), (mc, mk)) = (device(), device());
-    let (scfg, _) = pair_server(&jc, &jk, &clock()).unwrap();
-    let (mut ccfg, _) = pair_client(&mc, &mk, &clock()).unwrap();
-    ccfg.alpn_protocols = vec![alpn::MEMBER.to_vec()];
-    let mut c = Session::client(Arc::new(ccfg), server_name(None)).unwrap();
+    let scfg = server(&jc, &jk, PROTOCOL, &clock()).unwrap();
+    let mut ccfg = client(&mc, &mk, PROTOCOL, &clock()).unwrap();
+    ccfg.alpn_protocols = vec![b"cbb-other/1".to_vec()];
+    let mut c = Session::client(Arc::new(ccfg), server_name()).unwrap();
     let mut s = Session::server(Arc::new(scfg)).unwrap();
     assert!(s.feed(&c.take_outgoing()).is_err());
     // The alert follows the server hello, encrypted; the client learns why.
     let err = c.feed(&s.take_outgoing()).unwrap_err();
     assert!(err.details().contains("NoApplicationProtocol"), "{}", err.details());
-    assert!(err.to_string().contains(alpn::OTHER_VERSION), "{err}");
+    assert!(err.to_string().contains(session::OTHER_VERSION), "{err}");
 }
 
 /// A peer that offers a name this version does not know beside ours
@@ -177,14 +131,14 @@ fn wrong_protocol_fails() {
 #[test]
 fn an_unknown_name_beside_ours_is_ignored() {
     let ((jc, jk), (mc, mk)) = (device(), device());
-    let (scfg, _) = pair_server(&jc, &jk, &clock()).unwrap();
-    let (mut ccfg, _) = pair_client(&mc, &mk, &clock()).unwrap();
-    ccfg.alpn_protocols = vec![b"cbb-pair/9".to_vec(), alpn::PAIR.to_vec(), b"h2".to_vec()];
-    let mut c = Session::client(Arc::new(ccfg), server_name(None)).unwrap();
+    let scfg = server(&jc, &jk, PROTOCOL, &clock()).unwrap();
+    let mut ccfg = client(&mc, &mk, PROTOCOL, &clock()).unwrap();
+    ccfg.alpn_protocols = vec![b"cbb-test/9".to_vec(), PROTOCOL.to_vec(), b"h2".to_vec()];
+    let mut c = Session::client(Arc::new(ccfg), server_name()).unwrap();
     let mut s = Session::server(Arc::new(scfg)).unwrap();
     shuttle(&mut c, &mut s);
-    assert_eq!(c.alpn_protocol(), Some(alpn::PAIR));
-    assert_eq!(s.alpn_protocol(), Some(alpn::PAIR));
+    assert_eq!(c.alpn_protocol(), Some(PROTOCOL));
+    assert_eq!(s.alpn_protocol(), Some(PROTOCOL));
 }
 
 /// Both cipher suites work, whichever the client prefers.
@@ -192,7 +146,7 @@ fn an_unknown_name_beside_ours_is_ignored() {
 fn both_cipher_suites() {
     for suite in provider().cipher_suites {
         let ((jc, jk), (mc, mk)) = (device(), device());
-        let (scfg, _) = pair_server(&jc, &jk, &clock()).unwrap();
+        let scfg = server(&jc, &jk, PROTOCOL, &clock()).unwrap();
         let mut p = provider();
         p.cipher_suites = vec![suite];
         let ccfg = rustls::ClientConfig::builder_with_details(Arc::new(p), clock())
@@ -203,8 +157,8 @@ fn both_cipher_suites() {
             .with_client_auth_cert(vec![CertificateDer::from(mc)], PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(mk)))
             .unwrap();
         let mut ccfg = ccfg;
-        ccfg.alpn_protocols = vec![alpn::PAIR.to_vec()];
-        let mut c = Session::client(Arc::new(ccfg), server_name(None)).unwrap();
+        ccfg.alpn_protocols = vec![PROTOCOL.to_vec()];
+        let mut c = Session::client(Arc::new(ccfg), server_name()).unwrap();
         let mut s = Session::server(Arc::new(scfg)).unwrap();
         shuttle(&mut c, &mut s);
         c.write(b"ping").unwrap();
@@ -213,8 +167,8 @@ fn both_cipher_suites() {
     }
 }
 
-/// A server that refuses every client certificate, as a member refuses a
-/// device of another group.
+/// A server that refuses every client certificate, as a web
+/// server may.
 #[derive(Debug)]
 struct NoPeer;
 
@@ -257,20 +211,20 @@ impl rustls::server::danger::ClientCertVerifier for NoPeer {
 
 /// A client certificate the server refuses ends the handshake with an
 /// error and an alert, never a panic: the alert's flush handed rustls an
-/// empty buffer while it still pointed into the client's flight, and a
-/// device of another group that dialed a member brought its process down.
+/// empty buffer while it still pointed into the client's flight, and
+/// brought the process down.
 #[test]
 fn a_refused_client_certificate_fails_without_a_panic() {
     let ((jc, jk), (mc, mk)) = (device(), device());
-    let (chain, key) = super::pair_identity(&jc, &jk);
+    let (chain, key) = super::own_identity(&jc, &jk);
     let mut scfg = super::server_builder(&clock())
         .unwrap()
         .with_client_cert_verifier(Arc::new(NoPeer))
         .with_single_cert(chain, key)
         .unwrap();
-    scfg.alpn_protocols = vec![alpn::PAIR.to_vec()];
-    let (ccfg, _) = pair_client(&mc, &mk, &clock()).unwrap();
-    let mut c = Session::client(Arc::new(ccfg), server_name(None)).unwrap();
+    scfg.alpn_protocols = vec![PROTOCOL.to_vec()];
+    let ccfg = client(&mc, &mk, PROTOCOL, &clock()).unwrap();
+    let mut c = Session::client(Arc::new(ccfg), server_name()).unwrap();
     let mut s = Session::server(Arc::new(scfg)).unwrap();
     s.feed(&c.take_outgoing()).unwrap();
     c.feed(&s.take_outgoing()).unwrap();
@@ -289,67 +243,128 @@ fn a_refused_client_certificate_fails_without_a_panic() {
     assert!(s.feed(b"more").is_err(), "a failed session stays failed");
 }
 
-/// Shuttles the bytes as `shuttle` does, giving the first error either
-/// side meets.
-fn try_shuttle(a: &mut Session, b: &mut Session) -> Result<()> {
-    loop {
-        let (x, y) = (a.take_outgoing(), b.take_outgoing());
-        if x.is_empty() && y.is_empty() {
-            return Ok(());
-        }
-        b.feed(&x)?;
-        a.feed(&y)?;
-    }
-}
-
-/// A relay's server and a client that knows the relay by pins: the
-/// client's chain, its key outside the core.
-fn pinned(pins: impl FnOnce(&[u8]) -> Vec<certs::KeyHash>) -> (Session, Session) {
-    let ((rc, rk), (cc, ck)) = (device(), device());
-    let scfg = registration_server(&rc, &rk, b"cbb-relay/3", &clock()).unwrap();
-    let key = Arc::new(crate::identity::FileKey::new(&ck).unwrap());
-    let ccfg = pinned_client(vec![cc], key, pins(&rc), b"cbb-relay/3", &clock()).unwrap();
-    let client = Session::client(Arc::new(ccfg), server_name(None)).unwrap();
-    let server = Session::server(Arc::new(scfg)).unwrap();
-    (client, server)
-}
-
-#[test]
-fn a_pinned_client_reaches_the_server_of_its_pin() {
-    let other = Cert::parse(&device().0).unwrap().key_hash();
-    // Among the pins, the server's own one is enough.
-    let (mut c, mut s) = pinned(|rc| vec![other, Cert::parse(rc).unwrap().key_hash()]);
-    shuttle(&mut c, &mut s);
-    assert!(!c.is_handshaking() && !s.is_handshaking());
-    assert_eq!(c.alpn_protocol(), Some(&b"cbb-relay/3"[..]));
-    // It shows its own certificate, which the relay checks itself.
-    assert_eq!(s.peer_certificates().map(<[_]>::len), Some(1));
-}
-
-#[test]
-fn a_pinned_client_refuses_another_server() {
-    let other = Cert::parse(&device().0).unwrap().key_hash();
-    let (mut c, mut s) = pinned(|_| vec![other]);
-    let err = try_shuttle(&mut c, &mut s).unwrap_err();
-    assert!(err.details().contains("not the one given for it"), "{}", err.details());
-}
-
-#[test]
-fn a_pinned_client_needs_a_chain() {
-    let (_, ck) = device();
-    let key = Arc::new(crate::identity::FileKey::new(&ck).unwrap());
-    let err = pinned_client(Vec::new(), key, Vec::new(), b"cbb-relay/3", &clock()).unwrap_err();
-    assert!(err.to_string().contains("chain is empty"), "{err}");
-}
-
-/// The verifiers offer the one scheme of a group's keys and name no
-/// authority; a client's certificate resolver always has its one.
+/// The verifiers offer the one scheme of the certificates and name
+/// no authority.
 #[test]
 fn the_verifiers_offer_one_scheme() {
-    assert_eq!(PinVerifier { pins: Vec::new() }.supported_verify_schemes(), vec![provider::SCHEME]);
-    assert_eq!(format!("{:?}", PinVerifier { pins: Vec::new() }), "PinVerifier");
     assert_eq!(ServerCertVerifier::supported_verify_schemes(&AnyPeer), vec![provider::SCHEME]);
     assert_eq!(ClientCertVerifier::supported_verify_schemes(&AnyPeer), vec![provider::SCHEME]);
     assert!(ClientCertVerifier::root_hint_subjects(&AnyPeer).is_empty());
     assert!(no_tls12().is_err());
+}
+
+const LABEL: &[u8] = b"EXPORTER-cbb-test";
+
+/// The exporter is rustls's own at both ends of a buffered connection, and
+/// comes once.
+#[test]
+fn the_exporter_matches_rustls() {
+    let ((jc, jk), (mc, mk)) = (device(), device());
+    let mut scfg = server(&jc, &jk, PROTOCOL, &clock()).unwrap();
+    let mut ccfg = client(&mc, &mk, PROTOCOL, &clock()).unwrap();
+    let (sx, cx) = (Arc::new(exporter::Exporter::default()), Arc::new(exporter::Exporter::default()));
+    (scfg.key_log, ccfg.key_log) = (sx.clone(), cx.clone());
+    let mut client = rustls::ClientConnection::new(Arc::new(ccfg), server_name()).unwrap();
+    let mut server = rustls::ServerConnection::new(Arc::new(scfg)).unwrap();
+    while client.is_handshaking() || server.is_handshaking() || client.wants_write() || server.wants_write() {
+        let mut buf = Vec::new();
+        client.write_tls(&mut buf).unwrap();
+        server.read_tls(&mut &buf[..]).unwrap();
+        server.process_new_packets().unwrap();
+        let mut buf = Vec::new();
+        server.write_tls(&mut buf).unwrap();
+        client.read_tls(&mut &buf[..]).unwrap();
+        client.process_new_packets().unwrap();
+    }
+    let want = client.export_keying_material([0u8; 32], LABEL, None).unwrap();
+    assert_eq!(want, server.export_keying_material([0u8; 32], LABEL, None).unwrap());
+    for x in [sx, cx] {
+        assert_eq!(x.take(LABEL).as_deref(), Some(&want));
+        assert!(x.take(LABEL).is_none(), "the secret is gone");
+    }
+}
+
+/// The key log takes the exporter's secret and no other. A rustls that calls
+/// it otherwise gives none, which this test shows first.
+#[test]
+fn both_ends_export_the_same_once() {
+    let mut values = Vec::new();
+    for _ in 0..2 {
+        let ((jc, jk), (mc, mk)) = (device(), device());
+        let scfg = server(&jc, &jk, PROTOCOL, &clock()).unwrap();
+        let ccfg = client(&mc, &mk, PROTOCOL, &clock()).unwrap();
+        let mut c = Session::exporting_client(ccfg, server_name()).unwrap();
+        let mut s = Session::exporting_server(scfg).unwrap();
+        assert!(c.exported(LABEL).is_none(), "the handshake is not over");
+        shuttle(&mut c, &mut s);
+        let value = c.exported(LABEL).expect("the key log got the secret");
+        assert_eq!(s.exported(LABEL), Some(value.clone()));
+        assert!(c.exported(LABEL).is_none() && s.exported(LABEL).is_none(), "once");
+        values.push(value);
+    }
+    assert_ne!(values[0], values[1], "every connection has another one");
+    let log = exporter::Exporter::default();
+    rustls::KeyLog::log(&log, "CLIENT_TRAFFIC_SECRET_0", &[], &[1; 32]);
+    assert!(!rustls::KeyLog::will_log(&log, "CLIENT_TRAFFIC_SECRET_0") && log.take(LABEL).is_none());
+    let (mut c, mut s) = sessions();
+    shuttle(&mut c, &mut s);
+    assert!(c.exported(LABEL).is_none(), "a connection without an exporter has none");
+}
+
+/// This stops compiling when rustls gives its unbuffered connection an
+/// exporter: a method of its own comes before one of a trait. The key log
+/// goes then.
+#[test]
+fn the_unbuffered_connection_has_no_exporter_of_its_own() {
+    trait NoExporter {
+        fn export_keying_material(&self) -> bool {
+            true
+        }
+    }
+    impl NoExporter for rustls::client::UnbufferedClientConnection {}
+    impl NoExporter for rustls::server::UnbufferedServerConnection {}
+    let ((jc, jk), (mc, mk)) = (device(), device());
+    let scfg = Arc::new(server(&jc, &jk, PROTOCOL, &clock()).unwrap());
+    let ccfg = Arc::new(client(&mc, &mk, PROTOCOL, &clock()).unwrap());
+    assert!(rustls::client::UnbufferedClientConnection::new(ccfg, server_name()).unwrap().export_keying_material());
+    assert!(rustls::server::UnbufferedServerConnection::new(scfg).unwrap().export_keying_material());
+}
+
+/// An end that offers X25519 alone is refused, on either side.
+#[test]
+fn a_connection_between_devices_is_hybrid_or_none() {
+    let groups = provider().kx_groups;
+    assert_eq!(groups.len(), 2, "a web server may get X25519 alone");
+    let mut classic = provider();
+    classic.kx_groups.remove(0);
+    for old_client in [true, false] {
+        let ((jc, jk), (mc, mk)) = (device(), device());
+        let (mut scfg, mut ccfg) =
+            (server(&jc, &jk, PROTOCOL, &clock()).unwrap(), client(&mc, &mk, PROTOCOL, &clock()).unwrap());
+        let (chain, key) = super::own_identity(&jc, &jk);
+        if old_client {
+            let builder = rustls::ClientConfig::builder_with_details(Arc::new(classic.clone()), clock());
+            ccfg = builder
+                .with_protocol_versions(&[&rustls::version::TLS13])
+                .unwrap()
+                .dangerous()
+                .with_custom_certificate_verifier(Arc::new(AnyPeer))
+                .with_client_auth_cert(chain, key)
+                .unwrap();
+            ccfg.alpn_protocols = vec![PROTOCOL.to_vec()];
+        } else {
+            let builder = rustls::ServerConfig::builder_with_details(Arc::new(classic.clone()), clock());
+            scfg = builder
+                .with_protocol_versions(&[&rustls::version::TLS13])
+                .unwrap()
+                .with_client_cert_verifier(Arc::new(AnyPeer))
+                .with_single_cert(chain, key)
+                .unwrap();
+            scfg.alpn_protocols = vec![PROTOCOL.to_vec()];
+        }
+        let mut c = Session::client(Arc::new(ccfg), server_name()).unwrap();
+        let mut s = Session::server(Arc::new(scfg)).unwrap();
+        let e = s.feed(&c.take_outgoing()).unwrap_err();
+        assert!(e.details().contains("NoKxGroupsInCommon"), "{}", e.details());
+    }
 }
