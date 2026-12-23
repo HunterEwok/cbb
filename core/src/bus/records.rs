@@ -110,6 +110,8 @@ mod in_memory {
         fails: Option<i32>,
         /// The change that alone fails, after so many more, and its code.
         slips: Option<(usize, i32)>,
+        /// The record a disk says it wrote, and does not have.
+        loses: Option<RecordName>,
         cut: Option<Cut>,
         dark: bool,
     }
@@ -176,6 +178,12 @@ mod in_memory {
             self.state().slips = Some((after, code));
         }
 
+        /// The disk says that it wrote the record `name`, and does not have
+        /// it, until this is None again.
+        pub fn lose(&self, name: Option<RecordName>) {
+            self.state().loses = name;
+        }
+
         /// Whether the change of [`MemoryRecords::slip`] is still to come.
         pub fn slips(&self) -> bool {
             self.state().slips.is_some()
@@ -215,7 +223,7 @@ mod in_memory {
         fn write(&mut self, name: RecordName, secret: bool, bytes: &[u8]) -> Result<(), RecordError> {
             let mut s = self.state();
             let (made, told) = s.change("write");
-            if made {
+            if made && s.loses != Some(name) {
                 let kept = if secret { &mut s.secret } else { &mut s.open };
                 kept.insert(name, Zeroizing::new(bytes.to_vec()));
             }

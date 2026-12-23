@@ -31,7 +31,7 @@ fn the_status_says_the_group_and_what_this_computer_has() {
         assert_eq!((s.role.as_str(), s.version.as_str(), s.key_level.as_str()), ("member", VERSION, "hardware"));
         assert_eq!((s.ttl_ms, s.secret_ttl_ms), (300_000, 60_000));
         assert_eq!(s.peers.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(), [format!("device {other}")]);
-        assert!(!s.bug && !s.removed && s.stop.is_empty() && s.why.is_empty() && s.update.is_empty());
+        assert!(!s.bug && s.stop.is_empty() && s.why.is_empty() && s.update.is_empty());
         assert!(!s.paste.unwrap().on);
         assert_eq!(s.media.unwrap().max_copy, 100 << 20);
 
@@ -371,6 +371,27 @@ fn a_computer_leaves_its_group() {
     assert_eq!(remotepaste::load(&w.dir).unwrap(), remotepaste::Settings::default());
     assert_eq!(actions::load(&w.dir).unwrap().own(), [actions::Action { on: false, ..backup }]);
     assert!(std::fs::read_dir(&w.dir).unwrap().any(|f| f.unwrap().file_name() == "limits"), "a setting stays");
+    assert_eq!(w.code(op(op::LEAVE)), "group/none");
+}
+
+/// The group is closed while the service runs: the computer keeps nothing of
+/// it, as after a leave, and its status and `cbb status` say why.
+#[test]
+fn a_computer_whose_group_was_closed_erases_it() {
+    let mut w = World::with("closed", ONE, &[HOST]);
+    remotepaste::save(&w.dir, remotepaste::Settings { on: true, ..Default::default() }).unwrap();
+    std::fs::write(w.dir.join("arrangement.json"), "{}").unwrap();
+    // The folder of its records, which the test group has in the memory.
+    std::fs::create_dir(w.dir.join(cbb_engine::cpb::disk::FOLDER)).unwrap();
+    let closure = w.group.closure();
+    w.group.give(HOST, &closure);
+    let s = w.until("the group is erased", |w| {
+        header(w, op("status")).status.filter(|s| s.group.is_empty() && !w.dir.join("arrangement.json").exists())
+    });
+    assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["group_closed"]);
+    let text = crate::status_text::write_status(&s, &[], 0, "");
+    assert!(text.contains("The group was closed.\nNot in a group."), "{text}");
+    assert_eq!(remotepaste::load(&w.dir).unwrap(), remotepaste::Settings::default());
     assert_eq!(w.code(op(op::LEAVE)), "group/none");
 }
 

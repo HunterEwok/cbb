@@ -995,8 +995,8 @@ fn status_lines() {
         (json!({"os": "macos"}), "Run cbb new here to start one"),
         (json!({"os": "windows", "device": "d1", "group": "g1"}), "Device d1 (Windows, full), group g1"),
         (
-            json!({"os": "macos", "device": "d2", "group": "g1", "removed": true}),
-            "This device was removed from the group",
+            json!({"os": "macos", "why": [{"code": "removed", "level": "stop"}]}),
+            "This device was removed from the group.\nNot in a group.",
         ),
         (json!({"os": "linux", "device": "d2", "group": "g1", "frozen": true}), "froze this computer's admin key"),
         (json!({"os": "linux", "group": "g1", "mode": "shared"}), "the group's copies come here."),

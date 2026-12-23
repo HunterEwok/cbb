@@ -57,7 +57,9 @@ message EngineStatusResult {
   string group = 3;
   Standing standing = 4;
   bool away_on = 5;
-  // Why copies do not flow, most severe first; empty when all is well.
+  // Why copies do not flow, most severe first; empty when all is well. In
+  // no group: why the last one was over for this device (removed,
+  // group_closed), else empty.
   repeated Why why = 6;
   // The newest signed release the group passed around, when this device
   // runs an older one; empty otherwise.

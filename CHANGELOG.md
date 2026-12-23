@@ -433,9 +433,10 @@ All notable changes to cbb are documented in this file. The format follows
   certificate from nginx's ACME module, as `cbb.tools`' other sites do, and answers the ACME
   challenge on port 80; the maintainers' guide gives the steps to set the receiver up from a
   release and where its reports lie.
-- A device that the group removed leaves the group by itself: it deletes the group's keys and
-  files and is ready to join again (a computer's service, and the iPhone, Android, Aurora and
-  HarmonyOS apps, which say so on their start screen).
+- A device that was removed, or whose group was closed, erases the group by itself
+  ([docs/bus-group.md](docs/bus-group.md#when-the-group-is-over)): the key first, then the rest, and
+  only once the record that says so is read back from its disk. The start screen and `cbb status` say
+  why, also after a restart, until the device is in a group again.
 - Records and commands are signed over their whole message through the key (a watch's key
   sees what it signs), and the core checks each signature an outside key gives before it
   uses it.

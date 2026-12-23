@@ -21,6 +21,15 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
         if st.left_old_group {
             w.push_str(tr!("This device left its group of CBB 0.6: groups are set up again from 0.7 on.\n"));
         }
+        // Why the last group was over for this device.
+        let over = match st.why.first().map(|r| r.code.as_str()) {
+            Some("removed") => tr!("This device was removed from the group."),
+            Some("group_closed") => tr!("The group was closed."),
+            _ => "",
+        };
+        if !over.is_empty() {
+            let _ = writeln!(w, "{over}");
+        }
         w.push_str(tr!("Not in a group. Run cbb new here to start one, or cbb pair to join one.\n"));
         w.push_str(limit);
         return w;
@@ -31,9 +40,7 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     if st.key_level == "proven" {
         let _ = writeln!(w, "{}", crate::cli::key_level_line(&st.key_level));
     }
-    if st.removed {
-        w.push_str(tr!("This device was removed from the group: its members refuse it. To join this group again or another one, leave it here first: sudo cbb leave, then cbb pair.\n"));
-    } else if st.frozen {
+    if st.frozen {
         w.push_str(tr!("Another admin froze this computer's admin key: its members refuse it until the group's root or an admin phone unfreezes it (cbb unfreeze on the root).\n"));
     }
     if st.stop == "full" {
@@ -44,9 +51,11 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     }
     // The first reason the screen in the apps shows, unless a line above
     // already says it.
-    if let Some(r) = st.why.first().filter(|r| {
-        r.level == cbb_core::why::Level::Stop && !matches!(r.code.as_str(), "removed" | "frozen" | "sync_off")
-    }) {
+    if let Some(r) = st
+        .why
+        .first()
+        .filter(|r| r.level == cbb_core::why::Level::Stop && !matches!(r.code.as_str(), "frozen" | "sync_off"))
+    {
         let _ = writeln!(w, "{}", tr!("Why it does not sync: {}", why_line(r)));
     }
     if st.muted && st.muted_until_ms == 0 {
@@ -76,11 +85,10 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
 pub fn why_line(r: &cbb_core::why::Reason) -> String {
     match r.code.as_str() {
         "not_in_group" => format!("{} {}", tr!("This device is in no group."), tr!("Start a group or join one.")),
-        "removed" => format!(
-            "{} {}",
-            tr!("This device was removed from the group."),
-            tr!("Leave the group on this device, then join again.")
-        ),
+        "removed" => {
+            format!("{} {}", tr!("This device was removed from the group."), tr!("Start a group or join one."))
+        }
+        "group_closed" => format!("{} {}", tr!("The group was closed."), tr!("Start a group or join one.")),
         "frozen" => format!(
             "{} {}",
             tr!("Another admin froze this device's admin key."),
@@ -502,7 +510,7 @@ mod tests {
             .flat_map(|l| l.split(" |").next().unwrap().split(", "))
             .map(|c| c.trim_matches('`'))
             .collect();
-        assert_eq!(codes.len(), 21, "{codes:?}");
+        assert_eq!(codes.len(), 22, "{codes:?}");
         let mut once = codes.clone();
         once.sort_unstable();
         once.dedup();
@@ -621,6 +629,22 @@ mod tests {
             write_status(&st, &[], 0, ""),
             "cbb dev\nNot in a group. Run cbb new here to start one, or cbb pair to join one.\n"
         );
+        // Why the last group was over comes first.
+        for (code, says) in
+            [("removed", "This device was removed from the group.\n"), ("group_closed", "The group was closed.\n")]
+        {
+            let why = vec![cbb_core::why::Reason {
+                code: code.into(),
+                level: cbb_core::why::Level::Stop,
+                until_ms: 0,
+                device: String::new(),
+                devices: vec![],
+                value: String::new(),
+                detail: String::new(),
+            }];
+            let w = write_status(&Status { why, ..st.clone() }, &[], 0, "");
+            assert!(w.contains(&format!("cbb dev\n{says}Not in a group. Run cbb new")), "{w}");
+        }
         let left = Status { left_old_group: true, update: "0.7.0".into(), ..st };
         let w = write_status(&left, &[], 0, "");
         assert!(w.contains("CBB 0.7.0 is available") && w.contains("left its group of CBB 0.6"), "{w}");
@@ -646,7 +670,6 @@ mod tests {
             ..Default::default()
         };
         let w = |st: &Status| write_status(st, &[], now, "");
-        assert!(w(&Status { removed: true, frozen: true, ..base.clone() }).contains("was removed from the group"));
         assert!(w(&Status { frozen: true, ..base.clone() }).contains("froze this computer's admin key"));
         assert!(w(&Status { stop: "full".into(), ..base.clone() }).contains("The group is stopped"));
         assert!(w(&Status { muted: true, ..base.clone() }).contains("until it is unmuted"));

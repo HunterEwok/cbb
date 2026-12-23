@@ -181,7 +181,9 @@ public nonisolated struct Cbb_Api_V1_EngineStatusResult: @unchecked Sendable {
     set {_uniqueStorage()._awayOn = newValue}
   }
 
-  /// Why copies do not flow, most severe first; empty when all is well.
+  /// Why copies do not flow, most severe first; empty when all is well. In
+  /// no group: why the last one was over for this device (removed,
+  /// group_closed), else empty.
   public var why: [Cbb_Api_V1_Why] {
     get {_storage._why}
     set {_uniqueStorage()._why = newValue}

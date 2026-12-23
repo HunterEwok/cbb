@@ -14,6 +14,7 @@ use cbb_core::bus::message::{Carries, Mac};
 use cbb_core::bus::node::{Role as BusRole, StopReason};
 
 use super::Setup;
+use super::disk::Over;
 
 /// What the devices are called: another device by the name the group owner
 /// gave it, this one by its own.
@@ -247,8 +248,16 @@ fn reason(code: &str, level: Level) -> api::Why {
     api::Why { code: code.into(), level: level as i32, ..Default::default() }
 }
 
-pub fn not_in_group() -> api::Why {
-    reason("not_in_group", Level::Stop)
+const REMOVED: &str = "removed";
+const CLOSED: &str = "group_closed";
+
+/// Why this device is in its last group no longer.
+pub fn over(over: Over) -> api::Why {
+    let code = match over {
+        Over::Removed => REMOVED,
+        Over::Closed => CLOSED,
+    };
+    reason(code, Level::Stop)
 }
 
 /// The group stopped on this device by an error. A key that is lost has a
@@ -305,7 +314,8 @@ pub fn why(m: &Member<'_>, now: u64, names: &Names, net: &Network) -> Vec<api::W
     let mut here = if near_any { Vec::new() } else { nobody(m, now, net) };
     here.extend(no_proof(net, Level::Stop).filter(|_| !near_any));
     match m.waiting() {
-        Some(Waiting::Stopped(StopReason::Removed)) => return vec![reason("removed", Level::Stop)],
+        Some(Waiting::Stopped(StopReason::Removed)) => return vec![reason(REMOVED, Level::Stop)],
+        Some(Waiting::Stopped(StopReason::GroupClosed)) => return vec![reason(CLOSED, Level::Stop)],
         Some(Waiting::Stopped(r)) => {
             return vec![api::Why { detail: r.name().to_owned(), ..reason("stopped", Level::Stop) }];
         }

@@ -73,7 +73,9 @@ typedef struct _cbb_api_v1_EngineStatusResult {
     bool has_standing;
     cbb_api_v1_Standing standing;
     bool away_on;
-    /* Why copies do not flow, most severe first; empty when all is well. */
+    /* Why copies do not flow, most severe first; empty when all is well. In
+ no group: why the last one was over for this device (removed,
+ group_closed), else empty. */
     pb_size_t why_count;
     struct _cbb_api_v1_Why *why;
     /* The newest signed release the group passed around, when this device

@@ -18,13 +18,14 @@ use std::time::{Duration, Instant};
 use cbb_api::v1::{self as api, engine_hello_result::Role, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::command::{Order, Outcome, Set, Switch};
-use cbb_core::bus::member::About;
-use cbb_core::bus::member::Event;
+use cbb_core::bus::member::{About, Event, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::message::Carries;
+use cbb_core::bus::node::StopReason;
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 use cbb_core::mailbox::address::Address as Where;
 use cbb_engine::cpb::content::Shelf;
+use cbb_engine::cpb::disk::Over;
 use cbb_engine::cpb::{Command, Commander, Cpb, Door, Place, Setup, Start};
 use cbb_engine::error::Details;
 use cbb_engine::state::{Stateful, Timing};
@@ -43,6 +44,7 @@ struct Around(
     Arc<Mutex<Vec<(Commander, Command)>>>,
     Arc<Mutex<Option<api::Error>>>,
     Arc<Mutex<AsHub>>,
+    Arc<Mutex<Option<Over>>>,
 );
 
 /// The hub setting of the device, the entries its server got, and its error.
@@ -110,10 +112,15 @@ impl Place for Around {
         Ok(())
     }
 
-    fn forget_group(&self) -> Result<(), api::Error> {
+    fn over(&self) -> Option<Over> {
+        *self.4.lock().unwrap()
+    }
+
+    fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
         if let Some(e) = self.2.lock().unwrap().take() {
             return Err(e);
         }
+        *self.4.lock().unwrap() = over;
         *self.0.lock().unwrap() = None;
         Ok(())
     }
@@ -774,6 +781,54 @@ fn leaving_that_fails_may_be_tried_again() {
     let none = error::no_group().code;
     assert_eq!([LEAVE, send("x")].map(|op| a.code(op)), [none.clone(), none]);
     assert!(a.lines.lock().unwrap().iter().any(|l| l == "this device left its group"));
+}
+
+/// The group is closed while the app runs: the device erases it without a
+/// question, and the app hears it and says why until the next group.
+#[test]
+fn a_device_of_a_closed_group_erases_it_by_itself() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    a.events.lock().unwrap().clear();
+    let closure = a.group.closure();
+    a.group.give(HOST, &closure);
+    a.until("the device is in no group", |a| (!a.hello().in_group).then_some(()));
+    a.until("the app hears it", |a| {
+        let events = a.events.lock().unwrap();
+        events.iter().any(|e| *e == E::GroupChanged(api::GroupSnapshotResult::default())).then_some(())
+    });
+    assert_eq!(*a.around.4.lock().unwrap(), Some(Over::Closed));
+    let codes = |w: Vec<api::Why>| w.into_iter().map(|w| w.code).collect::<Vec<_>>();
+    assert_eq!(codes(a.status().why), ["group_closed"]);
+    assert_eq!(a.code(Op::DevicesWhy(api::DevicesWhy {})), "group/none");
+    let shown = a.until("the state of the app says it", |a| {
+        let events = a.events.lock().unwrap();
+        let last = events.iter().rev().find_map(|e| if let E::StateChanged(s) = e { Some(s.clone()) } else { None });
+        last.filter(|s| s.engine.as_ref().unwrap().group.is_empty())
+    });
+    assert_eq!(codes(shown.why), ["group_closed"]);
+    assert!(a.lines.lock().unwrap().iter().any(|l| l == "the group was closed, and this device erased it"));
+    let host = a.group.member(HOST).waiting();
+    assert_eq!(host, Some(Waiting::Stopped(StopReason::GroupClosed)), "the host stays in it");
+}
+
+/// The disk refuses to erase the group that is over: the app says the error,
+/// and the person leaves the group by hand.
+#[test]
+fn a_group_that_is_over_and_not_erased_says_so() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    let full = api::Error { details: "ENOSPC".into(), ..error::failed("records/unsaved", "The disk is full.") };
+    *a.around.2.lock().unwrap() = Some(full.clone());
+    let closure = a.group.closure();
+    a.group.give(HOST, &closure);
+    let bug = a.until("the error is told", |a| {
+        a.events.lock().unwrap().iter().find_map(|e| if let E::EngineBug(b) = e { Some(b.clone()) } else { None })
+    });
+    assert_eq!((bug.code, bug.details), (full.code, full.details));
+    assert!(a.hello().in_group);
+    a.call(LEAVE).unwrap();
+    assert!(!a.hello().in_group);
 }
 
 /// The way out of a group whose records do not open.

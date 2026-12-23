@@ -18,7 +18,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use cpb::device::names::{Role, StopReason};
+use cpb::device::names::{RecordKind, Role, StopReason};
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
@@ -142,6 +142,11 @@ pub enum Event {
     Entry,
     /// The settings of the group are others now: see [`Member::settings`].
     Settings,
+    /// The group is over for this device for good: it was removed, or the
+    /// group is closed. The record that says so was read back, so everything
+    /// the device keeps of the group can go (api.md 3.4 of the bus). The host
+    /// of a closed group stays in it and never says this.
+    Over(StopReason),
     /// Something did not work and nobody asked for it, so nobody has its
     /// error yet.
     Problem(Error),
@@ -252,6 +257,9 @@ pub struct Member<'m> {
     /// When a failed write of the local secret is tried again, and when who
     /// got it is written.
     local_again: Option<u64>,
+    /// Why the group is over, until its record is read back, and when to
+    /// look.
+    ending: Option<(u64, StopReason)>,
     note_at: Option<u64>,
     /// This device leaves the group: it takes and gives nothing more.
     leaving: bool,
@@ -303,6 +311,7 @@ impl<'m> Member<'m> {
             away,
             wall: None,
             local_again: None,
+            ending: None,
             note_at: None,
             leaving: false,
         };
@@ -811,6 +820,7 @@ impl<'m> Member<'m> {
             self.turn_on_when_due(now);
             self.local_secret(now);
             self.hubs(now);
+            self.end(now);
             if self.clip.tick(now)
                 && let Some(h) = self.clip.held()
             {
@@ -827,6 +837,21 @@ impl<'m> Member<'m> {
                 return Ok(self.deadline(now, bus));
             }
         }
+    }
+
+    /// Reads back why the group is over, and says it once it is there.
+    fn end(&mut self, now: u64) {
+        let Some((_, reason)) = self.ending.take_if(|(at, _)| *at <= now) else { return };
+        let kind = if reason == StopReason::Removed { RecordKind::Removed } else { RecordKind::GroupClosure };
+        let name = RecordName::Bus { kind: kind.value(), index: 0 };
+        let kept = self.node.records().load();
+        let error = match kept.map(|all| all.iter().any(|(n, _)| *n == name)) {
+            Ok(true) => return self.events.push_back(Event::Over(reason)),
+            Ok(false) => RecordError { code: 0, doing: "read back" },
+            Err(e) => e,
+        };
+        self.ending = Some((now.saturating_add(MAX_AGAIN_MS), reason));
+        self.problem(Error::Record { name, error });
     }
 
     /// The devices messages go to now.
@@ -853,7 +878,9 @@ impl<'m> Member<'m> {
         let local = self.local_again.or_else(|| self.local.deadline().into_iter().chain(self.note_at).min());
         let local = local.filter(|_| !stopped);
         let fetches = self.fetches.iter().filter_map(Fetch::due);
+        let ending = self.ending.map(|(at, _)| at);
         others
+            .chain(ending)
             .chain(fetches)
             .chain(bus)
             .chain(self.clip.deadline())
@@ -1009,6 +1036,9 @@ impl<'m> Member<'m> {
                 self.waiting = Some(Waiting::Stopped(reason));
                 self.node.turn_off();
                 self.events.push_back(Event::Standing);
+                if matches!(reason, StopReason::Removed | StopReason::GroupClosed) {
+                    self.ending = Some((now, reason));
+                }
             }
             Happened::Unsent(token, _) => {
                 // The node has said why in the log. The transfer ended with

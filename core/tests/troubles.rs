@@ -7,10 +7,12 @@
 #[allow(dead_code, reason = "the tests of bus.rs use the rest of it")]
 mod group;
 
-use cbb_core::bus::member::Waiting;
+use cbb_core::bus::error::Error;
+use cbb_core::bus::member::{Event, Waiting};
+use cbb_core::bus::records::{RecordError, RecordName, Records};
 use cbb_core::bus::switch::Off;
 use cbb_core::bus::transport::Flying;
-use cpb::device::names::StopReason;
+use cpb::device::names::{RecordKind, StopReason};
 use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO};
 
 const MINUTE: u64 = 60_000;
@@ -512,4 +514,40 @@ fn a_change_of_the_group_survives_any_record_that_fails_once() {
             reaches(&mut g, ONE, HOST);
         }
     }
+}
+
+/// A device says that its group is over only once the record of it is read
+/// back from the disk, and once in each run: what it keeps of the group may
+/// go then. The host of a closed group never says it.
+#[test]
+fn the_group_is_over_once_the_record_of_it_is_read_back() {
+    let over = |g: &mut Group, d: usize| -> Vec<Event> {
+        let events = std::mem::take(&mut g.events[d]);
+        events.into_iter().filter(|e| matches!(e, Event::Over(_) | Event::Problem(_))).collect()
+    };
+    let closed = RecordName::Bus { kind: RecordKind::GroupClosure.value(), index: 0 };
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.records[TWO].lose(Some(closed));
+    let closure = g.closure();
+    g.give(HOST, &closure);
+    g.pass(10_000);
+    assert_eq!(over(&mut g, ONE), [Event::Over(StopReason::GroupClosed)]);
+    assert_eq!(over(&mut g, HOST), []);
+    let lost = Error::Record { name: closed, error: RecordError { code: 0, doing: "read back" } };
+    assert_eq!(over(&mut g, TWO), [Event::Problem(lost)]);
+    assert_eq!(g.member(TWO).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)));
+    // The record is there after all, as on a disk that answers again.
+    let there = g.records[ONE].load().unwrap().into_iter().find(|(n, _)| *n == closed).unwrap().1;
+    g.records[TWO].lose(None);
+    g.records[TWO].write(closed, false, &there).unwrap();
+    g.pass(2 * MINUTE);
+    assert_eq!(over(&mut g, TWO), [Event::Over(StopReason::GroupClosed)]);
+    assert_eq!(over(&mut g, ONE), [], "once");
+    // The power went before the device erased the group.
+    for d in [HOST, ONE] {
+        g.start(d).unwrap();
+        g.settle();
+    }
+    assert_eq!(over(&mut g, ONE), [Event::Over(StopReason::GroupClosed)]);
+    assert_eq!(over(&mut g, HOST), []);
 }

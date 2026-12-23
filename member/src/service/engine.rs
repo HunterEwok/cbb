@@ -14,7 +14,7 @@ use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
 use cbb_core::bus::message::Carries;
-use cbb_engine::cpb::disk::{Disk, FOLDER};
+use cbb_engine::cpb::disk::{Disk, FOLDER, Over};
 use cbb_engine::cpb::{Command, Commander, Cpb, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
@@ -74,8 +74,12 @@ impl Place for Around {
         })
     }
 
-    fn forget_group(&self) -> Result<(), api::Error> {
-        self.service()?.forget_group()
+    fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
+        self.service()?.forget_group(over)
+    }
+
+    fn over(&self) -> Option<Over> {
+        Disk::over(&self.0.upgrade()?.state_dir)
     }
 
     fn notices(&self) -> Vec<api::Notice> {
@@ -299,8 +303,8 @@ impl Service {
     /// Forgets the group: its records, and what this computer kept of it.
     /// Remote paste and the quick actions turn off, since they were allowed to
     /// the devices of the group that is left; the other settings stay.
-    fn forget_group(&self) -> Result<(), api::Error> {
-        Disk::erase(&self.state_dir)?;
+    fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
+        Disk::erase(&self.state_dir, over)?;
         self.forget_networks();
         self.refusals.clear();
         if let Err(e) = self.hub.erase() {

@@ -23,11 +23,11 @@ use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::announces;
 use cbb_core::certs::{new_key, self_signed, signing_key};
 use cbb_core::tls::{self, Session};
-use cbb_engine::cpb::disk::{Disk, Unopened, Vault, Wrapped};
+use cbb_engine::cpb::disk::{Disk, Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::lan::{Home, tls_clock};
 use cbb_engine::cpb::{Cpb, Place, Setup, Start};
 use cbb_engine::{Answer, Engine, error};
-use group::{Group, HOST, ONE, TWO};
+use group::{Change, EPOCH, Group, HOST, ONE, TWO};
 use zeroize::Zeroizing;
 
 /// How long a test waits for what it expects at most.
@@ -83,8 +83,12 @@ impl Place for Around {
         Ok(())
     }
 
-    fn forget_group(&self) -> Result<(), api::Error> {
-        Disk::erase(&self.dir)
+    fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
+        Disk::erase(&self.dir, over)
+    }
+
+    fn over(&self) -> Option<Over> {
+        Disk::over(&self.dir)
     }
 }
 
@@ -111,10 +115,14 @@ impl Device {
     }
 
     fn of(tag: &str, device: usize, phone: bool) -> Device {
+        Device::with(tag, device, phone, &Group::new())
+    }
+
+    /// The device as `g` has it.
+    fn with(tag: &str, device: usize, phone: bool, g: &Group) -> Device {
         let dir = std::env::temp_dir().join(format!("cbb-engine-lan-{tag}-{device}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let g = Group::new();
         let mut disk = Disk::create(&dir, &File).unwrap();
         for (name, bytes) in g.records[device].clone().load().unwrap() {
             disk.write(name, true, &bytes).unwrap();
@@ -501,9 +509,9 @@ fn a_group_that_ended_has_no_connection() {
     let _said = give(at_host, &Group::new().closure());
     let gone = |d: &Device, at: SocketAddr| {
         until("the port is closed", &[&host, d], || TcpStream::connect(at).is_err());
-        assert!(!d.sees(&host));
-        let e = d.engine.as_ref().unwrap().call(Op::HostListen(api::HostListen { port: 0 })).unwrap_err();
-        assert!(e.details.contains("the group stopped"), "{e:?}");
+        let call = |op| d.engine.as_ref().unwrap().call(op).unwrap_err().code;
+        until("the group is erased", &[&host, d], || call(Op::HostListen(api::HostListen { port: 0 })) == "group/none");
+        assert!(host.engine.as_ref().unwrap().hello(&Default::default()).in_group, "the host stays");
     };
     gone(&one, at_one);
     let two = Device::new("ended", TWO);
@@ -604,4 +612,60 @@ fn a_device_that_met_nobody_for_weeks_says_so() {
     one.found("host", host.listen());
     meet(&[&host, &one]);
     assert!(waits(&one).is_empty());
+}
+
+/// The host removed a device, or its group was closed, while the device was
+/// off. It hears of it from the host over the network, erases the group by
+/// itself, and says why, also after a start.
+#[test]
+fn a_device_whose_group_is_over_erases_it() {
+    for (tag, over, code) in [("removed", Over::Removed, "removed"), ("closed", Over::Closed, "group_closed")] {
+        // The group owner did it at the host, with every other device off.
+        let mut g = Group::new();
+        if over == Over::Removed {
+            // The bus approves nothing before the first change of the key.
+            g.owner(Change::Keys(EPOCH + 1)).unwrap();
+            let id = g.ids[ONE];
+            g.owner(Change::Remove(id)).unwrap();
+        } else {
+            g.start(HOST).unwrap();
+            let closure = g.closure();
+            g.give(HOST, &closure);
+            g.settle();
+            g.stop(HOST);
+        }
+        let host = Device::with(tag, HOST, false, &g);
+        let mut one = Device::with(tag, ONE, false, &Group::new());
+        let hello = |d: &Device| d.engine.as_ref().unwrap().hello(&api::EngineHello::default());
+        assert!(hello(&one).in_group);
+        one.found("host", host.listen());
+        until("the device erases the group", &[&host, &one], || !hello(&one).in_group);
+        let files = |d: &Device| {
+            let all = std::fs::read_dir(d.dir.join("bus")).unwrap().map(|f| f.unwrap().file_name());
+            let mut all: Vec<_> = all.collect();
+            all.sort();
+            all
+        };
+        let whys = |d: &Device| {
+            let R::EngineStatus(s) = d.call(Op::EngineStatus(api::EngineStatus {})) else { panic!("no status") };
+            s.why.into_iter().map(|w| w.code).collect::<Vec<_>>()
+        };
+        // The status waits until it is erased.
+        assert_eq!(whys(&one), [code]);
+        assert_eq!(files(&one), ["key.json", "lock"]);
+        let key = std::fs::read_to_string(one.dir.join("bus/key.json")).unwrap();
+        assert!(!key.contains("wrapped") && !key.contains("open"), "no key is left: {key}");
+        until("the place hears it", &[&host, &one], || one.exchanges.lock().unwrap().last() == Some(&false));
+        assert_eq!(
+            one.engine.as_ref().unwrap().call(Op::GroupLeave(Default::default())).unwrap_err().code,
+            "group/none"
+        );
+        one.off();
+        assert!(Disk::open(&one.dir, &File).unwrap().is_none());
+        assert_eq!(Disk::over(&one.dir), Some(over));
+        // It goes with the next group.
+        drop(Disk::create(&one.dir, &File).unwrap());
+        assert_eq!(Disk::over(&one.dir), None);
+        assert!(hello(&host).in_group, "the host stays in a group that is closed");
+    }
 }

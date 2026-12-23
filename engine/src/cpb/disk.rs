@@ -141,8 +141,19 @@ enum How {
     Wrapped(Wrapped),
     /// As it is.
     Open(#[serde(serialize_with = "b64::serialize", deserialize_with = "unwrapped")] Zeroizing<Vec<u8>>),
-    /// The group is being erased.
-    Erased,
+    /// The group is being erased, or is: then the folder has this alone, for
+    /// as long as the device says why.
+    Erased { over: Option<Over> },
+}
+
+/// Why a group is over for a device that did not leave it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Over {
+    /// The group owner removed the device.
+    Removed,
+    /// The group owner closed the group.
+    Closed,
 }
 
 fn unwrapped<'de, D: Deserializer<'de>>(d: D) -> Result<Zeroizing<Vec<u8>>, D::Error> {
@@ -312,8 +323,8 @@ impl Disk {
                 let key = vault.unwrap(&w).map_err(|e| unopened(&w.by, e))?;
                 (key, Some(w.by))
             }
-            How::Erased => {
-                finish(&folder)?;
+            How::Erased { over } => {
+                finish(&folder, over)?;
                 return Ok(None);
             }
         };
@@ -325,7 +336,7 @@ impl Disk {
         disk.names = index.lines().map(str::to_owned).collect();
         if disk.names.is_empty() {
             // A group that was never there: its first record was cut short.
-            erase(&disk.folder)?;
+            erase(&disk.folder, None)?;
             return Ok(None);
         }
         disk.loaded = Some(disk.read_all()?);
@@ -376,14 +387,25 @@ impl Disk {
 
     /// Erases the group in `dir`, also one that does not open. Nobody may
     /// have it open: that is `records/in_use`. One cut short goes on at the
-    /// next start.
-    pub fn erase(dir: &Path) -> Result<(), api::Error> {
+    /// next start. `over` stays there for [`Disk::over`] until the device
+    /// comes into another group; None: the device left by itself.
+    pub fn erase(dir: &Path, over: Option<Over>) -> Result<(), api::Error> {
         let folder = dir.join(FOLDER);
         if fs::symlink_metadata(&folder).is_err_and(|e| e.kind() == ErrorKind::NotFound) {
             return Ok(());
         }
         let _held = lock(&folder)?;
-        erase(&folder)
+        erase(&folder, over)
+    }
+
+    /// Why the last group in `dir` was over for this device; None when it left
+    /// by itself, was in none, or is in one.
+    pub fn over(dir: &Path) -> Option<Over> {
+        let kept = read(&dir.join(FOLDER).join(KEY)).ok()??;
+        match serde_json::from_slice::<KeyFile>(&kept).ok()?.key {
+            How::Erased { over } => over,
+            _ => None,
+        }
     }
 
     fn write_key(&self, how: How) -> Result<(), api::Error> {
@@ -433,18 +455,25 @@ fn write_key(folder: &Path, how: How) -> Result<(), api::Error> {
 
 /// Erases the group of `folder`: first the key, without which nothing here
 /// opens.
-fn erase(folder: &Path) -> Result<(), api::Error> {
-    if write_key(folder, How::Erased).is_err() {
+fn erase(folder: &Path, over: Option<Over>) -> Result<(), api::Error> {
+    if write_key(folder, How::Erased { over }).is_err() {
         // A full disk takes no mark, and lets the key go.
         let key = folder.join(KEY);
         whole::remove(&key).map_err(|e| files_error("remove", &key, &e))?;
+        // Now it has room.
+        sweep(folder, |_| false)?;
+        write_key(folder, How::Erased { over })?;
     }
-    finish(folder)
+    finish(folder, over)
 }
 
-/// Removes what an erased group left; its mark goes last.
-fn finish(folder: &Path) -> Result<(), api::Error> {
+/// Removes what an erased group left; its mark goes last, and stays when it
+/// has something to say.
+fn finish(folder: &Path, over: Option<Over>) -> Result<(), api::Error> {
     sweep(folder, |_| false)?;
+    if over.is_some() {
+        return Ok(());
+    }
     let mark = folder.join(KEY);
     whole::remove(&mark).map_err(|e| files_error("remove", &mark, &e))
 }
@@ -734,11 +763,11 @@ mod tests {
         assert!(dir.open().unwrap().is_none());
         // The mark of the erasing came, the rest did not.
         dir.group();
-        dir.open().unwrap().unwrap().write_key(How::Erased).unwrap();
+        dir.open().unwrap().unwrap().write_key(How::Erased { over: None }).unwrap();
         assert!(dir.open().unwrap().is_none());
         assert_eq!(dir.files(), ["lock"]);
         dir.group();
-        Disk::erase(&dir.0).unwrap();
+        Disk::erase(&dir.0, None).unwrap();
         assert_eq!(dir.files(), ["lock"]);
         assert!(dir.open().unwrap().is_none());
     }

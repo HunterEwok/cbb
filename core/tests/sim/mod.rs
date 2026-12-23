@@ -15,6 +15,7 @@ use cbb_core::bus::clip::Times;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::member::{Event, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
+use cbb_core::bus::records::MemoryRecords;
 use cbb_core::bus::switch::Off;
 use cbb_core::bus::transport::Flying;
 use cbb_core::random::testing::Repeats;
@@ -146,6 +147,8 @@ struct World<'m> {
     /// The devices whose disk is full now.
     full: [bool; 4],
     removed: [bool; 4],
+    /// Why the group is over for a device that erased it.
+    over: [Option<StopReason>; 4],
     /// The closure of the group, once its owner signed it.
     closure: Option<Vec<u8>>,
     /// What the owner began and did not finish.
@@ -187,6 +190,7 @@ impl<'m> World<'m> {
             due: [None; 4],
             full: [false; 4],
             removed: [false; 4],
+            over: [None; 4],
             closure: None,
             change: None,
             epoch: EPOCH,
@@ -257,7 +261,8 @@ impl<'m> World<'m> {
     }
 
     fn waiting(&self, d: usize) -> Option<Waiting> {
-        self.g.members[d].as_ref().and_then(|m| m.waiting())
+        let here = self.g.members[d].as_ref().and_then(|m| m.waiting());
+        self.over[d].map(Waiting::Stopped).or(here)
     }
 
     /// One trouble, or something a person does.
@@ -374,6 +379,10 @@ impl<'m> World<'m> {
     /// anywhere.
     fn start(&mut self, d: usize) -> Result<(), String> {
         self.stop(d);
+        if self.over[d].is_some() {
+            // It is in no group.
+            return Ok(());
+        }
         self.g.records[d].light();
         if d == HOST && !self.finish()? {
             return Ok(());
@@ -567,8 +576,12 @@ impl<'m> World<'m> {
                 self.flying.insert((at, self.flown), m);
             }
         }
+        let mut over = None;
         if let Some(m) = self.g.members[d].as_mut() {
             while let Some(e) = m.event() {
+                if let Event::Over(reason) = e {
+                    over = Some(reason);
+                }
                 let problem = matches!(e, Event::Problem(_));
                 if problem && !self.full[d] && !self.g.records[d].dark() {
                     return Err(format!("{} has a problem, and nothing is wrong with its disk: {e:?}", NAMES[d]));
@@ -580,6 +593,28 @@ impl<'m> World<'m> {
             self.tell(format!("the power of {} went", NAMES[d]));
             self.stop(d);
         }
+        over.map_or(Ok(()), |reason| self.erase(d, reason))
+    }
+
+    /// The group is over for a device: it erases what it keeps of it, unless
+    /// the power goes before that; then it says so again after its start.
+    fn erase(&mut self, d: usize, reason: StopReason) -> Result<(), String> {
+        let right = match reason {
+            StopReason::Removed => self.removed[d],
+            StopReason::GroupClosed => d != HOST && self.closure.is_some(),
+            _ => false,
+        };
+        if !right {
+            return Err(format!("{} would erase its group: {reason:?}", NAMES[d]));
+        }
+        self.stop(d);
+        if self.random.of(30) {
+            self.tell(format!("the power of {} goes before it erases its group", NAMES[d]));
+            return Ok(());
+        }
+        self.tell(format!("{} erases its group: {reason:?}", NAMES[d]));
+        self.g.records[d] = MemoryRecords::default();
+        self.over[d] = Some(reason);
         Ok(())
     }
 
@@ -643,7 +678,8 @@ impl<'m> World<'m> {
             self.stop(HOST);
         }
         for d in ALL {
-            if !self.on(d) {
+            // One may lose its power once more before it erases its group.
+            while !self.on(d) && self.over[d].is_none() {
                 self.start(d)?;
             }
             self.act(d, |m, now| m.turn(now, None))?;
@@ -660,6 +696,11 @@ impl<'m> World<'m> {
         if ALL.iter().any(|d| self.removed[*d] && matches!(self.waiting(*d), None | Some(Waiting::Host))) {
             self.pass(2 * self.session)?;
         }
+        for d in ALL {
+            while !self.on(d) && self.over[d].is_none() {
+                self.start(d)?;
+            }
+        }
         Ok(())
     }
 
@@ -669,7 +710,7 @@ impl<'m> World<'m> {
     /// This exception goes once the bus answers again (docs/bus.md,
     /// "Joining the exchange").
     fn apart(&mut self, a: usize, b: usize) -> bool {
-        if a == b || a == HOST || b == HOST {
+        if a == b || a == HOST || b == HOST || !self.on(a) || !self.on(b) {
             return false;
         }
         let mut of = |d: usize| {
@@ -693,7 +734,7 @@ impl<'m> World<'m> {
         self.pass(MINUTE / 2)?;
         let mut all = true;
         for d in ALL {
-            let has = self.g.shown(d).is_some_and(|t| t == last);
+            let has = self.on(d) && self.g.shown(d).is_some_and(|t| t == last);
             if has != there.contains(&d) && (has || !apart[d]) {
                 return Err(format!("{} has the last copy: {has}", NAMES[d]));
             }
@@ -711,12 +752,19 @@ impl<'m> World<'m> {
         }
         let mut there = vec![];
         for d in ALL {
+            if let Some(reason) = self.over[d] {
+                let right = if reason == StopReason::Removed { self.removed[d] } else { closed };
+                if !right || self.on(d) {
+                    return Err(format!("{} erased its group: {reason:?}", NAMES[d]));
+                }
+                continue;
+            }
             let (is, standing) = (self.waiting(d), self.g.member(d).standing());
             let slept = self.epoch - standing.group.0;
             let asleep = slept > KEPT_EPOCHS;
             let right = match is {
-                Some(Waiting::Stopped(StopReason::GroupClosed)) => closed,
-                Some(Waiting::Stopped(StopReason::Removed)) => self.removed[d],
+                // Every other device erased the group.
+                Some(Waiting::Stopped(StopReason::GroupClosed)) => closed && d == HOST,
                 // It slept through too many keys. The host tells a device of
                 // the group so, and one that it removed since gets no word
                 // (format 7.6 of the bus); the host of a closed group knows

@@ -909,7 +909,9 @@ pub struct EngineStatusResult {
     pub standing: ::core::option::Option<Standing>,
     #[prost(bool, tag = "5")]
     pub away_on: bool,
-    /// Why copies do not flow, most severe first; empty when all is well.
+    /// Why copies do not flow, most severe first; empty when all is well. In
+    /// no group: why the last one was over for this device (removed,
+    /// group_closed), else empty.
     #[prost(message, repeated, tag = "6")]
     pub why: ::prost::alloc::vec::Vec<Why>,
     /// The newest signed release the group passed around, when this device

@@ -71,6 +71,14 @@ pub fn not_admin() -> api::Error {
     refused("rights/not_admin", "Only the main device or an admin can do this.")
 }
 
+/// The code of [`closed`].
+pub const CLOSED: &str = "engine/closed";
+
+/// The engine is closed, and with it the group.
+pub fn closed() -> api::Error {
+    refused(CLOSED, "The engine stopped.")
+}
+
 /// The device is in no group.
 pub fn no_group() -> api::Error {
     refused("group/none", "This device is in no group.")

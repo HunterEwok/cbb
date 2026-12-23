@@ -365,7 +365,7 @@ impl Shelf {
         let (done, came) = channel();
         let basket = self.basket(items.clone(), done).map_err(|e| bus_error(&e))?;
         ask(items, Box::new(basket))?;
-        let blob = came.recv().map_err(|_| error::refused("engine/closed", "The engine stopped."))?;
+        let blob = came.recv().map_err(|_| error::closed())?;
         blob.map(Some).map_err(|e| bus_error(&e))
     }
 
