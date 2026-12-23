@@ -1486,6 +1486,7 @@ jobs:
           if ((letsIn "$hub\run") -ne 'BUILTIN\Administrators, NT AUTHORITY\SYSTEM, NT SERVICE\cbb, NT SERVICE\cbb-hub') { throw "$hub\run lets in $(letsIn "$hub\run")" }
           for ($i = 0; $i -lt 20 -and -not (Test-Path "$hub\run\hub.sock"); $i++) { Start-Sleep -Milliseconds 500 }
           if (-not (Test-Path "$hub\run\hub.sock")) { Get-Content "$hub\logs\server.log"; throw 'the server of the hub does not listen' }
+          & .github/hubsocket.ps1 "$hub\run\hub.sock"
           if ((Get-NetFirewallRule -Name cbb-hub-closed).Action -ne 'Block') { throw 'the server of the hub may connect to others' }
           $cbb = "$env:ProgramFiles\cbb\cbb.exe"
           # The tray app, with its sign-in entry and Start menu shortcut.

@@ -7,12 +7,13 @@
     python3 .github/hubserver.py SOCKET refused
 
 The first starts a server on a free port of the loopback address, checks that
-it answers there, and has it erase its folder; with "closed" the server must
-say that the files of others are out of its reach. The second checks that a
-user other than the service's gets nothing. The frames are those of
-docs/mailbox-hub.md.
+it answers there with the key it named, and has it erase its folder; with
+"closed" the server must say that the files of others are out of its reach.
+The second checks that a user other than the service's gets nothing. The
+frames are those of docs/mailbox-hub.md.
 """
 
+import hashlib
 import socket
 import ssl
 import struct
@@ -48,6 +49,24 @@ def say(s, body):
     s.sendall(struct.pack(">I", len(body)) + body)
 
 
+def public_key(cert):
+    """The SubjectPublicKeyInfo of a certificate in DER (RFC 5280, 4.1)."""
+
+    def element(at):
+        """Where the content of the element at `at` begins, and its end."""
+        size, begin = cert[at + 1], at + 2
+        if size & 0x80:
+            begin += size & 0x7F
+            size = int.from_bytes(cert[at + 2 : begin], "big")
+        return begin, begin + size
+
+    at = element(element(0)[0])[0]  # Certificate, TBSCertificate
+    # The version, the serial number, the algorithm, the issuer, the dates and the name.
+    for _ in range(6):
+        at = element(at)[1]
+    return cert[at : element(at)[1]]
+
+
 def refused(path):
     try:
         s = connect(path)
@@ -71,16 +90,16 @@ def served(path, closed):
     port = struct.unpack(">H", ready[5:7])[0]
     if closed and ready[-2:] != b"\x03\x01":
         sys.exit("the server is not closed to the files of others")
-    with socket.create_connection(("127.0.0.1", port), 60) as tcp:
-        # The Mac's own Python has no TLS 1.3, and the server nothing else.
-        if ssl.HAS_TLSv1_3:
-            ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
-            with ctx.wrap_socket(tcp) as tls:
-                print(f"serves on port {port} with {tls.version()}")
-        else:
-            print(f"serves on port {port}")
+    # The Mac's own Python has no TLS 1.3, and the server nothing else.
+    if ssl.HAS_TLSv1_3:
+        # A device knows a hub by the hash of its key, not by a CA.
+        cert = ssl.PEM_cert_to_DER_cert(ssl.get_server_certificate(("127.0.0.1", port), timeout=60))
+        if hashlib.sha256(public_key(cert)).digest() != ready[10:42]:
+            sys.exit(f"another server answers on port {port}")
+        print(f"serves on port {port} with its key")
+    else:
+        socket.create_connection(("127.0.0.1", port), 60).close()
+        print(f"serves on port {port}")
     s.shutdown(socket.SHUT_WR)
     while s.recv(4096):
         pass
