@@ -465,9 +465,9 @@ All notable changes to cbb are documented in this file. The format follows
   Android builds resolve every dependency to the versions in their lock files
   (`gradle.lockfile`), and their verification metadata covers the parent POMs and BOMs read
   with an empty Gradle cache.
-- Dependencies: rustls 0.23.48, sha2 0.11.3, slh-dsa 0.2.0 (the version the bus pins), hpke
+- Dependencies: rustls 0.23.49, sha2 0.11.3, slh-dsa 0.2.0 (the version the bus pins), hpke
   0.15.3, ml-kem 0.3.8, crypto-bigint 0.7.12, getrandom 0.4.4, serde 1.0.230, libc 0.2.192,
-  mdns-sd 0.22.1, if-addrs 0.16.0, socket2 0.6.7, windows 0.101.0 and windows-sys 0.101.0 (Rust);
+  mdns-sd 0.23.0, if-addrs 0.16.0, socket2 0.6.7, windows 0.101.0 and windows-sys 0.101.0 (Rust);
   Gradle 9.9.4, Compose BOM 2026.12.00, Firebase BOM 35.3.0, Roborazzi 1.82.0 and org.json
   20261213 for the Android apps; swift-protobuf 1.43.0, whose generator writes the iPhone kit's
   API types again; protobuf 7.37.0 and grpcio-tools 1.86.1 for the API generators; cryptography
