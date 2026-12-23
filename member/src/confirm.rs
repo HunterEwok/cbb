@@ -843,15 +843,13 @@ mod mac {
 
     use super::{CANCELLED, UNAVAILABLE};
     use crate::error::{Error, Result};
+    use crate::sekey::CFDictionaryCallBacks;
 
     type OSStatus = i32;
     type AuthorizationRef = *mut c_void;
     type CFTypeRef = *const c_void;
     type CFStringRef = CFTypeRef;
     type CFDictionaryRef = CFTypeRef;
-
-    #[repr(C)]
-    struct CFDictionaryCallBacks([usize; 6]);
 
     #[repr(C)]
     struct AuthorizationItem {

@@ -3263,9 +3263,6 @@ apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift testTheSharedGroupHoldsNoSigni
 apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift testTheVaultRegistersOnlyWhatChanged D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
 apps/ios/CBBTests/AppModelTests.swift testLeavingARemovedPhonesGroupForgetsItsPush D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
 apps/ios/CBBTests/AppModelTests.swift testTheNotificationOfACopyGoesWithIt D-160: the push registrations, keys and bodies of 0.6 are gone; push on the bus gets tests of its own
-member/src/sekey.rs seals_as_go_does D-160: the service of 0.6 kept its keys in a Mac's Secure Enclave with it; the seal over the bus's records on the disk gets tests of its own
-member/src/sekey.rs the_enclave_signs_and_seals D-160: the service of 0.6 kept its keys in a Mac's Secure Enclave with it; the seal over the bus's records on the disk gets tests of its own
-member/src/sekey.rs refuses_what_does_not_open D-160: the service of 0.6 kept its keys in a Mac's Secure Enclave with it; the seal over the bus's records on the disk gets tests of its own
 apps/ios/CBBKit/Tests/CBBKitTests/DiscoveryTests.swift testTXT D-160: the app no longer reads announcements; the core finds the devices (member/src/discovery/bonjour.rs has its tests)
 apps/ios/CBBKit/Tests/CBBKitTests/DiscoveryTests.swift testBonjourBrowser D-160: the app no longer browses; two_devices_find_each_other of member/src/discovery/bonjour.rs goes through the same system service
 apps/ios/CBBKit/Tests/CBBKitTests/KitEdgesTests.swift testPairingRecords D-160: the TXT records and links of the pairing of 0.6 are gone with the app's own announcements

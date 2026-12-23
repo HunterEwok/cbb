@@ -57,6 +57,7 @@ pub mod pushd;
 mod releases;
 mod remotepaste;
 mod rootless;
+mod sekey;
 mod status_text;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod third_party {

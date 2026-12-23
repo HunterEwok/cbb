@@ -79,8 +79,8 @@ documentation describes them.
 - **11.** **`cbb` in Rust**: Complete on Linux, macOS, Windows, FreeBSD, and OpenWrt. Remaining:
   additional ESP32 boards beyond the Arduino Nano ESP32 (item 15) on the shared `core/`.
 - **13.** **Device keys in hardware**: The helper makes keys and seals secrets in a TPM 2.0 on Linux and
-  Windows (`internal/tpmkey`, untested on a physical Windows PC) and in a Mac's Secure Enclave
-  (`internal/sekey`). Remaining: the service on the bus using them, physical Windows PC testing,
+  Windows (`internal/tpmkey`, untested on a physical Windows PC); on a Mac `cbb` seals secrets with the
+  Secure Enclave itself (`member/src/sekey.rs`). Remaining: the device's key on the bus in hardware, physical Windows PC testing,
   protecting fallback file keys on Linux with `systemd-creds` and on Intel Macs with the system
   keychain, and storing a computer main device's root key in hardware. See
   [Device keys in hardware](#device-keys-in-hardware).
@@ -544,9 +544,11 @@ Current gaps and remaining work:
 
 Partly built (item 13, D-44). Phones keep member, root, and admin keys in the Secure Enclave,
 Android Keystore, OP-TEE (Aurora 5), or HUKS (HarmonyOS). On Linux and Windows computers with TPM 2.0
-and Macs with Apple silicon or a T2 chip the helper makes keys in hardware and seals secrets with
-them (`internal/tpmkey`, `internal/sekey`; Linux installer opens `/dev/tpmrm0` via a systemd drop-in
-in `packaging/linux/install.sh`). The service [on the bus](bus.md#not-built) does not use them yet.
+the helper makes keys in hardware and seals secrets with them (`internal/tpmkey`; Linux installer
+opens `/dev/tpmrm0` via a systemd drop-in in `packaging/linux/install.sh`), on Macs with Apple
+silicon or a T2 chip `cbb` itself (`member/src/sekey.rs`). The service seals the key of its group's
+[records](bus.md#records-on-a-disk) this way; its device key [on the bus](bus.md#not-built) is not in
+hardware yet.
 
 Remaining work:
 

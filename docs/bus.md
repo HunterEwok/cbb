@@ -66,10 +66,11 @@ the state folder of the service or the folder of the app.
   (`cbb_core::bus::sealed`): the letters `cbb`, the version of the format, a nonce and the
   ChaCha20-Poly1305 box, which binds the name of the record.
 - **The key of the folder** is under a key of the system that does not leave the device. An app gives
-  32 bytes of its system's key store (`EngineConfig.folder_key`). A computer's service has its TPM or
-  Secure Enclave seal it, through `cbb-helper`. Where there is neither, the key lies open in
-  `key.json`, which only the service and the system's administrator read; the service's log says
-  why. `keys_in` in the [status](core-api.md) says which it is.
+  32 bytes of its system's key store (`EngineConfig.folder_key`). A computer's service has the
+  hardware seal it (`member/src/vault.rs`): on a Mac the Secure Enclave, which `cbb` uses itself
+  (`member/src/sekey.rs`), on Linux and Windows the TPM, through `cbb-helper`. Where there is neither,
+  or with `CBB_TPM=off`, the key lies open in `key.json`, which only the service and the system's
+  administrator read; the service's log says why. `keys_in` in the [status](core-api.md) says which it is.
 - **A write** goes to a new file, which is synced and takes the place of the old one; then the folder
   is synced. Only then the bus hears that the record is kept. After a power cut the folder has the
   old record or the new one.

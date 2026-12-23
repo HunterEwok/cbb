@@ -789,7 +789,8 @@ Where a device keeps its keys decides what a thief with the device gets: a key i
 copied and used elsewhere until the host removes the device, a key in hardware (the Secure Enclave,
 the Android Keystore with StrongBox or the TEE, a TPM) signs only on that device. The parts below are
 built: `internal/tpmkey`, `internal/sekey` and `internal/attest`, which `cbb-helper` runs for the
-service, and `cbb_core::attest`. The service and the phones do not use them for the bus's keys, and no
+service, `member/src/sekey.rs`, with which `cbb` uses a Mac's Secure Enclave itself, and
+`cbb_core::attest`. The service and the phones do not use them for the bus's keys, and no
 device sends another its proof yet ([On the bus](bus.md#not-built)).
 
 - **Keys in a TPM.** `cbb-helper` makes a key in the TPM 2.0 at `/dev/tpmrm0` when it may open it (the

@@ -11,7 +11,47 @@ type Lines = Arc<Mutex<Vec<String>>>;
 fn hardware(helper: Option<Helper>) -> (Hardware, Lines) {
     let lines = Lines::default();
     let l = lines.clone();
-    (Hardware { helper: helper.map(Arc::new), log: Arc::new(move |s| l.lock().unwrap().push(s.into())) }, lines)
+    let log = Arc::new(move |s: &str| l.lock().unwrap().push(s.into()));
+    (Hardware { enclave: None, off: false, helper: helper.map(Arc::new), log }, lines)
+}
+
+/// A Mac whose enclave is a key of the tests.
+fn mac() -> (Hardware, Lines) {
+    let (h, lines) = hardware(None);
+    (Hardware { enclave: Some(crate::sekey::tests::SOFT), ..h }, lines)
+}
+
+#[test]
+fn the_enclave_keeps_the_key_without_a_helper() {
+    let (h, lines) = mac();
+    let w = h.wrap(&[7; 32]).unwrap().unwrap();
+    assert_eq!(w.by, "secure-enclave");
+    let kept: serde_json::Value = serde_json::from_slice(&w.key).unwrap();
+    assert_eq!(kept.as_object().unwrap().keys().collect::<Vec<_>>(), ["se"], "the key goes nowhere beside its seal");
+    assert_eq!(kept["se"]["v"], 1, "the seal as Go's helper keeps it");
+    assert_eq!(h.unwrap(&w).unwrap().as_slice(), [7; 32]);
+    assert!(lines.lock().unwrap().is_empty(), "nothing to say");
+
+    let mut other = kept.clone();
+    other["se"]["v"] = 2.into();
+    let other = Wrapped { by: w.by.clone(), key: serde_json::to_vec(&other).unwrap() };
+    assert!(h.unwrap(&other).unwrap_err().contains("unknown version"));
+    let (pc, _) = hardware(Some(fake(Lines::default())));
+    assert!(pc.unwrap(&w).unwrap_err().contains("this is no Mac"));
+}
+
+#[test]
+fn a_mac_keeps_the_key_in_a_file_and_says_why() {
+    let (h, lines) = mac();
+    let off = Hardware { off: true, ..h };
+    assert_eq!(off.wrap(&[7; 32]).unwrap(), None);
+    let none =
+        Enclave { seal: |_| Err(crate::error::Error::msg("the Secure Enclave: none")), ..crate::sekey::tests::SOFT };
+    let without = Hardware { enclave: Some(none), off: false, ..off };
+    assert_eq!(without.wrap(&[7; 32]).unwrap(), None);
+    let lines = lines.lock().unwrap();
+    assert!(lines[0].ends_with("lies in a file: CBB_TPM=off"));
+    assert!(lines[1].ends_with("lies in a file: the Secure Enclave: none"), "{lines:?}");
 }
 
 #[test]

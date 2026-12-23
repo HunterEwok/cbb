@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Where a computer keeps the key of its group's records: under a key of the
-//! TPM or the Secure Enclave, through cbb-helper (helper.rs), else in a file
-//! that only the service and the system's administrator read. It also tells
-//! the system to leave the records out of its backups.
+//! Where a computer keeps the key of its group's records: under a key of a
+//! Mac's Secure Enclave (sekey.rs) or of the TPM, through cbb-helper
+//! (helper.rs), else in a file that only the service and the system's
+//! administrator read. It also tells the system to leave the records out of
+//! its backups.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -17,13 +18,17 @@ use zeroize::Zeroizing;
 
 use crate::control::Header;
 use crate::helper::Helper;
+use crate::sekey::{self, Enclave};
 
 /// The answer may wait for the first start of the helper, and for a TPM that
 /// is slow.
 const PATIENCE: Duration = Duration::from_secs(60);
 
+/// `off` keeps a new key in a file, not in the hardware.
+const HARDWARE_ENV: &str = "CBB_TPM";
+
 /// A secret of the helper's operations `seal` and `unseal`, or what the
-/// hardware sealed it in (Go's helper.Sealed).
+/// hardware sealed it in (Go's helper.Sealed), as `key.json` keeps it.
 #[derive(Default, Serialize, Deserialize)]
 struct Sealed {
     #[serde(default, with = "b64", skip_serializing_if = "Vec::is_empty")]
@@ -39,11 +44,21 @@ struct Sealed {
 
 /// The hardware of this computer.
 pub struct Hardware {
+    /// A Mac's Secure Enclave, which cbb uses itself.
+    pub enclave: Option<Enclave>,
+    /// Whether a new key goes into a file all the same. The helper reads
+    /// this for the TPM itself.
+    pub off: bool,
     pub helper: Option<Arc<Helper>>,
     pub log: Arc<dyn Fn(&str) + Send + Sync>,
 }
 
 impl Hardware {
+    pub fn here(helper: Option<Arc<Helper>>, log: Arc<dyn Fn(&str) + Send + Sync>) -> Hardware {
+        let off = std::env::var_os(HARDWARE_ENV).is_some_and(|v| v == "off");
+        Hardware { enclave: sekey::HERE, off, helper, log }
+    }
+
     fn ask(&self, op: &str, helper: &Helper, sealed: &Sealed) -> Result<Sealed, String> {
         let payload = serde_json::to_vec(sealed).map_err(|e| e.to_string())?;
         let header = Header { op: op.into(), ..Default::default() };
@@ -60,23 +75,38 @@ impl Vault for Hardware {
             (self.log)(&cbb_core::said!("cbb: the key of the group's records lies in a file: {}", why));
             Ok(None)
         };
+        if let Some(enclave) = &self.enclave {
+            if self.off {
+                return in_file("CBB_TPM=off");
+            }
+            let sealed = match (enclave.seal)(key) {
+                Ok(b) => serde_json::from_slice(&b).map_err(|e| format!("what the Secure Enclave sealed: {e}"))?,
+                Err(e) => return in_file(&e.for_log()),
+            };
+            let kept = Sealed { se: Some(sealed), ..Default::default() };
+            let key = serde_json::to_vec(&kept).map_err(|e| e.to_string())?;
+            return Ok(Some(Wrapped { by: "secure-enclave".into(), key }));
+        }
         let Some(helper) = &self.helper else { return in_file("there is no cbb-helper") };
         // A helper that does not answer is an error: the key never goes into
         // a file because of one.
         let sealed = self.ask("seal", helper, &Sealed { secret: key.to_vec(), ..Default::default() })?;
-        let by = match (&sealed.tpm, &sealed.se) {
-            (Some(_), _) => "tpm",
-            (None, Some(_)) => "secure-enclave",
-            (None, None) => return in_file(&sealed.why),
-        };
+        if sealed.tpm.is_none() {
+            return in_file(&sealed.why);
+        }
         let kept = Sealed { secret: Vec::new(), ..sealed };
         let key = serde_json::to_vec(&kept).map_err(|e| e.to_string())?;
-        Ok(Some(Wrapped { by: by.into(), key }))
+        Ok(Some(Wrapped { by: "tpm".into(), key }))
     }
 
     fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, String> {
-        let helper = self.helper.as_ref().ok_or("there is no cbb-helper to ask")?;
         let kept: Sealed = serde_json::from_slice(&wrapped.key).map_err(|e| format!("the sealed key: {e}"))?;
+        if let Some(sealed) = &kept.se {
+            let enclave = self.enclave.ok_or("the Secure Enclave of a Mac sealed the key, and this is no Mac")?;
+            let sealed = serde_json::to_vec(sealed).map_err(|e| e.to_string())?;
+            return (enclave.unseal)(&sealed).map(Zeroizing::new).map_err(|e| e.for_log());
+        }
+        let helper = self.helper.as_ref().ok_or("there is no cbb-helper to ask")?;
         self.ask("unseal", helper, &kept).map(|s| Zeroizing::new(s.secret))
     }
 }
