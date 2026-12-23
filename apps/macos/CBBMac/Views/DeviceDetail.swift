@@ -121,11 +121,10 @@ struct DeviceDetail: View {
         HStack(alignment: .top, spacing: Tokens.spacingMedium) {
             DeviceIcon(device: d, size: 56)
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(verbatim: d.name).font(.system(.title2, design: .monospaced).weight(.bold)).lineLimit(2)
-                    OnlineDot(online: d.online || d.isSelf)
-                        .accessibilityLabel(d.online || d.isSelf ? Text("online") : Text("offline"))
-                }
+                Text(verbatim: d.name).font(.system(.title2, design: .monospaced).weight(.bold)).lineLimit(2)
+                (d.online ? Text("online") : Text("offline"))
+                    .font(.subheadline)
+                    .foregroundStyle(d.online ? palette.accent : palette.textDim)
                 DeviceChips(device: d)
                 let line = [d.systemWithVersion, d.version.map { "CBB " + $0 }, Self.keys(d)].compactMap { $0 }
                     .joined(separator: " · ")

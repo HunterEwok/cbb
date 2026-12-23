@@ -66,7 +66,7 @@ The scenario has 16 screens. A screen's code starts its row numbers.
 | IN | Send an invitation | HM | the main device and admins |
 | DC | Device card | HM | everyone; actions by rights |
 | PS | Paste on a device | DC | admins, for devices that take remote paste |
-| WH | Why it does not sync | HM, only while there is a reason | everyone |
+| WH | Why it does not sync | HM, while CBB is off or there is a reason | everyone |
 | SE | Settings | ST, HM | everyone |
 | AV | Advanced settings | SE | everyone; some rows by rights |
 | MV | Move the group to this device | AV, ST | a device with a hardware key that is not the main device, or in no group |
@@ -148,11 +148,12 @@ Shows: how to get the invitation, then the confirmation, then the key's fingerpr
 
 ### HM. Home
 
-Shows, top to bottom: how many devices are online; two switches, "Local network" and "Internet",
-each only on or off; one group notice, if any; the last copy received; the devices as tiles, this
-device first; under the tiles a legend that names only the marks the tiles show (main device,
-admin, hub, frozen, muted); at the bottom a small "Why it does not sync" symbol, only while there
-is a reason, and one line about the group's blind relay, only while the group has one (which
+Shows, top to bottom: how many devices are online and two switches beside it, the globe for
+"Internet" and the power symbol for CBB on this device, each only on or off, struck through while
+off; one group notice, if any; the last copy received; the devices as tiles, this
+device first, a tile's icon bright while the device is online and dim while it is not; at the
+bottom the connection symbol, always, a legend that names only the marks the tiles show (main
+device, admin, hub, frozen, muted), and one line about the group's blind relay, only while the group has one (which
 relay, connected or not, how many devices are there); the "+" button for the main device and
 admins.
 
@@ -162,21 +163,22 @@ admins.
 | HM2 | A copy arrives while the app is open | The copy is on the clipboard; the last-copy line is updated |
 | HM3 | "Copy" on the last-copy line | The copy is on the clipboard |
 | HM4 | The copy's lifetime ends | The last-copy line goes; a secret is always hidden |
-| HM5 | "Local network" off | Sync is off until the person turns it on; "Internet" turns off too and is disabled |
-| HM7 | "Local network" on | Sync is on; "Internet" returns to what it was |
+| HM5 | CBB off | Sync is off until the person turns it on, over the internet too; "Internet" keeps its position and is disabled |
+| HM7 | CBB on | Sync is on; "Internet" is as it was and can be pressed |
 | HM8 | "Internet" on for the first time | One consent question; "Yes" turns it on, "No" leaves it off |
-| HM9 | "Internet" on or off | The state changes; if connecting fails, the "Why" symbol appears |
+| HM9 | "Internet" on or off | The state changes; if connecting fails, the connection symbol shows trouble |
 | HM10 | Tap on a tile | DC of that device |
 | HM11 | Corner of another device's tile (admin) | Mute or unmute; the tile shows the new state at once and returns on refusal |
 | HM13 | "+" | AD |
 | HM14 | "+", menu: "Send an invitation" | IN |
-| HM15 | The "Why" symbol | WH |
+| HM15 | The connection symbol while CBB is off or something is wrong | WH; in the other two states it is no button |
 | HM16 | Settings | SE |
 | HM17 | Close a group notice | It no longer shows on this device; the next one shows |
-| HM18 | A device comes online or goes | The tile's dot and the count change; "offline" after a delay, without blinking |
+| HM18 | A device comes online or goes | The tile's icon and the count change; "offline" after a delay, without blinking |
 | HM19 | The group stopped, or this device is frozen or removed | One card over the tiles with the reason and one action |
 | HM20 | Tiles reordered, sets | The order and the sets are kept; this device does not move |
 | HM21 | The app opens on a main device that is a phone, and the group's keys for sync over the internet are due: 14 days or less are left | The keys are renewed silently with the same check as the app's entry: no separate prompt, button or setting. If it fails, again at the next entry. On a computer the service renews them by itself, without a prompt |
+| HM22 | The exchange changes | The connection symbol is one of four, in this order: CBB is off (Wi-Fi in a red prohibition sign); a reason of WH that stops or warns (Wi-Fi with a red "!"); "Internet" is off (a yellow house); else all is well (green signal bars) |
 
 ### AD. Add a device
 

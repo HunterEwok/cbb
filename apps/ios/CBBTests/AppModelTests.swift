@@ -273,6 +273,12 @@ final class AppModelTests: XCTestCase {
         var refreshed = 0
         func refresh() async { refreshed += 1 }
         var devices: [AppModel.Computer] { computers + [.init(id: "me", name: "iPhone", online: true, role: "phone", isSelf: true, syncOff: syncOff)] }
+        /// Internet's switch, nil for a group that does not tell.
+        var internet: Bool?
+        func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])? {
+            internet.map { ($0, .atHome, nil, nil, []) }
+        }
+        func setAwayFromHome(_ on: Bool) async throws { internet = on }
         var syncOff: AppModel.Hold?
         func setSync(_ on: Bool, forMS: Int64) throws {
             syncOff = on ? nil : AppModel.Hold(ms: forMS > 0 ? Int64(Date().timeIntervalSince1970 * 1000) + forMS : 0)
@@ -587,6 +593,24 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(steps, [1, -1, -1, 1])
         view.escaped(keys[4])
         XCTAssertEqual(closed, 1)
+    }
+
+    /// CBB off and on again leaves Internet where it was (HM5, HM7), and
+    /// the symbol at the bottom of Home follows both (HM22).
+    func testConnection() async {
+        let g = FakeGroup()
+        g.hasGroup = true
+        g.internet = true
+        let m = AppModel(group: g, defaults: freshDefaults())
+        await m.setAway(true)
+        XCTAssertEqual(m.connection, .good)
+        m.turnSync(false)
+        XCTAssertEqual(m.connection, .off)
+        XCTAssertEqual(g.internet, true)
+        m.turnSync(true)
+        XCTAssertEqual(m.connection, .good)
+        await m.setAway(false)
+        XCTAssertEqual(m.connection, .local)
     }
 
     func testThemes() {

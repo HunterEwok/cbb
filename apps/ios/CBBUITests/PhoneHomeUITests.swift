@@ -47,19 +47,21 @@ final class PhoneHomeUITests: XCTestCase {
         }
     }
 
-    /// Home's header keeps one layout at every text size: the count over the
-    /// switches, from the smallest size to the largest. A header that
+    /// Home's header keeps one layout at every text size: the count, then
+    /// the two switches beside it, from the smallest size to the largest. A header that
     /// changes its layout between two sizes fails the accessibility audit at
     /// random, which steps through them (ReadersUITests, testGroupCards).
     func testHeaderKeepsItsLayout() throws {
         for size in ["XS", "M", "L", "XXXL", "AccessibilityXXXL"] {
             let app = try launch(language: "en", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
             let count = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' online'")).firstMatch
-            let network = app.switches["Local network"].firstMatch
+            let power = app.switches["CBB"].firstMatch
             XCTAssertTrue(count.waitForExistence(timeout: 30), "\(size): no count of the devices online in \(app.debugDescription)")
-            XCTAssertTrue(network.exists, "\(size): no Local network switch")
+            XCTAssertTrue(power.exists, "\(size): no CBB switch")
             app.settle("Home at the text size \(size)")
-            XCTAssertLessThanOrEqual(count.frame.maxY, network.frame.minY, "\(size): the count \(count.frame) is not over the switch \(network.frame)")
+            XCTAssertLessThanOrEqual(count.frame.maxX, power.frame.minX, "\(size): the count \(count.frame) is not beside the switch \(power.frame)")
+            XCTAssertGreaterThanOrEqual(power.frame.width, 44, "\(size): the switch \(power.frame) is small for a finger")
+            XCTAssertEqual(count.frame.midY, power.frame.midY, accuracy: 2, "\(size): the count and the switch are not in one row")
             app.terminate()
         }
     }

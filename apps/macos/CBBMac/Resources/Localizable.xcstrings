@@ -3543,6 +3543,52 @@
         }
       }
     },
+    "CBB is off": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB متوقف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB está desactivado"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB כבוי"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB बंद है"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB выключен"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB imezimwa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB 已关闭"
+          }
+        }
+      }
+    },
     "CBB is updated.": {
       "localizations": {
         "ar": {
@@ -4233,6 +4279,52 @@
         }
       }
     },
+    "Connected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متصل"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחובר"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कनेक्ट है"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключено"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imeunganishwa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接"
+          }
+        }
+      }
+    },
     "Connected, %lld devices there": {
       "localizations": {
         "ar": {
@@ -4413,6 +4505,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在连接中继…"
+          }
+        }
+      }
+    },
+    "Connection problem": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشكلة في الاتصال"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problema de conexión"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בעיית חיבור"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कनेक्शन में समस्या"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибка связи"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tatizo la muunganisho"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接出现问题"
           }
         }
       }
@@ -8557,48 +8695,48 @@
         }
       }
     },
-    "Local network": {
+    "Local network only": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الشبكة المحلية"
+            "value": "الشبكة المحلية فقط"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Red local"
+            "value": "Solo red local"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רשת מקומית"
+            "value": "רשת מקומית בלבד"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "लोकल नेटवर्क"
+            "value": "केवल लोकल नेटवर्क"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Локальная сеть"
+            "value": "Только локальная сеть"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mtandao wa karibu"
+            "value": "Mtandao wa karibu pekee"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本地网络"
+            "value": "仅本地网络"
           }
         }
       }
@@ -15361,52 +15499,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "通过互联网同步已开启。"
-          }
-        }
-      }
-    },
-    "Sync with your devices on the local network": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المزامنة مع أجهزتك في الشبكة المحلية"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizar con tus dispositivos en la red local"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סנכרון עם המכשירים שלכם ברשת המקומית"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "लोकल नेटवर्क पर अपने डिवाइस के साथ सिंक करें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Синхронизация с вашими устройствами в локальной сети"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sawazisha na vifaa vyako kwenye mtandao wa karibu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在本地网络中与你的设备同步"
           }
         }
       }

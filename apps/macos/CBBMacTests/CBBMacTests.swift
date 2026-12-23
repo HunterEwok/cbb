@@ -165,6 +165,29 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(GroupAlerts.lines(nil).isEmpty)
     }
 
+    /// The symbol at the bottom of the window (HM22), and this Mac's own
+    /// tile, which is online whatever the service's list says.
+    @MainActor
+    func testConnection() throws {
+        let model = MacModel(defaults: try XCTUnwrap(UserDefaults(suiteName: "cbb-mac-connection-test")))
+        var s = Cbb_Api_V1_EngineStatusResult()
+        s.group = "g"
+        func shown(internet: Bool) -> Connection {
+            var away = Cbb_Api_V1_Away()
+            away.on = internet
+            model.show(status: Status(hello: .init(), status: s, group: .init(), away: away, notices: []), devices: [], view: .init())
+            return model.connection
+        }
+        XCTAssertEqual(shown(internet: true), .good)
+        XCTAssertEqual(shown(internet: false), .local)
+        s.standing.syncOff = true
+        XCTAssertEqual(shown(internet: true), .off)
+        var me = Cbb_Api_V1_Device()
+        me.self_p = true
+        XCTAssertTrue(Device(me).online)
+        XCTAssertFalse(Device(Cbb_Api_V1_Device()).online)
+    }
+
     /// The member's notices read in a sentence each, with the devices by
     /// name, and a kind of a later version not at all.
     func testNotices() throws {

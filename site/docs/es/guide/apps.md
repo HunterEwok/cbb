@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b1d1ea63b542 -->
+<!-- source: 97636b129680 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -42,9 +42,16 @@ La pantalla **Inicio** muestra cuántos dispositivos están en línea junto con 
 - **Sincronizar** (icono de la casa): Toca para desactivar o activar la sincronización en este teléfono. Mantén pulsado para pausar la sincronización durante 15 minutos, 1 hora, 8 horas o hasta que vuelvas a activarla. Mientras la sincronización está desactivada, tu portapapeles es privado de este teléfono.
 - **Internet** (icono de globo): Activa o desactiva la sincronización por internet. Mientras **Sincronizar** está desactivado, **Internet** espera hasta que vuelvas a activar **Sincronizar**.
 
-En iPhone y iPad los dos interruptores se llaman **Red local** (icono de Wi-Fi) y **Internet** (globo); al desactivar **Red local** también se desactiva **Internet**, que solo se activa mientras **Red local** está activada. Cuando algo deja de sincronizarse, aparece un pequeño símbolo de conexión en la parte inferior de Inicio: tócalo para ver por qué y qué hacer. Los avisos del grupo se muestran de uno en uno; uno que cierres no vuelve a aparecer.
+En iPhone y iPad son dos botones redondos junto al número: un globo para **Internet** y un símbolo de encendido que desactiva o activa CBB en este teléfono. Un botón desactivado aparece tachado. Mientras CBB está desactivado, **Internet** conserva su posición y no se puede pulsar. El símbolo de la parte inferior de **Inicio** muestra cómo va la sincronización:
 
-Debajo de la cabecera, **Inicio** muestra los avisos del grupo, la última copia recibida (con un botón **Copiar** para devolverla a tu portapapeles) y los dispositivos de tu grupo en mosaicos o en lista. Cada mosaico de dispositivo muestra su estado de conexión tanto con un punto como con texto en su página de detalles.
+- **Barras de señal verdes:** Todo va bien.
+- **Casa amarilla:** Solo está activada la red local.
+- **Wi-Fi en una señal de prohibición:** CBB está desactivado en este teléfono.
+- **Wi-Fi con un signo de exclamación:** Algo va mal. Tócalo para ver por qué y qué hacer.
+
+Los avisos del grupo se muestran de uno en uno; uno que cierres no vuelve a aparecer.
+
+Debajo de la cabecera, **Inicio** muestra los avisos del grupo, la última copia recibida (con un botón **Copiar** para devolverla a tu portapapeles) y los dispositivos de tu grupo en mosaicos o en lista. Cada mosaico de dispositivo muestra su estado de conexión con un punto, en iPhone, iPad y Mac con un icono vivo o atenuado; la página de detalles lo muestra con texto.
 
 La forma de copiar y pegar depende del sistema operativo de tu teléfono:
 
@@ -144,6 +151,6 @@ Ambas apps de escritorio ofrecen:
 - **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). Cuando estás en un grupo como administrador, **+** abre una ventana de emparejamiento (código QR y seis dígitos) o envía una invitación.
 - **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub (incluidos los ajustes de AmneziaWG, VLESS y reenviador) y ajustar las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
 - **Pegado remoto en macOS:** La app para Mac actúa como receptor de pegado remoto mientras está abierta, una vez que le concedes permiso de Accesibilidad en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
-- **Ajustes:** Apariencia, los once temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app de Mac muestra un pequeño símbolo de conexión en la parte inferior de su ventana mientras algo va mal (apunta a él para leer por qué y haz clic para ver más), y su barra de menús y su ventana usan los interruptores **Red local** y **Internet**.
+- **Ajustes:** Apariencia, los once temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app para Mac tiene los mismos dos botones redondos y el mismo símbolo de conexión en la parte inferior de su ventana que el iPhone (apunta al símbolo para leer por qué y haz clic para ver más).
 
 Cuando algo no funciona como se esperaba, consulta [Solución de problemas](troubleshooting.md).

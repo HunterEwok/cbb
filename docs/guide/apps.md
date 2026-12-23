@@ -64,15 +64,22 @@ The **Home** screen shows how many devices are online alongside two switches:
 - **Internet** (globe icon): Turns syncing over the internet on or off. While **Sync** is off,
   **Internet** waits until you turn **Sync** back on.
 
-On iPhone and iPad the two switches are called **Local network** (Wi-Fi icon) and **Internet**
-(globe); turning **Local network** off turns **Internet** off too, and **Internet** turns on only
-while **Local network** is on. When something stops syncing, a small connection symbol appears at the bottom of Home:
-tap it to see why and what to do. Group notices show one at a time; close one and it does not
-come back.
+On iPhone and iPad these are two round buttons beside the count: a globe for **Internet** and a
+power symbol that turns CBB off or on for this phone. A button that is off is struck through. While
+CBB is off, **Internet** keeps its position and cannot be pressed. The symbol at the bottom of
+**Home** shows how syncing stands:
+
+- **Green signal bars:** All is well.
+- **Yellow house:** Only the local network is on.
+- **Wi-Fi in a prohibition sign:** CBB is off on this phone.
+- **Wi-Fi with an exclamation mark:** Something is wrong. Tap it to see why and what to do.
+
+Group notices show one at a time; close one and it does not come back.
 
 Under the header, **Home** shows any group notices, the latest copy received (with a **Copy**
 button to put it back on your clipboard), and your group's devices as tiles or a list. Each
-device tile shows its online status both as a dot and as text on its details page.
+device tile shows its online status as a dot, on iPhone, iPad and Mac as a bright or dim icon; the
+details page shows it as text.
 
 How copying and pasting work depends on your phone's operating system:
 
@@ -272,8 +279,8 @@ Both desktop apps provide:
   grant it Accessibility permission in **System Settings > Privacy & Security > Accessibility**.
 - **Settings:** Appearance, all eleven themes, eight languages, **Open at sign-in**, **Advanced
   settings** (on the tray app including **Why it does not sync**), and **Show error details**
-  (seven clicks on the version). The Mac app shows a small connection symbol at the bottom of its
-  window while something is wrong (point at it to read why, click it for more), and its menu bar and window use the **Local network** and **Internet**
-  switches.
+  (seven clicks on the version). The Mac app has the same two round buttons and the same connection
+  symbol at the bottom of its window as the iPhone (point at the symbol to read why, click it for
+  more).
 
 When something does not work as expected, see [Troubleshooting](troubleshooting.md).

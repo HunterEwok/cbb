@@ -84,13 +84,11 @@ In the user interface, the device that holds the group's root key is called the 
      both ways. Sync mode is persisted in `mode`, and timed pause or mute expiries in `mute.json`
      ([design.md](design.md), "Sync on and off").
    - **Internet** (globe icon): Toggles syncing over the internet. Turning it on asks for consent
-     the first time only (the Apple apps keep the yes in `InternetConsented`); while **Sync** is off, **Internet** waits in a disabled state. In the Apple apps it
-     shows off then: turning **Local network** off turns **Internet** off too, and it turns on only while
-     **Local network** is on.
+     the first time only (the Apple apps keep the yes in `InternetConsented`); while **Sync** is off, **Internet** waits in a disabled state and
+     keeps its position.
    - On the iPhone and iPad, the reference ([The reference apps](#the-reference-apps)), the two
-     are switches named **Local network** (Wi-Fi symbol, with times to turn sync off for) and 
-     **Internet** (globe), and while something is wrong a small symbol at the bottom of Home opens **Why
-     it does not sync**; the other phone apps follow them.
+     are round buttons beside the count, a globe and a power symbol, and the connection symbol stands
+     at the bottom of Home; the other phone apps follow them.
    - **Opening-app sync rule (D-128):** Home has no manual Send button. On launch or return from the
      background (ignoring system sheets or screen rotation), the app sends the clipboard if it
      changed since the app last saw it, or fetches the group's current copy if not, without
@@ -433,23 +431,31 @@ their screens, words and behaviour. What they share:
   for the device the app runs on (never This Mac or This phone), **Main device**, **Admin**,
   **Hub**, **Internet**, **Local network**.
 - **Tiles.** All tiles of a screen have one height. On the iPhone, iPad and Mac a tile shows its
-  chips as symbols in one row, and a legend under the tiles names the symbols the group's
-  devices carry; the device card shows the chips with their words; at the accessibility text
+  chips as symbols at the end of its last line, beside the system, and a legend under the tiles
+  names the symbols the group's devices carry; the device card shows the chips with their words; at the accessibility text
   sizes an iPhone or iPad tile grows with its text. This device always comes first and cannot be
   moved ([Collections and the order of the tiles](#collections-and-the-order-of-the-tiles)). A
-  tile shows the device's name, kind, online dot and chips for its role: **This device**, **Main
+  tile shows the device's icon, name, system and chips for its role: **This device**, **Main
   device** or **Admin**, **Hub**, **Frozen**; a narrow tile in the other apps shows the chips as
-  icons only. Tiles
+  icons only. The icon is bright while the device is online and dim while it is not (the other apps
+  show a dot), VoiceOver says **online** or **offline**, and this device is always online. Tiles
   come in two sizes, as Apple's Home has them: large while every device fits the space as a large
   tile (on the iPhone and iPad, while two large tiles fit a row), normal otherwise. A tile is never
   wider than 320 points (growing with the text size on the iPhone and iPad), and the grid is
   centred, so a few devices never fill a wide window. **View**, **Tile size to fit**, **Large
   tiles** and **Normal tiles** fix the size (`TileSize`, `TileMetrics` in `Views/Tiles.swift`).
-- **Switches.** **Local network** (Wi-Fi symbol) turns sync on or off, with a menu of times to turn it
-  off for; **Internet** (globe) turns sync over the internet on after a question. They sit in
-  the window's or the screen's header, as Apple's guidelines put switches in content, on the
-  iPhone and iPad always under the count of devices online, with each symbol above its name at the
-  accessibility text sizes, and the Watch shows the same two.
+- **Switches.** Two round buttons of 44 points beside the count of devices online
+  (`RoundSwitch` in `Views/ConnectionMark.swift`): the globe turns sync over the internet on, after a
+  question the first time, or off, and the power symbol turns CBB on this device on or off. They have
+  the theme's accent; off, the symbol is struck through and the colours stay. While CBB is off the
+  globe is pale, cannot be pressed and keeps its position. VoiceOver reads two switches, **Internet**
+  and **CBB**. The Watch shows the same two.
+- **Connection symbol** (`ConnectionMark`), always at the bottom of Home or the window, in the same
+  colours in every theme. `Connection` in `CBBModel` chooses it, the first that holds: CBB is off,
+  dark Wi-Fi in a red prohibition sign; a reason stops or warns, dark Wi-Fi with a red "!"; Internet
+  is off, a yellow house; else green signal bars. In the first two a press opens the reasons
+  ([Why it does not sync](#why-it-does-not-sync)), which also say until when CBB is off; on the Mac
+  the pointer reads the first one.
 - **Device card.** A button shows only when the action can be taken now, as the engine lists it in
   `Device.actions` ([core-api.md](core-api.md)); a paired action shows its opposite once taken:
   **Make it an admin** and **Remove admin rights** (`admins.take`, `cbb admin -revoke`), **Make it
@@ -461,10 +467,6 @@ their screens, words and behaviour. What they share:
   8 hours**, **Until tomorrow** (8 in the morning) and **Until I turn it back on**, as Slack pauses
   its notifications (`MuteTime`); a muted device's card says **Muted until …** with **Unmute**. An
   offline device cannot be muted and says why.
-- **Why it does not sync** is no setting: while there is a warning or a stop, a small symbol
-  (`wifi.exclamationmark`) at the bottom of Home or the window, alone (the Mac names the first
-  reason when the pointer rests on it), opens the reasons; nothing shows while sync works
-  ([Why it does not sync](#why-it-does-not-sync)).
 - **Settings** (the iPhone's, which the Mac's sheet follows): the look (light or dark and the
   color), the language in a row of its own (**Language**), **Turn on notifications** while the
   system does not let the app notify (iPhone), then **Advanced settings**: the switches for each
@@ -566,8 +568,8 @@ phone-level trust; without both, the device warns before creating a group.
   protection and rights as an iPhone (Secure Enclave). On Start under **Create a group**, it notes
   that the main device is best kept on a device always at hand, such as a phone. In a regular-width
   window, Home uses a split view:
-  - **Sidebar** (280–400 pt, 320 pt default): Group header with online count and **Local network** /
-    **Internet** switches below the count; **Devices**
+  - **Sidebar** (280–400 pt, 320 pt default): Group header with online count and the two round
+    switches beside it; **Devices**
     (**All devices**, **Needs attention** when any device is frozen, and each collection with its
     count and rename/ungroup context menu); and **Settings** (Appearance, Notifications, Recovery
     key, Over the internet [status and blind relay], Group rules for admins, and About with Leave). Each settings section opens directly in the detail column without an
@@ -861,7 +863,7 @@ polls status and devices every 4 seconds.
 - **Menu bar item (`CBBMacApp.swift`, `SettingsView.swift`):** Runs without a Dock icon
   (`LSUIElement: true`) while its window is closed; while the window is open the app is an
   ordinary one (`NSApp.setActivationPolicy(.regular)`), in the Dock, Command-Tab and Stage
-  Manager. Shows online device count, **Local network** (a checkmark, with **Turn sync off** and its
+  Manager. Shows online device count, **CBB** (a checkmark, with **Turn sync off** and its
   times), **Internet** (the first time, turning it on opens the window for consent), **Open CBB**, **Settings**,
   any available update, and **Quit**. Uses template SVG images generated by `tools/icon` in three
   states (no group or problem, in group, another device online). Registers as a login item on first
@@ -877,11 +879,10 @@ polls status and devices every 4 seconds.
   `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
   joining), and **Restore a group** (`RecoverySheet` in no group: the recovery key, or a YubiKey).
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
-  header with the **Local network** switch (direct control socket `sync`) and the **Internet**
-  switch (`cbb global`), update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
+  header with the two round switches, Internet and CBB on this Mac, update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
   with `cbb resolve` / `cbb remove` on main device, local mute banner, newer records), group notices
-  one at a time with a close button (`dismiss` over the control socket when dismissable), the **Why it
-  does not sync** symbol at the bottom while something is wrong, crash bug-report prompt (`BugSheet.swift`),
+  one at a time with a close button (`dismiss` over the control socket when dismissable), the connection
+  symbol at the bottom, crash bug-report prompt (`BugSheet.swift`),
   and devices as tiles, list, or orbit around this Mac ([The reference apps](#the-reference-apps)).
   The detail pane always stands beside the devices as a panel framed as a tile, in the window's
   own color without its grid: this Mac's at first, then the device chosen last, with no close
@@ -891,7 +892,7 @@ polls status and devices every 4 seconds.
   **Settings**; the **View** menu chooses **as Tiles**, **as List** or **as Orbit** (`Command-1`
   to `Command-3`) and the tile size, **File**, **Add a Device…** is `Command-N`, and Delete
   removes the selected device after the card's question.
-- **Device card (`DeviceDetail.swift`):** Shows name, online dot, chips (**This device**, **Main
+- **Device card (`DeviceDetail.swift`):** Shows name, **online** or **offline**, chips (**This device**, **Main
   device**, **Admin**, **Hub**, **Frozen**), OS, CBB version and where its keys are, the mute card
   for other devices (`cbb mute -on` / `cbb unmute -on`), the buttons the service lists for the device
   (`Device.actions`, [The reference apps](#the-reference-apps): **Rename**, **Make it an admin** or

@@ -430,6 +430,9 @@ final class AppModel: ObservableObject {
     /// Sync turned off on this phone; nil while it is on.
     var syncOff: Hold? { devices.first(where: \.isSelf)?.syncOff }
 
+    /// How this phone's exchange stands, in one symbol.
+    var connection: Connection { Connection(syncOff: syncOff != nil, reasons: warnings, internet: away?.on) }
+
     /// What the phone's clipboard holds, as the paste button or Shortcuts
     /// hands it to the app: a text, or an image.
     struct Board {
@@ -1452,6 +1455,8 @@ final class AppModel: ObservableObject {
             awayNote = nil
         } catch {
             awayNote = Self.describe(error)
+            // Home's globe stays as it was: it says why there.
+            message = awayNote
         }
         await refreshAway()
     }
@@ -1751,10 +1756,9 @@ final class AppModel: ObservableObject {
     }
 
     /// Turns sync on this phone on, or off for forMS milliseconds, 0 for
-    /// until turned on again (design.md, "Sync on and off"). Off turns sync
-    /// over the internet off too: the user turns it on again after On the local network.
+    /// until turned on again (design.md, "Sync on and off"). Off stops sync
+    /// over the internet too, whose own switch keeps its position.
     func turnSync(_ on: Bool, forMS: Int64 = 0) {
-        if !on, away?.on == true { Task { await setAway(false) } }
         do {
             try group.setSync(on, forMS: forMS)
             message = on

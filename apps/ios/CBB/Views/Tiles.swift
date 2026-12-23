@@ -32,7 +32,8 @@ struct TileMetrics: Equatable {
     static let maxWidth: CGFloat = 320
 
     var minWidth: CGFloat { (large ? 200 : 150) * scale }
-    var height: CGFloat { (large ? 150 : 118) * scale }
+    /// Its icon, name and system with the spacing between them.
+    var height: CGFloat { (large ? 146 : 130) * scale }
     var icon: CGFloat { large ? 56 : 44 }
     var name: Font { large ? .system(.title3, design: .monospaced).weight(.semibold) : .system(.headline, design: .monospaced) }
     var detail: Font { large ? .callout : .caption }

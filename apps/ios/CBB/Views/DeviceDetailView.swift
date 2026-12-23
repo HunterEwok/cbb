@@ -181,10 +181,7 @@ struct DeviceDetailView: View {
         HStack(alignment: .top, spacing: Tokens.spacingMedium) {
             DeviceIcon(device: d, size: 64)
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(d.name).font(.system(.title2, design: .monospaced).weight(.bold)).lineLimit(2)
-                    OnlineDot(online: d.online)
-                }
+                Text(d.name).font(.system(.title2, design: .monospaced).weight(.bold)).lineLimit(2)
                 (d.throughHub ? Text("online through the hub") : d.online ? Text("online") : Text("offline"))
                     .font(.subheadline)
                     .foregroundStyle(d.online ? palette.accent : palette.textDim)

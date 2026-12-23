@@ -851,10 +851,10 @@ Every device has one switch, **sync**, on by default (D-55):
   connected either way, so an admin can turn it on from afar, revocations reach it at once,
   remote paste works on it, and a hub keeps serving. Sync over the internet is a second switch
   that works only while sync is on (D-45).
-- Each app shows it as the first of two icon buttons on its first screen (a house with
-  signal waves, without them when off; the second, a globe, is sync over the internet). One tap
-  turns it off until turned on again; holding it picks a time: 15 minutes, an hour,
-  8 hours. On a computer `cbb sync off [-for 1h]` and `cbb sync on`; no rights are needed,
+- Each app shows it as one of two icon buttons on its first screen: a power symbol in the
+  Apple apps, struck through when off, and a house with signal waves in the others; the other
+  button, a globe, is sync over the internet. One tap turns it off until turned on again; in the
+  other apps holding it picks a time: 15 minutes, an hour, 8 hours. On a computer `cbb sync off [-for 1h]` and `cbb sync on`; no rights are needed,
   since it changes only this device.
 - An admin turns it on or off on any member with a signed `mode` command (`cbb sync -on
   DEVICE on|off`, the apps' device page; docs/protocol.md section 15), checked like a

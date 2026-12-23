@@ -95,13 +95,12 @@ extension AppModel.Computer {
 /// A device's marks, the same on its tile and its card, and the same as
 /// the Mac app's: This device for the one the app runs on, its role when it
 /// is above a plain member, a hub, frozen. The card shows them with their
-/// words; a tile shows only their symbols, in one row, so that every tile
-/// is as high as the others, and the legend under the tiles names them
-/// (DeviceLegend). VoiceOver reads the words.
+/// words; a tile shows only their symbols, at the end of its last line, and
+/// the legend under the tiles names them (DeviceLegend). VoiceOver reads the
+/// words.
 struct DeviceChips: View {
     let device: AppModel.Computer
     var hub = false
-    var large = false
     /// With their words, as on the card; a tile shows the symbols alone.
     var words = true
     @Environment(\.palette) private var palette
@@ -137,46 +136,41 @@ struct DeviceChips: View {
 
     var body: some View {
         let marks = Self.marks(device, hub: hub)
-        if !words {
-            // A tile keeps the row even without marks, so that every tile
-            // is as high as the others.
+        if marks.isEmpty {
+            EmptyView()
+        } else if !words {
             HStack(spacing: 4) {
-                if marks.isEmpty {
-                    chip(Self.all[0], words: false).hidden().accessibilityHidden(true)
-                } else {
-                    ForEach(marks) { chip($0, words: false) }
+                ForEach(marks) { m in
+                    Image(systemName: m.symbol).accessibilityLabel(Text(m.title))
+                        .foregroundStyle(m.danger ? palette.danger : palette.text)
                 }
             }
+            .font(.caption.weight(.medium))
+            .fixedSize()
             .accessibilityElement(children: .combine)
-        } else if !marks.isEmpty {
+        } else {
             Group {
                 if textSize.isAccessibilitySize {
                     // At the accessibility sizes the words stand one under
                     // the other, free to wrap, as DeviceSubtitle's parts do.
-                    VStack(alignment: .leading, spacing: 2) { ForEach(marks) { chip($0, words: true) } }
+                    VStack(alignment: .leading, spacing: 2) { ForEach(marks) { chip($0) } }
                 } else {
                     // They wrap to the next line when the card is narrow.
-                    ChipFlow { ForEach(marks) { chip($0, words: true) } }
+                    ChipFlow { ForEach(marks) { chip($0) } }
                 }
             }
             .accessibilityElement(children: .combine)
         }
     }
 
-    private func chip(_ m: Mark, words: Bool) -> some View {
-        Group {
-            if words {
-                Label { Text(m.title) } icon: { Image(systemName: m.symbol) }
-                    .labelStyle(.titleAndIcon)
-            } else {
-                Image(systemName: m.symbol).accessibilityLabel(Text(m.title))
-            }
-        }
-        .font(large ? .callout.weight(.medium) : .caption.weight(.medium))
-        .lineLimit(textSize.isAccessibilitySize ? nil : 1)
-        .foregroundStyle(m.danger ? palette.danger : palette.text)
-        .padding(.horizontal, 6).padding(.vertical, 2)
-        .background(m.danger ? palette.danger.opacity(0.15) : palette.soft, in: Capsule())
+    private func chip(_ m: Mark) -> some View {
+        Label { Text(m.title) } icon: { Image(systemName: m.symbol) }
+            .labelStyle(.titleAndIcon)
+            .font(.caption.weight(.medium))
+            .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+            .foregroundStyle(m.danger ? palette.danger : palette.text)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(m.danger ? palette.danger.opacity(0.15) : palette.soft, in: Capsule())
     }
 }
 
@@ -252,7 +246,8 @@ struct ChipFlow: Layout {
     }
 }
 
-/// A device's icon on a soft square, bright while it is online.
+/// A device's icon on a soft square: bright while it is online, clearly dim
+/// while it is not. VoiceOver says it in words, where the icon stands.
 struct DeviceIcon: View {
     let device: AppModel.Computer
     var size: CGFloat = 44
@@ -264,17 +259,7 @@ struct DeviceIcon: View {
             .frame(width: size, height: size)
             .foregroundStyle(device.online ? palette.accent : palette.textDim)
             .background(device.online ? palette.soft : palette.line, in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
-            .accessibilityHidden(true)
-    }
-}
-
-/// The live dot: the accent while online, dim while not.
-struct OnlineDot: View {
-    let online: Bool
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        Circle().fill(online ? palette.accent : palette.textDim).frame(width: 8, height: 8)
+            .opacity(device.online ? 1 : 0.5)
             .accessibilityHidden(true)
     }
 }

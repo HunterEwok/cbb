@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b1d1ea63b542 -->
+<!-- source: 97636b129680 -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -42,9 +42,16 @@ Skrini ya **Mwanzo** huonyesha vifaa vingapi viko mtandaoni pamoja na swichi mbi
 - **Sawazisha** (ikoni ya nyumba): Gusa ili kuzima au kuwasha usawazishaji kwa simu hii. Gusa na ushikilie ili kusitisha usawazishaji kwa dakika 15, saa 1, saa 8, au hadi ukiwashe tena. Wakati usawazishaji umezimwa, ubao wako wa kunakili unabaki wa faragha kwenye simu hii.
 - **Intaneti** (ikoni ya dunia): Huwasha au kuzima usawazishaji kupitia intaneti. Wakati **Sawazisha** imezimwa, **Intaneti** husubiri hadi uwashe **Sawazisha** tena.
 
-Kwenye iPhone na iPad swichi hizo mbili zinaitwa **Mtandao wa karibu** (ikoni ya Wi-Fi) na **Intaneti** (dunia); kuzima **Mtandao wa karibu** huzima **Intaneti** pia, na **Intaneti** huwashwa tu wakati **Mtandao wa karibu** umewashwa. Kitu kinapoacha kusawazisha, alama ndogo ya muunganisho huonekana chini ya Mwanzo: igonge uone sababu na la kufanya. Arifa za kikundi huonyeshwa moja baada ya nyingine; uliyoifunga haionekani tena.
+Kwenye iPhone na iPad hivi ni vitufe viwili vya mviringo kando ya idadi: dunia ya **Intaneti** na alama ya kuwasha inayozima au kuwasha CBB kwenye simu hii. Kitufe kilichozimwa huonyeshwa kimekatwa kwa mstari. Wakati CBB imezimwa, **Intaneti** hubaki katika hali yake na haiwezi kubonyezwa. Alama iliyo chini ya **Mwanzo** huonyesha hali ya usawazishaji:
 
-Chini ya kichwa, **Mwanzo** huonyesha taarifa zozote za kikundi, nakala ya karibuni iliyopokelewa (ikiwa na kitufe cha **Nakili** ili kuiweka tena kwenye ubao wako wa kunakili), na vifaa vya kikundi chako kama vigae au orodha. Kila kigae cha kifaa huonyesha hali yake ya mtandaoni kama kitone na pia kama maandishi kwenye ukurasa wake wa maelezo.
+- **Pau za mawimbi za kijani:** Kila kitu kiko sawa.
+- **Nyumba ya njano:** Mtandao wa karibu pekee ndio umewashwa.
+- **Wi-Fi ndani ya alama ya katazo:** CBB imezimwa kwenye simu hii.
+- **Wi-Fi yenye alama ya mshangao:** Kuna hitilafu. Iguse uone sababu na la kufanya.
+
+Arifa za kikundi huonyeshwa moja baada ya nyingine; uliyoifunga haionekani tena.
+
+Chini ya kichwa, **Mwanzo** huonyesha taarifa zozote za kikundi, nakala ya karibuni iliyopokelewa (ikiwa na kitufe cha **Nakili** ili kuiweka tena kwenye ubao wako wa kunakili), na vifaa vya kikundi chako kama vigae au orodha. Kila kigae cha kifaa huonyesha hali yake ya mtandaoni kama kitone, na kwenye iPhone, iPad na Mac kama ikoni angavu au iliyofifia; ukurasa wa maelezo huionyesha kama maandishi.
 
 Jinsi kunakili na kubandika vinavyofanya kazi inategemea mfumo wa uendeshaji wa simu yako:
 
@@ -144,6 +151,6 @@ Programu zote mbili za kompyuta hutoa:
 - **Kuanza na kuoanisha:** Isipokuwa kwenye kikundi, hutoa **Unda kikundi**, **Jiunge na kikundi**, **Jiunge kwa mwaliko**, na **Hamishia kikundi kwenye kompyuta hii** (kwa kutumia ufunguo wa urejeshaji). Ikiwa kwenye kikundi kama msimamizi, **+** hufungua dirisha la kuoanisha (msimbo wa QR na tarakimu sita) au hutuma mwaliko.
 - **Vidhibiti vya msimamizi na kitovu:** Hukuruhusu kubadilisha jina, kunyamazisha, kugandisha, kuondoa, kupandisha cheo wasimamizi, kusanidi kompyuta kama kitovu (ikiwemo mipangilio ya AmneziaWG, VLESS, na kisambazaji), na kurekebisha muda wa nakala na uthibitisho wa kikundi. Vitendo vinavyobadilisha kikundi huomba nywila yako ya msimamizi wa mfumo au uthibitisho wa mfumo (Touch ID, Windows Hello, au polkit).
 - **Kubandika kwa mbali kwenye macOS:** Programu ya Mac hufanya kazi kama kipokeaji cha kubandika kwa mbali ikiwa wazi, mara unapoiwekea ruhusa ya Ufikivu katika **Mipangilio ya Mfumo > Faragha na Usalama > Ufikivu**.
-- **Mipangilio:** Mwonekano, mandhari zote kumi na moja, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (kwenye programu ya trei ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo). Programu ya Mac huonyesha alama ndogo ya muunganisho chini ya dirisha lake wakati kuna hitilafu (elekeza kiashiria juu yake usome sababu, bofya kwa zaidi), na upau wake wa menyu na dirisha hutumia swichi za **Mtandao wa karibu** na **Intaneti**.
+- **Mipangilio:** Mwonekano, mandhari zote kumi na moja, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (kwenye programu ya trei ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo). Programu ya Mac ina vitufe viwili vilevile vya mviringo na alama ileile ya muunganisho chini ya dirisha lake kama iPhone (elekeza kiashiria kwenye alama usome sababu, bofya kwa zaidi).
 
 Kitu kisipofanya kazi kama inavyotarajiwa, tazama [Utatuzi wa matatizo](troubleshooting.md).

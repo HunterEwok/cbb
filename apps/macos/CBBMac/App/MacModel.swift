@@ -700,6 +700,8 @@ final class MacModel: ObservableObject {
     /// it is turned on again.
     var syncOff: Bool { status?.syncOff == true }
     var syncOffUntil: Date? { Self.date(ms: status?.syncUntilMS) }
+    /// How this Mac's exchange stands, in one symbol.
+    var connection: Connection { Connection(syncOff: syncOff, reasons: status?.why ?? [], internet: awayOn) }
     /// Whether an admin muted this Mac, and until when.
     var muted: Bool { status?.muted == true }
     var mutedUntil: Date? { Self.date(ms: status?.mutedUntilMS) }
@@ -729,10 +731,9 @@ final class MacModel: ObservableObject {
 
     /// Turns this Mac's sync on, or off for forMS milliseconds, 0 for until
     /// turned on again: the clipboard is then this Mac's own. Any user of
-    /// the Mac may. Off turns sync over the internet off too: it waits for
-    /// the user to turn it on again after On the local network.
+    /// the Mac may. Off stops sync over the internet too, whose own switch
+    /// keeps its position.
     func turnSync(_ on: Bool, forMS: Int64 = 0) async {
-        if !on, awayOn { await setAway(false) }
         var s = Cbb_Api_V1_ClipSync()
         s.on = on
         if !on, forMS > 0 { s.forMs = UInt64(forMS) }

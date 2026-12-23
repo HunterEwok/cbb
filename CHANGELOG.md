@@ -229,6 +229,15 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- Home on the iPhone and iPad and the Mac's window have two round buttons beside the count of
+  devices online, a globe for Internet and a power symbol for CBB, struck through while off, instead
+  of the switches **Local network** and **Internet**. Internet keeps its position while CBB is off.
+  One symbol at the bottom says how the exchange stands: green
+  signal bars, a yellow house while only the local network is on, Wi-Fi in a prohibition sign while
+  CBB is off, Wi-Fi with "!" while something is wrong.
+- A device's tile on the iPhone, iPad and Mac has no dot: its icon is bright while the device is
+  online and dim while it is not. The symbols of its role stand beside the system's name. VoiceOver on
+  the Mac says whether the device is online.
 - The first start of the phones' apps erases a group of CBB 0.6 without reading it, the keys of that
   group too; the settings stay (D-161). The groups are made anew.
 - The apps, `cbb`, the installers, the website and the docs no longer call the network where the
@@ -513,6 +522,7 @@ All notable changes to cbb are documented in this file. The format follows
   The push server of 0.6 stays on release 0.6.3.
 
 ### Fixed
+- Turning CBB off and on again on the iPhone or the Mac no longer leaves Internet off.
 - On the iPad one press of an arrow key moves the choice by one device. A press could move it twice.
 - In a right-to-left language the left arrow goes on to the next tile and the right one goes back, on
   the iPad, Android tablets, HarmonyOS computers and, in Arrange mode, on the Mac and in the tray.

@@ -227,7 +227,8 @@ struct Device: Equatable, Identifiable, Sendable {
         admin = d.admin
         root = d.root
         frozen = d.frozen
-        online = d.online
+        // The device the app runs on is always there.
+        online = d.self_p || d.online
         lastSeenMS = Int64(clamping: d.lastSeenMs)
         isSelf = d.self_p
         mayHub = d.mayHub

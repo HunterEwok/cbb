@@ -359,7 +359,7 @@ struct MenuContent: View {
         if let problem = model.problem {
             Text(verbatim: problem)
         } else if model.inGroup {
-            Text("\(model.devices.filter { $0.online || $0.isSelf }.count) of \(model.devices.count) online")
+            Text("\(model.devices.filter { $0.online }.count) of \(model.devices.count) online")
         } else {
             Text("This device is in no group yet")
         }
@@ -367,7 +367,7 @@ struct MenuContent: View {
         if model.inGroup {
             Divider()
             Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
-                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("Local network")
+                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text(verbatim: "CBB")
             }
             .disabled(model.busy)
             if !model.syncOff {
@@ -389,7 +389,7 @@ struct MenuContent: View {
                     Task { await model.setAway(false) }
                 }
             })) { Text("Internet") }
-                .disabled(model.busy || (model.syncOff && !model.awayOn))
+                .disabled(model.busy || model.syncOff)
         }
         Divider()
         Button { open() } label: { Text("Open CBB") }

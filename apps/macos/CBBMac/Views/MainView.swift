@@ -40,8 +40,8 @@ enum DeviceLayout: String, CaseIterable, Identifiable {
 
 /// The one window: the group's devices as tiles, a list or orbits around
 /// this Mac, a device's card beside them, and over them where the group
-/// stands with the two switches, Local network and Internet (docs/apps.md,
-/// "The reference apps"). While it is open the app is an ordinary one, in
+/// stands with the two switches, Internet and CBB (docs/apps.md, "The
+/// reference apps"). While it is open the app is an ordinary one, in
 /// the Dock, Command-Tab and Stage Manager; closed, it is the menu bar's
 /// only.
 struct MainView: View {
@@ -112,10 +112,11 @@ struct MainView: View {
                         Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    // Small at the bottom: what the tiles' symbols mean,
-                    // and the servers the group uses on the internet.
-                    HStack(alignment: .firstTextBaseline, spacing: Tokens.spacingMedium) {
-                        WhyButton()
+                    // Small at the bottom: how the exchange stands, what
+                    // the tiles' symbols mean, and the servers the group
+                    // uses on the internet.
+                    HStack(spacing: Tokens.spacingMedium) {
+                        ConnectionButton()
                         DeviceLegend(devices: model.devices)
                         Spacer(minLength: Tokens.spacingSmall)
                         ServersLine()
@@ -208,8 +209,7 @@ struct MainView: View {
     /// The group in a line, how many devices are online, with the two
     /// switches in the window's body, as Apple's guidelines put switches.
     private var header: some View {
-        // This Mac counts too, online as it is the one in front of the user.
-        let online = model.devices.filter { $0.online || $0.isSelf }.count
+        let online = model.devices.filter(\.online).count
         return HStack(alignment: .center, spacing: Tokens.spacingLarge) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(online) of \(model.devices.count) online").font(.title2.weight(.semibold))
@@ -283,10 +283,11 @@ struct MainView: View {
     }
 }
 
-/// A tile: the icon and whether it is online, the name, the system or the
-/// mute, and the device's marks as symbols (This device, its role, a hub),
-/// which the legend under the tiles names. Every tile is as high as the
-/// others, its content at the top (docs/apps.md, "The reference apps").
+/// A tile: the icon, bright while the device is online, the name, the
+/// system or the mute, and at the end of that line the device's marks as
+/// symbols (This device, its role, a hub), which the legend names. Every
+/// tile is as high as the others, its content at the top (docs/apps.md, "The
+/// reference apps").
 struct DeviceTile: View {
     let device: Device
     let selected: Bool
@@ -298,30 +299,26 @@ struct DeviceTile: View {
     var body: some View {
         let muted = model.shownMuted(device)
         VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
-            HStack(spacing: 6) {
-                DeviceIcon(device: device, size: metrics.icon)
-                OnlineDot(online: device.online || device.isSelf)
-                Spacer(minLength: 0)
-            }
-            .padding(.trailing, model.mayMute(device) ? 28 : 0)
+            DeviceIcon(device: device, size: metrics.icon)
             Text(verbatim: device.name).font(metrics.name).lineLimit(1)
-            Group {
-                if device.isSelf && muted {
-                    Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)).foregroundStyle(palette.danger)
-                } else if muted || device.muted {
-                    Label("muted", systemImage: "speaker.slash").foregroundStyle(palette.danger)
-                } else {
-                    Text(verbatim: device.system ?? "").foregroundStyle(palette.textDim)
+            HStack(alignment: .firstTextBaseline, spacing: Tokens.spacingSmall) {
+                Group {
+                    if device.isSelf && muted {
+                        Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)).foregroundStyle(palette.danger)
+                    } else if muted || device.muted {
+                        Label("muted", systemImage: "speaker.slash").foregroundStyle(palette.danger)
+                    } else {
+                        Text(verbatim: device.system ?? "").foregroundStyle(palette.textDim)
+                    }
                 }
+                .font(metrics.detail)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                DeviceChips(device: device, words: false)
             }
-            .font(metrics.detail)
-            .lineLimit(1)
-            Spacer(minLength: 0)
-            DeviceChips(device: device, large: metrics.large, words: false)
         }
         .padding(Tokens.spacingMedium)
-        // Every tile as high as the others: each has the same rows, its
-        // marks symbols in one row kept even when it has none.
+        // Every tile as high as the others: each has the same rows.
         .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: .infinity, alignment: .topLeading)
         .fixedSize(horizontal: false, vertical: true)
         .glassTile()
@@ -335,6 +332,7 @@ struct DeviceTile: View {
         .overlay(RoundedRectangle(cornerRadius: style.radiusTile, style: .continuous).stroke(selected ? palette.accent : .clear, lineWidth: 2))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityValue(device.online ? Text("online") : Text("offline"))
         .overlay(alignment: .topTrailing) {
             if model.mayMute(device) { MuteCorner(device: device) }
         }
@@ -420,13 +418,13 @@ struct DeviceRow: View {
                 Image(systemName: "speaker.slash").foregroundStyle(palette.danger).accessibilityLabel(Text("muted"))
             }
             Text(verbatim: device.system ?? "").foregroundStyle(palette.textDim)
-            OnlineDot(online: device.online)
         }
         .padding(.horizontal, Tokens.spacingMedium)
         .frame(minHeight: 44)
         .background(selected ? palette.soft : .clear)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityValue(device.online ? Text("online") : Text("offline"))
     }
 }
 
@@ -504,24 +502,26 @@ private struct LeaveDialog: ViewModifier {
     }
 }
 
-/// Why it does not sync: a small symbol at the bottom of the window, only
-/// while something is wrong (a warning or worse); hovering shows the reason,
-/// a click opens them all. Nothing while sync works.
-struct WhyButton: View {
+/// How this Mac's exchange stands, always at the bottom of the window. While
+/// CBB is off or something is wrong, hovering shows the first reason and a
+/// click opens them all (docs/apps.md, "Why it does not sync").
+struct ConnectionButton: View {
     @EnvironmentObject private var model: MacModel
-    @Environment(\.palette) private var palette
     @State private var shown = false
 
     var body: some View {
-        if let first = model.status?.why.first(where: { $0.level != "info" }) {
-            Button { shown = true } label: {
-                Image(systemName: "wifi.exclamationmark").foregroundStyle(palette.danger)
-            }
-            .buttonStyle(.plain)
-            .help(WhyList.title(first))
-            .accessibilityLabel(Text("Why it does not sync"))
-            .accessibilityIdentifier("why")
-            .sheet(isPresented: $shown) { WhySheet().environmentObject(model).modifier(Themed()) }
+        let mark = ConnectionMark(state: model.connection)
+        if mark.state.explained {
+            let first = model.status?.why.first { $0.level != "info" }
+            Button { shown = true } label: { mark }
+                .buttonStyle(.plain)
+                .help(first.map { WhyList.title($0) } ?? mark.title)
+                .accessibilityLabel(mark.title)
+                .accessibilityHint(Text("Why it does not sync"))
+                .accessibilityIdentifier("why")
+                .sheet(isPresented: $shown) { WhySheet().environmentObject(model).modifier(Themed()) }
+        } else {
+            mark.help(mark.title).accessibilityIdentifier("connection")
         }
     }
 }
