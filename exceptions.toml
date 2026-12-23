@@ -160,6 +160,13 @@ review = 2027-03-01
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
+what = "embassy-usb"
+reason = "embassy-usb 0.7 needs embassy-usb-driver 0.3, while the pinned esp-hal implements 0.2; only 0.7 is held"
+review = 2027-06-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
 what = "trouble-host"
 reason = "trouble-host 0.8 needs bt-hci 0.10, while esp-radio implements 0.9; only 0.8 is held"
 review = 2027-06-01

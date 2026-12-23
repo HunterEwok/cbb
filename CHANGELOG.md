@@ -440,7 +440,8 @@ All notable changes to cbb are documented in this file. The format follows
   desktop apps and updates that keep the group.
 - Tools move to newer releases: zig 0.17.1 and cargo-zigbuild 0.24.1, which link `cbb` for
   FreeBSD, Windows and the routers; grpcio-tools 1.85.4 for the iPhone and Aurora API code;
-  swift-crypto 5.2.0; reuse 6.3.0, typos 1.52.2 and zizmor 1.33.1; CodeQL's actions 4.39.5.
+  swift-crypto 5.3.0; embassy-sync 0.9 in the ESP32 firmware; reuse 6.3.0, typos 1.52.2 and
+  zizmor 1.33.1; CodeQL's actions 4.39.5.
 - On Linux the service lets the programs of a user in the socket's group use the app API, as
   the socket's own rules say; the limit is in the threat model.
 - A stopped group's members exchange only their records with a peer.
