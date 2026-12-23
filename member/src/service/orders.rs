@@ -104,7 +104,7 @@ impl Service {
             }
             Command::Action(a) => self.ended(who, &a.id, self.act_from(from, &a.id)),
             Command::PasteOff(_) => {
-                remotepaste::save(&self.state_dir, remotepaste::Settings::default()).map_err(|e| not_saved(&e))?;
+                self.save_paste(remotepaste::Settings::default()).map_err(|e| not_saved(&e))?;
                 (self.log)(&cbb_core::said!("cbb: {who} turned remote paste off here"));
                 Ok(())
             }
@@ -127,7 +127,7 @@ impl Service {
     pub(super) fn actions_off(&self) -> Result<()> {
         let mut set = actions::load(&self.state_dir)?;
         set.all_off();
-        actions::save(&self.state_dir, &set)
+        self.save_actions(&set)
     }
 
     /// The group's copy with this ID, for which it waits a little.

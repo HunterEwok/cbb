@@ -56,7 +56,8 @@ All notable changes to cbb are documented in this file. The format follows
   on or off, mute, and turning remote paste or the quick actions off
   ([docs/bus-group.md](docs/bus-group.md), "Commands"). Any device of the group may, not only an admin.
   A paste or an action never happens twice, and when no answer comes the sender hears that it may have
-  happened.
+  happened. A computer tells the others whether its user lets them paste and run actions there, so an
+  app offers no more than that (`paste` and `actions` in `Device.actions` and in the state's `can`).
 - A device leaves its group by itself: it tells the devices that are connected, which show it, and
   erases its keys and records ([docs/bus-group.md](docs/bus-group.md), "Leaving").
 - The server with mailboxes ([docs/mailbox.md](docs/mailbox.md)): the program `cbb-mailbox` passes

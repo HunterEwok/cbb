@@ -900,6 +900,7 @@ fn offered(d: &api::Device) -> Vec<&'static str> {
     out.push("remove");
     if d.kind == api::DeviceKind::Computer as i32 {
         out.push(if d.relay || d.hub_rank > 0 { "stop_hub" } else { "make_hub" });
+        out.extend(["paste", "actions"]);
     }
     out.push(if d.admin { "take_admin" } else { "make_admin" });
     if d.admin || d.frozen {
@@ -926,8 +927,12 @@ fn can(state: &api::AppState) -> api::Can {
                         "waiting"
                     } else if a == "make_admin" && d.key == api::KeyLevel::KeyFiles as i32 {
                         "file_key"
-                    } else if !d.online && matches!(a, "make_hub" | "stop_hub" | "mute" | "unmute") {
+                    } else if !d.online
+                        && matches!(a, "make_hub" | "stop_hub" | "mute" | "unmute" | "paste" | "actions")
+                    {
                         "offline"
+                    } else if matches!(a, "paste" | "actions") {
+                        "off"
                     } else {
                         "rights"
                     };

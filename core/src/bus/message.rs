@@ -131,6 +131,17 @@ pub struct Takes {
     pub copies: bool,
     /// Secrets.
     pub secrets: bool,
+    /// Commands.
+    pub carries: Carries,
+}
+
+/// What a device carries out for the others, as its own user set it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Carries {
+    /// Remote pastes.
+    pub paste: bool,
+    /// Quick actions, one of them at least.
+    pub actions: bool,
 }
 
 /// `hello`: what a device is and what its clipboard holds.
@@ -479,7 +490,9 @@ impl Message {
                 m.extend(h.last.as_ref().map(|l| (6, last_value(l))));
                 m.extend([(7, Value::Uint(h.number)), (8, Value::Uint(h.settings))]);
                 let t = &h.takes;
-                m.push((9, Value::Map(vec![(0, flag(t.copies)), (1, flag(t.secrets))])));
+                let c = &t.carries;
+                let takes = [t.copies, t.secrets, c.paste, c.actions];
+                m.push((9, Value::Map((0..).zip(takes.map(flag)).collect())));
                 m.extend(h.os.as_deref().map(|v| (10, Value::Text(v))));
                 m.extend(h.os_version.as_deref().map(|v| (11, Value::Text(v))));
                 m.extend(h.mac.as_ref().map(|v| (12, Value::Bytes(v))));
@@ -653,7 +666,7 @@ fn read_hello(m: &Value<'_>) -> Result<Hello, Malformed> {
         last: m.get(6).map(read_last).transpose()?,
         number: uint(m.get(7), "hello/number")?,
         settings: uint(m.get(8), "hello/settings")?,
-        takes: Takes { copies: on(0), secrets: on(1) },
+        takes: Takes { copies: on(0), secrets: on(1), carries: Carries { paste: on(2), actions: on(3) } },
         os: optional(m.get(10), os_ok, "hello/os")?,
         os_version: optional(m.get(11), os_version_ok, "hello/os_version")?,
         mac: m.get(12).map(mac).transpose()?,
@@ -751,7 +764,7 @@ mod tests {
             last: Some(Last { id: Id([7; 16]), age: 12, state: State::Unsent, after: Some(Id([8; 16])) }),
             number: 40,
             settings: 0,
-            takes: Takes { copies: true, secrets: false },
+            takes: Takes { copies: true, secrets: false, carries: Carries { paste: false, actions: true } },
             os: Some("linux".into()),
             os_version: Some("Debian 13".into()),
             mac: Some([2, 0, 0, 0, 0, 1]),
@@ -901,6 +914,10 @@ mod tests {
             os: Option<String>,
             os_version: Option<String>,
             mac: Option<String>,
+            #[serde(default)]
+            paste: bool,
+            #[serde(default)]
+            actions: bool,
             refused: Option<String>,
         }
         let examples: Vec<Example> =
@@ -922,6 +939,7 @@ mod tests {
             let Body::Hello(h) = m.body else { panic!("{}: a hello", e.what) };
             let mac = h.mac.map(|m| m.map(|b| crate::bytes::hex(&[b])).join(":"));
             assert_eq!((h.os, h.os_version, mac), (e.os, e.os_version, e.mac), "{}", e.what);
+            assert_eq!(h.takes.carries, Carries { paste: e.paste, actions: e.actions }, "{}", e.what);
         }
     }
 

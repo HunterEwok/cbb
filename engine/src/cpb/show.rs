@@ -10,7 +10,7 @@ use cbb_api::v1::{self as api, engine_hello_result::Role, group_snapshot_result:
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Held;
 use cbb_core::bus::member::{Member, Met, Waiting};
-use cbb_core::bus::message::Mac;
+use cbb_core::bus::message::{Carries, Mac};
 use cbb_core::bus::node::{Role as BusRole, StopReason};
 
 use super::Setup;
@@ -172,12 +172,14 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     // The bus has the person's changes of the group on its host alone, and
     // no name of its own beside the group owner's.
     let host = me.root;
-    let actions = |admin: bool, near: bool, muted: bool| -> Vec<String> {
+    let actions = |admin: bool, near: bool, muted: bool, carries: Carries| -> Vec<String> {
         let mark = if admin { "take_admin" } else { "make_admin" };
         let owner = ["rename", "remove", mark].into_iter().filter(|_| host);
         // Any device mutes another one that hears it now.
         let mute = near.then_some(if muted { "unmute" } else { "mute" });
-        owner.chain(mute).map(String::from).collect()
+        let does = [("paste", carries.paste), ("actions", carries.actions)];
+        let does = does.into_iter().filter(|(_, on)| near && *on).map(|(a, _)| a);
+        owner.chain(mute).chain(does).map(String::from).collect()
     };
     let wall = wall_ms();
     let other = |d: Met| {
@@ -207,7 +209,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
             root: d.peer.host,
             admin,
             leaving: d.left,
-            actions: actions(admin, d.near, muted.is_some()),
+            actions: actions(admin, d.near, muted.is_some(), d.carries),
             standing: (d.off || muted.is_some()).then_some(standing),
             ..Default::default()
         }

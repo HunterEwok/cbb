@@ -296,7 +296,7 @@ impl Service {
     /// Turns remote paste off here or on other devices.
     pub(super) fn paste_off(&self, h: &Header) -> Result<()> {
         self.turn_off(h, "remote paste", &Command::PasteOff(command_send::Empty {}), || {
-            remotepaste::save(&self.state_dir, remotepaste::Settings::default())
+            self.save_paste(remotepaste::Settings::default())
                 .map_err(|e| e.context(cbb_core::en!("saving the remote paste settings")))?;
             (self.log)("cbb: remote paste is off here");
             Ok(())

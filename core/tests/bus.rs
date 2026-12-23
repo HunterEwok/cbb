@@ -11,7 +11,7 @@ use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self as making, Came, Meet, Missing, Recovery};
 use cbb_core::bus::member::{About, Event, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
-use cbb_core::bus::message::MAX_TEXT;
+use cbb_core::bus::message::{Carries, MAX_TEXT};
 use cbb_core::bus::records::{RecordError, RecordName, Records};
 use cbb_core::bus::settings::Settings;
 use cbb_core::bus::switch::Off;
@@ -718,6 +718,35 @@ fn a_device_that_takes_no_secrets_hears_that_there_is_one() {
     g.member(TWO).takes_secrets(now, true);
     g.settle();
     assert_eq!(g.shown(TWO).as_deref(), Some("hunter2"));
+}
+
+/// The others know what a device carries out for them, and hear each change,
+/// also of a device whose exchange is off.
+#[test]
+fn a_device_says_which_commands_it_carries_out() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.settle();
+    let says = |g: &mut Group| {
+        let one = g.ids[ONE];
+        g.member(HOST).devices().into_iter().find(|d| d.peer.id == one).unwrap().carries
+    };
+    assert_eq!(says(&mut g), Carries::default());
+    let heard = |g: &mut Group| std::mem::take(&mut g.events[HOST]).contains(&Event::Devices);
+    for (off, paste, actions) in [(false, true, false), (false, true, true), (true, false, true), (true, false, false)]
+    {
+        let (now, carries) = (g.now, Carries { paste, actions });
+        g.member(ONE).turn(now, off.then_some(Off { until: None, wall: 0, by: None })).unwrap();
+        g.settle();
+        heard(&mut g);
+        g.member(ONE).carries_out(now, carries);
+        g.settle();
+        assert_eq!(says(&mut g), carries);
+        assert!(heard(&mut g), "{carries:?}: the app hears of it");
+        // The same again is nothing new.
+        g.member(ONE).carries_out(now, carries);
+        g.settle();
+        assert!(!heard(&mut g));
+    }
 }
 
 #[test]

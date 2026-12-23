@@ -333,7 +333,8 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
 
 - **The last copy** in `hello`: 0 its ID, 1 its age in seconds, 2 its state (0 lives, 1 a secret,
   2 over, 3 unsent), 3 the group's copy the device had when it made this one.
-- **What a device takes**: 0 copies, 1 secrets; each 0 or 1.
+- **What a device takes**: 0 copies, 1 secrets, 2 remote pastes, 3 quick actions, 1 when at least one
+  is on; each 0 or 1.
 - **What a device is.** Fields 10 to 12 may be absent. The system is 1 to 16 lowercase letters and
   digits (`linux`, `ios`). Its version is a text of 1 to 32 bytes without control or invisible
   characters. The address is the 6 bytes of the MAC address; only a computer on Linux sends it. A

@@ -27,7 +27,7 @@ use cbb_core::bus::clip::Held;
 use cbb_core::bus::error::{Error as BusError, Kind};
 use cbb_core::bus::group::Missing;
 use cbb_core::bus::member::{About, Event, Member};
-use cbb_core::bus::message::Id;
+use cbb_core::bus::message::{Carries, Id};
 use cbb_core::bus::node::Role as BusRole;
 use cbb_core::bus::switch::Off;
 use zeroize::Zeroizing;
@@ -106,6 +106,12 @@ pub trait Place: Send + Sync {
     /// its own.
     fn dismiss(&self, _id: &str) -> bool {
         false
+    }
+
+    /// What this device carries out for the others now. After a change it
+    /// calls [`Cpb::carries_changed`].
+    fn carries(&self) -> Carries {
+        Carries::default()
     }
 
     /// Carries out what another device of the group tells this one to do, on
@@ -250,6 +256,7 @@ impl Cpb {
             if let Ok(off) = inner.ask(|m, _, _| m.off()) {
                 inner.exchanges(off.is_none());
             }
+            inner.carries();
         }
         Cpb { inner }
     }
@@ -323,6 +330,13 @@ impl Inner {
         // It ends once every one of them answered.
         while told.recv_timeout(until.saturating_duration_since(Instant::now())).is_ok() {}
         Ok(())
+    }
+
+    /// Tells the group what this device carries out for the others.
+    fn carries(self: &Arc<Self>) {
+        let carries = self.place.carries();
+        // Err: it is in no group, or its group stopped and says why.
+        let _ = self.ask(move |m, now, _| m.carries_out(now, carries));
     }
 
     fn exchanges(&self, on: bool) {
@@ -627,6 +641,11 @@ impl Cpb {
     /// The notices of the program around ([`Place::notices`]) are others now.
     pub fn notices_changed(&self) {
         self.inner.poke();
+    }
+
+    /// What this device carries out ([`Place::carries`]) is other now.
+    pub fn carries_changed(&self) {
+        self.inner.carries();
     }
 
     fn current(&self) -> Result<Option<button::Current>, api::Error> {

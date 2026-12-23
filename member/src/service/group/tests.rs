@@ -2,6 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 use cbb_core::bus::command::{Order, Outcome, Paste, Set, Switch, What};
+use cbb_core::bus::message::Carries;
 use zeroize::Zeroizing;
 
 use super::super::world::{HOST, ONE, TWO, World, op};
@@ -365,6 +366,35 @@ fn a_computer_leaves_its_group() {
     assert_eq!(actions::load(&w.dir).unwrap().own(), [actions::Action { on: false, ..backup }]);
     assert!(std::fs::read_dir(&w.dir).unwrap().any(|f| f.unwrap().file_name() == "limits"), "a setting stays");
     assert_eq!(w.code(op(op::LEAVE)), "group/none");
+}
+
+/// The other devices know what this computer's user lets them do here, from
+/// its start on and after each change.
+#[test]
+fn the_others_hear_what_the_user_lets_them_do() {
+    let mut w = World::with("carries", ONE, &[HOST]);
+    let me = w.group.ids[ONE];
+    let hears = |w: &mut World, paste, actions| {
+        w.until("the other one hears it", |w| {
+            let one = w.group.member(HOST).devices().into_iter().find(|d| d.peer.id == me)?;
+            (one.carries == Carries { paste, actions }).then_some(())
+        });
+    };
+    let lock = |on| {
+        let a = control::Action { name: "lock".into(), on, ..Default::default() };
+        Header { actions: vec![a], ..op("action_set") }
+    };
+    hears(&mut w, false, false);
+    header(&w, Header { name: "on".into(), ..op("paste_receive") });
+    hears(&mut w, true, false);
+    header(&w, lock(true));
+    hears(&mut w, true, true);
+    header(&w, Header { name: "off".into(), ..op("paste_receive") });
+    hears(&mut w, false, true);
+    // Another device turns them off.
+    let off = Order::Set(Set { switch: Switch::Actions, on: false, for_ms: 0 });
+    assert_eq!(w.told(HOST, off), Outcome::Done);
+    hears(&mut w, false, false);
 }
 
 /// A command refused for a switch of this computer's user is a notice, until

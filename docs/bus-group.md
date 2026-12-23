@@ -62,6 +62,10 @@ somebody turns it back. For what only the device's own user turns on, the answer
 | 7 | Instead of a text: the ID of the group's copy to paste. |
 | 8, 9, 10 | The paste is a secret; it is typed key by key; Enter follows. Each 0 or 1. |
 
+- **What the other one lets others do** its `hello` says, and says anew when its user changes it. So an
+  app offers a paste or an action only where it can go through, and names the reason `off` elsewhere
+  ([The app's state](api.md)). The sender asks all the same: the computer decides, and its refusal
+  becomes a notice there that its user can act on. A phone carries out neither.
 - **Without an answer** the wait ends after 30 seconds, or when the path to the device is gone. Before
   the `order` went out nothing happened there: the device was not reached. After it nobody knows, and
   the sender says so with the word `no_answer`; nothing sends the command again.

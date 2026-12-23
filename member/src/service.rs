@@ -572,7 +572,7 @@ impl Service {
             )));
         };
         set.set(actions::Action { name: a.name.clone(), on: a.on, by: by.clone(), any_key: a.any_key, command });
-        actions::save(&self.state_dir, &set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
+        self.save_actions(&set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
         if a.on {
             self.refusals.lifted_for(refusal::ACTION_OFF, &a.name);
         }
@@ -606,7 +606,7 @@ impl Service {
                 format!("{:?}", h.name)
             )));
         }
-        actions::save(&self.state_dir, &set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
+        self.save_actions(&set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
         (self.log)(&cbb_core::said!("cbb: the action {} is removed here", h.name));
         Ok(self.action_reply(&set))
     }
@@ -653,8 +653,7 @@ impl Service {
         }
         let set =
             remotepaste::Settings { on: true, enter: h.enter, console: h.console, no_lock_check: h.no_lock_check };
-        remotepaste::save(&self.state_dir, set)
-            .map_err(|e| e.context(cbb_core::en!("saving the remote paste settings")))?;
+        self.save_paste(set).map_err(|e| e.context(cbb_core::en!("saving the remote paste settings")))?;
         let on = [(true, refusal::PASTE_OFF), (set.enter, refusal::ENTER_OFF), (set.console, refusal::CONSOLE_OFF)];
         on.iter().filter(|(on, _)| *on).for_each(|(_, word)| self.refusals.lifted(word));
         self.notices_changed();

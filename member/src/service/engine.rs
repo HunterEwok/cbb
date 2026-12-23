@@ -13,6 +13,7 @@
 use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
+use cbb_core::bus::message::Carries;
 use cbb_engine::cpb::disk::{Disk, FOLDER};
 use cbb_engine::cpb::{Command, Commander, Cpb, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
@@ -82,6 +83,10 @@ impl Place for Around {
 
     fn dismiss(&self, id: &str) -> bool {
         self.0.upgrade().is_some_and(|s| s.refusals.dismiss(id))
+    }
+
+    fn carries(&self) -> Carries {
+        self.0.upgrade().map(|s| s.carries()).unwrap_or_default()
     }
 
     fn command(&self, from: &Commander, command: Command) -> Result<(), api::Error> {
@@ -212,6 +217,35 @@ impl Service {
         }
     }
 
+    /// What this computer's user lets the other devices do here. Settings that
+    /// do not read let them do nothing; a command says why.
+    fn carries(&self) -> Carries {
+        let paste = remotepaste::load(&self.state_dir).is_ok_and(|s| s.on);
+        let actions = actions::load(&self.state_dir).is_ok_and(|s| s.all().iter().any(|a| a.on));
+        Carries { paste, actions }
+    }
+
+    /// Keeps the settings of remote paste.
+    pub(super) fn save_paste(&self, set: remotepaste::Settings) -> Result<()> {
+        remotepaste::save(&self.state_dir, set)?;
+        self.carries_changed();
+        Ok(())
+    }
+
+    /// Keeps the quick actions.
+    pub(super) fn save_actions(&self, set: &actions::Settings) -> Result<()> {
+        actions::save(&self.state_dir, set)?;
+        self.carries_changed();
+        Ok(())
+    }
+
+    /// The others hear what this computer carries out now.
+    fn carries_changed(&self) {
+        if let Some(e) = self.engine.get() {
+            e.carries_changed();
+        }
+    }
+
     /// Forgets the group: its records, and what this computer kept of it.
     /// Remote paste and the quick actions turn off, since they were allowed to
     /// the devices of the group that is left; the other settings stay.
@@ -229,7 +263,7 @@ impl Service {
             }
         }
         // The group is gone, so what fails here only goes to the log.
-        if let Err(e) = remotepaste::save(&self.state_dir, remotepaste::Settings::default()) {
+        if let Err(e) = self.save_paste(remotepaste::Settings::default()) {
             (self.log)(&cbb_core::said!("cbb: remote paste could not be turned off: {}", e.for_log()));
         }
         if let Err(e) = self.actions_off() {

@@ -29,8 +29,8 @@ use crate::bus::error::Error;
 use crate::bus::local::{DAY_MS, Local, Number, Time};
 use crate::bus::memory::Memory;
 use crate::bus::message::{
-    self, Body, Copy, Get, Hello, Id, LIMITS, Last, LocalSecret, MAX_ALT_TEXT, MAX_RANGE, MAX_TEXT, Mac, Message,
-    Range, Refused, SecretMark, Takes, protocol,
+    self, Body, Carries, Copy, Get, Hello, Id, LIMITS, Last, LocalSecret, MAX_ALT_TEXT, MAX_RANGE, MAX_TEXT, Mac,
+    Message, Range, Refused, SecretMark, Takes, protocol,
 };
 use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
 use crate::bus::records::{RecordError, RecordName};
@@ -83,6 +83,8 @@ pub struct Met {
     pub off: bool,
     /// It is muted, as it said then, and until when.
     pub muted: Option<Off>,
+    /// What it carries out for the others, as it said then.
+    pub carries: Carries,
     /// It said that it leaves the group: its keys are erased, and only the
     /// host can take it out of the group.
     pub left: bool,
@@ -276,7 +278,7 @@ impl<'m> Member<'m> {
             events: VecDeque::new(),
             waiting: Some(Waiting::Host),
             switches,
-            takes: Takes { copies: true, secrets: true },
+            takes: Takes { copies: true, secrets: true, carries: Carries::default() },
             commands: Commands::default(),
             contents: Box::new(Nothing),
             given: Given::default(),
@@ -320,6 +322,7 @@ impl<'m> Member<'m> {
                 about: o.and_then(|o| o.about.clone()),
                 off: o.and_then(|o| o.takes).is_some_and(|t| !t.copies),
                 muted: o.and_then(|o| o.muted),
+                carries: o.and_then(|o| o.takes).map(|t| t.carries).unwrap_or_default(),
                 left: o.is_some_and(|o| o.left),
                 peer,
             }
@@ -463,6 +466,12 @@ impl<'m> Member<'m> {
     /// that does not hears that there is one.
     pub fn takes_secrets(&mut self, now: u64, takes: bool) {
         self.takes(now, Takes { secrets: takes, ..self.takes });
+    }
+
+    /// What this device carries out for the others; nothing unless told to.
+    /// They hear it, so that they offer their person no more than that.
+    pub fn carries_out(&mut self, now: u64, carries: Carries) {
+        self.takes(now, Takes { carries, ..self.takes });
     }
 
     fn takes(&mut self, now: u64, takes: Takes) {
@@ -1171,8 +1180,8 @@ impl<'m> Member<'m> {
             let muted = h.muted.map(|s| ends(s.saturating_mul(1_000)));
             let end = |o: Option<Off>| o.map(|o| o.until.unwrap_or(0));
             let same = end(o.muted).zip(end(muted)).is_some_and(|(a, b)| a.abs_diff(b) < 5_000);
-            let switched =
-                o.takes.is_some_and(|t| t.copies != h.takes.copies) || (o.muted.is_some() || muted.is_some()) && !same;
+            let other = |t: Takes| (t.copies, t.carries) != (h.takes.copies, h.takes.carries);
+            let switched = o.takes.is_some_and(other) || (o.muted.is_some() || muted.is_some()) && !same;
             o.muted = muted;
             o.takes = Some(h.takes);
             o.settings = Some(h.settings);
@@ -1240,7 +1249,11 @@ impl<'m> Member<'m> {
             last: mine,
             number,
             settings: self.settings.number,
-            takes: Takes { copies: self.off().is_none(), secrets: self.off().is_none() && self.takes.secrets },
+            takes: Takes {
+                copies: self.off().is_none(),
+                secrets: self.off().is_none() && self.takes.secrets,
+                carries: self.takes.carries,
+            },
             // What another device would refuse is not said.
             os: Some(self.about.os.clone()).filter(|v| message::os_ok(v)),
             os_version: Some(self.about.os_version.clone()).filter(|v| message::os_version_ok(v)),

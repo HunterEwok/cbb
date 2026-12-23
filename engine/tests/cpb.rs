@@ -21,6 +21,7 @@ use cbb_core::bus::command::{Order, Outcome, Set, Switch};
 use cbb_core::bus::member::About;
 use cbb_core::bus::member::Event;
 use cbb_core::bus::memory::Room;
+use cbb_core::bus::message::Carries;
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 use cbb_engine::cpb::content::Shelf;
 use cbb_engine::cpb::{Command, Commander, Cpb, Door, Place, Setup, Start};
@@ -870,6 +871,31 @@ fn a_mute_shows_on_both_ends_and_the_device_ends_it() {
         a.call(tell(&a.id(ONE), command)).unwrap();
         assert_eq!(standing(&a).sync_off, off);
     }
+}
+
+/// Remote paste and the quick actions of another computer show as what its
+/// own user lets the others do there, while it is near.
+#[test]
+fn a_computer_shows_what_its_user_lets_the_others_do() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    let host = a.id(HOST);
+    let does = |a: &App| a.devices().into_iter().find(|d| d.id == host).unwrap().actions;
+    assert_eq!(does(&a), ["mute"]);
+    for (paste, actions, shows) in [
+        (true, false, vec!["mute", "paste"]),
+        (true, true, vec!["mute", "paste", "actions"]),
+        (false, false, vec!["mute"]),
+    ] {
+        let now = a.group.now;
+        a.group.member(HOST).carries_out(now, Carries { paste, actions });
+        a.until("the app shows it", |a| (does(a) == shows).then_some(()));
+    }
+    let now = a.group.now;
+    a.group.member(HOST).carries_out(now, Carries { paste: true, actions: true });
+    a.until("the app shows it", |a| (does(a).len() == 3).then_some(()));
+    a.group.path(HOST, false);
+    a.until("it is away", |a| does(a).is_empty().then_some(()));
 }
 
 /// The host sets how long copies live and who is an admin; every device of
